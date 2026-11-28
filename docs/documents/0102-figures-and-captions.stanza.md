@@ -6,7 +6,7 @@ title: "ADR 0102: Figures and captions"
 <!-- stanza: #zwxfvcxwda -->
 # ADR 0102: Figures and captions
 
-Status: Proposed. Backlog item 163, with items 164 and 220 after it; refines ADRs 0001, 0004, 0068 and 0081. Spike 219 (`spike-findings`, "Figures and captions in Word") gives the rule for the page. The points under Decision were agreed with the product owner on 2026-11-27 and 2026-11-28; the questions at the end are still open.
+Status: Accepted. Backlog item 163, with items 164 and 220 after it; refines ADRs 0001, 0004, 0068 and 0081. Spike 219 (`spike-findings`, "Figures and captions in Word") gives the rule for the page. Decided with the product owner on 2026-11-28.
 
 <!-- stanza: #0mn86wag4g -->
 ## Context
@@ -41,7 +41,7 @@ The pump station after the refit, with the [new intake](#a1b2c3d4e5).
 <!-- stanza: #vbknqmyykj -->
 ### A caption of a table
 
-A table gets a caption the same way: a paragraph with the style `caption` directly after the table. Where it is drawn, above or below the table, is a matter of the stylesheet (open question 2).
+A table gets a caption the same way: a paragraph with the style `caption` directly after the table. Where a caption is drawn is a setting of the stylesheet, per kind: above the table and below the figure by default.
 
 <!-- stanza: #73ajxrd805 -->
 ### The document model
@@ -65,6 +65,7 @@ The intake is shown in ![figure](stanza:number:k7m2q9x4zb).
 
 - It is drawn as the label and number of the target, "Figure 3", and is a link to it, in the editor and in DOCX (a link to the bookmark, ADR 0009). It is computed when drawn and built, never stored.
 - **The bracket text identifies the atom** and is not a cached value, as in ADR 0081; on GitHub it shows as that text.
+- **The target is `stanza:number:` and the ID,** in the shape of the metadata values (`stanza:field:subtitle`): what follows `stanza:` names what Stanza computes, in parts separated by colons. It takes no file name as a location hint (ADR 0077), since the ID is unique in the project.
 - **Targets:** a captioned figure or table, and later a numbered heading ("section 2.3", ADR 0011). A target without a number, or that is gone, is an error, as a broken reference is (ADR 0068).
 - An ordinary reference, `[the intake](#k7m2q9x4zb)`, stays as it is: a link with the text the author wrote.
 
@@ -80,7 +81,7 @@ The intake is shown in ![figure](stanza:number:k7m2q9x4zb).
 <!-- stanza: #4gh815chrn -->
 ### The stylesheet
 
-Two reserved paragraph styles, like the headings: `figure` (spacing and alignment of the image paragraph, centred by default) and `caption`. A section for the numbering of captions gives the labels and the separator per kind, and whether a table's caption goes above or below.
+Two reserved paragraph styles, like the headings: `figure` (spacing and alignment of the image paragraph, centred by default) and `caption`. A section for the numbering of captions gives the labels, the separator and the place of the caption (above or below) per kind.
 
 <!-- stanza: #e5z0scr42z -->
 ### The editor
@@ -108,9 +109,12 @@ Documents with a figure, a table caption or a computed reference use document fo
 - Floating figures, figures in lists or tables, side by side, SVG and boxes stay out, as item 163 says; each would need its own decision.
 - Not tested in Word for the web, Word for Mac or LibreOffice (spike 219).
 
-<!-- stanza: #7m7k140gyf -->
-## Open questions for the product owner
+<!-- stanza: #kj74b59zxp -->
+## Order of work
 
-1. **The atom's form.** `![figure](stanza:number:k7m2q9x4zb)`, as above, or with `#` before the ID, `stanza:number#k7m2q9x4zb`, which reads more like the ordinary reference `#k7m2q9x4zb`?
-1. **Table captions above or below?** Above is common in reports; below keeps one rule for figures and tables. The proposal is a stylesheet setting, defaulting to above for tables and below for figures.
-1. **The order of work.** The proposal: (a) figures without numbers (format, model, checks, DOCX, shown in the editor); (b) inserting and replacing in the editor; (c) captions with numbers and computed references, for figures and tables together; then items 164 and 220. Each step is usable on its own.
+Each step is usable on its own:
+
+1. Figures without numbers: the format, the model, the checks of the image files, DOCX, and the figure shown in the editor.
+1. Inserting and replacing a figure in the editor, with its alt text and size.
+1. Captions with numbers and references with computed text, for figures and tables together.
+1. Then the table of figures and tables (item 164) and typing "figure" to make a reference (item 220).
