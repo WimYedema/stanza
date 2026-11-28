@@ -11,6 +11,7 @@ Read the ADR for the topic you work on; later ADRs refine earlier ones, so read 
 - 0007: project file and metadata. 0020: assigning IDs.
 - 0082: project link-scheme templates, offline URL resolution, editor and DOCX destinations.
 - 0081: plain metadata values as semantic inline references, document format 2 and staged implementation.
+- 0102 (proposed): figures (an annotated image paragraph, alt text, full or half width), captions of figures and tables, their numbers per document, and references with computed text in the atom notation of 0081.
 - 0033, 0034: style property list; style labels.
 
 ## Stylesheet and pages (`core`, `format`, `css`)
