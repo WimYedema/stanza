@@ -72,6 +72,17 @@ describe('a paint time that cannot be right', () => {
 });
 
 describe('timingFile', () => {
+  it('gives up quietly on a file that cannot be written', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'stanza-timing-'));
+    try {
+      const record = timingFile(join(folder, 'missing', 'marks.jsonl'));
+      expect(() => record?.('loaded', 5)).not.toThrow();
+      expect(() => record?.('open', 6, 'a.stanza.md')).not.toThrow();
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
   it('writes nothing without a file, and JSON lines with one', () => {
     expect(timingFile(undefined)).toBeUndefined();
     expect(timingFile('')).toBeUndefined();

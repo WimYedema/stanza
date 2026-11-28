@@ -17,7 +17,7 @@ The budgets and the reference setup are in ADR 0101; results go in `docs/BENCHMA
 - `node scripts/bench/responsiveness.mjs <document> [--out file.json]` starts VS Code once on the project of the document and runs **Stanza: Measure Responsiveness** in it: the shortest, a typical and the longest document opened 20 times cold and 20 times warm, then typing, Enter, a style and Strong 20 times each, against the budgets. In a normal window the command shows with the setting `stanza.development.measure`. The measured changes are never sent to the buffer, so the files stay as they are. `STANZA_MEASURE_RESULTS` makes the extension start it on its own and quit when done.
 - `node scripts/bench/first-open.mjs <document> [--runs 20] [--out file.json]` measures the first open in a new VS Code window, step by step. `STANZA_TIMING_FILE` makes the extension write a time stamp at each step and quit once the document is editable.
 
-The two VS Code scripts start the installed `code` with a new profile, the built-in extensions and this one (`scripts/bench/vscode.mjs`). Leave the windows alone while they run.
+The two VS Code scripts start the installed `code` with a new profile, the built-in extensions and this one (`scripts/bench/vscode.mjs`). Leave the windows alone while they run, and keep the window of a measurement in front: a window in the background may stop painting, and the measurement then waits until its time limit.
 
 ## Releasing
 

@@ -75,8 +75,9 @@ export const now = () => performance.timeOrigin + performance.now();
 export const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /**
- * Starts VS Code on the project of a document with that document open, and waits until it quits;
- * when it started. Stanza quits it when `env` asks for a measurement.
+ * Starts VS Code on the project of a document with that document open, and waits until it quits or
+ * `timeoutMs` passes: when it started, and whether it quit in time. Stanza quits it when `env` asks
+ * for a measurement. A VS Code that did not quit is left running, for the person to close.
  */
 export async function launch({ code, profile, document, env, timeoutMs }) {
   const args = [
@@ -105,10 +106,7 @@ export async function launch({ code, profile, document, env, timeoutMs }) {
       done(true);
     });
   });
-  if (!exited) {
-    throw new Error(`VS Code did not quit within ${String(timeoutMs / 1000)} s; close it.`);
-  }
-  return started;
+  return { started, exited };
 }
 
 /** The machine, VS Code version and commit, to keep with the results. */

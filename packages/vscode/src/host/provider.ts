@@ -351,6 +351,12 @@ class EditorSession {
 
   dispose(): void {
     this.disposed = true;
+    // A measurement waiting for this editor's actions gets an answer with no runs.
+    this.actionsWaiter?.({
+      timings: { type: [], enter: [], style: [], strong: [] },
+      applied: { type: 0, enter: 0, style: 0, strong: 0 },
+    });
+    this.actionsWaiter = undefined;
     clearTimeout(this.refreshTimer);
     this.pushedWatch?.disposable.dispose();
     for (const disposable of this.disposables) disposable.dispose();

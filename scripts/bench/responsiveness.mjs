@@ -47,25 +47,30 @@ const profile = newProfile('stanza-responsiveness-', { 'stanza.development.measu
 const target = join(profile.folder, 'results.json');
 let results;
 try {
-  await launch({
+  const { exited } = await launch({
     code,
     profile,
     document,
     env: { STANZA_MEASURE_RESULTS: target },
     timeoutMs: TIMEOUT_MS,
   });
+  if (!exited) console.error('VS Code did not quit in time; close its window.');
   // `--wait` returns when the document it opened is closed, and the measurement closes it, so wait
   // for the results; VS Code quits once they are written.
-  const deadline = Date.now() + TIMEOUT_MS;
+  // After a VS Code that did not quit in time, there is nothing more to wait for.
+  const deadline = exited ? Date.now() + TIMEOUT_MS : Date.now();
   while (!existsSync(target) && Date.now() < deadline) await pause(2000);
-  await pause(5000);
+  if (exited) await pause(5000);
   if (existsSync(target)) {
     results = { machine: about, ...JSON.parse(readFileSync(target, 'utf8')) };
   } else {
     // What Stanza said, before the profile and its logs are removed.
-    const logs = readdirSync(join(profile.userData, 'logs'), { recursive: true }).filter((file) =>
-      String(file).endsWith('Stanza.log'),
-    );
+    const folder = join(profile.userData, 'logs');
+    const logs = existsSync(folder)
+      ? readdirSync(folder, { recursive: true }).filter((file) =>
+          String(file).endsWith('Stanza.log'),
+        )
+      : [];
     for (const file of logs) {
       const lines = readFileSync(join(profile.userData, 'logs', String(file)), 'utf8').split('\n');
       console.error(lines.slice(-15).join('\n'));

@@ -362,6 +362,12 @@ function onChange(result: ReturnType<StanzaEditor['getDocument']>): void {
 }
 
 function start(message: Extract<HostMessage, { type: 'init' }>): void {
+  // Only the start that paints is reported: the parts of starts that were refused before it go, and
+  // the wait for this document counts from the script being ready.
+  if (!painted.has('visible')) {
+    steps.length = 0;
+    stepAt = scriptReady;
+  }
   step('until the document arrived');
   const sheet = parseStylesheet(message.stylesheetText);
   step('stylesheet');
@@ -525,7 +531,15 @@ function handle(message: HostMessage): void {
       return;
     case 'measure-actions': {
       const content = element('editor').querySelector<HTMLElement>('.ProseMirror');
-      if (editor === undefined || content === null || !ready || measuring) return;
+      if (editor === undefined || content === null || !ready || measuring) {
+        // Nothing can be measured now; an answer with no runs keeps the host from waiting for one.
+        send({
+          type: 'action-timings',
+          timings: { type: [], enter: [], style: [], strong: [] },
+          applied: { type: 0, enter: 0, style: 0, strong: 0 },
+        });
+        return;
+      }
       measuring = true;
       void measureActions(editor, content, message.runs, () => documentChanges).then((result) => {
         send({ type: 'action-timings', ...result });

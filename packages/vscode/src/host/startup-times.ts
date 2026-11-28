@@ -29,18 +29,26 @@ export type RecordMark = (
 
 /**
  * The marks go as JSON lines to the file that `STANZA_TIMING_FILE` names, for
- * `scripts/bench/first-open.mjs`; without it nothing is written. The times stay on this machine.
+ * `scripts/bench/first-open.mjs`; without it nothing is written. The times stay on this machine. A
+ * file that cannot be written, such as one in a folder that is not there, is given up after the
+ * first try: timing must never stop the extension from working.
  */
 export function timingFile(path: string | undefined): RecordMark | undefined {
   if (path === undefined || path === '') return undefined;
+  let failed = false;
   return (mark, at, file, steps) => {
+    if (failed) return;
     const line = {
       mark,
       at,
       ...(file !== undefined ? { file } : {}),
       ...(steps !== undefined ? { steps } : {}),
     };
-    appendFileSync(path, `${JSON.stringify(line)}\n`);
+    try {
+      appendFileSync(path, `${JSON.stringify(line)}\n`);
+    } catch {
+      failed = true;
+    }
   };
 }
 

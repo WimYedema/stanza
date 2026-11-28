@@ -6,9 +6,10 @@
 // measurement, with Stanza loaded from packages/vscode (build it first). Each run starts the
 // installed `code` on the project folder of the document and waits until VS Code has quit.
 // STANZA_TIMING_FILE makes Stanza write a time stamp at each step and quit once the document is
-// editable. The first run is the first start of the profile and is left out: VS Code then opens the
-// file as text, since it does not know Stanza's editor yet (item 239), and it fills the caches that
-// any later start of VS Code has. So the runs measure a new window of a profile that was used once.
+// editable. The profile names Stanza's editor for `.stanza.md` files, so even its first start opens
+// the file in Stanza (without that it would open as text, item 239). That first start is left out
+// all the same: it fills the caches of the profile that any later start of VS Code has. So the runs
+// measure a new window of a profile that was used once.
 // Nothing is sent anywhere; the result is printed, and written to --out when given.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -52,7 +53,7 @@ function options(argv) {
 /** Starts VS Code once and waits for it to quit; the marks Stanza wrote, and when it started. */
 async function run(setup, index) {
   const marks = join(setup.profile.folder, `marks-${String(index)}.jsonl`);
-  const started = await launch({
+  const { started, exited } = await launch({
     code: setup.code,
     profile: setup.profile,
     document: setup.document,
@@ -71,7 +72,7 @@ async function run(setup, index) {
       if (mark === 'init-sent' && parts !== undefined) hostSteps ??= parts;
     }
   }
-  return { started, at, steps, hostSteps };
+  return { started, exited, at, steps, hostSteps };
 }
 
 /** The steps of a first open, each from the step before it. */
@@ -155,8 +156,15 @@ const host = [];
 try {
   for (let index = 0; index <= runs; index++) {
     const ran = await run(setup, index);
-    const measured = parts(ran);
     const label = index === 0 ? 'warm-up' : `run ${String(index)}`;
+    if (!ran.exited) {
+      // A later run would find that window still open, so the runs end here; those done are kept.
+      console.log(
+        `${label}: VS Code did not quit within ${String(RUN_TIMEOUT_MS / 1000)} s; close its window. The runs stop here.`,
+      );
+      break;
+    }
+    const measured = parts(ran);
     if ('error' in measured) {
       console.log(`${label}: left out, ${measured.error}`);
     } else {
