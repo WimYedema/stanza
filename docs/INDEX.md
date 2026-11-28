@@ -1,6 +1,6 @@
 # Documentation index
 
-Read the ADR for the topic you work on; later ADRs refine earlier ones, so read the whole chain named on a line. File names are `docs/documents/NNNN-*.stanza.md`. Other files: `docs/documents/architecture.stanza.md` (boundaries), `docs/documents/product-vision.stanza.md`, `docs/BACKLOG.md` (open work), `docs/BACKLOG_DONE.md` (history), `docs/documents/spike-findings.stanza.md`. The documents are Stanza documents (ADR 0064); this index and the backlog files are plain Markdown.
+Read the ADR for the topic you work on; later ADRs refine earlier ones, so read the whole chain named on a line. File names are `docs/documents/NNNN-*.stanza.md`. Other files: `docs/documents/architecture.stanza.md` (boundaries), `docs/documents/product-vision.stanza.md`, `docs/documents/ux-principles.stanza.md` (UX and design principles for the editors; read before UI work), `docs/BACKLOG.md` (open work), `docs/BACKLOG_DONE.md` (history), `docs/documents/spike-findings.stanza.md`. The documents are Stanza documents (ADR 0064); this index and the backlog files are plain Markdown.
 
 ## Format and domain (`core`, `format`)
 
@@ -49,6 +49,7 @@ Read the ADR for the topic you work on; later ADRs refine earlier ones, so read 
 
 ## VS Code extension (`vscode`)
 
+- `ux-principles`: the direction for both editors, with the differences from what is built. The ADRs below describe what is built; new ADRs, after the mockups of items 245 and 246, will supersede them where they differ.
 - 0025: custom editor (read first). 0032: export on save. 0056: cursor after external change.
 - 0080: top-of-document properties, explicit/inherited/missing/system metadata, staged buffer edits and stale-draft checks.
 - Document view: 0027 toolbar and keys, 0028 paper look, 0058 page layout findings (open), 0054 and 0055 style cards and state line, 0057 heading numbers and diagnostics.
