@@ -238,3 +238,29 @@ Grid means rows and columns with areas (item 225), color means area backgrounds 
 - **Not needed by any of the 19:** rotated text, several tables in one area, overlapping areas (except Motion) and a second cover page.
 - **For the import (items 223 and 229):** the content controls map to tokens by their binding: title to `title`, subject to `field:subtitle`, author to `authors`, and the others to fields named after the property (`field:abstract`, `field:publish-date`, `field:company`, `field:company-address`, `field:company-email`, `field:category`). Anchored text boxes are the common case, not the exception.
 - **The corpus leans to design:** corporate templates, such as the controlled-document covers of the policy corpus above, are more often a logo, a title and a table, which the rows already reproduce. The imec template is still to be checked when it is available.
+
+<!-- stanza: #kz2g1021m2 -->
+## Figures and captions in Word
+
+Backlog item 219, on 2026-11-28, with Word for Microsoft 365 on Windows (desktop). A DOCX written with the `docx` library: A4, margins of 72 pt, so a text area of 451.3 by 697.9 pt, and body lines of exactly 14 pt, so that where each block lands is known. Each image is an inline picture in a centred paragraph of its own, with the caption as the next paragraph. Word paginated the file (`Repaginate`) and gave the page of each paragraph and the size of each picture through COM; nothing was exported to PDF.
+
+<!-- stanza: #xw4c906q9p -->
+| Case | Result |
+| --- | --- |
+| Full width (451.3 by 300.9 pt) and half width, at the top of a page | Image and caption on the same page; Word keeps the given size. |
+| The image fits at the bottom of a page and its caption does not, no keep-with-next | The image stays, the caption goes alone to the next page. |
+| The same, keep-with-next on the image paragraph | Image and caption go to the next page together. |
+| A caption of 16 lines with keep-lines, and keep-with-next on the image | Kept together on the next page. |
+| A picture taller than the text area (451.3 by 902.6 pt) | Word does not scale it: it fills a page of its own at its full size, and the caption goes to the next. |
+| A picture as tall as the text area minus one caption line (683.9 pt), default or single line spacing | Fits on one page with its caption. |
+| The same picture 1 pt and 3 pt taller | The caption goes alone to the next page. |
+
+Findings:
+
+- **Keep-with-next on the image paragraph, keep-lines on the caption** keep a figure and its whole caption on one page, as long as both fit on a page. No pagination engine is needed for that.
+- **The limit is exact.** An inline picture needs no room beyond its own height, with single or the default line spacing. A figure fits when the picture's height plus the caption's lines and the spacing of both paragraphs is at most the height of the text area. One point more and Word separates them.
+- **Word never scales a picture down.** The exporter has to: the height of the picture is at most the height of the text area minus the caption. The caption's lines are not known before Word lays them out, so they are estimated, as the cover text of ADR 0099 is (a character as half the font size), with room to spare; a figure that cannot fit even when scaled down far is a diagnostic.
+- **Width:** full means the width of the text area of the page template, half means half of it; Word keeps both as given.
+- **Line spacing:** an image paragraph with exact line spacing would cut the picture off to that line, so the figure style must not set an exact line height. This was not tried, it is how Word draws an exact line.
+
+Not tested: Word for the web, Word for Mac and LibreOffice; pictures larger than a page in Word for the web; captions that use Word's own Caption style and SEQ fields, which Stanza does not use (the vision computes the numbers).
