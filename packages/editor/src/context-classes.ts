@@ -5,6 +5,7 @@ import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
   BODY_STYLE,
   CODE_STYLE,
+  FIGURE_STYLE,
   LIST_STYLES,
   RESERVED_TABLE_STYLE,
   defaultHeadingStyle,
@@ -64,6 +65,9 @@ function decorations(doc: EditorNode, stylesheet: Stylesheet): DecorationSet {
         break;
       case 'codeBlock':
         add(node, pos, styleOf(node) ?? CODE_STYLE, paragraphClass);
+        break;
+      case 'figure':
+        add(node, pos, styleOf(node) ?? FIGURE_STYLE, paragraphClass);
         break;
       case 'bulletList':
       case 'orderedList':

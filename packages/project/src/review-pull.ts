@@ -182,6 +182,8 @@ function blockText(block: Block): string {
       return [block.header, ...block.rows]
         .flatMap((row) => row.flatMap((cell) => cell.blocks.map(blockText)))
         .join(' ');
+    case 'figure':
+      return block.alt;
     default:
       return block.text;
   }

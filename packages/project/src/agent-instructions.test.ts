@@ -47,19 +47,19 @@ describe('the text of the instructions', () => {
 
   it('names as unsupported what the reader of the dialect reports', () => {
     const source =
-      '---\nstanza-format: 1\n---\n\n> quote\n\n---\n\n![alt](a.png)\n\n<div>raw</div>\n\nline  \nbreak\n';
+      '---\nstanza-format: 1\n---\n\n> quote\n\n---\n\n- ![alt](a.png)\n\n<div>raw</div>\n\nline  \nbreak\n';
     const codes = parseDocument(source).diagnostics.map((d) => d.code);
     expect(codes).toEqual(
       expect.arrayContaining([
         'blockquote-unsupported',
         'thematic-break-unsupported',
-        'image-unsupported',
+        'figure-not-top-level',
         'html-unsupported',
         'hard-break-unsupported',
       ]),
     );
     expect(AGENT_INSTRUCTIONS).toContain(
-      'Block quotes, horizontal rules, images, raw HTML and hard line breaks are not supported.',
+      'Block quotes, horizontal rules, images within text or lists, raw HTML and hard line breaks are not supported.',
     );
   });
 

@@ -1,11 +1,14 @@
 import {
   BODY_STYLE,
   CODE_STYLE,
+  FIGURE_STYLE,
   LIST_STYLES,
   RESERVED_TABLE_STYLE,
   TOC_STANZA_KIND,
   defaultHeadingStyle,
+  figureLayout,
   isNodeId,
+  resolveParagraphStyle,
   parseReferenceLink,
   resolveLink,
   type LinkSchemes,
@@ -13,12 +16,15 @@ import {
   type Block,
   type CodeBlock,
   type Diagnostic,
+  type Figure,
   type Heading,
+  type ImageAsset,
   type Inline,
   type LinkMark,
   type List,
   type ListItemBlock,
   type NodeId,
+  type PageTemplate,
   type Paragraph as ParagraphBlock,
   type StyleName,
   type Stylesheet,
@@ -28,6 +34,7 @@ import {
 import {
   Bookmark,
   ExternalHyperlink,
+  ImageRun,
   InternalHyperlink,
   Paragraph,
   Tab,
@@ -51,6 +58,10 @@ export interface BuildContext {
   readonly linkSchemes: LinkSchemes;
   readonly stylesheet: Stylesheet;
   readonly page: PageGeometry;
+  /** The page template of the body, which sets the room a figure has. */
+  readonly template: PageTemplate;
+  /** The image of a figure by its `src`, as the project loaded it; undefined when it did not. */
+  readonly figureImage: (src: string) => ImageAsset | undefined;
   readonly runs: RunStyles;
   readonly lists: ListNumbering;
   /** The number of each top-level block, as `numberHeadings` gives them. */
@@ -189,6 +200,42 @@ function textBlock(
   // The number is literal text, not a Word field, and the heading's style formats it.
   const children = label === undefined ? content : [new TextRun(`${label} `), ...content];
   return paragraphOf(style, idsOf(block), children);
+}
+
+/** Pixels at 96 per inch, which the library takes for the size of an image. */
+const pixels = (pt: number): number => (pt * 96) / 72;
+
+/**
+ * The image paragraph of a figure (ADR 0102): its style, the bookmark of its ID, and the picture
+ * inline at the size of `figureLayout`. An image that was not loaded is reported, since the
+ * project reads the images and the exporter cannot.
+ */
+function figureParagraph(block: Figure, context: BuildContext): Paragraph | undefined {
+  const asset = context.figureImage(block.src);
+  if (asset === undefined) {
+    context.diagnostics.push({
+      severity: 'error',
+      code: 'image-not-found',
+      message: `The image "${block.src}" was not loaded with the document.`,
+      ...(block.id !== undefined ? { nodeId: block.id } : {}),
+    });
+    return undefined;
+  }
+  const style = block.style ?? FIGURE_STYLE;
+  const layout = figureLayout(
+    block,
+    asset,
+    context.template,
+    resolveParagraphStyle(context.stylesheet, style),
+  );
+  const name = block.src.slice(block.src.lastIndexOf('/') + 1);
+  const picture = new ImageRun({
+    type: asset.format === 'png' ? 'png' : 'jpg',
+    data: asset.bytes,
+    transformation: { width: pixels(layout.widthPt), height: pixels(layout.heightPt) },
+    altText: { name, description: block.decorative === true ? '' : block.alt, title: '' },
+  });
+  return paragraphOf(style, idsOf(block), [picture]);
 }
 
 interface ItemPosition {
@@ -456,6 +503,11 @@ export function buildBlocks(blocks: readonly Block[], context: BuildContext): Ch
       case 'paragraph':
         paragraphs.push(textBlock(block, context.headingLabels[index], context));
         break;
+      case 'figure': {
+        const figure = figureParagraph(block, context);
+        if (figure !== undefined) paragraphs.push(figure);
+        break;
+      }
       case 'code':
         paragraphs.push(codeBlock(block, context));
         break;

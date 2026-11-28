@@ -92,7 +92,7 @@ describe('adoptMarkdown', () => {
           'line one  ',
           'line two',
           '',
-          '![alt text](a.png "t")',
+          'An ![alt text](a.png "t")',
           '',
           '[x](https://example.com "title")',
           '',
@@ -134,8 +134,8 @@ describe('adoptMarkdown', () => {
     });
 
     it('keeps the content of a block quote and the alt text of an image', () => {
-      const { document } = adopted('> inside\n\n![alt text](a.png)\n');
-      expect(document.blocks.map(textOf)).toEqual(['inside', 'alt text']);
+      const { document } = adopted('> inside\n\nAn ![alt text](a.png)\n');
+      expect(document.blocks.map(textOf)).toEqual(['inside', 'An alt text']);
     });
   });
 

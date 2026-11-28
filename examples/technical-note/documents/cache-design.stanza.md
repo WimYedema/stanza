@@ -1,5 +1,5 @@
 ---
-stanza-format: 1
+stanza-format: 2
 title: "Caching the Build Index"
 date: "2026-11-25"
 document-number: "TN-042"
@@ -23,6 +23,9 @@ depth: 2
 # Design
 
 The index is rebuilt only for the documents that changed since the last build.
+
+<!-- stanza: #5v4enh4628 -->
+![Three boxes in a row joined by arrows: the documents, the cache, which is shaded, and the index](../assets/index-cache.png)
 
 <!-- stanza: #r8e2ppv104 -->
 ## Measurements

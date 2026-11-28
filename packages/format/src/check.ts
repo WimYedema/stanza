@@ -7,7 +7,28 @@ import {
   type ProjectSettings,
   type Stylesheet,
 } from '@stanza/core';
+import { DOCUMENT_FORMAT_VERSION } from './front-matter.js';
 import { parseDocument, type ParseResult } from './parse.js';
+import { documentFormatVersion } from './serialize.js';
+
+/**
+ * A document of an older format that holds what needs a newer one (ADR 0102). It is read in full,
+ * so this is not a reading problem: formatting or saving the document writes the newer format.
+ */
+function formatVersionCheck(parsed: ParseResult): Diagnostic[] {
+  const { formatVersion } = parsed;
+  if (formatVersion === undefined || formatVersion >= documentFormatVersion(parsed.document)) {
+    return [];
+  }
+  return [
+    {
+      severity: 'warning',
+      code: 'format-version-figure',
+      message: `A document with a figure needs "stanza-format: ${String(DOCUMENT_FORMAT_VERSION)}", or an older Stanza drops the image; formatting or saving the document writes it.`,
+      line: 1,
+    },
+  ];
+}
 
 export interface CheckResult {
   readonly document: Document;
@@ -46,6 +67,7 @@ export function checkParsedDocument(
     document: parsed.document,
     diagnostics: [
       ...parsed.diagnostics,
+      ...formatVersionCheck(parsed),
       ...validateDocument(parsed.document, stylesheet, {
         ...options,
         ...(settings?.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),

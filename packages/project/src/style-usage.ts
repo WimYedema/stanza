@@ -1,6 +1,7 @@
 import {
   BODY_STYLE,
   CODE_STYLE,
+  FIGURE_STYLE,
   LIST_STYLES,
   RESERVED_TABLE_STYLE,
   TOC_STANZA_KIND,
@@ -166,6 +167,9 @@ export function styleUsage(
         }
         case 'code':
           paragraphs.add(block.style ?? CODE_STYLE, { kind, ...place(path, id) });
+          break;
+        case 'figure':
+          paragraphs.add(block.style ?? FIGURE_STYLE, { kind, ...place(path, id) });
           break;
         case 'stanza':
           if (block.kind === TOC_STANZA_KIND) {

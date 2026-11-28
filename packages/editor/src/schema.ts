@@ -158,6 +158,53 @@ const StanzaBlock = Node.create({
   ],
 });
 
+/** A figure (ADR 0102): an image at the top level, drawn by `FigureView`. */
+export const FIGURE_CLASS = 'stanza-figure';
+
+/** The image and its properties as they travel in the clipboard HTML. */
+export const SRC_ATTRIBUTE = 'data-stanza-src';
+export const ALT_ATTRIBUTE = 'data-stanza-alt';
+export const SIZE_ATTRIBUTE = 'data-stanza-size';
+export const DECORATIVE_ATTRIBUTE = 'data-stanza-decorative';
+
+const Figure = Node.create({
+  name: 'figure',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  draggable: false,
+  addAttributes: () => ({
+    id,
+    style,
+    src: fromHtml(SRC_ATTRIBUTE),
+    alt: fromHtml(ALT_ATTRIBUTE),
+    size: {
+      default: null,
+      rendered: false,
+      parseHTML: (element) => (element.getAttribute(SIZE_ATTRIBUTE) === 'half' ? 'half' : null),
+    },
+    decorative: {
+      default: null,
+      rendered: false,
+      parseHTML: (element) => (element.getAttribute(DECORATIVE_ATTRIBUTE) === 'true' ? true : null),
+    },
+  }),
+  parseHTML: () => [{ tag: `figure[${SRC_ATTRIBUTE}]` }],
+  renderHTML: ({ node, HTMLAttributes }) => [
+    'figure',
+    mergeAttributes(
+      {
+        class: FIGURE_CLASS,
+        [SRC_ATTRIBUTE]: String(node.attrs['src']),
+        [ALT_ATTRIBUTE]: String(node.attrs['alt']),
+        ...(node.attrs['size'] === 'half' ? { [SIZE_ATTRIBUTE]: 'half' } : {}),
+        ...(node.attrs['decorative'] === true ? { [DECORATIVE_ATTRIBUTE]: 'true' } : {}),
+      },
+      HTMLAttributes,
+    ),
+  ],
+});
+
 // Merged cells and resizable columns are not part of the document, so these attributes only
 // exist because the table commands of the library read them.
 const cellAttributes = (): Attributes => ({
@@ -308,6 +355,7 @@ export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Exten
     ListItem,
     CodeBlock,
     StanzaBlock,
+    Figure,
     TableNode,
     TableRow,
     Cell,

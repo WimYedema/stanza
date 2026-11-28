@@ -1,0 +1,127 @@
+import type { Figure } from './document.js';
+import type { ImageInfo } from './image-info.js';
+import { PAGE_SIZES } from './page-template.js';
+import { isStyleName, type StyleName } from './style-name.js';
+import type { ResolvedParagraphStyle } from './style-resolution.js';
+import type { PageTemplate, ParagraphStyle, Stylesheet } from './stylesheet.js';
+
+function styleName(value: string): StyleName {
+  if (!isStyleName(value)) throw new Error(`Invalid style name "${value}".`);
+  return value;
+}
+
+/** The paragraph style of a figure's image paragraph (ADR 0102). */
+export const FIGURE_STYLE = styleName('figure');
+
+/**
+ * The `figure` style of a stylesheet that declares none: centred, with a little room around the
+ * picture. It is not based on `body`, so an exact line height there does not cut the picture off.
+ */
+export const BUILT_IN_FIGURE_STYLE: ParagraphStyle = {
+  text: {},
+  paragraph: {
+    alignment: 'center',
+    spaceBeforePt: 6,
+    spaceAfterPt: 6,
+    lineSpacing: { rule: 'multiple', factor: 1 },
+  },
+  variants: {},
+};
+
+/**
+ * The stylesheet with the styles that it may leave out filled in (ADR 0102): today the `figure`
+ * style. What builds and draws documents uses this; what edits the stylesheet file does not.
+ */
+export function withBuiltInStyles(stylesheet: Stylesheet): Stylesheet {
+  if (stylesheet.paragraphStyles.has(FIGURE_STYLE)) return stylesheet;
+  const paragraphStyles = new Map(stylesheet.paragraphStyles);
+  paragraphStyles.set(FIGURE_STYLE, BUILT_IN_FIGURE_STYLE);
+  return { ...stylesheet, paragraphStyles };
+}
+
+/** The file types a figure can show, by the extension of its path. */
+const FIGURE_EXTENSIONS = /\.(png|jpe?g)$/i;
+
+export const hasFigureExtension = (src: string): boolean =>
+  FIGURE_EXTENSIONS.test(src.replace(/[?#].*$/, ''));
+
+/**
+ * The `src` of a figure as a relative path with its URL escapes undone, or undefined when it is a
+ * URL, absolute, or has a query or a fragment.
+ */
+export function figureSrcPath(src: string): string | undefined {
+  let path: string;
+  try {
+    path = decodeURI(src);
+  } catch {
+    return undefined;
+  }
+  if (path === '' || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(path) || path.startsWith('/')) {
+    return undefined;
+  }
+  return path.includes('\\') || /[?#]/.test(path) ? undefined : path;
+}
+
+/**
+ * The path in the project of the image of a figure, from the path of its document, relative to
+ * the project root, and the figure's `src` (ADR 0102). Undefined when `src` is not a relative
+ * path or leads out of the project.
+ */
+export function resolveFigurePath(documentPath: string, src: string): string | undefined {
+  const path = figureSrcPath(src);
+  if (path === undefined) return undefined;
+  const segments = documentPath.split('/').slice(0, -1);
+  for (const segment of path.split('/')) {
+    if (segment === '' || segment === '.') continue;
+    if (segment === '..') {
+      if (segments.length === 0) return undefined;
+      segments.pop();
+    } else segments.push(segment);
+  }
+  return segments.length === 0 ? undefined : segments.join('/');
+}
+
+/** Below this many pixels per inch at its printed width, a picture looks blurred in print. */
+export const MIN_FIGURE_PIXELS_PER_INCH = 150;
+
+/** A picture that would have to shrink below this share of its width gets a warning. */
+export const MIN_FIGURE_SCALE = 0.5;
+
+/** How a figure is drawn on the page. */
+export interface FigureLayout {
+  readonly widthPt: number;
+  readonly heightPt: number;
+  /** The share of the asked width that the picture keeps, so that it fits on a page; at most 1. */
+  readonly scale: number;
+  /** Pixels per inch at the printed width. */
+  readonly pixelsPerInch: number;
+}
+
+/**
+ * The size of the picture of a figure on the page (ADR 0102): the share of the text width that
+ * its size asks for, with the aspect ratio of the image, made smaller when it and the spacing of
+ * its paragraph would not fit in the height of the text area, which Word never does itself.
+ */
+export function figureLayout(
+  figure: Pick<Figure, 'size'>,
+  image: ImageInfo,
+  template: PageTemplate,
+  style: ResolvedParagraphStyle | undefined,
+): FigureLayout {
+  const page = PAGE_SIZES[template.size];
+  const { margins } = template;
+  const textWidthPt = page.widthPt - margins.leftPt - margins.rightPt;
+  const textHeightPt = page.heightPt - margins.topPt - margins.bottomPt;
+  const askedPt = textWidthPt * (figure.size === 'half' ? 0.5 : 1);
+  const askedHeightPt = (askedPt * image.heightPx) / image.widthPx;
+  const spacing = (style?.paragraph.spaceBeforePt ?? 0) + (style?.paragraph.spaceAfterPt ?? 0);
+  const availablePt = Math.max(0, textHeightPt - spacing);
+  const scale = askedHeightPt > availablePt ? availablePt / askedHeightPt : 1;
+  const widthPt = askedPt * scale;
+  return {
+    widthPt,
+    heightPt: askedHeightPt * scale,
+    scale,
+    pixelsPerInch: widthPt > 0 ? (image.widthPx * 72) / widthPt : 0,
+  };
+}

@@ -61,6 +61,8 @@ const CHANGE_DELAY_MS = 300;
 
 let editor: StanzaEditor | undefined;
 let usedIds = new Set<string>();
+/** The images of the figures of the document by `src`, as the host sent them last (ADR 0102). */
+let figureImages: ReadonlyMap<string, string> = new Map();
 /** What the checks of the project say about this document, shown on the blocks. */
 let inline: readonly Diagnostic[] = [];
 /** The threads of the review documents of this document (ADR 0086), as the host sent them. */
@@ -411,6 +413,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       references.open({ replaces: '@' });
     },
     usedIds: () => usedIds,
+    figureImages,
     editable: message.projectReady,
     onContextChange: () => {
       toolbar.schedule();
@@ -515,6 +518,10 @@ function handle(message: HostMessage): void {
     }
     case 'images':
       pages.update({ images: new Map(Object.entries(message.images)) });
+      return;
+    case 'figure-images':
+      figureImages = new Map(Object.entries(message.images));
+      editor?.setFigureImages(figureImages);
       return;
     case 'defaults':
       pages.update({ defaults: message.defaults });

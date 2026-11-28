@@ -5,6 +5,10 @@ export interface Annotation {
   readonly style?: StyleName;
   /** Relative column weights of a table. */
   readonly widths?: readonly number[];
+  /** The size of a figure; `full` is not recorded (ADR 0102). */
+  readonly size?: 'half';
+  /** A figure that only decorates. */
+  readonly decorative?: true;
 }
 
 export interface ParsedAnnotation {
@@ -31,6 +35,8 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
   let id: NodeId | undefined;
   let style: StyleName | undefined;
   let widths: readonly number[] | undefined;
+  let size: 'half' | undefined;
+  let decorative: true | undefined;
 
   for (const [token] of body.matchAll(TOKEN)) {
     if (token.startsWith('#')) {
@@ -51,6 +57,14 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
         const numbers = (pair[2] ?? '').split(/\s+/).map(Number);
         if (numbers.every((n) => Number.isFinite(n) && n > 0)) widths = numbers;
         else report('error', 'annotation-invalid-widths', 'Widths must be positive numbers.');
+      } else if (pair?.[1] === 'size') {
+        if (pair[2] === 'half') size = 'half';
+        else if (pair[2] !== 'full') {
+          report('error', 'annotation-invalid-size', 'The size must be "full" or "half".');
+        }
+      } else if (pair?.[1] === 'decorative') {
+        if (pair[2] === 'true') decorative = true;
+        else report('error', 'annotation-invalid-decorative', 'Decorative must be "true".');
       } else if (pair?.[1] !== undefined) {
         report('warning', 'annotation-unknown-key', `Unknown annotation key "${pair[1]}".`);
       } else {
@@ -63,6 +77,8 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
     ...(id !== undefined ? { id } : {}),
     ...(style !== undefined ? { style } : {}),
     ...(widths !== undefined ? { widths } : {}),
+    ...(size !== undefined ? { size } : {}),
+    ...(decorative !== undefined ? { decorative } : {}),
   };
   return { annotation, diagnostics };
 }
@@ -73,5 +89,7 @@ export function formatAnnotation(annotation: Annotation): string | undefined {
   if (annotation.id !== undefined) parts.push(`#${annotation.id}`);
   if (annotation.style !== undefined) parts.push(`.${annotation.style}`);
   if (annotation.widths !== undefined) parts.push(`widths="${annotation.widths.join(' ')}"`);
+  if (annotation.size !== undefined) parts.push(`size="${annotation.size}"`);
+  if (annotation.decorative !== undefined) parts.push('decorative="true"');
   return parts.length === 0 ? undefined : `<!-- stanza: ${parts.join(' ')} -->`;
 }

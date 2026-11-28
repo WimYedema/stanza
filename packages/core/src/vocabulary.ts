@@ -13,6 +13,7 @@ type BlockType = (Block | ListItemBlock)['type'];
 export const BLOCK_ATTRIBUTES = {
   heading: ['id', 'style', 'level'],
   paragraph: ['id', 'style'],
+  figure: ['id', 'style', 'src', 'alt', 'decorative', 'size'],
   list: ['id', 'style', 'kind'],
   table: ['id', 'style', 'widths'],
   code: ['id', 'style', 'language'],
@@ -34,7 +35,7 @@ export const MARK_ATTRIBUTES = {
 export const MARK_TYPES = Object.keys(MARK_ATTRIBUTES) as readonly Mark['type'][];
 
 /** The blocks that other blocks can refer to, and so must have an ID (ADR 0001, ADR 0024). */
-const REFERENCEABLE: readonly string[] = ['heading', 'table'];
+const REFERENCEABLE: readonly string[] = ['heading', 'figure', 'table'];
 
 export const needsId = (block: { readonly type: string }): boolean =>
   REFERENCEABLE.includes(block.type);

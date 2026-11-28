@@ -16,7 +16,7 @@ export {
   type YamlValue,
 } from './edit-stylesheet.js';
 export { checkDocumentText, checkParsedDocument, type CheckResult } from './check.js';
-export { FORMAT_VERSION } from './front-matter.js';
+export { DOCUMENT_FORMAT_VERSION, FORMAT_VERSION } from './front-matter.js';
 export {
   LEGACY_FORMAT_CODE,
   LEGACY_FORMAT_MESSAGE,

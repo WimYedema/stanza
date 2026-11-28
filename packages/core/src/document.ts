@@ -80,7 +80,26 @@ export interface StanzaBlock extends BlockBase {
   readonly text: string;
 }
 
-export type Block = Heading | ListItemBlock;
+/** The share of the text width that a figure takes (ADR 0102). */
+export type FigureSize = 'full' | 'half';
+
+/**
+ * An image alone in a top-level paragraph (ADR 0102). It always has its ID, so it can be referred
+ * to; its caption is later work.
+ */
+export interface Figure extends BlockBase {
+  readonly type: 'figure';
+  /** The path as written, relative to the document, with URL escapes such as `%20`. */
+  readonly src: string;
+  /** The text of the image for those who cannot see it; empty for a decorative figure. */
+  readonly alt: string;
+  /** Says that the image only decorates, so it has no alt text. */
+  readonly decorative?: true;
+  /** Absent means `full`. */
+  readonly size?: 'half';
+}
+
+export type Block = Heading | Figure | ListItemBlock;
 
 export type ListItemBlock = Paragraph | List | Table | CodeBlock | StanzaBlock;
 

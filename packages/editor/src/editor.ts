@@ -3,6 +3,7 @@ import { Plugin } from '@tiptap/pm/state';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
   nodeIdFromRandomBytes,
+  withBuiltInStyles,
   type Diagnostic,
   type Document,
   type DocumentMeta,
@@ -30,6 +31,7 @@ import { checkCommand, runCommand, type CommandResult, type EditorCommand } from
 import { editorContext, type EditorContext } from './context.js';
 import { ContextClasses, REFRESH_CLASSES, contextClassesKey } from './context-classes.js';
 import { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
+import { FIGURE_CSS, FigureView } from './figure-view.js';
 import { GapCursor } from './gap-cursor.js';
 import { StanzaKeys } from './keys.js';
 import type { Notice } from './notice.js';
@@ -180,6 +182,8 @@ export interface StanzaEditorOptions {
   readonly editable?: boolean;
   /** Called after an `@` was typed where a reference can start, to offer the headings (ADR 0071). */
   readonly onReferenceTrigger?: () => void;
+  /** The images of the figures as data URLs, by the `src` of the figure (ADR 0102). */
+  readonly figureImages?: ReadonlyMap<string, string>;
 }
 
 /** What a replacement of the content changed, as far as it was asked to find out (ADR 0062). */
@@ -195,6 +199,8 @@ export interface StanzaEditor {
   setLinkSchemes(schemes: LinkSchemes): void;
   /** Read-only previews cannot run editing commands or change the document through input. */
   setEditable(editable: boolean): void;
+  /** Gives the images of the figures, by `src`, and draws the figures again with them. */
+  setFigureImages(images: ReadonlyMap<string, string>): void;
   /** The document the editor holds, with the metadata it was given. */
   getDocument(): FromEditorResult;
   /** Receives host-accepted metadata without changing content or selection, or calling onChange. */
@@ -256,7 +262,10 @@ export interface StanzaEditor {
 
 function compile(stylesheet: Stylesheet): { css: string; diagnostics: readonly Diagnostic[] } {
   const { css, diagnostics } = compileStylesheetToCss(stylesheet);
-  return { css: css === undefined ? '' : `${EDITOR_CHROME_CSS}\n${css}`, diagnostics };
+  return {
+    css: css === undefined ? '' : `${EDITOR_CHROME_CSS}\n${css}\n${FIGURE_CSS(SCOPE_CLASS)}`,
+    diagnostics,
+  };
 }
 
 /** Random IDs from the Web Crypto API, and no knowledge of other documents. */
@@ -272,6 +281,7 @@ export function stanzaExtensions(
   ids: IdSource = randomIds,
   referenceTrigger?: () => void,
   schemes: () => LinkSchemes = () => ({}),
+  figureImages: () => ReadonlyMap<string, string> = () => new Map(),
 ): Extensions {
   return [
     ...schemaExtensions(schemes),
@@ -282,6 +292,7 @@ export function stanzaExtensions(
     BlockIds.configure({ ...ids, notice }),
     ContextClasses.configure({ stylesheet }),
     StanzaBlockView.configure({ stylesheet }),
+    FigureView.configure({ images: figureImages }),
     StanzaKeys.configure({ stylesheet, notice }),
     StanzaPaste.configure({ stylesheet, notice, schemes }),
     ReferenceTrigger.configure({ trigger: referenceTrigger }),
@@ -291,7 +302,9 @@ export function stanzaExtensions(
 /** Starts an editor for a document and stylesheet (ADR 0022). */
 export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
   let threads: readonly ThreadPlace[] = [];
-  let stylesheet = options.stylesheet;
+  // The `figure` style may be left out of the stylesheet, and is then built in (ADR 0102).
+  let stylesheet = withBuiltInStyles(options.stylesheet);
+  let figureImages = options.figureImages ?? new Map<string, string>();
   let linkSchemes = options.linkSchemes ?? {};
   let meta = options.document.meta;
   let editable = options.editable ?? true;
@@ -319,6 +332,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         },
         options.onReferenceTrigger,
         () => linkSchemes,
+        () => figureImages,
       ),
       Extension.create({
         name: 'stanzaEditingGate',
@@ -416,6 +430,10 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       linkSchemes = value;
       editor.view.dispatch(editor.state.tr.setMeta('link-schemes', true));
     },
+    setFigureImages(images) {
+      figureImages = images;
+      editor.view.dispatch(editor.state.tr.setMeta('figure-images', true));
+    },
     setEditable(value) {
       editable = value;
       editor.setEditable(value, false);
@@ -448,7 +466,8 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     clearChanges() {
       editor.view.dispatch(markBlocks(editor.state, []));
     },
-    setStylesheet(next) {
+    setStylesheet(declared) {
+      const next = withBuiltInStyles(declared);
       const compiled = compile(next);
       if (compiled.css === '') return compiled.diagnostics;
       stylesheet = next;

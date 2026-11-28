@@ -2,7 +2,14 @@ import type { Diagnostic, DocumentMeta, MetaValue } from '@stanza/core';
 import { parseDocument } from 'yaml';
 import { LEGACY_FORMAT_CODE, LEGACY_FORMAT_KEY, LEGACY_FORMAT_MESSAGE } from './legacy.js';
 
+/** The format of projects and stylesheets, and of documents that need nothing newer. */
 export const FORMAT_VERSION = 1;
+
+/**
+ * The newest document format (ADR 0081, ADR 0102). A document is written in it only when it holds
+ * something that format 1 cannot, so that an older Stanza refuses it instead of dropping that.
+ */
+export const DOCUMENT_FORMAT_VERSION = 2;
 
 const KEBAB_CASE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const HARDCODED_KEYS = new Set(['stanza-format', 'title', 'authors', 'classification', 'reviews']);
@@ -117,8 +124,8 @@ function entry(key: string, value: MetaValue): string[] {
 }
 
 /** Front matter in canonical order, ending with the closing `---` line. */
-export function serializeFrontMatter(meta: DocumentMeta): string[] {
-  const lines = ['---', `stanza-format: ${String(FORMAT_VERSION)}`];
+export function serializeFrontMatter(meta: DocumentMeta, version = FORMAT_VERSION): string[] {
+  const lines = ['---', `stanza-format: ${String(version)}`];
   if (meta.title !== undefined) lines.push(...entry('title', meta.title));
   if (meta.authors !== undefined) lines.push(...entry('authors', meta.authors));
   if (meta.classification !== undefined) {

@@ -94,6 +94,7 @@ export function indexReferences(document: Document): ReferenceIndex {
         });
         break;
       }
+      case 'figure':
       case 'code':
       case 'stanza':
         break;

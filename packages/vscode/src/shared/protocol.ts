@@ -114,6 +114,11 @@ export type HostMessage =
    * ADR 0090), sent after `init` and again when they change.
    */
   | { readonly type: 'images'; readonly images: Readonly<Record<string, string>> }
+  /**
+   * The images of the figures of the document as data URLs, by the `src` of each figure (ADR
+   * 0102), sent once the project is loaded and again when they change.
+   */
+  | { readonly type: 'figure-images'; readonly images: Readonly<Record<string, string>> }
   | { readonly type: 'defaults'; readonly defaults: Defaults }
   | { readonly type: 'used-ids'; readonly ids: readonly string[] }
   /** Scroll to a top-level block of the document and put the cursor at its start. */
@@ -632,9 +637,10 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       const text = value['text'];
       return typeof text === 'string' ? { type: value['type'], text } : undefined;
     }
-    case 'images': {
+    case 'images':
+    case 'figure-images': {
       const images = parseImages(value['images']);
-      return images === undefined ? undefined : { type: 'images', images };
+      return images === undefined ? undefined : { type: value['type'], images };
     }
     case 'used-ids': {
       const ids = value['ids'];

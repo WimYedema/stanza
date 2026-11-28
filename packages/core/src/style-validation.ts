@@ -1,6 +1,7 @@
 import type { Diagnostic, Fix } from './diagnostic.js';
 import { BODY_STYLE } from './default-styles.js';
 import { COVER_END_RESERVE_PT, coverAreaHeightPt, coverAreaWidthPt, placeAreas } from './cover.js';
+import { FIGURE_STYLE } from './figure.js';
 import { MIN_TEXT_AREA_PT, PAGE_SIZES, PAGE_SIZE_NAMES } from './page-template.js';
 import { isSafeRelativePath } from './project.js';
 import { inheritanceChain, resolveParagraphStyle, resolveTableStyle } from './style-resolution.js';
@@ -194,6 +195,17 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
         `paragraph-styles.${required}`,
       );
     }
+  }
+  // An exact line height cuts the picture of a figure off (ADR 0102, spike 219).
+  if (
+    stylesheet.paragraphStyles.has(FIGURE_STYLE) &&
+    resolveParagraphStyle(stylesheet, FIGURE_STYLE)?.paragraph.lineSpacing?.rule === 'exactly'
+  ) {
+    error(
+      'figure-exact-line-height',
+      `The style "${FIGURE_STYLE}" may not have exact line spacing, which cuts off the picture in Word; use "at-least" or "multiple".`,
+      `paragraph-styles.${FIGURE_STYLE}.line-spacing`,
+    );
   }
   if (!stylesheet.tableStyles.has(RESERVED_TABLE_STYLE)) {
     error(

@@ -17,6 +17,8 @@ export type {
   Document,
   DocumentMeta,
   EmphasisMark,
+  Figure,
+  FigureSize,
   Heading,
   HeadingLevel,
   Inline,
@@ -51,6 +53,18 @@ export {
   type ResolvedLink,
 } from './link-schemes.js';
 export { plainCell, plainCellInlines } from './table-cell.js';
+export {
+  BUILT_IN_FIGURE_STYLE,
+  FIGURE_STYLE,
+  MIN_FIGURE_PIXELS_PER_INCH,
+  MIN_FIGURE_SCALE,
+  figureLayout,
+  figureSrcPath,
+  hasFigureExtension,
+  resolveFigurePath,
+  withBuiltInStyles,
+  type FigureLayout,
+} from './figure.js';
 export { BLOCK_ATTRIBUTES, MARK_ATTRIBUTES, MARK_TYPES, needsId } from './vocabulary.js';
 export { KNOWN_STANZA_KINDS, validateDocument } from './document-validation.js';
 export { coverOverflows, type CoverOverflow } from './cover-fit.js';

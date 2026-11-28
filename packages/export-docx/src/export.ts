@@ -4,7 +4,9 @@ import {
   numberHeadings,
   resolvePageTemplate,
   validateDocument,
+  resolveFigurePath,
   validateStylesheet,
+  withBuiltInStyles,
   type Diagnostic,
   type Document as StanzaDocument,
   type ImageAsset,
@@ -52,6 +54,11 @@ export interface ExportOptions {
    * a cover image that is not here is an error.
    */
   readonly images?: ReadonlyMap<string, ImageAsset>;
+  /**
+   * The path of the document in the project, with `/` separators, against which the images of its
+   * figures are found in `images` (ADR 0102). Absent means a document at the project root.
+   */
+  readonly documentPath?: string;
 }
 
 export interface ExportResult {
@@ -81,9 +88,11 @@ function sectionPage(page: PageGeometry) {
 /** Writes a validated document as a DOCX package with named styles. */
 export async function exportDocx(
   document: StanzaDocument,
-  stylesheet: Stylesheet,
+  declaredStylesheet: Stylesheet,
   options: ExportOptions,
 ): Promise<ExportResult> {
+  // The `figure` style may be left out of the stylesheet, and is then built in (ADR 0102).
+  const stylesheet = withBuiltInStyles(declaredStylesheet);
   const diagnostics: Diagnostic[] = [...validateStylesheet(stylesheet)];
   const otherTargets = options.otherTargets ?? new Map<string, ReferenceFile>();
   if (!hasErrors(diagnostics)) {
@@ -114,9 +123,16 @@ export async function exportDocx(
       typeof selected === 'string' && selected !== '' ? selected : undefined,
     ) ?? BUILT_IN_PAGE_TEMPLATE;
   const page = pageGeometry(template);
+  const images = options.images ?? new Map<string, ImageAsset>();
+  const documentPath = options.documentPath ?? 'document.stanza.md';
   const context: BuildContext = {
     stylesheet,
     page,
+    template,
+    figureImage: (src) => {
+      const path = resolveFigurePath(documentPath, src);
+      return path === undefined ? undefined : images.get(path);
+    },
     runs: new RunStyles(stylesheet, ids, diagnostics),
     lists: new ListNumbering(stylesheet, ids, diagnostics),
     headingLabels: numberHeadings(document, stylesheet).labels,
@@ -124,7 +140,6 @@ export async function exportDocx(
     otherTargets,
     linkSchemes: options.linkSchemes ?? {},
   };
-  const images = options.images ?? new Map<string, ImageAsset>();
   // The title block comes first in the body, before its content and its table of contents.
   const children = [
     ...buildTitleBlock(template, document.meta, images, context),

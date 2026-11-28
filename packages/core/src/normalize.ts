@@ -185,6 +185,7 @@ function normalizeListItemBlock(block: ListItemBlock): ListItemBlock {
 }
 
 function normalizeBlock(block: Block): Block {
+  if (block.type === 'figure') return block;
   return block.type === 'heading'
     ? { ...block, content: normalizeInlines(block.content) }
     : normalizeListItemBlock(block);

@@ -36,6 +36,16 @@ describe('checkDocumentText', () => {
     expect(serializeDocument(parseDocument(once).document)).toBe(once);
   });
 
+  it('warns about a figure in a document of format 1, which formatting upgrades (ADR 0102)', () => {
+    const figure = '<!-- stanza: #k7m2q9x4zb -->\n![A pump](pump.png)\n';
+    expect(checkDocumentText(`${HEADER}${figure}`, stylesheet).diagnostics).toMatchObject([
+      { severity: 'warning', code: 'format-version-figure', line: 1 },
+    ]);
+    const formatted = serializeDocument(parseDocument(`${HEADER}${figure}`).document);
+    expect(formatted).toBe(`---\nstanza-format: 2\n---\n\n${figure}`);
+    expect(checkDocumentText(formatted, stylesheet).diagnostics).toEqual([]);
+  });
+
   it('finds nothing wrong with a clean document', () => {
     const text = `${HEADER}<!-- stanza: #k7m2q9x4zb -->\n# Title\n\nSome **strong** text.\n`;
     expect(checkDocumentText(text, stylesheet).diagnostics).toEqual([]);

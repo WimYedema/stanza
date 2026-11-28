@@ -7,6 +7,7 @@ import {
   type Diagnostic,
   type Document,
   type DocumentMeta,
+  type Figure,
   type HeadingLevel,
   type Inline,
   type List,
@@ -116,7 +117,20 @@ function itemBlockJson(block: ListItemBlock): JSONContent {
   }
 }
 
+function figureJson(figure: Figure): JSONContent {
+  return {
+    type: 'figure',
+    attrs: attributes(figure, {
+      src: figure.src,
+      alt: figure.alt,
+      ...(figure.size !== undefined ? { size: figure.size } : {}),
+      ...(figure.decorative !== undefined ? { decorative: true } : {}),
+    }),
+  };
+}
+
 function blockJson(block: Block): JSONContent {
+  if (block.type === 'figure') return figureJson(block);
   if (block.type !== 'heading') return itemBlockJson(block);
   return {
     type: 'heading',
@@ -333,7 +347,27 @@ class Reader {
     }
   }
 
+  private figure(node: EditorNode, path: string): Figure {
+    const size: unknown = node.attrs['size'];
+    const decorative: unknown = node.attrs['decorative'];
+    if (size !== null && size !== undefined && size !== 'half') {
+      this.problem('The size of a figure is "full" or "half".', path);
+    }
+    if (decorative !== null && decorative !== undefined && decorative !== true) {
+      this.problem('Decorative is true or absent.', path);
+    }
+    return {
+      type: 'figure',
+      ...this.base(node, path),
+      src: this.optionalString(node, 'src', path) ?? '',
+      alt: this.optionalString(node, 'alt', path) ?? '',
+      ...(decorative === true ? { decorative: true } : {}),
+      ...(size === 'half' ? { size: 'half' } : {}),
+    };
+  }
+
   block(node: EditorNode, path: string): Block | undefined {
+    if (node.type.name === 'figure') return this.figure(node, path);
     if (node.type.name !== 'heading') return this.itemBlock(node, path);
     const level: unknown = node.attrs['level'];
     const found = HEADING_LEVELS.find((candidate) => candidate === level);

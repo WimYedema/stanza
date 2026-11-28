@@ -7,9 +7,11 @@ import {
   LIST_STYLES,
   defaultHeadingStyle as headingStyle,
 } from './default-styles.js';
+import { FIGURE_STYLE, figureSrcPath, hasFigureExtension } from './figure.js';
 import type {
   Block,
   Document,
+  Figure,
   Inline,
   List,
   ListItemBlock,
@@ -279,6 +281,38 @@ export function validateDocument(
     }
   };
 
+  const checkFigure = (block: Figure, path: string, nested: boolean): void => {
+    const fail = (code: string, message: string): void => {
+      report('error', code, message, path, block.id);
+    };
+    if (nested) fail('figure-not-top-level', 'A figure must be at the top level of the document.');
+    if (block.decorative === true) {
+      if (block.alt !== '') {
+        report(
+          'warning',
+          'figure-decorative-alt',
+          'A decorative figure has no alt text; remove the text or the decorative mark.',
+          path,
+          block.id,
+        );
+      }
+    } else if (block.alt.trim() === '') {
+      fail(
+        'figure-alt-missing',
+        'A figure needs alt text that says what it shows, or decorative="true" if it only decorates.',
+      );
+    }
+    // The path is checked against the place of the document when the project is loaded.
+    if (figureSrcPath(block.src) === undefined) {
+      fail(
+        'figure-invalid-path',
+        `The image "${block.src}" must be a path relative to the document, inside the project.`,
+      );
+    } else if (!hasFigureExtension(block.src)) {
+      fail('figure-unsupported', `The image "${block.src}" must be a PNG or JPEG file.`);
+    }
+  };
+
   const checkBlock = (block: Block, path: string, context: Context): void => {
     if (block.id !== undefined) {
       const first = idPaths.get(block.id);
@@ -318,6 +352,10 @@ export function validateDocument(
     switch (block.type) {
       case 'heading':
         checkInlines(block.content, style ?? headingStyle(block.level), `${path}.content`);
+        break;
+      case 'figure':
+        checkFigure(block, path, context.listStyle !== undefined);
+        checkNotNumbered(style ?? FIGURE_STYLE, path, block.id);
         break;
       case 'paragraph':
         checkInlines(block.content, style ?? context.listStyle ?? BODY, `${path}.content`);

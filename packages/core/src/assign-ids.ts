@@ -91,7 +91,7 @@ export function assignMissingIds(document: Document, options: AssignIdsOptions):
   };
 
   const blocks = document.blocks.map((block) =>
-    block.type === 'heading' ? withId(block) : assignItemBlock(block),
+    block.type === 'heading' || block.type === 'figure' ? withId(block) : assignItemBlock(block),
   );
   return { document: { ...document, blocks }, assigned, diagnostics };
 }

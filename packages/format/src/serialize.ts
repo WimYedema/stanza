@@ -4,6 +4,7 @@ import {
   plainCellInlines,
   type Block,
   type Document,
+  type Figure,
   type Inline,
   type List,
   type Mark,
@@ -11,7 +12,7 @@ import {
   type TableCell,
 } from '@stanza/core';
 import { formatAnnotation } from './annotation.js';
-import { serializeFrontMatter } from './front-matter.js';
+import { DOCUMENT_FORMAT_VERSION, FORMAT_VERSION, serializeFrontMatter } from './front-matter.js';
 import { parseInlineText } from './parse.js';
 
 type Context = 'paragraph' | 'heading' | 'cell';
@@ -19,10 +20,17 @@ type Context = 'paragraph' | 'heading' | 'cell';
 /** The canonical text of a document. Parsing it again gives the same normalized document. */
 export function serializeDocument(document: Document): string {
   const normalized = normalizeDocument(document);
-  const lines = serializeFrontMatter(normalized.meta);
+  const lines = serializeFrontMatter(normalized.meta, documentFormatVersion(normalized));
   const body = serializeBlocks(normalized.blocks, () => true);
   if (body.length > 0) lines.push('', ...body);
   return `${lines.join('\n')}\n`;
+}
+
+/** Format 2 for a document with a figure (ADR 0102), format 1 for any other. */
+export function documentFormatVersion(document: Document): number {
+  return document.blocks.some((block) => block.type === 'figure')
+    ? DOCUMENT_FORMAT_VERSION
+    : FORMAT_VERSION;
 }
 
 function serializeBlocks(
@@ -53,6 +61,10 @@ function annotationLine(block: Block): string[] {
     ...(block.id !== undefined ? { id: block.id } : {}),
     ...(block.style !== undefined ? { style: block.style } : {}),
     ...(block.type === 'table' && block.widths !== undefined ? { widths: block.widths } : {}),
+    ...(block.type === 'figure' && block.size !== undefined ? { size: block.size } : {}),
+    ...(block.type === 'figure' && block.decorative !== undefined
+      ? { decorative: block.decorative }
+      : {}),
   });
   return line === undefined ? [] : [line];
 }
@@ -67,6 +79,8 @@ function serializeBlockContent(block: Block, alternateMarker: boolean): string[]
       return [`${'#'.repeat(block.level)} ${serializeInlines(block.content, 'heading')}`.trimEnd()];
     case 'paragraph':
       return [serializeInlines(block.content, 'paragraph')];
+    case 'figure':
+      return [serializeFigure(block)];
     case 'list':
       return serializeList(block, alternateMarker);
     case 'table':
@@ -76,6 +90,11 @@ function serializeBlockContent(block: Block, alternateMarker: boolean): string[]
     case 'stanza':
       return fence(block.text, `stanza-${block.kind}`);
   }
+}
+
+/** `![alt](src)`: the alt text is plain text, so every character that Markdown reads is escaped. */
+function serializeFigure(figure: Figure): string {
+  return `![${escapeText(figure.alt, 'paragraph', false, true)}](${destination(figure.src)})`;
 }
 
 function serializeList(list: List, alternateMarker: boolean): string[] {

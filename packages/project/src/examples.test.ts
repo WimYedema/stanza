@@ -48,18 +48,30 @@ describe('the example projects', () => {
     },
   );
 
+  // The technical note also has a figure in its text (ADR 0102), so two pictures.
   it.each([
-    ['corporate-report', 'build/documents/annual-review.docx'],
-    ['classic-cover', 'build/documents/field-guide.docx'],
-    ['technical-note', 'build/documents/cache-design.docx'],
-  ])('%s has a cover of rows with its image', async (name, path) => {
+    ['corporate-report', 'build/documents/annual-review.docx', 1],
+    ['classic-cover', 'build/documents/field-guide.docx', 1],
+    ['technical-note', 'build/documents/cache-design.docx', 2],
+  ])('%s has a cover of rows with its image', async (name, path, pictures) => {
     const { written } = await buildExample(name);
     const files = unzipSync(written.get(path) ?? new Uint8Array());
     const document = strFromU8(files['word/document.xml'] ?? new Uint8Array());
     const cover = document.slice(0, document.indexOf('<w:sectPr'));
     expect(cover).toContain('w:hRule="exact"');
     expect(cover).toContain('<wp:docPr id="1"');
-    expect(Object.keys(files).filter((file) => file.startsWith('word/media/'))).toHaveLength(1);
+    expect(Object.keys(files).filter((file) => file.startsWith('word/media/'))).toHaveLength(
+      pictures,
+    );
+  });
+
+  it('technical-note has a figure in its text, inline in a paragraph of the figure style', async () => {
+    const { written } = await buildExample('technical-note');
+    const files = unzipSync(written.get('build/documents/cache-design.docx') ?? new Uint8Array());
+    const document = strFromU8(files['word/document.xml'] ?? new Uint8Array());
+    const body = document.slice(document.indexOf('<w:sectPr'));
+    expect(body).toMatch(/<w:pStyle w:val="Figure"\/>.*?<wp:inline/s);
+    expect(body).toContain('descr="Three boxes in a row joined by arrows');
   });
 
   it('plain-memo has a title block before its text, and no cover', async () => {
