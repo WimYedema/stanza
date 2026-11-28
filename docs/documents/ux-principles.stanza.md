@@ -13,7 +13,7 @@ Stanza's interface should follow from its document model. What something is gets
 
 These principles guide the user interface of Stanza: the document editor and the style editor, as they first ship inside VS Code. New screens and features are judged against them. They build on the product principles in the Product Vision, especially "Meaning before appearance", "No silent direct formatting" and "Constraint is a feature".
 
-Decisions on specific screens stay in ADRs, for example 0026, 0027 and 0086 for the document editor and 0036 to 0041 for the style editor. Where an ADR and this note differ, the ADR decides until it is revised.
+This note sets the direction for the editors. The ADRs describe the editors as they are built, for example 0026, 0027, 0029, 0054, 0055, 0080 and 0086 for the document editor and 0036 to 0041 for the style editor. Where an ADR and this note differ, the ADR stays as it is and describes what is built, and a new ADR will supersede it. The way there is first a mockup of each editor (backlog items 245 and 246), then the new ADRs, screen by screen. "Where the editors are today" lists the differences.
 
 <!-- stanza: #y6fwcwafrb -->
 ## Principles
@@ -23,8 +23,8 @@ Decisions on specific screens stay in ADRs, for example 0026, 0027 and 0086 for 
 
 A Stanza node has a type, a style, an optional variant, inline marks and a stable identity. Each of these gets one clear home in the UI, so the screen teaches the model instead of hiding it.
 
-- Type (paragraph, heading, list, table, figure, code block) is in the top bar.
-- Style, variant, marks and identity are in the inspector.
+- Type (paragraph, heading, list, table, code block) and style are chosen in the block list of the top bar.
+- Variant, marks and identity are in the inspector; the most used marks are also on keys and in the top bar.
 - Appearance lives in the stylesheet and is edited in the style editor.
 
 *Why:* Word blends these into one ribbon, which is a large part of why its documents drift into direct formatting. If the UI keeps the concepts apart, users keep them apart too.
@@ -37,11 +37,11 @@ The inspector shows a node's computed appearance read-only, with its inheritance
 *Why:* an editable font field in the inspector would look like direct formatting even if it changed the stylesheet. Users would expect to change one paragraph and change forty documents instead. Making style edits a visible change of place keeps the consequence clear.
 
 <!-- stanza: #3t4gtd25t9 -->
-### 3. Fixed vocabulary in fixed places, project vocabulary in context
+### 3. Fixed vocabulary in a fixed order, project vocabulary after it
 
-The core block types are the same in every project, so they sit in a stable top bar that users learn once. Styles, variants and character styles come from the project's stylesheet, so they appear in the inspector and change with the selection.
+The core block types are the same in every project, so they come first in the block list of the top bar, always in the same order, and users learn them once. The paragraph styles of the project follow in the same list, since choosing a style is about as frequent as choosing a block type. Variants and character styles also come from the stylesheet; they appear in the inspector and change with the selection.
 
-*Why:* stable controls build muscle memory; contextual controls stay short because they list only what applies. Putting project styles in the top bar would make it different in every project and too long in most.
+*Why:* stable controls build muscle memory; contextual controls stay short because they list only what applies. One list for the block, with the fixed part first, keeps both: the same place in every project, and the project's own styles where they are chosen.
 
 <!-- stanza: #vxcb1ywv54 -->
 ### 4. Offer only what is valid here, and explain what is missing
@@ -53,21 +53,21 @@ The inspector lists the marks and variants the stylesheet defines for the curren
 <!-- stanza: #pt48754h86 -->
 ### 5. Frequency decides distance
 
-The actions people use most sit closest to the text. Strong, emphasis, code and link are on keyboard shortcuts and a small floating toolbar next to the selection. Block type is one click away in the top bar. Less frequent, deliberate edits such as variant, references and style live in the inspector.
+The actions people use most sit closest to the hands. Strong, emphasis, code and link are on keys first, and in the top bar. Block type and style are one click away in the top bar. Less frequent, deliberate edits such as variant and references live in the inspector.
 
-*Why:* the inspector is far from the cursor. It is the right place for considered changes and the wrong place for something applied every few sentences.
+*Why:* the inspector is far from the cursor. It is the right place for considered changes and the wrong place for something applied every few sentences. Keys are closer than any toolbar, and work the same for a person who does not use a mouse.
 
 <!-- stanza: #c4hynwn7f3 -->
 ### 6. Make structure visible on the page
 
-The selected block is outlined and tagged with its style in the margin (for example ¶ body). The inspector opens with a breadcrumb such as § Vision › ¶ body › strong, and each level can be clicked to re-target the inspector.
+The selected block is outlined and tagged with its style in the margin (for example ¶ body). The inspector opens with a breadcrumb such as § Vision › ¶ body › strong, and each level can be clicked to re-target the inspector (backlog item 192 for the headings).
 
 *Why:* in a semantic editor the structure is the content. Selection is nested, so users need to see and choose which level they are acting on, without opening the source.
 
 <!-- stanza: #5f7vpt8jsw -->
 ### 7. Identity and relationships are first-class properties
 
-Every referenceable node shows its stable ID, what references it, and a way to copy a reference to it. Broken references appear under Checks and in the Problems tab.
+Every referenceable node shows its stable ID, what references it, and a way to copy a reference to it. Broken references appear under Checks and in the Problems tab. A reference can be looked at without leaving the place (backlog item 195).
 
 *Why:* structural references are a core promise of the product. If IDs and links are only visible in the source file, authors will not trust or use them.
 
@@ -81,7 +81,7 @@ Comments imported from Word appear in a Review tab, anchored to the content they
 <!-- stanza: #j5mb7h5n37 -->
 ### 9. Fit the host before inventing
 
-Inside VS Code, the editor uses VS Code's tabs, colours, focus styles and status bar, and puts Git actions where developers expect them. The layout is a top bar plus a right-hand panel because both fit naturally into an editor tab next to VS Code's own sidebars.
+Inside VS Code, the editor uses VS Code's tabs, colours, focus styles and status bar, and leaves Git to VS Code's own views, where developers expect it. The layout is a top bar plus a right-hand panel because both fit naturally into an editor tab next to VS Code's own sidebars.
 
 *Why:* the first users are developers who live in VS Code. The editor should feel like part of their tool, not a separate app squeezed into a tab.
 
@@ -102,7 +102,7 @@ In the document editor the page is the content, so it is the editing surface. In
 <!-- stanza: #jjwwa2qn2t -->
 ### 12. Show the whole vocabulary and its gaps
 
-The specimen includes a grid of styles against marks. Each cell renders the mark inside that style. Combinations the stylesheet does not define are marked, and selecting one offers the choices: the same as the base style, a new variant, or deliberately unavailable.
+The specimen includes a grid of styles against marks. Each cell renders the mark inside that style. Combinations the stylesheet does not declare are marked, and selecting one offers the choice: declare the variant, the same as the base style or with changes of its own, or leave it undeclared, so that the mark stays unavailable in that style (ADR 0026).
 
 *Why:* otherwise a missing variant only shows up when an author runs into it. The person who owns the stylesheet can fix every gap in one place.
 
@@ -120,6 +120,27 @@ The inspector lists the properties a style sets itself, each with a reset. Inher
 
 *Why:* styling is usually prompted by something seen in a document, and checking a change needs real content, not only the specimen.
 
+<!-- stanza: #6q4h78zydh -->
+### 15. Everything works from the keyboard and is announced
+
+Every action can be reached and run with the keyboard, focus is always visible, a control that is on says so (`aria-pressed`), and what the editor says, such as a refusal and its reason, goes to a live region that a screen reader reads out. The chrome follows VS Code's themes, including light and high contrast.
+
+*Why:* the editors already work this way (ADRs 0027, 0029); writing it down keeps new screens from losing it. A documentation tool is used for hours a day, by people who work in many ways.
+
+<!-- stanza: #7sv6hksd94 -->
+### 16. Respond at once
+
+An action shows its result within 100 ms, a document opens visible at once and becomes editable soon after, and work that takes longer never holds up typing (ADR 0101).
+
+*Why:* an editor that lags teaches people to type ahead of it and to distrust what it shows. The budgets of ADR 0101 make the promise measurable.
+
+<!-- stanza: #wsz2hr1n7h -->
+### 17. Never surprise with the files
+
+Opening a document never rewrites it. A change from outside, by Git, another editor or an agent, is shown as such on the page (ADR 0062). The editor saves only what the author did.
+
+*Why:* the files are the product, in Git and in review. People trust an editor that leaves their files alone, and stop trusting one that touches them unasked.
+
 <!-- stanza: #g7yv7rch1z -->
 ## Layout
 
@@ -128,18 +149,17 @@ Both editors share one shape: a top bar, a rendered surface in the centre and an
 <!-- stanza: #bn3epwkhpg -->
 ### Document editor
 
-The writing view has five regions.
+The writing view has four regions.
 
 <!-- stanza: #sxdfsb32x4 -->
 | Region | Holds | Changes with selection | Principles |
 | --- | --- | --- | --- |
-| Top bar | Block types (Paragraph, Heading, List, Table, Figure, Code block, More), Reference, Contents; Commit, Export DOCX, Style editor | Only which block type is highlighted | 1, 3, 9 |
-| Floating toolbar | Strong, Emphasis, Code, Link, more marks, for the current text selection | Yes; shows only marks valid here | 4, 5 |
+| Top bar | The block list (Paragraph, Heading 1 to 6, then the project's paragraph styles); List, Table, Code block, More; Strong, Emphasis, Code, Link; Reference, Contents; Export DOCX, Style editor | Only which entries are highlighted | 1, 3, 5, 9 |
 | Page | The rendered document, selected-block outline, style tag in the margin, comment markers | Yes | 6, 8 |
 | Inspector: Object tab | Breadcrumb; style and variant; text marks defined for this style; ID; read-only appearance with Edit style; references; checks | Yes, fully | 2, 3, 4, 6, 7 |
 | Inspector: Review and Problems tabs | Imported Word comments, orphaned anchors, ignored tracked changes; validation issues | Follows the selection, but lists the whole document | 7, 8 |
 
-The status bar uses VS Code's own: branch, active stylesheet, problem count and the current selection path.
+Figure joins the block types once figures are built (backlog item 163). The status bar is VS Code's own: the branch and the problem count are there today; the active stylesheet and the current selection path are to be added.
 
 <!-- stanza: #yyhay36hdt -->
 ### Style editor
@@ -147,22 +167,44 @@ The status bar uses VS Code's own: branch, active stylesheet, problem count and 
 <!-- stanza: #r0zwhdska4 -->
 | Region | Holds | Changes with selection | Principles |
 | --- | --- | --- | --- |
-| Top bar | Views: Specimen, Page layout, Theme tokens, Uses in project; find a style; count of undefined marks; unsaved changes and Diff; Back to document | No | 3, 12, 14 |
+| Top bar | Views: Specimen, Page layout, Theme tokens, Uses in project; find a style; count of undeclared marks; unsaved changes and Diff; Back to document | No | 3, 12, 14 |
 | Specimen | Every style once, grouped by kind, read-only; the grid of styles against marks | Highlights the selection | 11, 12 |
 | Inspector | Breadcrumb; what the style sets; what it inherits and from where; marks in this style. For a grid cell: the choice of what that mark means there, with a preview | Yes, fully | 2, 4, 13 |
 
 Page layout and theme tokens get specimens of their own: a page with its margins, header, footer and cover areas, and a sheet of tokens with where each is used.
 
+<!-- stanza: #esbjagv1x5 -->
+## Where the editors are today
+
+The differences between this note and what is built, with the ADR that describes the built part. Each is settled by the mockups (backlog items 245 and 246) and a new ADR that supersedes the one named here.
+
+<!-- stanza: #4vkm0xgkeh -->
+### Document editor
+
+- **No inspector yet.** The style at the cursor is shown in a panel under the toolbar, with a card per style, its resolved properties, where it is used and Edit style (ADRs 0054, 0055). The document's properties are at the top of the page (ADR 0080). Variant, ID, references and checks of the selection have no place of their own.
+- **Review comments are beside the text,** as cards in the right margin, or numbered markers when the editor is narrow (ADR 0086), not in a tab. An inspector on the right has to share that side with them, which the mockup settles. A comment whose anchor is gone is listed above the page and cannot be reattached yet.
+- **No breadcrumb, no style tag in the margin, no outline of the selected block.** One line under the toolbar tells the block, its style and its marks (ADR 0055).
+- **IDs are not shown,** and a reference to a block is made from the list of headings (ADRs 0069, 0071) rather than copied from the block.
+- **The top bar** already has the block list with the project's styles (ADR 0029), the marks, the lists, the insert group and the keys of ADR 0027.
+
+<!-- stanza: #czvxxe0ffs -->
+### Style editor
+
+- **No specimen yet.** The editor has a tab per family (paragraphs, headings, lists, tables, character styles, pages, theme) with a list of entries, a panel for the selected one and a sample document made from the stylesheet (ADRs 0036, 0037, 0038, 0041).
+- **No grid of styles against marks.** The marks a style allows are set in its panel, as allowed or not, with the variant of an allowed one (ADR 0037).
+- **The panel shows every property,** grouped and collapsible (ADRs 0037, 0041), rather than what the style sets first; tokens are picked and linked (ADRs 0066, 0067).
+- **No "Back to document".** Edit style opens the style editor at the style (ADR 0055).
+
 <!-- stanza: #snm8hg3y5m -->
 ## Open questions
 
-These are the trade-offs to test before the layout settles.
+These are the trade-offs to test in the mockups, before the layout settles.
 
-- **Block style in the top bar?** Switching body to note or warning may be frequent enough to deserve a quick picker beside the block type, rather than only in the inspector.
+- **A floating toolbar at the selection?** It would bring the marks next to the text, but it covers what is being edited, competes with the comment cards in the margin, and is harder to reach for keyboard and screen-reader users than keys and the top bar.
 - **Inspector width and collapse.** VS Code windows are often split. Decide the minimum useful width, and whether a collapsed inspector still shows the breadcrumb.
-- **Where the missing-variant message lives.** A popover at the button is immediate; a line in the inspector's mark list is calmer and consistent. Possibly both: the inspector as the record, a brief toast at the cursor.
-- **Keyboard shortcuts for block types and styles.** Developers will expect them, and possibly a command palette entry for every style in the stylesheet.
-- **Light theme and high contrast.** The page is always rendered from the stylesheet, but the chrome must follow VS Code's theme, including high-contrast modes.
+- **The inspector and the comment cards.** Both want the right-hand side. One can give way to the other, the cards can move into the Review tab, or the inspector can float over the margin.
+- **Where the missing-variant message lives.** A popover at the button is immediate; a line in the inspector's mark list is calmer and consistent. Possibly both: the inspector as the record, a brief note at the cursor.
+- **Keyboard shortcuts for styles.** Block types have keys (ADR 0027); the project's styles could get a Command Palette entry each.
 - **Lists and tables.** Their nested selection (list item in list, cell in row in table) needs the breadcrumb to work at more levels.
 - **The specimen at scale.** With 25 paragraph styles or many character styles, the marks grid may need a filter by group or a view of only the gaps.
 - **Table styles in the specimen.** Each table style needs a sample table, with the header row, borders and cells selectable as parts.
