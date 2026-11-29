@@ -6,7 +6,7 @@ title: "ADR 0102: Figures and captions"
 <!-- stanza: #zwxfvcxwda -->
 # ADR 0102: Figures and captions
 
-Status: Accepted. Backlog item 163, with items 164 and 220 after it; refines ADRs 0001, 0004, 0068 and 0081. Spike 219 (`spike-findings`, "Figures and captions in Word") gives the rule for the page. Decided with the product owner on 2026-11-28.
+Status: Accepted. Backlog item 163, with items 164 and 220 after it, all done 2026-11-29; refines ADRs 0001, 0004, 0068 and 0081. Spike 219 (`spike-findings`, "Figures and captions in Word") gives the rule for the page. Decided with the product owner on 2026-11-28.
 
 <!-- stanza: #0mn86wag4g -->
 ## Context
