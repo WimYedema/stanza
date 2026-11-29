@@ -158,6 +158,106 @@ const StanzaBlock = Node.create({
   ],
 });
 
+/** A figure (ADR 0102): an image at the top level, drawn by `FigureView`. */
+export const FIGURE_CLASS = 'stanza-figure';
+
+/** The image and its properties as they travel in the clipboard HTML. */
+export const SRC_ATTRIBUTE = 'data-stanza-src';
+export const ALT_ATTRIBUTE = 'data-stanza-alt';
+export const SIZE_ATTRIBUTE = 'data-stanza-size';
+export const DECORATIVE_ATTRIBUTE = 'data-stanza-decorative';
+
+const Figure = Node.create({
+  name: 'figure',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  draggable: false,
+  addAttributes: () => ({
+    id,
+    style,
+    src: fromHtml(SRC_ATTRIBUTE),
+    alt: fromHtml(ALT_ATTRIBUTE),
+    size: {
+      default: null,
+      rendered: false,
+      parseHTML: (element) => (element.getAttribute(SIZE_ATTRIBUTE) === 'half' ? 'half' : null),
+    },
+    decorative: {
+      default: null,
+      rendered: false,
+      parseHTML: (element) => (element.getAttribute(DECORATIVE_ATTRIBUTE) === 'true' ? true : null),
+    },
+  }),
+  parseHTML: () => [{ tag: `figure[${SRC_ATTRIBUTE}]` }],
+  renderHTML: ({ node, HTMLAttributes }) => [
+    'figure',
+    mergeAttributes(
+      {
+        class: FIGURE_CLASS,
+        [SRC_ATTRIBUTE]: String(node.attrs['src']),
+        [ALT_ATTRIBUTE]: String(node.attrs['alt']),
+        ...(node.attrs['size'] === 'half' ? { [SIZE_ATTRIBUTE]: 'half' } : {}),
+        ...(node.attrs['decorative'] === true ? { [DECORATIVE_ATTRIBUTE]: 'true' } : {}),
+      },
+      HTMLAttributes,
+    ),
+  ],
+});
+
+/** The side of a caption as it travels in the clipboard HTML. */
+export const CAPTION_ATTRIBUTE = 'data-stanza-caption';
+
+/**
+ * The caption of a figure or table (ADR 0102): text in the style `caption`, before the block it
+ * belongs to (`side` is `above`) or after it (`below`). It is not a block of the document: the
+ * conversion makes it the caption of its block.
+ */
+const Caption = Node.create({
+  name: 'caption',
+  group: 'block',
+  content: 'inline*',
+  defining: true,
+  addAttributes: () => ({
+    side: {
+      default: 'below',
+      rendered: false,
+      parseHTML: (element) =>
+        element.getAttribute(CAPTION_ATTRIBUTE) === 'above' ? 'above' : 'below',
+    },
+  }),
+  parseHTML: () => [{ tag: `p[${CAPTION_ATTRIBUTE}]` }],
+  renderHTML: ({ node }) => ['p', { [CAPTION_ATTRIBUTE]: String(node.attrs['side']) }, 0],
+});
+
+/** A reference whose text Stanza computes, "Figure 3" (ADR 0102), drawn by `NumberRefView`. */
+export const NUMBER_REF_CLASS = 'stanza-number-ref';
+export const TARGET_ATTRIBUTE = 'data-stanza-number';
+export const LABEL_ATTRIBUTE = 'data-stanza-label';
+
+const NumberRef = Node.create({
+  name: 'numberRef',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes: () => ({
+    target: fromHtml(TARGET_ATTRIBUTE),
+    label: fromHtml(LABEL_ATTRIBUTE),
+  }),
+  parseHTML: () => [{ tag: `span[${TARGET_ATTRIBUTE}]` }],
+  // The label stands in the clipboard as text; the number is drawn, never stored.
+  renderHTML: ({ node }) => [
+    'span',
+    {
+      class: NUMBER_REF_CLASS,
+      [TARGET_ATTRIBUTE]: String(node.attrs['target']),
+      [LABEL_ATTRIBUTE]: String(node.attrs['label']),
+    },
+    String(node.attrs['label']),
+  ],
+});
+
 // Merged cells and resizable columns are not part of the document, so these attributes only
 // exist because the table commands of the library read them.
 const cellAttributes = (): Attributes => ({
@@ -301,6 +401,7 @@ export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Exten
   return [
     Doc,
     Text,
+    NumberRef,
     Paragraph,
     Heading,
     BulletList,
@@ -308,6 +409,8 @@ export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Exten
     ListItem,
     CodeBlock,
     StanzaBlock,
+    Figure,
+    Caption,
     TableNode,
     TableRow,
     Cell,

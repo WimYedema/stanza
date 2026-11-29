@@ -7,9 +7,12 @@ import {
   LIST_STYLES,
   defaultHeadingStyle as headingStyle,
 } from './default-styles.js';
+import { CAPTION_STYLE, collectCaptionEntries, numberCaptions } from './captions.js';
+import { FIGURE_STYLE, figureSrcPath, hasFigureExtension } from './figure.js';
 import type {
   Block,
   Document,
+  Figure,
   Inline,
   List,
   ListItemBlock,
@@ -131,6 +134,15 @@ export function validateDocument(
     const resolvedStyle = paragraphStyle(style);
     const reported = new Set<string>();
     for (const run of content) {
+      // A computed reference is a link of its own (ADR 0102).
+      if (run.type === 'number' && run.marks.some((m) => m.type === 'link' || m.type === 'code')) {
+        report(
+          'error',
+          'number-reference-mark',
+          `The reference "${run.label}" is a link of its own, and takes no link or code mark.`,
+          path,
+        );
+      }
       for (const mark of run.marks) {
         if (mark.type === 'link') {
           const target = resolveLink(mark.href, options.linkSchemes);
@@ -256,6 +268,19 @@ export function validateDocument(
         block.id,
       );
     }
+    // A list of figures or tables (ADR 0103): its style is built in, and it lists captions.
+    if (options.of !== undefined) {
+      if (collectCaptionEntries(document, stylesheet, options.of).length === 0) {
+        report(
+          'warning',
+          'toc-empty',
+          `The document has no ${options.of === 'figure' ? 'figure' : 'table'} with a caption for this list.`,
+          path,
+          block.id,
+        );
+      }
+      return;
+    }
     for (let level = 1; level <= options.depth; level += 1) {
       const style = tocStyleName(level);
       if (!stylesheet.paragraphStyles.has(style)) {
@@ -277,6 +302,57 @@ export function validateDocument(
         block.id,
       );
     }
+  };
+
+  const checkFigure = (block: Figure, path: string, nested: boolean): void => {
+    const fail = (code: string, message: string): void => {
+      report('error', code, message, path, block.id);
+    };
+    if (nested) fail('figure-not-top-level', 'A figure must be at the top level of the document.');
+    if (block.decorative === true) {
+      if (block.alt !== '') {
+        report(
+          'warning',
+          'figure-decorative-alt',
+          'A decorative figure has no alt text; remove the text or the decorative mark.',
+          path,
+          block.id,
+        );
+      }
+    } else if (block.alt.trim() === '') {
+      fail(
+        'figure-alt-missing',
+        'A figure needs alt text that says what it shows, or decorative="true" if it only decorates.',
+      );
+    }
+    // The path is checked against the place of the document when the project is loaded.
+    if (figureSrcPath(block.src) === undefined) {
+      fail(
+        'figure-invalid-path',
+        `The image "${block.src}" must be a path relative to the document, inside the project.`,
+      );
+    } else if (!hasFigureExtension(block.src)) {
+      fail('figure-unsupported', `The image "${block.src}" must be a PNG or JPEG file.`);
+    }
+  };
+
+  const checkCaption = (
+    caption: readonly Inline[] | undefined,
+    path: string,
+    id: NodeId | undefined,
+    context: Context,
+  ): void => {
+    if (caption === undefined) return;
+    if (context.listStyle !== undefined) {
+      report(
+        'error',
+        'caption-not-top-level',
+        'Only a figure or a table at the top level of the document can have a caption.',
+        path,
+        id,
+      );
+    }
+    checkInlines(caption, CAPTION_STYLE, `${path}.caption`);
   };
 
   const checkBlock = (block: Block, path: string, context: Context): void => {
@@ -319,7 +395,22 @@ export function validateDocument(
       case 'heading':
         checkInlines(block.content, style ?? headingStyle(block.level), `${path}.content`);
         break;
+      case 'figure':
+        checkFigure(block, path, context.listStyle !== undefined);
+        checkNotNumbered(style ?? FIGURE_STYLE, path, block.id);
+        checkCaption(block.caption, path, block.id, context);
+        break;
       case 'paragraph':
+        // A caption in the file belongs to the figure or table before it (ADR 0102).
+        if (block.style === CAPTION_STYLE) {
+          report(
+            'error',
+            'caption-without-block',
+            'A caption must come directly after a figure or a table at the top level.',
+            path,
+            block.id,
+          );
+        }
         checkInlines(block.content, style ?? context.listStyle ?? BODY, `${path}.content`);
         // A paragraph that takes its style from the list was checked with the list.
         if (style !== undefined || context.listStyle === undefined) {
@@ -337,6 +428,7 @@ export function validateDocument(
           block.id,
           resolveTableStyle(stylesheet, style ?? RESERVED_TABLE_STYLE)?.cellStyle ?? BODY,
         );
+        checkCaption(block.caption, path, block.id, context);
         break;
       case 'code':
         checkNotNumbered(style ?? CODE_STYLE, path, block.id);
@@ -373,8 +465,20 @@ export function validateDocument(
   });
   // A reference to a block that is not there is an error, never plain text (ADR 0068, 0073).
   const scope = options.projectIds === undefined ? 'this document' : 'this project';
-  for (const broken of findBroken(indexReferences(document))) {
-    if (options.projectIds?.has(broken.target) === true) continue;
+  const index = indexReferences(document);
+  for (const broken of findBroken(index)) {
+    if (options.projectIds?.has(broken.target) === true && broken.computed !== true) continue;
+    if (broken.computed === true && options.projectIds?.has(broken.target) === true) {
+      // Numbers are per document, as each document is its own DOCX (ADR 0102; item 178).
+      report(
+        'error',
+        'number-reference-other-document',
+        `The reference "${broken.text}" points at ${broken.target} in another document, and numbers are per document; refer to it with a link instead.`,
+        broken.path,
+        broken.blockId,
+      );
+      continue;
+    }
     report(
       'error',
       'broken-reference',
@@ -383,6 +487,22 @@ export function validateDocument(
         : `The link "${broken.text}" goes to "#${broken.target}", which is not the ID of a block.`,
       broken.path,
       broken.blockId,
+    );
+  }
+  // A computed reference shows the number of its target, which needs one (ADR 0102).
+  const numbers = numberCaptions(document, stylesheet).byId;
+  for (const reference of index.references) {
+    if (reference.computed !== true || !isNodeId(reference.target)) continue;
+    const target = index.targets.get(reference.target);
+    if (target === undefined || numbers.has(reference.target)) continue;
+    report(
+      'error',
+      'number-reference-no-number',
+      target.kind === 'figure' || target.kind === 'table'
+        ? `The reference "${reference.text}" points at a ${target.kind} without a caption, which has no number; give it a caption, or refer to it with a link.`
+        : `The reference "${reference.text}" points at a block that has no number; only a figure or table with a caption has one.`,
+      reference.path,
+      reference.blockId,
     );
   }
   diagnostics.push(...numberHeadings(document, stylesheet).diagnostics);

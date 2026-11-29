@@ -25,6 +25,7 @@ import {
   type LoadedProject,
 } from '@stanza/project';
 import {
+  MAX_TEXT_LENGTH,
   parseWebviewMessage,
   type HostMessage,
   type InlineDiagnostic,
@@ -35,7 +36,8 @@ import { buildHtml } from './html.js';
 import { declareVariantInProject, parseFix, type StylesheetSaves } from './declare-variant.js';
 import { EDIT_STYLES_COMMAND } from './edit-styles-command.js';
 import { lineEdit } from './line-diff.js';
-import { imageDataUrls } from './cover-images.js';
+import { figureImageUrls, imageDataUrls } from './cover-images.js';
+import { pickFigureImage } from './figure-image.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { normalized, reviewText } from './review.js';
@@ -49,7 +51,12 @@ import {
 import { summarizeUsage } from './usage-summary.js';
 import { chunkUris } from './webview-chunks.js';
 import { OpenTimer, type OpenDurations, type RecordMark } from './startup-times.js';
-import type { ActionCounts, ActionTimings, ReviewThreadView } from '../shared/protocol.js';
+import type {
+  ActionCounts,
+  ActionTimings,
+  FigurePurpose,
+  ReviewThreadView,
+} from '../shared/protocol.js';
 
 /** The timings of measured actions, and in how many runs each did something (ADR 0101). */
 export interface MeasuredActions {
@@ -293,6 +300,8 @@ class EditorSession {
   private schemesKey: string | undefined;
   /** The images of the covers and title blocks sent last, to send them only when they change. */
   private imagesKey: string | undefined;
+  /** The images of the figures sent last, to send them only when they change; the page starts with none. */
+  private figureImagesKey = JSON.stringify({});
   private usageKey: string | undefined;
   /** The review threads sent last, to send them only when they change. */
   private threadsKey: string | undefined;
@@ -470,6 +479,10 @@ class EditorSession {
           await this.post({ type: 'thread-status-done', key: message.key });
         }
         return;
+      case 'pick-figure-image':
+        // Outside the queue, as the dialog waits for the person.
+        void this.pickFigure(message.purpose);
+        return;
       case 'review-push':
       case 'review-pull':
       case 'open-review-folder':
@@ -480,6 +493,14 @@ class EditorSession {
       case undefined:
         return;
     }
+  }
+
+  /** Asks for the image of a figure and sends what the document can show (ADR 0102). */
+  private async pickFigure(purpose: FigurePurpose): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    const answer = await pickFigureImage(root, this.document.uri, purpose);
+    if (answer !== undefined && !this.isDisposed()) await this.post(answer);
   }
 
   /** Pushes, pulls or shows the review folder for the review buttons (ADR 0088). */
@@ -760,6 +781,7 @@ class EditorSession {
       ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
     });
     this.imagesKey = undefined;
+    this.figureImagesKey = JSON.stringify({});
     await this.postImages(configuration.images);
     let loaded: LoadedProject;
     try {
@@ -796,6 +818,7 @@ class EditorSession {
       this.usedKey = ids.join(',');
       await this.post({ type: 'project-ready', usedIds: ids });
     }
+    await this.postFigureImages(loaded, root);
     await this.postUsage(loaded, root, true);
     await this.postDiagnostics(loaded, root, true);
     await this.postReviewThreads(loaded, root, true);
@@ -991,6 +1014,17 @@ class EditorSession {
     await this.post({ type: 'images', images: urls });
   }
 
+  /** Sends the images of the figures of this document when they differ from those sent last. */
+  private async postFigureImages(loaded: LoadedProject, root: vscode.Uri): Promise<void> {
+    const own = posix.relative(root.path, this.document.uri.path);
+    const document = loaded.documents.find((entry) => entry.path === own)?.document;
+    const urls = figureImageUrls(document, own, loaded.figureImages, MAX_TEXT_LENGTH);
+    const key = JSON.stringify(urls);
+    if (key === this.figureImagesKey) return;
+    this.figureImagesKey = key;
+    await this.post({ type: 'figure-images', images: urls });
+  }
+
   /** Checks the project again, and tells the webview about a new stylesheet or new IDs. */
   private async refresh(): Promise<void> {
     const root = this.root;
@@ -1009,6 +1043,7 @@ class EditorSession {
       await this.post({ type: 'stylesheet', text: stylesheetText });
     }
     await this.postImages(loaded.images);
+    await this.postFigureImages(loaded, root);
     const usedIds = this.usedIds(loaded, root);
     if (usedIds.join(',') !== this.usedKey) {
       this.usedKey = usedIds.join(',');

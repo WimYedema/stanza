@@ -114,6 +114,11 @@ export type HostMessage =
    * ADR 0090), sent after `init` and again when they change.
    */
   | { readonly type: 'images'; readonly images: Readonly<Record<string, string>> }
+  /**
+   * The images of the figures of the document as data URLs, by the `src` of each figure (ADR
+   * 0102), sent once the project is loaded and again when they change.
+   */
+  | { readonly type: 'figure-images'; readonly images: Readonly<Record<string, string>> }
   | { readonly type: 'defaults'; readonly defaults: Defaults }
   | { readonly type: 'used-ids'; readonly ids: readonly string[] }
   /** Scroll to a top-level block of the document and put the cursor at its start. */
@@ -123,6 +128,16 @@ export type HostMessage =
   /** Open the list of headings for a reference, as the toolbar button does (ADR 0069). */
   | { readonly type: 'make-reference' }
   | { readonly type: 'navigation-finished' }
+  /**
+   * The image picked for a figure (ADR 0102), in the project now: its `src` from the document, and
+   * the picture as a data URL to show it at once.
+   */
+  | {
+      readonly type: 'figure-image';
+      readonly purpose: FigurePurpose;
+      readonly src: string;
+      readonly url: string;
+    }
   /** Where the styles are used, sent after `init` and again when it changes. */
   | { readonly type: 'usage'; readonly usage: UsageSummary }
   /** What the checks say about this document, sent after `init` and again when it changes. */
@@ -202,7 +217,15 @@ export type WebviewMessage =
   /** Pull the comments from the file in the review folder (ADR 0088). */
   | { readonly type: 'review-pull' }
   /** Show the review folder in the system's file manager. */
-  | { readonly type: 'open-review-folder' };
+  | { readonly type: 'open-review-folder' }
+  /** Ask for a PNG or JPEG for a new figure, or for the selected one (ADR 0102). */
+  | { readonly type: 'pick-figure-image'; readonly purpose: FigurePurpose };
+
+/** What an image is picked for: a new figure, or in place of the image of the selected one. */
+export type FigurePurpose = 'insert' | 'replace';
+
+const isFigurePurpose = (value: unknown): value is FigurePurpose =>
+  value === 'insert' || value === 'replace';
 
 /** Where the review round of a document stands, as `reviewRoundStatus` in `project` gives it. */
 export type ReviewRoundView =
@@ -273,6 +296,10 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
     case 'review-pull':
     case 'open-review-folder':
       return { type: value['type'] };
+    case 'pick-figure-image': {
+      const purpose = value['purpose'];
+      return isFigurePurpose(purpose) ? { type: 'pick-figure-image', purpose } : undefined;
+    }
     case 'review-push': {
       const mode = value['mode'];
       return mode === 'remembered' || mode === 'choose' || mode === 'new'
@@ -632,9 +659,10 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       const text = value['text'];
       return typeof text === 'string' ? { type: value['type'], text } : undefined;
     }
-    case 'images': {
+    case 'images':
+    case 'figure-images': {
       const images = parseImages(value['images']);
-      return images === undefined ? undefined : { type: 'images', images };
+      return images === undefined ? undefined : { type: value['type'], images };
     }
     case 'used-ids': {
       const ids = value['ids'];
@@ -659,6 +687,16 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       return { type: 'make-reference' };
     case 'navigation-finished':
       return { type: 'navigation-finished' };
+    case 'figure-image': {
+      const { purpose, src, url } = value;
+      return isFigurePurpose(purpose) &&
+        typeof src === 'string' &&
+        src.length <= MAX_TEXT_LENGTH &&
+        typeof url === 'string' &&
+        parseImages({ [src]: url }) !== undefined
+        ? { type: 'figure-image', purpose, src, url }
+        : undefined;
+    }
     case 'usage': {
       const usage = parseUsage(value['usage']);
       return usage === undefined ? undefined : { type: 'usage', usage };

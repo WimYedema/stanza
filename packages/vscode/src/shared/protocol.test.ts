@@ -11,6 +11,11 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ ...change, before: 'x'.repeat(MAX_TEXT_LENGTH + 1) }),
     ).toBeUndefined();
     expect(parseWebviewMessage({ type: 'open-project' })).toEqual({ type: 'open-project' });
+    expect(parseWebviewMessage({ type: 'pick-figure-image', purpose: 'replace' })).toEqual({
+      type: 'pick-figure-image',
+      purpose: 'replace',
+    });
+    expect(parseWebviewMessage({ type: 'pick-figure-image', purpose: 'other' })).toBeUndefined();
   });
   it('takes action timings only with a list of durations for every measured action', () => {
     const timings = { type: [1, 2.5], enter: [3], style: [], strong: [0] };
@@ -255,6 +260,18 @@ describe('parseHostMessage', () => {
       'assets/mark.jpg': 'data:image/jpeg;base64,/9j/4AAQ',
     };
     expect(parseHostMessage({ type: 'images', images })).toEqual({ type: 'images', images });
+    const picked = {
+      type: 'figure-image',
+      purpose: 'insert',
+      src: '../assets/pump.png',
+      url: 'data:image/png;base64,iVBORw0KGgo=',
+    };
+    expect(parseHostMessage(picked)).toEqual(picked);
+    expect(parseHostMessage({ ...picked, url: 'https://example.com/a.png' })).toBeUndefined();
+    expect(parseHostMessage({ type: 'figure-images', images })).toEqual({
+      type: 'figure-images',
+      images,
+    });
     expect(parseHostMessage({ type: 'declared', ok: false, message: 'No.' })).toEqual({
       type: 'declared',
       ok: false,
@@ -283,6 +300,8 @@ describe('parseHostMessage', () => {
     { type: 'images', images: { 'a.png': 5 } },
     { type: 'images', images: { 'a.svg': 'data:image/svg+xml;base64,PHN2Zy8+' } },
     { type: 'images', images: { 'a.png': 'https://example.com/a.png' } },
+    { type: 'figure-images' },
+    { type: 'figure-images', images: { 'a.png': 'https://example.com/a.png' } },
     { type: 'declared', ok: 'yes', message: '' },
     { type: 'declared', ok: true },
     { type: 'refused', title: 'T', reasons: [{ line: 1 }], canFormat: true },

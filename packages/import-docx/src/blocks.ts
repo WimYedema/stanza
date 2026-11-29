@@ -1,11 +1,12 @@
 import {
   TOC_STANZA_KIND,
+  inlineText,
   maxHeadingLevel,
   normalizeInlines,
   type Block,
   type HeadingLevel,
   type Paragraph,
-  type Text,
+  type Inline,
 } from '@stanza/core';
 import type { ImportContext } from './context.js';
 import { BlockWriter, paragraphNumbering } from './block-writer.js';
@@ -32,14 +33,14 @@ const READ_OR_NEUTRAL_PARAGRAPH_PROPERTIES = new Set([
 const TYPED_NUMBER = /^\d+(\.\d+)*[.)]?\s/;
 const MAX_HEADING_PLACE = 60;
 
-const textOf = (inlines: readonly Text[]): string => inlines.map((inline) => inline.text).join('');
+const textOf = (inlines: readonly Inline[]): string => inlines.map(inlineText).join('');
 
 export function convertBody(body: XmlElement, ctx: ImportContext): Block[] {
   const writer = new BlockWriter();
   const referenced = new Set<string>();
   let lastHeading: HeadingLevel | undefined;
   let carried:
-    { parts: Text[][]; extras: Paragraph[]; properties: XmlElement | undefined } | undefined;
+    { parts: Inline[][]; extras: Paragraph[]; properties: XmlElement | undefined } | undefined;
 
   const section = (properties: XmlElement, isBreak: boolean): void => {
     if (isBreak) ctx.report.add('section-break', ctx.place());
@@ -57,7 +58,7 @@ export function convertBody(body: XmlElement, ctx: ImportContext): Block[] {
 
   const emit = (
     properties: XmlElement | undefined,
-    parts: Text[][],
+    parts: Inline[][],
     extras: Paragraph[],
     inToc: boolean,
   ): void => {

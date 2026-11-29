@@ -22,13 +22,13 @@ Without a global link, run \`node "<absolute path to the checkout's packages/cli
 
 ## Rules for a document
 
-- Keep the front matter (\`stanza-format: 1\`, \`title\`, and the keys that are there) in its order.
+- Keep the front matter (\`stanza-format\`, \`title\`, and the keys that are there) in its order. \`stanza-format\` is 1, or 2 for a document with a figure or a reference with computed text; the formatter writes it.
 - A block can have an annotation on the line before it: \`<!-- stanza: #k7m2q9x4zb .style-name -->\`. \`#k7m2q9x4zb\` is the ID of the block and \`.style-name\` its style.
-- IDs are immutable and unique across the whole project. A moved or renamed block keeps its annotation, even across files. The same semantic block may change kind (for example a heading becomes a paragraph or table) and keep its ID; an unrelated replacement must not inherit it. Deleting a block deletes its annotation; never reuse that ID or silently remove references to it. Do not invent IDs: \`stanza format . --assign-ids\` gives missing IDs to headings and tables only, not paragraphs or lists.
+- IDs are immutable and unique across the whole project. A moved or renamed block keeps its annotation, even across files. The same semantic block may change kind (for example a heading becomes a paragraph or table) and keep its ID; an unrelated replacement must not inherit it. Deleting a block deletes its annotation; never reuse that ID or silently remove references to it. Do not invent IDs: \`stanza format . --assign-ids\` gives missing IDs to headings, figures and tables only, not paragraphs or lists.
 - References are inline links to immutable IDs: \`[label](#k7m2q9x4zb)\` or \`[label](other.stanza.md#k7m2q9x4zb)\`. The ID is definitive across the project; a relative filename is a checked location hint. Encode path segments (for example \`other%20file.stanza.md\`). Renaming or moving a target keeps navigation and DOCX links valid but a stale filename warns; explicitly update hints with \`stanza format . --fix-references\` (supports \`--file\` and \`--check\`). A file-only \`[label](other.stanza.md)\` opens that document and has no stable block identity. Paths must stay inside the project. Missing and duplicate IDs are errors, never guesses; Markdown title fragments such as \`#my-heading\` are unsupported. Link labels stay as written.
 - Choose styles by name from the stylesheet. A character style is \`<span class="style-name">text</span>\`. Do not use a style name that the stylesheet does not have; add the style to the stylesheet first.
 - No direct formatting: no HTML other than those spans, no colors, sizes or fonts in a document. Change the look in the stylesheet.
-- Use only: headings, paragraphs, bulleted and numbered lists, pipe tables, code fences and fences that start with \`stanza-\`. Block quotes, horizontal rules, images, raw HTML and hard line breaks are not supported.
+- Use only: headings, paragraphs, figures, bulleted and numbered lists, pipe tables, code fences and fences that start with \`stanza-\`. Block quotes, horizontal rules, images within text or lists, raw HTML and hard line breaks are not supported.
 - Heading numbers are made from the stylesheet. Do not type them.
 - See the [small syntax reference](#syntax-reference) below before using a construct.
 
@@ -51,6 +51,8 @@ Examples illustrate syntax, not IDs to copy or styles to invent. Only use styles
 - A link inside a character style: \`<span class="marker">[label](#k7m2q9x4zb)</span>\`.
 - An annotation attaches to the next whole block: put \`<!-- stanza: .list-bulleted -->\` immediately before a list, not before each item. For a table nested in a list item, indent its annotation and table to the item's content column.
 - Plain cells use a pipe table, with a header and separator row. Put table ID, style and optional \`widths="30 70"\` in its preceding annotation, not inside cells.
+- A figure is a PNG or JPEG alone in a top-level paragraph, with its ID: \`<!-- stanza: #k7m2q9x4zb size="half" -->\` then \`![What the image shows](../assets/pump.png)\`. The path is relative to the document and inside the project. The alt text is required; a purely decorative image has empty brackets and \`decorative="true"\`. \`size\` is \`full\` (the default, not written) or \`half\` of the text width; there is no other size.
+- A caption of a figure or a table is the paragraph right after it with the style \`caption\`: \`<!-- stanza: .caption -->\` then its text. Do not type its number; the stylesheet gives the label and Stanza the number. To refer to a captioned figure or table by its number, write \`![figure](stanza:number:k7m2q9x4zb)\` with its ID, in the same document; Stanza shows the label and number, such as Figure 3. An ordinary reference link keeps the text you write.
 - Rich cells use \`stanza-table\`: outer bullet items are rows, inner items are cells, first row is the header. Cells hold paragraphs and lists only. An empty cell is a bare \`-\`.
 
 \`\`\`\`markdown

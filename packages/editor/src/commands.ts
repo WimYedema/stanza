@@ -8,6 +8,7 @@ import {
   type LinkSchemes,
   maxHeadingLevel,
   type DeclareVariantFix,
+  type FigureSize,
   type HeadingLevel,
   type StyleName,
   type Stylesheet,
@@ -17,7 +18,7 @@ import { getMarkRange } from '@tiptap/core';
 import { toggleMark } from '@tiptap/pm/commands';
 import type { Node as EditorNode, NodeType } from '@tiptap/pm/model';
 import { liftListItem, sinkListItem, wrapInList } from '@tiptap/pm/schema-list';
-import { TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import {
   addColumnAfter,
   addColumnBefore,
@@ -30,6 +31,7 @@ import {
   selectedRect,
 } from '@tiptap/pm/tables';
 import { introducedViolations, textStyle } from './block-styles.js';
+import { afterBlockAndCaption, captionIndex, captionPositions } from './captions.js';
 import { cellPlace, markActive, selectedBlocks, tableDepth, type Located } from './selection.js';
 
 /**
@@ -52,6 +54,17 @@ export type EditorCommand =
       /** Text that stands just before the cursor and goes, such as the `@` that opened the list. */
       readonly replaces?: string;
     }
+  /**
+   * A reference whose text Stanza computes (ADR 0102): an atom that shows the number of a figure
+   * or table, "Figure 3", in place of the selection or at the cursor. `label` names it in the file.
+   */
+  | {
+      readonly type: 'insert-number-reference';
+      readonly target: string;
+      readonly label: string;
+      /** Text that stands just before the cursor and goes, such as the `@` that opened the list. */
+      readonly replaces?: string;
+    }
   | { readonly type: 'remove-link' }
   | { readonly type: 'toggle-character-style'; readonly style: StyleName }
   | { readonly type: 'set-heading'; readonly level: HeadingLevel }
@@ -63,6 +76,31 @@ export type EditorCommand =
   | { readonly type: 'toggle-code-block'; readonly language?: string }
   | { readonly type: 'insert-stanza-block'; readonly kind: string; readonly text: string }
   | { readonly type: 'insert-table'; readonly columns: number; readonly rows: number }
+  /**
+   * A figure (ADR 0102) after the top-level block of the selection, which is then selected. It needs
+   * alt text unless it is decorative.
+   */
+  | {
+      readonly type: 'insert-figure';
+      readonly src: string;
+      readonly alt: string;
+      readonly decorative?: boolean;
+      readonly size?: FigureSize;
+    }
+  /**
+   * Gives the selected figure, or the top-level table of the cursor, a caption (ADR 0102): a
+   * paragraph of the style `caption` after it, with the cursor in it. Where it has one already, the
+   * cursor goes there.
+   */
+  | { readonly type: 'insert-caption' }
+  /** Changes the selected figure; what is left out stays. The figure keeps its ID. */
+  | {
+      readonly type: 'set-figure';
+      readonly src?: string;
+      readonly alt?: string;
+      readonly decorative?: boolean;
+      readonly size?: FigureSize;
+    }
   | { readonly type: 'add-row'; readonly where: 'before' | 'after' }
   | { readonly type: 'add-column'; readonly where: 'before' | 'after' }
   | { readonly type: 'delete-row' }
@@ -461,10 +499,167 @@ function insertBlock(state: EditorState, block: EditorNode): Plan {
   const top = $from.node(1);
   const start = $from.before(1);
   const empty = top.type.name === 'paragraph' && top.content.size === 0 && top.attrs['id'] === null;
+  // Never between a figure or table and its caption (ADR 0102).
+  const after = afterBlockAndCaption(state.doc, $from.index(0));
   const tr = state.tr;
   if (empty) tr.replaceWith(start, start + top.nodeSize, block);
-  else tr.insert(start + top.nodeSize, block);
-  tr.setSelection(TextSelection.near(tr.doc.resolve(empty ? start : start + top.nodeSize), 1));
+  else tr.insert(after, block);
+  tr.setSelection(TextSelection.near(tr.doc.resolve(empty ? start : after), 1));
+  return done(tr);
+}
+
+function planNumberReference(
+  state: EditorState,
+  target: string,
+  label: string,
+  replaces: string | undefined,
+): Plan {
+  const type = state.schema.nodes['numberRef'];
+  if (type === undefined) return refuse('not-applicable', NO_BLOCK);
+  if (!isNodeId(target)) return refuse('invalid-argument', `"${target}" is not the ID of a block.`);
+  const { $from, $to } = state.selection;
+  if (!$from.parent.isTextblock || $from.parent.type.spec.code === true) {
+    return refuse('not-applicable', 'Put the cursor in text: a code block takes no reference.');
+  }
+  // The marks of the text around it, but not a link or code: the reference is a link of its own.
+  const marks = (state.storedMarks ?? $from.marks()).filter(
+    (mark) => mark.type.name !== 'link' && mark.type.name !== 'code',
+  );
+  let from = $from.pos;
+  if (
+    replaces !== undefined &&
+    state.selection.empty &&
+    state.doc.textBetween(from - replaces.length, from) === replaces
+  ) {
+    from -= replaces.length;
+  }
+  const tr = state.tr.replaceWith(from, $to.pos, type.create({ target, label }, null, marks));
+  tr.setSelection(TextSelection.create(tr.doc, from + 1));
+  return done(tr);
+}
+
+/** The figure that is selected as a whole, as a click on it selects it. */
+export function selectedFigure(state: EditorState): { node: EditorNode; pos: number } | undefined {
+  const { selection } = state;
+  return selection instanceof NodeSelection && selection.node.type.name === 'figure'
+    ? { node: selection.node, pos: selection.from }
+    : undefined;
+}
+
+interface FigureFields {
+  readonly src: string;
+  readonly alt: string;
+  readonly decorative: boolean;
+  readonly size: FigureSize;
+}
+
+/** The same rules as the checks of the document, so that a figure is never made wrong. */
+function figureProblem(fields: FigureFields): string | undefined {
+  if (fields.src.trim() === '') return 'A figure needs an image.';
+  if (!fields.decorative && fields.alt.trim() === '') {
+    return 'Say what the image shows, or mark it as decorative.';
+  }
+  return undefined;
+}
+
+const figureAttrs = (fields: FigureFields): Record<string, unknown> => ({
+  src: fields.src,
+  // A decorative figure has no alt text (ADR 0102).
+  alt: fields.decorative ? '' : fields.alt.trim(),
+  decorative: fields.decorative ? true : null,
+  size: fields.size === 'half' ? 'half' : null,
+});
+
+function planInsertFigure(
+  state: EditorState,
+  command: Extract<EditorCommand, { type: 'insert-figure' }>,
+): Plan {
+  const type = state.schema.nodes['figure'];
+  if (type === undefined) return refuse('not-applicable', NO_BLOCK);
+  const fields: FigureFields = {
+    src: command.src,
+    alt: command.alt,
+    decorative: command.decorative === true,
+    size: command.size ?? 'full',
+  };
+  const problem = figureProblem(fields);
+  if (problem !== undefined) return refuse('invalid-argument', problem);
+  // After the top-level block of the selection, or after the selected figure.
+  const selected = selectedFigure(state);
+  const { $from } = state.selection;
+  if (selected === undefined && $from.depth === 0) return refuse('not-applicable', NO_BLOCK);
+  const start = selected?.pos ?? $from.before(1);
+  const block = selected?.node ?? $from.node(1);
+  const empty =
+    block.type.name === 'paragraph' && block.content.size === 0 && block.attrs['id'] === null;
+  // Never between a figure or table and its caption (ADR 0102).
+  const after = afterBlockAndCaption(state.doc, state.doc.resolve(start).index(0));
+  const tr = state.tr;
+  const figure = type.create(figureAttrs(fields));
+  if (empty) tr.replaceWith(start, start + block.nodeSize, figure);
+  else tr.insert(after, figure);
+  tr.setSelection(NodeSelection.create(tr.doc, empty ? start : after));
+  return done(tr);
+}
+
+/** The top-level figure or table that a caption would belong to, at the selection. */
+function captionTarget(state: EditorState): { node: EditorNode; pos: number } | undefined {
+  const figure = selectedFigure(state);
+  if (figure !== undefined) return figure;
+  const { $from } = state.selection;
+  if ($from.depth === 0) return undefined;
+  const top = $from.node(1);
+  return top.type.name === 'table' ? { node: top, pos: $from.before(1) } : undefined;
+}
+
+function planInsertCaption(state: EditorState, stylesheet: Stylesheet): Plan {
+  const paragraph = state.schema.nodes['paragraph'];
+  const target = captionTarget(state);
+  if (paragraph === undefined || target === undefined) {
+    return refuse('not-applicable', 'Select a figure, or put the cursor in a table.');
+  }
+  const caption = state.schema.nodes['caption'];
+  if (caption === undefined) return refuse('not-applicable', NO_BLOCK);
+  const positions = captionPositions(stylesheet);
+  const owner = state.doc.resolve(target.pos).index(0);
+  const existing = captionIndex(state.doc, owner);
+  const tr = state.tr;
+  if (existing !== undefined) {
+    let start = 0;
+    for (let index = 0; index < existing; index += 1) start += state.doc.child(index).nodeSize;
+    tr.setSelection(TextSelection.create(tr.doc, start + state.doc.child(existing).nodeSize - 1));
+    return done(tr);
+  }
+  // Where the stylesheet draws captions of this kind (ADR 0102).
+  const kind = target.node.type.name === 'figure' ? 'figure' : 'table';
+  const side = positions[kind];
+  const at = side === 'above' ? target.pos : target.pos + target.node.nodeSize;
+  tr.insert(at, caption.create({ side }));
+  tr.setSelection(TextSelection.create(tr.doc, at + 1));
+  return done(tr);
+}
+
+function planSetFigure(
+  state: EditorState,
+  command: Extract<EditorCommand, { type: 'set-figure' }>,
+): Plan {
+  const selected = selectedFigure(state);
+  if (selected === undefined) return refuse('not-applicable', 'Select a figure first.');
+  const { attrs } = selected.node;
+  const decorative = command.decorative ?? attrs['decorative'] === true;
+  const fields: FigureFields = {
+    src: command.src ?? String(attrs['src']),
+    alt: command.alt ?? String(attrs['alt']),
+    decorative,
+    size: command.size ?? (attrs['size'] === 'half' ? 'half' : 'full'),
+  };
+  const problem = figureProblem(fields);
+  if (problem !== undefined) return refuse('invalid-argument', problem);
+  const tr = state.tr.setNodeMarkup(selected.pos, undefined, {
+    ...attrs,
+    ...figureAttrs(fields),
+  });
+  tr.setSelection(NodeSelection.create(tr.doc, selected.pos));
   return done(tr);
 }
 
@@ -566,6 +761,8 @@ function plan(
       return planReference(state, command.id, command.text, command.replaces);
     case 'remove-link':
       return planRemoveLink(state);
+    case 'insert-number-reference':
+      return planNumberReference(state, command.target, command.label, command.replaces);
     case 'toggle-character-style':
       return planCharacterStyle(state, command.style, stylesheet);
     case 'set-heading':
@@ -600,6 +797,12 @@ function plan(
       return planStanzaBlock(state, command.kind, command.text);
     case 'insert-table':
       return planInsertTable(state, command.columns, command.rows);
+    case 'insert-figure':
+      return planInsertFigure(state, command);
+    case 'set-figure':
+      return planSetFigure(state, command);
+    case 'insert-caption':
+      return planInsertCaption(state, stylesheet);
     default:
       return planTable(state, command);
   }

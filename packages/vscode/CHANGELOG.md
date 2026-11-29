@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0
+
+Figures and captions: pictures in documents, numbered captions for figures and tables, references that keep their numbers right, and lists of figures and tables.
+
+- A figure is a PNG or JPEG alone in a paragraph, with alt text that says what it shows, or marked as decorative, at the full or half width of the text. The **Figure** button picks the image, copies it into `assets/` when it comes from outside the project, and asks for the alt text and size; a double click changes a figure or replaces its image.
+- Validating a document reports an image that is missing, not a PNG or JPEG, or outside the project, and warns about one that is too tall for a page or has too few pixels for print. In Word a figure is scaled down so that it and its caption fit on one page.
+- A caption of a figure or table is the paragraph of the style `caption` after it. Captions are numbered per document, "Figure 1. " and "Table 1. ", drawn below a figure and above a table; a `captions` section in the stylesheet sets the labels, the separator and the position. The **Caption** button adds one.
+- A reference such as `![figure](stanza:number:<id>)` shows the current number of its figure or table, "Figure 2", and links to it. Make reference, typing `@`, and typing "Figure " or "Table " offer the numbered figures and tables; a typed number or the arrow keys choose one, and Enter or Tab inserts it.
+- A list of figures or of tables is a table of contents with `of: figures` or `of: tables`, added with the **Figures** and **Tables** buttons. With page numbers on, Word fills them in when it updates the fields.
+- The styles `figure`, `caption` and `table-of-figures` are built in, so a stylesheet does not have to declare them.
+- A document opens faster in the Stanza editor: project files are read with less waiting, and the editor's script is fetched together with what it shares with the style editor.
+
 ## 0.3.0
 
 Cover pages: a cover laid out like a corporate one, made in the style editor, started from a preset or imported from a Word template.

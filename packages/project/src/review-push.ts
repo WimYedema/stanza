@@ -1,4 +1,4 @@
-import { contentHash, type Block } from '@stanza/core';
+import { contentHash, inlineText, type Block } from '@stanza/core';
 import { readReview } from '@stanza/import-docx';
 import { DOCUMENT_SUFFIX } from './files.js';
 import { documentBytes } from './export-document.js';
@@ -70,7 +70,7 @@ export function newPushFileName(
 }
 
 const plain = (block: Block | undefined): string =>
-  block?.type === 'paragraph' ? block.content.map((inline) => inline.text).join('') : '';
+  block?.type === 'paragraph' ? block.content.map(inlineText).join('') : '';
 
 /** The minute as a review document writes the time of the last save: `2026-11-24 17:37`. */
 const minuteOf = (time: string): string | undefined => {

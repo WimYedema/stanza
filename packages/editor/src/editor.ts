@@ -3,6 +3,7 @@ import { Plugin } from '@tiptap/pm/state';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
   nodeIdFromRandomBytes,
+  withBuiltInStyles,
   type Diagnostic,
   type Document,
   type DocumentMeta,
@@ -30,6 +31,14 @@ import { checkCommand, runCommand, type CommandResult, type EditorCommand } from
 import { editorContext, type EditorContext } from './context.js';
 import { ContextClasses, REFRESH_CLASSES, contextClassesKey } from './context-classes.js';
 import { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
+import { CAPTION_NUMBER_CLASS, CaptionNumbers, captionPositions, editorIndex } from './captions.js';
+import { FIGURE_CSS, FigureView } from './figure-view.js';
+import { NUMBER_REF_CSS, NumberRefView } from './number-ref-view.js';
+import {
+  NumberSuggestionsPlugin,
+  acceptNumberSuggestion,
+  type NumberSuggestions,
+} from './number-suggestions.js';
 import { GapCursor } from './gap-cursor.js';
 import { StanzaKeys } from './keys.js';
 import type { Notice } from './notice.js';
@@ -157,6 +166,12 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 }
 `;
 
+/** The number of a caption is drawn, not typed (ADR 0102). */
+const CAPTION_CSS = `.${SCOPE_CLASS} .${CAPTION_NUMBER_CLASS} {
+  user-select: none;
+}
+`;
+
 export interface StanzaEditorOptions {
   readonly linkSchemes?: LinkSchemes;
   /** The element that the editor is put in. */
@@ -180,6 +195,13 @@ export interface StanzaEditorOptions {
   readonly editable?: boolean;
   /** Called after an `@` was typed where a reference can start, to offer the headings (ADR 0071). */
   readonly onReferenceTrigger?: () => void;
+  /** The images of the figures as data URLs, by the `src` of the figure (ADR 0102). */
+  readonly figureImages?: ReadonlyMap<string, string>;
+  /**
+   * Called when typing "Figure " or "Table " offers references to numbered blocks, and again with
+   * undefined when nothing is offered any more (item 220). The editor takes the keys.
+   */
+  readonly onNumberSuggestions?: (suggestions: NumberSuggestions | undefined) => void;
 }
 
 /** What a replacement of the content changed, as far as it was asked to find out (ADR 0062). */
@@ -195,6 +217,10 @@ export interface StanzaEditor {
   setLinkSchemes(schemes: LinkSchemes): void;
   /** Read-only previews cannot run editing commands or change the document through input. */
   setEditable(editable: boolean): void;
+  /** Inserts a reference to an offered figure or table, by its place in the list (item 220). */
+  acceptNumberSuggestion(index: number): boolean;
+  /** Gives the images of the figures, by `src`, and draws the figures again with them. */
+  setFigureImages(images: ReadonlyMap<string, string>): void;
   /** The document the editor holds, with the metadata it was given. */
   getDocument(): FromEditorResult;
   /** Receives host-accepted metadata without changing content or selection, or calling onChange. */
@@ -215,6 +241,8 @@ export interface StanzaEditor {
   clearChanges(): void;
   /** Applies a new stylesheet. With errors it changes nothing and returns them. */
   setStylesheet(stylesheet: Stylesheet): readonly Diagnostic[];
+  /** The stylesheet in force, with the styles it may leave out filled in. */
+  getStylesheet(): Stylesheet;
   /**
    * Marks the blocks that diagnostics are about, by their ID or by the top-level block of their
    * path, with the messages as a tooltip (ADR 0057). Replaces the diagnostics shown before.
@@ -251,12 +279,29 @@ export interface StanzaEditor {
   focus(): void;
   /** The element drawn for a top-level block, to scroll to it. */
   blockElement(block: number): HTMLElement | undefined;
+  /**
+   * The top-level block of the editor for a top-level block of the document, which counts a
+   * figure or table and its caption as one (ADR 0102); the editor draws them as two.
+   */
+  editorBlock(block: number): number;
   destroy(): void;
 }
 
 function compile(stylesheet: Stylesheet): { css: string; diagnostics: readonly Diagnostic[] } {
   const { css, diagnostics } = compileStylesheetToCss(stylesheet);
-  return { css: css === undefined ? '' : `${EDITOR_CHROME_CSS}\n${css}`, diagnostics };
+  return {
+    css:
+      css === undefined
+        ? ''
+        : [
+            EDITOR_CHROME_CSS,
+            css,
+            FIGURE_CSS(SCOPE_CLASS),
+            CAPTION_CSS,
+            NUMBER_REF_CSS(SCOPE_CLASS),
+          ].join('\n'),
+    diagnostics,
+  };
 }
 
 /** Random IDs from the Web Crypto API, and no knowledge of other documents. */
@@ -272,6 +317,8 @@ export function stanzaExtensions(
   ids: IdSource = randomIds,
   referenceTrigger?: () => void,
   schemes: () => LinkSchemes = () => ({}),
+  figureImages: () => ReadonlyMap<string, string> = () => new Map(),
+  numberSuggestions?: (suggestions: NumberSuggestions | undefined) => void,
 ): Extensions {
   return [
     ...schemaExtensions(schemes),
@@ -282,6 +329,11 @@ export function stanzaExtensions(
     BlockIds.configure({ ...ids, notice }),
     ContextClasses.configure({ stylesheet }),
     StanzaBlockView.configure({ stylesheet }),
+    FigureView.configure({ images: figureImages }),
+    CaptionNumbers.configure({ stylesheet }),
+    NumberRefView.configure({ stylesheet }),
+    // Before the keys of the editor, so that Enter and Tab can take a suggestion (item 220).
+    NumberSuggestionsPlugin.configure({ stylesheet, changed: numberSuggestions }),
     StanzaKeys.configure({ stylesheet, notice }),
     StanzaPaste.configure({ stylesheet, notice, schemes }),
     ReferenceTrigger.configure({ trigger: referenceTrigger }),
@@ -291,7 +343,9 @@ export function stanzaExtensions(
 /** Starts an editor for a document and stylesheet (ADR 0022). */
 export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
   let threads: readonly ThreadPlace[] = [];
-  let stylesheet = options.stylesheet;
+  // The `figure` style may be left out of the stylesheet, and is then built in (ADR 0102).
+  let stylesheet = withBuiltInStyles(options.stylesheet);
+  let figureImages = options.figureImages ?? new Map<string, string>();
   let linkSchemes = options.linkSchemes ?? {};
   let meta = options.document.meta;
   let editable = options.editable ?? true;
@@ -319,6 +373,8 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         },
         options.onReferenceTrigger,
         () => linkSchemes,
+        () => figureImages,
+        options.onNumberSuggestions,
       ),
       Extension.create({
         name: 'stanzaEditingGate',
@@ -329,7 +385,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         ],
       }),
     ],
-    content: toEditorContent(options.document),
+    content: toEditorContent(options.document, captionPositions(stylesheet)),
     editable: options.editable ?? true,
     editorProps: { attributes: { class: SCOPE_CLASS } },
     ...(options.styleNonce !== undefined ? { injectNonce: options.styleNonce } : {}),
@@ -416,6 +472,15 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       linkSchemes = value;
       editor.view.dispatch(editor.state.tr.setMeta('link-schemes', true));
     },
+    acceptNumberSuggestion: (index) => {
+      const accepted = acceptNumberSuggestion(editor.view, stylesheet, index);
+      if (accepted) editor.view.focus();
+      return accepted;
+    },
+    setFigureImages(images) {
+      figureImages = images;
+      editor.view.dispatch(editor.state.tr.setMeta('figure-images', true));
+    },
     setEditable(value) {
       editable = value;
       editor.setEditable(value, false);
@@ -431,7 +496,9 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       const position = editorPosition(editor.state);
       replacing = true;
       try {
-        editor.commands.setContent(toEditorContent(document), { emitUpdate: false });
+        editor.commands.setContent(toEditorContent(document, captionPositions(stylesheet)), {
+          emitUpdate: false,
+        });
       } finally {
         replacing = false;
       }
@@ -448,11 +515,32 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     clearChanges() {
       editor.view.dispatch(markBlocks(editor.state, []));
     },
-    setStylesheet(next) {
+    getStylesheet: () => stylesheet,
+    setStylesheet(declared) {
+      const next = withBuiltInStyles(declared);
       const compiled = compile(next);
       if (compiled.css === '') return compiled.diagnostics;
+      const before = captionPositions(stylesheet);
+      const after = captionPositions(next);
+      // Captions move when the stylesheet draws them on the other side (ADR 0102). The document is
+      // the same, so nothing is reported as a change.
+      const moved =
+        before.figure !== after.figure || before.table !== after.table
+          ? fromEditorContent(editor.state.doc, meta).document
+          : undefined;
       stylesheet = next;
       style.textContent = compiled.css;
+      if (moved !== undefined) {
+        const position = editorPosition(editor.state);
+        replacing = true;
+        try {
+          editor.commands.setContent(toEditorContent(moved, after), { emitUpdate: false });
+        } finally {
+          replacing = false;
+        }
+        editor.view.dispatch(moveTo(editor.state, position));
+        if (threads.length > 0) placeThreads();
+      }
       editor.view.dispatch(
         editor.state.tr
           .setMeta(contextClassesKey, REFRESH_CLASSES)
@@ -493,6 +581,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     setPosition(position) {
       editor.view.dispatch(moveTo(editor.state, position));
     },
+    editorBlock: (block) => editorIndex(editor.state.doc, block) ?? block,
     blockElement(block) {
       const { doc } = editor.state;
       if (block < 0 || block >= doc.childCount) return undefined;

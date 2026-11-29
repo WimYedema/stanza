@@ -1,13 +1,13 @@
-import { MAX_TOC_DEPTH, type Mark, type Paragraph, type Text } from '@stanza/core';
+import { MAX_TOC_DEPTH, type Mark, type Inline, type Paragraph, type Text } from '@stanza/core';
 import type { ImportContext } from './context.js';
 import { isMonospace, toggleOf } from './styles.js';
 import { childOf, descendantsOf, elementsOf, plainText, type XmlElement } from './xml.js';
 
 export interface ParagraphContent {
   /** The text of the paragraph with its parts joined by spaces, for what cannot split it. */
-  readonly inlines: Text[];
+  readonly inlines: Inline[];
   /** The text between double line breaks (ADR 0049): one part, or more. */
-  readonly parts: Text[][];
+  readonly parts: Inline[][];
   /** Paragraphs that follow this one: placeholders, and the text of text boxes. */
   readonly extras: Paragraph[];
   /** The paragraph mark is a tracked deletion, so the paragraph joins the next one. */
@@ -15,10 +15,10 @@ export interface ParagraphContent {
 }
 
 interface Sink {
-  readonly inlines: Text[];
+  readonly inlines: Inline[];
   readonly extras: Paragraph[];
   /** Parts that a double line break closed. */
-  readonly earlier: Text[][];
+  readonly earlier: Inline[][];
   /** Line breaks seen since the last text. */
   pending: number;
 }
@@ -26,7 +26,7 @@ interface Sink {
 const SPACE: Text = { type: 'text', text: ' ', marks: [] };
 
 /** The parts of a paragraph as one run of text, with a space between them. */
-export const joinParts = (parts: readonly (readonly Text[])[]): Text[] =>
+export const joinParts = (parts: readonly (readonly Inline[])[]): Inline[] =>
   parts.flatMap((part, index) => (index === 0 ? [...part] : [SPACE, ...part]));
 
 /** Run properties that carry no look, or that the import reads. Everything else is direct formatting. */

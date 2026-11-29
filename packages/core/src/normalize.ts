@@ -7,7 +7,6 @@ import type {
   Mark,
   Table,
   TableCell,
-  Text,
 } from './document.js';
 import { MARK_TYPES } from './vocabulary.js';
 
@@ -58,12 +57,17 @@ function sharedPrefix(marks: readonly Mark[], other: readonly Mark[] | undefined
   return count;
 }
 
-function mergeRuns(runs: readonly Text[]): Text[] {
-  const result: Text[] = [];
+/** A reference is never merged with the text around it (ADR 0102). */
+function mergeRuns(runs: readonly Inline[]): Inline[] {
+  const result: Inline[] = [];
   for (const run of runs) {
+    if (run.type !== 'text') {
+      result.push(run);
+      continue;
+    }
     if (run.text === '') continue;
     const last = result[result.length - 1];
-    if (last !== undefined && sameMarks(last.marks, run.marks)) {
+    if (last?.type === 'text' && sameMarks(last.marks, run.marks)) {
       result[result.length - 1] = { ...last, text: last.text + run.text };
     } else {
       result.push(run);
@@ -77,10 +81,14 @@ function mergeRuns(runs: readonly Text[]): Text[] {
  * it. Whitespace inside a span stays, even when the span is made of several runs. Returns
  * undefined when nothing needed to move.
  */
-function moveEdgeWhitespace(runs: readonly Text[]): Text[] | undefined {
+function moveEdgeWhitespace(runs: readonly Inline[]): Inline[] | undefined {
   let changed = false;
-  const result: Text[] = [];
+  const result: Inline[] = [];
   for (const [index, run] of runs.entries()) {
+    if (run.type !== 'text') {
+      result.push(run);
+      continue;
+    }
     const before = sharedPrefix(run.marks, runs[index - 1]?.marks);
     const after = sharedPrefix(run.marks, runs[index + 1]?.marks);
     const leading = run.marks.length > before ? (/^\s+/u.exec(run.text)?.[0] ?? '') : '';
@@ -106,11 +114,15 @@ function moveEdgeWhitespace(runs: readonly Text[]): Text[] | undefined {
  * and adjacent runs with equal marks merged.
  */
 export function normalizeInlines(inlines: readonly Inline[]): readonly Inline[] {
-  let runs: Text[] = inlines.map((inline) => ({
-    ...inline,
-    text: inline.text.replace(/\r\n|\r|\n/g, ' '),
-    marks: normalizeMarks(inline.marks),
-  }));
+  let runs: Inline[] = inlines.map((inline) =>
+    inline.type === 'text'
+      ? {
+          ...inline,
+          text: inline.text.replace(/\r\n|\r|\n/g, ' '),
+          marks: normalizeMarks(inline.marks),
+        }
+      : { ...inline, marks: normalizeMarks(inline.marks) },
+  );
   for (;;) {
     runs = mergeRuns(runs);
     const moved = moveEdgeWhitespace(runs);
@@ -122,15 +134,15 @@ export function normalizeInlines(inlines: readonly Inline[]): readonly Inline[] 
 }
 
 /** Marked runs never start or end a block with whitespace, so only plain runs need trimming. */
-function trimBlockEdges(runs: Text[]): void {
+function trimBlockEdges(runs: Inline[]): void {
   const first = runs[0];
-  if (first !== undefined && first.marks.length === 0) {
+  if (first?.type === 'text' && first.marks.length === 0) {
     const text = first.text.trimStart();
     if (text === '') runs.shift();
     else runs[0] = { ...first, text };
   }
   const last = runs[runs.length - 1];
-  if (last !== undefined && last.marks.length === 0) {
+  if (last?.type === 'text' && last.marks.length === 0) {
     const text = last.text.trimEnd();
     if (text === '') runs.pop();
     else runs[runs.length - 1] = { ...last, text };
@@ -151,12 +163,20 @@ function normalizeCell(cell: TableCell): TableCell {
   };
 }
 
+/** A caption without text is no caption. */
+function withCaption<T extends { readonly caption?: readonly Inline[] }>(block: T): T {
+  if (block.caption === undefined) return block;
+  const caption = normalizeInlines(block.caption);
+  if (caption.length > 0) return { ...block, caption };
+  return Object.fromEntries(Object.entries(block).filter(([key]) => key !== 'caption')) as T;
+}
+
 function normalizeTable(table: Table): Table {
-  return {
+  return withCaption({
     ...table,
     header: table.header.map(normalizeCell),
     rows: table.rows.map((row) => row.map(normalizeCell)),
-  };
+  });
 }
 
 function isEmptyParagraph(block: Block): boolean {
@@ -185,6 +205,7 @@ function normalizeListItemBlock(block: ListItemBlock): ListItemBlock {
 }
 
 function normalizeBlock(block: Block): Block {
+  if (block.type === 'figure') return withCaption(block);
   return block.type === 'heading'
     ? { ...block, content: normalizeInlines(block.content) }
     : normalizeListItemBlock(block);

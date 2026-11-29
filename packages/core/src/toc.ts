@@ -1,6 +1,8 @@
 import type { Diagnostic } from './diagnostic.js';
-import type { Block, Inline } from './document.js';
+import type { Block } from './document.js';
 import type { NodeId } from './ids.js';
+import { drawnText, type CaptionNumber } from './captions.js';
+import type { CaptionKind } from './stylesheet.js';
 import { isStyleName, type StyleName } from './style-name.js';
 
 /** The kind of the `stanza-toc` block (ADR 0018). */
@@ -18,11 +20,14 @@ export function tocStyleName(level: number): StyleName {
 
 export interface TocOptions {
   readonly depth: number;
+  /** A list of figures or of tables in place of headings (ADR 0103). */
+  readonly of?: CaptionKind;
 }
 
 /**
- * Reads the body of a `stanza-toc` block: empty, or a line `depth: N` with N from 1 to 6. The
- * options are returned with the default depth wherever a problem was found.
+ * Reads the body of a `stanza-toc` block: empty, a line `depth: N` with N from 1 to 6, or a line
+ * `of: figures` or `of: tables` for a list of figures or tables (ADR 0103), which takes no depth.
+ * The options are returned with the default depth wherever a problem was found.
  */
 export function readTocOptions(text: string): {
   readonly options: TocOptions;
@@ -33,12 +38,23 @@ export function readTocOptions(text: string): {
     diagnostics.push({ severity: 'error', code: 'invalid-toc-options', message });
   };
   let depth: number | undefined;
+  let of: CaptionKind | undefined;
+  let ofGiven = false;
   for (const line of text.split('\n')) {
     const trimmed = line.trim();
     if (trimmed === '') continue;
     const match = /^([a-z-]+)\s*:\s*(.*)$/.exec(trimmed);
-    if (match?.[1] !== 'depth') {
-      problem(`Unknown line "${trimmed}". The only option is "depth: N".`);
+    if (match?.[1] === 'of') {
+      const value = (match[2] ?? '').trim();
+      if (ofGiven) problem('"of" is given twice.');
+      else if (value === 'figures' || value === 'tables') {
+        of = value === 'figures' ? 'figure' : 'table';
+      } else problem('"of" is "figures" or "tables".');
+      ofGiven = true;
+    } else if (match?.[1] !== 'depth') {
+      problem(
+        `Unknown line "${trimmed}". The options are "depth: N", and "of: figures" or "of: tables".`,
+      );
     } else if (depth !== undefined) {
       problem('The depth is given twice.');
     } else if (!/^[1-6]$/.test(match[2] ?? '')) {
@@ -47,7 +63,13 @@ export function readTocOptions(text: string): {
       depth = Number(match[2]);
     }
   }
-  return { options: { depth: depth ?? DEFAULT_TOC_DEPTH }, diagnostics };
+  if (ofGiven && depth !== undefined) {
+    problem('A list of figures or tables has no depth; give "of" or "depth", not both.');
+  }
+  return {
+    options: { depth: depth ?? DEFAULT_TOC_DEPTH, ...(of !== undefined ? { of } : {}) },
+    diagnostics,
+  };
 }
 
 export interface TocEntry {
@@ -58,9 +80,6 @@ export interface TocEntry {
   readonly id: NodeId | undefined;
 }
 
-const plainText = (content: readonly Inline[]): string =>
-  content.map((inline) => inline.text).join('');
-
 /**
  * The entries of a table of contents: the top-level headings down to `depth`, in order. `labels`
  * are the heading numbers of the document, as `numberHeadings` gives them.
@@ -69,12 +88,13 @@ export function collectTocEntries(
   blocks: readonly Block[],
   labels: readonly (string | undefined)[],
   depth: number,
+  numbers: ReadonlyMap<NodeId, CaptionNumber> = new Map(),
 ): readonly TocEntry[] {
   const entries: TocEntry[] = [];
   blocks.forEach((block, index) => {
     if (block.type !== 'heading' || block.level > depth) return;
     const label = labels[index];
-    const text = plainText(block.content);
+    const text = drawnText(block.content, numbers);
     entries.push({
       level: block.level,
       text: label === undefined ? text : `${label} ${text}`,

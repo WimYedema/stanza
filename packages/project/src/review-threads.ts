@@ -1,4 +1,4 @@
-import type { Block, Document, Inline, NodeId } from '@stanza/core';
+import { inlineText, type Block, type Document, type Inline, type NodeId } from '@stanza/core';
 
 /**
  * Where a thread is within its block (ADR 0086), as the sentence of the place says it: hints that
@@ -49,7 +49,7 @@ export interface ReviewThread {
   readonly notes: readonly string[];
 }
 
-const plain = (inlines: readonly Inline[]): string => inlines.map((i) => i.text).join('');
+const plain = (inlines: readonly Inline[]): string => inlines.map(inlineText).join('');
 
 /** The ID after `#` in the first link of some inlines that points at a block, if any. */
 function firstAnchor(inlines: readonly Inline[]): NodeId | undefined {
@@ -101,7 +101,7 @@ const LABEL = /^(.*), (time unknown|\d{4}-\d{2}-\d{2} \d{2}:\d{2}(?: UTC|, time 
 function commentStart(block: Block): ThreadComment | undefined {
   if (block.type !== 'paragraph') return undefined;
   const [first, ...rest] = block.content;
-  if (first === undefined || !first.marks.some((m) => m.type === 'strong')) return undefined;
+  if (first?.type !== 'text' || !first.marks.some((m) => m.type === 'strong')) return undefined;
   const label = LABEL.exec(first.text.trim());
   if (label === null) return undefined;
   return {

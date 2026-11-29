@@ -21,6 +21,8 @@ import { measureActions } from './measure.js';
 import { createChangesBar } from './changes.js';
 import { createNotices } from './notices.js';
 import { createMetadataPanel } from './metadata.js';
+import { createFigurePrompt } from './figure-prompt.js';
+import { createNumberList } from './number-list.js';
 import { createLinkPrompt } from './link-prompt.js';
 import { createReferencePicker } from './reference-picker.js';
 import { installReferenceNavigation } from './reference-navigation.js';
@@ -61,6 +63,8 @@ const CHANGE_DELAY_MS = 300;
 
 let editor: StanzaEditor | undefined;
 let usedIds = new Set<string>();
+/** The images of the figures of the document by `src`, as the host sent them last (ADR 0102). */
+let figureImages: ReadonlyMap<string, string> = new Map();
 /** What the checks of the project say about this document, shown on the blocks. */
 let inline: readonly Diagnostic[] = [];
 /** The threads of the review documents of this document (ADR 0086), as the host sent them. */
@@ -202,6 +206,17 @@ const references = createReferencePicker(element('references'), {
   answered,
 });
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
+// Typing "Figure " or "Table " offers references to the numbered blocks (item 220).
+const numbers = createNumberList(element('numbers'), (index) => {
+  editor?.acceptNumberSuggestion(index);
+});
+const figures = createFigurePrompt(element('figures'), {
+  editor: () => editor,
+  answered,
+  pick: (purpose) => {
+    send({ type: 'pick-figure-image', purpose });
+  },
+});
 const toolbar = buildToolbar(element('toolbar'), {
   editor: () => editor,
   answered,
@@ -211,6 +226,16 @@ const toolbar = buildToolbar(element('toolbar'), {
   editLink: () => {
     links.open();
   },
+  figure: () => {
+    if (editor?.getContext().figure !== undefined) figures.open();
+    else send({ type: 'pick-figure-image', purpose: 'insert' });
+  },
+});
+// A double click on a figure opens its prompt; the click before it has selected the figure.
+element('editor').addEventListener('dblclick', (event) => {
+  if (event.target instanceof Element && event.target.closest('.stanza-figure') !== null) {
+    figures.open();
+  }
 });
 const metadata = createMetadataPanel(element('metadata'), {
   apply: (meta) => {
@@ -332,6 +357,8 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   showThreads();
   references.close();
   links.close();
+  figures.close();
+  numbers.show(undefined);
   removedFromOutside = 0;
   showChanges();
   info.refresh();
@@ -411,6 +438,10 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       references.open({ replaces: '@' });
     },
     usedIds: () => usedIds,
+    figureImages,
+    onNumberSuggestions: (suggestions) => {
+      numbers.show(suggestions);
+    },
     editable: message.projectReady,
     onContextChange: () => {
       toolbar.schedule();
@@ -516,6 +547,10 @@ function handle(message: HostMessage): void {
     case 'images':
       pages.update({ images: new Map(Object.entries(message.images)) });
       return;
+    case 'figure-images':
+      figureImages = new Map(Object.entries(message.images));
+      editor?.setFigureImages(figureImages);
+      return;
     case 'defaults':
       pages.update({ defaults: message.defaults });
       metadata.update({ defaults: message.defaults });
@@ -524,7 +559,10 @@ function handle(message: HostMessage): void {
       usedIds = new Set(message.ids);
       return;
     case 'reveal':
-      if (editor !== undefined) revealBlock(editor, message.block, element('top'));
+      // The host counts the blocks of the document, where a block and its caption are one.
+      if (editor !== undefined) {
+        revealBlock(editor, editor.editorBlock(message.block), element('top'));
+      }
       return;
     case 'make-reference':
       references.open();
@@ -549,6 +587,18 @@ function handle(message: HostMessage): void {
     case 'navigation-finished':
       navigation.finish();
       return;
+    case 'figure-image': {
+      // The picture is shown at once; the host sends it again once the project is checked.
+      figureImages = new Map([...figureImages, [message.src, message.url]]);
+      editor?.setFigureImages(figureImages);
+      if (message.purpose === 'insert') figures.open(message.src);
+      else if (editor !== undefined) {
+        const command = { type: 'set-figure', src: message.src } as const;
+        answered(command, editor.run(command));
+        editor.focus();
+      }
+      return;
+    }
     case 'usage':
       info.setUsage(message.usage);
       return;

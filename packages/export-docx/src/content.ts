@@ -1,24 +1,38 @@
 import {
   BODY_STYLE,
+  CAPTION_STYLE,
   CODE_STYLE,
+  FIGURE_STYLE,
   LIST_STYLES,
   RESERVED_TABLE_STYLE,
   TOC_STANZA_KIND,
+  captionStyle,
   defaultHeadingStyle,
+  drawnText,
+  figureCaptionHeightPt,
+  figureLayout,
+  inlineText,
   isNodeId,
+  resolveParagraphStyle,
   parseReferenceLink,
   resolveLink,
   type LinkSchemes,
   resolveTableStyle,
   type Block,
   type CodeBlock,
+  type CaptionKind,
+  type CaptionNumber,
+  type CaptionNumbers,
   type Diagnostic,
+  type Figure,
   type Heading,
+  type ImageAsset,
   type Inline,
   type LinkMark,
   type List,
   type ListItemBlock,
   type NodeId,
+  type PageTemplate,
   type Paragraph as ParagraphBlock,
   type StyleName,
   type Stylesheet,
@@ -28,6 +42,7 @@ import {
 import {
   Bookmark,
   ExternalHyperlink,
+  ImageRun,
   InternalHyperlink,
   Paragraph,
   Tab,
@@ -41,6 +56,7 @@ import {
   type ParagraphChild,
 } from 'docx';
 import { bookmarkName } from './bookmark-name.js';
+import { LIST_IDENTIFIERS, entryField } from './fields.js';
 import { MAX_LIST_LEVEL, type ListNumbering } from './list-numbering.js';
 import type { PageGeometry } from './page.js';
 import type { RunContext, RunStyles } from './run-styles.js';
@@ -51,10 +67,21 @@ export interface BuildContext {
   readonly linkSchemes: LinkSchemes;
   readonly stylesheet: Stylesheet;
   readonly page: PageGeometry;
+  /** The page template of the body, which sets the room a figure has. */
+  readonly template: PageTemplate;
+  /** The image of a figure by its `src`, as the project loaded it; undefined when it did not. */
+  readonly figureImage: (src: string) => ImageAsset | undefined;
   readonly runs: RunStyles;
   readonly lists: ListNumbering;
   /** The number of each top-level block, as `numberHeadings` gives them. */
   readonly headingLabels: readonly (string | undefined)[];
+  /** The numbers of the captioned figures and tables (ADR 0102). */
+  readonly captions: CaptionNumbers;
+  /**
+   * The kinds of caption that a list with page numbers lists, whose captions get the hidden entry
+   * field the list is built from (ADR 0103).
+   */
+  readonly listed: ReadonlySet<CaptionKind>;
   readonly diagnostics: Diagnostic[];
   /** The blocks of the other documents of the project that a reference may point at. */
   readonly otherTargets: ReadonlyMap<string, ReferenceFile>;
@@ -91,7 +118,27 @@ function inlineChildren(
   const children: ParagraphChild[] = [];
   let index = 0;
   while (index < content.length) {
-    const link = linkOf(content[index]);
+    const atom = content[index];
+    if (atom?.type === 'number') {
+      // "Figure 3" as a link to the bookmark of its figure or table (ADR 0102, ADR 0009). The
+      // checks have seen that the target is in this document and has a number.
+      const number = context.captions.byId.get(atom.target)?.text ?? atom.label;
+      const marks = atom.marks.filter((mark) => mark.type !== 'link' && mark.type !== 'code');
+      children.push(
+        new InternalHyperlink({
+          anchor: bookmarkName(atom.target),
+          children: [
+            new TextRun({
+              children: textChildren(number),
+              ...context.runs.format(style, marks, runContext),
+            }),
+          ],
+        }),
+      );
+      index += 1;
+      continue;
+    }
+    const link = linkOf(atom);
     const reference = link === undefined ? undefined : parseReferenceLink(link.href);
     const target = reference?.target;
     // Consecutive runs that share a link target belong to one hyperlink.
@@ -100,7 +147,7 @@ function inlineChildren(
     const runs = content.slice(index, end).map(
       (inline) =>
         new TextRun({
-          children: textChildren(inline.text),
+          children: textChildren(inlineText(inline)),
           ...context.runs.format(style, inline.marks, runContext),
         }),
     );
@@ -112,10 +159,7 @@ function inlineChildren(
         children.push(new InternalHyperlink({ anchor: bookmarkName(target), children: runs }));
       } else {
         if (!other.built) {
-          const text = content
-            .slice(index, end)
-            .map((inline) => inline.text)
-            .join('');
+          const text = content.slice(index, end).map(inlineText).join('');
           context.diagnostics.push({
             severity: 'warning',
             code: 'reference-to-unbuilt-document',
@@ -189,6 +233,109 @@ function textBlock(
   // The number is literal text, not a Word field, and the heading's style formats it.
   const children = label === undefined ? content : [new TextRun(`${label} `), ...content];
   return paragraphOf(style, idsOf(block), children);
+}
+
+/** Pixels at 96 per inch, which the library takes for the size of an image. */
+const pixels = (pt: number): number => (pt * 96) / 72;
+
+/**
+ * The caption of a figure or a table (ADR 0102): a paragraph of the style `caption` with the label
+ * and the number as text, not a field, then the text of the caption. Its lines stay together.
+ */
+function captionParagraph(
+  caption: readonly Inline[],
+  number: CaptionNumber,
+  keepWithNext: boolean,
+  context: BuildContext,
+): Paragraph {
+  const entry = context.listed.has(number.kind)
+    ? entryField(
+        number.prefix + drawnText(caption, context.captions.byId),
+        LIST_IDENTIFIERS[number.kind],
+      )
+    : [];
+  return new Paragraph({
+    style: wordStyleId(CAPTION_STYLE),
+    keepLines: true,
+    ...(keepWithNext ? { keepNext: true } : {}),
+    children: [
+      new TextRun(number.prefix),
+      ...inlineChildren(caption, CAPTION_STYLE, context),
+      ...entry,
+    ],
+  });
+}
+
+/**
+ * A block with its caption above or below it, as the stylesheet says (ADR 0102). What comes first
+ * keeps with the next, so that Word keeps the block and its caption on one page (spike 219).
+ */
+function withCaption(
+  block: (keepWithNext: boolean) => Child,
+  caption: readonly Inline[] | undefined,
+  number: CaptionNumber | undefined,
+  context: BuildContext,
+): Child[] {
+  if (caption === undefined || number === undefined) return [block(false)];
+  const above = captionStyle(context.stylesheet, number.kind).position === 'above';
+  return above
+    ? [captionParagraph(caption, number, true, context), block(false)]
+    : [block(true), captionParagraph(caption, number, false, context)];
+}
+
+/**
+ * The image paragraph of a figure (ADR 0102): its style, the bookmark of its ID, and the picture
+ * inline at the size of `figureLayout`. An image that was not loaded is reported, since the
+ * project reads the images and the exporter cannot.
+ */
+function figureParagraph(
+  block: Figure,
+  context: BuildContext,
+  number: CaptionNumber | undefined,
+): Child[] {
+  const asset = context.figureImage(block.src);
+  if (asset === undefined) {
+    context.diagnostics.push({
+      severity: 'error',
+      code: 'image-not-found',
+      message: `The image "${block.src}" was not loaded with the document.`,
+      ...(block.id !== undefined ? { nodeId: block.id } : {}),
+    });
+    return [];
+  }
+  const style = block.style ?? FIGURE_STYLE;
+  const caption = number === undefined ? undefined : block.caption;
+  const layout = figureLayout(
+    block,
+    asset,
+    context.template,
+    resolveParagraphStyle(context.stylesheet, style),
+    figureCaptionHeightPt(
+      caption,
+      number?.prefix ?? '',
+      context.template,
+      context.stylesheet,
+      context.captions.byId,
+    ),
+  );
+  const name = block.src.slice(block.src.lastIndexOf('/') + 1);
+  const picture = new ImageRun({
+    type: asset.format === 'png' ? 'png' : 'jpg',
+    data: asset.bytes,
+    transformation: { width: pixels(layout.widthPt), height: pixels(layout.heightPt) },
+    altText: { name, description: block.decorative === true ? '' : block.alt, title: '' },
+  });
+  return withCaption(
+    (keepNext) =>
+      new Paragraph({
+        style: wordStyleId(style),
+        children: inBookmarks(idsOf(block), [picture]),
+        ...(keepNext ? { keepNext: true } : {}),
+      }),
+    caption,
+    number,
+    context,
+  );
 }
 
 interface ItemPosition {
@@ -456,6 +603,9 @@ export function buildBlocks(blocks: readonly Block[], context: BuildContext): Ch
       case 'paragraph':
         paragraphs.push(textBlock(block, context.headingLabels[index], context));
         break;
+      case 'figure':
+        paragraphs.push(...figureParagraph(block, context, context.captions.byIndex[index]));
+        break;
       case 'code':
         paragraphs.push(codeBlock(block, context));
         break;
@@ -463,7 +613,14 @@ export function buildBlocks(blocks: readonly Block[], context: BuildContext): Ch
         paragraphs.push(...buildList(block, 0, undefined, path, context));
         break;
       case 'table':
-        paragraphs.push(buildTable(block, context, path));
+        paragraphs.push(
+          ...withCaption(
+            () => buildTable(block, context, path),
+            block.caption,
+            context.captions.byIndex[index],
+            context,
+          ),
+        );
         break;
       case 'stanza':
         if (block.kind === TOC_STANZA_KIND) paragraphs.push(...buildToc(block, blocks, context));

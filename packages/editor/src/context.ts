@@ -2,6 +2,7 @@ import {
   VARIANT_MARKS,
   isStyleName,
   markAllowed,
+  type FigureSize,
   type HeadingLevel,
   type StyleName,
   type Stylesheet,
@@ -10,6 +11,7 @@ import {
 import type { Mark } from '@tiptap/pm/model';
 import type { EditorState } from '@tiptap/pm/state';
 import { styleOf, textStyle } from './block-styles.js';
+import { selectedFigure } from './commands.js';
 import { cellPlace, markActive, selectedBlocks, tableDepth } from './selection.js';
 
 export interface MarkState {
@@ -19,6 +21,15 @@ export interface MarkState {
   readonly allowed: boolean;
 }
 
+/** A figure that is selected as a whole (ADR 0102), as the prompt of the figure shows it. */
+export interface FigureState {
+  readonly id: string | undefined;
+  readonly src: string;
+  readonly alt: string;
+  readonly decorative: boolean;
+  readonly size: FigureSize;
+}
+
 /**
  * The state at the selection, for the parts of an interface that show it: what kind of block it is,
  * which style it has, which marks are on and which are allowed (ADR 0026). It is plain data.
@@ -26,6 +37,8 @@ export interface MarkState {
 export interface EditorContext {
   /** The first block of text of the selection, or undefined where there is none. */
   readonly block: 'paragraph' | 'heading' | 'code-block' | 'table-cell' | undefined;
+  /** The figure that is selected, when the selection is one. */
+  readonly figure?: FigureState;
   /** The first block is anywhere in a table, so that the commands on the table apply. */
   readonly inTable: boolean;
   /** The level of the first block, when it is a heading. */
@@ -138,8 +151,20 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
     }),
   ) as Record<VariantMark, MarkState>;
   const level: unknown = block === 'heading' ? first?.node.attrs['level'] : undefined;
+  const figure = selectedFigure(state)?.node.attrs;
   return {
     block,
+    ...(figure !== undefined
+      ? {
+          figure: {
+            id: typeof figure['id'] === 'string' ? figure['id'] : undefined,
+            src: String(figure['src']),
+            alt: String(figure['alt']),
+            decorative: figure['decorative'] === true,
+            size: figure['size'] === 'half' ? 'half' : 'full',
+          },
+        }
+      : {}),
     inTable: place !== undefined,
     level:
       typeof level === 'number' && level >= 1 && level <= 6 ? (level as HeadingLevel) : undefined,

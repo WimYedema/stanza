@@ -1,4 +1,4 @@
-import type { Block, ListItemBlock, Paragraph, Text } from '@stanza/core';
+import type { Block, Inline, ListItemBlock, Paragraph } from '@stanza/core';
 import type { ImportContext } from './context.js';
 import type { ListKind } from './numbering.js';
 import { childOf, type XmlElement } from './xml.js';
@@ -27,7 +27,7 @@ export class BlockWriter {
     kind: ListKind,
     numId: string,
     level: number,
-    content: readonly Text[],
+    content: readonly Inline[],
     extras: readonly Paragraph[],
   ): void {
     while ((this.open[this.open.length - 1]?.level ?? -1) > level) this.open.pop();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Block, Inline } from '@stanza/core';
+import { inlineText, type Block, type Inline } from '@stanza/core';
 import { adoptMarkdown } from './adopt.js';
 import { parseDocument } from './parse.js';
 import { serializeDocument } from './serialize.js';
@@ -14,7 +14,7 @@ const codes = (source: string): string[] => adopted(source).report.diagnostics.m
 
 const textOf = (block: Block | undefined): string =>
   block !== undefined && 'content' in block
-    ? block.content.map((inline: Inline) => inline.text).join('')
+    ? block.content.map((inline: Inline) => inlineText(inline)).join('')
     : '';
 
 describe('adoptMarkdown', () => {
@@ -92,7 +92,7 @@ describe('adoptMarkdown', () => {
           'line one  ',
           'line two',
           '',
-          '![alt text](a.png "t")',
+          'An ![alt text](a.png "t")',
           '',
           '[x](https://example.com "title")',
           '',
@@ -134,8 +134,8 @@ describe('adoptMarkdown', () => {
     });
 
     it('keeps the content of a block quote and the alt text of an image', () => {
-      const { document } = adopted('> inside\n\n![alt text](a.png)\n');
-      expect(document.blocks.map(textOf)).toEqual(['inside', 'alt text']);
+      const { document } = adopted('> inside\n\nAn ![alt text](a.png)\n');
+      expect(document.blocks.map(textOf)).toEqual(['inside', 'An alt text']);
     });
   });
 

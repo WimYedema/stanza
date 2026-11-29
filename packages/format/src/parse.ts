@@ -1,4 +1,6 @@
 import {
+  CAPTION_STYLE,
+  isNodeId,
   isStyleName,
   normalizeInlines,
   plainCell,
@@ -8,6 +10,7 @@ import {
   type Diagnostic,
   type Document,
   type DocumentMeta,
+  type Figure,
   type HeadingLevel,
   type Inline,
   type List,
@@ -15,11 +18,15 @@ import {
   type ListItemBlock,
   type Mark,
   type TableCell,
-  type Text,
 } from '@stanza/core';
 import MarkdownIt, { type Token } from 'markdown-it';
 import { parseAnnotation, type Annotation } from './annotation.js';
-import { FORMAT_VERSION, parseFrontMatter, splitFrontMatter } from './front-matter.js';
+import {
+  DOCUMENT_FORMAT_VERSION,
+  FORMAT_VERSION,
+  parseFrontMatter,
+  splitFrontMatter,
+} from './front-matter.js';
 import { LEGACY_FORMAT_CODE } from './legacy.js';
 
 export interface ParseResult {
@@ -55,7 +62,7 @@ function report(
 }
 
 function isListItemBlock(block: Block): block is ListItemBlock {
-  return block.type !== 'heading';
+  return block.type !== 'heading' && block.type !== 'figure';
 }
 
 const EMPTY_META: DocumentMeta = { fields: {} };
@@ -92,11 +99,14 @@ export function parseDocument(source: string): ParseResult {
       });
     }
   }
-  if (formatVersion !== undefined && formatVersion !== FORMAT_VERSION) {
+  if (
+    formatVersion !== undefined &&
+    (formatVersion < FORMAT_VERSION || formatVersion > DOCUMENT_FORMAT_VERSION)
+  ) {
     diagnostics.push({
       severity: 'error',
       code: 'format-version-unsupported',
-      message: `Format version ${String(formatVersion)} is not supported (expected ${String(FORMAT_VERSION)}).`,
+      message: `Format version ${String(formatVersion)} is not supported (expected ${String(FORMAT_VERSION)} to ${String(DOCUMENT_FORMAT_VERSION)}).`,
       line: 1,
     });
   }
@@ -123,22 +133,40 @@ export function parseMarkdownBlocks(
 
 /**
  * The line on which each top-level block starts, counted from 1 in the whole file, in the order of
- * the blocks that `parseDocument` gives. The annotation line before a block belongs to the block.
- * It is for finding the block of a line, for example from a link that names one (ADR 0063).
+ * the blocks that `parseDocument` gives. The annotation line before a block belongs to the block,
+ * and so does the caption after a figure or table (ADR 0102). It is for finding the block of a
+ * line, for example from a link that names one (ADR 0063).
  */
 export function blockStartLines(source: string): number[] {
   const text = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const { lineCount } = splitFrontMatter(text.split('\n'));
   const starts: number[] = [];
   let annotated: number | undefined;
-  for (const token of markdown.parse(text.split('\n').slice(lineCount).join('\n'), {})) {
+  let caption = false;
+  // Whether the block before can take a caption, and has none yet (ADR 0102).
+  let captionable = false;
+  const tokens = markdown.parse(text.split('\n').slice(lineCount).join('\n'), {});
+  for (const [index, token] of tokens.entries()) {
     if (token.level !== 0 || token.nesting === -1 || token.map === null) continue;
     const line = token.map[0] + lineCount + 1;
     if (token.type === 'html_block') {
-      if (parseAnnotation(token.content, line) !== undefined) annotated = line;
+      const parsed = parseAnnotation(token.content, line);
+      if (parsed !== undefined) {
+        annotated = line;
+        caption = parsed.annotation.style === CAPTION_STYLE;
+      }
     } else if (token.type !== 'hr' && token.type !== 'blockquote_open') {
-      starts.push(annotated ?? line);
+      // The caption of a figure or table belongs to it, as `parseDocument` reads it.
+      if (caption && captionable && token.type === 'paragraph_open') captionable = false;
+      else {
+        starts.push(annotated ?? line);
+        captionable =
+          token.type === 'table_open' ||
+          (token.type === 'fence' && token.info.trim().startsWith('stanza-table')) ||
+          (token.type === 'paragraph_open' && loneImage(tokens[index + 1]) !== undefined);
+      }
       annotated = undefined;
+      caption = false;
     }
   }
   return starts;
@@ -149,7 +177,28 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
   let pending: { annotation: Annotation; token: Token } | undefined;
 
   const emit = (block: Block): void => {
-    blocks.push(pending === undefined ? block : annotate(state, block, pending));
+    const annotated = pending === undefined ? block : annotate(state, block, pending);
+    // At the top level, a paragraph of the style `caption` after a figure or a table is its
+    // caption (ADR 0102).
+    const previous = blocks.at(-1);
+    if (
+      allowHeading &&
+      annotated.type === 'paragraph' &&
+      annotated.style === CAPTION_STYLE &&
+      (previous?.type === 'figure' || previous?.type === 'table') &&
+      previous.caption === undefined
+    ) {
+      if (annotated.id !== undefined) {
+        report(
+          state,
+          'warning',
+          'caption-id-unsupported',
+          'A caption has no ID of its own; it is referred to by its figure or table.',
+          pending?.token,
+        );
+      }
+      blocks[blocks.length - 1] = { ...previous, caption: annotated.content };
+    } else blocks.push(annotated);
     pending = undefined;
   };
 
@@ -189,7 +238,23 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
         break;
       }
       case 'paragraph_open': {
-        const content = inlineRuns(state, state.tokens[state.pos + 1], token);
+        const inline = state.tokens[state.pos + 1];
+        const image = loneImage(inline);
+        if (image !== undefined && allowHeading) {
+          state.pos += 3;
+          emit(figureOf(state, image, token));
+          break;
+        }
+        if (image !== undefined) {
+          report(
+            state,
+            'warning',
+            'figure-not-top-level',
+            'A figure must be at the top level of the document; the alt text is kept.',
+            token,
+          );
+        }
+        const content = inlineRuns(state, inline, token, image !== undefined);
         state.pos += 3;
         emit({ type: 'paragraph', content });
         break;
@@ -258,12 +323,78 @@ function identify<T extends Block>(block: T, annotation: Annotation): T {
   };
 }
 
+/** The image of a paragraph that holds one image and nothing else (ADR 0102). */
+function loneImage(inline: Token | undefined): Token | undefined {
+  const children = (inline?.children ?? []).filter(
+    (child) => !(child.type === 'text' && child.content.trim() === ''),
+  );
+  const [only] = children;
+  // A reference whose text Stanza computes is not a figure, even alone in a paragraph.
+  return children.length === 1 && only?.type === 'image' && computedTarget(only) === undefined
+    ? only
+    : undefined;
+}
+
+/** The prefix of the target of an atom whose value Stanza computes (ADR 0081, ADR 0102). */
+const STANZA_ATOM = 'stanza:';
+const NUMBER_ATOM = 'stanza:number:';
+
+/** The target of an image that is an atom: what follows `stanza:`; undefined for an image. */
+function computedTarget(image: Token): string | undefined {
+  const src = String(image.attrGet('src') ?? '');
+  return src.startsWith(STANZA_ATOM) ? src : undefined;
+}
+
+/** The alt text of an image as plain text, as Markdown renders it. */
+function altText(image: Token): string {
+  const text = (tokens: readonly Token[]): string =>
+    tokens
+      .map((child) => {
+        if (child.type === 'image') return text(child.children ?? []);
+        if (child.type === 'softbreak' || child.type === 'hardbreak') return ' ';
+        return child.type === 'text' ||
+          child.type === 'text_special' ||
+          child.type === 'code_inline'
+          ? child.content
+          : '';
+      })
+      .join('');
+  return text(image.children ?? []);
+}
+
+function figureOf(state: State, image: Token, block: Token): Figure {
+  if (image.attrGet('title') !== null) {
+    report(state, 'warning', 'image-title-unsupported', 'Image titles are not supported.', block);
+  }
+  return { type: 'figure', src: String(image.attrGet('src') ?? ''), alt: altText(image) };
+}
+
 function annotate(
   state: State,
   block: Block,
   pending: { annotation: Annotation; token: Token },
 ): Block {
-  const { annotation, token } = pending;
+  const { token } = pending;
+  const { size, decorative, ...annotation } = pending.annotation;
+  if (block.type === 'figure') {
+    if (annotation.widths !== undefined) {
+      report(state, 'warning', 'widths-not-table', 'Widths apply to tables only.', token);
+    }
+    return {
+      ...identify(block, annotation),
+      ...(size !== undefined ? { size } : {}),
+      ...(decorative !== undefined ? { decorative } : {}),
+    };
+  }
+  if (size !== undefined || decorative !== undefined) {
+    report(
+      state,
+      'warning',
+      'annotation-not-figure',
+      'Size and decorative apply to figures only.',
+      token,
+    );
+  }
   if (annotation.widths === undefined) return identify(block, annotation);
   if (block.type !== 'table') {
     report(state, 'warning', 'widths-not-table', 'Widths apply to tables only.', token);
@@ -436,8 +567,13 @@ function parseStanzaTable(state: State, fence: Token, text: string): Block {
   return { type: 'table', header, rows: rest };
 }
 
-function inlineRuns(state: State, token: Token | undefined, block: Token): readonly Inline[] {
-  const runs: Text[] = [];
+function inlineRuns(
+  state: State,
+  token: Token | undefined,
+  block: Token,
+  imageReported = false,
+): readonly Inline[] {
+  const runs: Inline[] = [];
   const marks: Mark[] = [];
   const add = (text: string, extra?: Mark): void => {
     runs.push({ type: 'text', text, marks: extra === undefined ? [...marks] : [...marks, extra] });
@@ -496,16 +632,37 @@ function inlineRuns(state: State, token: Token | undefined, block: Token): reado
       case 'link_close':
         pop('link');
         break;
-      case 'image':
-        report(
-          state,
-          'warning',
-          'image-unsupported',
-          'Images are not supported; the alt text is kept.',
-          block,
-        );
-        add(child.content);
+      case 'image': {
+        const atom = computedTarget(child);
+        const id = atom?.startsWith(NUMBER_ATOM) === true ? atom.slice(NUMBER_ATOM.length) : '';
+        if (atom !== undefined && isNodeId(id)) {
+          // The number of a figure or table (ADR 0102); the label only names it.
+          runs.push({ type: 'number', target: id, label: altText(child), marks: [...marks] });
+          break;
+        }
+        if (atom !== undefined) {
+          report(
+            state,
+            'warning',
+            'computed-value-unsupported',
+            `"${atom}" is not a value Stanza computes yet; the text in brackets is kept.`,
+            block,
+          );
+          add(altText(child));
+          break;
+        }
+        if (!imageReported) {
+          report(
+            state,
+            'warning',
+            'image-unsupported',
+            'An image within text is not supported; the alt text is kept. A figure is an image alone in a paragraph.',
+            block,
+          );
+        }
+        add(altText(child));
         break;
+      }
       case 'html_inline':
         inlineHtml(state, child, block, marks);
         break;

@@ -1,4 +1,4 @@
-import { contentHash, indexReferences, type Document, type NodeId } from '@stanza/core';
+import { contentHash, indexReferences, inlineText, type Document, type NodeId } from '@stanza/core';
 import { parseDocument } from '@stanza/format';
 import {
   readReview,
@@ -54,9 +54,7 @@ const TOP_LEVEL = /^blocks\[(\d+)\]/;
 
 const headingText = (document: Document, index: number): string | undefined => {
   const block = document.blocks[index];
-  return block?.type === 'heading'
-    ? block.content.map((inline) => inline.text).join('')
-    : undefined;
+  return block?.type === 'heading' ? block.content.map(inlineText).join('') : undefined;
 };
 
 /** Every block with an ID, with its document and section (ADR 0084). */

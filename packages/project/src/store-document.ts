@@ -3,6 +3,7 @@ import {
   collectBlockIds,
   nodeIdFromRandomBytes,
   projectIds,
+  withBuiltInStyles,
   type Document,
   type ProjectSettings,
   type Stylesheet,
@@ -105,7 +106,7 @@ export async function storeNewDocument(
     assigned: withIds.assigned.length,
     diagnostics: inFile(
       path,
-      checkDocumentText(text, project.stylesheet, project.settings, {
+      checkDocumentText(text, withBuiltInStyles(project.stylesheet), project.settings, {
         projectIds: projectIds(project.documents),
       }).diagnostics,
     ),

@@ -1,4 +1,12 @@
-import type { Block, Document, Inline, LinkMark, ListItemBlock, TableCell } from './document.js';
+import {
+  inlineText,
+  type Block,
+  type Document,
+  type Inline,
+  type LinkMark,
+  type ListItemBlock,
+  type TableCell,
+} from './document.js';
 import { isNodeId, type NodeId } from './ids.js';
 import { parseReferenceLink } from './reference-links.js';
 
@@ -20,6 +28,8 @@ export interface Reference {
   readonly path: string;
   /** The ID of the block that holds the reference, when it has one. */
   readonly blockId?: NodeId;
+  /** True for a reference whose text Stanza computes, "Figure 3" (ADR 0102). */
+  readonly computed?: true;
 }
 
 export interface ReferenceIndex {
@@ -40,7 +50,19 @@ export function indexReferences(document: Document): ReferenceIndex {
   const collect = (content: readonly Inline[], path: string, blockId: NodeId | undefined): void => {
     let index = 0;
     while (index < content.length) {
-      const link = linkOf(content[index]);
+      const inline = content[index];
+      if (inline?.type === 'number') {
+        references.push({
+          target: inline.target,
+          text: inline.label,
+          path,
+          ...(blockId !== undefined ? { blockId } : {}),
+          computed: true,
+        });
+        index += 1;
+        continue;
+      }
+      const link = linkOf(inline);
       const target = link === undefined ? undefined : parseReferenceLink(link.href)?.target;
       if (target === undefined) {
         index += 1;
@@ -51,10 +73,7 @@ export function indexReferences(document: Document): ReferenceIndex {
       while (linkOf(content[end])?.href === link?.href) end += 1;
       references.push({
         target,
-        text: content
-          .slice(index, end)
-          .map((inline) => inline.text)
-          .join(''),
+        text: content.slice(index, end).map(inlineText).join(''),
         path,
         ...(blockId !== undefined ? { blockId } : {}),
       });
@@ -92,8 +111,12 @@ export function indexReferences(document: Document): ReferenceIndex {
             visitCell(cell, `${path}.rows[${String(rowIndex)}][${String(index)}]`);
           });
         });
+        if (block.caption !== undefined) collect(block.caption, `${path}.caption`, block.id);
         break;
       }
+      case 'figure':
+        if (block.caption !== undefined) collect(block.caption, `${path}.caption`, block.id);
+        break;
       case 'code':
       case 'stanza':
         break;

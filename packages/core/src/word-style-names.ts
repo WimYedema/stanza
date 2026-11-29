@@ -9,6 +9,9 @@ import type { StyleName } from './style-name.js';
 /** The name in Word of a style that has a fixed one: `Normal`, `heading 1` and `toc 1`, or undefined. */
 export function fixedWordStyleName(name: StyleName): string | undefined {
   if (name === 'body') return 'Normal';
+  // The styles of captions and their lists are Word's own (ADR 0102, ADR 0103).
+  if (name === 'caption') return 'caption';
+  if (name === 'table-of-figures') return 'table of figures';
   const heading = /^heading-([1-6])$/.exec(name)?.[1];
   if (heading !== undefined) return `heading ${heading}`;
   const toc = /^toc-([1-6])$/.exec(name)?.[1];

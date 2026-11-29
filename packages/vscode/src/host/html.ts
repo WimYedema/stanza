@@ -88,12 +88,22 @@ ${preloads}
   #startup-status { padding: 8px 12px; font: 13px sans-serif; }
   #startup-status:empty { display: none; }
   #notices button { margin-left: 8px; font: 12px sans-serif; padding: 2px 8px; }
-  #references, #links { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 5;
+  #references, #links, #figures { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 5;
     width: min(560px, 90vw); background: #252526; color: #cccccc; font: 13px sans-serif;
     border: 1px solid #454545; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6); }
-  #references input, #links input { box-sizing: border-box; width: 100%; padding: 6px 8px; font: 13px sans-serif;
+  #references input, #links input, #figures input[type="text"] { box-sizing: border-box; width: 100%; padding: 6px 8px; font: 13px sans-serif;
     background: #3c3c3c; color: #cccccc; border: 0; border-bottom: 1px solid #454545; }
-  #references .hint, #links .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: #9d9d9d; }
+  #figures .row { display: flex; gap: 8px; align-items: center; padding: 6px 8px; flex-wrap: wrap; }
+  #figures .row label { flex: 1; }
+  #references .hint, #links .hint, #figures .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: #9d9d9d; }
+  #numbers { position: fixed; z-index: 5; width: min(420px, 90vw); background: #252526;
+    color: #cccccc; font: 13px sans-serif; border: 1px solid #454545;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6); }
+  #numbers ul { margin: 0; padding: 0; list-style: none; max-height: 40vh; overflow-y: auto; }
+  #numbers li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  #numbers li[aria-selected="true"] { background: #04395e; color: #ffffff; }
+  #numbers .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: #9d9d9d; }
   #references ul { margin: 0; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
   #references li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
@@ -229,6 +239,8 @@ ${preloads}
   <div id="navigation-status" role="status"></div>
   <div id="references" hidden></div>
   <div id="links" hidden></div>
+  <div id="figures" hidden></div>
+  <div id="numbers" hidden></div>
   <section id="metadata"></section>
   <section id="review-orphans" aria-label="Review comments not on the text" hidden></section>
   <div id="desk" class="paper" data-vscode-context='{"webviewSection": "editor"}'>

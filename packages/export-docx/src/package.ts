@@ -92,8 +92,9 @@ const DECORATIVE =
   '</a:ext></a:extLst>';
 
 /**
- * The library numbers drawings from a counter shared by every export; they restart at 1. The
- * pictures of a cover are marked as decorative (ADR 0089).
+ * The library numbers drawings from a counter shared by every export; they restart at 1. A
+ * picture without alt text is marked as decorative: those of a cover (ADR 0089), and a figure
+ * that says it is decorative (ADR 0102).
  */
 function renumberDrawings(files: Files): void {
   let next = 0;
@@ -108,9 +109,11 @@ function renumberDrawings(files: Files): void {
     const part = files[name];
     if (part === undefined) continue;
     const text = strFromU8(part).replace(
-      /<wp:docPr id="\d+"( name="[^"]*")\/>/g,
-      (_whole, title: string) =>
-        `<wp:docPr id="${String(++next)}"${title}>${DECORATIVE}</wp:docPr>`,
+      /<wp:docPr id="\d+"( name="[^"]*")( descr="([^"]*)")?\/>/g,
+      (_whole, title: string, described: string | undefined, alt: string | undefined) =>
+        alt === undefined || alt === ''
+          ? `<wp:docPr id="${String(++next)}"${title}>${DECORATIVE}</wp:docPr>`
+          : `<wp:docPr id="${String(++next)}"${title}${described ?? ''}/>`,
     );
     files[name] = strToU8(text);
   }

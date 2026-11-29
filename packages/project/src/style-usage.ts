@@ -1,6 +1,9 @@
 import {
   BODY_STYLE,
+  CAPTION_STYLE,
   CODE_STYLE,
+  FIGURE_STYLE,
+  TABLE_OF_FIGURES_STYLE,
   LIST_STYLES,
   RESERVED_TABLE_STYLE,
   TOC_STANZA_KIND,
@@ -133,6 +136,17 @@ export function styleUsage(
       }
     };
 
+    // A caption is a paragraph of the style `caption` (ADR 0102).
+    const caption = (
+      content: readonly Inline[] | undefined,
+      path: string,
+      id: NodeId | undefined,
+    ) => {
+      if (content === undefined) return;
+      paragraphs.add(CAPTION_STYLE, { kind: 'default', ...place(path, id) });
+      marks(content, path, id);
+    };
+
     const visit = (block: Block | ListItemBlock, path: string, inList: boolean): void => {
       const id = block.id;
       const kind: UseKind = block.style === undefined ? 'default' : 'direct';
@@ -162,14 +176,24 @@ export function styleUsage(
               for (const inner of blocks) visitCell(inner, path, id, cell);
             }
           }
+          caption(block.caption, path, id);
           break;
         }
         case 'code':
           paragraphs.add(block.style ?? CODE_STYLE, { kind, ...place(path, id) });
           break;
+        case 'figure':
+          paragraphs.add(block.style ?? FIGURE_STYLE, { kind, ...place(path, id) });
+          caption(block.caption, path, id);
+          break;
         case 'stanza':
           if (block.kind === TOC_STANZA_KIND) {
-            const { depth } = readTocOptions(block.text).options;
+            const { depth, of } = readTocOptions(block.text).options;
+            // A list of figures or tables is in one style of its own (ADR 0103).
+            if (of !== undefined) {
+              paragraphs.add(TABLE_OF_FIGURES_STYLE, { kind: 'default', ...place(path, id) });
+              break;
+            }
             for (let level = 1; level <= depth; level += 1) {
               paragraphs.add(tocStyleName(level), { kind: 'default', ...place(path, id) });
             }

@@ -1,6 +1,7 @@
 import {
   applyDefaults,
   contentHash,
+  inlineText,
   type Block,
   type Document,
   type Inline,
@@ -169,7 +170,7 @@ export function tableParagraphs(block: Block): number {
   );
 }
 
-const plain = (inlines: readonly Inline[]): string => inlines.map((i) => i.text).join('');
+const plain = (inlines: readonly Inline[]): string => inlines.map(inlineText).join('');
 
 function blockText(block: Block): string {
   switch (block.type) {
@@ -182,6 +183,8 @@ function blockText(block: Block): string {
       return [block.header, ...block.rows]
         .flatMap((row) => row.flatMap((cell) => cell.blocks.map(blockText)))
         .join(' ');
+    case 'figure':
+      return [block.alt, plain(block.caption ?? [])].join(' ').trim();
     default:
       return block.text;
   }

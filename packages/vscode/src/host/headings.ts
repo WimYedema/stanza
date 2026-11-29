@@ -1,4 +1,10 @@
-import { numberHeadings, type Document, type Inline, type Stylesheet } from '@stanza/core';
+import {
+  inlineText,
+  numberHeadings,
+  type Document,
+  type Inline,
+  type Stylesheet,
+} from '@stanza/core';
 import { parseDocument } from '@stanza/format';
 
 export interface HeadingItem {
@@ -15,7 +21,7 @@ export interface HeadingNode extends HeadingItem {
   readonly children: readonly HeadingNode[];
 }
 
-const plain = (content: readonly Inline[]): string => content.map((run) => run.text).join('');
+const plain = (content: readonly Inline[]): string => content.map(inlineText).join('');
 
 /** The headings of a document in the order they are written, with their numbers (ADR 0011). */
 export function headingsOf(

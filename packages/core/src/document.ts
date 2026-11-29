@@ -57,6 +57,8 @@ export interface Table extends BlockBase {
   readonly widths?: readonly number[];
   readonly header: readonly TableCell[];
   readonly rows: readonly (readonly TableCell[])[];
+  /** The text of its caption (ADR 0102), which gives it a number; only at the top level. */
+  readonly caption?: readonly Inline[];
 }
 
 /** What a table cell may hold (ADR 0048). Validation keeps list items to the same two kinds. */
@@ -80,17 +82,54 @@ export interface StanzaBlock extends BlockBase {
   readonly text: string;
 }
 
-export type Block = Heading | ListItemBlock;
+/** The share of the text width that a figure takes (ADR 0102). */
+export type FigureSize = 'full' | 'half';
+
+/**
+ * An image alone in a top-level paragraph (ADR 0102). It always has its ID, so it can be referred
+ * to. In the file its caption is the paragraph of the style `caption` after it.
+ */
+export interface Figure extends BlockBase {
+  readonly type: 'figure';
+  /** The path as written, relative to the document, with URL escapes such as `%20`. */
+  readonly src: string;
+  /** The text of the image for those who cannot see it; empty for a decorative figure. */
+  readonly alt: string;
+  /** Says that the image only decorates, so it has no alt text. */
+  readonly decorative?: true;
+  /** Absent means `full`. */
+  readonly size?: 'half';
+  /** The text of its caption, which gives it a number. */
+  readonly caption?: readonly Inline[];
+}
+
+export type Block = Heading | Figure | ListItemBlock;
 
 export type ListItemBlock = Paragraph | List | Table | CodeBlock | StanzaBlock;
 
-export type Inline = Text;
+export type Inline = Text | NumberReference;
 
 export interface Text {
   readonly type: 'text';
   readonly text: string;
   readonly marks: readonly Mark[];
 }
+
+/**
+ * A reference whose text Stanza computes (ADR 0102, in the notation of ADR 0081): it shows the
+ * label and number of its target, "Figure 3", and links to it. The number is never stored.
+ */
+export interface NumberReference {
+  readonly type: 'number';
+  readonly target: NodeId;
+  /** The text in brackets in the file, which names the reference; it is not its value. */
+  readonly label: string;
+  readonly marks: readonly Mark[];
+}
+
+/** The text of a run, or the label of a reference, where only plain text is wanted. */
+export const inlineText = (inline: Inline): string =>
+  inline.type === 'text' ? inline.text : inline.label;
 
 export type Mark = StrongMark | EmphasisMark | CodeMark | LinkMark | StyleMark;
 

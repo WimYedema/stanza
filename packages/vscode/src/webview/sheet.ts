@@ -19,6 +19,7 @@ import {
   resolvePageTemplate,
   resolveTableStyle,
   slotValue,
+  inlineText,
   type Block,
   type CoverAlignment,
   type CoverGrid,
@@ -106,7 +107,7 @@ export function sectionOf(document: Document, stylesheet: Stylesheet): string | 
   const index = document.blocks.findIndex((block) => block.type === 'heading' && block.level === 1);
   const block = document.blocks[index];
   if (block?.type !== 'heading') return undefined;
-  const text = block.content.map((inline) => inline.text).join('');
+  const text = block.content.map(inlineText).join('');
   const label = numberHeadings(document, stylesheet).labels[index];
   return label === undefined ? text : `${label} ${text}`;
 }
@@ -189,7 +190,7 @@ export function drawBand(
 }
 
 const textOf = (block: Block): string =>
-  block.type === 'paragraph' ? block.content.map((inline) => inline.text).join('') : '';
+  block.type === 'paragraph' ? block.content.map(inlineText).join('') : '';
 
 /** A paragraph or a table of a cover, with the classes of its styles, as the editor writes them. */
 function blockElement(block: Block, stylesheet: Stylesheet): HTMLElement | undefined {

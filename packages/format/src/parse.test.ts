@@ -60,9 +60,21 @@ describe('front matter', () => {
   });
 
   it('reports an unsupported format version', () => {
-    const result = parseDocument('---\nstanza-format: 2\n---\n');
+    const result = parseDocument('---\nstanza-format: 3\n---\n');
     expect(result.diagnostics.map((d) => d.code)).toEqual(['format-version-unsupported']);
+    expect(result.formatVersion).toBe(3);
+  });
+
+  it('reads format 2, which documents with a figure use (ADR 0102)', () => {
+    const result = parseDocument('---\nstanza-format: 2\n---\n\n![A pump](pump.png)\n');
+    expect(result.diagnostics).toEqual([]);
     expect(result.formatVersion).toBe(2);
+  });
+
+  it('reads a figure in a document of format 1, which the check warns about', () => {
+    const result = parseDocument('---\nstanza-format: 1\n---\n\n![A pump](pump.png)\n');
+    expect(result.diagnostics).toEqual([]);
+    expect(result.document.blocks[0]?.type).toBe('figure');
   });
 
   it('reports invalid YAML and invalid values', () => {
@@ -162,7 +174,8 @@ describe('unsupported constructs are reported, not dropped silently', () => {
     ['an HTML block', '<div>x</div>', ['html-unsupported']],
     ['an ordinary comment', '<!-- note -->', ['html-unsupported']],
     ['a hard line break', 'one  \ntwo', ['hard-break-unsupported']],
-    ['an image', '![alt](pic.png)', ['image-unsupported']],
+    ['an image within text', 'See ![alt](pic.png) here', ['image-unsupported']],
+    ['an image in a list', '- ![alt](pic.png)', ['figure-not-top-level']],
     ['inline HTML', 'a <b>bold</b> b', ['inline-html-unsupported', 'inline-html-unsupported']],
     ['a link title', '[a](https://x.org "title")', ['link-title-unsupported']],
     ['a heading in a list', '- # Heading', ['heading-in-list']],
@@ -178,8 +191,8 @@ describe('unsupported constructs are reported, not dropped silently', () => {
     expect(parseBody('> quoted').document.blocks).toEqual([
       { type: 'paragraph', content: [{ type: 'text', text: 'quoted', marks: [] }] },
     ]);
-    expect(parseBody('![alt text](pic.png)').document.blocks).toEqual([
-      { type: 'paragraph', content: [{ type: 'text', text: 'alt text', marks: [] }] },
+    expect(parseBody('An ![alt *text*](pic.png)').document.blocks).toEqual([
+      { type: 'paragraph', content: [{ type: 'text', text: 'An alt text', marks: [] }] },
     ]);
   });
 

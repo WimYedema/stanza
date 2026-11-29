@@ -1,23 +1,34 @@
-import type { Document, HeadingLevel, Inline } from './document.js';
+import { numberCaptions } from './captions.js';
+import { inlineText, type Document, type HeadingLevel, type Inline } from './document.js';
 import type { NodeId } from './ids.js';
+import type { Stylesheet } from './stylesheet.js';
 
 /** How a heading matched what was looked for, from the strongest to the weakest. */
 export type SuggestionMatch = 'title' | 'prefix' | 'contains' | 'words';
 
 const MATCH_ORDER: readonly SuggestionMatch[] = ['title', 'prefix', 'contains', 'words'];
 
-/** A heading that a reference can point at (ADR 0069, ADR 0070). */
+/**
+ * A block that a reference can point at (ADR 0069, ADR 0070): a heading, or a figure or table with
+ * a caption, which a reference with computed text points at (ADR 0102).
+ */
 export interface ReferenceSuggestion {
   readonly id: NodeId;
+  readonly kind: 'heading' | 'figure' | 'table';
+  /** The level of the heading, or of the heading the figure or table is under, plus one. */
   readonly level: HeadingLevel;
-  /** The plain text of the heading, which is also what a reference to it says when nothing was selected. */
+  /**
+   * The plain text of the heading, which is also what a reference to it says when nothing was
+   * selected; for a figure or table, its number and caption: "Figure 2: The pump house".
+   */
   readonly text: string;
+  /** The number of a figure or table, "Figure 2", which a reference to it shows. */
+  readonly number?: string;
   /** Absent when nothing was looked for, or when nothing matched and all headings are given. */
   readonly match?: SuggestionMatch;
 }
 
-const plainText = (content: readonly Inline[]): string =>
-  content.map((inline) => inline.text).join('');
+const plainText = (content: readonly Inline[]): string => content.map(inlineText).join('');
 
 /** Lower case, one space between words, and no punctuation around the whole. */
 const normalized = (text: string): string =>
@@ -48,14 +59,33 @@ function matchOf(text: string, query: string): SuggestionMatch | undefined {
 export function suggestReferences(
   document: Document,
   query: string,
+  stylesheet: Pick<Stylesheet, 'captions'> = {},
 ): readonly ReferenceSuggestion[] {
   const wanted = normalized(query);
   const all: ReferenceSuggestion[] = [];
-  for (const block of document.blocks) {
-    if (block.type !== 'heading' || block.id === undefined) continue;
-    const text = plainText(block.content).trim();
+  const numbers = numberCaptions(document, stylesheet).byIndex;
+  let under = 0;
+  for (const [index, block] of document.blocks.entries()) {
+    if (block.type === 'heading') under = block.level;
+    const number = numbers[index];
+    const caption =
+      (block.type === 'figure' || block.type === 'table') && block.caption !== undefined
+        ? plainText(block.caption).trim()
+        : undefined;
+    if (block.id === undefined || (block.type !== 'heading' && number === undefined)) continue;
+    const text =
+      block.type === 'heading'
+        ? plainText(block.content).trim()
+        : `${number?.text ?? ''}: ${caption ?? ''}`;
     const match = wanted === '' ? undefined : matchOf(text, wanted);
-    all.push({ id: block.id, level: block.level, text, ...(match !== undefined ? { match } : {}) });
+    all.push({
+      id: block.id,
+      kind: block.type === 'heading' ? 'heading' : block.type === 'figure' ? 'figure' : 'table',
+      level: block.type === 'heading' ? block.level : (Math.min(6, under + 1) as HeadingLevel),
+      text,
+      ...(number !== undefined ? { number: number.text } : {}),
+      ...(match !== undefined ? { match } : {}),
+    });
   }
   const matched = all.filter((suggestion) => suggestion.match !== undefined);
   if (matched.length === 0) return all;

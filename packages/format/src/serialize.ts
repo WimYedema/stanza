@@ -1,9 +1,12 @@
 import {
+  CAPTION_STYLE,
+  hasNumberReference,
   normalizeDocument,
   normalizeInlines,
   plainCellInlines,
   type Block,
   type Document,
+  type Figure,
   type Inline,
   type List,
   type Mark,
@@ -11,7 +14,7 @@ import {
   type TableCell,
 } from '@stanza/core';
 import { formatAnnotation } from './annotation.js';
-import { serializeFrontMatter } from './front-matter.js';
+import { DOCUMENT_FORMAT_VERSION, FORMAT_VERSION, serializeFrontMatter } from './front-matter.js';
 import { parseInlineText } from './parse.js';
 
 type Context = 'paragraph' | 'heading' | 'cell';
@@ -19,10 +22,17 @@ type Context = 'paragraph' | 'heading' | 'cell';
 /** The canonical text of a document. Parsing it again gives the same normalized document. */
 export function serializeDocument(document: Document): string {
   const normalized = normalizeDocument(document);
-  const lines = serializeFrontMatter(normalized.meta);
+  const lines = serializeFrontMatter(normalized.meta, documentFormatVersion(normalized));
   const body = serializeBlocks(normalized.blocks, () => true);
   if (body.length > 0) lines.push('', ...body);
   return `${lines.join('\n')}\n`;
+}
+
+/** Format 2 for a document with a figure or a computed reference (ADR 0102), else format 1. */
+export function documentFormatVersion(document: Document): number {
+  return document.blocks.some((block) => block.type === 'figure') || hasNumberReference(document)
+    ? DOCUMENT_FORMAT_VERSION
+    : FORMAT_VERSION;
 }
 
 function serializeBlocks(
@@ -53,12 +63,30 @@ function annotationLine(block: Block): string[] {
     ...(block.id !== undefined ? { id: block.id } : {}),
     ...(block.style !== undefined ? { style: block.style } : {}),
     ...(block.type === 'table' && block.widths !== undefined ? { widths: block.widths } : {}),
+    ...(block.type === 'figure' && block.size !== undefined ? { size: block.size } : {}),
+    ...(block.type === 'figure' && block.decorative !== undefined
+      ? { decorative: block.decorative }
+      : {}),
   });
   return line === undefined ? [] : [line];
 }
 
 function serializeBlock(block: Block, alternateMarker: boolean): string[] {
-  return [...annotationLine(block), ...serializeBlockContent(block, alternateMarker)];
+  return [
+    ...annotationLine(block),
+    ...serializeBlockContent(block, alternateMarker),
+    ...captionLines(block),
+  ];
+}
+
+/** The caption of a figure or a table: the paragraph of the style `caption` after it (ADR 0102). */
+function captionLines(block: Block): string[] {
+  if ((block.type !== 'figure' && block.type !== 'table') || block.caption === undefined) return [];
+  return [
+    '',
+    formatAnnotation({ style: CAPTION_STYLE }) ?? '',
+    serializeInlines(block.caption, 'paragraph'),
+  ];
 }
 
 function serializeBlockContent(block: Block, alternateMarker: boolean): string[] {
@@ -67,6 +95,8 @@ function serializeBlockContent(block: Block, alternateMarker: boolean): string[]
       return [`${'#'.repeat(block.level)} ${serializeInlines(block.content, 'heading')}`.trimEnd()];
     case 'paragraph':
       return [serializeInlines(block.content, 'paragraph')];
+    case 'figure':
+      return [serializeFigure(block)];
     case 'list':
       return serializeList(block, alternateMarker);
     case 'table':
@@ -76,6 +106,11 @@ function serializeBlockContent(block: Block, alternateMarker: boolean): string[]
     case 'stanza':
       return fence(block.text, `stanza-${block.kind}`);
   }
+}
+
+/** `![alt](src)`: the alt text is plain text, so every character that Markdown reads is escaped. */
+function serializeFigure(figure: Figure): string {
+  return `![${escapeText(figure.alt, 'paragraph', false, true)}](${destination(figure.src)})`;
 }
 
 function serializeList(list: List, alternateMarker: boolean): string[] {
@@ -201,7 +236,9 @@ function sameRuns(a: readonly Inline[], b: readonly Inline[]): boolean {
       const other = b[index];
       return (
         other !== undefined &&
-        run.text === other.text &&
+        (run.type === 'text'
+          ? other.type === 'text' && run.text === other.text
+          : other.type === 'number' && run.target === other.target && run.label === other.label) &&
         run.marks.length === other.marks.length &&
         run.marks.every((mark, i) => {
           const counterpart = other.marks[i];
@@ -248,6 +285,11 @@ function renderInlines(runs: readonly Inline[], context: Context, html: boolean)
     for (const mark of outer.slice(common)) {
       out += opener(mark, html);
       stack.push(mark);
+    }
+    if (run.type === 'number') {
+      // `![label](stanza:number:id)`, in the notation of ADR 0081 (ADR 0102).
+      out += `![${escapeText(run.label, context, false, true)}](stanza:number:${run.target})`;
+      continue;
     }
     out += run.marks.some((mark) => mark.type === 'code')
       ? codeSpan(run.text, context)

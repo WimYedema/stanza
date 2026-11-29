@@ -10,6 +10,7 @@ import {
   type Stylesheet,
 } from '@stanza/core';
 import { styleOf } from './block-styles.js';
+import { captionIndex, editorIndex } from './captions.js';
 
 /**
  * What the editor shows beside the content and does not store in it (ADR 0057): the numbers of the
@@ -61,12 +62,17 @@ function blockOf(
   doc: EditorNode,
   ids: ReadonlyMap<string, { node: EditorNode; pos: number }>,
 ): { node: EditorNode; pos: number } | undefined {
-  if (diagnostic.nodeId !== undefined) return ids.get(diagnostic.nodeId);
+  const caption = /^blocks\[\d+\]\.caption/.test(diagnostic.path ?? '');
+  if (diagnostic.nodeId !== undefined && !caption) return ids.get(diagnostic.nodeId);
   const index = /^blocks\[(\d+)\]/.exec(diagnostic.path ?? '')?.[1];
-  if (index === undefined || Number(index) >= doc.childCount) return undefined;
+  if (index === undefined) return undefined;
+  // A block of the document and its caption are two blocks in the editor (ADR 0102).
+  const found = editorIndex(doc, Number(index));
+  const node = found === undefined || !caption ? found : captionIndex(doc, found);
+  if (node === undefined || node >= doc.childCount) return undefined;
   let pos = 0;
-  for (let child = 0; child < Number(index); child += 1) pos += doc.child(child).nodeSize;
-  return { node: doc.child(Number(index)), pos };
+  for (let child = 0; child < node; child += 1) pos += doc.child(child).nodeSize;
+  return { node: doc.child(node), pos };
 }
 
 function build(

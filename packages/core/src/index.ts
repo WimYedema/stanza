@@ -17,6 +17,9 @@ export type {
   Document,
   DocumentMeta,
   EmphasisMark,
+  NumberReference,
+  Figure,
+  FigureSize,
   Heading,
   HeadingLevel,
   Inline,
@@ -34,6 +37,8 @@ export type {
   TableCell,
   Text,
 } from './document.js';
+export { inlineText } from './document.js';
+export { documentInlines, hasNumberReference } from './inlines.js';
 export { normalizeDocument, normalizeInlines } from './normalize.js';
 export {
   SOURCE_PART_NAMESPACE,
@@ -51,6 +56,36 @@ export {
   type ResolvedLink,
 } from './link-schemes.js';
 export { plainCell, plainCellInlines } from './table-cell.js';
+export {
+  BUILT_IN_CAPTION_STYLE,
+  BUILT_IN_TABLE_OF_FIGURES_STYLE,
+  CAPTION_STYLE,
+  TABLE_OF_FIGURES_STYLE,
+  collectCaptionEntries,
+  type CaptionEntry,
+  captionHeightPt,
+  captionOf,
+  captionStyle,
+  drawnText,
+  numberCaptions,
+  type CaptionNumber,
+  type CaptionNumbers,
+} from './captions.js';
+export { paragraphHeightPt } from './cover-fit.js';
+export {
+  BUILT_IN_FIGURE_STYLE,
+  FIGURE_STYLE,
+  MIN_FIGURE_PIXELS_PER_INCH,
+  MIN_FIGURE_SCALE,
+  figureCaptionHeightPt,
+  figureLayout,
+  figureSrcPath,
+  hasFigureExtension,
+  resolveFigurePath,
+  textWidthPt,
+  withBuiltInStyles,
+  type FigureLayout,
+} from './figure.js';
 export { BLOCK_ATTRIBUTES, MARK_ATTRIBUTES, MARK_TYPES, needsId } from './vocabulary.js';
 export { KNOWN_STANZA_KINDS, validateDocument } from './document-validation.js';
 export { coverOverflows, type CoverOverflow } from './cover-fit.js';
@@ -176,6 +211,7 @@ export {
   COVER_ALIGNMENTS,
   EMPTY_AREA,
   DEFAULT_PAGE_TEMPLATE_NAME,
+  DEFAULT_CAPTIONS,
   DEFAULT_TABLE_OF_CONTENTS,
   PAGINATION_TOKENS,
   RESERVED_PARAGRAPH_STYLES,
@@ -194,6 +230,9 @@ export {
   type CoverArea,
   type CoverColumnWidth,
   type CoverGrid,
+  type CaptionKind,
+  type CaptionNumbering,
+  type CaptionStyle,
   type CoverEntry,
   type CoverImage,
   type CoverLayoutRow,

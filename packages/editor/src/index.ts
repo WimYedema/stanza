@@ -7,7 +7,7 @@ export {
   type EditorCommand,
   type RefusalReason,
 } from './commands.js';
-export { editorContext, type EditorContext, type MarkState } from './context.js';
+export { editorContext, type EditorContext, type FigureState, type MarkState } from './context.js';
 export {
   EDITOR_CHROME_CSS,
   createStanzaEditor,
@@ -19,6 +19,7 @@ export {
   type StanzaEditorOptions,
 } from './editor.js';
 export type { Notice } from './notice.js';
+export type { NumberSuggestion, NumberSuggestions } from './number-suggestions.js';
 export type { EditorPosition } from './position.js';
 export { normalizePastedHtml } from './paste-html.js';
 export { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';

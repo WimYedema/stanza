@@ -1,4 +1,10 @@
-import { normalizeDocument, type Block, type Document, type DocumentMeta } from '@stanza/core';
+import {
+  inlineText,
+  normalizeDocument,
+  type Block,
+  type Document,
+  type DocumentMeta,
+} from '@stanza/core';
 import { convertBody } from './blocks.js';
 import { ImportContext } from './context.js';
 import { readDocx, type ReadFailure } from './docx-package.js';
@@ -30,7 +36,7 @@ function titleOf(properties: XmlElement | undefined, blocks: readonly Block[]): 
     .trim();
   if (fromProperties !== undefined && fromProperties !== '') return fromProperties;
   const heading = blocks.find((block) => block.type === 'heading');
-  const text = heading?.content.map((inline) => inline.text).join('');
+  const text = heading?.content.map(inlineText).join('');
   return text === undefined || text === '' ? undefined : text;
 }
 

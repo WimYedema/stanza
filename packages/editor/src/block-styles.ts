@@ -1,5 +1,6 @@
 import {
   BODY_STYLE,
+  CAPTION_STYLE,
   LIST_STYLES,
   RESERVED_TABLE_STYLE,
   VARIANT_MARKS,
@@ -45,6 +46,8 @@ export function textStyle(
   switch (node.type.name) {
     case 'heading':
       return own ?? defaultHeadingStyle(Number(node.attrs['level']));
+    case 'caption':
+      return CAPTION_STYLE;
     case 'paragraph': {
       const parent = $pos.parent.type.name;
       if (parent === 'listItem') return own ?? listStyleOf($pos.node($pos.depth - 1));

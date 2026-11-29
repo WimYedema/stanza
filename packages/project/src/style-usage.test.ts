@@ -18,6 +18,7 @@ paragraph-styles:
   list-numbered: { based-on: body }
   toc-1: { based-on: body }
   toc-2: { based-on: body }
+  table-of-figures: { based-on: body }
   note: { based-on: body }
   warning-note: { based-on: note }
   table-text: { based-on: body }
@@ -156,6 +157,15 @@ describe('styleUsage', () => {
       'default a.stanza.md:blocks[0]',
     ]);
     expect(usesOf('paragraphStyles', documents, 'toc-2')).toEqual([
+      'default a.stanza.md:blocks[0]',
+    ]);
+  });
+
+  it('counts a list of figures as a use of its own style, not of the toc styles (ADR 0103)', () => {
+    const list: Block = { type: 'stanza', kind: 'toc', text: 'of: figures' };
+    const documents = [doc('a.stanza.md', list)];
+    expect(usesOf('paragraphStyles', documents, 'toc-1')).toEqual([]);
+    expect(usesOf('paragraphStyles', documents, 'table-of-figures')).toEqual([
       'default a.stanza.md:blocks[0]',
     ]);
   });

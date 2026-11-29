@@ -1,0 +1,102 @@
+import { Extension } from '@tiptap/core';
+import type { Node as EditorNode } from '@tiptap/pm/model';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import type { NodeView } from '@tiptap/pm/view';
+import type { Stylesheet } from '@stanza/core';
+import { editorNumbers } from './captions.js';
+import { NUMBER_REF_CLASS } from './schema.js';
+
+/**
+ * How a reference whose text Stanza computes looks in the editor (ADR 0102): the label and number
+ * of its target, "Figure 3", drawn from the document as it is now, never typed or stored. A target
+ * without a number shows the text in brackets, marked, with the reason as its title.
+ */
+
+export const NUMBER_REF_MISSING_CLASS = 'stanza-number-ref-missing';
+
+export const NUMBER_REF_CSS = (scope: string): string => `.${scope} .${NUMBER_REF_CLASS} {
+  user-select: none;
+}
+
+.${scope} .${NUMBER_REF_CLASS}.${NUMBER_REF_MISSING_CLASS} {
+  text-decoration: underline wavy #d16969;
+}
+`;
+
+function draw(root: HTMLElement, node: EditorNode, numbers: ReadonlyMap<string, string>): void {
+  const target = String(node.attrs['target']);
+  const number = numbers.get(target);
+  root.className = NUMBER_REF_CLASS;
+  root.classList.toggle(NUMBER_REF_MISSING_CLASS, number === undefined);
+  root.textContent = number ?? String(node.attrs['label']);
+  root.title =
+    number === undefined
+      ? `No figure or table with a caption has the ID ${target} in this document.`
+      : `${number} (${target})`;
+}
+
+export interface NumberRefViewOptions {
+  /** The stylesheet in force, read whenever the numbers are drawn. */
+  readonly stylesheet: () => Stylesheet;
+}
+
+export const NumberRefView = Extension.create<NumberRefViewOptions>({
+  name: 'numberRefView',
+  addOptions: () => ({
+    stylesheet: () => {
+      throw new Error('NumberRefView needs a stylesheet.');
+    },
+  }),
+  addProseMirrorPlugins() {
+    const { stylesheet } = this.options;
+    // The references on the screen, which a change anywhere in the document can renumber.
+    const drawn = new Map<NodeView, { root: HTMLElement; node: () => EditorNode }>();
+    let numbers: ReadonlyMap<string, string> = new Map();
+    let numberedFrom: { doc: EditorNode; sheet: Stylesheet } | undefined;
+    const current = (doc: EditorNode): ReadonlyMap<string, string> => {
+      const sheet = stylesheet();
+      if (numberedFrom?.doc !== doc || numberedFrom.sheet !== sheet) {
+        numbers = editorNumbers(doc, sheet);
+        numberedFrom = { doc, sheet };
+      }
+      return numbers;
+    };
+    return [
+      new Plugin({
+        key: new PluginKey('stanza-number-ref-view'),
+        props: {
+          nodeViews: {
+            numberRef: (initial, view) => {
+              const root = view.dom.ownerDocument.createElement('span');
+              let node = initial;
+              draw(root, node, current(view.state.doc));
+              const nodeView: NodeView = {
+                dom: root,
+                update: (next) => {
+                  if (next.type !== node.type) return false;
+                  node = next;
+                  draw(root, node, current(view.state.doc));
+                  return true;
+                },
+                ignoreMutation: () => true,
+                destroy: () => {
+                  drawn.delete(nodeView);
+                },
+              };
+              drawn.set(nodeView, { root, node: () => node });
+              return nodeView;
+            },
+          },
+        },
+        view: () => ({
+          update: (view) => {
+            const before = numbers;
+            const after = current(view.state.doc);
+            if (after === before && drawn.size === 0) return;
+            for (const { root, node } of drawn.values()) draw(root, node(), after);
+          },
+        }),
+      }),
+    ];
+  },
+});

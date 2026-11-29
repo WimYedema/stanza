@@ -3,7 +3,10 @@ import type { Node as EditorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { NodeView } from '@tiptap/pm/view';
 import {
+  TABLE_OF_FIGURES_STYLE,
   TOC_STANZA_KIND,
+  captionStyle,
+  type CaptionKind,
   collectTocEntries,
   numberHeadings,
   readTocOptions,
@@ -14,6 +17,7 @@ import {
 } from '@stanza/core';
 import { paragraphClass } from '@stanza/css';
 import { styleOf } from './block-styles.js';
+import { captionText, editorNumbers, numberedCaptions } from './captions.js';
 import { STANZA_BLOCK_CLASS } from './schema.js';
 
 /**
@@ -29,8 +33,10 @@ export const STANZA_BLOCK_EMPTY_CLASS = 'stanza-block-empty';
 const HEADING_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6];
 
 /** The blocks of the document as far as the entries need them: the headings, in their places. */
-function headingBlocks(doc: EditorNode): Block[] {
+function headingBlocks(doc: EditorNode, stylesheet: Stylesheet): Block[] {
   const blocks: Block[] = [];
+  // A reference with computed text in a heading shows its number, as in the DOCX (ADR 0102).
+  const numbers = editorNumbers(doc, stylesheet);
   doc.forEach((node) => {
     const level: unknown = node.attrs['level'];
     if (
@@ -46,7 +52,7 @@ function headingBlocks(doc: EditorNode): Block[] {
       type: 'heading',
       level: level as HeadingLevel,
       ...(style !== undefined ? { style } : {}),
-      content: [{ type: 'text', text: node.textContent, marks: [] }],
+      content: [{ type: 'text', text: captionText(node, numbers), marks: [] }],
     });
   });
   return blocks;
@@ -58,8 +64,12 @@ function drawToc(
   doc: EditorNode,
   stylesheet: Stylesheet,
 ): void {
-  const { depth } = readTocOptions(String(node.attrs['text'])).options;
-  const blocks = headingBlocks(doc);
+  const { depth, of } = readTocOptions(String(node.attrs['text'])).options;
+  if (of !== undefined) {
+    drawCaptionList(root, of, doc, stylesheet);
+    return;
+  }
+  const blocks = headingBlocks(doc, stylesheet);
   const { labels } = numberHeadings({ meta: { fields: {} }, blocks }, stylesheet);
   const entries = collectTocEntries(blocks, labels, depth);
   const owner = root.ownerDocument;
@@ -82,6 +92,41 @@ function drawToc(
     line.className = paragraphClass(tocStyleName(entry.level));
     line.textContent = entry.text;
     root.append(line);
+  }
+}
+
+/**
+ * A list of figures or tables (ADR 0103): the captions of the kind as they are drawn, in order,
+ * without page numbers, from the document as it is in the editor.
+ */
+function drawCaptionList(
+  root: HTMLElement,
+  kind: CaptionKind,
+  doc: EditorNode,
+  stylesheet: Stylesheet,
+): void {
+  const owner = root.ownerDocument;
+  const label = owner.createElement('div');
+  label.className = STANZA_BLOCK_LABEL_CLASS;
+  const pages = stylesheet.tableOfContents.pageNumbers ? ', page numbers added by Word' : '';
+  label.textContent = `List of ${kind === 'figure' ? 'figures' : 'tables'}${pages}`;
+  root.replaceChildren(label);
+  const { label: word, separator } = captionStyle(stylesheet, kind);
+  let count = 0;
+  const numbers = editorNumbers(doc, stylesheet);
+  for (const [index, owned] of numberedCaptions(doc)) {
+    if (owned.kind !== kind) continue;
+    count += 1;
+    const line = owner.createElement('p');
+    line.className = paragraphClass(TABLE_OF_FIGURES_STYLE);
+    line.textContent = `${`${word} ${String(count)}`.trim()}${separator}${captionText(doc.child(index), numbers)}`;
+    root.append(line);
+  }
+  if (count === 0) {
+    const empty = owner.createElement('div');
+    empty.className = STANZA_BLOCK_EMPTY_CLASS;
+    empty.textContent = `No ${kind === 'figure' ? 'figures' : 'tables'} with a caption yet.`;
+    root.append(empty);
   }
 }
 

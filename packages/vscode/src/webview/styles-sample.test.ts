@@ -77,9 +77,9 @@ describe('sampleDocument', () => {
     const found = sampleDocument(labelled).blocks.find(
       (block) => block.type === 'paragraph' && block.style === 'cover-meta',
     );
-    expect(found?.type === 'paragraph' && found.content[0]?.text).toBe(
-      'Cover details: a paragraph of this style.',
-    );
+    expect(
+      found?.type === 'paragraph' && (found.content[0] as { text?: string } | undefined)?.text,
+    ).toBe('Cover details: a paragraph of this style.');
   });
 });
 

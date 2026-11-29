@@ -302,7 +302,27 @@ export interface Stylesheet {
   /** Named page templates, keyed like styles. May be empty (ADR 0016). */
   readonly pageTemplates: ReadonlyMap<StyleName, PageTemplate>;
   readonly tableOfContents: TableOfContentsOptions;
+  /** How captions are numbered (ADR 0102); absent means the defaults. */
+  readonly captions?: CaptionNumbering;
 }
+
+/** The kinds of block that have a caption and a number. */
+export type CaptionKind = 'figure' | 'table';
+
+/** How the captions of one kind are drawn: "Figure 3. Text", above or below the block. */
+export interface CaptionStyle {
+  readonly label: string;
+  /** Written after the number, before the text of the caption, spaces included. */
+  readonly separator: string;
+  readonly position: 'above' | 'below';
+}
+
+export type CaptionNumbering = Readonly<Record<CaptionKind, CaptionStyle>>;
+
+export const DEFAULT_CAPTIONS: CaptionNumbering = {
+  figure: { label: 'Figure', separator: '. ', position: 'below' },
+  table: { label: 'Table', separator: '. ', position: 'above' },
+};
 
 /** How tables of contents are written (ADR 0018). */
 export interface TableOfContentsOptions {

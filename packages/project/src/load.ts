@@ -5,6 +5,7 @@ import {
   outlinePaths,
   projectIds,
   resolvePageTemplate,
+  withBuiltInStyles,
   type Document,
   type ImageAsset,
   type NodeId,
@@ -22,6 +23,7 @@ import {
   type ParseResult,
 } from '@stanza/format';
 import { loadCoverImages } from './cover-images.js';
+import { loadFigureImages } from './figure-images.js';
 import { hasErrors, inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { DOCUMENT_SUFFIX, PROJECT_FILE, findDocuments, readText } from './files.js';
 import { LEGACY_PROJECT_FILE } from './migrate.js';
@@ -46,6 +48,8 @@ export interface LoadedProject {
   readonly outline: readonly OutlineEntry[];
   /** The images of the covers by path (ADR 0089); empty until the stylesheet is in order. */
   readonly images: ReadonlyMap<string, ImageAsset>;
+  /** The images of the figures of the documents by their path in the project (ADR 0102). */
+  readonly figureImages: ReadonlyMap<string, ImageAsset>;
   readonly diagnostics: readonly ProjectDiagnostic[];
 }
 
@@ -147,6 +151,7 @@ export async function loadProject(
       documents: [],
       outline: settings?.documents ?? [],
       images: config.images,
+      figureImages: new Map(),
       diagnostics,
     };
   }
@@ -217,7 +222,9 @@ export async function loadProject(
         fix: { kind: 'document-list', action: 'append', document: path },
       });
     }
-    const checked = checkParsedDocument(parsed, stylesheet, settings, { projectIds: ids });
+    const checked = checkParsedDocument(parsed, withBuiltInStyles(stylesheet), settings, {
+      projectIds: ids,
+    });
     diagnostics.push(...inFile(path, checked.diagnostics));
     documents.push({
       path,
@@ -237,7 +244,22 @@ export async function loadProject(
   }
   const outline =
     settings.documents ?? paths.map((path): OutlineEntry => ({ kind: 'document', path }));
-  return { settings, stylesheet, documents, outline, images: config.images, diagnostics };
+  const figureImages = await loadFigureImages(
+    storage,
+    documents,
+    stylesheet,
+    settings,
+    diagnostics,
+  );
+  return {
+    settings,
+    stylesheet,
+    documents,
+    outline,
+    images: config.images,
+    figureImages,
+    diagnostics,
+  };
 }
 
 /**
