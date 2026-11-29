@@ -1,8 +1,11 @@
 import { posix } from 'node:path';
 import * as vscode from 'vscode';
 import { placeFigureImage } from '@stanza/project';
-import type { FigurePurpose, HostMessage } from '../shared/protocol.js';
+import { MAX_TEXT_LENGTH, type FigurePurpose, type HostMessage } from '../shared/protocol.js';
 import { storageOf } from './project-files.js';
+
+/** The start of a data URL of an image, `data:image/jpeg;base64,`, at its longest. */
+const DATA_URL_PREFIX = 'data:image/jpeg;base64,'.length;
 
 const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -33,10 +36,19 @@ export async function pickFigureImage(
     file.scheme === root.scheme && file.path.startsWith(`${root.path.replace(/\/$/, '')}/`);
   let placed;
   try {
+    const bytes = await vscode.workspace.fs.readFile(file);
+    // The editor is sent the picture as a data URL, which may not be longer than a message.
+    if (Math.ceil(bytes.length / 3) * 4 + DATA_URL_PREFIX > MAX_TEXT_LENGTH) {
+      const megabytes = (bytes.length / 1_000_000).toFixed(1);
+      void vscode.window.showErrorMessage(
+        `Stanza: the image was not added. It is ${megabytes} MB, more than the editor can show; make it smaller, for example as a JPEG.`,
+      );
+      return undefined;
+    }
     placed = await placeFigureImage(storageOf(root), posix.relative(root.path, document.path), {
       ...(inProject ? { projectPath: posix.relative(root.path, file.path) } : {}),
       name: file.path.slice(file.path.lastIndexOf('/') + 1),
-      bytes: await vscode.workspace.fs.readFile(file),
+      bytes,
     });
   } catch (error) {
     void vscode.window.showErrorMessage(`Stanza: the image was not added. ${reasonOf(error)}`);

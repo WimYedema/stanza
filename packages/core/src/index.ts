@@ -66,6 +66,7 @@ export {
   captionHeightPt,
   captionOf,
   captionStyle,
+  drawnText,
   numberCaptions,
   type CaptionNumber,
   type CaptionNumbers,

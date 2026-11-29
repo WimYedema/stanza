@@ -377,6 +377,9 @@ function annotate(
   const { token } = pending;
   const { size, decorative, ...annotation } = pending.annotation;
   if (block.type === 'figure') {
+    if (annotation.widths !== undefined) {
+      report(state, 'warning', 'widths-not-table', 'Widths apply to tables only.', token);
+    }
     return {
       ...identify(block, annotation),
       ...(size !== undefined ? { size } : {}),

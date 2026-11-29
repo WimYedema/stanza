@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { BUILT_IN_CAPTION_STYLE, CAPTION_STYLE, numberCaptions } from './captions.js';
+import {
+  BUILT_IN_CAPTION_STYLE,
+  CAPTION_STYLE,
+  collectCaptionEntries,
+  numberCaptions,
+} from './captions.js';
 import type { Block, Document, Figure, Inline, Table } from './document.js';
 import { validateDocument } from './document-validation.js';
 import { figureLayout, withBuiltInStyles } from './figure.js';
@@ -112,5 +117,26 @@ describe('the caption style and the room of a caption', () => {
     const without = figureLayout({}, image, BUILT_IN_PAGE_TEMPLATE, undefined);
     const with40 = figureLayout({}, image, BUILT_IN_PAGE_TEMPLATE, undefined, 40);
     expect(without.heightPt - with40.heightPt).toBeCloseTo(40);
+  });
+});
+
+describe('the entries of a list of figures', () => {
+  it('show a reference in a caption by the number of its target', () => {
+    const detail: Figure = {
+      ...figure('bbbbbbbbbb'),
+      caption: [
+        { type: 'text', text: 'Detail of ', marks: [] },
+        { type: 'number', target: 'aaaaaaaaaa' as NodeId, label: 'figure', marks: [] },
+      ],
+    };
+    const entries = collectCaptionEntries(
+      documentOf(figure('aaaaaaaaaa', 'Whole'), detail),
+      sheet(),
+      'figure',
+    );
+    expect(entries.map((entry) => entry.text)).toEqual([
+      'Figure 1. Whole',
+      'Figure 2. Detail of Figure 1',
+    ]);
   });
 });

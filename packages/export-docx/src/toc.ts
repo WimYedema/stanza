@@ -95,7 +95,7 @@ export function buildToc(
 ): (Paragraph | TableOfContents)[] {
   const { depth, of } = readTocOptions(block.text).options;
   if (of !== undefined) return buildCaptionList(of, blocks, context);
-  const entries = collectTocEntries(blocks, context.headingLabels, depth);
+  const entries = collectTocEntries(blocks, context.headingLabels, depth, context.captions.byId);
   // A table of contents without headings has nothing to show, and was warned about.
   if (entries.length === 0) return [];
   if (!context.stylesheet.tableOfContents.pageNumbers) return plainEntries(entries);

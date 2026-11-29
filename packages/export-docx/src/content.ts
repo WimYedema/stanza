@@ -8,6 +8,7 @@ import {
   TOC_STANZA_KIND,
   captionStyle,
   defaultHeadingStyle,
+  drawnText,
   figureCaptionHeightPt,
   figureLayout,
   inlineText,
@@ -238,11 +239,6 @@ function textBlock(
 const pixels = (pt: number): number => (pt * 96) / 72;
 
 /**
- * The image paragraph of a figure (ADR 0102): its style, the bookmark of its ID, and the picture
- * inline at the size of `figureLayout`. An image that was not loaded is reported, since the
- * project reads the images and the exporter cannot.
- */
-/**
  * The caption of a figure or a table (ADR 0102): a paragraph of the style `caption` with the label
  * and the number as text, not a field, then the text of the caption. Its lines stay together.
  */
@@ -253,7 +249,10 @@ function captionParagraph(
   context: BuildContext,
 ): Paragraph {
   const entry = context.listed.has(number.kind)
-    ? entryField(number.prefix + caption.map(inlineText).join(''), LIST_IDENTIFIERS[number.kind])
+    ? entryField(
+        number.prefix + drawnText(caption, context.captions.byId),
+        LIST_IDENTIFIERS[number.kind],
+      )
     : [];
   return new Paragraph({
     style: wordStyleId(CAPTION_STYLE),
@@ -284,6 +283,11 @@ function withCaption(
     : [block(true), captionParagraph(caption, number, false, context)];
 }
 
+/**
+ * The image paragraph of a figure (ADR 0102): its style, the bookmark of its ID, and the picture
+ * inline at the size of `figureLayout`. An image that was not loaded is reported, since the
+ * project reads the images and the exporter cannot.
+ */
 function figureParagraph(
   block: Figure,
   context: BuildContext,

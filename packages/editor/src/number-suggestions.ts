@@ -3,7 +3,7 @@ import type { Node as EditorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection, type EditorState } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { captionStyle, type CaptionKind, type Stylesheet } from '@stanza/core';
-import { captionOwners } from './captions.js';
+import { captionText, editorNumbers, numberedCaptions } from './captions.js';
 
 /**
  * Typing the label of a caption kind offers a reference to a numbered figure or table (item 220,
@@ -96,8 +96,9 @@ function candidatesOf(
 ): NumberSuggestion[] {
   const { label } = captionStyle(stylesheet, kind);
   const found: NumberSuggestion[] = [];
+  const numbers = editorNumbers(doc, stylesheet);
   let count = 0;
-  for (const [index, owned] of captionOwners(doc)) {
+  for (const [index, owned] of numberedCaptions(doc)) {
     if (owned.kind !== kind) continue;
     count += 1;
     const id: unknown = doc.child(owned.owner).attrs['id'];
@@ -106,7 +107,7 @@ function candidatesOf(
       id,
       kind,
       number: `${label} ${String(count)}`.trim(),
-      caption: doc.child(index).textContent,
+      caption: captionText(doc.child(index), numbers),
     });
   }
   return found;

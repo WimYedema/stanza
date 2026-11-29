@@ -21,10 +21,6 @@ export interface MarkState {
   readonly allowed: boolean;
 }
 
-/**
- * The state at the selection, for the parts of an interface that show it: what kind of block it is,
- * which style it has, which marks are on and which are allowed (ADR 0026). It is plain data.
- */
 /** A figure that is selected as a whole (ADR 0102), as the prompt of the figure shows it. */
 export interface FigureState {
   readonly id: string | undefined;
@@ -34,6 +30,10 @@ export interface FigureState {
   readonly size: FigureSize;
 }
 
+/**
+ * The state at the selection, for the parts of an interface that show it: what kind of block it is,
+ * which style it has, which marks are on and which are allowed (ADR 0026). It is plain data.
+ */
 export interface EditorContext {
   /** The first block of text of the selection, or undefined where there is none. */
   readonly block: 'paragraph' | 'heading' | 'code-block' | 'table-cell' | undefined;

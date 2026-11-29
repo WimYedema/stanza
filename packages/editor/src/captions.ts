@@ -1,6 +1,12 @@
 import { Extension } from '@tiptap/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import {
+  Plugin,
+  PluginKey,
+  TextSelection,
+  type EditorState,
+  type Transaction,
+} from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { captionStyle, type CaptionKind, type Stylesheet } from '@stanza/core';
 
@@ -56,6 +62,44 @@ export function captionOwners(doc: EditorNode): ReadonlyMap<number, Owned> {
   return owned;
 }
 
+/**
+ * The captions that give their block a number: those that belong to one and have text. An empty
+ * caption is no caption in the document, and gets no number there (ADR 0102).
+ */
+export function numberedCaptions(doc: EditorNode): ReadonlyMap<number, Owned> {
+  return new Map([...captionOwners(doc)].filter(([index]) => doc.child(index).content.size > 0));
+}
+
+/**
+ * The text of a caption node as the document draws it: a reference with computed text shows its
+ * number, or its label where it has none.
+ */
+export function captionText(node: EditorNode, numbers: ReadonlyMap<string, string>): string {
+  let text = '';
+  node.forEach((child) => {
+    text +=
+      child.type.name === 'numberRef'
+        ? (numbers.get(String(child.attrs['target'])) ?? String(child.attrs['label']))
+        : (child.text ?? '');
+  });
+  return text;
+}
+
+/**
+ * The position after the top-level node at `index` and the caption or block that goes with it,
+ * so that what is inserted there never comes between a block and its caption.
+ */
+export function afterBlockAndCaption(doc: EditorNode, index: number): number {
+  const owned = captionOwners(doc);
+  const owner = owned.get(index)?.owner;
+  let caption: number | undefined;
+  for (const [at, entry] of owned) if (entry.owner === index) caption = at;
+  const last = Math.max(index, owner ?? index, caption ?? index);
+  let pos = 0;
+  for (let child = 0; child <= last; child += 1) pos += doc.child(child).nodeSize;
+  return pos;
+}
+
 /** The block that the top-level node at `index` is the caption of, if it is one. */
 export function captionOwner(doc: EditorNode, index: number): Owned | undefined {
   return captionOwners(doc).get(index);
@@ -90,7 +134,7 @@ export function editorNumbers(
   doc: EditorNode,
   stylesheet: Stylesheet,
 ): ReadonlyMap<string, string> {
-  const owned = captionOwners(doc);
+  const owned = numberedCaptions(doc);
   const counts: Record<CaptionKind, number> = { figure: 0, table: 0 };
   const numbers = new Map<string, string>();
   doc.forEach((_node, _pos, index) => {
@@ -107,7 +151,7 @@ export function editorNumbers(
 function decorations(doc: EditorNode, stylesheet: Stylesheet): DecorationSet {
   const counts: Record<CaptionKind, number> = { figure: 0, table: 0 };
   const found: Decoration[] = [];
-  const owned = captionOwners(doc);
+  const owned = numberedCaptions(doc);
   doc.forEach((_node, pos, index) => {
     const kind = owned.get(index)?.kind;
     if (kind === undefined) return;
@@ -137,8 +181,41 @@ export interface CaptionNumbersOptions {
 
 export const captionNumbersKey = new PluginKey<DecorationSet>('stanza-caption-numbers');
 
+/**
+ * Enter in a caption ends it: what follows the cursor goes to a new paragraph of body text after
+ * the block and its caption, where the cursor goes. A caption is one paragraph, and splitting it
+ * would leave a second caption that belongs to nothing.
+ */
+function enterInCaption(state: EditorState, dispatch: (tr: Transaction) => void): boolean {
+  const { $from, $to } = state.selection;
+  if ($from.depth !== 1 || $from.parent.type.name !== 'caption' || $from.parent !== $to.parent) {
+    return false;
+  }
+  const paragraph = state.schema.nodes['paragraph'];
+  if (paragraph === undefined) return false;
+  const end = $from.end();
+  const rest = state.doc.slice($to.pos, end).content;
+  const after = afterBlockAndCaption(state.doc, $from.index(0));
+  const tr = state.tr.insert(after, paragraph.create(null, rest));
+  tr.delete($from.pos, end);
+  const start = tr.mapping.map(after, -1) + 1;
+  tr.setSelection(TextSelection.create(tr.doc, start)).scrollIntoView();
+  dispatch(tr);
+  return true;
+}
+
 export const CaptionNumbers = Extension.create<CaptionNumbersOptions>({
   name: 'captionNumbers',
+  // Before the keys of the editor, which would split the caption.
+  priority: 1000,
+  addKeyboardShortcuts() {
+    return {
+      Enter: ({ editor }) =>
+        enterInCaption(editor.state, (tr) => {
+          editor.view.dispatch(tr);
+        }),
+    };
+  },
   addOptions: () => ({
     stylesheet: () => {
       throw new Error('CaptionNumbers needs a stylesheet.');

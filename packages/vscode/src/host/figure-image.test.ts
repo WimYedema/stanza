@@ -61,6 +61,16 @@ describe('picking the image of a figure (ADR 0102)', () => {
     ]);
   });
 
+  it('refuses an image too large for the editor to show, before copying it', async () => {
+    const large = new Uint8Array(16_000_000);
+    large.set(png(800));
+    world.binary.set('/elsewhere/huge.png', large);
+    world.dialogFolder = '/elsewhere/huge.png';
+    expect(await pick()).toBeUndefined();
+    expect(world.errors[0]).toContain('16.0 MB');
+    expect(world.binary.has(`${ROOT}/assets/huge.png`)).toBe(false);
+  });
+
   it('gives nothing when the person cancels', async () => {
     world.dialogFolder = undefined;
     expect(await pick()).toBeUndefined();

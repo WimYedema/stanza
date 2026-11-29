@@ -28,7 +28,6 @@ export function serializeDocument(document: Document): string {
   return `${lines.join('\n')}\n`;
 }
 
-/** Format 2 for a document with a figure (ADR 0102), format 1 for any other. */
 /** Format 2 for a document with a figure or a computed reference (ADR 0102), else format 1. */
 export function documentFormatVersion(document: Document): number {
   return document.blocks.some((block) => block.type === 'figure') || hasNumberReference(document)

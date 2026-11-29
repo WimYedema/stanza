@@ -31,7 +31,7 @@ import {
   selectedRect,
 } from '@tiptap/pm/tables';
 import { introducedViolations, textStyle } from './block-styles.js';
-import { captionIndex, captionPositions } from './captions.js';
+import { afterBlockAndCaption, captionIndex, captionPositions } from './captions.js';
 import { cellPlace, markActive, selectedBlocks, tableDepth, type Located } from './selection.js';
 
 /**
@@ -499,10 +499,12 @@ function insertBlock(state: EditorState, block: EditorNode): Plan {
   const top = $from.node(1);
   const start = $from.before(1);
   const empty = top.type.name === 'paragraph' && top.content.size === 0 && top.attrs['id'] === null;
+  // Never between a figure or table and its caption (ADR 0102).
+  const after = afterBlockAndCaption(state.doc, $from.index(0));
   const tr = state.tr;
   if (empty) tr.replaceWith(start, start + top.nodeSize, block);
-  else tr.insert(start + top.nodeSize, block);
-  tr.setSelection(TextSelection.near(tr.doc.resolve(empty ? start : start + top.nodeSize), 1));
+  else tr.insert(after, block);
+  tr.setSelection(TextSelection.near(tr.doc.resolve(empty ? start : after), 1));
   return done(tr);
 }
 
@@ -590,11 +592,13 @@ function planInsertFigure(
   const block = selected?.node ?? $from.node(1);
   const empty =
     block.type.name === 'paragraph' && block.content.size === 0 && block.attrs['id'] === null;
+  // Never between a figure or table and its caption (ADR 0102).
+  const after = afterBlockAndCaption(state.doc, state.doc.resolve(start).index(0));
   const tr = state.tr;
   const figure = type.create(figureAttrs(fields));
   if (empty) tr.replaceWith(start, start + block.nodeSize, figure);
-  else tr.insert(start + block.nodeSize, figure);
-  tr.setSelection(NodeSelection.create(tr.doc, empty ? start : start + block.nodeSize));
+  else tr.insert(after, figure);
+  tr.setSelection(NodeSelection.create(tr.doc, empty ? start : after));
   return done(tr);
 }
 

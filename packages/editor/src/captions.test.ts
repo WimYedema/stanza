@@ -154,7 +154,8 @@ describe('captions in the editor (ADR 0102)', () => {
     );
     api.setPosition({ block: 0, offset: 0 });
     expect(api.run({ type: 'insert-caption' })).toEqual({ ok: true });
-    expect(numbers()).toEqual(['Table 1. ']);
+    // The caption is empty until it is typed, so it has no number yet, as in the document.
+    expect(numbers()).toEqual([]);
     expect(api.getContext().textStyle).toBe('caption');
   });
 });
@@ -174,6 +175,40 @@ describe('a list of figures or tables in the editor (ADR 0103)', () => {
     api.setPosition({ block: 2, offset: 0 });
     expect(api.run({ type: 'insert-figure', src: 'r.png', alt: 'A third' })).toEqual({ ok: true });
     expect(api.run({ type: 'insert-caption' })).toEqual({ ok: true });
-    expect(list()).toEqual(['Figure 1. The pump house.', 'Figure 2. ', 'Figure 3. The intake.']);
+    // An empty caption is no caption in the document, so it gets no number and no entry.
+    expect(list()).toEqual(['Figure 1. The pump house.', 'Figure 2. The intake.']);
+    expect(numbers()).toEqual(['Figure 1. ', 'Table 1. ', 'Figure 2. ']);
+  });
+});
+
+describe('editing next to a caption', () => {
+  const key = (name: string): void => {
+    element
+      .querySelector('.ProseMirror')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  };
+
+  it('puts a new block after a table and its caption, not between them', () => {
+    const api = open();
+    // The editor's third block is the caption drawn above the table.
+    api.setPosition({ block: 2, offset: 0 });
+    expect(api.run({ type: 'insert-stanza-block', kind: 'toc', text: 'of: tables' })).toEqual({
+      ok: true,
+    });
+    const blocks = api.getDocument().document?.blocks ?? [];
+    expect(blocks.map((b) => b.type)).toEqual(['figure', 'table', 'stanza', 'figure', 'paragraph']);
+    expect(blocks[1]).toMatchObject({ caption: [{ text: 'Measurements.' }] });
+  });
+
+  it('ends a caption on Enter, with the rest of it in a paragraph after its block', () => {
+    const api = open();
+    api.setPosition({ block: 1, offset: 4 });
+    key('Enter');
+    const blocks = api.getDocument().document?.blocks ?? [];
+    expect(blocks.slice(0, 2)).toMatchObject([
+      { type: 'figure', caption: [{ text: 'The' }] },
+      { type: 'paragraph', content: [{ text: 'pump house.' }] },
+    ]);
+    expect(blocks.some((b) => b.type === 'paragraph' && b.style === 'caption')).toBe(false);
   });
 });

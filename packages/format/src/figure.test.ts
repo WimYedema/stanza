@@ -115,5 +115,10 @@ describe('a figure in the file (ADR 0102)', () => {
         (d) => d.code,
       ),
     ).toEqual(['annotation-invalid-size', 'annotation-invalid-decorative']);
+    expect(
+      parseBody('<!-- stanza: #k7m2q9x4zb widths="30 70" -->\n![a](p.png)').diagnostics.map(
+        (d) => d.code,
+      ),
+    ).toEqual(['widths-not-table']);
   });
 });

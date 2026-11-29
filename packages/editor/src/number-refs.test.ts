@@ -81,7 +81,8 @@ describe('references with computed text in the editor (ADR 0102)', () => {
     api.setPosition({ block: 0, offset: 0 });
     expect(api.run({ type: 'insert-figure', src: 'q.png', alt: 'Another' })).toEqual({ ok: true });
     expect(api.run({ type: 'insert-caption' })).toEqual({ ok: true });
-    expect(shown()).toEqual(['Figure 2', 'Table 1']);
+    // The new caption is empty, so the new figure has no number yet, as in the document.
+    expect(shown()).toEqual(['Figure 1', 'Table 1']);
   });
 
   it('show their label, marked, when the target has no number', () => {

@@ -3,6 +3,7 @@ import {
   CAPTION_STYLE,
   CODE_STYLE,
   FIGURE_STYLE,
+  TABLE_OF_FIGURES_STYLE,
   LIST_STYLES,
   RESERVED_TABLE_STYLE,
   TOC_STANZA_KIND,
@@ -187,7 +188,12 @@ export function styleUsage(
           break;
         case 'stanza':
           if (block.kind === TOC_STANZA_KIND) {
-            const { depth } = readTocOptions(block.text).options;
+            const { depth, of } = readTocOptions(block.text).options;
+            // A list of figures or tables is in one style of its own (ADR 0103).
+            if (of !== undefined) {
+              paragraphs.add(TABLE_OF_FIGURES_STYLE, { kind: 'default', ...place(path, id) });
+              break;
+            }
             for (let level = 1; level <= depth; level += 1) {
               paragraphs.add(tocStyleName(level), { kind: 'default', ...place(path, id) });
             }

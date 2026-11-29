@@ -1,6 +1,7 @@
 import type { Diagnostic } from './diagnostic.js';
-import { inlineText, type Block, type Inline } from './document.js';
+import type { Block } from './document.js';
 import type { NodeId } from './ids.js';
+import { drawnText, type CaptionNumber } from './captions.js';
 import type { CaptionKind } from './stylesheet.js';
 import { isStyleName, type StyleName } from './style-name.js';
 
@@ -79,8 +80,6 @@ export interface TocEntry {
   readonly id: NodeId | undefined;
 }
 
-const plainText = (content: readonly Inline[]): string => content.map(inlineText).join('');
-
 /**
  * The entries of a table of contents: the top-level headings down to `depth`, in order. `labels`
  * are the heading numbers of the document, as `numberHeadings` gives them.
@@ -89,12 +88,13 @@ export function collectTocEntries(
   blocks: readonly Block[],
   labels: readonly (string | undefined)[],
   depth: number,
+  numbers: ReadonlyMap<NodeId, CaptionNumber> = new Map(),
 ): readonly TocEntry[] {
   const entries: TocEntry[] = [];
   blocks.forEach((block, index) => {
     if (block.type !== 'heading' || block.level > depth) return;
     const label = labels[index];
-    const text = plainText(block.content);
+    const text = drawnText(block.content, numbers);
     entries.push({
       level: block.level,
       text: label === undefined ? text : `${label} ${text}`,

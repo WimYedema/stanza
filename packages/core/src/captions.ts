@@ -54,6 +54,23 @@ export interface CaptionNumbers {
   readonly byId: ReadonlyMap<NodeId, CaptionNumber>;
 }
 
+/**
+ * Inline content as plain text, as it is drawn: a reference with computed text shows the number
+ * of its target, "Figure 2", or its label where the target has none (ADR 0102).
+ */
+export function drawnText(
+  content: readonly Inline[],
+  numbers: ReadonlyMap<NodeId, CaptionNumber>,
+): string {
+  return content
+    .map((inline) =>
+      inline.type === 'number'
+        ? (numbers.get(inline.target)?.text ?? inline.label)
+        : inlineText(inline),
+    )
+    .join('');
+}
+
 /** The caption of a block, when it is one that has a caption and the caption has text. */
 export function captionOf(block: Block): readonly Inline[] | undefined {
   if (block.type !== 'figure' && block.type !== 'table') return undefined;
@@ -109,13 +126,13 @@ export function collectCaptionEntries(
   stylesheet: Pick<Stylesheet, 'captions'>,
   kind: CaptionKind,
 ): readonly CaptionEntry[] {
-  const numbers = numberCaptions(document, stylesheet).byIndex;
+  const { byIndex, byId } = numberCaptions(document, stylesheet);
   const entries: CaptionEntry[] = [];
   document.blocks.forEach((block, index) => {
-    const number = numbers[index];
+    const number = byIndex[index];
     const caption = captionOf(block);
     if (number?.kind !== kind || caption === undefined) return;
-    entries.push({ text: number.prefix + caption.map(inlineText).join(''), id: block.id });
+    entries.push({ text: number.prefix + drawnText(caption, byId), id: block.id });
   });
   return entries;
 }

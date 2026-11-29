@@ -17,7 +17,7 @@ import {
 } from '@stanza/core';
 import { paragraphClass } from '@stanza/css';
 import { styleOf } from './block-styles.js';
-import { captionOwners } from './captions.js';
+import { captionText, editorNumbers, numberedCaptions } from './captions.js';
 import { STANZA_BLOCK_CLASS } from './schema.js';
 
 /**
@@ -111,12 +111,13 @@ function drawCaptionList(
   root.replaceChildren(label);
   const { label: word, separator } = captionStyle(stylesheet, kind);
   let count = 0;
-  for (const [index, owned] of captionOwners(doc)) {
+  const numbers = editorNumbers(doc, stylesheet);
+  for (const [index, owned] of numberedCaptions(doc)) {
     if (owned.kind !== kind) continue;
     count += 1;
     const line = owner.createElement('p');
     line.className = paragraphClass(TABLE_OF_FIGURES_STYLE);
-    line.textContent = `${`${word} ${String(count)}`.trim()}${separator}${doc.child(index).textContent}`;
+    line.textContent = `${`${word} ${String(count)}`.trim()}${separator}${captionText(doc.child(index), numbers)}`;
     root.append(line);
   }
   if (count === 0) {
