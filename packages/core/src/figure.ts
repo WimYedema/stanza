@@ -3,7 +3,13 @@ import type { ImageInfo } from './image-info.js';
 import { PAGE_SIZES } from './page-template.js';
 import { isStyleName, type StyleName } from './style-name.js';
 import type { ResolvedParagraphStyle } from './style-resolution.js';
-import { BUILT_IN_CAPTION_STYLE, CAPTION_STYLE, captionHeightPt } from './captions.js';
+import {
+  BUILT_IN_CAPTION_STYLE,
+  BUILT_IN_TABLE_OF_FIGURES_STYLE,
+  CAPTION_STYLE,
+  TABLE_OF_FIGURES_STYLE,
+  captionHeightPt,
+} from './captions.js';
 import type { Inline } from './document.js';
 import type { PageTemplate, ParagraphStyle, Stylesheet } from './stylesheet.js';
 
@@ -31,8 +37,8 @@ export const BUILT_IN_FIGURE_STYLE: ParagraphStyle = {
 };
 
 /**
- * The stylesheet with the styles that it may leave out filled in (ADR 0102): the `figure` and
- * `caption` styles. What builds and draws documents uses this; what edits the stylesheet file does
+ * The stylesheet with the styles that it may leave out filled in (ADR 0102, ADR 0103): the
+ * `figure`, `caption` and `table-of-figures` styles. What builds and draws documents uses this; what edits the stylesheet file does
  * not.
  */
 export function withBuiltInStyles(stylesheet: Stylesheet): Stylesheet {
@@ -40,6 +46,7 @@ export function withBuiltInStyles(stylesheet: Stylesheet): Stylesheet {
     [
       [FIGURE_STYLE, BUILT_IN_FIGURE_STYLE],
       [CAPTION_STYLE, BUILT_IN_CAPTION_STYLE],
+      [TABLE_OF_FIGURES_STYLE, BUILT_IN_TABLE_OF_FIGURES_STYLE],
     ] as const
   ).filter(([name]) => !stylesheet.paragraphStyles.has(name));
   if (missing.length === 0) return stylesheet;

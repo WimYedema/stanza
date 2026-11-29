@@ -7,11 +7,12 @@ Read the ADR for the topic you work on; later ADRs refine earlier ones, so read 
 - 0001, 0005, 0024: the Markdown dialect, its normal form, IDs of new blocks.
 - 0003, 0004: editor state versus domain model; the document model.
 - 0048: tables with paragraphs and lists in cells (`stanza-table`).
-- 0018: `stanza-toc` block. 0011: heading numbering. 0068: references inside a document.
+- 0018: `stanza-toc` block (0103 adds lists of figures and tables). 0011: heading numbering. 0068: references inside a document.
 - 0007: project file and metadata. 0020: assigning IDs.
 - 0082: project link-scheme templates, offline URL resolution, editor and DOCX destinations.
 - 0081: plain metadata values as semantic inline references, document format 2 and staged implementation.
 - 0102: figures (an annotated image paragraph, alt text, full or half width), captions of figures and tables, their numbers per document, and references with computed text in the atom notation of 0081.
+- 0103: lists of figures and of tables, a `stanza-toc` block with `of: figures` or `of: tables`; entries in the style `table-of-figures`, page numbers from hidden TC fields in the captions.
 - 0033, 0034: style property list; style labels.
 
 ## Stylesheet and pages (`core`, `format`, `css`)

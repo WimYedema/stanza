@@ -8,6 +8,8 @@ export function wordStyleId(name: StyleName): string {
   if (name === 'body') return 'Normal';
   const toc = /^toc-([1-6])$/.exec(name);
   if (toc?.[1] !== undefined) return `TOC${toc[1]}`;
+  // Word's own ID for its style "table of figures" (ADR 0103).
+  if (name === 'table-of-figures') return 'TableofFigures';
   return words(name).map(capitalized).join('');
 }
 

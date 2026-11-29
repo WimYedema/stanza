@@ -113,6 +113,16 @@ const INSERT_GROUP: GroupSpec = {
       command: { type: 'insert-stanza-block', kind: 'toc', text: 'depth: 2' },
     },
     {
+      text: 'Figures',
+      label: 'Insert list of figures',
+      command: { type: 'insert-stanza-block', kind: 'toc', text: 'of: figures' },
+    },
+    {
+      text: 'Tables',
+      label: 'Insert list of tables',
+      command: { type: 'insert-stanza-block', kind: 'toc', text: 'of: tables' },
+    },
+    {
       text: 'Figure',
       label: 'Figure',
       // Checked as a new figure; with a figure selected, the button changes that one.

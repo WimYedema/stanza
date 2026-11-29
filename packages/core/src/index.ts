@@ -58,7 +58,11 @@ export {
 export { plainCell, plainCellInlines } from './table-cell.js';
 export {
   BUILT_IN_CAPTION_STYLE,
+  BUILT_IN_TABLE_OF_FIGURES_STYLE,
   CAPTION_STYLE,
+  TABLE_OF_FIGURES_STYLE,
+  collectCaptionEntries,
+  type CaptionEntry,
   captionHeightPt,
   captionOf,
   captionStyle,

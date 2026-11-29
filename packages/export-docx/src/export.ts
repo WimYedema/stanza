@@ -1,13 +1,16 @@
 import {
   BUILT_IN_PAGE_TEMPLATE,
   PAGE_TEMPLATE_FIELD,
+  TOC_STANZA_KIND,
   numberCaptions,
   numberHeadings,
+  readTocOptions,
   resolvePageTemplate,
   validateDocument,
   resolveFigurePath,
   validateStylesheet,
   withBuiltInStyles,
+  type CaptionKind,
   type Diagnostic,
   type Document as StanzaDocument,
   type ImageAsset,
@@ -86,6 +89,21 @@ function sectionPage(page: PageGeometry) {
   };
 }
 
+/**
+ * The kinds of caption that a list of figures or tables with page numbers lists (ADR 0103): only
+ * their captions get the hidden entry fields.
+ */
+function listedKinds(document: StanzaDocument, stylesheet: Stylesheet): ReadonlySet<CaptionKind> {
+  const kinds = new Set<CaptionKind>();
+  if (!stylesheet.tableOfContents.pageNumbers) return kinds;
+  for (const block of document.blocks) {
+    if (block.type !== 'stanza' || block.kind !== TOC_STANZA_KIND) continue;
+    const { of } = readTocOptions(block.text).options;
+    if (of !== undefined) kinds.add(of);
+  }
+  return kinds;
+}
+
 /** Writes a validated document as a DOCX package with named styles. */
 export async function exportDocx(
   document: StanzaDocument,
@@ -138,6 +156,7 @@ export async function exportDocx(
     lists: new ListNumbering(stylesheet, ids, diagnostics),
     headingLabels: numberHeadings(document, stylesheet).labels,
     captions: numberCaptions(document, stylesheet),
+    listed: listedKinds(document, stylesheet),
     diagnostics,
     otherTargets,
     linkSchemes: options.linkSchemes ?? {},

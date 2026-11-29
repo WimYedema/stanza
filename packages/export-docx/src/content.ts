@@ -19,6 +19,7 @@ import {
   resolveTableStyle,
   type Block,
   type CodeBlock,
+  type CaptionKind,
   type CaptionNumber,
   type CaptionNumbers,
   type Diagnostic,
@@ -54,6 +55,7 @@ import {
   type ParagraphChild,
 } from 'docx';
 import { bookmarkName } from './bookmark-name.js';
+import { LIST_IDENTIFIERS, entryField } from './fields.js';
 import { MAX_LIST_LEVEL, type ListNumbering } from './list-numbering.js';
 import type { PageGeometry } from './page.js';
 import type { RunContext, RunStyles } from './run-styles.js';
@@ -74,6 +76,11 @@ export interface BuildContext {
   readonly headingLabels: readonly (string | undefined)[];
   /** The numbers of the captioned figures and tables (ADR 0102). */
   readonly captions: CaptionNumbers;
+  /**
+   * The kinds of caption that a list with page numbers lists, whose captions get the hidden entry
+   * field the list is built from (ADR 0103).
+   */
+  readonly listed: ReadonlySet<CaptionKind>;
   readonly diagnostics: Diagnostic[];
   /** The blocks of the other documents of the project that a reference may point at. */
   readonly otherTargets: ReadonlyMap<string, ReferenceFile>;
@@ -245,11 +252,18 @@ function captionParagraph(
   keepWithNext: boolean,
   context: BuildContext,
 ): Paragraph {
+  const entry = context.listed.has(number.kind)
+    ? entryField(number.prefix + caption.map(inlineText).join(''), LIST_IDENTIFIERS[number.kind])
+    : [];
   return new Paragraph({
     style: wordStyleId(CAPTION_STYLE),
     keepLines: true,
     ...(keepWithNext ? { keepNext: true } : {}),
-    children: [new TextRun(number.prefix), ...inlineChildren(caption, CAPTION_STYLE, context)],
+    children: [
+      new TextRun(number.prefix),
+      ...inlineChildren(caption, CAPTION_STYLE, context),
+      ...entry,
+    ],
   });
 }
 

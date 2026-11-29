@@ -3,7 +3,10 @@ import type { Node as EditorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { NodeView } from '@tiptap/pm/view';
 import {
+  TABLE_OF_FIGURES_STYLE,
   TOC_STANZA_KIND,
+  captionStyle,
+  type CaptionKind,
   collectTocEntries,
   numberHeadings,
   readTocOptions,
@@ -14,6 +17,7 @@ import {
 } from '@stanza/core';
 import { paragraphClass } from '@stanza/css';
 import { styleOf } from './block-styles.js';
+import { captionOwners } from './captions.js';
 import { STANZA_BLOCK_CLASS } from './schema.js';
 
 /**
@@ -58,7 +62,11 @@ function drawToc(
   doc: EditorNode,
   stylesheet: Stylesheet,
 ): void {
-  const { depth } = readTocOptions(String(node.attrs['text'])).options;
+  const { depth, of } = readTocOptions(String(node.attrs['text'])).options;
+  if (of !== undefined) {
+    drawCaptionList(root, of, doc, stylesheet);
+    return;
+  }
   const blocks = headingBlocks(doc);
   const { labels } = numberHeadings({ meta: { fields: {} }, blocks }, stylesheet);
   const entries = collectTocEntries(blocks, labels, depth);
@@ -82,6 +90,40 @@ function drawToc(
     line.className = paragraphClass(tocStyleName(entry.level));
     line.textContent = entry.text;
     root.append(line);
+  }
+}
+
+/**
+ * A list of figures or tables (ADR 0103): the captions of the kind as they are drawn, in order,
+ * without page numbers, from the document as it is in the editor.
+ */
+function drawCaptionList(
+  root: HTMLElement,
+  kind: CaptionKind,
+  doc: EditorNode,
+  stylesheet: Stylesheet,
+): void {
+  const owner = root.ownerDocument;
+  const label = owner.createElement('div');
+  label.className = STANZA_BLOCK_LABEL_CLASS;
+  const pages = stylesheet.tableOfContents.pageNumbers ? ', page numbers added by Word' : '';
+  label.textContent = `List of ${kind === 'figure' ? 'figures' : 'tables'}${pages}`;
+  root.replaceChildren(label);
+  const { label: word, separator } = captionStyle(stylesheet, kind);
+  let count = 0;
+  for (const [index, owned] of captionOwners(doc)) {
+    if (owned.kind !== kind) continue;
+    count += 1;
+    const line = owner.createElement('p');
+    line.className = paragraphClass(TABLE_OF_FIGURES_STYLE);
+    line.textContent = `${`${word} ${String(count)}`.trim()}${separator}${doc.child(index).textContent}`;
+    root.append(line);
+  }
+  if (count === 0) {
+    const empty = owner.createElement('div');
+    empty.className = STANZA_BLOCK_EMPTY_CLASS;
+    empty.textContent = `No ${kind === 'figure' ? 'figures' : 'tables'} with a caption yet.`;
+    root.append(empty);
   }
 }
 

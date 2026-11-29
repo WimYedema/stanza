@@ -7,7 +7,7 @@ import {
   LIST_STYLES,
   defaultHeadingStyle as headingStyle,
 } from './default-styles.js';
-import { CAPTION_STYLE, numberCaptions } from './captions.js';
+import { CAPTION_STYLE, collectCaptionEntries, numberCaptions } from './captions.js';
 import { FIGURE_STYLE, figureSrcPath, hasFigureExtension } from './figure.js';
 import type {
   Block,
@@ -267,6 +267,19 @@ export function validateDocument(
         path,
         block.id,
       );
+    }
+    // A list of figures or tables (ADR 0103): its style is built in, and it lists captions.
+    if (options.of !== undefined) {
+      if (collectCaptionEntries(document, stylesheet, options.of).length === 0) {
+        report(
+          'warning',
+          'toc-empty',
+          `The document has no ${options.of === 'figure' ? 'figure' : 'table'} with a caption for this list.`,
+          path,
+          block.id,
+        );
+      }
+      return;
     }
     for (let level = 1; level <= options.depth; level += 1) {
       const style = tocStyleName(level);

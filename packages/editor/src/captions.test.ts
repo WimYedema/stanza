@@ -158,3 +158,22 @@ describe('captions in the editor (ADR 0102)', () => {
     expect(api.getContext().textStyle).toBe('caption');
   });
 });
+
+describe('a list of figures or tables in the editor (ADR 0103)', () => {
+  it('shows the captions of its kind as they are drawn, and follows the document', () => {
+    const api = open(
+      SOURCE.replace(
+        '<!-- stanza: #k7m2q9x4zb -->',
+        '```stanza-toc\nof: figures\n```\n\n<!-- stanza: #k7m2q9x4zb -->',
+      ),
+    );
+    const list = (): string[] =>
+      [...element.querySelectorAll('.stanza-block p')].map((line) => line.textContent);
+    expect(element.querySelector('.stanza-block-label')?.textContent).toContain('List of figures');
+    expect(list()).toEqual(['Figure 1. The pump house.', 'Figure 2. The intake.']);
+    api.setPosition({ block: 2, offset: 0 });
+    expect(api.run({ type: 'insert-figure', src: 'r.png', alt: 'A third' })).toEqual({ ok: true });
+    expect(api.run({ type: 'insert-caption' })).toEqual({ ok: true });
+    expect(list()).toEqual(['Figure 1. The pump house.', 'Figure 2. ', 'Figure 3. The intake.']);
+  });
+});

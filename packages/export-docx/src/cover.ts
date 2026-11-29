@@ -295,7 +295,13 @@ export function buildCover(
   const { cover } = template;
   if (cover === undefined) return undefined;
   const page = pageGeometry({ ...template, margins: coverMargins(template) });
-  const here: BuildContext = { ...context, page, headingLabels: [], captions: NO_CAPTIONS };
+  const here: BuildContext = {
+    ...context,
+    page,
+    headingLabels: [],
+    captions: NO_CAPTIONS,
+    listed: new Set(),
+  };
   if (cover.kind === 'list') {
     const items = fillCover(cover, meta)?.flatMap((row) => row.items) ?? [];
     const children = itemChildren(items, images, page.textWidthTwips / 20, here);
@@ -340,6 +346,11 @@ export function buildTitleBlock(
 ): Child[] {
   const items = fillEntries(template.titleBlock ?? [], meta);
   if (items.length === 0) return [];
-  const here: BuildContext = { ...context, headingLabels: [], captions: NO_CAPTIONS };
+  const here: BuildContext = {
+    ...context,
+    headingLabels: [],
+    captions: NO_CAPTIONS,
+    listed: new Set(),
+  };
   return itemChildren(items, images, context.page.textWidthTwips / 20, here);
 }

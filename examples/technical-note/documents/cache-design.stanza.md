@@ -19,6 +19,10 @@ This example shows a cover grid: the logo sits beside the document number and da
 depth: 2
 ```
 
+```stanza-toc
+of: figures
+```
+
 <!-- stanza: #3wqkf1w6pv -->
 # Design
 

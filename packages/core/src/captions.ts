@@ -85,6 +85,41 @@ export function numberCaptions(
   return { byIndex, byId };
 }
 
+/** The paragraph style of the entries of a list of figures or tables (ADR 0103). */
+export const TABLE_OF_FIGURES_STYLE = styleName('table-of-figures');
+
+/** The `table-of-figures` style of a stylesheet that declares none: the body text, no spacing. */
+export const BUILT_IN_TABLE_OF_FIGURES_STYLE: ParagraphStyle = {
+  basedOn: styleName('body'),
+  text: {},
+  paragraph: { spaceBeforePt: 0, spaceAfterPt: 0 },
+  variants: {},
+};
+
+/** An entry of a list of figures or tables: the caption as it is drawn, and its block. */
+export interface CaptionEntry {
+  /** "Figure 1. The pump house." */
+  readonly text: string;
+  readonly id: NodeId | undefined;
+}
+
+/** The entries of a list of figures or of tables, in document order (ADR 0103). */
+export function collectCaptionEntries(
+  document: Document,
+  stylesheet: Pick<Stylesheet, 'captions'>,
+  kind: CaptionKind,
+): readonly CaptionEntry[] {
+  const numbers = numberCaptions(document, stylesheet).byIndex;
+  const entries: CaptionEntry[] = [];
+  document.blocks.forEach((block, index) => {
+    const number = numbers[index];
+    const caption = captionOf(block);
+    if (number?.kind !== kind || caption === undefined) return;
+    entries.push({ text: number.prefix + caption.map(inlineText).join(''), id: block.id });
+  });
+  return entries;
+}
+
 /**
  * An estimate of the height of a caption in a width, in points, as for the text of a cover (ADR
  * 0099): a character is half the font size, which leaves room to spare.
