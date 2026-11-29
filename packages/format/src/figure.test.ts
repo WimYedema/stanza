@@ -79,6 +79,7 @@ describe('a figure in the file (ADR 0102)', () => {
     const { document } = parseBody('![Pump](<../assets/pump house (1).png>)');
     expect(document.blocks[0]).toMatchObject({ src: '../assets/pump%20house%20(1).png' });
     expectRoundTrip(document);
+    expectRoundTrip(documentOf(figure({ src: '../assets/a%2Cb%23c%3F%20caf%C3%A9.png' })));
   });
 
   it('keeps alt text with characters that Markdown reads', () => {

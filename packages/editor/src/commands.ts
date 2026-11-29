@@ -8,6 +8,7 @@ import {
   type LinkSchemes,
   maxHeadingLevel,
   type DeclareVariantFix,
+  type FigureSize,
   type HeadingLevel,
   type StyleName,
   type Stylesheet,
@@ -17,7 +18,7 @@ import { getMarkRange } from '@tiptap/core';
 import { toggleMark } from '@tiptap/pm/commands';
 import type { Node as EditorNode, NodeType } from '@tiptap/pm/model';
 import { liftListItem, sinkListItem, wrapInList } from '@tiptap/pm/schema-list';
-import { TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import {
   addColumnAfter,
   addColumnBefore,
@@ -63,6 +64,25 @@ export type EditorCommand =
   | { readonly type: 'toggle-code-block'; readonly language?: string }
   | { readonly type: 'insert-stanza-block'; readonly kind: string; readonly text: string }
   | { readonly type: 'insert-table'; readonly columns: number; readonly rows: number }
+  /**
+   * A figure (ADR 0102) after the top-level block of the selection, which is then selected. It needs
+   * alt text unless it is decorative.
+   */
+  | {
+      readonly type: 'insert-figure';
+      readonly src: string;
+      readonly alt: string;
+      readonly decorative?: boolean;
+      readonly size?: FigureSize;
+    }
+  /** Changes the selected figure; what is left out stays. The figure keeps its ID. */
+  | {
+      readonly type: 'set-figure';
+      readonly src?: string;
+      readonly alt?: string;
+      readonly decorative?: boolean;
+      readonly size?: FigureSize;
+    }
   | { readonly type: 'add-row'; readonly where: 'before' | 'after' }
   | { readonly type: 'add-column'; readonly where: 'before' | 'after' }
   | { readonly type: 'delete-row' }
@@ -468,6 +488,92 @@ function insertBlock(state: EditorState, block: EditorNode): Plan {
   return done(tr);
 }
 
+/** The figure that is selected as a whole, as a click on it selects it. */
+export function selectedFigure(state: EditorState): { node: EditorNode; pos: number } | undefined {
+  const { selection } = state;
+  return selection instanceof NodeSelection && selection.node.type.name === 'figure'
+    ? { node: selection.node, pos: selection.from }
+    : undefined;
+}
+
+interface FigureFields {
+  readonly src: string;
+  readonly alt: string;
+  readonly decorative: boolean;
+  readonly size: FigureSize;
+}
+
+/** The same rules as the checks of the document, so that a figure is never made wrong. */
+function figureProblem(fields: FigureFields): string | undefined {
+  if (fields.src.trim() === '') return 'A figure needs an image.';
+  if (!fields.decorative && fields.alt.trim() === '') {
+    return 'Say what the image shows, or mark it as decorative.';
+  }
+  return undefined;
+}
+
+const figureAttrs = (fields: FigureFields): Record<string, unknown> => ({
+  src: fields.src,
+  // A decorative figure has no alt text (ADR 0102).
+  alt: fields.decorative ? '' : fields.alt.trim(),
+  decorative: fields.decorative ? true : null,
+  size: fields.size === 'half' ? 'half' : null,
+});
+
+function planInsertFigure(
+  state: EditorState,
+  command: Extract<EditorCommand, { type: 'insert-figure' }>,
+): Plan {
+  const type = state.schema.nodes['figure'];
+  if (type === undefined) return refuse('not-applicable', NO_BLOCK);
+  const fields: FigureFields = {
+    src: command.src,
+    alt: command.alt,
+    decorative: command.decorative === true,
+    size: command.size ?? 'full',
+  };
+  const problem = figureProblem(fields);
+  if (problem !== undefined) return refuse('invalid-argument', problem);
+  // After the top-level block of the selection, or after the selected figure.
+  const selected = selectedFigure(state);
+  const { $from } = state.selection;
+  if (selected === undefined && $from.depth === 0) return refuse('not-applicable', NO_BLOCK);
+  const start = selected?.pos ?? $from.before(1);
+  const block = selected?.node ?? $from.node(1);
+  const empty =
+    block.type.name === 'paragraph' && block.content.size === 0 && block.attrs['id'] === null;
+  const tr = state.tr;
+  const figure = type.create(figureAttrs(fields));
+  if (empty) tr.replaceWith(start, start + block.nodeSize, figure);
+  else tr.insert(start + block.nodeSize, figure);
+  tr.setSelection(NodeSelection.create(tr.doc, empty ? start : start + block.nodeSize));
+  return done(tr);
+}
+
+function planSetFigure(
+  state: EditorState,
+  command: Extract<EditorCommand, { type: 'set-figure' }>,
+): Plan {
+  const selected = selectedFigure(state);
+  if (selected === undefined) return refuse('not-applicable', 'Select a figure first.');
+  const { attrs } = selected.node;
+  const decorative = command.decorative ?? attrs['decorative'] === true;
+  const fields: FigureFields = {
+    src: command.src ?? String(attrs['src']),
+    alt: command.alt ?? String(attrs['alt']),
+    decorative,
+    size: command.size ?? (attrs['size'] === 'half' ? 'half' : 'full'),
+  };
+  const problem = figureProblem(fields);
+  if (problem !== undefined) return refuse('invalid-argument', problem);
+  const tr = state.tr.setNodeMarkup(selected.pos, undefined, {
+    ...attrs,
+    ...figureAttrs(fields),
+  });
+  tr.setSelection(NodeSelection.create(tr.doc, selected.pos));
+  return done(tr);
+}
+
 const KIND = /^[a-z][a-z0-9-]*$/;
 
 function planStanzaBlock(state: EditorState, kind: string, text: string): Plan {
@@ -600,6 +706,10 @@ function plan(
       return planStanzaBlock(state, command.kind, command.text);
     case 'insert-table':
       return planInsertTable(state, command.columns, command.rows);
+    case 'insert-figure':
+      return planInsertFigure(state, command);
+    case 'set-figure':
+      return planSetFigure(state, command);
     default:
       return planTable(state, command);
   }

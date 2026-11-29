@@ -21,6 +21,7 @@ import { measureActions } from './measure.js';
 import { createChangesBar } from './changes.js';
 import { createNotices } from './notices.js';
 import { createMetadataPanel } from './metadata.js';
+import { createFigurePrompt } from './figure-prompt.js';
 import { createLinkPrompt } from './link-prompt.js';
 import { createReferencePicker } from './reference-picker.js';
 import { installReferenceNavigation } from './reference-navigation.js';
@@ -204,6 +205,13 @@ const references = createReferencePicker(element('references'), {
   answered,
 });
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
+const figures = createFigurePrompt(element('figures'), {
+  editor: () => editor,
+  answered,
+  pick: (purpose) => {
+    send({ type: 'pick-figure-image', purpose });
+  },
+});
 const toolbar = buildToolbar(element('toolbar'), {
   editor: () => editor,
   answered,
@@ -213,6 +221,16 @@ const toolbar = buildToolbar(element('toolbar'), {
   editLink: () => {
     links.open();
   },
+  figure: () => {
+    if (editor?.getContext().figure !== undefined) figures.open();
+    else send({ type: 'pick-figure-image', purpose: 'insert' });
+  },
+});
+// A double click on a figure opens its prompt; the click before it has selected the figure.
+element('editor').addEventListener('dblclick', (event) => {
+  if (event.target instanceof Element && event.target.closest('.stanza-figure') !== null) {
+    figures.open();
+  }
 });
 const metadata = createMetadataPanel(element('metadata'), {
   apply: (meta) => {
@@ -334,6 +352,7 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   showThreads();
   references.close();
   links.close();
+  figures.close();
   removedFromOutside = 0;
   showChanges();
   info.refresh();
@@ -556,6 +575,18 @@ function handle(message: HostMessage): void {
     case 'navigation-finished':
       navigation.finish();
       return;
+    case 'figure-image': {
+      // The picture is shown at once; the host sends it again once the project is checked.
+      figureImages = new Map([...figureImages, [message.src, message.url]]);
+      editor?.setFigureImages(figureImages);
+      if (message.purpose === 'insert') figures.open(message.src);
+      else if (editor !== undefined) {
+        const command = { type: 'set-figure', src: message.src } as const;
+        answered(command, editor.run(command));
+        editor.focus();
+      }
+      return;
+    }
     case 'usage':
       info.setUsage(message.usage);
       return;

@@ -52,7 +52,14 @@ describe('the path of the image of a figure', () => {
   it('may not lead out of the project, or be a URL or absolute', () => {
     expect(resolveFigurePath('report.stanza.md', '../pump.png')).toBeUndefined();
     expect(resolveFigurePath('docs/report.stanza.md', '../../pump.png')).toBeUndefined();
-    for (const src of ['https://example.com/a.png', '/abs/a.png', 'C:/a.png', 'a.png?x', '%E0']) {
+    for (const src of [
+      'https://example.com/a.png',
+      '/abs/a.png',
+      'C:/a.png',
+      'a.png?x',
+      '%E0',
+      'a%2F..%2F..%2Fb.png',
+    ]) {
       expect(figureSrcPath(src)).toBeUndefined();
       expect(resolveFigurePath('report.stanza.md', src)).toBeUndefined();
     }

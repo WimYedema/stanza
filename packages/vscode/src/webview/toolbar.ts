@@ -21,7 +21,7 @@ interface ButtonSpec {
   readonly label: string;
   readonly command: EditorCommand;
   /** A button that opens something, in place of running its command, which is then only checked. */
-  readonly action?: 'make-reference' | 'edit-link';
+  readonly action?: 'make-reference' | 'edit-link' | 'figure';
   /** The key, written for the title. */
   readonly key?: string;
   /** How the short form is drawn, as in a word processor. */
@@ -111,6 +111,14 @@ const INSERT_GROUP: GroupSpec = {
       text: 'TOC',
       label: 'Insert table of contents',
       command: { type: 'insert-stanza-block', kind: 'toc', text: 'depth: 2' },
+    },
+    {
+      text: 'Figure',
+      label: 'Figure',
+      // Checked as a new figure; with a figure selected, the button changes that one.
+      command: { type: 'insert-figure', src: 'image.png', alt: 'An image' },
+      action: 'figure',
+      pressed: (context) => context.figure !== undefined,
     },
     {
       text: 'Link',
@@ -224,6 +232,8 @@ export interface ToolbarHost {
   makeReference(): void;
   /** Opens the field for the address of a link (ADR 0075). */
   editLink(): void;
+  /** Inserts a figure, or opens the prompt of the selected one (ADR 0102). */
+  figure(): void;
 }
 
 export interface Toolbar {
@@ -244,6 +254,12 @@ const BLOCK_LABELS = {
 
 /** The state at the cursor as a line of text: the block, its style, and the marks that are on. */
 export function describeContext(context: EditorContext): string {
+  const { figure } = context;
+  if (figure !== undefined) {
+    const size = figure.size === 'half' ? 'half width' : 'full width';
+    const alt = figure.decorative ? 'decorative' : `alt text: ${figure.alt}`;
+    return `Figure | ${size} | ${alt}`;
+  }
   if (context.block === undefined) return 'No text block at the cursor';
   const kind =
     context.block === 'heading'
@@ -385,7 +401,9 @@ function showButton(button: HTMLButtonElement, spec: ButtonSpec, editor: StanzaE
   const command: EditorCommand =
     spec.action === 'edit-link' && context.marks.link.active
       ? { type: 'remove-link' }
-      : spec.command;
+      : spec.action === 'figure' && context.figure !== undefined
+        ? { type: 'set-figure' }
+        : spec.command;
   const result = editor.check(command);
   const name = spec.key === undefined ? spec.label : `${spec.label} (${spec.key})`;
   if (spec.pressed !== undefined) {
@@ -427,6 +445,10 @@ function buildGroup(container: HTMLElement, spec: GroupSpec, host: ToolbarHost):
       }
       if (item.action === 'edit-link') {
         host.editLink();
+        return;
+      }
+      if (item.action === 'figure') {
+        host.figure();
         return;
       }
       const editor = host.editor();

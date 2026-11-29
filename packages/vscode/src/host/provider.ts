@@ -37,6 +37,7 @@ import { declareVariantInProject, parseFix, type StylesheetSaves } from './decla
 import { EDIT_STYLES_COMMAND } from './edit-styles-command.js';
 import { lineEdit } from './line-diff.js';
 import { figureImageUrls, imageDataUrls } from './cover-images.js';
+import { pickFigureImage } from './figure-image.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { normalized, reviewText } from './review.js';
@@ -50,7 +51,12 @@ import {
 import { summarizeUsage } from './usage-summary.js';
 import { chunkUris } from './webview-chunks.js';
 import { OpenTimer, type OpenDurations, type RecordMark } from './startup-times.js';
-import type { ActionCounts, ActionTimings, ReviewThreadView } from '../shared/protocol.js';
+import type {
+  ActionCounts,
+  ActionTimings,
+  FigurePurpose,
+  ReviewThreadView,
+} from '../shared/protocol.js';
 
 /** The timings of measured actions, and in how many runs each did something (ADR 0101). */
 export interface MeasuredActions {
@@ -473,6 +479,10 @@ class EditorSession {
           await this.post({ type: 'thread-status-done', key: message.key });
         }
         return;
+      case 'pick-figure-image':
+        // Outside the queue, as the dialog waits for the person.
+        void this.pickFigure(message.purpose);
+        return;
       case 'review-push':
       case 'review-pull':
       case 'open-review-folder':
@@ -483,6 +493,14 @@ class EditorSession {
       case undefined:
         return;
     }
+  }
+
+  /** Asks for the image of a figure and sends what the document can show (ADR 0102). */
+  private async pickFigure(purpose: FigurePurpose): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    const answer = await pickFigureImage(root, this.document.uri, purpose);
+    if (answer !== undefined && !this.isDisposed()) await this.post(answer);
   }
 
   /** Pushes, pulls or shows the review folder for the review buttons (ADR 0088). */

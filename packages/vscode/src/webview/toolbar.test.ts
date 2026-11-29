@@ -44,6 +44,7 @@ let editor: StanzaEditor;
 const answered = vi.fn<(command: unknown, result: CommandResult) => void>();
 const makeReference = vi.fn<() => void>();
 const editLink = vi.fn<() => void>();
+const figure = vi.fn<() => void>();
 
 beforeEach(() => {
   const element = document.createElement('div');
@@ -51,7 +52,13 @@ beforeEach(() => {
   document.body.append(toolbar, element);
   const parsed = parseDocument(TEXT);
   editor = createStanzaEditor({ element, stylesheet, document: parsed.document });
-  shown = buildToolbar(toolbar, { editor: () => editor, answered, makeReference, editLink });
+  shown = buildToolbar(toolbar, {
+    editor: () => editor,
+    answered,
+    makeReference,
+    editLink,
+    figure,
+  });
   answered.mockClear();
   editLink.mockClear();
 });
@@ -105,6 +112,22 @@ describe('the buttons', () => {
     shown.refresh();
     expect(button('Make reference').disabled).toBe(true);
     expect(button('Make reference').title).toContain('Code blocks take no marks');
+  });
+
+  it('ask for a figure, and say what the selected figure is (ADR 0102)', () => {
+    editor.setPosition({ block: 1, offset: 2 });
+    shown.refresh();
+    expect(button('Figure').disabled).toBe(false);
+    expect(button('Figure').getAttribute('aria-pressed')).toBe('false');
+    button('Figure').click();
+    expect(figure).toHaveBeenCalledOnce();
+    expect(answered).not.toHaveBeenCalled();
+    expect(
+      describeContext({
+        ...editor.getContext(),
+        figure: { id: undefined, src: 'p.png', alt: 'A pump', decorative: false, size: 'half' },
+      }),
+    ).toBe('Figure | half width | alt text: A pump');
   });
 
   it('open the field for a link, which needs a selection unless the cursor is in a link', () => {
@@ -331,7 +354,13 @@ describe('the labels of styles', () => {
       document: parseDocument(TEXT).document,
     });
     try {
-      const view = buildToolbar(bar, { editor: () => other, answered, makeReference, editLink });
+      const view = buildToolbar(bar, {
+        editor: () => other,
+        answered,
+        makeReference,
+        editLink,
+        figure,
+      });
       const [styles, characters] = bar.querySelectorAll('select');
       if (styles === undefined || characters === undefined) throw new Error('No lists.');
       const shown = (select: HTMLSelectElement): (string | null)[][] =>

@@ -7,7 +7,7 @@ export {
   type EditorCommand,
   type RefusalReason,
 } from './commands.js';
-export { editorContext, type EditorContext, type MarkState } from './context.js';
+export { editorContext, type EditorContext, type FigureState, type MarkState } from './context.js';
 export {
   EDITOR_CHROME_CSS,
   createStanzaEditor,

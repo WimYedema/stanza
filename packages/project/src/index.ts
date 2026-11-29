@@ -109,6 +109,13 @@ export {
   type ThreadPosition,
   type ThreadQuote,
 } from './review-threads.js';
+export {
+  FIGURE_ASSETS_FOLDER,
+  figureSrc,
+  placeFigureImage,
+  type PickedImage,
+  type PlacedImage,
+} from './figure-place.js';
 export { MAX_PROJECT_IMAGE_BYTES, MAX_PROJECT_IMAGES, projectImages } from './project-images.js';
 export {
   describeCoverImport,

@@ -50,16 +50,22 @@ export const hasFigureExtension = (src: string): boolean =>
  * URL, absolute, or has a query or a fragment.
  */
 export function figureSrcPath(src: string): string | undefined {
-  let path: string;
-  try {
-    path = decodeURI(src);
-  } catch {
-    return undefined;
+  if (src === '' || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(src) || src.startsWith('/')) return undefined;
+  if (/[?#\\]/.test(src)) return undefined;
+  // Each segment is decoded on its own, so that an escaped `/` cannot add a folder.
+  const segments: string[] = [];
+  for (const segment of src.split('/')) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      return undefined;
+    }
+    if (/[/\\]/.test(decoded)) return undefined;
+    segments.push(decoded);
   }
-  if (path === '' || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(path) || path.startsWith('/')) {
-    return undefined;
-  }
-  return path.includes('\\') || /[?#]/.test(path) ? undefined : path;
+  const path = segments.join('/');
+  return /^[A-Za-z]:/.test(path) ? undefined : path;
 }
 
 /**
