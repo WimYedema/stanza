@@ -19,6 +19,7 @@ export {
   type StanzaEditorOptions,
 } from './editor.js';
 export type { Notice } from './notice.js';
+export type { NumberSuggestion, NumberSuggestions } from './number-suggestions.js';
 export type { EditorPosition } from './position.js';
 export { normalizePastedHtml } from './paste-html.js';
 export { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';

@@ -22,6 +22,7 @@ import { createChangesBar } from './changes.js';
 import { createNotices } from './notices.js';
 import { createMetadataPanel } from './metadata.js';
 import { createFigurePrompt } from './figure-prompt.js';
+import { createNumberList } from './number-list.js';
 import { createLinkPrompt } from './link-prompt.js';
 import { createReferencePicker } from './reference-picker.js';
 import { installReferenceNavigation } from './reference-navigation.js';
@@ -205,6 +206,10 @@ const references = createReferencePicker(element('references'), {
   answered,
 });
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
+// Typing "Figure " or "Table " offers references to the numbered blocks (item 220).
+const numbers = createNumberList(element('numbers'), (index) => {
+  editor?.acceptNumberSuggestion(index);
+});
 const figures = createFigurePrompt(element('figures'), {
   editor: () => editor,
   answered,
@@ -353,6 +358,7 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   references.close();
   links.close();
   figures.close();
+  numbers.show(undefined);
   removedFromOutside = 0;
   showChanges();
   info.refresh();
@@ -433,6 +439,9 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     },
     usedIds: () => usedIds,
     figureImages,
+    onNumberSuggestions: (suggestions) => {
+      numbers.show(suggestions);
+    },
     editable: message.projectReady,
     onContextChange: () => {
       toolbar.schedule();

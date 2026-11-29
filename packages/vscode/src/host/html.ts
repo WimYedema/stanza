@@ -96,6 +96,14 @@ ${preloads}
   #figures .row { display: flex; gap: 8px; align-items: center; padding: 6px 8px; flex-wrap: wrap; }
   #figures .row label { flex: 1; }
   #references .hint, #links .hint, #figures .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: #9d9d9d; }
+  #numbers { position: fixed; z-index: 5; width: min(420px, 90vw); background: #252526;
+    color: #cccccc; font: 13px sans-serif; border: 1px solid #454545;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6); }
+  #numbers ul { margin: 0; padding: 0; list-style: none; max-height: 40vh; overflow-y: auto; }
+  #numbers li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  #numbers li[aria-selected="true"] { background: #04395e; color: #ffffff; }
+  #numbers .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: #9d9d9d; }
   #references ul { margin: 0; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
   #references li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
@@ -232,6 +240,7 @@ ${preloads}
   <div id="references" hidden></div>
   <div id="links" hidden></div>
   <div id="figures" hidden></div>
+  <div id="numbers" hidden></div>
   <section id="metadata"></section>
   <section id="review-orphans" aria-label="Review comments not on the text" hidden></section>
   <div id="desk" class="paper" data-vscode-context='{"webviewSection": "editor"}'>

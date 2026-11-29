@@ -34,6 +34,11 @@ import { fromEditorContent, toEditorContent, type FromEditorResult } from './con
 import { CAPTION_NUMBER_CLASS, CaptionNumbers, captionPositions, editorIndex } from './captions.js';
 import { FIGURE_CSS, FigureView } from './figure-view.js';
 import { NUMBER_REF_CSS, NumberRefView } from './number-ref-view.js';
+import {
+  NumberSuggestionsPlugin,
+  acceptNumberSuggestion,
+  type NumberSuggestions,
+} from './number-suggestions.js';
 import { GapCursor } from './gap-cursor.js';
 import { StanzaKeys } from './keys.js';
 import type { Notice } from './notice.js';
@@ -192,6 +197,11 @@ export interface StanzaEditorOptions {
   readonly onReferenceTrigger?: () => void;
   /** The images of the figures as data URLs, by the `src` of the figure (ADR 0102). */
   readonly figureImages?: ReadonlyMap<string, string>;
+  /**
+   * Called when typing "Figure " or "Table " offers references to numbered blocks, and again with
+   * undefined when nothing is offered any more (item 220). The editor takes the keys.
+   */
+  readonly onNumberSuggestions?: (suggestions: NumberSuggestions | undefined) => void;
 }
 
 /** What a replacement of the content changed, as far as it was asked to find out (ADR 0062). */
@@ -207,6 +217,8 @@ export interface StanzaEditor {
   setLinkSchemes(schemes: LinkSchemes): void;
   /** Read-only previews cannot run editing commands or change the document through input. */
   setEditable(editable: boolean): void;
+  /** Inserts a reference to an offered figure or table, by its place in the list (item 220). */
+  acceptNumberSuggestion(index: number): boolean;
   /** Gives the images of the figures, by `src`, and draws the figures again with them. */
   setFigureImages(images: ReadonlyMap<string, string>): void;
   /** The document the editor holds, with the metadata it was given. */
@@ -306,6 +318,7 @@ export function stanzaExtensions(
   referenceTrigger?: () => void,
   schemes: () => LinkSchemes = () => ({}),
   figureImages: () => ReadonlyMap<string, string> = () => new Map(),
+  numberSuggestions?: (suggestions: NumberSuggestions | undefined) => void,
 ): Extensions {
   return [
     ...schemaExtensions(schemes),
@@ -319,6 +332,8 @@ export function stanzaExtensions(
     FigureView.configure({ images: figureImages }),
     CaptionNumbers.configure({ stylesheet }),
     NumberRefView.configure({ stylesheet }),
+    // Before the keys of the editor, so that Enter and Tab can take a suggestion (item 220).
+    NumberSuggestionsPlugin.configure({ stylesheet, changed: numberSuggestions }),
     StanzaKeys.configure({ stylesheet, notice }),
     StanzaPaste.configure({ stylesheet, notice, schemes }),
     ReferenceTrigger.configure({ trigger: referenceTrigger }),
@@ -359,6 +374,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         options.onReferenceTrigger,
         () => linkSchemes,
         () => figureImages,
+        options.onNumberSuggestions,
       ),
       Extension.create({
         name: 'stanzaEditingGate',
@@ -455,6 +471,11 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     setLinkSchemes(value) {
       linkSchemes = value;
       editor.view.dispatch(editor.state.tr.setMeta('link-schemes', true));
+    },
+    acceptNumberSuggestion: (index) => {
+      const accepted = acceptNumberSuggestion(editor.view, stylesheet, index);
+      if (accepted) editor.view.focus();
+      return accepted;
     },
     setFigureImages(images) {
       figureImages = images;

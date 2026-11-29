@@ -1,0 +1,186 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Stylesheet } from '@stanza/core';
+import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
+import { createStanzaEditor, type StanzaEditor } from './editor.js';
+import type { EditorView } from '@tiptap/pm/view';
+import type { NumberSuggestions } from './number-suggestions.js';
+
+const stylesheet = parseStylesheet(
+  readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      '../../../fixtures/example-project/styles/default.yaml',
+    ),
+    'utf8',
+  ),
+).stylesheet;
+
+const SOURCE = [
+  '---',
+  'stanza-format: 2',
+  '---',
+  '',
+  'Text.',
+  '',
+  '<!-- stanza: #aaaaaaaaaa -->',
+  '![A pump](p.png)',
+  '',
+  '<!-- stanza: .caption -->',
+  'The pump house.',
+  '',
+  '<!-- stanza: #bbbbbbbbbb -->',
+  '![An intake](q.png)',
+  '',
+  '<!-- stanza: .caption -->',
+  'The intake.',
+  '',
+  '<!-- stanza: #cccccccccc -->',
+  '| A |',
+  '| --- |',
+  '| 1 |',
+  '',
+  '<!-- stanza: .caption -->',
+  'Measurements.',
+  '',
+].join('\n');
+
+let element: HTMLElement;
+let editor: StanzaEditor | undefined;
+let offered: NumberSuggestions | undefined;
+
+beforeEach(() => {
+  element = document.createElement('div');
+  document.body.append(element);
+  offered = undefined;
+});
+afterEach(() => {
+  editor?.destroy();
+  editor = undefined;
+  element.remove();
+});
+
+function open(sheet: Stylesheet = stylesheet): StanzaEditor {
+  const parsed = parseDocument(SOURCE);
+  expect(parsed.diagnostics).toEqual([]);
+  editor = createStanzaEditor({
+    element,
+    stylesheet: sheet,
+    document: parsed.document,
+    onNumberSuggestions: (suggestions) => {
+      offered = suggestions;
+    },
+  });
+  // The cursor at the end of the first paragraph, "Text.|".
+  editor.setPosition({ block: 0, offset: 5 });
+  return editor;
+}
+
+const content = (): HTMLElement => element.querySelector('.ProseMirror') as HTMLElement;
+
+/** Types text at the cursor, as the keyboard puts it in the document. */
+function typeIn(text: string): void {
+  const { view } = (content() as unknown as { editor: { view: EditorView } }).editor;
+  view.dispatch(view.state.tr.insertText(text));
+}
+
+function key(name: string): boolean {
+  const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+  content().dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+const firstBlock = (): string =>
+  serializeDocument(editor?.getDocument().document ?? { meta: { fields: {} }, blocks: [] })
+    .split('\n')
+    .slice(4, 5)
+    .join('');
+
+describe('typing the label of a caption kind (item 220)', () => {
+  it('offers the numbered figures after "Figure " and highlights the one whose number is typed', () => {
+    open();
+    typeIn(' See Figure ');
+    expect(offered?.candidates.map((c) => `${c.number}: ${c.caption}`)).toEqual([
+      'Figure 1: The pump house.',
+      'Figure 2: The intake.',
+    ]);
+    expect(offered?.highlighted).toBeUndefined();
+    typeIn('2');
+    expect(offered?.highlighted).toBe(1);
+    expect(key('Enter')).toBe(true);
+    expect(offered).toBeUndefined();
+    expect(firstBlock()).toBe('Text. See ![figure](stanza:number:bbbbbbbbbb)');
+  });
+
+  it('offers the tables after "table ", in any case, and takes Tab after the arrows', () => {
+    open();
+    typeIn(' in table ');
+    expect(offered?.kind).toBe('table');
+    expect(offered?.candidates.map((c) => c.number)).toEqual(['Table 1']);
+    expect(key('ArrowDown')).toBe(true);
+    expect(offered?.highlighted).toBe(0);
+    expect(key('Tab')).toBe(true);
+    expect(firstBlock()).toBe('Text. in ![table](stanza:number:cccccccccc)');
+  });
+
+  it('inserts nothing unasked: Enter without a highlight is a new paragraph', () => {
+    open();
+    typeIn(' The table ');
+    expect(offered).toBeDefined();
+    key('Enter');
+    const text = serializeDocument(
+      editor?.getDocument().document ?? { meta: { fields: {} }, blocks: [] },
+    );
+    expect(text).not.toContain('stanza:number');
+    expect(editor?.getDocument().document?.blocks[0]).toMatchObject({
+      content: [{ text: 'Text. The table' }],
+    });
+  });
+
+  it('leaves the typed text as it is on Escape, and when the prose goes on', () => {
+    open();
+    typeIn(' Figure 1');
+    expect(key('Escape')).toBe(true);
+    expect(offered).toBeUndefined();
+    typeIn('0');
+    expect(offered).toBeUndefined();
+    expect(firstBlock()).toBe('Text. Figure 10');
+    typeIn(' and figure s');
+    expect(offered).toBeUndefined();
+    expect(firstBlock()).toBe('Text. Figure 10 and figure s');
+  });
+
+  it('needs the whole word, and a number alone never inserts', () => {
+    open();
+    typeIn(' Configure ');
+    expect(offered).toBeUndefined();
+    typeIn('figure 3');
+    expect(offered?.highlighted).toBeUndefined();
+    expect(firstBlock()).toBe('Text. Configure figure 3');
+  });
+
+  it('follows the labels of the stylesheet, so a document in another language has its own', () => {
+    open({
+      ...stylesheet,
+      captions: {
+        figure: { label: 'Afbeelding', separator: '. ', position: 'below' },
+        table: { label: 'Tabel', separator: '. ', position: 'above' },
+      },
+    });
+    typeIn(' Figure ');
+    expect(offered).toBeUndefined();
+    typeIn('en afbeelding 1');
+    expect(offered?.candidates[0]?.number).toBe('Afbeelding 1');
+    expect(offered?.highlighted).toBe(0);
+  });
+
+  it('takes a click on an entry of the list', () => {
+    const api = open();
+    typeIn(' Figure ');
+    expect(api.acceptNumberSuggestion(0)).toBe(true);
+    expect(firstBlock()).toBe('Text. ![figure](stanza:number:aaaaaaaaaa)');
+  });
+});
