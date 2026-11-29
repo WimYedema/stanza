@@ -1,4 +1,5 @@
 import {
+  CAPTION_STYLE,
   normalizeDocument,
   normalizeInlines,
   plainCellInlines,
@@ -70,7 +71,21 @@ function annotationLine(block: Block): string[] {
 }
 
 function serializeBlock(block: Block, alternateMarker: boolean): string[] {
-  return [...annotationLine(block), ...serializeBlockContent(block, alternateMarker)];
+  return [
+    ...annotationLine(block),
+    ...serializeBlockContent(block, alternateMarker),
+    ...captionLines(block),
+  ];
+}
+
+/** The caption of a figure or a table: the paragraph of the style `caption` after it (ADR 0102). */
+function captionLines(block: Block): string[] {
+  if ((block.type !== 'figure' && block.type !== 'table') || block.caption === undefined) return [];
+  return [
+    '',
+    formatAnnotation({ style: CAPTION_STYLE }) ?? '',
+    serializeInlines(block.caption, 'paragraph'),
+  ];
 }
 
 function serializeBlockContent(block: Block, alternateMarker: boolean): string[] {

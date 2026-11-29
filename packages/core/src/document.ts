@@ -57,6 +57,8 @@ export interface Table extends BlockBase {
   readonly widths?: readonly number[];
   readonly header: readonly TableCell[];
   readonly rows: readonly (readonly TableCell[])[];
+  /** The text of its caption (ADR 0102), which gives it a number; only at the top level. */
+  readonly caption?: readonly Inline[];
 }
 
 /** What a table cell may hold (ADR 0048). Validation keeps list items to the same two kinds. */
@@ -85,7 +87,7 @@ export type FigureSize = 'full' | 'half';
 
 /**
  * An image alone in a top-level paragraph (ADR 0102). It always has its ID, so it can be referred
- * to; its caption is later work.
+ * to. In the file its caption is the paragraph of the style `caption` after it.
  */
 export interface Figure extends BlockBase {
   readonly type: 'figure';
@@ -97,6 +99,8 @@ export interface Figure extends BlockBase {
   readonly decorative?: true;
   /** Absent means `full`. */
   readonly size?: 'half';
+  /** The text of its caption, which gives it a number. */
+  readonly caption?: readonly Inline[];
 }
 
 export type Block = Heading | Figure | ListItemBlock;

@@ -66,6 +66,21 @@ function metrics(
   return { size, line, around };
 }
 
+/**
+ * An estimate of the height of a paragraph of text in a width, its spacing included, in points, as
+ * for the text of a cover: a character is half the font size, which leaves room to spare. A caption
+ * of a figure is measured so (ADR 0102).
+ */
+export function paragraphHeightPt(
+  text: string,
+  widthPt: number,
+  stylesheet: Stylesheet,
+  style: StyleName,
+): number {
+  const { size, line, around } = metrics(stylesheet, style);
+  return lineCount(text, widthPt, size) * line + around;
+}
+
 /** The height the entries need in a width, in points; an image is left to the image checks. */
 function neededHeight(
   entries: readonly CoverEntry[],

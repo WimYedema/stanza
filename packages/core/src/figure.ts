@@ -3,6 +3,8 @@ import type { ImageInfo } from './image-info.js';
 import { PAGE_SIZES } from './page-template.js';
 import { isStyleName, type StyleName } from './style-name.js';
 import type { ResolvedParagraphStyle } from './style-resolution.js';
+import { BUILT_IN_CAPTION_STYLE, CAPTION_STYLE, captionHeightPt } from './captions.js';
+import type { Inline } from './document.js';
 import type { PageTemplate, ParagraphStyle, Stylesheet } from './stylesheet.js';
 
 function styleName(value: string): StyleName {
@@ -29,14 +31,22 @@ export const BUILT_IN_FIGURE_STYLE: ParagraphStyle = {
 };
 
 /**
- * The stylesheet with the styles that it may leave out filled in (ADR 0102): today the `figure`
- * style. What builds and draws documents uses this; what edits the stylesheet file does not.
+ * The stylesheet with the styles that it may leave out filled in (ADR 0102): the `figure` and
+ * `caption` styles. What builds and draws documents uses this; what edits the stylesheet file does
+ * not.
  */
 export function withBuiltInStyles(stylesheet: Stylesheet): Stylesheet {
-  if (stylesheet.paragraphStyles.has(FIGURE_STYLE)) return stylesheet;
-  const paragraphStyles = new Map(stylesheet.paragraphStyles);
-  paragraphStyles.set(FIGURE_STYLE, BUILT_IN_FIGURE_STYLE);
-  return { ...stylesheet, paragraphStyles };
+  const missing = (
+    [
+      [FIGURE_STYLE, BUILT_IN_FIGURE_STYLE],
+      [CAPTION_STYLE, BUILT_IN_CAPTION_STYLE],
+    ] as const
+  ).filter(([name]) => !stylesheet.paragraphStyles.has(name));
+  if (missing.length === 0) return stylesheet;
+  return {
+    ...stylesheet,
+    paragraphStyles: new Map([...stylesheet.paragraphStyles, ...missing]),
+  };
 }
 
 /** The file types a figure can show, by the extension of its path. */
@@ -103,16 +113,34 @@ export interface FigureLayout {
   readonly pixelsPerInch: number;
 }
 
+/** The width of the text of a page template, in points. */
+export function textWidthPt(template: PageTemplate): number {
+  return PAGE_SIZES[template.size].widthPt - template.margins.leftPt - template.margins.rightPt;
+}
+
+/** The room a caption needs below or above its figure, in points; 0 without one. */
+export function figureCaptionHeightPt(
+  caption: readonly Inline[] | undefined,
+  prefix: string,
+  template: PageTemplate,
+  stylesheet: Stylesheet,
+): number {
+  if (caption === undefined || caption.length === 0) return 0;
+  return captionHeightPt(prefix, caption, textWidthPt(template), stylesheet);
+}
+
 /**
  * The size of the picture of a figure on the page (ADR 0102): the share of the text width that
- * its size asks for, with the aspect ratio of the image, made smaller when it and the spacing of
- * its paragraph would not fit in the height of the text area, which Word never does itself.
+ * its size asks for, with the aspect ratio of the image, made smaller when it, the spacing of its
+ * paragraph and its caption would not fit in the height of the text area, which Word never does
+ * itself. The image and its caption are kept on one page.
  */
 export function figureLayout(
   figure: Pick<Figure, 'size'>,
   image: ImageInfo,
   template: PageTemplate,
   style: ResolvedParagraphStyle | undefined,
+  captionHeightPt = 0,
 ): FigureLayout {
   const page = PAGE_SIZES[template.size];
   const { margins } = template;
@@ -121,7 +149,7 @@ export function figureLayout(
   const askedPt = textWidthPt * (figure.size === 'half' ? 0.5 : 1);
   const askedHeightPt = (askedPt * image.heightPx) / image.widthPx;
   const spacing = (style?.paragraph.spaceBeforePt ?? 0) + (style?.paragraph.spaceAfterPt ?? 0);
-  const availablePt = Math.max(0, textHeightPt - spacing);
+  const availablePt = Math.max(0, textHeightPt - spacing - captionHeightPt);
   const scale = askedHeightPt > availablePt ? availablePt / askedHeightPt : 1;
   const widthPt = askedPt * scale;
   return {

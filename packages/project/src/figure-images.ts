@@ -4,7 +4,9 @@ import {
   MIN_FIGURE_SCALE,
   PAGE_TEMPLATE_FIELD,
   applyDefaults,
+  figureCaptionHeightPt,
   figureLayout,
+  numberCaptions,
   figureSrcPath,
   readImageInfo,
   resolveFigurePath,
@@ -49,6 +51,7 @@ export async function loadFigureImages(
       stylesheet,
       typeof selected === 'string' && selected !== '' ? selected : undefined,
     );
+    const numbers = numberCaptions(document, stylesheet);
     for (const [index, block] of document.blocks.entries()) {
       if (block.type !== 'figure' || figureSrcPath(block.src) === undefined) continue;
       const at = {
@@ -100,13 +103,19 @@ export async function loadFigureImages(
         image,
         template,
         resolveParagraphStyle(stylesheet, block.style ?? FIGURE_STYLE),
+        figureCaptionHeightPt(
+          numbers.byIndex[index] === undefined ? undefined : block.caption,
+          numbers.byIndex[index]?.prefix ?? '',
+          template,
+          stylesheet,
+        ),
       );
       if (layout.scale < MIN_FIGURE_SCALE) {
         diagnostics.push({
           ...at,
           severity: 'warning',
           code: 'figure-too-tall',
-          message: `The image "${block.src}" is so tall that it is made ${String(Math.round(layout.scale * 100))}% of its width to fit on a page; crop it, or make it half width.`,
+          message: `The image "${block.src}" is so tall that it is made ${String(Math.round(layout.scale * 100))}% of its width to fit on a page with its caption; crop it, or make it half width.`,
         });
       }
       if (layout.pixelsPerInch < MIN_FIGURE_PIXELS_PER_INCH) {

@@ -54,14 +54,27 @@ export {
 } from './link-schemes.js';
 export { plainCell, plainCellInlines } from './table-cell.js';
 export {
+  BUILT_IN_CAPTION_STYLE,
+  CAPTION_STYLE,
+  captionHeightPt,
+  captionOf,
+  captionStyle,
+  numberCaptions,
+  type CaptionNumber,
+  type CaptionNumbers,
+} from './captions.js';
+export { paragraphHeightPt } from './cover-fit.js';
+export {
   BUILT_IN_FIGURE_STYLE,
   FIGURE_STYLE,
   MIN_FIGURE_PIXELS_PER_INCH,
   MIN_FIGURE_SCALE,
+  figureCaptionHeightPt,
   figureLayout,
   figureSrcPath,
   hasFigureExtension,
   resolveFigurePath,
+  textWidthPt,
   withBuiltInStyles,
   type FigureLayout,
 } from './figure.js';
@@ -190,6 +203,7 @@ export {
   COVER_ALIGNMENTS,
   EMPTY_AREA,
   DEFAULT_PAGE_TEMPLATE_NAME,
+  DEFAULT_CAPTIONS,
   DEFAULT_TABLE_OF_CONTENTS,
   PAGINATION_TOKENS,
   RESERVED_PARAGRAPH_STYLES,
@@ -208,6 +222,9 @@ export {
   type CoverArea,
   type CoverColumnWidth,
   type CoverGrid,
+  type CaptionKind,
+  type CaptionNumbering,
+  type CaptionStyle,
   type CoverEntry,
   type CoverImage,
   type CoverLayoutRow,

@@ -1,4 +1,5 @@
 import {
+  DEFAULT_CAPTIONS,
   DEFAULT_TABLE_OF_CONTENTS,
   PARAGRAPH_PROPERTIES,
   TEXT_PROPERTIES,
@@ -8,6 +9,9 @@ import {
   VARIANT_MARKS,
   type BandedRows,
   type Border,
+  type CaptionKind,
+  type CaptionNumbering,
+  type CaptionStyle,
   type CharacterStyle,
   type Diagnostic,
   type FontValue,
@@ -306,6 +310,39 @@ function readTableOfContents(data: Data, report: Report): TableOfContentsOptions
   return { pageNumbers: pageNumbers ?? DEFAULT_TABLE_OF_CONTENTS.pageNumbers };
 }
 
+/**
+ * The numbering of captions (ADR 0102): for figures and for tables, the label, the separator after
+ * the number and whether the caption is drawn above or below the block. What is left out has its
+ * default.
+ */
+function readCaptions(data: Data, report: Report): CaptionNumbering | undefined {
+  const path = 'captions';
+  if (data[path] === undefined) return undefined;
+  const map = data[path] === null ? {} : asMap(data[path], path, report);
+  if (map === undefined) return undefined;
+  checkKeys(map, ['figure', 'table'], path, report);
+  const kind = (name: CaptionKind): CaptionStyle => {
+    const fallback = DEFAULT_CAPTIONS[name];
+    const here = join(path, name);
+    if (map[name] === undefined || map[name] === null) return fallback;
+    const entry = asMap(map[name], here, report);
+    if (entry === undefined) return fallback;
+    checkKeys(entry, ['label', 'separator', 'position'], here, report);
+    const label = readString(entry, 'label', here, report);
+    const separator = readString(entry, 'separator', here, report);
+    const position = readString(entry, 'position', here, report);
+    if (position !== undefined && position !== 'above' && position !== 'below') {
+      report('invalid-value', 'The position is "above" or "below".', join(here, 'position'));
+    }
+    return {
+      label: label ?? fallback.label,
+      separator: separator ?? fallback.separator,
+      position: position === 'above' || position === 'below' ? position : fallback.position,
+    };
+  };
+  return { figure: kind('figure'), table: kind('table') };
+}
+
 /** Reads every entry of a section, keyed by style name, and decodes each with `read`. */
 function readSection<T>(
   data: Data,
@@ -393,6 +430,7 @@ export function parseStylesheet(source: string): StylesheetParseResult {
       'table-styles',
       'page-templates',
       'table-of-contents',
+      'captions',
     ],
     '',
     report,
@@ -422,8 +460,11 @@ export function parseStylesheet(source: string): StylesheetParseResult {
     ),
     tableOfContents: readTableOfContents(data, report),
   };
+  const captions = readCaptions(data, report);
+  const withCaptions: Stylesheet =
+    captions === undefined ? stylesheet : { ...stylesheet, captions };
 
   // The meaning of a stylesheet is only checked once it has been read without errors.
-  const semantic = diagnostics.length === 0 ? validateStylesheet(stylesheet) : [];
-  return { stylesheet, diagnostics: [...diagnostics, ...semantic], formatVersion };
+  const semantic = diagnostics.length === 0 ? validateStylesheet(withCaptions) : [];
+  return { stylesheet: withCaptions, diagnostics: [...diagnostics, ...semantic], formatVersion };
 }

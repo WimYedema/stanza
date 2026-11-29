@@ -31,6 +31,7 @@ import { checkCommand, runCommand, type CommandResult, type EditorCommand } from
 import { editorContext, type EditorContext } from './context.js';
 import { ContextClasses, REFRESH_CLASSES, contextClassesKey } from './context-classes.js';
 import { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
+import { CAPTION_NUMBER_CLASS, CaptionNumbers, captionPositions } from './captions.js';
 import { FIGURE_CSS, FigureView } from './figure-view.js';
 import { GapCursor } from './gap-cursor.js';
 import { StanzaKeys } from './keys.js';
@@ -159,6 +160,12 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 }
 `;
 
+/** The number of a caption is drawn, not typed (ADR 0102). */
+const CAPTION_CSS = `.${SCOPE_CLASS} .${CAPTION_NUMBER_CLASS} {
+  user-select: none;
+}
+`;
+
 export interface StanzaEditorOptions {
   readonly linkSchemes?: LinkSchemes;
   /** The element that the editor is put in. */
@@ -263,7 +270,10 @@ export interface StanzaEditor {
 function compile(stylesheet: Stylesheet): { css: string; diagnostics: readonly Diagnostic[] } {
   const { css, diagnostics } = compileStylesheetToCss(stylesheet);
   return {
-    css: css === undefined ? '' : `${EDITOR_CHROME_CSS}\n${css}\n${FIGURE_CSS(SCOPE_CLASS)}`,
+    css:
+      css === undefined
+        ? ''
+        : `${EDITOR_CHROME_CSS}\n${css}\n${FIGURE_CSS(SCOPE_CLASS)}\n${CAPTION_CSS}`,
     diagnostics,
   };
 }
@@ -293,6 +303,7 @@ export function stanzaExtensions(
     ContextClasses.configure({ stylesheet }),
     StanzaBlockView.configure({ stylesheet }),
     FigureView.configure({ images: figureImages }),
+    CaptionNumbers.configure({ stylesheet }),
     StanzaKeys.configure({ stylesheet, notice }),
     StanzaPaste.configure({ stylesheet, notice, schemes }),
     ReferenceTrigger.configure({ trigger: referenceTrigger }),
@@ -343,12 +354,12 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         ],
       }),
     ],
-    content: toEditorContent(options.document),
+    content: toEditorContent(options.document, captionPositions(stylesheet)),
     editable: options.editable ?? true,
     editorProps: { attributes: { class: SCOPE_CLASS } },
     ...(options.styleNonce !== undefined ? { injectNonce: options.styleNonce } : {}),
     onUpdate: ({ editor: current }) => {
-      options.onChange?.(fromEditorContent(current.state.doc, meta));
+      options.onChange?.(fromEditorContent(current.state.doc, meta, captionPositions(stylesheet)));
     },
     onTransaction: () => {
       options.onContextChange?.();
@@ -438,7 +449,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       editable = value;
       editor.setEditable(value, false);
     },
-    getDocument: () => fromEditorContent(editor.state.doc, meta),
+    getDocument: () => fromEditorContent(editor.state.doc, meta, captionPositions(stylesheet)),
     setMetadata(value) {
       meta = value;
     },
@@ -449,7 +460,9 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       const position = editorPosition(editor.state);
       replacing = true;
       try {
-        editor.commands.setContent(toEditorContent(document), { emitUpdate: false });
+        editor.commands.setContent(toEditorContent(document, captionPositions(stylesheet)), {
+          emitUpdate: false,
+        });
       } finally {
         replacing = false;
       }
@@ -470,8 +483,27 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       const next = withBuiltInStyles(declared);
       const compiled = compile(next);
       if (compiled.css === '') return compiled.diagnostics;
+      const before = captionPositions(stylesheet);
+      const after = captionPositions(next);
+      // Captions move when the stylesheet draws them on the other side (ADR 0102). The document is
+      // the same, so nothing is reported as a change.
+      const moved =
+        before.figure !== after.figure || before.table !== after.table
+          ? fromEditorContent(editor.state.doc, meta, before).document
+          : undefined;
       stylesheet = next;
       style.textContent = compiled.css;
+      if (moved !== undefined) {
+        const position = editorPosition(editor.state);
+        replacing = true;
+        try {
+          editor.commands.setContent(toEditorContent(moved, after), { emitUpdate: false });
+        } finally {
+          replacing = false;
+        }
+        editor.view.dispatch(moveTo(editor.state, position));
+        if (threads.length > 0) placeThreads();
+      }
       editor.view.dispatch(
         editor.state.tr
           .setMeta(contextClassesKey, REFRESH_CLASSES)

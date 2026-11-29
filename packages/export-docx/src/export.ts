@@ -1,6 +1,7 @@
 import {
   BUILT_IN_PAGE_TEMPLATE,
   PAGE_TEMPLATE_FIELD,
+  numberCaptions,
   numberHeadings,
   resolvePageTemplate,
   validateDocument,
@@ -136,6 +137,7 @@ export async function exportDocx(
     runs: new RunStyles(stylesheet, ids, diagnostics),
     lists: new ListNumbering(stylesheet, ids, diagnostics),
     headingLabels: numberHeadings(document, stylesheet).labels,
+    captions: numberCaptions(document, stylesheet),
     diagnostics,
     otherTargets,
     linkSchemes: options.linkSchemes ?? {},

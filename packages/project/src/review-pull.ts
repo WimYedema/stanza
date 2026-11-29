@@ -183,7 +183,7 @@ function blockText(block: Block): string {
         .flatMap((row) => row.flatMap((cell) => cell.blocks.map(blockText)))
         .join(' ');
     case 'figure':
-      return block.alt;
+      return [block.alt, plain(block.caption ?? [])].join(' ').trim();
     default:
       return block.text;
   }

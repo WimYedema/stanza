@@ -1,4 +1,5 @@
 import {
+  CAPTION_STYLE,
   isStyleName,
   normalizeInlines,
   plainCell,
@@ -158,7 +159,28 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
   let pending: { annotation: Annotation; token: Token } | undefined;
 
   const emit = (block: Block): void => {
-    blocks.push(pending === undefined ? block : annotate(state, block, pending));
+    const annotated = pending === undefined ? block : annotate(state, block, pending);
+    // At the top level, a paragraph of the style `caption` after a figure or a table is its
+    // caption (ADR 0102).
+    const previous = blocks.at(-1);
+    if (
+      allowHeading &&
+      annotated.type === 'paragraph' &&
+      annotated.style === CAPTION_STYLE &&
+      (previous?.type === 'figure' || previous?.type === 'table') &&
+      previous.caption === undefined
+    ) {
+      if (annotated.id !== undefined) {
+        report(
+          state,
+          'warning',
+          'caption-id-unsupported',
+          'A caption has no ID of its own; it is referred to by its figure or table.',
+          pending?.token,
+        );
+      }
+      blocks[blocks.length - 1] = { ...previous, caption: annotated.content };
+    } else blocks.push(annotated);
     pending = undefined;
   };
 

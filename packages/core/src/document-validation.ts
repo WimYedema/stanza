@@ -7,6 +7,7 @@ import {
   LIST_STYLES,
   defaultHeadingStyle as headingStyle,
 } from './default-styles.js';
+import { CAPTION_STYLE } from './captions.js';
 import { FIGURE_STYLE, figureSrcPath, hasFigureExtension } from './figure.js';
 import type {
   Block,
@@ -313,6 +314,25 @@ export function validateDocument(
     }
   };
 
+  const checkCaption = (
+    caption: readonly Inline[] | undefined,
+    path: string,
+    id: NodeId | undefined,
+    context: Context,
+  ): void => {
+    if (caption === undefined) return;
+    if (context.listStyle !== undefined) {
+      report(
+        'error',
+        'caption-not-top-level',
+        'Only a figure or a table at the top level of the document can have a caption.',
+        path,
+        id,
+      );
+    }
+    checkInlines(caption, CAPTION_STYLE, `${path}.caption`);
+  };
+
   const checkBlock = (block: Block, path: string, context: Context): void => {
     if (block.id !== undefined) {
       const first = idPaths.get(block.id);
@@ -356,8 +376,19 @@ export function validateDocument(
       case 'figure':
         checkFigure(block, path, context.listStyle !== undefined);
         checkNotNumbered(style ?? FIGURE_STYLE, path, block.id);
+        checkCaption(block.caption, path, block.id, context);
         break;
       case 'paragraph':
+        // A caption in the file belongs to the figure or table before it (ADR 0102).
+        if (block.style === CAPTION_STYLE) {
+          report(
+            'error',
+            'caption-without-block',
+            'A caption must come directly after a figure or a table at the top level.',
+            path,
+            block.id,
+          );
+        }
         checkInlines(block.content, style ?? context.listStyle ?? BODY, `${path}.content`);
         // A paragraph that takes its style from the list was checked with the list.
         if (style !== undefined || context.listStyle === undefined) {
@@ -375,6 +406,7 @@ export function validateDocument(
           block.id,
           resolveTableStyle(stylesheet, style ?? RESERVED_TABLE_STYLE)?.cellStyle ?? BODY,
         );
+        checkCaption(block.caption, path, block.id, context);
         break;
       case 'code':
         checkNotNumbered(style ?? CODE_STYLE, path, block.id);

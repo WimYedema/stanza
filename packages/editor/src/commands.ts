@@ -1,4 +1,5 @@
 import {
+  CAPTION_STYLE,
   VARIANT_MARKS,
   isNodeId,
   parseReferenceLink,
@@ -31,6 +32,7 @@ import {
   selectedRect,
 } from '@tiptap/pm/tables';
 import { introducedViolations, textStyle } from './block-styles.js';
+import { captionIndex, captionPositions } from './captions.js';
 import { cellPlace, markActive, selectedBlocks, tableDepth, type Located } from './selection.js';
 
 /**
@@ -75,6 +77,12 @@ export type EditorCommand =
       readonly decorative?: boolean;
       readonly size?: FigureSize;
     }
+  /**
+   * Gives the selected figure, or the top-level table of the cursor, a caption (ADR 0102): a
+   * paragraph of the style `caption` after it, with the cursor in it. Where it has one already, the
+   * cursor goes there.
+   */
+  | { readonly type: 'insert-caption' }
   /** Changes the selected figure; what is left out stays. The figure keeps its ID. */
   | {
       readonly type: 'set-figure';
@@ -550,6 +558,40 @@ function planInsertFigure(
   return done(tr);
 }
 
+/** The top-level figure or table that a caption would belong to, at the selection. */
+function captionTarget(state: EditorState): { node: EditorNode; pos: number } | undefined {
+  const figure = selectedFigure(state);
+  if (figure !== undefined) return figure;
+  const { $from } = state.selection;
+  if ($from.depth === 0) return undefined;
+  const top = $from.node(1);
+  return top.type.name === 'table' ? { node: top, pos: $from.before(1) } : undefined;
+}
+
+function planInsertCaption(state: EditorState, stylesheet: Stylesheet): Plan {
+  const paragraph = state.schema.nodes['paragraph'];
+  const target = captionTarget(state);
+  if (paragraph === undefined || target === undefined) {
+    return refuse('not-applicable', 'Select a figure, or put the cursor in a table.');
+  }
+  const positions = captionPositions(stylesheet);
+  const owner = state.doc.resolve(target.pos).index(0);
+  const existing = captionIndex(state.doc, owner, positions);
+  const tr = state.tr;
+  if (existing !== undefined) {
+    let start = 0;
+    for (let index = 0; index < existing; index += 1) start += state.doc.child(index).nodeSize;
+    tr.setSelection(TextSelection.create(tr.doc, start + state.doc.child(existing).nodeSize - 1));
+    return done(tr);
+  }
+  // Where the stylesheet draws captions of this kind (ADR 0102).
+  const kind = target.node.type.name === 'figure' ? 'figure' : 'table';
+  const at = positions[kind] === 'above' ? target.pos : target.pos + target.node.nodeSize;
+  tr.insert(at, paragraph.create({ style: CAPTION_STYLE }));
+  tr.setSelection(TextSelection.create(tr.doc, at + 1));
+  return done(tr);
+}
+
 function planSetFigure(
   state: EditorState,
   command: Extract<EditorCommand, { type: 'set-figure' }>,
@@ -710,6 +752,8 @@ function plan(
       return planInsertFigure(state, command);
     case 'set-figure':
       return planSetFigure(state, command);
+    case 'insert-caption':
+      return planInsertCaption(state, stylesheet);
     default:
       return planTable(state, command);
   }

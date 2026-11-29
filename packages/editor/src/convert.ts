@@ -1,4 +1,5 @@
 import {
+  CAPTION_STYLE,
   isNodeId,
   isStyleName,
   normalizeDocument,
@@ -20,6 +21,7 @@ import {
   type TableCell,
 } from '@stanza/core';
 import type { JSONContent } from '@tiptap/core';
+import { DEFAULT_CAPTION_POSITIONS, captionOwner, type CaptionPositions } from './captions.js';
 import type { Mark as EditorMark, Node as EditorNode } from '@tiptap/pm/model';
 
 /**
@@ -139,9 +141,35 @@ function blockJson(block: Block): JSONContent {
   };
 }
 
-/** The content of the editor for a document. The metadata is not part of it. */
-export function toEditorContent(document: Document): JSONContent {
-  return { type: 'doc', content: document.blocks.map(blockJson) };
+/**
+ * A block with its caption, a paragraph of the style `caption`, before or after it as the
+ * stylesheet draws it (ADR 0102).
+ */
+function withCaptionJson(block: Block, positions: CaptionPositions): JSONContent[] {
+  const own = blockJson(block);
+  if ((block.type !== 'figure' && block.type !== 'table') || block.caption === undefined) {
+    return [own];
+  }
+  const caption: JSONContent = {
+    type: 'paragraph',
+    attrs: { style: CAPTION_STYLE },
+    content: inlinesJson(block.caption),
+  };
+  return positions[block.type] === 'above' ? [caption, own] : [own, caption];
+}
+
+/**
+ * The content of the editor for a document, with the captions where the stylesheet draws them.
+ * The metadata is not part of it.
+ */
+export function toEditorContent(
+  document: Document,
+  positions: CaptionPositions = DEFAULT_CAPTION_POSITIONS,
+): JSONContent {
+  return {
+    type: 'doc',
+    content: document.blocks.flatMap((block) => withCaptionJson(block, positions)),
+  };
 }
 
 export interface FromEditorResult {
@@ -386,12 +414,31 @@ class Reader {
  * the editor does not edit. Nothing that is wrong is repaired: it is reported, and there is then
  * no document.
  */
-export function fromEditorContent(root: EditorNode, meta: DocumentMeta): FromEditorResult {
+export function fromEditorContent(
+  root: EditorNode,
+  meta: DocumentMeta,
+  positions: CaptionPositions = DEFAULT_CAPTION_POSITIONS,
+): FromEditorResult {
   const reader = new Reader();
-  const blocks: Block[] = [];
+  const read: (Block | undefined)[] = [];
   root.forEach((node, _offset, index) => {
-    const block = reader.block(node, `blocks[${String(index)}]`);
-    if (block !== undefined) blocks.push(block);
+    read.push(reader.block(node, `blocks[${String(index)}]`));
+  });
+  // A caption, by the rule of `captionOwner`, becomes the caption of its figure or table (ADR 0102).
+  const captions = new Map<number, Inline[]>();
+  read.forEach((block, index) => {
+    const owner = captionOwner(root, index, positions)?.owner;
+    if (owner !== undefined && block?.type === 'paragraph') captions.set(owner, [...block.content]);
+  });
+  const blocks: Block[] = [];
+  read.forEach((block, index) => {
+    if (block === undefined || captionOwner(root, index, positions) !== undefined) return;
+    const caption = captions.get(index);
+    blocks.push(
+      caption !== undefined && (block.type === 'figure' || block.type === 'table')
+        ? { ...block, caption }
+        : block,
+    );
   });
   if (reader.diagnostics.length > 0)
     return { document: undefined, diagnostics: reader.diagnostics };

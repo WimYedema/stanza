@@ -10,6 +10,7 @@ import {
   type Stylesheet,
 } from '@stanza/core';
 import { styleOf } from './block-styles.js';
+import { captionIndex, captionPositions, editorIndex, type CaptionPositions } from './captions.js';
 
 /**
  * What the editor shows beside the content and does not store in it (ADR 0057): the numbers of the
@@ -60,13 +61,19 @@ function blockOf(
   diagnostic: Diagnostic,
   doc: EditorNode,
   ids: ReadonlyMap<string, { node: EditorNode; pos: number }>,
+  positions: CaptionPositions,
 ): { node: EditorNode; pos: number } | undefined {
-  if (diagnostic.nodeId !== undefined) return ids.get(diagnostic.nodeId);
+  const caption = /^blocks\[\d+\]\.caption/.test(diagnostic.path ?? '');
+  if (diagnostic.nodeId !== undefined && !caption) return ids.get(diagnostic.nodeId);
   const index = /^blocks\[(\d+)\]/.exec(diagnostic.path ?? '')?.[1];
-  if (index === undefined || Number(index) >= doc.childCount) return undefined;
+  if (index === undefined) return undefined;
+  // A block of the document and its caption are two blocks in the editor (ADR 0102).
+  const found = editorIndex(doc, Number(index), positions);
+  const node = found === undefined || !caption ? found : captionIndex(doc, found, positions);
+  if (node === undefined || node >= doc.childCount) return undefined;
   let pos = 0;
-  for (let child = 0; child < Number(index); child += 1) pos += doc.child(child).nodeSize;
-  return { node: doc.child(Number(index)), pos };
+  for (let child = 0; child < node; child += 1) pos += doc.child(child).nodeSize;
+  return { node: doc.child(node), pos };
 }
 
 function build(
@@ -109,7 +116,7 @@ function build(
     });
     const byBlock = new Map<number, { node: EditorNode; list: Diagnostic[] }>();
     for (const diagnostic of diagnostics) {
-      const block = blockOf(diagnostic, doc, ids);
+      const block = blockOf(diagnostic, doc, ids, captionPositions(stylesheet));
       if (block === undefined) continue;
       const entry = byBlock.get(block.pos) ?? { node: block.node, list: [] };
       entry.list.push(diagnostic);

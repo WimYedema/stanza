@@ -1,0 +1,160 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
+import { CAPTION_NUMBER_CLASS } from './captions.js';
+import { createStanzaEditor, type StanzaEditor } from './editor.js';
+
+const stylesheet = parseStylesheet(
+  readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      '../../../fixtures/example-project/styles/default.yaml',
+    ),
+    'utf8',
+  ),
+).stylesheet;
+
+const SOURCE = [
+  '---',
+  'stanza-format: 2',
+  '---',
+  '',
+  '<!-- stanza: #k7m2q9x4zb -->',
+  '![A pump](p.png)',
+  '',
+  '<!-- stanza: .caption -->',
+  'The pump house.',
+  '',
+  '<!-- stanza: #b2c3d4e5f6 -->',
+  '| A |',
+  '| --- |',
+  '| 1 |',
+  '',
+  '<!-- stanza: .caption -->',
+  'Measurements.',
+  '',
+  '<!-- stanza: #c3d4e5f6a7 -->',
+  '![Another](q.png)',
+  '',
+  '<!-- stanza: .caption -->',
+  'The intake.',
+  '',
+  'After.',
+  '',
+].join('\n');
+
+let element: HTMLElement;
+let editor: StanzaEditor | undefined;
+
+beforeEach(() => {
+  element = document.createElement('div');
+  document.body.append(element);
+});
+afterEach(() => {
+  editor?.destroy();
+  editor = undefined;
+  element.remove();
+});
+
+const open = (source = SOURCE): StanzaEditor => {
+  const parsed = parseDocument(source);
+  expect(parsed.diagnostics).toEqual([]);
+  editor = createStanzaEditor({ element, stylesheet, document: parsed.document });
+  return editor;
+};
+
+const numbers = (): string[] =>
+  [...element.querySelectorAll(`.${CAPTION_NUMBER_CLASS}`)].map((n) => n.textContent);
+
+describe('captions in the editor (ADR 0102)', () => {
+  it('are drawn where the stylesheet puts them, whatever the order in the file', () => {
+    open();
+    const order = [...(element.querySelector('.ProseMirror')?.children ?? [])].map((child) =>
+      child.tagName === 'TABLE'
+        ? 'table'
+        : child.classList.contains('stanza-figure')
+          ? 'figure'
+          : child.textContent.replace(/\s+/g, ' ').trim(),
+    );
+    // By default a figure has its caption below it, and a table above it.
+    expect(order.filter((entry) => entry !== '')).toEqual([
+      'figure',
+      'Figure 1. The pump house.',
+      'Table 1. Measurements.',
+      'table',
+      'figure',
+      'Figure 2. The intake.',
+      'After.',
+    ]);
+  });
+
+  it('move when the stylesheet draws them on the other side, and the document stays the same', () => {
+    const api = open();
+    expect(
+      api.setStylesheet({
+        ...stylesheet,
+        captions: {
+          figure: { label: 'Figure', separator: '. ', position: 'above' },
+          table: { label: 'Table', separator: '. ', position: 'below' },
+        },
+      }),
+    ).toEqual([]);
+    const tags = [...(element.querySelector('.ProseMirror')?.children ?? [])].map(
+      (child) => child.tagName,
+    );
+    expect(tags.indexOf('TABLE')).toBeLessThan(
+      [...(element.querySelector('.ProseMirror')?.children ?? [])].findIndex((child) =>
+        child.textContent.includes('Measurements.'),
+      ),
+    );
+    expect(
+      serializeDocument(api.getDocument().document ?? { meta: { fields: {} }, blocks: [] }),
+    ).toBe(SOURCE);
+  });
+
+  it('are paragraphs beside their block, and come back as the captions of the blocks', () => {
+    const api = open();
+    const { document: back } = api.getDocument();
+    expect(back?.blocks.map((b) => b.type)).toEqual(['figure', 'table', 'figure', 'paragraph']);
+    expect(serializeDocument(back ?? { meta: { fields: {} }, blocks: [] })).toBe(SOURCE);
+  });
+
+  it('show their number, which is not part of the text', () => {
+    open();
+    expect(numbers()).toEqual(['Figure 1. ', 'Table 1. ', 'Figure 2. ']);
+  });
+
+  it('mark the block of a diagnostic of the document, counting a block and its caption as one', () => {
+    const api = open();
+    api.setDiagnostics([
+      { severity: 'warning', code: 'x', message: 'After.', path: 'blocks[3].content' },
+      { severity: 'warning', code: 'y', message: 'Caption.', path: 'blocks[1].caption' },
+    ]);
+    const marked = [...element.querySelectorAll('[title]')].map((n) => n.textContent);
+    expect(marked.some((t) => t.includes('After.'))).toBe(true);
+    expect(marked.some((t) => t.includes('Measurements.'))).toBe(true);
+  });
+
+  it('are made for the table at the cursor, and taken in with their figure or table', () => {
+    const api = open(
+      [
+        '---',
+        'stanza-format: 1',
+        '---',
+        '',
+        '<!-- stanza: #b2c3d4e5f6 -->',
+        '| A |',
+        '| --- |',
+        '| 1 |',
+        '',
+      ].join('\n'),
+    );
+    api.setPosition({ block: 0, offset: 0 });
+    expect(api.run({ type: 'insert-caption' })).toEqual({ ok: true });
+    expect(numbers()).toEqual(['Table 1. ']);
+    expect(api.getContext().style).toBe('caption');
+  });
+});

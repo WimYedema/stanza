@@ -1,5 +1,6 @@
 import {
   BODY_STYLE,
+  CAPTION_STYLE,
   CODE_STYLE,
   FIGURE_STYLE,
   LIST_STYLES,
@@ -134,6 +135,17 @@ export function styleUsage(
       }
     };
 
+    // A caption is a paragraph of the style `caption` (ADR 0102).
+    const caption = (
+      content: readonly Inline[] | undefined,
+      path: string,
+      id: NodeId | undefined,
+    ) => {
+      if (content === undefined) return;
+      paragraphs.add(CAPTION_STYLE, { kind: 'default', ...place(path, id) });
+      marks(content, path, id);
+    };
+
     const visit = (block: Block | ListItemBlock, path: string, inList: boolean): void => {
       const id = block.id;
       const kind: UseKind = block.style === undefined ? 'default' : 'direct';
@@ -163,6 +175,7 @@ export function styleUsage(
               for (const inner of blocks) visitCell(inner, path, id, cell);
             }
           }
+          caption(block.caption, path, id);
           break;
         }
         case 'code':
@@ -170,6 +183,7 @@ export function styleUsage(
           break;
         case 'figure':
           paragraphs.add(block.style ?? FIGURE_STYLE, { kind, ...place(path, id) });
+          caption(block.caption, path, id);
           break;
         case 'stanza':
           if (block.kind === TOC_STANZA_KIND) {

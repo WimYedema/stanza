@@ -11,6 +11,7 @@ import {
   naturalWidthPt,
   PAGE_SIZES,
   type Block,
+  type CaptionNumbers,
   type CoverItem,
   type ColorValue,
   type CoverAlignment,
@@ -50,6 +51,9 @@ export interface CoverSection {
 }
 
 const twips = (pt: number): number => Math.round(pt * 20);
+
+/** The blocks of a cover are not the document's, so they have no numbers. */
+const NO_CAPTIONS: CaptionNumbers = { byIndex: [], byId: new Map() };
 
 /** Pixels at 96 per inch, which the library takes for the size of an image. */
 const pixels = (pt: number): number => (pt * 96) / 72;
@@ -291,7 +295,7 @@ export function buildCover(
   const { cover } = template;
   if (cover === undefined) return undefined;
   const page = pageGeometry({ ...template, margins: coverMargins(template) });
-  const here: BuildContext = { ...context, page, headingLabels: [] };
+  const here: BuildContext = { ...context, page, headingLabels: [], captions: NO_CAPTIONS };
   if (cover.kind === 'list') {
     const items = fillCover(cover, meta)?.flatMap((row) => row.items) ?? [];
     const children = itemChildren(items, images, page.textWidthTwips / 20, here);
@@ -336,6 +340,6 @@ export function buildTitleBlock(
 ): Child[] {
   const items = fillEntries(template.titleBlock ?? [], meta);
   if (items.length === 0) return [];
-  const here: BuildContext = { ...context, headingLabels: [] };
+  const here: BuildContext = { ...context, headingLabels: [], captions: NO_CAPTIONS };
   return itemChildren(items, images, context.page.textWidthTwips / 20, here);
 }

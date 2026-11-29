@@ -151,12 +151,20 @@ function normalizeCell(cell: TableCell): TableCell {
   };
 }
 
+/** A caption without text is no caption. */
+function withCaption<T extends { readonly caption?: readonly Inline[] }>(block: T): T {
+  if (block.caption === undefined) return block;
+  const caption = normalizeInlines(block.caption);
+  if (caption.length > 0) return { ...block, caption };
+  return Object.fromEntries(Object.entries(block).filter(([key]) => key !== 'caption')) as T;
+}
+
 function normalizeTable(table: Table): Table {
-  return {
+  return withCaption({
     ...table,
     header: table.header.map(normalizeCell),
     rows: table.rows.map((row) => row.map(normalizeCell)),
-  };
+  });
 }
 
 function isEmptyParagraph(block: Block): boolean {
@@ -185,7 +193,7 @@ function normalizeListItemBlock(block: ListItemBlock): ListItemBlock {
 }
 
 function normalizeBlock(block: Block): Block {
-  if (block.type === 'figure') return block;
+  if (block.type === 'figure') return withCaption(block);
   return block.type === 'heading'
     ? { ...block, content: normalizeInlines(block.content) }
     : normalizeListItemBlock(block);

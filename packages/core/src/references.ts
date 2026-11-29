@@ -92,9 +92,12 @@ export function indexReferences(document: Document): ReferenceIndex {
             visitCell(cell, `${path}.rows[${String(rowIndex)}][${String(index)}]`);
           });
         });
+        if (block.caption !== undefined) collect(block.caption, `${path}.caption`, block.id);
         break;
       }
       case 'figure':
+        if (block.caption !== undefined) collect(block.caption, `${path}.caption`, block.id);
+        break;
       case 'code':
       case 'stanza':
         break;

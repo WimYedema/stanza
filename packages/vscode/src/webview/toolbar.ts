@@ -121,6 +121,11 @@ const INSERT_GROUP: GroupSpec = {
       pressed: (context) => context.figure !== undefined,
     },
     {
+      text: 'Caption',
+      label: 'Caption of the figure or table',
+      command: { type: 'insert-caption' },
+    },
+    {
       text: 'Link',
       label: 'Link',
       // Checked as a link on the selection; a cursor in a link can always change or remove it.

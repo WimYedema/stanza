@@ -1,11 +1,14 @@
 import {
   BODY_STYLE,
+  CAPTION_STYLE,
   CODE_STYLE,
   FIGURE_STYLE,
   LIST_STYLES,
   RESERVED_TABLE_STYLE,
   TOC_STANZA_KIND,
+  captionStyle,
   defaultHeadingStyle,
+  figureCaptionHeightPt,
   figureLayout,
   isNodeId,
   resolveParagraphStyle,
@@ -15,6 +18,8 @@ import {
   resolveTableStyle,
   type Block,
   type CodeBlock,
+  type CaptionNumber,
+  type CaptionNumbers,
   type Diagnostic,
   type Figure,
   type Heading,
@@ -66,6 +71,8 @@ export interface BuildContext {
   readonly lists: ListNumbering;
   /** The number of each top-level block, as `numberHeadings` gives them. */
   readonly headingLabels: readonly (string | undefined)[];
+  /** The numbers of the captioned figures and tables (ADR 0102). */
+  readonly captions: CaptionNumbers;
   readonly diagnostics: Diagnostic[];
   /** The blocks of the other documents of the project that a reference may point at. */
   readonly otherTargets: ReadonlyMap<string, ReferenceFile>;
@@ -210,7 +217,46 @@ const pixels = (pt: number): number => (pt * 96) / 72;
  * inline at the size of `figureLayout`. An image that was not loaded is reported, since the
  * project reads the images and the exporter cannot.
  */
-function figureParagraph(block: Figure, context: BuildContext): Paragraph | undefined {
+/**
+ * The caption of a figure or a table (ADR 0102): a paragraph of the style `caption` with the label
+ * and the number as text, not a field, then the text of the caption. Its lines stay together.
+ */
+function captionParagraph(
+  caption: readonly Inline[],
+  number: CaptionNumber,
+  keepWithNext: boolean,
+  context: BuildContext,
+): Paragraph {
+  return new Paragraph({
+    style: wordStyleId(CAPTION_STYLE),
+    keepLines: true,
+    ...(keepWithNext ? { keepNext: true } : {}),
+    children: [new TextRun(number.prefix), ...inlineChildren(caption, CAPTION_STYLE, context)],
+  });
+}
+
+/**
+ * A block with its caption above or below it, as the stylesheet says (ADR 0102). What comes first
+ * keeps with the next, so that Word keeps the block and its caption on one page (spike 219).
+ */
+function withCaption(
+  block: (keepWithNext: boolean) => Child,
+  caption: readonly Inline[] | undefined,
+  number: CaptionNumber | undefined,
+  context: BuildContext,
+): Child[] {
+  if (caption === undefined || number === undefined) return [block(false)];
+  const above = captionStyle(context.stylesheet, number.kind).position === 'above';
+  return above
+    ? [captionParagraph(caption, number, true, context), block(false)]
+    : [block(true), captionParagraph(caption, number, false, context)];
+}
+
+function figureParagraph(
+  block: Figure,
+  context: BuildContext,
+  number: CaptionNumber | undefined,
+): Child[] {
   const asset = context.figureImage(block.src);
   if (asset === undefined) {
     context.diagnostics.push({
@@ -219,14 +265,16 @@ function figureParagraph(block: Figure, context: BuildContext): Paragraph | unde
       message: `The image "${block.src}" was not loaded with the document.`,
       ...(block.id !== undefined ? { nodeId: block.id } : {}),
     });
-    return undefined;
+    return [];
   }
   const style = block.style ?? FIGURE_STYLE;
+  const caption = number === undefined ? undefined : block.caption;
   const layout = figureLayout(
     block,
     asset,
     context.template,
     resolveParagraphStyle(context.stylesheet, style),
+    figureCaptionHeightPt(caption, number?.prefix ?? '', context.template, context.stylesheet),
   );
   const name = block.src.slice(block.src.lastIndexOf('/') + 1);
   const picture = new ImageRun({
@@ -235,7 +283,17 @@ function figureParagraph(block: Figure, context: BuildContext): Paragraph | unde
     transformation: { width: pixels(layout.widthPt), height: pixels(layout.heightPt) },
     altText: { name, description: block.decorative === true ? '' : block.alt, title: '' },
   });
-  return paragraphOf(style, idsOf(block), [picture]);
+  return withCaption(
+    (keepNext) =>
+      new Paragraph({
+        style: wordStyleId(style),
+        children: inBookmarks(idsOf(block), [picture]),
+        ...(keepNext ? { keepNext: true } : {}),
+      }),
+    caption,
+    number,
+    context,
+  );
 }
 
 interface ItemPosition {
@@ -503,11 +561,9 @@ export function buildBlocks(blocks: readonly Block[], context: BuildContext): Ch
       case 'paragraph':
         paragraphs.push(textBlock(block, context.headingLabels[index], context));
         break;
-      case 'figure': {
-        const figure = figureParagraph(block, context);
-        if (figure !== undefined) paragraphs.push(figure);
+      case 'figure':
+        paragraphs.push(...figureParagraph(block, context, context.captions.byIndex[index]));
         break;
-      }
       case 'code':
         paragraphs.push(codeBlock(block, context));
         break;
@@ -515,7 +571,14 @@ export function buildBlocks(blocks: readonly Block[], context: BuildContext): Ch
         paragraphs.push(...buildList(block, 0, undefined, path, context));
         break;
       case 'table':
-        paragraphs.push(buildTable(block, context, path));
+        paragraphs.push(
+          ...withCaption(
+            () => buildTable(block, context, path),
+            block.caption,
+            context.captions.byIndex[index],
+            context,
+          ),
+        );
         break;
       case 'stanza':
         if (block.kind === TOC_STANZA_KIND) paragraphs.push(...buildToc(block, blocks, context));
