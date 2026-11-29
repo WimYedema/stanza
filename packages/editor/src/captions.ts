@@ -9,6 +9,7 @@ import {
 } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { captionStyle, type CaptionKind, type Stylesheet } from '@stanza/core';
+import { numberSuggestionsAt } from './number-suggestions.js';
 
 /**
  * Captions in the editor (ADR 0102). A caption is a node of its own at the top level, drawn where
@@ -186,7 +187,13 @@ export const captionNumbersKey = new PluginKey<DecorationSet>('stanza-caption-nu
  * the block and its caption, where the cursor goes. A caption is one paragraph, and splitting it
  * would leave a second caption that belongs to nothing.
  */
-function enterInCaption(state: EditorState, dispatch: (tr: Transaction) => void): boolean {
+function enterInCaption(
+  state: EditorState,
+  stylesheet: Stylesheet,
+  dispatch: (tr: Transaction) => void,
+): boolean {
+  // A highlighted "Figure 2" or "Table 1" takes the Enter (item 220).
+  if (numberSuggestionsAt(state, stylesheet)?.highlighted !== undefined) return false;
   const { $from, $to } = state.selection;
   if ($from.depth !== 1 || $from.parent.type.name !== 'caption' || $from.parent !== $to.parent) {
     return false;
@@ -211,7 +218,7 @@ export const CaptionNumbers = Extension.create<CaptionNumbersOptions>({
   addKeyboardShortcuts() {
     return {
       Enter: ({ editor }) =>
-        enterInCaption(editor.state, (tr) => {
+        enterInCaption(editor.state, this.options.stylesheet(), (tr) => {
           editor.view.dispatch(tr);
         }),
     };

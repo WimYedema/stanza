@@ -310,7 +310,13 @@ function figureParagraph(
     asset,
     context.template,
     resolveParagraphStyle(context.stylesheet, style),
-    figureCaptionHeightPt(caption, number?.prefix ?? '', context.template, context.stylesheet),
+    figureCaptionHeightPt(
+      caption,
+      number?.prefix ?? '',
+      context.template,
+      context.stylesheet,
+      context.captions.byId,
+    ),
   );
   const name = block.src.slice(block.src.lastIndexOf('/') + 1);
   const picture = new ImageRun({

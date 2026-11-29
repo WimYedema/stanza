@@ -108,6 +108,7 @@ export async function loadFigureImages(
           numbers.byIndex[index]?.prefix ?? '',
           template,
           stylesheet,
+          numbers.byId,
         ),
       );
       if (layout.scale < MIN_FIGURE_SCALE) {

@@ -33,8 +33,10 @@ export const STANZA_BLOCK_EMPTY_CLASS = 'stanza-block-empty';
 const HEADING_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6];
 
 /** The blocks of the document as far as the entries need them: the headings, in their places. */
-function headingBlocks(doc: EditorNode): Block[] {
+function headingBlocks(doc: EditorNode, stylesheet: Stylesheet): Block[] {
   const blocks: Block[] = [];
+  // A reference with computed text in a heading shows its number, as in the DOCX (ADR 0102).
+  const numbers = editorNumbers(doc, stylesheet);
   doc.forEach((node) => {
     const level: unknown = node.attrs['level'];
     if (
@@ -50,7 +52,7 @@ function headingBlocks(doc: EditorNode): Block[] {
       type: 'heading',
       level: level as HeadingLevel,
       ...(style !== undefined ? { style } : {}),
-      content: [{ type: 'text', text: node.textContent, marks: [] }],
+      content: [{ type: 'text', text: captionText(node, numbers), marks: [] }],
     });
   });
   return blocks;
@@ -67,7 +69,7 @@ function drawToc(
     drawCaptionList(root, of, doc, stylesheet);
     return;
   }
-  const blocks = headingBlocks(doc);
+  const blocks = headingBlocks(doc, stylesheet);
   const { labels } = numberHeadings({ meta: { fields: {} }, blocks }, stylesheet);
   const entries = collectTocEntries(blocks, labels, depth);
   const owner = root.ownerDocument;

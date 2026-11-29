@@ -177,6 +177,20 @@ describe('typing the label of a caption kind (item 220)', () => {
     expect(offered?.highlighted).toBe(0);
   });
 
+  it('takes Enter for a highlighted suggestion inside a caption, before Enter ends it', () => {
+    const api = open();
+    // The editor's third block is the caption of the first figure.
+    api.setPosition({ block: 2, offset: 15 });
+    typeIn(' See Table 1');
+    expect(offered?.highlighted).toBe(0);
+    expect(key('Enter')).toBe(true);
+    const figure = api.getDocument().document?.blocks[1];
+    expect(figure).toMatchObject({
+      type: 'figure',
+      caption: [{ text: 'The pump house. See ' }, { type: 'number', target: 'cccccccccc' }],
+    });
+  });
+
   it('takes a click on an entry of the list', () => {
     const api = open();
     typeIn(' Figure ');

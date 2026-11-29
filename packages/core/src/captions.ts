@@ -146,7 +146,8 @@ export function captionHeightPt(
   caption: readonly Inline[],
   widthPt: number,
   stylesheet: Stylesheet,
+  numbers: ReadonlyMap<NodeId, CaptionNumber> = new Map(),
 ): number {
-  const text = prefix + caption.map(inlineText).join('');
+  const text = prefix + drawnText(caption, numbers);
   return paragraphHeightPt(text, widthPt, stylesheet, CAPTION_STYLE);
 }
