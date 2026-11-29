@@ -1,5 +1,6 @@
 import {
   CAPTION_STYLE,
+  isNodeId,
   isStyleName,
   normalizeInlines,
   plainCell,
@@ -17,7 +18,6 @@ import {
   type ListItemBlock,
   type Mark,
   type TableCell,
-  type Text,
 } from '@stanza/core';
 import MarkdownIt, { type Token } from 'markdown-it';
 import { parseAnnotation, type Annotation } from './annotation.js';
@@ -133,22 +133,40 @@ export function parseMarkdownBlocks(
 
 /**
  * The line on which each top-level block starts, counted from 1 in the whole file, in the order of
- * the blocks that `parseDocument` gives. The annotation line before a block belongs to the block.
- * It is for finding the block of a line, for example from a link that names one (ADR 0063).
+ * the blocks that `parseDocument` gives. The annotation line before a block belongs to the block,
+ * and so does the caption after a figure or table (ADR 0102). It is for finding the block of a
+ * line, for example from a link that names one (ADR 0063).
  */
 export function blockStartLines(source: string): number[] {
   const text = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const { lineCount } = splitFrontMatter(text.split('\n'));
   const starts: number[] = [];
   let annotated: number | undefined;
-  for (const token of markdown.parse(text.split('\n').slice(lineCount).join('\n'), {})) {
+  let caption = false;
+  // Whether the block before can take a caption, and has none yet (ADR 0102).
+  let captionable = false;
+  const tokens = markdown.parse(text.split('\n').slice(lineCount).join('\n'), {});
+  for (const [index, token] of tokens.entries()) {
     if (token.level !== 0 || token.nesting === -1 || token.map === null) continue;
     const line = token.map[0] + lineCount + 1;
     if (token.type === 'html_block') {
-      if (parseAnnotation(token.content, line) !== undefined) annotated = line;
+      const parsed = parseAnnotation(token.content, line);
+      if (parsed !== undefined) {
+        annotated = line;
+        caption = parsed.annotation.style === CAPTION_STYLE;
+      }
     } else if (token.type !== 'hr' && token.type !== 'blockquote_open') {
-      starts.push(annotated ?? line);
+      // The caption of a figure or table belongs to it, as `parseDocument` reads it.
+      if (caption && captionable && token.type === 'paragraph_open') captionable = false;
+      else {
+        starts.push(annotated ?? line);
+        captionable =
+          token.type === 'table_open' ||
+          (token.type === 'fence' && token.info.trim().startsWith('stanza-table')) ||
+          (token.type === 'paragraph_open' && loneImage(tokens[index + 1]) !== undefined);
+      }
       annotated = undefined;
+      caption = false;
     }
   }
   return starts;
@@ -311,7 +329,20 @@ function loneImage(inline: Token | undefined): Token | undefined {
     (child) => !(child.type === 'text' && child.content.trim() === ''),
   );
   const [only] = children;
-  return children.length === 1 && only?.type === 'image' ? only : undefined;
+  // A reference whose text Stanza computes is not a figure, even alone in a paragraph.
+  return children.length === 1 && only?.type === 'image' && computedTarget(only) === undefined
+    ? only
+    : undefined;
+}
+
+/** The prefix of the target of an atom whose value Stanza computes (ADR 0081, ADR 0102). */
+const STANZA_ATOM = 'stanza:';
+const NUMBER_ATOM = 'stanza:number:';
+
+/** The target of an image that is an atom: what follows `stanza:`; undefined for an image. */
+function computedTarget(image: Token): string | undefined {
+  const src = String(image.attrGet('src') ?? '');
+  return src.startsWith(STANZA_ATOM) ? src : undefined;
 }
 
 /** The alt text of an image as plain text, as Markdown renders it. */
@@ -539,7 +570,7 @@ function inlineRuns(
   block: Token,
   imageReported = false,
 ): readonly Inline[] {
-  const runs: Text[] = [];
+  const runs: Inline[] = [];
   const marks: Mark[] = [];
   const add = (text: string, extra?: Mark): void => {
     runs.push({ type: 'text', text, marks: extra === undefined ? [...marks] : [...marks, extra] });
@@ -598,7 +629,25 @@ function inlineRuns(
       case 'link_close':
         pop('link');
         break;
-      case 'image':
+      case 'image': {
+        const atom = computedTarget(child);
+        const id = atom?.startsWith(NUMBER_ATOM) === true ? atom.slice(NUMBER_ATOM.length) : '';
+        if (atom !== undefined && isNodeId(id)) {
+          // The number of a figure or table (ADR 0102); the label only names it.
+          runs.push({ type: 'number', target: id, label: altText(child), marks: [...marks] });
+          break;
+        }
+        if (atom !== undefined) {
+          report(
+            state,
+            'warning',
+            'computed-value-unsupported',
+            `"${atom}" is not a value Stanza computes yet; the text in brackets is kept.`,
+            block,
+          );
+          add(altText(child));
+          break;
+        }
         if (!imageReported) {
           report(
             state,
@@ -610,6 +659,7 @@ function inlineRuns(
         }
         add(altText(child));
         break;
+      }
       case 'html_inline':
         inlineHtml(state, child, block, marks);
         break;

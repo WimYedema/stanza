@@ -87,3 +87,19 @@ describe('captions in DOCX (ADR 0102)', () => {
     expect(paragraphs(xml)).toEqual(['Caption +next: Afbeelding 1: Pomp', 'Figure: ']);
   });
 });
+
+describe('references with computed text in DOCX (ADR 0102)', () => {
+  it('are links to the bookmark of their target, with its label and number as text', async () => {
+    const xml = await documentXml(
+      `${figure('bbbbbbbbbb', 'First')}${figure('aaaaaaaaaa', 'Second')}` +
+        'See ![figure](stanza:number:aaaaaaaaaa) and ![x](stanza:number:bbbbbbbbbb).\n',
+    );
+    const links = [
+      ...xml.matchAll(/<w:hyperlink[^>]*w:anchor="([^"]+)"[^>]*>(.*?)<\/w:hyperlink>/gs),
+    ].map(
+      ([, anchor = '', inner = '']) =>
+        `${anchor}: ${[...inner.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join('')}`,
+    );
+    expect(links).toEqual(['stanza_aaaaaaaaaa: Figure 2', 'stanza_bbbbbbbbbb: Figure 1']);
+  });
+});

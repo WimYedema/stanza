@@ -48,6 +48,8 @@ describe('the schema against the vocabulary of core', () => {
       'codeBlock',
       'stanzaBlock',
       'figure',
+      'numberRef',
+      'caption',
       'bulletList',
       'orderedList',
     ]);

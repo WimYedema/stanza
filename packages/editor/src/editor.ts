@@ -31,8 +31,9 @@ import { checkCommand, runCommand, type CommandResult, type EditorCommand } from
 import { editorContext, type EditorContext } from './context.js';
 import { ContextClasses, REFRESH_CLASSES, contextClassesKey } from './context-classes.js';
 import { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
-import { CAPTION_NUMBER_CLASS, CaptionNumbers, captionPositions } from './captions.js';
+import { CAPTION_NUMBER_CLASS, CaptionNumbers, captionPositions, editorIndex } from './captions.js';
 import { FIGURE_CSS, FigureView } from './figure-view.js';
+import { NUMBER_REF_CSS, NumberRefView } from './number-ref-view.js';
 import { GapCursor } from './gap-cursor.js';
 import { StanzaKeys } from './keys.js';
 import type { Notice } from './notice.js';
@@ -228,6 +229,8 @@ export interface StanzaEditor {
   clearChanges(): void;
   /** Applies a new stylesheet. With errors it changes nothing and returns them. */
   setStylesheet(stylesheet: Stylesheet): readonly Diagnostic[];
+  /** The stylesheet in force, with the styles it may leave out filled in. */
+  getStylesheet(): Stylesheet;
   /**
    * Marks the blocks that diagnostics are about, by their ID or by the top-level block of their
    * path, with the messages as a tooltip (ADR 0057). Replaces the diagnostics shown before.
@@ -264,6 +267,11 @@ export interface StanzaEditor {
   focus(): void;
   /** The element drawn for a top-level block, to scroll to it. */
   blockElement(block: number): HTMLElement | undefined;
+  /**
+   * The top-level block of the editor for a top-level block of the document, which counts a
+   * figure or table and its caption as one (ADR 0102); the editor draws them as two.
+   */
+  editorBlock(block: number): number;
   destroy(): void;
 }
 
@@ -273,7 +281,13 @@ function compile(stylesheet: Stylesheet): { css: string; diagnostics: readonly D
     css:
       css === undefined
         ? ''
-        : `${EDITOR_CHROME_CSS}\n${css}\n${FIGURE_CSS(SCOPE_CLASS)}\n${CAPTION_CSS}`,
+        : [
+            EDITOR_CHROME_CSS,
+            css,
+            FIGURE_CSS(SCOPE_CLASS),
+            CAPTION_CSS,
+            NUMBER_REF_CSS(SCOPE_CLASS),
+          ].join('\n'),
     diagnostics,
   };
 }
@@ -304,6 +318,7 @@ export function stanzaExtensions(
     StanzaBlockView.configure({ stylesheet }),
     FigureView.configure({ images: figureImages }),
     CaptionNumbers.configure({ stylesheet }),
+    NumberRefView.configure({ stylesheet }),
     StanzaKeys.configure({ stylesheet, notice }),
     StanzaPaste.configure({ stylesheet, notice, schemes }),
     ReferenceTrigger.configure({ trigger: referenceTrigger }),
@@ -359,7 +374,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     editorProps: { attributes: { class: SCOPE_CLASS } },
     ...(options.styleNonce !== undefined ? { injectNonce: options.styleNonce } : {}),
     onUpdate: ({ editor: current }) => {
-      options.onChange?.(fromEditorContent(current.state.doc, meta, captionPositions(stylesheet)));
+      options.onChange?.(fromEditorContent(current.state.doc, meta));
     },
     onTransaction: () => {
       options.onContextChange?.();
@@ -449,7 +464,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       editable = value;
       editor.setEditable(value, false);
     },
-    getDocument: () => fromEditorContent(editor.state.doc, meta, captionPositions(stylesheet)),
+    getDocument: () => fromEditorContent(editor.state.doc, meta),
     setMetadata(value) {
       meta = value;
     },
@@ -479,6 +494,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     clearChanges() {
       editor.view.dispatch(markBlocks(editor.state, []));
     },
+    getStylesheet: () => stylesheet,
     setStylesheet(declared) {
       const next = withBuiltInStyles(declared);
       const compiled = compile(next);
@@ -489,7 +505,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       // the same, so nothing is reported as a change.
       const moved =
         before.figure !== after.figure || before.table !== after.table
-          ? fromEditorContent(editor.state.doc, meta, before).document
+          ? fromEditorContent(editor.state.doc, meta).document
           : undefined;
       stylesheet = next;
       style.textContent = compiled.css;
@@ -544,6 +560,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     setPosition(position) {
       editor.view.dispatch(moveTo(editor.state, position));
     },
+    editorBlock: (block) => editorIndex(editor.state.doc, block) ?? block,
     blockElement(block) {
       const { doc } = editor.state;
       if (block < 0 || block >= doc.childCount) return undefined;

@@ -21,7 +21,7 @@ import {
   type TableCell,
 } from '@stanza/core';
 import type { JSONContent } from '@tiptap/core';
-import { DEFAULT_CAPTION_POSITIONS, captionOwner, type CaptionPositions } from './captions.js';
+import { DEFAULT_CAPTION_POSITIONS, captionOwners, type CaptionPositions } from './captions.js';
 import type { Mark as EditorMark, Node as EditorNode } from '@tiptap/pm/model';
 
 /**
@@ -58,10 +58,11 @@ function markJson(mark: Mark): NonNullable<JSONContent['marks']>[number] {
 const inlinesJson = (inlines: readonly Inline[]): JSONContent[] =>
   inlines
     // An empty text node cannot exist in the editor.
-    .filter((inline) => inline.text !== '')
+    .filter((inline) => inline.type !== 'text' || inline.text !== '')
     .map((inline) => ({
-      type: 'text',
-      text: inline.text,
+      ...(inline.type === 'text'
+        ? { type: 'text', text: inline.text }
+        : { type: 'numberRef', attrs: { target: inline.target, label: inline.label } }),
       ...(inline.marks.length > 0 ? { marks: inline.marks.map(markJson) } : {}),
     }));
 
@@ -150,12 +151,13 @@ function withCaptionJson(block: Block, positions: CaptionPositions): JSONContent
   if ((block.type !== 'figure' && block.type !== 'table') || block.caption === undefined) {
     return [own];
   }
+  const side = positions[block.type];
   const caption: JSONContent = {
-    type: 'paragraph',
-    attrs: { style: CAPTION_STYLE },
+    type: 'caption',
+    attrs: { side },
     content: inlinesJson(block.caption),
   };
-  return positions[block.type] === 'above' ? [caption, own] : [own, caption];
+  return side === 'above' ? [caption, own] : [own, caption];
 }
 
 /**
@@ -233,11 +235,22 @@ class Reader {
   private inlines(node: EditorNode, path: string): Inline[] {
     const result: Inline[] = [];
     node.forEach((child) => {
+      const marks = child.marks.flatMap((mark) => this.mark(mark, path) ?? []);
+      if (child.type.name === 'numberRef') {
+        // A reference whose text Stanza computes (ADR 0102).
+        const target = this.optionalString(child, 'target', path) ?? '';
+        if (!isNodeId(target)) {
+          this.problem(`"${target}" is not the ID of a block.`, path);
+          return;
+        }
+        const label = this.optionalString(child, 'label', path) ?? '';
+        result.push({ type: 'number', target, label, marks });
+        return;
+      }
       if (child.type.name !== 'text') {
         this.problem(`"${child.type.name}" cannot be inline content.`, path);
         return;
       }
-      const marks = child.marks.flatMap((mark) => this.mark(mark, path) ?? []);
       result.push({ type: 'text', text: child.text ?? '', marks });
     });
     return result;
@@ -396,6 +409,9 @@ class Reader {
 
   block(node: EditorNode, path: string): Block | undefined {
     if (node.type.name === 'figure') return this.figure(node, path);
+    if (node.type.name === 'caption') {
+      return { type: 'paragraph', style: CAPTION_STYLE, content: this.inlines(node, path) };
+    }
     if (node.type.name !== 'heading') return this.itemBlock(node, path);
     const level: unknown = node.attrs['level'];
     const found = HEADING_LEVELS.find((candidate) => candidate === level);
@@ -414,25 +430,23 @@ class Reader {
  * the editor does not edit. Nothing that is wrong is repaired: it is reported, and there is then
  * no document.
  */
-export function fromEditorContent(
-  root: EditorNode,
-  meta: DocumentMeta,
-  positions: CaptionPositions = DEFAULT_CAPTION_POSITIONS,
-): FromEditorResult {
+export function fromEditorContent(root: EditorNode, meta: DocumentMeta): FromEditorResult {
   const reader = new Reader();
   const read: (Block | undefined)[] = [];
   root.forEach((node, _offset, index) => {
     read.push(reader.block(node, `blocks[${String(index)}]`));
   });
-  // A caption, by the rule of `captionOwner`, becomes the caption of its figure or table (ADR 0102).
+  // A caption becomes the caption of the figure or table it belongs to (ADR 0102). One whose block
+  // is gone is read as a paragraph of the style `caption`, which the checks report.
+  const owned = captionOwners(root);
   const captions = new Map<number, Inline[]>();
   read.forEach((block, index) => {
-    const owner = captionOwner(root, index, positions)?.owner;
+    const owner = owned.get(index)?.owner;
     if (owner !== undefined && block?.type === 'paragraph') captions.set(owner, [...block.content]);
   });
   const blocks: Block[] = [];
   read.forEach((block, index) => {
-    if (block === undefined || captionOwner(root, index, positions) !== undefined) return;
+    if (block === undefined || owned.has(index)) return;
     const caption = captions.get(index);
     blocks.push(
       caption !== undefined && (block.type === 'figure' || block.type === 'table')

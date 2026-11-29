@@ -155,6 +155,6 @@ describe('captions in the editor (ADR 0102)', () => {
     api.setPosition({ block: 0, offset: 0 });
     expect(api.run({ type: 'insert-caption' })).toEqual({ ok: true });
     expect(numbers()).toEqual(['Table 1. ']);
-    expect(api.getContext().style).toBe('caption');
+    expect(api.getContext().textStyle).toBe('caption');
   });
 });

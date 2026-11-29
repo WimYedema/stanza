@@ -205,6 +205,59 @@ const Figure = Node.create({
   ],
 });
 
+/** The side of a caption as it travels in the clipboard HTML. */
+export const CAPTION_ATTRIBUTE = 'data-stanza-caption';
+
+/**
+ * The caption of a figure or table (ADR 0102): text in the style `caption`, before the block it
+ * belongs to (`side` is `above`) or after it (`below`). It is not a block of the document: the
+ * conversion makes it the caption of its block.
+ */
+const Caption = Node.create({
+  name: 'caption',
+  group: 'block',
+  content: 'inline*',
+  defining: true,
+  addAttributes: () => ({
+    side: {
+      default: 'below',
+      rendered: false,
+      parseHTML: (element) =>
+        element.getAttribute(CAPTION_ATTRIBUTE) === 'above' ? 'above' : 'below',
+    },
+  }),
+  parseHTML: () => [{ tag: `p[${CAPTION_ATTRIBUTE}]` }],
+  renderHTML: ({ node }) => ['p', { [CAPTION_ATTRIBUTE]: String(node.attrs['side']) }, 0],
+});
+
+/** A reference whose text Stanza computes, "Figure 3" (ADR 0102), drawn by `NumberRefView`. */
+export const NUMBER_REF_CLASS = 'stanza-number-ref';
+export const TARGET_ATTRIBUTE = 'data-stanza-number';
+export const LABEL_ATTRIBUTE = 'data-stanza-label';
+
+const NumberRef = Node.create({
+  name: 'numberRef',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes: () => ({
+    target: fromHtml(TARGET_ATTRIBUTE),
+    label: fromHtml(LABEL_ATTRIBUTE),
+  }),
+  parseHTML: () => [{ tag: `span[${TARGET_ATTRIBUTE}]` }],
+  // The label stands in the clipboard as text; the number is drawn, never stored.
+  renderHTML: ({ node }) => [
+    'span',
+    {
+      class: NUMBER_REF_CLASS,
+      [TARGET_ATTRIBUTE]: String(node.attrs['target']),
+      [LABEL_ATTRIBUTE]: String(node.attrs['label']),
+    },
+    String(node.attrs['label']),
+  ],
+});
+
 // Merged cells and resizable columns are not part of the document, so these attributes only
 // exist because the table commands of the library read them.
 const cellAttributes = (): Attributes => ({
@@ -348,6 +401,7 @@ export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Exten
   return [
     Doc,
     Text,
+    NumberRef,
     Paragraph,
     Heading,
     BulletList,
@@ -356,6 +410,7 @@ export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Exten
     CodeBlock,
     StanzaBlock,
     Figure,
+    Caption,
     TableNode,
     TableRow,
     Cell,

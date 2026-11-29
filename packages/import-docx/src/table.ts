@@ -4,6 +4,7 @@ import {
   type CellBlock,
   type Paragraph,
   type TableCell,
+  type Inline,
   type Text,
 } from '@stanza/core';
 import { BlockWriter, paragraphNumbering } from './block-writer.js';
@@ -22,7 +23,7 @@ const SPACE: Text = { type: 'text', text: ' ', marks: [] };
 
 /** The text of a table inside a cell, which a cell cannot hold: its paragraphs joined with spaces. */
 function nestedText(table: XmlElement, ctx: ImportContext): Paragraph | undefined {
-  const pieces: Text[][] = [];
+  const pieces: Inline[][] = [];
   for (const paragraph of descendantsOf(table, 'p')) {
     const read = readParagraph(paragraph, ctx);
     const inlines = [...read.inlines, ...read.extras.flatMap((extra) => extra.content)];

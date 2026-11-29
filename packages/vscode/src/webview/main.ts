@@ -550,7 +550,10 @@ function handle(message: HostMessage): void {
       usedIds = new Set(message.ids);
       return;
     case 'reveal':
-      if (editor !== undefined) revealBlock(editor, message.block, element('top'));
+      // The host counts the blocks of the document, where a block and its caption are one.
+      if (editor !== undefined) {
+        revealBlock(editor, editor.editorBlock(message.block), element('top'));
+      }
       return;
     case 'make-reference':
       references.open();

@@ -1,5 +1,5 @@
 import type { Diagnostic } from './diagnostic.js';
-import type { Block, Inline } from './document.js';
+import { inlineText, type Block, type Inline } from './document.js';
 import type { NodeId } from './ids.js';
 import { isStyleName, type StyleName } from './style-name.js';
 
@@ -58,8 +58,7 @@ export interface TocEntry {
   readonly id: NodeId | undefined;
 }
 
-const plainText = (content: readonly Inline[]): string =>
-  content.map((inline) => inline.text).join('');
+const plainText = (content: readonly Inline[]): string => content.map(inlineText).join('');
 
 /**
  * The entries of a table of contents: the top-level headings down to `depth`, in order. `labels`

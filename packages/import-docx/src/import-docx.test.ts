@@ -162,7 +162,9 @@ describe('headings', () => {
     };
     const result = imported(parts);
     expect(
-      result.document.blocks.map((b) => (b.type === 'heading' ? b.content[0]?.text : '')),
+      result.document.blocks.map((b) =>
+        b.type === 'heading' ? (b.content[0] as { text?: string } | undefined)?.text : '',
+      ),
     ).toEqual(['1.2 Typed', 'Auto']);
     expect(diagnostic(parts, 'heading-number')?.count).toBe(2);
   });

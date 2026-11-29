@@ -1,5 +1,6 @@
 import {
   CAPTION_STYLE,
+  hasNumberReference,
   normalizeDocument,
   normalizeInlines,
   plainCellInlines,
@@ -28,8 +29,9 @@ export function serializeDocument(document: Document): string {
 }
 
 /** Format 2 for a document with a figure (ADR 0102), format 1 for any other. */
+/** Format 2 for a document with a figure or a computed reference (ADR 0102), else format 1. */
 export function documentFormatVersion(document: Document): number {
-  return document.blocks.some((block) => block.type === 'figure')
+  return document.blocks.some((block) => block.type === 'figure') || hasNumberReference(document)
     ? DOCUMENT_FORMAT_VERSION
     : FORMAT_VERSION;
 }
@@ -235,7 +237,9 @@ function sameRuns(a: readonly Inline[], b: readonly Inline[]): boolean {
       const other = b[index];
       return (
         other !== undefined &&
-        run.text === other.text &&
+        (run.type === 'text'
+          ? other.type === 'text' && run.text === other.text
+          : other.type === 'number' && run.target === other.target && run.label === other.label) &&
         run.marks.length === other.marks.length &&
         run.marks.every((mark, i) => {
           const counterpart = other.marks[i];
@@ -282,6 +286,11 @@ function renderInlines(runs: readonly Inline[], context: Context, html: boolean)
     for (const mark of outer.slice(common)) {
       out += opener(mark, html);
       stack.push(mark);
+    }
+    if (run.type === 'number') {
+      // `![label](stanza:number:id)`, in the notation of ADR 0081 (ADR 0102).
+      out += `![${escapeText(run.label, context, false, true)}](stanza:number:${run.target})`;
+      continue;
     }
     out += run.marks.some((mark) => mark.type === 'code')
       ? codeSpan(run.text, context)

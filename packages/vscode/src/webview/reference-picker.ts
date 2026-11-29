@@ -62,12 +62,21 @@ export function createReferencePicker(
     const editor = host.editor();
     close(false);
     if (editor === undefined) return;
-    const command: EditorCommand = {
-      type: 'set-reference',
-      id: suggestion.id,
-      text: suggestion.text,
-      ...(replaces !== undefined ? { replaces } : {}),
-    };
+    // A figure or table gets a reference whose text Stanza computes, "Figure 3" (ADR 0102).
+    const command: EditorCommand =
+      suggestion.kind === 'heading'
+        ? {
+            type: 'set-reference',
+            id: suggestion.id,
+            text: suggestion.text,
+            ...(replaces !== undefined ? { replaces } : {}),
+          }
+        : {
+            type: 'insert-number-reference',
+            target: suggestion.id,
+            label: suggestion.kind,
+            ...(replaces !== undefined ? { replaces } : {}),
+          };
     host.answered(command, editor.run(command));
     editor.focus();
   }
@@ -83,7 +92,10 @@ export function createReferencePicker(
   }
 
   function draw(): void {
-    shown = headings === undefined ? [] : suggestReferences(headings, input.value);
+    shown =
+      headings === undefined
+        ? []
+        : suggestReferences(headings, input.value, host.editor()?.getStylesheet());
     active = 0;
     const looking = input.value.trim() !== '';
     const none = looking && shown.length > 0 && shown.every((s) => s.match === undefined);

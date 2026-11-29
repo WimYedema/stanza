@@ -22,7 +22,7 @@ depth: 2
 <!-- stanza: #3wqkf1w6pv -->
 # Design
 
-The index is rebuilt only for the documents that changed since the last build.
+The index is rebuilt only for the documents that changed since the last build, as ![figure](stanza:number:5v4enh4628) shows; ![table](stanza:number:a468bze14f) has the times.
 
 <!-- stanza: #5v4enh4628 -->
 ![Three boxes in a row joined by arrows: the documents, the cache, which is shaded, and the index](../assets/index-cache.png)

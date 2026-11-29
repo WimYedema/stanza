@@ -1,6 +1,7 @@
 import {
   applyDefaults,
   contentHash,
+  inlineText,
   type Block,
   type Document,
   type Inline,
@@ -169,7 +170,7 @@ export function tableParagraphs(block: Block): number {
   );
 }
 
-const plain = (inlines: readonly Inline[]): string => inlines.map((i) => i.text).join('');
+const plain = (inlines: readonly Inline[]): string => inlines.map(inlineText).join('');
 
 function blockText(block: Block): string {
   switch (block.type) {

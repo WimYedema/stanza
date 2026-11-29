@@ -4,6 +4,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
   BODY_STYLE,
+  CAPTION_STYLE,
   CODE_STYLE,
   FIGURE_STYLE,
   LIST_STYLES,
@@ -68,6 +69,9 @@ function decorations(doc: EditorNode, stylesheet: Stylesheet): DecorationSet {
         break;
       case 'figure':
         add(node, pos, styleOf(node) ?? FIGURE_STYLE, paragraphClass);
+        break;
+      case 'caption':
+        add(node, pos, CAPTION_STYLE, paragraphClass);
         break;
       case 'bulletList':
       case 'orderedList':

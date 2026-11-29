@@ -10,7 +10,7 @@ import {
   type Stylesheet,
 } from '@stanza/core';
 import { styleOf } from './block-styles.js';
-import { captionIndex, captionPositions, editorIndex, type CaptionPositions } from './captions.js';
+import { captionIndex, editorIndex } from './captions.js';
 
 /**
  * What the editor shows beside the content and does not store in it (ADR 0057): the numbers of the
@@ -61,15 +61,14 @@ function blockOf(
   diagnostic: Diagnostic,
   doc: EditorNode,
   ids: ReadonlyMap<string, { node: EditorNode; pos: number }>,
-  positions: CaptionPositions,
 ): { node: EditorNode; pos: number } | undefined {
   const caption = /^blocks\[\d+\]\.caption/.test(diagnostic.path ?? '');
   if (diagnostic.nodeId !== undefined && !caption) return ids.get(diagnostic.nodeId);
   const index = /^blocks\[(\d+)\]/.exec(diagnostic.path ?? '')?.[1];
   if (index === undefined) return undefined;
   // A block of the document and its caption are two blocks in the editor (ADR 0102).
-  const found = editorIndex(doc, Number(index), positions);
-  const node = found === undefined || !caption ? found : captionIndex(doc, found, positions);
+  const found = editorIndex(doc, Number(index));
+  const node = found === undefined || !caption ? found : captionIndex(doc, found);
   if (node === undefined || node >= doc.childCount) return undefined;
   let pos = 0;
   for (let child = 0; child < node; child += 1) pos += doc.child(child).nodeSize;
@@ -116,7 +115,7 @@ function build(
     });
     const byBlock = new Map<number, { node: EditorNode; list: Diagnostic[] }>();
     for (const diagnostic of diagnostics) {
-      const block = blockOf(diagnostic, doc, ids, captionPositions(stylesheet));
+      const block = blockOf(diagnostic, doc, ids);
       if (block === undefined) continue;
       const entry = byBlock.get(block.pos) ?? { node: block.node, list: [] };
       entry.list.push(diagnostic);

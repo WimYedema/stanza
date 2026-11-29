@@ -1,5 +1,4 @@
 import {
-  CAPTION_STYLE,
   VARIANT_MARKS,
   isNodeId,
   parseReferenceLink,
@@ -52,6 +51,17 @@ export type EditorCommand =
       readonly type: 'set-reference';
       readonly id: string;
       readonly text: string;
+      /** Text that stands just before the cursor and goes, such as the `@` that opened the list. */
+      readonly replaces?: string;
+    }
+  /**
+   * A reference whose text Stanza computes (ADR 0102): an atom that shows the number of a figure
+   * or table, "Figure 3", in place of the selection or at the cursor. `label` names it in the file.
+   */
+  | {
+      readonly type: 'insert-number-reference';
+      readonly target: string;
+      readonly label: string;
       /** Text that stands just before the cursor and goes, such as the `@` that opened the list. */
       readonly replaces?: string;
     }
@@ -496,6 +506,36 @@ function insertBlock(state: EditorState, block: EditorNode): Plan {
   return done(tr);
 }
 
+function planNumberReference(
+  state: EditorState,
+  target: string,
+  label: string,
+  replaces: string | undefined,
+): Plan {
+  const type = state.schema.nodes['numberRef'];
+  if (type === undefined) return refuse('not-applicable', NO_BLOCK);
+  if (!isNodeId(target)) return refuse('invalid-argument', `"${target}" is not the ID of a block.`);
+  const { $from, $to } = state.selection;
+  if (!$from.parent.isTextblock || $from.parent.type.spec.code === true) {
+    return refuse('not-applicable', 'Put the cursor in text: a code block takes no reference.');
+  }
+  // The marks of the text around it, but not a link or code: the reference is a link of its own.
+  const marks = (state.storedMarks ?? $from.marks()).filter(
+    (mark) => mark.type.name !== 'link' && mark.type.name !== 'code',
+  );
+  let from = $from.pos;
+  if (
+    replaces !== undefined &&
+    state.selection.empty &&
+    state.doc.textBetween(from - replaces.length, from) === replaces
+  ) {
+    from -= replaces.length;
+  }
+  const tr = state.tr.replaceWith(from, $to.pos, type.create({ target, label }, null, marks));
+  tr.setSelection(TextSelection.create(tr.doc, from + 1));
+  return done(tr);
+}
+
 /** The figure that is selected as a whole, as a click on it selects it. */
 export function selectedFigure(state: EditorState): { node: EditorNode; pos: number } | undefined {
   const { selection } = state;
@@ -574,9 +614,11 @@ function planInsertCaption(state: EditorState, stylesheet: Stylesheet): Plan {
   if (paragraph === undefined || target === undefined) {
     return refuse('not-applicable', 'Select a figure, or put the cursor in a table.');
   }
+  const caption = state.schema.nodes['caption'];
+  if (caption === undefined) return refuse('not-applicable', NO_BLOCK);
   const positions = captionPositions(stylesheet);
   const owner = state.doc.resolve(target.pos).index(0);
-  const existing = captionIndex(state.doc, owner, positions);
+  const existing = captionIndex(state.doc, owner);
   const tr = state.tr;
   if (existing !== undefined) {
     let start = 0;
@@ -586,8 +628,9 @@ function planInsertCaption(state: EditorState, stylesheet: Stylesheet): Plan {
   }
   // Where the stylesheet draws captions of this kind (ADR 0102).
   const kind = target.node.type.name === 'figure' ? 'figure' : 'table';
-  const at = positions[kind] === 'above' ? target.pos : target.pos + target.node.nodeSize;
-  tr.insert(at, paragraph.create({ style: CAPTION_STYLE }));
+  const side = positions[kind];
+  const at = side === 'above' ? target.pos : target.pos + target.node.nodeSize;
+  tr.insert(at, caption.create({ side }));
   tr.setSelection(TextSelection.create(tr.doc, at + 1));
   return done(tr);
 }
@@ -714,6 +757,8 @@ function plan(
       return planReference(state, command.id, command.text, command.replaces);
     case 'remove-link':
       return planRemoveLink(state);
+    case 'insert-number-reference':
+      return planNumberReference(state, command.target, command.label, command.replaces);
     case 'toggle-character-style':
       return planCharacterStyle(state, command.style, stylesheet);
     case 'set-heading':

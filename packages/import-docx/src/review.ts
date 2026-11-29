@@ -1,4 +1,4 @@
-import { isNodeId, normalizeInlines, type NodeId, type Text } from '@stanza/core';
+import { isNodeId, normalizeInlines, type Inline, type NodeId } from '@stanza/core';
 import { ImportContext } from './context.js';
 import { readDocx, type DocxParts, type ReadFailure } from './docx-package.js';
 import { DocxNumbering } from './numbering.js';
@@ -51,7 +51,7 @@ export interface ReviewComment {
    * The paragraphs of the comment with their bold, italic, code and links (item 214), without the
    * empty ones. A `mailto:` link, as a mention is, keeps only its text (ADR 0084).
    */
-  readonly content: readonly (readonly Text[])[];
+  readonly content: readonly (readonly Inline[])[];
   readonly placement: CommentPlacement;
   /**
    * The main block: the one whose bookmark holds the start of the comment, else the first one
@@ -121,7 +121,7 @@ function commentContent(
   comment: XmlElement,
   parts: DocxParts,
   styles: DocxStyles,
-): (readonly Text[])[] {
+): (readonly Inline[])[] {
   const context = new ImportContext(
     styles,
     new DocxNumbering(parts.numbering, styles),

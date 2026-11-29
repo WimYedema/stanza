@@ -41,6 +41,7 @@ const answered = vi.fn<(command: EditorCommand, result: CommandResult) => void>(
 const editor = {
   getDocument: () => ({ document: document_, diagnostics: [] }),
   getSelectedText: () => selected,
+  getStylesheet: () => ({}),
   run,
   focus,
 } as unknown as StanzaEditor;
@@ -249,5 +250,33 @@ describe('choosing', () => {
     const inside = root.querySelector('li') ?? document.body;
     input().dispatchEvent(new FocusEvent('focusout', { relatedTarget: inside, bubbles: true }));
     expect(root.hidden).toBe(false);
+  });
+});
+
+describe('a numbered figure or table (ADR 0102)', () => {
+  it('is offered with its number and caption, and gets a reference whose text is computed', () => {
+    document_ = parseDocument(
+      [
+        '---',
+        'stanza-format: 2',
+        '---',
+        '',
+        '<!-- stanza: #eeeeeeeeee -->',
+        '![A pump](p.png)',
+        '',
+        '<!-- stanza: .caption -->',
+        'The pump house.',
+        '',
+      ].join('\n'),
+    ).document;
+    picker.open({ replaces: '@' });
+    expect(items()).toEqual(['Figure 1: The pump house.']);
+    key('Enter');
+    expect(run).toHaveBeenCalledWith({
+      type: 'insert-number-reference',
+      target: 'eeeeeeeeee',
+      label: 'figure',
+      replaces: '@',
+    });
   });
 });

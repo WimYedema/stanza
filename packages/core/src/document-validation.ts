@@ -7,7 +7,7 @@ import {
   LIST_STYLES,
   defaultHeadingStyle as headingStyle,
 } from './default-styles.js';
-import { CAPTION_STYLE } from './captions.js';
+import { CAPTION_STYLE, numberCaptions } from './captions.js';
 import { FIGURE_STYLE, figureSrcPath, hasFigureExtension } from './figure.js';
 import type {
   Block,
@@ -134,6 +134,15 @@ export function validateDocument(
     const resolvedStyle = paragraphStyle(style);
     const reported = new Set<string>();
     for (const run of content) {
+      // A computed reference is a link of its own (ADR 0102).
+      if (run.type === 'number' && run.marks.some((m) => m.type === 'link' || m.type === 'code')) {
+        report(
+          'error',
+          'number-reference-mark',
+          `The reference "${run.label}" is a link of its own, and takes no link or code mark.`,
+          path,
+        );
+      }
       for (const mark of run.marks) {
         if (mark.type === 'link') {
           const target = resolveLink(mark.href, options.linkSchemes);
@@ -443,8 +452,20 @@ export function validateDocument(
   });
   // A reference to a block that is not there is an error, never plain text (ADR 0068, 0073).
   const scope = options.projectIds === undefined ? 'this document' : 'this project';
-  for (const broken of findBroken(indexReferences(document))) {
-    if (options.projectIds?.has(broken.target) === true) continue;
+  const index = indexReferences(document);
+  for (const broken of findBroken(index)) {
+    if (options.projectIds?.has(broken.target) === true && broken.computed !== true) continue;
+    if (broken.computed === true && options.projectIds?.has(broken.target) === true) {
+      // Numbers are per document, as each document is its own DOCX (ADR 0102; item 178).
+      report(
+        'error',
+        'number-reference-other-document',
+        `The reference "${broken.text}" points at ${broken.target} in another document, and numbers are per document; refer to it with a link instead.`,
+        broken.path,
+        broken.blockId,
+      );
+      continue;
+    }
     report(
       'error',
       'broken-reference',
@@ -453,6 +474,22 @@ export function validateDocument(
         : `The link "${broken.text}" goes to "#${broken.target}", which is not the ID of a block.`,
       broken.path,
       broken.blockId,
+    );
+  }
+  // A computed reference shows the number of its target, which needs one (ADR 0102).
+  const numbers = numberCaptions(document, stylesheet).byId;
+  for (const reference of index.references) {
+    if (reference.computed !== true || !isNodeId(reference.target)) continue;
+    const target = index.targets.get(reference.target);
+    if (target === undefined || numbers.has(reference.target)) continue;
+    report(
+      'error',
+      'number-reference-no-number',
+      target.kind === 'figure' || target.kind === 'table'
+        ? `The reference "${reference.text}" points at a ${target.kind} without a caption, which has no number; give it a caption, or refer to it with a link.`
+        : `The reference "${reference.text}" points at a block that has no number; only a figure or table with a caption has one.`,
+      reference.path,
+      reference.blockId,
     );
   }
   diagnostics.push(...numberHeadings(document, stylesheet).diagnostics);

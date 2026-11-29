@@ -107,13 +107,29 @@ export type Block = Heading | Figure | ListItemBlock;
 
 export type ListItemBlock = Paragraph | List | Table | CodeBlock | StanzaBlock;
 
-export type Inline = Text;
+export type Inline = Text | NumberReference;
 
 export interface Text {
   readonly type: 'text';
   readonly text: string;
   readonly marks: readonly Mark[];
 }
+
+/**
+ * A reference whose text Stanza computes (ADR 0102, in the notation of ADR 0081): it shows the
+ * label and number of its target, "Figure 3", and links to it. The number is never stored.
+ */
+export interface NumberReference {
+  readonly type: 'number';
+  readonly target: NodeId;
+  /** The text in brackets in the file, which names the reference; it is not its value. */
+  readonly label: string;
+  readonly marks: readonly Mark[];
+}
+
+/** The text of a run, or the label of a reference, where only plain text is wanted. */
+export const inlineText = (inline: Inline): string =>
+  inline.type === 'text' ? inline.text : inline.label;
 
 export type Mark = StrongMark | EmphasisMark | CodeMark | LinkMark | StyleMark;
 

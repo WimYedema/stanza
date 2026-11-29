@@ -1,5 +1,5 @@
 import { paragraphHeightPt } from './cover-fit.js';
-import type { Block, Document, Inline } from './document.js';
+import { inlineText, type Block, type Document, type Inline } from './document.js';
 import type { NodeId } from './ids.js';
 import { isStyleName, type StyleName } from './style-name.js';
 import {
@@ -30,7 +30,10 @@ export const BUILT_IN_CAPTION_STYLE: ParagraphStyle = {
 };
 
 /** How the captions of a kind are drawn, with the defaults for what the stylesheet leaves out. */
-export function captionStyle(stylesheet: Stylesheet, kind: CaptionKind): CaptionStyle {
+export function captionStyle(
+  stylesheet: Pick<Stylesheet, 'captions'>,
+  kind: CaptionKind,
+): CaptionStyle {
   return stylesheet.captions?.[kind] ?? DEFAULT_CAPTIONS[kind];
 }
 
@@ -61,7 +64,10 @@ export function captionOf(block: Block): readonly Inline[] | undefined {
  * The numbers of the captioned figures and tables of a document (ADR 0102): in document order,
  * each kind on its own, from 1 in each document. A block without a caption has no number.
  */
-export function numberCaptions(document: Document, stylesheet: Stylesheet): CaptionNumbers {
+export function numberCaptions(
+  document: Document,
+  stylesheet: Pick<Stylesheet, 'captions'>,
+): CaptionNumbers {
   const counts: Record<CaptionKind, number> = { figure: 0, table: 0 };
   const byId = new Map<NodeId, CaptionNumber>();
   const byIndex = document.blocks.map((block): CaptionNumber | undefined => {
@@ -89,6 +95,6 @@ export function captionHeightPt(
   widthPt: number,
   stylesheet: Stylesheet,
 ): number {
-  const text = prefix + caption.map((run) => run.text).join('');
+  const text = prefix + caption.map(inlineText).join('');
   return paragraphHeightPt(text, widthPt, stylesheet, CAPTION_STYLE);
 }

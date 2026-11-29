@@ -17,6 +17,7 @@ export type {
   Document,
   DocumentMeta,
   EmphasisMark,
+  NumberReference,
   Figure,
   FigureSize,
   Heading,
@@ -36,6 +37,8 @@ export type {
   TableCell,
   Text,
 } from './document.js';
+export { inlineText } from './document.js';
+export { documentInlines, hasNumberReference } from './inlines.js';
 export { normalizeDocument, normalizeInlines } from './normalize.js';
 export {
   SOURCE_PART_NAMESPACE,

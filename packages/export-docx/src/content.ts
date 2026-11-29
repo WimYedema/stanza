@@ -10,6 +10,7 @@ import {
   defaultHeadingStyle,
   figureCaptionHeightPt,
   figureLayout,
+  inlineText,
   isNodeId,
   resolveParagraphStyle,
   parseReferenceLink,
@@ -109,7 +110,27 @@ function inlineChildren(
   const children: ParagraphChild[] = [];
   let index = 0;
   while (index < content.length) {
-    const link = linkOf(content[index]);
+    const atom = content[index];
+    if (atom?.type === 'number') {
+      // "Figure 3" as a link to the bookmark of its figure or table (ADR 0102, ADR 0009). The
+      // checks have seen that the target is in this document and has a number.
+      const number = context.captions.byId.get(atom.target)?.text ?? atom.label;
+      const marks = atom.marks.filter((mark) => mark.type !== 'link' && mark.type !== 'code');
+      children.push(
+        new InternalHyperlink({
+          anchor: bookmarkName(atom.target),
+          children: [
+            new TextRun({
+              children: textChildren(number),
+              ...context.runs.format(style, marks, runContext),
+            }),
+          ],
+        }),
+      );
+      index += 1;
+      continue;
+    }
+    const link = linkOf(atom);
     const reference = link === undefined ? undefined : parseReferenceLink(link.href);
     const target = reference?.target;
     // Consecutive runs that share a link target belong to one hyperlink.
@@ -118,7 +139,7 @@ function inlineChildren(
     const runs = content.slice(index, end).map(
       (inline) =>
         new TextRun({
-          children: textChildren(inline.text),
+          children: textChildren(inlineText(inline)),
           ...context.runs.format(style, inline.marks, runContext),
         }),
     );
@@ -130,10 +151,7 @@ function inlineChildren(
         children.push(new InternalHyperlink({ anchor: bookmarkName(target), children: runs }));
       } else {
         if (!other.built) {
-          const text = content
-            .slice(index, end)
-            .map((inline) => inline.text)
-            .join('');
+          const text = content.slice(index, end).map(inlineText).join('');
           context.diagnostics.push({
             severity: 'warning',
             code: 'reference-to-unbuilt-document',
