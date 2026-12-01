@@ -108,6 +108,27 @@ ${preloads}
   #references li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
   #references li[aria-selected="true"] { background: #04395e; color: #ffffff; }
+  #path { display: flex; align-items: center; min-height: 26px; padding: 0 8px; overflow: hidden;
+    border-top: 1px solid #4a4a4a; background: var(--vscode-breadcrumb-background, #252526);
+    font: 12px var(--vscode-font-family, sans-serif); white-space: nowrap; }
+  #path .path-level, #path .path-more { display: inline-flex; align-items: center; flex: none; }
+  #path .path-level[hidden], #path .path-more[hidden] { display: none; }
+  #path .path-separator { padding: 0 2px; color: var(--vscode-breadcrumb-foreground, #a9a9a9); }
+  #path button.crumb { border: 0; border-radius: 3px; padding: 2px 4px; background: transparent;
+    color: var(--vscode-breadcrumb-foreground, #cccccc); font: inherit; cursor: pointer; }
+  #path button.crumb:hover { color: var(--vscode-breadcrumb-focusForeground, #e0e0e0);
+    background: var(--vscode-toolbar-hoverBackground, #2a2d2e); }
+  #path button.crumb:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); }
+  #path button.crumb[aria-current="true"] { color: var(--vscode-breadcrumb-activeSelectionForeground, #ffffff);
+    background: var(--vscode-list-activeSelectionBackground, #04395e); }
+  #path .path-more { position: relative; }
+  #path .path-menu { position: fixed; z-index: 3; display: flex; flex-direction: column; min-width: 160px;
+    margin-top: 24px; padding: 4px 0; background: var(--vscode-menu-background, #252526);
+    border: 1px solid var(--vscode-menu-border, #454545); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5); }
+  #path .path-menu[hidden] { display: none; }
+  #path .path-menu button { border: 0; padding: 3px 12px; text-align: left; background: transparent;
+    color: var(--vscode-menu-foreground, #cccccc); font: inherit; }
+  #path .path-menu button:hover, #path .path-menu button:focus { background: var(--vscode-menu-selectionBackground, #04395e); }
   #info { position: relative; border-top: 1px solid #4a4a4a; color: #cccccc; font: 12px sans-serif; }
   #info summary { padding: 3px 12px; cursor: pointer; }
   #info .info-body { position: absolute; left: 0; right: 0; max-height: 60vh; overflow: auto;
@@ -232,6 +253,7 @@ ${preloads}
       <div id="toolbar"></div>
       <div id="view"></div>
     </div>
+    <nav id="path"></nav>
     <div id="info" hidden></div>
     <div id="changes" hidden></div>
   </div>

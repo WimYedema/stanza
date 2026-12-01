@@ -11,7 +11,6 @@ import {
 import type { StanzaEditor } from '@stanza/editor';
 import type { UsageCount, UsageSummary } from '../shared/protocol.js';
 import { el } from './styles-dom.js';
-import { describeContext } from './toolbar.js';
 import { borderText, colorText, stateOf, titleOf, valueText } from './styles-properties.js';
 
 /**
@@ -196,7 +195,18 @@ export function createStyleInfo({ root, editor, edit }: StyleInfoOptions): Style
     const table = context.inTable ? (context.style ?? RESERVED_TABLE_STYLE) : undefined;
     const key = JSON.stringify([paragraph, table, version]);
     root.hidden = false;
-    summary.textContent = describeContext(context);
+    // The state at the cursor is in the path bar now (ADR 0105); this line only opens the cards.
+    const named = (labels: ReadonlyMap<StyleName, string>, name: StyleName) =>
+      labels.get(name) ?? name;
+    summary.textContent =
+      [
+        paragraph === undefined
+          ? undefined
+          : `Style: ${named(context.labels.paragraph, paragraph)}`,
+        table === undefined ? undefined : `Table style: ${named(context.labels.table, table)}`,
+      ]
+        .filter((part) => part !== undefined)
+        .join(' · ') || 'Style';
     if (key === drawn) return;
     drawn = key;
     const cards: HTMLElement[] = [];

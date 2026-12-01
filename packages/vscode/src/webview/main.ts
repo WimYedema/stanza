@@ -30,6 +30,7 @@ import { revealBlock } from './reveal.js';
 import { createReviewCards } from './review-cards.js';
 import { createReviewRoundBar } from './review-round-bar.js';
 import { createSheet } from './sheet.js';
+import { createPathBar, isPathBarKey } from './path-bar.js';
 import { createStyleInfo } from './style-info.js';
 import { buildToolbar } from './toolbar.js';
 import { buildViewControls, parseViewState } from './view.js';
@@ -280,6 +281,8 @@ resolvedButton.addEventListener('click', () => {
 /** Push and Pull, and where the review round stands (ADR 0088). */
 const reviewRound = createReviewRoundBar(send);
 element('toolbar').append(propertiesButton, resolvedButton, reviewRound.element);
+/** The path of the selection under the top bar (ADR 0105). */
+const pathBar = createPathBar(element('path'), () => editor);
 const info = createStyleInfo({
   root: element('info'),
   editor: () => editor,
@@ -354,6 +357,7 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   ready = false;
   editor?.destroy();
   editor = undefined;
+  pathBar.refresh();
   showThreads();
   references.close();
   links.close();
@@ -445,6 +449,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     editable: message.projectReady,
     onContextChange: () => {
       toolbar.schedule();
+      pathBar.schedule();
       info.schedule();
       reviewCards.schedule();
       showChanges();
@@ -462,6 +467,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   editor.setDiagnostics(inline);
   showThreads();
   toolbar.refresh();
+  pathBar.refresh();
   info.refresh();
   step('toolbar and panels');
   measurePaint('visible');
@@ -520,6 +526,7 @@ function handle(message: HostMessage): void {
           return;
         }
         editor.setMetadata(parsed.document.meta);
+        pathBar.refresh();
         lastText = message.text;
         pages.update({ document: parsed.document });
         metadata.complete({ ok: true, meta: parsed.document.meta });
@@ -650,6 +657,12 @@ document.addEventListener('visibilitychange', () => {
 document.addEventListener(
   'keydown',
   (event) => {
+    if (isPathBarKey(event) && editor !== undefined && !editing.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      pathBar.focus();
+      return;
+    }
     const key = event.key.toLowerCase();
     if ((event.ctrlKey || event.metaKey) && !event.altKey && (key === 'z' || key === 'y')) {
       event.preventDefault();

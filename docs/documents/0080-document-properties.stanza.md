@@ -6,7 +6,7 @@ title: "ADR 0080: Document properties"
 <!-- stanza: #x0v78t4a55 -->
 # ADR 0080: Document properties
 
-Status: Accepted. Refines ADRs 0007 and 0025.
+Status: Accepted. Refines ADRs 0007 and 0025. ADR 0105 moves the panel into the Object tab, at the first level of the path bar; what it shows and how it edits stay.
 
 <!-- stanza: #72c268sxb3 -->
 ## Decision

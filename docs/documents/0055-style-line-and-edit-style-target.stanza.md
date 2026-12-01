@@ -6,7 +6,7 @@ title: "ADR 0055: One line for the state and the style, and Edit style at the st
 <!-- stanza: #4xcb77hggy -->
 # ADR 0055: One line for the state and the style, and Edit style at the style
 
-Status: Accepted. It replaces two points of ADR 0054: where the panel is, and that the style editor does not open at the style.
+Status: Accepted. It replaces two points of ADR 0054: where the panel is, and that the style editor does not open at the style. The line is replaced by the path bar of ADR 0105; Edit style at the style stays.
 
 <!-- stanza: #kmj80scdp3 -->
 ## Context

@@ -86,23 +86,14 @@ const rows = (): Record<string, string | undefined> =>
 describe('the style at the cursor', () => {
   const line = (): string | null | undefined => root.querySelector('summary')?.textContent;
 
-  it('shows the state at the cursor on one line, and the style when it is opened', () => {
+  it('names the style at the cursor on one line, and shows it when it is opened', () => {
     at(1, 2);
     expect(root.hidden).toBe(false);
-    expect(line()).toBe('Paragraph | style: default | no marks');
+    expect(line()).toBe('Style: body');
     expect(text()).toContain('Paragraph style body');
     present = false;
     info.refresh();
     expect(root.hidden).toBe(true);
-  });
-
-  it('keeps the line with the cursor, and the marks that are on', () => {
-    at(0, 1);
-    expect(line()).toBe('Heading 1 | style: default | no marks');
-    editor.setPosition({ block: 1, offset: 2 });
-    editor.run({ type: 'toggle-mark', mark: 'emphasis' });
-    info.refresh();
-    expect(line()).toContain('| emphasis');
   });
 
   it('follows the cursor after a pause, and not for every move', () => {
@@ -112,9 +103,9 @@ describe('the style at the cursor', () => {
       editor.setPosition({ block: 0, offset: 1 });
       info.schedule();
       info.schedule();
-      expect(line()).toBe('Paragraph | style: default | no marks');
+      expect(line()).toBe('Style: body');
       vi.advanceTimersByTime(200);
-      expect(line()).toBe('Heading 1 | style: default | no marks');
+      expect(line()).toBe('Style: heading-1');
     } finally {
       vi.useRealTimers();
     }
@@ -133,7 +124,7 @@ describe('the style at the cursor', () => {
 
   it('shows the table style as well as the cell style when the cursor is in a table', () => {
     at(2, 0);
-    expect(line()).toContain('Table cell');
+    expect(line()).toBe('Style: table-cell · Table style: table');
     expect(text()).toContain('Table style table');
     expect(text()).toContain('Paragraph style table-cell');
     expect(rows()['Cell style']).toBe('table-cell');
