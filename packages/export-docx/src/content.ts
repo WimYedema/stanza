@@ -10,7 +10,9 @@ import {
   defaultHeadingStyle,
   drawnText,
   figureCaptionHeightPt,
+  diagramLayout,
   figureLayout,
+  isDiagram,
   inlineText,
   isNodeId,
   resolveParagraphStyle,
@@ -24,7 +26,9 @@ import {
   type CaptionNumber,
   type CaptionNumbers,
   type Diagnostic,
-  type Figure,
+  type DiagramFigure,
+  type DiagramPicture,
+  type ImageFigure,
   type Heading,
   type ImageAsset,
   type Inline,
@@ -71,6 +75,8 @@ export interface BuildContext {
   readonly template: PageTemplate;
   /** The image of a figure by its `src`, as the project loaded it; undefined when it did not. */
   readonly figureImage: (src: string) => ImageAsset | undefined;
+  /** The stored picture of a diagram by its ID (ADR 0104); undefined when there is none. */
+  readonly diagramPicture: (id: NodeId) => DiagramPicture | undefined;
   readonly runs: RunStyles;
   readonly lists: ListNumbering;
   /** The number of each top-level block, as `numberHeadings` gives them. */
@@ -289,7 +295,7 @@ function withCaption(
  * project reads the images and the exporter cannot.
  */
 function figureParagraph(
-  block: Figure,
+  block: ImageFigure,
   context: BuildContext,
   number: CaptionNumber | undefined,
 ): Child[] {
@@ -330,6 +336,65 @@ function figureParagraph(
       new Paragraph({
         style: wordStyleId(style),
         children: inBookmarks(idsOf(block), [picture]),
+        ...(keepNext ? { keepNext: true } : {}),
+      }),
+    caption,
+    number,
+    context,
+  );
+}
+
+/**
+ * The picture paragraph of a diagram (ADR 0104): as a figure's, with the stored SVG and its PNG
+ * for Word processors that cannot draw SVG, at the size of `diagramLayout`.
+ */
+function diagramParagraph(
+  block: DiagramFigure,
+  context: BuildContext,
+  number: CaptionNumber | undefined,
+): Child[] {
+  const picture = block.id === undefined ? undefined : context.diagramPicture(block.id);
+  if (picture === undefined) {
+    context.diagnostics.push({
+      severity: 'error',
+      code: 'diagram-missing',
+      message: 'The picture of the diagram was not loaded with the document.',
+      ...(block.id !== undefined ? { nodeId: block.id } : {}),
+    });
+    return [];
+  }
+  const style = block.style ?? FIGURE_STYLE;
+  const caption = number === undefined ? undefined : block.caption;
+  const layout = diagramLayout(
+    block,
+    picture,
+    context.template,
+    resolveParagraphStyle(context.stylesheet, style),
+    figureCaptionHeightPt(
+      caption,
+      number?.prefix ?? '',
+      context.template,
+      context.stylesheet,
+      context.captions.byId,
+    ),
+  );
+  const transformation = { width: pixels(layout.widthPt), height: pixels(layout.heightPt) };
+  const run = new ImageRun({
+    type: 'svg',
+    data: picture.svg,
+    fallback: { type: 'png', data: picture.png.bytes },
+    transformation,
+    altText: {
+      name: `${block.id ?? 'diagram'}.svg`,
+      description: block.decorative === true ? '' : block.alt,
+      title: '',
+    },
+  });
+  return withCaption(
+    (keepNext) =>
+      new Paragraph({
+        style: wordStyleId(style),
+        children: inBookmarks(idsOf(block), [run]),
         ...(keepNext ? { keepNext: true } : {}),
       }),
     caption,
@@ -604,7 +669,11 @@ export function buildBlocks(blocks: readonly Block[], context: BuildContext): Ch
         paragraphs.push(textBlock(block, context.headingLabels[index], context));
         break;
       case 'figure':
-        paragraphs.push(...figureParagraph(block, context, context.captions.byIndex[index]));
+        paragraphs.push(
+          ...(isDiagram(block)
+            ? diagramParagraph(block, context, context.captions.byIndex[index])
+            : figureParagraph(block, context, context.captions.byIndex[index])),
+        );
         break;
       case 'code':
         paragraphs.push(codeBlock(block, context));

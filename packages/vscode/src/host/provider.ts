@@ -1018,7 +1018,13 @@ class EditorSession {
   private async postFigureImages(loaded: LoadedProject, root: vscode.Uri): Promise<void> {
     const own = posix.relative(root.path, this.document.uri.path);
     const document = loaded.documents.find((entry) => entry.path === own)?.document;
-    const urls = figureImageUrls(document, own, loaded.figureImages, MAX_TEXT_LENGTH);
+    const urls = figureImageUrls(
+      document,
+      own,
+      loaded.figureImages,
+      MAX_TEXT_LENGTH,
+      loaded.diagramPictures,
+    );
     const key = JSON.stringify(urls);
     if (key === this.figureImagesKey) return;
     this.figureImagesKey = key;

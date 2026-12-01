@@ -86,14 +86,33 @@ export interface StanzaBlock extends BlockBase {
 export type FigureSize = 'full' | 'half';
 
 /**
- * An image alone in a top-level paragraph (ADR 0102). It always has its ID, so it can be referred
- * to. In the file its caption is the paragraph of the style `caption` after it.
+ * A figure (ADR 0102): an image alone in a top-level paragraph, or a Mermaid diagram drawn from
+ * its source (ADR 0104). It always has its ID, so it can be referred to. In the file its caption
+ * is the paragraph of the style `caption` after it.
  */
-export interface Figure extends BlockBase {
-  readonly type: 'figure';
+export type Figure = ImageFigure | DiagramFigure;
+
+/** An image alone in a top-level paragraph (ADR 0102). */
+export interface ImageFigure extends FigureBase {
   /** The path as written, relative to the document, with URL escapes such as `%20`. */
   readonly src: string;
-  /** The text of the image for those who cannot see it; empty for a decorative figure. */
+}
+
+/**
+ * A top-level ` ```mermaid ` fence (ADR 0104). Its picture is drawn where a browser is and stored
+ * in the project; the build only reads the stored picture.
+ */
+export interface DiagramFigure extends FigureBase {
+  /** The Mermaid source, kept exactly, without the fence's last line break. */
+  readonly mermaid: string;
+}
+
+/** Whether a figure is a Mermaid diagram rather than an image. */
+export const isDiagram = (figure: Figure): figure is DiagramFigure => 'mermaid' in figure;
+
+interface FigureBase extends BlockBase {
+  readonly type: 'figure';
+  /** The text of the figure for those who cannot see it; empty for a decorative figure. */
   readonly alt: string;
   /** Says that the image only decorates, so it has no alt text. */
   readonly decorative?: true;

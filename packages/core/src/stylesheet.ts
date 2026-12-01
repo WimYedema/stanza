@@ -304,6 +304,18 @@ export interface Stylesheet {
   readonly tableOfContents: TableOfContentsOptions;
   /** How captions are numbered (ADR 0102); absent means the defaults. */
   readonly captions?: CaptionNumbering;
+  /** The colours of Mermaid diagrams by role (ADR 0104); absent means the defaults. */
+  readonly diagrams?: DiagramStyle;
+}
+
+/** The roles of the colours of a diagram (ADR 0104). */
+export const DIAGRAM_COLOR_ROLES = ['fill', 'fill-alt', 'border', 'line', 'text'] as const;
+
+export type DiagramColorRole = (typeof DIAGRAM_COLOR_ROLES)[number];
+
+/** The `diagrams` section of a stylesheet: a colour token for each role it names. */
+export interface DiagramStyle {
+  readonly colors: Readonly<Partial<Record<DiagramColorRole, ColorValue>>>;
 }
 
 /** The kinds of block that have a caption and a number. */

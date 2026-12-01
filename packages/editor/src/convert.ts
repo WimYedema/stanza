@@ -1,5 +1,6 @@
 import {
   CAPTION_STYLE,
+  isDiagram,
   isNodeId,
   isStyleName,
   normalizeDocument,
@@ -124,7 +125,7 @@ function figureJson(figure: Figure): JSONContent {
   return {
     type: 'figure',
     attrs: attributes(figure, {
-      src: figure.src,
+      ...(isDiagram(figure) ? { mermaid: figure.mermaid } : { src: figure.src }),
       alt: figure.alt,
       ...(figure.size !== undefined ? { size: figure.size } : {}),
       ...(figure.decorative !== undefined ? { decorative: true } : {}),
@@ -397,10 +398,14 @@ class Reader {
     if (decorative !== null && decorative !== undefined && decorative !== true) {
       this.problem('Decorative is true or absent.', path);
     }
+    const mermaid: unknown = node.attrs['mermaid'];
     return {
       type: 'figure',
       ...this.base(node, path),
-      src: this.optionalString(node, 'src', path) ?? '',
+      // A diagram has its source in place of an image (ADR 0104).
+      ...(typeof mermaid === 'string'
+        ? { mermaid }
+        : { src: this.optionalString(node, 'src', path) ?? '' }),
       alt: this.optionalString(node, 'alt', path) ?? '',
       ...(decorative === true ? { decorative: true } : {}),
       ...(size === 'half' ? { size: 'half' } : {}),

@@ -1,3 +1,4 @@
+import { MERMAID_LANGUAGE } from './diagram.js';
 import type {
   Block,
   CellBlock,
@@ -206,6 +207,15 @@ function normalizeListItemBlock(block: ListItemBlock): ListItemBlock {
 
 function normalizeBlock(block: Block): Block {
   if (block.type === 'figure') return withCaption(block);
+  // A top-level `mermaid` fence is a diagram in the file (ADR 0104), so it is one in the model.
+  if (block.type === 'code' && block.language === MERMAID_LANGUAGE) {
+    return {
+      type: 'figure',
+      ...(block.id !== undefined ? { id: block.id } : {}),
+      mermaid: block.text,
+      alt: '',
+    };
+  }
   return block.type === 'heading'
     ? { ...block, content: normalizeInlines(block.content) }
     : normalizeListItemBlock(block);

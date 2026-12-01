@@ -13,7 +13,9 @@ import {
   type CaptionKind,
   type Diagnostic,
   type Document as StanzaDocument,
+  type DiagramPicture,
   type ImageAsset,
+  type NodeId,
   type Stylesheet,
   type LinkSchemes,
   type ReviewProtection,
@@ -63,6 +65,11 @@ export interface ExportOptions {
    * figures are found in `images` (ADR 0102). Absent means a document at the project root.
    */
   readonly documentPath?: string;
+  /**
+   * The stored pictures of the diagrams by diagram ID (ADR 0104). The project finds and reads them;
+   * a diagram whose picture is not here is an error.
+   */
+  readonly diagrams?: ReadonlyMap<NodeId, DiagramPicture>;
 }
 
 export interface ExportResult {
@@ -152,6 +159,7 @@ export async function exportDocx(
       const path = resolveFigurePath(documentPath, src);
       return path === undefined ? undefined : images.get(path);
     },
+    diagramPicture: (id) => options.diagrams?.get(id),
     runs: new RunStyles(stylesheet, ids, diagnostics),
     lists: new ListNumbering(stylesheet, ids, diagnostics),
     headingLabels: numberHeadings(document, stylesheet).labels,

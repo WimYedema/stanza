@@ -9,6 +9,8 @@ export interface Annotation {
   readonly size?: 'half';
   /** A figure that only decorates. */
   readonly decorative?: true;
+  /** The alt text of a diagram, which has no brackets for it (ADR 0104). */
+  readonly alt?: string;
 }
 
 export interface ParsedAnnotation {
@@ -37,6 +39,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
   let widths: readonly number[] | undefined;
   let size: 'half' | undefined;
   let decorative: true | undefined;
+  let alt: string | undefined;
 
   for (const [token] of body.matchAll(TOKEN)) {
     if (token.startsWith('#')) {
@@ -65,6 +68,8 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
       } else if (pair?.[1] === 'decorative') {
         if (pair[2] === 'true') decorative = true;
         else report('error', 'annotation-invalid-decorative', 'Decorative must be "true".');
+      } else if (pair?.[1] === 'alt') {
+        alt = unescapeValue(pair[2] ?? '');
       } else if (pair?.[1] !== undefined) {
         report('warning', 'annotation-unknown-key', `Unknown annotation key "${pair[1]}".`);
       } else {
@@ -79,6 +84,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
     ...(widths !== undefined ? { widths } : {}),
     ...(size !== undefined ? { size } : {}),
     ...(decorative !== undefined ? { decorative } : {}),
+    ...(alt !== undefined ? { alt } : {}),
   };
   return { annotation, diagnostics };
 }
@@ -91,5 +97,24 @@ export function formatAnnotation(annotation: Annotation): string | undefined {
   if (annotation.widths !== undefined) parts.push(`widths="${annotation.widths.join(' ')}"`);
   if (annotation.size !== undefined) parts.push(`size="${annotation.size}"`);
   if (annotation.decorative !== undefined) parts.push('decorative="true"');
+  if (annotation.alt !== undefined) parts.push(`alt="${escapeValue(annotation.alt)}"`);
   return parts.length === 0 ? undefined : `<!-- stanza: ${parts.join(' ')} -->`;
+}
+
+/**
+ * A value in quotes, as HTML writes an attribute: `&`, `"`, `<` and `>` as references, so that the
+ * value can hold quotes and can never end the comment. A line break becomes a space.
+ */
+function escapeValue(value: string): string {
+  return value
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function unescapeValue(value: string): string {
+  const named: Record<string, string> = { amp: '&', quot: '"', lt: '<', gt: '>' };
+  return value.replace(/&(amp|quot|lt|gt);/g, (_, name: string) => named[name] ?? '');
 }

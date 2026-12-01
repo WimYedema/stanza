@@ -19,6 +19,8 @@ export type {
   EmphasisMark,
   NumberReference,
   Figure,
+  ImageFigure,
+  DiagramFigure,
   FigureSize,
   Heading,
   HeadingLevel,
@@ -37,7 +39,7 @@ export type {
   TableCell,
   Text,
 } from './document.js';
-export { inlineText } from './document.js';
+export { inlineText, isDiagram } from './document.js';
 export { documentInlines, hasNumberReference } from './inlines.js';
 export { normalizeDocument, normalizeInlines } from './normalize.js';
 export {
@@ -78,6 +80,7 @@ export {
   MIN_FIGURE_PIXELS_PER_INCH,
   MIN_FIGURE_SCALE,
   figureCaptionHeightPt,
+  diagramLayout,
   figureLayout,
   figureSrcPath,
   hasFigureExtension,
@@ -212,6 +215,7 @@ export {
   EMPTY_AREA,
   DEFAULT_PAGE_TEMPLATE_NAME,
   DEFAULT_CAPTIONS,
+  DIAGRAM_COLOR_ROLES,
   DEFAULT_TABLE_OF_CONTENTS,
   PAGINATION_TOKENS,
   RESERVED_PARAGRAPH_STYLES,
@@ -232,6 +236,8 @@ export {
   type CoverGrid,
   type CaptionKind,
   type CaptionNumbering,
+  type DiagramColorRole,
+  type DiagramStyle,
   type CaptionStyle,
   type CoverEntry,
   type CoverImage,
@@ -290,3 +296,21 @@ export {
   type StyleProperty,
   type TextProperty,
 } from './style-properties.js';
+export {
+  DEFAULT_DIAGRAM_COLORS,
+  DIAGRAMS_DIRECTORY,
+  MERMAID_LANGUAGE,
+  MERMAID_VERSION,
+  diagramHash,
+  diagramImageKey,
+  diagramPicturePath,
+  diagramSourceProblems,
+  mermaidConfig,
+  parseDiagramPictureName,
+  readSvgSize,
+  resolveDiagramTheme,
+  type DiagramPicture,
+  type DiagramPictureKind,
+  type DiagramSourceProblem,
+  type DiagramTheme,
+} from './diagram.js';

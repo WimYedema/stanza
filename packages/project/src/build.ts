@@ -86,6 +86,7 @@ export async function buildProject(
     const result = await exportDocx(effective, stylesheet, {
       timestamp: options.timestamp,
       images: new Map([...loaded.images, ...loaded.figureImages]),
+      diagrams: loaded.diagramPictures,
       documentPath: path,
       otherTargets: targetsFor(path),
       ...(source !== undefined ? { source } : {}),

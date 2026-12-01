@@ -46,7 +46,7 @@ The states of an order.
 - **The alt text is an attribute,** since a fence has no brackets for it. It should say what the diagram says, not that it is a diagram.
 - **The source is kept exactly,** character for character, as a code block's is. Stanza does not format Mermaid.
 - **Only at the top level,** as figures are. A `mermaid` fence in a list item or a table cell stays an ordinary code block.
-- **Document format 2,** as for figures. In a format-1 document a `mermaid` fence stays a code block, so nothing changes for documents written before. In a format-2 document a top-level `mermaid` fence without an ID gets one when IDs are assigned (ADR 0020), as a figure would.
+- **Document format 2,** as for figures. A top-level `mermaid` fence is a diagram in any document, as an image alone in a paragraph is a figure in any document: a format-1 document that has one gets the warning that it needs format 2, and formatting or saving it writes format 2. (Changed with item 267: at first a `mermaid` fence in a format-1 document was to stay a code block, but then the same text would read differently after the format changed.) A top-level `mermaid` fence without an ID gets one when IDs are assigned (ADR 0020), as a figure would.
 
 <!-- stanza: #awef1nc6fv -->
 ### The model
@@ -80,7 +80,7 @@ diagrams:
     text: ink
 ```
 
-- **Without the section,** or for a role it leaves out, the colours of Mermaid's `neutral` theme are used: black, white and greys, which suit any document. The background is always transparent, so the page shows through.
+- **Without the section,** or for a role it leaves out, Stanza's own greys are used, in the manner of Mermaid's `neutral` theme, which suit any document. The background is always transparent, so the page shows through.
 - **Colours are tokens,** as everywhere in a stylesheet (ADR 0065); a hex value there is `raw-color`. The section is optional with defaults, so the stylesheet format stays 1.
 
 <!-- stanza: #0z6p8ya6es -->
@@ -108,7 +108,9 @@ diagrams:
 
 - **`diagram-missing`** (error): no picture of this diagram is stored, current or older. The build writes nothing, as for any error. The message says to open the document in the editor or run `stanza diagrams`.
 - **`diagram-out-of-date`** (warning): there is a picture of this ID, but not for the current hash. The build uses it. The same message.
+- **`diagram-picture-invalid`** (error): the stored SVG has no size, or the PNG is not a PNG.
 - **`diagram-config`** (error) and **`diagram-direct-style`** (warning), as above.
+- **`alt-not-diagram`** (warning): `alt` in the annotation of an image, whose alt text is in its brackets.
 - **The figure checks of ADR 0102** apply: missing alt text, `figure-too-tall`. `figure-low-resolution` does not, since the PNG is the fallback and the SVG has no pixels.
 - **A Mermaid syntax error** is found by drawing, which needs a browser, so the checks without one cannot see it. The editor shows it under the source (item 268); `stanza diagrams` reports it with its line and keeps the old picture.
 
@@ -131,6 +133,7 @@ Item 268 builds it, after items 252 and 253: the diagram drawn on the page from 
 - A repository holds the pictures as well as the source. A change of the source changes two binary files; the old ones are removed, so the folder does not grow.
 - Updating Mermaid in Stanza, or changing the body font or a diagram colour token, makes every diagram out of date. That is a warning, and `stanza diagrams` redraws them in one go. Mermaid is updated on purpose, not with every release.
 - A project built on a machine without a browser builds from the stored pictures. Who changes a diagram needs the editor or a browser for Playwright.
+- Mermaid's font size from the theme applies to flowcharts and most diagram kinds, but sequence diagrams use their own sizes (16 pixels in Mermaid 12.3.0). Setting those from the body size too is for item 269, which draws.
 - Fonts that are missing on the drawing machine are replaced by the browser, and the layout follows the font it used. The stored picture shows what was drawn.
 - Not tested in Word for the web, Word for Mac or LibreOffice. That Word draws Mermaid's SVG with text labels correctly needs a check in Word before item 267 is done.
 

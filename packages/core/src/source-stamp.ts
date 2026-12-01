@@ -53,7 +53,7 @@ export function contentHash(text: string): string {
 }
 
 /** The UTF-8 bytes of a string. `TextEncoder` is not available everywhere the core runs. */
-function utf8(text: string): Uint8Array {
+export function utf8(text: string): Uint8Array {
   const bytes: number[] = [];
   for (const char of text) {
     const code = char.codePointAt(0) ?? 0;

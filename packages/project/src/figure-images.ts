@@ -8,6 +8,7 @@ import {
   figureLayout,
   numberCaptions,
   figureSrcPath,
+  isDiagram,
   readImageInfo,
   resolveFigurePath,
   resolvePageTemplate,
@@ -53,7 +54,9 @@ export async function loadFigureImages(
     );
     const numbers = numberCaptions(document, stylesheet);
     for (const [index, block] of document.blocks.entries()) {
-      if (block.type !== 'figure' || figureSrcPath(block.src) === undefined) continue;
+      if (block.type !== 'figure' || isDiagram(block) || figureSrcPath(block.src) === undefined) {
+        continue;
+      }
       const at = {
         file,
         path: `blocks[${String(index)}]`,

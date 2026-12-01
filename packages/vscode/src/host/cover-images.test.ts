@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Document, NodeId } from '@stanza/core';
-import { figureImageUrls, imageDataUrls } from './cover-images.js';
+import { figureImageUrls, imageDataUrls, sizedSvg } from './cover-images.js';
 
 describe('imageDataUrls', () => {
   it('makes a data URL of each image, by path in order, with the type of its format', () => {
@@ -58,5 +58,15 @@ describe('figureImageUrls', () => {
     const images = new Map([['assets/pump.png', png]]);
     expect(figureImageUrls(document, 'docs/report.stanza.md', images, 10)).toEqual({});
     expect(figureImageUrls(undefined, 'docs/report.stanza.md', images, 1000)).toEqual({});
+  });
+});
+
+describe('sizedSvg (ADR 0104)', () => {
+  it('gives the root of a Mermaid SVG the size of its picture', () => {
+    const svg =
+      '<svg id="d" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 523px;" viewBox="0 0 523 300"><g style="fill:red"/></svg>';
+    expect(sizedSvg(svg, { widthPx: 523, heightPx: 300 })).toBe(
+      '<svg width="523" height="300" id="d" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 523 300"><g style="fill:red"/></svg>',
+    );
   });
 });

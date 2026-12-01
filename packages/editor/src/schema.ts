@@ -166,6 +166,8 @@ export const SRC_ATTRIBUTE = 'data-stanza-src';
 export const ALT_ATTRIBUTE = 'data-stanza-alt';
 export const SIZE_ATTRIBUTE = 'data-stanza-size';
 export const DECORATIVE_ATTRIBUTE = 'data-stanza-decorative';
+/** The source of a Mermaid diagram (ADR 0104), which a diagram has in place of an image. */
+export const MERMAID_ATTRIBUTE = 'data-stanza-mermaid';
 
 const Figure = Node.create({
   name: 'figure',
@@ -177,6 +179,11 @@ const Figure = Node.create({
     id,
     style,
     src: fromHtml(SRC_ATTRIBUTE),
+    mermaid: {
+      default: null,
+      rendered: false,
+      parseHTML: (element) => element.getAttribute(MERMAID_ATTRIBUTE),
+    },
     alt: fromHtml(ALT_ATTRIBUTE),
     size: {
       default: null,
@@ -189,13 +196,15 @@ const Figure = Node.create({
       parseHTML: (element) => (element.getAttribute(DECORATIVE_ATTRIBUTE) === 'true' ? true : null),
     },
   }),
-  parseHTML: () => [{ tag: `figure[${SRC_ATTRIBUTE}]` }],
+  parseHTML: () => [{ tag: `figure[${SRC_ATTRIBUTE}]` }, { tag: `figure[${MERMAID_ATTRIBUTE}]` }],
   renderHTML: ({ node, HTMLAttributes }) => [
     'figure',
     mergeAttributes(
       {
         class: FIGURE_CLASS,
-        [SRC_ATTRIBUTE]: String(node.attrs['src']),
+        ...(typeof node.attrs['mermaid'] === 'string'
+          ? { [MERMAID_ATTRIBUTE]: node.attrs['mermaid'] }
+          : { [SRC_ATTRIBUTE]: String(node.attrs['src']) }),
         [ALT_ATTRIBUTE]: String(node.attrs['alt']),
         ...(node.attrs['size'] === 'half' ? { [SIZE_ATTRIBUTE]: 'half' } : {}),
         ...(node.attrs['decorative'] === true ? { [DECORATIVE_ATTRIBUTE]: 'true' } : {}),
