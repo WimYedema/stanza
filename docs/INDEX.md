@@ -13,6 +13,7 @@ Read the ADR for the topic you work on; later ADRs refine earlier ones, so read 
 - 0081: plain metadata values as semantic inline references, document format 2 and staged implementation.
 - 0102: figures (an annotated image paragraph, alt text, full or half width), captions of figures and tables, their numbers per document, and references with computed text in the atom notation of 0081.
 - 0103: lists of figures and of tables, a `stanza-toc` block with `of: figures` or `of: tables`; entries in the style `table-of-figures`, page numbers from hidden TC fields in the captions.
+- 0104: Mermaid diagrams as figures (an annotated top-level `mermaid` fence), pictures drawn in a browser and stored as `assets/diagrams/<id>-<hash>.svg` and `.png`, the theme from the stylesheet's tokens, SVG with a PNG fallback in DOCX.
 - 0033, 0034: style property list; style labels.
 
 ## Stylesheet and pages (`core`, `format`, `css`)

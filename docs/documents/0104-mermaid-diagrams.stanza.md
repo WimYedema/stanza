@@ -1,0 +1,153 @@
+---
+stanza-format: 1
+title: "ADR 0104: Mermaid diagrams as figures"
+---
+
+<!-- stanza: #w4ebgds5sc -->
+# ADR 0104: Mermaid diagrams as figures
+
+Status: Accepted. Backlog item 266, done 2026-12-01, with items 267 to 269 after it; refines ADR 0102. Decided with the product owner on 2026-12-01. The size rule (never enlarged) is to be reviewed with item 267.
+
+<!-- stanza: #s8ayjwgr3k -->
+## Context
+
+Authors want diagrams that they write as text and keep under version control: flowcharts, sequence diagrams, state diagrams. Mermaid is the common notation for that, and GitHub draws a ` ```mermaid ` fence as a diagram, so the file still reads well without Stanza. Today such a fence is an ordinary code block.
+
+ADR 0102 made figures: an image with an ID, alt text, a size, a caption, a number, references with computed text, and a place in the lists of figures (ADR 0103). A diagram is a figure whose picture is made from source. It should get all of that without a second set of rules.
+
+Mermaid lays a diagram out in a browser: it measures text with the fonts it has. `stanza build` has no browser and fetches nothing (product vision), and the same input must give the same bytes. So the build cannot draw a diagram. The picture has to be drawn where a browser is, the editor's webview or a headless browser that is already installed, and stored in the project, and the build uses the stored picture.
+
+Word draws SVG since Word 2016, with a PNG for programs that do not. Word does not draw HTML inside SVG, which Mermaid uses for labels by default.
+
+<!-- stanza: #jw0h490ntq -->
+## Decision
+
+<!-- stanza: #rp2g3wmbvn -->
+### A diagram in the file
+
+A diagram is a top-level ` ```mermaid ` fence with an annotation. Its caption, if it has one, is the next paragraph with the style `caption`, as for a figure:
+
+````markdown
+<!-- stanza: #p4c8w2m7ra alt="An order goes from placed to paid to shipped; a cancelled order ends." -->
+```mermaid
+stateDiagram-v2
+  [*] --> Placed
+  Placed --> Paid
+  Paid --> Shipped
+  Placed --> Cancelled
+  Shipped --> [*]
+```
+
+<!-- stanza: .caption -->
+The states of an order.
+````
+
+- **It is a figure** in every other way: the ID is required, `alt` is required unless `decorative="true"`, `size` is `full` (the default) or `half`, and a caption gives it a number in the same sequence as the image figures. References (`![figure](stanza:number:p4c8w2m7ra)`) and the lists of figures treat it as any figure.
+- **The alt text is an attribute,** since a fence has no brackets for it. It should say what the diagram says, not that it is a diagram.
+- **The source is kept exactly,** character for character, as a code block's is. Stanza does not format Mermaid.
+- **Only at the top level,** as figures are. A `mermaid` fence in a list item or a table cell stays an ordinary code block.
+- **Document format 2,** as for figures. In a format-1 document a `mermaid` fence stays a code block, so nothing changes for documents written before. In a format-2 document a top-level `mermaid` fence without an ID gets one when IDs are assigned (ADR 0020), as a figure would.
+
+<!-- stanza: #awef1nc6fv -->
+### The model
+
+The `figure` block of ADR 0102 gets a second kind of content: the Mermaid source instead of an image path. Numbers, captions, references, lists, the checks of alt text and size, and the fit on the page are then shared, not repeated.
+
+<!-- stanza: #nza7bdzahs -->
+### The stored picture
+
+- **Each diagram has two files,** `assets/diagrams/<id>-<hash>.svg` and `assets/diagrams/<id>-<hash>.png`, under the project's root. They are committed with the document.
+- **The hash covers what the picture is drawn from:** the source, the Mermaid version that Stanza ships, and the theme as resolved values (font family, font size, colours) and the drawing options. It is the first 12 hexadecimal characters of a SHA-256 of a fixed text form of those. A check can then tell from the file name alone whether the picture is current, without a browser.
+- **The ID is in the name** so that an older picture of the same diagram can be found: to use while the new one is not drawn, and to remove.
+- **Drawing writes both files and removes the diagram's other files** in `assets/diagrams/`. A diagram that is deleted leaves its files; `stanza diagrams` (item 269) removes files that belong to no diagram in the project, and `--check` reports them.
+- **The PNG is drawn at three times the SVG's size,** 288 pixels per inch at its own size, so it is sharp enough (ADR 0102 asks for 150) at any size it is printed.
+- **The hash names the inputs, not the output.** Two machines with other fonts can draw different bytes for the same hash. The stored picture is the one used, so the build stays deterministic, and a picture is not redrawn because another machine would draw it a little differently.
+
+<!-- stanza: #zpy38zj228 -->
+### The theme
+
+- **The look comes from the stylesheet, never from the diagram.** Mermaid draws with its `base` theme and theme variables that Stanza sets from tokens.
+- **The font** is the font and size of the style `body`, so the text of a diagram matches the text around it.
+- **The colours** come from an optional section `diagrams` in the stylesheet, which names a colour token for each role:
+
+```yaml
+diagrams:
+  colors:
+    fill: light       # nodes
+    fill-alt: surface # second and third kinds of node, clusters
+    border: band
+    line: ink         # edges and arrows
+    text: ink
+```
+
+- **Without the section,** or for a role it leaves out, the colours of Mermaid's `neutral` theme are used: black, white and greys, which suit any document. The background is always transparent, so the page shows through.
+- **Colours are tokens,** as everywhere in a stylesheet (ADR 0065); a hex value there is `raw-color`. The section is optional with defaults, so the stylesheet format stays 1.
+
+<!-- stanza: #0z6p8ya6es -->
+### What the diagram may not set
+
+- **A `%%{init: …}%%` directive, or `config` in the diagram's front matter,** would set the theme, fonts or options from the document. It is the error `diagram-config`. Stanza draws with its own options and ignores them.
+- **`style`, `classDef` and `linkStyle` lines** set colours on single nodes, which is direct formatting. They are the warning `diagram-direct-style`; the diagram is still drawn with them. Mermaid has no way to name a colour by a token, so refusing them would leave no way to tell kinds of node apart by colour.
+
+<!-- stanza: #kwnn9429p6 -->
+### Drawing options
+
+- **Strict mode** (`securityLevel: 'strict'`): no click handlers, no scripts, no HTML in labels.
+- **Labels are SVG text** (`htmlLabels: false`), since Word does not draw HTML inside SVG.
+- **No fetching:** Mermaid is bundled with Stanza at an exact version; fonts are those installed on the machine.
+
+<!-- stanza: #sqvnn8sk33 -->
+### Who draws
+
+- **The editor,** in its webview (item 268): when the author closes the source editor of a diagram, and when a document opens with a diagram whose picture is missing or out of date. The webview draws the SVG and the PNG, and the extension host writes the files.
+- **`stanza diagrams`** (item 269): every diagram of the project whose picture is missing or out of date, with a headless browser that is already installed (Playwright). It never downloads a browser. `--check` writes nothing and fails when anything is out of date, for CI.
+- **The build never draws.** It reads the stored files.
+
+<!-- stanza: #9533q7sbmt -->
+### Checks
+
+- **`diagram-missing`** (error): no picture of this diagram is stored, current or older. The build writes nothing, as for any error. The message says to open the document in the editor or run `stanza diagrams`.
+- **`diagram-out-of-date`** (warning): there is a picture of this ID, but not for the current hash. The build uses it. The same message.
+- **`diagram-config`** (error) and **`diagram-direct-style`** (warning), as above.
+- **The figure checks of ADR 0102** apply: missing alt text, `figure-too-tall`. `figure-low-resolution` does not, since the PNG is the fallback and the SVG has no pixels.
+- **A Mermaid syntax error** is found by drawing, which needs a browser, so the checks without one cannot see it. The editor shows it under the source (item 268); `stanza diagrams` reports it with its line and keeps the old picture.
+
+<!-- stanza: #5f5fda6gkw -->
+### DOCX
+
+- **The picture is the SVG with the PNG as its fallback** (Word's `svgBlip` extension), which widens ADR 0102's "PNG or JPEG only" for diagrams. Image figures stay PNG or JPEG.
+- **Its size** is the SVG's own size, never enlarged, so the text in it keeps the body size: `size` is the most it may take, the full or half text width. A wider diagram is scaled down to that width, and then to fit the page with its caption, as figures are (ADR 0102). The product owner will review this rule once diagrams can be built (item 267).
+- **The paragraph, bookmark, caption and keep rules** are those of a figure.
+
+<!-- stanza: #4x5306mznq -->
+### The editor
+
+Item 268 builds it, after items 252 and 253: the diagram drawn on the page from its source; Edit source opens a monospace editor under it with a live preview, Mermaid's errors with their line, and the last good drawing kept until the source is valid; alt text, size and caption in the inspector. Mermaid is loaded only when a document has a diagram, so that documents without one keep the open-time budgets of ADR 0101.
+
+<!-- stanza: #zthk6zsyv9 -->
+## Consequences
+
+- Diagrams are text in the document, reviewed as text in a pull request, drawn by GitHub on the web and by Stanza in DOCX with the look of the stylesheet.
+- A repository holds the pictures as well as the source. A change of the source changes two binary files; the old ones are removed, so the folder does not grow.
+- Updating Mermaid in Stanza, or changing the body font or a diagram colour token, makes every diagram out of date. That is a warning, and `stanza diagrams` redraws them in one go. Mermaid is updated on purpose, not with every release.
+- A project built on a machine without a browser builds from the stored pictures. Who changes a diagram needs the editor or a browser for Playwright.
+- Fonts that are missing on the drawing machine are replaced by the browser, and the layout follows the font it used. The stored picture shows what was drawn.
+- Not tested in Word for the web, Word for Mac or LibreOffice. That Word draws Mermaid's SVG with text labels correctly needs a check in Word before item 267 is done.
+
+<!-- stanza: #1x7a5kgcfd -->
+## Alternatives considered
+
+- **Drawing in the build with a bundled browser.** It breaks offline and deterministic builds and makes the build depend on a browser.
+- **A diagram as an image figure with its source in a separate `.mmd` file.** The source would not be in the document, and GitHub would not draw it from the document.
+- **Pictures not committed, drawn on each machine.** Every build machine would need a browser, which is what the build avoids.
+- **PNG only.** Simpler for Word, but blurry when scaled and not searchable; SVG with a PNG fallback was decided.
+- **The hash inside the annotation instead of the file name.** Drawing would then change the document, and a redraw would show up as an edit of the text.
+- **HTML labels.** Mermaid's default, better at wrapping, but Word does not draw them.
+- **Refusing `style` and `classDef`.** Purer, but leaves no way to set node kinds apart until there is a way to name tokens in a diagram.
+
+<!-- stanza: #d7ne2g1wwj -->
+## Order of work
+
+1. Item 267: the diagram in the file, the model, the checks and DOCX, with a hand-drawn picture in a test.
+1. Item 269: `stanza diagrams` and `--check`, so that pictures can be drawn before the editor can.
+1. Item 268: editing as text in the editor, after items 252 and 253.
