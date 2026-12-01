@@ -11,7 +11,9 @@
   ],
   "dependencies": {
     "@stanza/core": "*",
-    "@stanza/project": "*"
+    "@stanza/project": "*",
+    "mermaid": "12.3.0",
+    "playwright-core": "1.65.1"
   },
   "scripts": {
     "typecheck:tests": "tsc -p tsconfig.test.json"

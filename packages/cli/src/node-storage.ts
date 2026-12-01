@@ -12,7 +12,7 @@ function locator(root: string): (path: string) => string {
   };
 }
 
-/** Removes one file below the root; only `stanza migrate` removes files (ADR 0083). */
+/** Removes one file below the root; only `stanza migrate` (ADR 0083) and `stanza diagrams` (ADR 0104) remove files. */
 export function nodeRemove(root: string): (path: string) => Promise<void> {
   const locate = locator(root);
   return (path) => unlink(locate(path));

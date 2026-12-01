@@ -7,6 +7,7 @@ import {
   DEFAULT_BUILD_DATE,
   DOCUMENT_SUFFIX,
   buildProject,
+  drawDiagrams,
   formatDocuments,
   formatProject,
   hasErrors,
@@ -23,8 +24,12 @@ import {
   removedCommentsNote,
   describeImport,
   loadProject,
+  planDiagrams,
   planMigration,
   useTokensInStylesheet,
+  type DiagramDrawer,
+  type DrawResult,
+  type PlannedDiagram,
   type ProjectDiagnostic,
   type ProjectStorage,
   type ReviewComment,
@@ -32,6 +37,7 @@ import {
   type SourceRevisions,
 } from '@stanza/project';
 import { gitRevisions, gitSource } from './git-revisions.js';
+import { openMermaidDrawer, type DrawerResult } from './mermaid-drawer.js';
 import { nodeRemove, nodeStorage } from './node-storage.js';
 import { cliVersion, docxVersion } from './versions.js';
 
@@ -51,6 +57,10 @@ export interface Io {
   readonly sourceAt?: (
     root: string,
   ) => (commit: string, path: string) => Promise<string | undefined>;
+  /** What draws diagrams; Mermaid in an installed browser unless a test replaces it. */
+  readonly openDrawer?: () => Promise<DrawerResult>;
+  /** Removes a file of a project; from the filesystem unless a test replaces it. */
+  readonly remove?: (root: string) => (path: string) => Promise<void>;
 }
 
 const USAGE = `Usage: stanza <command> [project] [options]
@@ -91,6 +101,11 @@ Commands:
                        <name>.docx, or to a .docx file, outside the project. A file that is
                        there is replaced, unless it was saved in Word since it was pushed and
                        that version was not pulled, or it is of another document.
+  diagrams [project]   Draw every Mermaid diagram whose stored picture is missing or out of
+                       date, with Microsoft Edge or Google Chrome as installed (or the
+                       browser in STANZA_BROWSER), and store it in assets/diagrams/ as SVG
+                       and PNG. Pictures that no diagram uses are removed. Nothing is
+                       fetched; without a browser nothing changes.
   migrate [project]    Turn a project from before Phrase was renamed to Stanza into a Stanza
                        project: phrase.yaml becomes stanza.yaml, *.phrase.md becomes
                        *.stanza.md, and the markup in them uses the new names. IDs do not
@@ -109,9 +124,9 @@ Options for review push:
   --force              Replace the file that is there, whatever it holds.
   --date, --protection As for build.
 
-Options for format and migrate:
-  --check              Write nothing; list the documents that are not canonical, or the files
-                       that migrate would change.
+Options for format, migrate and diagrams:
+  --check              Write nothing; list the documents that are not canonical, the files
+                       that migrate would change, or the diagrams to draw. Needs no browser.
 
 Options for format:
   --assign-ids         Also give every heading and table without an ID a new one, unique in
@@ -140,7 +155,8 @@ Other options:
 
 The project is a directory with a stanza.yaml file; the default is the current directory.
 Exit codes: 0 no errors, 1 errors in the project (or, with --check, documents that are not
-canonical or a project to migrate), 2 wrong usage or a file that cannot be read.
+canonical, a project to migrate or diagrams to draw; or diagrams Mermaid could not draw), 2
+wrong usage, a file that cannot be read, or no browser to draw diagrams with.
 `;
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/;
@@ -497,6 +513,98 @@ async function importCoverCommand(
   return 0;
 }
 
+/**
+ * A Mermaid error on one line: its first line, which names the line of the source, and its last,
+ * which says what was expected. The lines between show the place with a pointer, which a
+ * diagnostic on one line cannot keep.
+ */
+function oneLine(error: string): string {
+  const lines = error
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+  const first = lines[0] ?? '';
+  const last = lines.at(-1) ?? '';
+  return lines.length > 1 ? `${first} ${last}` : first;
+}
+
+/**
+ * `stanza diagrams` (ADR 0104): draws the diagrams whose pictures are missing or out of date and
+ * removes the pictures no diagram uses; with `check`, only lists them. 0 when everything is
+ * current or was drawn, 1 when something is out of date (`--check`) or could not be drawn, and 2
+ * when the project cannot be read or there is no browser.
+ */
+async function diagrams(
+  io: Io,
+  storage: ProjectStorage,
+  remove: (path: string) => Promise<void>,
+  check: boolean,
+): Promise<number> {
+  const plan = await planDiagrams(storage);
+  if (plan.diagnostics.length > 0) {
+    io.stdout(plan.diagnostics.map(formatDiagnostic).join(''));
+    return 2;
+  }
+  const todo = plan.diagrams.filter((d) => d.state !== 'current');
+  const where = (d: PlannedDiagram): string => `${d.file} #${d.id}`;
+  if (check) {
+    for (const d of todo)
+      io.stdout(`${d.state === 'missing' ? 'missing' : 'out of date'}: ${where(d)}\n`);
+    for (const path of plan.unused) io.stdout(`unused: ${path}\n`);
+    io.stdout(
+      `Checked ${plural(plan.diagrams.length, 'diagram')}: ${String(todo.length)} to draw, ${plural(plan.unused.length, 'unused file')}.\n`,
+    );
+    if (todo.length > 0 || plan.unused.length > 0) {
+      io.stdout('Run "stanza diagrams" to draw them and remove the unused files.\n');
+      return 1;
+    }
+    return 0;
+  }
+  if (todo.length === 0 && plan.unused.length === 0) {
+    io.stdout(`Checked ${plural(plan.diagrams.length, 'diagram')}: all pictures are current.\n`);
+    return 0;
+  }
+  let drawer: DiagramDrawer = {
+    draw: () => Promise.resolve({ error: 'not drawn' }),
+    png: () => Promise.resolve(new Uint8Array()),
+  };
+  let close = (): Promise<void> => Promise.resolve();
+  if (todo.length > 0) {
+    const opened = await (io.openDrawer ?? openMermaidDrawer)();
+    if (!opened.ok) {
+      io.stderr(`stanza: cannot draw diagrams: ${opened.message} Nothing was changed.\n`);
+      return 2;
+    }
+    ({ drawer, close } = opened);
+  }
+  let result: DrawResult;
+  try {
+    result = await drawDiagrams(storage, plan, drawer, remove);
+  } finally {
+    await close();
+  }
+  const failed: ProjectDiagnostic[] = [];
+  for (const entry of result.drawn) {
+    if (entry.ok) io.stdout(`drew ${where(entry.diagram)}\n`);
+    else {
+      failed.push({
+        file: entry.diagram.file,
+        nodeId: entry.diagram.id,
+        severity: 'error',
+        code: 'diagram-not-drawn',
+        message: `Mermaid could not draw the diagram; its older picture, if any, is kept. ${oneLine(entry.error)}`,
+      });
+    }
+  }
+  for (const path of result.removed) io.stdout(`removed ${path}\n`);
+  io.stdout(failed.map(formatDiagnostic).join(''));
+  const drawn = result.drawn.filter((entry) => entry.ok).length;
+  io.stdout(
+    `Drew ${plural(drawn, 'diagram')}, removed ${plural(result.removed.length, 'file')}${failed.length > 0 ? `; ${String(failed.length)} could not be drawn` : ''}.\n`,
+  );
+  return failed.length > 0 ? 1 : 0;
+}
+
 /** Runs the command line and returns the exit code. */
 export async function run(argv: readonly string[], io: Io): Promise<number> {
   const usage = (message: string): number => {
@@ -547,6 +655,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     command !== 'import' &&
     command !== 'adopt' &&
     command !== 'migrate' &&
+    command !== 'diagrams' &&
     command !== 'review'
   ) {
     return usage(command === undefined ? 'no command given.' : `unknown command "${command}".`);
@@ -692,8 +801,13 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
   ) {
     return usage('--out, --date and --protection apply to build only.');
   }
-  if (command !== 'format' && command !== 'migrate' && values.check === true) {
-    return usage('--check applies to format and migrate only.');
+  if (
+    command !== 'format' &&
+    command !== 'migrate' &&
+    command !== 'diagrams' &&
+    values.check === true
+  ) {
+    return usage('--check applies to format, migrate and diagrams only.');
   }
   const assignIds = values['assign-ids'] === true;
   if (command !== 'format' && assignIds) return usage('--assign-ids applies to format only.');
@@ -777,6 +891,10 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
 
   const root = resolve(io.cwd, project);
   const storage = open(root);
+
+  if (command === 'diagrams') {
+    return diagrams(io, storage, (io.remove ?? nodeRemove)(root), values.check === true);
+  }
 
   if (command === 'migrate') {
     const plan = await planMigration(storage);

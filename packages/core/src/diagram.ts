@@ -76,6 +76,7 @@ export function resolveDiagramTheme(stylesheet: Stylesheet): DiagramTheme {
  */
 export function mermaidConfig(theme: DiagramTheme): Readonly<Record<string, unknown>> {
   const { colors } = theme;
+  const fontSize = Math.round(theme.fontSizePx * 100) / 100;
   return {
     startOnLoad: false,
     theme: 'base',
@@ -83,9 +84,13 @@ export function mermaidConfig(theme: DiagramTheme): Readonly<Record<string, unkn
     deterministicIds: true,
     htmlLabels: false,
     flowchart: { htmlLabels: false },
+    // Sequence diagrams take their fonts from these, not from the theme; their own settings
+    // (`sequence.messageFontSize` and the like) were ignored in Mermaid 12.3.0.
+    fontFamily: theme.fontFamily,
+    fontSize,
     themeVariables: {
       fontFamily: theme.fontFamily,
-      fontSize: `${String(Math.round(theme.fontSizePx * 100) / 100)}px`,
+      fontSize: `${String(fontSize)}px`,
       primaryColor: colors.fill,
       primaryTextColor: colors.text,
       primaryBorderColor: colors.border,
@@ -224,3 +229,22 @@ export interface DiagramPicture {
  * 0104): a diagram has no `src`, so its picture goes by its ID.
  */
 export const diagramImageKey = (id: string): string => `mermaid:${id}`;
+
+/**
+ * The SVG with its root sized in pixels, as the size of its picture: Mermaid writes
+ * `width="100%"` and a `max-width` style, which leave a picture on its own without a size.
+ */
+export function sizedSvg(
+  svg: string,
+  size: { readonly widthPx: number; readonly heightPx: number },
+): string {
+  return svg.replace(/<svg\b[^>]*>/i, (root) =>
+    root
+      .replace(/\s(width|height)\s*=\s*("[^"]*"|'[^']*')/gi, '')
+      .replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/i, '')
+      .replace(
+        /^<svg\b/i,
+        `<svg width="${String(size.widthPx)}" height="${String(size.heightPx)}"`,
+      ),
+  );
+}

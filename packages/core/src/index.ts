@@ -309,6 +309,7 @@ export {
   parseDiagramPictureName,
   readSvgSize,
   resolveDiagramTheme,
+  sizedSvg,
   type DiagramPicture,
   type DiagramPictureKind,
   type DiagramSourceProblem,

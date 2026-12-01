@@ -8,6 +8,7 @@ import {
   parseDiagramPictureName,
   readSvgSize,
   resolveDiagramTheme,
+  sizedSvg,
 } from './diagram.js';
 import type { Document, DiagramFigure } from './document.js';
 import { validateDocument } from './document-validation.js';
@@ -160,5 +161,15 @@ describe('the size of a diagram', () => {
       undefined,
     );
     expect(half.widthPt).toBeCloseTo((595.3 - 144) / 2, 0);
+  });
+});
+
+describe('sizedSvg (ADR 0104)', () => {
+  it('gives the root of a Mermaid SVG the size of its picture', () => {
+    const svg =
+      '<svg id="d" width="100%" xmlns="http://www.w3.org/2000/svg" style="max-width: 523px;" viewBox="0 0 523 300"><g style="fill:red"/></svg>';
+    expect(sizedSvg(svg, { widthPx: 523, heightPx: 300 })).toBe(
+      '<svg width="523" height="300" id="d" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 523 300"><g style="fill:red"/></svg>',
+    );
   });
 });

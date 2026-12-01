@@ -2,6 +2,7 @@ import {
   diagramImageKey,
   isDiagram,
   resolveFigurePath,
+  sizedSvg,
   type DiagramPicture,
   type Document,
   type ImageAsset,
@@ -59,23 +60,4 @@ export function figureImageUrls(
     urls[key] = url;
   }
   return urls;
-}
-
-/**
- * The SVG with its root sized in pixels, as the size of its picture: Mermaid writes
- * `width="100%"`, which in an image has no size of its own to keep.
- */
-export function sizedSvg(
-  svg: string,
-  size: { readonly widthPx: number; readonly heightPx: number },
-): string {
-  return svg.replace(/<svg\b[^>]*>/i, (root) =>
-    root
-      .replace(/\s(width|height)\s*=\s*("[^"]*"|'[^']*')/gi, '')
-      .replace(/\sstyle\s*=\s*("[^"]*"|'[^']*')/i, '')
-      .replace(
-        /^<svg\b/i,
-        `<svg width="${String(size.widthPx)}" height="${String(size.heightPx)}"`,
-      ),
-  );
 }

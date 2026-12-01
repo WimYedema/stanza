@@ -100,7 +100,7 @@ diagrams:
 ### Who draws
 
 - **The editor,** in its webview (item 268): when the author closes the source editor of a diagram, and when a document opens with a diagram whose picture is missing or out of date. The webview draws the SVG and the PNG, and the extension host writes the files.
-- **`stanza diagrams`** (item 269): every diagram of the project whose picture is missing or out of date, with a headless browser that is already installed (Playwright). It never downloads a browser. `--check` writes nothing and fails when anything is out of date, for CI.
+- **`stanza diagrams`** (item 269): every diagram of the project whose picture is missing or out of date, with a headless browser that is already installed: Microsoft Edge, then Google Chrome, through `playwright-core`, or the browser that `STANZA_BROWSER` names. It never downloads a browser, and its pages may fetch nothing; Mermaid is the copy that Stanza ships. A diagram that Mermaid cannot draw is reported with Mermaid's error and keeps its older picture. Pictures of no diagram, and older pictures of the diagrams drawn, are removed. `--check` needs no browser, writes nothing, and fails when anything is out of date or unused, for CI.
 - **The build never draws.** It reads the stored files.
 
 <!-- stanza: #9533q7sbmt -->
@@ -133,7 +133,7 @@ Item 268 builds it, after items 252 and 253: the diagram drawn on the page from 
 - A repository holds the pictures as well as the source. A change of the source changes two binary files; the old ones are removed, so the folder does not grow.
 - Updating Mermaid in Stanza, or changing the body font or a diagram colour token, makes every diagram out of date. That is a warning, and `stanza diagrams` redraws them in one go. Mermaid is updated on purpose, not with every release.
 - A project built on a machine without a browser builds from the stored pictures. Who changes a diagram needs the editor or a browser for Playwright.
-- Mermaid's font size from the theme applies to flowcharts and most diagram kinds, but sequence diagrams use their own sizes (16 pixels in Mermaid 12.3.0). Setting those from the body size too is for item 269, which draws.
+- Sequence diagrams take their font from Mermaid's top-level `fontFamily` and `fontSize`, not from the theme, so Stanza sets both (found with item 269; Mermaid 12.3.0 ignored the sequence diagram's own font settings).
 - Fonts that are missing on the drawing machine are replaced by the browser, and the layout follows the font it used. The stored picture shows what was drawn.
 - Not tested in Word for the web, Word for Mac or LibreOffice. That Word draws Mermaid's SVG with text labels correctly needs a check in Word before item 267 is done.
 
