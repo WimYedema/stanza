@@ -6,6 +6,7 @@ import {
   projectIds,
   resolvePageTemplate,
   withBuiltInStyles,
+  type DiagramPicture,
   type Document,
   type ImageAsset,
   type NodeId,
@@ -23,6 +24,7 @@ import {
   type ParseResult,
 } from '@stanza/format';
 import { loadCoverImages } from './cover-images.js';
+import { loadDiagramPictures } from './diagram-pictures.js';
 import { loadFigureImages } from './figure-images.js';
 import { hasErrors, inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { DOCUMENT_SUFFIX, PROJECT_FILE, findDocuments, readText } from './files.js';
@@ -50,6 +52,8 @@ export interface LoadedProject {
   readonly images: ReadonlyMap<string, ImageAsset>;
   /** The images of the figures of the documents by their path in the project (ADR 0102). */
   readonly figureImages: ReadonlyMap<string, ImageAsset>;
+  /** The stored pictures of the diagrams of the documents by diagram ID (ADR 0104). */
+  readonly diagramPictures: ReadonlyMap<NodeId, DiagramPicture>;
   readonly diagnostics: readonly ProjectDiagnostic[];
 }
 
@@ -152,6 +156,7 @@ export async function loadProject(
       outline: settings?.documents ?? [],
       images: config.images,
       figureImages: new Map(),
+      diagramPictures: new Map(),
       diagnostics,
     };
   }
@@ -251,6 +256,13 @@ export async function loadProject(
     settings,
     diagnostics,
   );
+  const diagramPictures = await loadDiagramPictures(
+    storage,
+    documents,
+    stylesheet,
+    settings,
+    diagnostics,
+  );
   return {
     settings,
     stylesheet,
@@ -258,6 +270,7 @@ export async function loadProject(
     outline,
     images: config.images,
     figureImages,
+    diagramPictures,
     diagnostics,
   };
 }

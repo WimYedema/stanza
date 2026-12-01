@@ -9,6 +9,8 @@ import {
 } from './default-styles.js';
 import { CAPTION_STYLE, collectCaptionEntries, numberCaptions } from './captions.js';
 import { FIGURE_STYLE, figureSrcPath, hasFigureExtension } from './figure.js';
+import { diagramSourceProblems } from './diagram.js';
+import { isDiagram } from './document.js';
 import type {
   Block,
   Document,
@@ -324,6 +326,19 @@ export function validateDocument(
         'figure-alt-missing',
         'A figure needs alt text that says what it shows, or decorative="true" if it only decorates.',
       );
+    }
+    if (isDiagram(block)) {
+      // What a diagram may not set (ADR 0104); its picture is checked when the project is loaded.
+      for (const problem of diagramSourceProblems(block.mermaid)) {
+        report(
+          problem.severity,
+          problem.code,
+          `${problem.message} (line ${String(problem.line)} of the diagram)`,
+          path,
+          block.id,
+        );
+      }
+      return;
     }
     // The path is checked against the place of the document when the project is loaded.
     if (figureSrcPath(block.src) === undefined) {

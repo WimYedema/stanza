@@ -1,3 +1,4 @@
+import { diagramImageKey } from '@stanza/core';
 import { Extension } from '@tiptap/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
@@ -14,6 +15,7 @@ import { FIGURE_CLASS } from './schema.js';
 export const FIGURE_IMAGE_CLASS = 'stanza-figure-image';
 export const FIGURE_HALF_CLASS = 'stanza-figure-half';
 export const FIGURE_MISSING_CLASS = 'stanza-figure-missing';
+export const FIGURE_DIAGRAM_CLASS = 'stanza-figure-diagram';
 
 export const FIGURE_CSS = (scope: string): string => `.${scope} .${FIGURE_CLASS} {
   margin-left: 0;
@@ -29,6 +31,17 @@ export const FIGURE_CSS = (scope: string): string => `.${scope} .${FIGURE_CLASS}
 
 .${scope} .${FIGURE_CLASS}.${FIGURE_HALF_CLASS} .${FIGURE_IMAGE_CLASS} {
   width: 50%;
+}
+
+/* A diagram keeps its own size, never enlarged, at most the width its size asks for (ADR 0104). */
+.${scope} .${FIGURE_CLASS}.${FIGURE_DIAGRAM_CLASS} .${FIGURE_IMAGE_CLASS} {
+  width: auto;
+  max-width: 100%;
+}
+
+.${scope} .${FIGURE_CLASS}.${FIGURE_DIAGRAM_CLASS}.${FIGURE_HALF_CLASS} .${FIGURE_IMAGE_CLASS} {
+  width: auto;
+  max-width: 50%;
 }
 
 .${scope} .${FIGURE_CLASS}.ProseMirror-selectednode .${FIGURE_IMAGE_CLASS} {
@@ -54,14 +67,22 @@ export const FIGURE_CSS = (scope: string): string => `.${scope} .${FIGURE_CLASS}
 function draw(root: HTMLElement, node: EditorNode, images: ReadonlyMap<string, string>): void {
   const owner = root.ownerDocument;
   const src = String(node.attrs['src']);
+  const diagram = typeof node.attrs['mermaid'] === 'string';
   const alt = node.attrs['decorative'] === true ? '' : String(node.attrs['alt']);
   root.classList.add(FIGURE_CLASS);
   root.classList.toggle(FIGURE_HALF_CLASS, node.attrs['size'] === 'half');
-  const url = images.get(src);
+  root.classList.toggle(FIGURE_DIAGRAM_CLASS, diagram);
+  const id: unknown = node.attrs['id'];
+  const url = diagram
+    ? typeof id === 'string'
+      ? images.get(diagramImageKey(id))
+      : undefined
+    : images.get(src);
   if (url === undefined) {
     const missing = owner.createElement('span');
     missing.className = FIGURE_MISSING_CLASS;
-    missing.textContent = `Image "${src}" not shown${alt === '' ? '' : `: ${alt}`}`;
+    const what = diagram ? 'Diagram not drawn yet' : `Image "${src}" not shown`;
+    missing.textContent = `${what}${alt === '' ? '' : `: ${alt}`}`;
     root.replaceChildren(missing);
     return;
   }

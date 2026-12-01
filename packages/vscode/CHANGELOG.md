@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A top-level ` ```mermaid ` fence is a diagram, numbered, captioned and referred to like any figure, with its alt text in the annotation (`alt="…"`). Its picture is stored in `assets/diagrams/` as an SVG with a PNG beside it, and Word gets the SVG with the PNG as its fallback, at its own size and never enlarged. The editor shows the stored picture; drawing and editing diagrams in the editor come later.
+- Validating reports a diagram without a stored picture, or with one that is out of date, and a diagram that sets its own theme or colours. A `diagrams` section in the stylesheet gives the colours of diagrams as tokens; the font is that of the body text.
+
 ## 0.4.0
 
 Figures and captions: pictures in documents, numbered captions for figures and tables, references that keep their numbers right, and lists of figures and tables.

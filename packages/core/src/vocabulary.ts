@@ -13,7 +13,7 @@ type BlockType = (Block | ListItemBlock)['type'];
 export const BLOCK_ATTRIBUTES = {
   heading: ['id', 'style', 'level'],
   paragraph: ['id', 'style'],
-  figure: ['id', 'style', 'src', 'alt', 'decorative', 'size'],
+  figure: ['id', 'style', 'src', 'mermaid', 'alt', 'decorative', 'size'],
   list: ['id', 'style', 'kind'],
   table: ['id', 'style', 'widths'],
   code: ['id', 'style', 'language'],

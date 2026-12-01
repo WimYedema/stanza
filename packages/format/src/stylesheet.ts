@@ -1,6 +1,7 @@
 import {
   DEFAULT_CAPTIONS,
   DEFAULT_TABLE_OF_CONTENTS,
+  DIAGRAM_COLOR_ROLES,
   PARAGRAPH_PROPERTIES,
   TEXT_PROPERTIES,
   isStyleName,
@@ -13,7 +14,10 @@ import {
   type CaptionNumbering,
   type CaptionStyle,
   type CharacterStyle,
+  type ColorValue,
   type Diagnostic,
+  type DiagramColorRole,
+  type DiagramStyle,
   type FontValue,
   type HeaderRow,
   type LineSpacing,
@@ -343,6 +347,26 @@ function readCaptions(data: Data, report: Report): CaptionNumbering | undefined 
   return { figure: kind('figure'), table: kind('table') };
 }
 
+/** The colours of Mermaid diagrams (ADR 0104): a colour token for each role it names. */
+function readDiagrams(data: Data, report: Report): DiagramStyle | undefined {
+  const path = 'diagrams';
+  if (data[path] === undefined) return undefined;
+  const map = data[path] === null ? {} : asMap(data[path], path, report);
+  if (map === undefined) return undefined;
+  checkKeys(map, ['colors'], path, report);
+  const here = join(path, 'colors');
+  if (map['colors'] === undefined || map['colors'] === null) return { colors: {} };
+  const entries = asMap(map['colors'], here, report);
+  if (entries === undefined) return { colors: {} };
+  checkKeys(entries, DIAGRAM_COLOR_ROLES, here, report);
+  const colors: Partial<Record<DiagramColorRole, ColorValue>> = {};
+  for (const role of DIAGRAM_COLOR_ROLES) {
+    const color = readColor(entries, role, here, report);
+    if (color !== undefined) colors[role] = color;
+  }
+  return { colors };
+}
+
 /** Reads every entry of a section, keyed by style name, and decodes each with `read`. */
 function readSection<T>(
   data: Data,
@@ -431,6 +455,7 @@ export function parseStylesheet(source: string): StylesheetParseResult {
       'page-templates',
       'table-of-contents',
       'captions',
+      'diagrams',
     ],
     '',
     report,
@@ -461,8 +486,12 @@ export function parseStylesheet(source: string): StylesheetParseResult {
     tableOfContents: readTableOfContents(data, report),
   };
   const captions = readCaptions(data, report);
-  const withCaptions: Stylesheet =
-    captions === undefined ? stylesheet : { ...stylesheet, captions };
+  const diagrams = readDiagrams(data, report);
+  const withCaptions: Stylesheet = {
+    ...stylesheet,
+    ...(captions === undefined ? {} : { captions }),
+    ...(diagrams === undefined ? {} : { diagrams }),
+  };
 
   // The meaning of a stylesheet is only checked once it has been read without errors.
   const semantic = diagnostics.length === 0 ? validateStylesheet(withCaptions) : [];

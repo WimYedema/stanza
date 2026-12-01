@@ -1,5 +1,7 @@
 import {
   CAPTION_STYLE,
+  MERMAID_LANGUAGE,
+  isDiagram,
   isNodeId,
   isStyleName,
   normalizeInlines,
@@ -162,7 +164,9 @@ export function blockStartLines(source: string): number[] {
         starts.push(annotated ?? line);
         captionable =
           token.type === 'table_open' ||
-          (token.type === 'fence' && token.info.trim().startsWith('stanza-table')) ||
+          (token.type === 'fence' &&
+            (token.info.trim().startsWith('stanza-table') ||
+              fenceLanguage(token) === MERMAID_LANGUAGE)) ||
           (token.type === 'paragraph_open' && loneImage(tokens[index + 1]) !== undefined);
       }
       annotated = undefined;
@@ -268,7 +272,11 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
         break;
       case 'fence':
         state.pos += 1;
-        emit(fenceBlock(state, token));
+        emit(
+          allowHeading && fenceLanguage(token) === MERMAID_LANGUAGE
+            ? diagramOf(state, token)
+            : fenceBlock(state, token),
+        );
         break;
       case 'code_block':
         state.pos += 1;
@@ -362,6 +370,26 @@ function altText(image: Token): string {
   return text(image.children ?? []);
 }
 
+/** The first word of a fence's info string: its language or `stanza-` kind. */
+const fenceLanguage = (token: Token): string => token.info.trim().split(/\s+/)[0] ?? '';
+
+/**
+ * A top-level ` ```mermaid ` fence (ADR 0104): a figure drawn from its source, kept exactly. Its
+ * alt text comes from the annotation, since a fence has no brackets for it.
+ */
+function diagramOf(state: State, token: Token): Figure {
+  if (token.info.trim() !== MERMAID_LANGUAGE) {
+    report(
+      state,
+      'warning',
+      'fence-info-ignored',
+      `Ignored "${token.info.trim().slice(MERMAID_LANGUAGE.length).trim()}" after the fence language.`,
+      token,
+    );
+  }
+  return { type: 'figure', mermaid: token.content.replace(/\n$/, ''), alt: '' };
+}
+
 function figureOf(state: State, image: Token, block: Token): Figure {
   if (image.attrGet('title') !== null) {
     report(state, 'warning', 'image-title-unsupported', 'Image titles are not supported.', block);
@@ -375,23 +403,34 @@ function annotate(
   pending: { annotation: Annotation; token: Token },
 ): Block {
   const { token } = pending;
-  const { size, decorative, ...annotation } = pending.annotation;
+  const { size, decorative, alt, ...annotation } = pending.annotation;
   if (block.type === 'figure') {
     if (annotation.widths !== undefined) {
       report(state, 'warning', 'widths-not-table', 'Widths apply to tables only.', token);
+    }
+    const diagram = isDiagram(block);
+    if (alt !== undefined && !diagram) {
+      report(
+        state,
+        'warning',
+        'alt-not-diagram',
+        'The alt text of an image is the text in its brackets; "alt" is for diagrams.',
+        token,
+      );
     }
     return {
       ...identify(block, annotation),
       ...(size !== undefined ? { size } : {}),
       ...(decorative !== undefined ? { decorative } : {}),
+      ...(alt !== undefined && diagram ? { alt } : {}),
     };
   }
-  if (size !== undefined || decorative !== undefined) {
+  if (size !== undefined || decorative !== undefined || alt !== undefined) {
     report(
       state,
       'warning',
       'annotation-not-figure',
-      'Size and decorative apply to figures only.',
+      'Size, decorative and alt apply to figures only.',
       token,
     );
   }

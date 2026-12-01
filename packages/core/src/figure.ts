@@ -152,11 +152,41 @@ export function figureLayout(
   style: ResolvedParagraphStyle | undefined,
   captionHeightPt = 0,
 ): FigureLayout {
+  const askedPt = textWidthPt(template) * (figure.size === 'half' ? 0.5 : 1);
+  return fitOnPage(askedPt, image, template, style, captionHeightPt);
+}
+
+/**
+ * The size of the picture of a diagram on the page (ADR 0104): its own size, never enlarged, so
+ * that its text keeps the size of the body text, and at most the share of the text width that its
+ * size asks for; then made smaller to fit on the page with its caption, as an image is.
+ * `image` is the size of the SVG in CSS pixels.
+ */
+export function diagramLayout(
+  figure: Pick<Figure, 'size'>,
+  image: Pick<ImageInfo, 'widthPx' | 'heightPx'>,
+  template: PageTemplate,
+  style: ResolvedParagraphStyle | undefined,
+  captionHeightPt = 0,
+): FigureLayout {
+  const ownPt = image.widthPx * PT_PER_CSS_PIXEL;
+  const askedPt = Math.min(ownPt, textWidthPt(template) * (figure.size === 'half' ? 0.5 : 1));
+  return fitOnPage(askedPt, image, template, style, captionHeightPt);
+}
+
+/** Points per CSS pixel: 72 points and 96 pixels to the inch. */
+const PT_PER_CSS_PIXEL = 0.75;
+
+function fitOnPage(
+  askedPt: number,
+  image: Pick<ImageInfo, 'widthPx' | 'heightPx'>,
+  template: PageTemplate,
+  style: ResolvedParagraphStyle | undefined,
+  captionHeightPt: number,
+): FigureLayout {
   const page = PAGE_SIZES[template.size];
   const { margins } = template;
-  const textWidthPt = page.widthPt - margins.leftPt - margins.rightPt;
   const textHeightPt = page.heightPt - margins.topPt - margins.bottomPt;
-  const askedPt = textWidthPt * (figure.size === 'half' ? 0.5 : 1);
   const askedHeightPt = (askedPt * image.heightPx) / image.widthPx;
   const spacing = (style?.paragraph.spaceBeforePt ?? 0) + (style?.paragraph.spaceAfterPt ?? 0);
   const availablePt = Math.max(0, textHeightPt - spacing - captionHeightPt);

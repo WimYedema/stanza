@@ -583,5 +583,10 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
     }
   }
 
+  // The colours of diagrams are tokens too (ADR 0104).
+  for (const [role, value] of Object.entries(stylesheet.diagrams?.colors ?? {})) {
+    checkColor(value, `diagrams.colors.${role}`);
+  }
+
   return diagnostics;
 }

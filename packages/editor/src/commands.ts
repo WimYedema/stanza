@@ -554,10 +554,10 @@ interface FigureFields {
 }
 
 /** The same rules as the checks of the document, so that a figure is never made wrong. */
-function figureProblem(fields: FigureFields): string | undefined {
-  if (fields.src.trim() === '') return 'A figure needs an image.';
+function figureProblem(fields: FigureFields, diagram = false): string | undefined {
+  if (!diagram && fields.src.trim() === '') return 'A figure needs an image.';
   if (!fields.decorative && fields.alt.trim() === '') {
-    return 'Say what the image shows, or mark it as decorative.';
+    return `Say what the ${diagram ? 'diagram' : 'image'} shows, or mark it as decorative.`;
   }
   return undefined;
 }
@@ -646,6 +646,14 @@ function planSetFigure(
   const selected = selectedFigure(state);
   if (selected === undefined) return refuse('not-applicable', 'Select a figure first.');
   const { attrs } = selected.node;
+  // A diagram is drawn from its source (ADR 0104); it has no image to replace.
+  const diagram = typeof attrs['mermaid'] === 'string';
+  if (diagram && command.src !== undefined) {
+    return refuse(
+      'not-applicable',
+      'A diagram is drawn from its source; it has no image to replace.',
+    );
+  }
   const decorative = command.decorative ?? attrs['decorative'] === true;
   const fields: FigureFields = {
     src: command.src ?? String(attrs['src']),
@@ -653,7 +661,7 @@ function planSetFigure(
     decorative,
     size: command.size ?? (attrs['size'] === 'half' ? 'half' : 'full'),
   };
-  const problem = figureProblem(fields);
+  const problem = figureProblem(fields, diagram);
   if (problem !== undefined) return refuse('invalid-argument', problem);
   const tr = state.tr.setNodeMarkup(selected.pos, undefined, {
     ...attrs,

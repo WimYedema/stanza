@@ -95,6 +95,7 @@ export async function documentBytes(
   const result = await exportDocx(effective, stylesheet, {
     timestamp: options.timestamp,
     images: new Map([...loaded.images, ...loaded.figureImages]),
+    diagrams: loaded.diagramPictures,
     documentPath,
     ...(source !== undefined ? { source } : {}),
     protection: options.protection ?? settings.reviewProtection ?? 'comments',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Document, Figure } from './document.js';
+import type { Document, ImageFigure } from './document.js';
 import { validateDocument } from './document-validation.js';
 import {
   BUILT_IN_FIGURE_STYLE,
@@ -18,7 +18,7 @@ import { sheet as testStylesheet } from './stylesheet.testing.js';
 
 const ID = 'k7m2q9x4zb' as NodeId;
 
-const figure = (extra: Partial<Figure> = {}): Figure => ({
+const figure = (extra: Partial<ImageFigure> = {}): ImageFigure => ({
   type: 'figure',
   id: ID,
   src: '../assets/pump.png',

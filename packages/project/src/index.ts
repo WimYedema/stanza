@@ -123,3 +123,12 @@ export {
   type ImportCoverOptions,
   type ImportCoverResult,
 } from './import-cover.js';
+export {
+  drawDiagrams,
+  planDiagrams,
+  type DiagramDrawer,
+  type DiagramPlan,
+  type DrawResult,
+  type DrawnDiagram,
+  type PlannedDiagram,
+} from './draw-diagrams.js';

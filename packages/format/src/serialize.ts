@@ -1,12 +1,14 @@
 import {
   CAPTION_STYLE,
+  MERMAID_LANGUAGE,
   hasNumberReference,
+  isDiagram,
   normalizeDocument,
   normalizeInlines,
   plainCellInlines,
   type Block,
   type Document,
-  type Figure,
+  type ImageFigure,
   type Inline,
   type List,
   type Mark,
@@ -67,6 +69,8 @@ function annotationLine(block: Block): string[] {
     ...(block.type === 'figure' && block.decorative !== undefined
       ? { decorative: block.decorative }
       : {}),
+    // A diagram has no brackets for its alt text, so it is in the annotation (ADR 0104).
+    ...(block.type === 'figure' && isDiagram(block) && block.alt !== '' ? { alt: block.alt } : {}),
   });
   return line === undefined ? [] : [line];
 }
@@ -96,7 +100,7 @@ function serializeBlockContent(block: Block, alternateMarker: boolean): string[]
     case 'paragraph':
       return [serializeInlines(block.content, 'paragraph')];
     case 'figure':
-      return [serializeFigure(block)];
+      return isDiagram(block) ? fence(block.mermaid, MERMAID_LANGUAGE) : [serializeFigure(block)];
     case 'list':
       return serializeList(block, alternateMarker);
     case 'table':
@@ -109,7 +113,7 @@ function serializeBlockContent(block: Block, alternateMarker: boolean): string[]
 }
 
 /** `![alt](src)`: the alt text is plain text, so every character that Markdown reads is escaped. */
-function serializeFigure(figure: Figure): string {
+function serializeFigure(figure: ImageFigure): string {
   return `![${escapeText(figure.alt, 'paragraph', false, true)}](${destination(figure.src)})`;
 }
 
