@@ -1,0 +1,512 @@
+import { Extension } from '@tiptap/core';
+import { NodeSelection, Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import type { Node as EditorNode, ResolvedPos } from '@tiptap/pm/model';
+import {
+  CODE_STYLE,
+  FIGURE_STYLE,
+  RESERVED_TABLE_STYLE,
+  isStyleName,
+  numberHeadings,
+  type Block,
+  type HeadingLevel,
+  type StyleName,
+  type Stylesheet,
+} from '@stanza/core';
+import type { FigureState } from './context.js';
+import { listStyleOf, styleOf, textStyle } from './block-styles.js';
+import { captionIndex, captionOwners, editorNumbers } from './captions.js';
+
+/**
+ * The path of the selection (ADR 0105): one level per node from the document down to the mark at
+ * the cursor, for the path bar. A level can be chosen. The page outlines a node only when that
+ * says something the cursor does not: the level chosen in the path bar, or the level that has the
+ * focus there. The top-level block it is in then gets its style as a tag in the margin. Plain
+ * typing shows neither. The choice is a view, not in the document or its history, and goes when
+ * the selection or the document changes.
+ */
+
+export type PathLevelKind =
+  | 'document'
+  | 'section'
+  | 'figure'
+  | 'table'
+  | 'row'
+  | 'cell'
+  | 'list'
+  | 'list-item'
+  | 'block'
+  | 'mark';
+
+export interface PathLevel {
+  readonly kind: PathLevelKind;
+  /** What the path bar shows: `§ 2.1 Measurements`, `Table 1`, `¶ caption`, `emphasis`. */
+  readonly label: string;
+  /** Where the node starts in the editor; undefined for the document and for a mark. */
+  readonly pos?: number;
+  /** Whether this is the level that is chosen: by default the block at the cursor. */
+  readonly chosen: boolean;
+  /** The ID of the node, when it has one and so can be referred to (ADR 0068). */
+  readonly id?: string;
+  /** The text of the node, for a reference to it: the heading or the caption. */
+  readonly text?: string;
+  /** The style that gives the node its look, as it is in force: named or the default. */
+  readonly style?: StyleName;
+  /** The family of that style, to open it in the style editor. */
+  readonly family?: 'paragraph' | 'table' | 'character';
+  /** For a figure: its image or diagram, alt text, size (ADR 0102, ADR 0104). */
+  readonly figure?: FigureState;
+  /** For a figure or a table: whether it has a caption (ADR 0102). */
+  readonly captioned?: boolean;
+}
+
+/** What the inspector shows of a figure. */
+function figureOf(node: EditorNode): FigureState {
+  const attrs = node.attrs;
+  return {
+    id: typeof attrs['id'] === 'string' ? attrs['id'] : undefined,
+    src: typeof attrs['src'] === 'string' ? attrs['src'] : '',
+    alt: typeof attrs['alt'] === 'string' ? attrs['alt'] : '',
+    decorative: attrs['decorative'] === true,
+    size: attrs['size'] === 'half' ? 'half' : 'full',
+  };
+}
+
+/** The ID, style and text of a node, for the inspector. */
+function detailsOf(
+  state: EditorState,
+  pos: number,
+  node: EditorNode,
+  stylesheet: Stylesheet,
+): Pick<PathLevel, 'id' | 'text' | 'style' | 'family'> {
+  const id: unknown = node.attrs['id'];
+  const name = styleLabel(state, pos, node, stylesheet);
+  const family =
+    node.type.name === 'table'
+      ? 'table'
+      : node.type.name === 'stanzaBlock'
+        ? undefined
+        : 'paragraph';
+  return {
+    ...(typeof id === 'string' && id !== '' ? { id } : {}),
+    ...(node.isTextblock ? { text: node.textContent.trim() } : {}),
+    ...(family !== undefined && isStyleName(name) ? { style: name, family } : {}),
+  };
+}
+
+/** What is chosen: a node by where it starts, the document, or a mark at the cursor by name. */
+type Choice = { readonly pos: number } | { readonly document: true } | { readonly mark: string };
+
+/** The level chosen in the path bar, and the one that has the focus there, if any. */
+interface PathState {
+  readonly choice?: Choice;
+  readonly preview?: Choice;
+}
+
+export const selectionPathKey = new PluginKey<PathState>('stanza-selection-path');
+
+/** The class of the chosen node, outlined on the page. */
+export const CHOSEN_CLASS = 'stanza-chosen';
+/** The class of the top-level block that holds the chosen node, when that is deeper. */
+export const CHOSEN_WITHIN_CLASS = 'stanza-chosen-within';
+/** The class of the block that carries the style tag in the margin. */
+export const TAGGED_CLASS = 'stanza-tagged';
+export const TAG_ATTRIBUTE = 'data-stanza-tag';
+
+const CELLS: readonly string[] = ['tableCell', 'tableHeader'];
+const MAX_SECTION_LABEL = 48;
+
+const shorten = (text: string): string =>
+  text.length <= MAX_SECTION_LABEL ? text : `${text.slice(0, MAX_SECTION_LABEL - 1).trimEnd()}…`;
+
+/** The node the selection is on: the selected node, or the innermost block at the cursor. */
+interface Target {
+  readonly $pos: ResolvedPos;
+  /** A node that is selected as a whole, such as a figure. */
+  readonly node?: EditorNode;
+}
+
+function targetOf(state: EditorState): Target {
+  const { selection } = state;
+  if (selection instanceof NodeSelection) return { $pos: selection.$from, node: selection.node };
+  return { $pos: selection.$from };
+}
+
+/** The name of the style of a block of text, or of a node that has one, for its label and tag. */
+function styleLabel(
+  state: EditorState,
+  pos: number,
+  node: EditorNode,
+  stylesheet: Stylesheet,
+): string {
+  switch (node.type.name) {
+    case 'codeBlock':
+      return styleOf(node) ?? CODE_STYLE;
+    case 'figure':
+      return styleOf(node) ?? FIGURE_STYLE;
+    case 'table':
+      return styleOf(node) ?? RESERVED_TABLE_STYLE;
+    case 'bulletList':
+    case 'orderedList':
+      return listStyleOf(node);
+    case 'stanzaBlock':
+      return String(node.attrs['kind']);
+    default:
+      return textStyle(state.doc, pos, node, stylesheet) ?? node.type.name;
+  }
+}
+
+/** The tag of a top-level block in the margin: `¶ body`, `▦ table`, `☰ bulleted`. */
+export function tagOf(
+  state: EditorState,
+  pos: number,
+  node: EditorNode,
+  stylesheet: Stylesheet,
+): string {
+  const name = styleLabel(state, pos, node, stylesheet);
+  switch (node.type.name) {
+    case 'table':
+      return `▦ ${name}`;
+    case 'bulletList':
+    case 'orderedList':
+      return `☰ ${name}`;
+    case 'figure':
+      return `▣ ${name}`;
+    case 'stanzaBlock':
+      return `◇ ${name}`;
+    default:
+      return `¶ ${name}`;
+  }
+}
+
+/** The numbered name of a figure or table: `Figure 1`, or just `Figure` without a caption. */
+function numbered(node: EditorNode, numbers: ReadonlyMap<string, string>, kind: string): string {
+  const id: unknown = node.attrs['id'];
+  return (typeof id === 'string' ? numbers.get(id) : undefined) ?? kind;
+}
+
+/** The headings that hold a top-level block: each one before it whose level is above the next. */
+function sections(state: EditorState, top: number, stylesheet: Stylesheet): PathLevel[] {
+  const { doc } = state;
+  const blocks: Block[] = [];
+  doc.forEach((node) => {
+    const style = styleOf(node);
+    blocks.push(
+      node.type.name === 'heading'
+        ? {
+            type: 'heading',
+            level: Number(node.attrs['level']) as HeadingLevel,
+            content: [],
+            ...(style !== undefined ? { style } : {}),
+          }
+        : { type: 'paragraph', content: [] },
+    );
+  });
+  const { labels } = numberHeadings({ meta: { fields: {} }, blocks }, stylesheet);
+  const open: { level: number; index: number; pos: number }[] = [];
+  let pos = 0;
+  for (let index = 0; index < top && index < doc.childCount; index += 1) {
+    const node = doc.child(index);
+    if (node.type.name === 'heading') {
+      const level = Number(node.attrs['level']);
+      while (open.length > 0 && (open.at(-1)?.level ?? 0) >= level) open.pop();
+      open.push({ level, index, pos });
+    }
+    pos += node.nodeSize;
+  }
+  return open.map(({ index, pos: at }) => {
+    const label = labels[index];
+    const heading = doc.child(index);
+    const text = heading.textContent.trim();
+    const name = [label, text].filter((part) => part !== undefined && part !== '').join(' ');
+    return {
+      kind: 'section',
+      label: `§ ${shorten(name === '' ? 'Heading' : name)}`,
+      pos: at,
+      chosen: false,
+      ...detailsOf(state, at, heading, stylesheet),
+    };
+  });
+}
+
+/** The levels of the nodes from the top-level block down to the target, without sections. */
+function nodeLevels(
+  state: EditorState,
+  stylesheet: Stylesheet,
+  numbers: () => ReadonlyMap<string, string>,
+): PathLevel[] {
+  const { doc } = state;
+  const { $pos, node: selected } = targetOf(state);
+  const levels: PathLevel[] = [];
+  /** Whether the top-level block at `pos` has a caption; a nested one has none. */
+  const captioned = (pos: number): boolean => {
+    const at = doc.resolve(pos);
+    return at.depth === 0 && captionIndex(doc, at.index(0)) !== undefined;
+  };
+  const add = (node: EditorNode, pos: number, index: number): void => {
+    const details = detailsOf(state, pos, node, stylesheet);
+    switch (node.type.name) {
+      case 'bulletList':
+      case 'orderedList':
+        levels.push({ kind: 'list', label: 'List', pos, chosen: false, ...details });
+        return;
+      case 'listItem':
+        levels.push({ kind: 'list-item', label: `Item ${String(index + 1)}`, pos, chosen: false });
+        return;
+      case 'table':
+        levels.push({
+          kind: 'table',
+          label: numbered(node, numbers(), 'Table'),
+          pos,
+          chosen: false,
+          ...details,
+          captioned: captioned(pos),
+        });
+        return;
+      case 'tableRow':
+        levels.push({ kind: 'row', label: `Row ${String(index + 1)}`, pos, chosen: false });
+        return;
+      case 'tableCell':
+      case 'tableHeader':
+        levels.push({ kind: 'cell', label: `Cell ${String(index + 1)}`, pos, chosen: false });
+        return;
+      case 'figure':
+        levels.push({
+          kind: 'figure',
+          label: numbered(node, numbers(), 'Figure'),
+          pos,
+          chosen: false,
+          ...details,
+          figure: figureOf(node),
+          captioned: captioned(pos),
+        });
+        return;
+      default:
+        levels.push({
+          kind: 'block',
+          label: tagOf(state, pos, node, stylesheet),
+          pos,
+          chosen: false,
+          ...details,
+        });
+    }
+  };
+
+  // A caption is drawn with its figure or table, so that is the level above it (ADR 0102).
+  const top = $pos.index(0);
+  const topNode = $pos.depth === 0 ? selected : $pos.node(1);
+  if (topNode?.type.name === 'caption') {
+    const owner = captionOwners(doc).get(top);
+    if (owner !== undefined) {
+      let pos = 0;
+      for (let index = 0; index < owner.owner; index += 1) pos += doc.child(index).nodeSize;
+      add(doc.child(owner.owner), pos, owner.owner);
+    }
+  }
+  for (let depth = 1; depth <= $pos.depth; depth += 1) {
+    add($pos.node(depth), $pos.before(depth), $pos.index(depth - 1));
+  }
+  if (selected !== undefined) add(selected, $pos.pos, $pos.index());
+  return levels;
+}
+
+/** The marks at the cursor, in the order of the schema: `strong`, `emphasis`, a character style. */
+function markLevels(state: EditorState): PathLevel[] {
+  const { selection } = state;
+  if (selection instanceof NodeSelection) return [];
+  const marks = (selection.empty ? state.storedMarks : null) ?? selection.$from.marks();
+  return marks.map((mark) => {
+    const name: unknown = mark.attrs['name'];
+    const label = mark.type.name === 'style' && typeof name === 'string' ? name : mark.type.name;
+    return mark.type.name === 'style' && typeof name === 'string' && isStyleName(name)
+      ? { kind: 'mark', label, chosen: false, style: name, family: 'character' }
+      : { kind: 'mark', label, chosen: false };
+  });
+}
+
+function isChosen(choice: Choice | undefined, level: PathLevel, fallback: boolean): boolean {
+  if (choice === undefined) return fallback;
+  if ('document' in choice) return level.kind === 'document';
+  if ('mark' in choice) return level.kind === 'mark' && level.label === choice.mark;
+  return level.kind !== 'mark' && level.pos === choice.pos;
+}
+
+/** The path of the selection, with the chosen level marked. */
+export function selectionPath(
+  state: EditorState,
+  stylesheet: Stylesheet,
+  title: string,
+): readonly PathLevel[] {
+  const { $pos } = targetOf(state);
+  let numbers: ReadonlyMap<string, string> | undefined;
+  const nodes = nodeLevels(
+    state,
+    stylesheet,
+    () => (numbers ??= editorNumbers(state.doc, stylesheet)),
+  );
+  const levels: PathLevel[] = [
+    {
+      kind: 'document',
+      label: title.trim() === '' ? 'Document' : shorten(title.trim()),
+      chosen: false,
+    },
+    ...(state.doc.childCount === 0 ? [] : sections(state, $pos.index(0), stylesheet)),
+    ...nodes,
+    ...markLevels(state),
+  ];
+  const choice = selectionPathKey.getState(state)?.choice;
+  const last = nodes.at(-1);
+  const found = levels.some((level) => isChosen(choice, level, false));
+  return levels.map((level) => ({
+    ...level,
+    chosen: found ? isChosen(choice, level, false) : level === last,
+  }));
+}
+
+const choiceOf = (level: PathLevel): Choice =>
+  level.kind === 'document'
+    ? { document: true }
+    : level.kind === 'mark'
+      ? { mark: level.label }
+      : { pos: level.pos ?? 0 };
+
+/** Chooses a level of the path, as `selectionPath` gave it; the document, a node or a mark. */
+export function choosePathLevel(state: EditorState, level: PathLevel) {
+  const next: PathState = { choice: choiceOf(level) };
+  return state.tr.setMeta(selectionPathKey, next).setMeta('addToHistory', false);
+}
+
+/**
+ * Outlines the level that has the focus in the path bar, before it is chosen, or nothing more
+ * than the choice when the focus leaves the bar.
+ */
+export function previewPathLevel(state: EditorState, level: PathLevel | undefined) {
+  const current = selectionPathKey.getState(state);
+  const next: PathState = {
+    ...(current?.choice !== undefined ? { choice: current.choice } : {}),
+    ...(level !== undefined ? { preview: choiceOf(level) } : {}),
+  };
+  return state.tr.setMeta(selectionPathKey, next).setMeta('addToHistory', false);
+}
+
+/**
+ * The node that is outlined: the one with the focus in the path bar, else the chosen one; the
+ * block at the cursor for a mark. Nothing when no level is chosen or has the focus.
+ */
+function outlined(state: EditorState): { node: EditorNode; pos: number } | undefined {
+  const path = selectionPathKey.getState(state);
+  const choice = path?.preview ?? path?.choice;
+  if (choice === undefined || 'document' in choice) return undefined;
+  if ('pos' in choice) {
+    const node = state.doc.nodeAt(choice.pos);
+    if (node !== null) return { node, pos: choice.pos };
+  }
+  const { $pos, node } = targetOf(state);
+  if (node !== undefined) return { node, pos: $pos.pos };
+  if ($pos.depth === 0) return undefined;
+  // In a cell, the paragraph is the cell's text: outline the cell, as the path bar names it.
+  const depth = CELLS.includes($pos.node($pos.depth - 1).type.name) ? $pos.depth - 1 : $pos.depth;
+  return { node: $pos.node(depth), pos: $pos.before(depth) };
+}
+
+function decorations(state: EditorState, stylesheet: Stylesheet): DecorationSet {
+  const target = outlined(state);
+  if (target === undefined) return DecorationSet.empty;
+  const $pos = state.doc.resolve(target.pos);
+  const topPos = $pos.depth === 0 ? target.pos : $pos.before(1);
+  const top = $pos.depth === 0 ? target.node : $pos.node(1);
+  const tag = { [TAG_ATTRIBUTE]: tagOf(state, topPos, top, stylesheet) };
+  if (topPos === target.pos) {
+    return DecorationSet.create(state.doc, [
+      Decoration.node(topPos, topPos + top.nodeSize, {
+        class: `${CHOSEN_CLASS} ${TAGGED_CLASS}`,
+        ...tag,
+      }),
+    ]);
+  }
+  return DecorationSet.create(state.doc, [
+    Decoration.node(topPos, topPos + top.nodeSize, {
+      class: `${CHOSEN_WITHIN_CLASS} ${TAGGED_CLASS}`,
+      ...tag,
+    }),
+    Decoration.node(target.pos, target.pos + target.node.nodeSize, { class: CHOSEN_CLASS }),
+  ]);
+}
+
+/** The outline of the chosen node and the tag in the margin, in the colours of VS Code. */
+export const SELECTION_PATH_CSS = (scope: string): string =>
+  [
+    `.${scope} .${CHOSEN_CLASS} { outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: 3px; border-radius: 2px; }`,
+    `.${scope} .${CHOSEN_WITHIN_CLASS} { outline: 1px dashed var(--vscode-focusBorder, #007fd4); outline-offset: 3px; }`,
+    `.${scope} .${TAGGED_CLASS} { position: relative; }`,
+    `.${scope} .${TAGGED_CLASS}::after { content: attr(${TAG_ATTRIBUTE}); position: absolute; right: calc(100% + 12px); top: 0.15em; padding: 1px 6px; border-radius: 3px; background: var(--vscode-focusBorder, #007fd4); color: var(--vscode-button-foreground, #ffffff); font: 500 11px/1.4 var(--vscode-font-family, system-ui, sans-serif); font-style: normal; font-weight: 500; letter-spacing: normal; text-indent: 0; text-transform: none; white-space: nowrap; pointer-events: none; user-select: none; }`,
+  ].join('\n');
+
+export interface SelectionPathOptions {
+  readonly stylesheet: () => Stylesheet;
+}
+
+export const SelectionPath = Extension.create<SelectionPathOptions>({
+  name: 'stanzaSelectionPath',
+  addOptions: () => ({
+    stylesheet: () => {
+      throw new Error('SelectionPath needs a stylesheet.');
+    },
+  }),
+  addProseMirrorPlugins() {
+    const { stylesheet } = this.options;
+    return [
+      new Plugin<PathState>({
+        key: selectionPathKey,
+        state: {
+          init: () => ({}),
+          apply: (tr, value) => {
+            const meta = tr.getMeta(selectionPathKey) as PathState | undefined;
+            if (meta !== undefined) return meta;
+            return tr.docChanged || tr.selectionSet ? {} : value;
+          },
+        },
+        props: {
+          decorations: (state) => decorations(state, stylesheet()),
+        },
+      }),
+    ];
+  },
+});
+
+/** A place in the document that refers to a node: a link to its ID, or a computed reference. */
+export interface ReferencePlace {
+  /** The top-level block of the editor that holds it. */
+  readonly block: number;
+  /** Where it is, to select it. */
+  readonly pos: number;
+  /** A short text around it, to show where it is. */
+  readonly text: string;
+}
+
+/** The places in the document that refer to an ID (ADR 0068, ADR 0102). */
+export function referencesTo(doc: EditorNode, id: string): readonly ReferencePlace[] {
+  const found: ReferencePlace[] = [];
+  /** Where the last piece of a link to the ID ended: the next piece of the same link starts there. */
+  let linkEnd = -1;
+  doc.forEach((block, offset, index) => {
+    block.descendants((node, at) => {
+      const pos = offset + 1 + at;
+      const target: unknown = node.attrs['target'];
+      const linked =
+        node.isText &&
+        node.marks.some((mark) => {
+          const href: unknown = mark.attrs['href'];
+          return mark.type.name === 'link' && typeof href === 'string' && href.endsWith(`#${id}`);
+        });
+      const place = { block: index, pos, text: shorten(block.textContent.trim()) };
+      if (node.type.name === 'numberRef' && target === id) found.push(place);
+      else if (linked) {
+        if (pos !== linkEnd) found.push(place);
+        linkEnd = pos + node.nodeSize;
+      }
+      return true;
+    });
+  });
+  return found;
+}

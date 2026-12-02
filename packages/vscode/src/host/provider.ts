@@ -20,7 +20,6 @@ import { parseDocument, serializeDocument } from '@stanza/format';
 import {
   latestThreads,
   reviewThreads,
-  styleUsage,
   threadStatusEdit,
   type LoadedProject,
 } from '@stanza/project';
@@ -31,10 +30,13 @@ import {
   type InlineDiagnostic,
   type MetadataField,
   type WebviewMessage,
+  type ZoomRequestView,
 } from '../shared/protocol.js';
 import { buildHtml } from './html.js';
 import { declareVariantInProject, parseFix, type StylesheetSaves } from './declare-variant.js';
 import { EDIT_STYLES_COMMAND } from './edit-styles-command.js';
+import { EXPORT_DOCX_COMMAND } from './export-docx-command.js';
+import { ZoomStatus, type ZoomShown, type ZoomTarget } from './zoom-status.js';
 import { lineEdit } from './line-diff.js';
 import { figureImageUrls, imageDataUrls } from './cover-images.js';
 import { pickFigureImage } from './figure-image.js';
@@ -48,7 +50,6 @@ import {
   rememberedFolder,
   roundStatus,
 } from './review-round.js';
-import { summarizeUsage } from './usage-summary.js';
 import { chunkUris } from './webview-chunks.js';
 import { OpenTimer, type OpenDurations, type RecordMark } from './startup-times.js';
 import type {
@@ -68,8 +69,14 @@ export interface MeasuredActions {
 const REFRESH_DELAY_MS = 300;
 
 /** Opens `*.stanza.md` in the visual editor, bound to the text of the file (ADR 0025). */
-export class StanzaEditorProvider implements vscode.CustomTextEditorProvider {
+export class StanzaEditorProvider
+  implements vscode.CustomTextEditorProvider, ZoomTarget, vscode.Disposable
+{
   static readonly viewType = 'stanza.editor';
+
+  /** The editor in front, if it is a Stanza editor; the status bar shows its zoom (ADR 0106). */
+  private active: EditorSession | undefined;
+  private readonly zoomStatus = new ZoomStatus();
 
   /** The open editors by document, to tell one of them to scroll. */
   private readonly sessions = new Map<string, EditorSession>();
@@ -86,6 +93,18 @@ export class StanzaEditorProvider implements vscode.CustomTextEditorProvider {
     /** Set only when a measurement script asked for the timing file (ADR 0101). */
     private readonly record?: RecordMark,
   ) {}
+
+  dispose(): void {
+    this.zoomStatus.dispose();
+  }
+
+  zoomShown(): ZoomShown | undefined {
+    return this.active?.zoomShown;
+  }
+
+  zoom(request: ZoomRequestView): void {
+    this.active?.zoom(request);
+  }
 
   /** Scrolls the editor of a document to a top-level block, if that document has one open. */
   reveal(uri: vscode.Uri, block: number): void {
@@ -243,10 +262,20 @@ export class StanzaEditorProvider implements vscode.CustomTextEditorProvider {
       this.waiting.delete(key);
       session.reveal(block);
     }
+    const track = (): void => {
+      if (panel.active) this.active = session;
+      else if (this.active === session) this.active = undefined;
+      this.zoomStatus.show(this.zoomShown());
+    };
+    session.onZoomShown = track;
+    panel.onDidChangeViewState(track);
     panel.onDidDispose(() => {
       this.sessions.delete(key);
+      if (this.active === session) this.active = undefined;
+      this.zoomStatus.show(this.zoomShown());
       session.dispose();
     });
+    track();
     session.start();
   }
 }
@@ -302,7 +331,6 @@ class EditorSession {
   private imagesKey: string | undefined;
   /** The images of the figures sent last, to send them only when they change; the page starts with none. */
   private figureImagesKey = JSON.stringify({});
-  private usageKey: string | undefined;
   /** The review threads sent last, to send them only when they change. */
   private threadsKey: string | undefined;
   /** Those threads by key, to open or resolve one that the webview names. */
@@ -318,6 +346,10 @@ class EditorSession {
   private disposed = false;
   /** Who waits for the timings of measured actions (ADR 0101). */
   private actionsWaiter: ((result: MeasuredActions) => void) | undefined;
+  /** The zoom the page is shown at, as the webview said (ADR 0106). */
+  zoomShown: ZoomShown | undefined;
+  /** Called when the webview says what zoom it shows. */
+  onZoomShown: (() => void) | undefined;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -391,6 +423,11 @@ class EditorSession {
     });
   }
 
+  /** Asks the webview for a zoom of the page (ADR 0106). */
+  zoom(request: ZoomRequestView): void {
+    this.enqueue(() => this.post({ type: 'zoom', request }));
+  }
+
   /** Asks the webview to open the list of headings for a reference, when the editor is shown. */
   makeReference(): void {
     this.enqueue(async () => {
@@ -458,6 +495,14 @@ class EditorSession {
         return;
       case 'edit-styles':
         await vscode.commands.executeCommand(EDIT_STYLES_COMMAND, message.style);
+        return;
+      case 'zoom-shown':
+        this.zoomShown = { zoom: message.zoom, percent: message.percent };
+        this.onZoomShown?.();
+        return;
+      case 'export-docx':
+        // Outside the queue: the export waits for the checks of the project, and edits go on.
+        void vscode.commands.executeCommand(EXPORT_DOCX_COMMAND, this.document.uri);
         return;
       case 'follow-reference':
         try {
@@ -819,7 +864,6 @@ class EditorSession {
       await this.post({ type: 'project-ready', usedIds: ids });
     }
     await this.postFigureImages(loaded, root);
-    await this.postUsage(loaded, root, true);
     await this.postDiagnostics(loaded, root, true);
     await this.postReviewThreads(loaded, root, true);
     await this.postRound(loaded, true);
@@ -849,17 +893,6 @@ class EditorSession {
     if (!force && key === this.diagnosticsKey) return;
     this.diagnosticsKey = key;
     await this.post({ type: 'diagnostics', diagnostics });
-  }
-
-  /** Tells the webview where the styles are used, when that is new or when it is asked for. */
-  private async postUsage(loaded: LoadedProject, root: vscode.Uri, force: boolean): Promise<void> {
-    if (loaded.stylesheet === undefined) return;
-    const own = posix.relative(root.path, this.document.uri.path);
-    const usage = summarizeUsage(styleUsage(loaded.documents, loaded.stylesheet), own);
-    const key = JSON.stringify(usage);
-    if (!force && key === this.usageKey) return;
-    this.usageKey = key;
-    await this.post({ type: 'usage', usage });
   }
 
   /**
@@ -1072,7 +1105,6 @@ class EditorSession {
       this.fieldsKey = fieldsKey;
       await this.post({ type: 'metadata-fields', ...(fields !== undefined ? { fields } : {}) });
     }
-    await this.postUsage(loaded, root, false);
     await this.postDiagnostics(loaded, root, false);
     await this.postReviewThreads(loaded, root, false);
     await this.postRound(loaded, false);

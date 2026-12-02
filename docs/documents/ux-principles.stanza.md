@@ -198,7 +198,7 @@ The differences between this note and what is built, with the ADR that describes
 <!-- stanza: #snm8hg3y5m -->
 ## Open questions
 
-These are the trade-offs to test in the mockups, before the layout settles.
+These are the trade-offs to test in the mockups, before the layout settles. ADR 0105 answers those of the document editor.
 
 - **A floating toolbar at the selection?** It would bring the marks next to the text, but it covers what is being edited, competes with the comment cards in the margin, and is harder to reach for keyboard and screen-reader users than keys and the top bar.
 - **Inspector width and collapse.** VS Code windows are often split. Decide the minimum useful width, and whether a collapsed inspector still shows the breadcrumb.

@@ -70,6 +70,14 @@ describe('parseWebviewMessage', () => {
     expect(parseWebviewMessage({ type: 'ready' })).toEqual({ type: 'ready' });
     expect(parseWebviewMessage({ type: 'format', extra: 1 })).toEqual({ type: 'format' });
     expect(parseWebviewMessage({ type: 'open-as-text' })).toEqual({ type: 'open-as-text' });
+    expect(parseWebviewMessage({ type: 'export-docx' })).toEqual({ type: 'export-docx' });
+    expect(parseWebviewMessage({ type: 'zoom-shown', zoom: 'fit', percent: 83 })).toEqual({
+      type: 'zoom-shown',
+      zoom: 'fit',
+      percent: 83,
+    });
+    expect(parseWebviewMessage({ type: 'zoom-shown', zoom: 99, percent: 99 })).toBeUndefined();
+    expect(parseWebviewMessage({ type: 'zoom-shown', zoom: 100, percent: 1.5 })).toBeUndefined();
     expect(parseWebviewMessage({ type: 'follow-reference', target: 'a1b2c3d4e5' })).toEqual({
       type: 'follow-reference',
       target: 'a1b2c3d4e5',
@@ -190,48 +198,6 @@ describe('parseHostMessage', () => {
       usedIds: ['aaaaaaaaaa'],
     });
   });
-  it('takes the usage of the styles', () => {
-    const usage = {
-      type: 'usage',
-      usage: {
-        current: 'documents/a.stanza.md',
-        paragraph: {
-          body: [{ file: 'documents/a.stanza.md', direct: 0, default: 4, inherited: 1 }],
-        },
-        character: {},
-        table: {},
-      },
-    };
-    expect(parseHostMessage(usage)).toEqual(usage);
-  });
-
-  it.each([
-    { type: 'usage' },
-    { type: 'usage', usage: { current: 'a', paragraph: {}, character: {} } },
-    { type: 'usage', usage: { current: 5, paragraph: {}, character: {}, table: {} } },
-    { type: 'usage', usage: { current: 'a', paragraph: { body: 1 }, character: {}, table: {} } },
-    {
-      type: 'usage',
-      usage: {
-        current: 'a',
-        paragraph: { body: [{ file: 'a', direct: -1, default: 0, inherited: 0 }] },
-        character: {},
-        table: {},
-      },
-    },
-    {
-      type: 'usage',
-      usage: {
-        current: 'a',
-        paragraph: { body: [{ file: 'a', direct: 1, inherited: 0 }] },
-        character: {},
-        table: {},
-      },
-    },
-  ])('refuses %j', (value) => {
-    expect(parseHostMessage(value)).toBeUndefined();
-  });
-
   it('takes the messages of the protocol', () => {
     const init = {
       type: 'init',
@@ -334,6 +300,15 @@ describe('the reveal message', () => {
 describe('the make-reference message', () => {
   it('has no content', () => {
     expect(parseHostMessage({ type: 'make-reference' })).toEqual({ type: 'make-reference' });
+    expect(parseHostMessage({ type: 'zoom', request: 'in' })).toEqual({
+      type: 'zoom',
+      request: 'in',
+    });
+    expect(parseHostMessage({ type: 'zoom', request: 150 })).toEqual({
+      type: 'zoom',
+      request: 150,
+    });
+    expect(parseHostMessage({ type: 'zoom', request: 140 })).toBeUndefined();
   });
 });
 

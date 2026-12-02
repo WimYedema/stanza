@@ -1,5 +1,5 @@
 import { Editor, Extension, getMarkAttributes, type Extensions } from '@tiptap/core';
-import { Plugin } from '@tiptap/pm/state';
+import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
   nodeIdFromRandomBytes,
@@ -17,6 +17,7 @@ import {
   HEADING_NUMBER_CLASS,
   REFRESH_ANNOTATIONS,
   annotationsKey,
+  diagnosticsAt,
 } from './annotations.js';
 import { BlockIds, type IdSource } from './block-ids.js';
 import {
@@ -32,6 +33,16 @@ import { editorContext, type EditorContext } from './context.js';
 import { ContextClasses, REFRESH_CLASSES, contextClassesKey } from './context-classes.js';
 import { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
 import { CAPTION_NUMBER_CLASS, CaptionNumbers, captionPositions, editorIndex } from './captions.js';
+import {
+  SELECTION_PATH_CSS,
+  SelectionPath,
+  choosePathLevel,
+  previewPathLevel,
+  referencesTo,
+  selectionPath,
+  type PathLevel,
+  type ReferencePlace,
+} from './selection-path.js';
 import { FIGURE_CSS, FigureView } from './figure-view.js';
 import { NUMBER_REF_CSS, NumberRefView } from './number-ref-view.js';
 import {
@@ -267,6 +278,24 @@ export interface StanzaEditor {
   check(command: EditorCommand): CommandResult;
   /** The state at the selection: block, styles, and marks that are on and allowed. */
   getContext(): EditorContext;
+  /**
+   * The path of the selection, from the document down to the mark at the cursor, with the chosen
+   * level marked (ADR 0105).
+   */
+  getSelectionPath(): readonly PathLevel[];
+  /** Chooses a level of the path: it is outlined on the page, and the selection stays. */
+  choosePathLevel(level: PathLevel): void;
+  /** Outlines the level that has the focus in the path bar, or stops when it is undefined. */
+  previewPathLevel(level: PathLevel | undefined): void;
+  /** The diagnostics of the checks about the node at a position, for the inspector (ADR 0105). */
+  getDiagnosticsAt(pos: number): readonly Diagnostic[];
+  /** The places in the document that refer to an ID. */
+  referencesTo(id: string): readonly ReferencePlace[];
+  /**
+   * Selects the node at a position, as a whole when it is a figure or another atom, and scrolls to
+   * it; else puts the cursor at that position.
+   */
+  selectAt(pos: number): void;
   /** Where the cursor is, to put it back after `setDocument`. */
   getPosition(): EditorPosition;
   /** Puts the cursor at a position, or as near to it as the document allows. */
@@ -298,6 +327,7 @@ function compile(stylesheet: Stylesheet): { css: string; diagnostics: readonly D
             css,
             FIGURE_CSS(SCOPE_CLASS),
             CAPTION_CSS,
+            SELECTION_PATH_CSS(SCOPE_CLASS),
             NUMBER_REF_CSS(SCOPE_CLASS),
           ].join('\n'),
     diagnostics,
@@ -331,6 +361,7 @@ export function stanzaExtensions(
     StanzaBlockView.configure({ stylesheet }),
     FigureView.configure({ images: figureImages }),
     CaptionNumbers.configure({ stylesheet }),
+    SelectionPath.configure({ stylesheet }),
     NumberRefView.configure({ stylesheet }),
     // Before the keys of the editor, so that Enter and Tab can take a suggestion (item 220).
     NumberSuggestionsPlugin.configure({ stylesheet, changed: numberSuggestions }),
@@ -607,5 +638,24 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         ? { ok: false, reason: 'not-applicable', message: 'This document is read-only.' }
         : checkCommand(editor.state, command, stylesheet, linkSchemes),
     getContext: () => editorContext(editor.state, stylesheet),
+    getSelectionPath: () => selectionPath(editor.state, stylesheet, meta.title ?? ''),
+    choosePathLevel: (level) => {
+      editor.view.dispatch(choosePathLevel(editor.state, level));
+    },
+    previewPathLevel: (level) => {
+      editor.view.dispatch(previewPathLevel(editor.state, level));
+    },
+    getDiagnosticsAt: (pos) => diagnosticsAt(editor.state, pos),
+    referencesTo: (id) => referencesTo(editor.state.doc, id),
+    selectAt(pos) {
+      const { doc } = editor.state;
+      const at = Math.max(0, Math.min(pos, doc.content.size));
+      const node = doc.nodeAt(at);
+      const selection =
+        node !== null && node.isAtom && NodeSelection.isSelectable(node)
+          ? NodeSelection.create(doc, at)
+          : TextSelection.near(doc.resolve(at));
+      editor.view.dispatch(editor.state.tr.setSelection(selection).scrollIntoView());
+    },
   };
 }

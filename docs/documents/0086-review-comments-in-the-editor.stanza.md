@@ -6,7 +6,7 @@ title: "ADR 0086: Review comments in the editor"
 <!-- stanza: #myxk325ss5 -->
 # ADR 0086: Review comments in the editor
 
-Status: Accepted. Backlog item 141. Builds on ADR 0084 (review documents), ADR 0028 (the paper look) and ADR 0079 (edits of project files from VS Code).
+Status: Accepted. Backlog item 141. Builds on ADR 0084 (review documents), ADR 0028 (the paper look) and ADR 0079 (edits of project files from VS Code). ADR 0105 replaces the margin cards by the Review tab and numbered markers at every width; reading and placing threads and resolving them stay.
 
 <!-- stanza: #yx9wbazcax -->
 ## Context

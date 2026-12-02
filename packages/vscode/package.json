@@ -149,6 +149,26 @@
         "command": "stanza.openInWord",
         "title": "Stanza: Open in Word",
         "icon": "$(link-external)"
+      },
+      {
+        "command": "stanza.exportDocx",
+        "title": "Stanza: Export DOCX"
+      },
+      {
+        "command": "stanza.zoom",
+        "title": "Stanza: Zoom"
+      },
+      {
+        "command": "stanza.zoomIn",
+        "title": "Stanza: Zoom In"
+      },
+      {
+        "command": "stanza.zoomOut",
+        "title": "Stanza: Zoom Out"
+      },
+      {
+        "command": "stanza.zoomReset",
+        "title": "Stanza: Reset Zoom"
       }
     ],
     "keybindings": [
@@ -193,6 +213,22 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "stanza.zoom",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.zoomIn",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.zoomOut",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.zoomReset",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
         {
           "command": "stanza.measureResponsiveness",
           "when": "config.stanza.development.measure"

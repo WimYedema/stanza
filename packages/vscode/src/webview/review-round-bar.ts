@@ -13,6 +13,15 @@ export interface ReviewRoundBar {
   show(status: ReviewRoundView, folder: string | undefined): void;
   /** A push or pull is over: the buttons can be used again. */
   done(): void;
+  /** What the More menu offers for the buttons while they are folded (item 271). */
+  entries(): readonly ReviewEntry[];
+}
+
+export interface ReviewEntry {
+  readonly label: string;
+  readonly run: () => void;
+  readonly title?: string;
+  readonly disabled?: string;
 }
 
 const plural = (n: number, noun: string): string => `${String(n)} ${noun}${n === 1 ? '' : 's'}`;
@@ -172,6 +181,50 @@ export function createReviewRoundBar(send: (message: WebviewMessage) => void): R
     done() {
       setBusy(undefined);
       render();
+    },
+    entries() {
+      if (last === undefined) return [];
+      const described = describeRound(last.status, last.folder);
+      const waiting = busy ? { disabled: 'A push or pull is under way.' } : {};
+      return [
+        {
+          label: described.due === 'push' ? 'Push (due)' : 'Push',
+          title: `${push.title}. ${described.text}.`,
+          run: () => {
+            pushAs('remembered');
+          },
+          ...waiting,
+        },
+        {
+          label: 'Push to Another Folder…',
+          run: () => {
+            pushAs('choose');
+          },
+          ...waiting,
+        },
+        {
+          label: 'Push as a New File',
+          run: () => {
+            pushAs('new');
+          },
+          ...waiting,
+        },
+        {
+          label: described.due === 'pull' ? `Pull (${described.text.replace('● ', '')})` : 'Pull',
+          title: pull.title,
+          run: () => {
+            setBusy('Pulling…');
+            send({ type: 'review-pull' });
+          },
+          ...waiting,
+        },
+        {
+          label: 'Open Review Folder',
+          run: () => {
+            send({ type: 'open-review-folder' });
+          },
+        },
+      ];
     },
   };
 }

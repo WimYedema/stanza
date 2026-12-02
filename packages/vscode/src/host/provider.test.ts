@@ -5,6 +5,7 @@ import type { HostMessage } from '../shared/protocol.js';
 import { StylesheetSaves } from './declare-variant.js';
 import { StanzaEditorProvider } from './provider.js';
 import { ProjectDiagnostics } from './project-diagnostics.js';
+import { registerZoomCommands } from './zoom-status.js';
 import {
   changeDocument,
   FakeUri,
@@ -91,7 +92,6 @@ function open(text = CANONICAL, eol = '\n', projectFiles = files()): void {
 const posted = (): HostMessage[] =>
   (world.posted as HostMessage[]).filter(
     (message) =>
-      message.type !== 'usage' &&
       message.type !== 'diagnostics' &&
       message.type !== 'project-ready' &&
       message.type !== 'review-round' &&
@@ -101,10 +101,6 @@ const diagnosticsPosted = (): Extract<HostMessage, { type: 'diagnostics' }>[] =>
   (world.posted as HostMessage[]).filter(
     (message): message is Extract<HostMessage, { type: 'diagnostics' }> =>
       message.type === 'diagnostics',
-  );
-const usages = (): Extract<HostMessage, { type: 'usage' }>[] =>
-  (world.posted as HostMessage[]).filter(
-    (message): message is Extract<HostMessage, { type: 'usage' }> => message.type === 'usage',
   );
 const settled = async (check: () => void): Promise<void> => {
   await vi.waitFor(check);
@@ -864,61 +860,6 @@ describe('allowing a mark in a style', () => {
   });
 });
 
-describe('the usage of the styles', () => {
-  const ONE = 'documents/one.stanza.md';
-  const OTHER_FILE = 'documents/other.stanza.md';
-
-  it('sends where the styles are used, for each document, after the document', async () => {
-    fromWebview({ type: 'ready' });
-    await settled(() => {
-      expect(usages()).toHaveLength(1);
-    });
-    const { usage } = usages()[0] ?? { usage: undefined };
-    expect(usage?.current).toBe(ONE);
-    expect(usage?.paragraph['heading-1']).toEqual([
-      { file: ONE, direct: 0, default: 1, inherited: 0 },
-      { file: OTHER_FILE, direct: 0, default: 1, inherited: 0 },
-    ]);
-    expect(usage?.paragraph['body']).toEqual([{ file: ONE, direct: 0, default: 1, inherited: 0 }]);
-    expect(usage?.paragraph['list-bulleted']).toBeUndefined();
-    expect(usage?.table).toEqual({});
-  });
-
-  it('sends it again when another document starts to use a style, and not when nothing changed', async () => {
-    fromWebview({ type: 'ready' });
-    await settled(() => {
-      expect(usages()).toHaveLength(1);
-    });
-    const changeOther = (): void => {
-      const document = {
-        uri: { toString: () => 'other' },
-        fileName: '/w/p/documents/other.stanza.md',
-      };
-      for (const listener of world.changeListeners) listener({ document } as never);
-    };
-    changeOther();
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(usages()).toHaveLength(1);
-
-    world.files.set('/w/p/documents/other.stanza.md', `${OTHER}\nA paragraph.\n`);
-    changeOther();
-    await settled(() => {
-      expect(usages()).toHaveLength(2);
-    });
-    expect(usages()[1]?.usage.paragraph['body']).toEqual([
-      { file: ONE, direct: 0, default: 1, inherited: 0 },
-      { file: OTHER_FILE, direct: 0, default: 1, inherited: 0 },
-    ]);
-  });
-
-  it('opens the style editor when the page asks for it', async () => {
-    fromWebview({ type: 'edit-styles' });
-    await settled(() => {
-      expect(world.commands).toEqual(['stanza.editStyles']);
-    });
-  });
-});
-
 describe('the diagnostics of the document', () => {
   it('sends none for a document that is in order, after the document', async () => {
     fromWebview({ type: 'ready' });
@@ -1601,5 +1542,77 @@ describe('startup timings (ADR 0101)', () => {
       'editable',
       'editable-received',
     ]);
+  });
+});
+
+describe('the zoom in the status bar (ADR 0106)', () => {
+  const zoomPosted = (): unknown[] =>
+    (world.posted as HostMessage[]).filter((message) => message.type === 'zoom');
+
+  const withCommands = (): StanzaEditorProvider => {
+    reset({ ...files(), [DOCUMENT]: CANONICAL }, DOCUMENT, CANONICAL, '\n');
+    const provider = newProvider();
+    registerZoomCommands(provider);
+    provider.resolveCustomTextEditor(
+      world.document as unknown as vscode.TextDocument,
+      fakePanel() as unknown as vscode.WebviewPanel,
+    );
+    return provider;
+  };
+
+  it('shows what the active editor shows, and hides when it closes', async () => {
+    withCommands();
+    expect(world.zoomItem.shown).toBe(false);
+    fromWebview({ type: 'zoom-shown', zoom: 125, percent: 125 });
+    await settled(() => {
+      expect(world.zoomItem).toEqual({ text: '125%', shown: true });
+    });
+    fromWebview({ type: 'zoom-shown', zoom: 'fit', percent: 83 });
+    await settled(() => {
+      expect(world.zoomItem.text).toBe('Fit 83%');
+    });
+    for (const dispose of world.disposers) dispose();
+    expect(world.zoomItem.shown).toBe(false);
+  });
+
+  it('asks the active editor for a step, a reset or a choice', async () => {
+    withCommands();
+    fromWebview({ type: 'zoom-shown', zoom: 100, percent: 100 });
+    await settled(() => {
+      expect(world.zoomItem.shown).toBe(true);
+    });
+    await world.commandHandlers.get('stanza.zoomIn')?.();
+    await world.commandHandlers.get('stanza.zoomReset')?.();
+    world.quickPickIndex = 0;
+    await world.commandHandlers.get('stanza.zoom')?.();
+    expect(
+      (world.quickPicks.at(-1) as { label: string; description?: string }[]).map(
+        (item) => `${item.label}${item.description === undefined ? '' : ` (${item.description})`}`,
+      ),
+    ).toEqual(['Fit width', '50%', '75%', '100% (current)', '125%', '150%', '200%']);
+    await settled(() => {
+      expect(zoomPosted()).toEqual([
+        { type: 'zoom', request: 'in' },
+        { type: 'zoom', request: 100 },
+        { type: 'zoom', request: 'fit' },
+      ]);
+    });
+  });
+
+  it('does nothing while no Stanza editor is active', async () => {
+    reset({ ...files(), [DOCUMENT]: CANONICAL }, DOCUMENT, CANONICAL, '\n');
+    world.panelActive = false;
+    const provider = newProvider();
+    registerZoomCommands(provider);
+    provider.resolveCustomTextEditor(
+      world.document as unknown as vscode.TextDocument,
+      fakePanel() as unknown as vscode.WebviewPanel,
+    );
+    fromWebview({ type: 'zoom-shown', zoom: 100, percent: 100 });
+    await world.commandHandlers.get('stanza.zoomIn')?.();
+    await world.commandHandlers.get('stanza.zoom')?.();
+    expect(world.zoomItem.shown).toBe(false);
+    expect(world.quickPicks).toEqual([]);
+    expect(zoomPosted()).toEqual([]);
   });
 });

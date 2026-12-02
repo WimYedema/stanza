@@ -6,7 +6,7 @@ title: "ADR 0028: The paper look in the editor"
 <!-- stanza: #djwrnt21kb -->
 # ADR 0028: The paper look in the editor
 
-Status: Accepted
+Status: Accepted. The view controls are refined by ADR 0106: the zoom is in VS Code's status bar, with Fit width, and the Sheet button and the plain page are gone.
 
 <!-- stanza: #wkyw85h6s0 -->
 ## Context
