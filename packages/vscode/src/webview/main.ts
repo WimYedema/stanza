@@ -31,9 +31,10 @@ import { createReviewCards } from './review-cards.js';
 import { createReviewRoundBar } from './review-round-bar.js';
 import { createSheet } from './sheet.js';
 import { createPathBar, isPathBarKey } from './path-bar.js';
-import { createStyleInfo } from './style-info.js';
+import { createInspector, parseInspectorState, type InspectorState } from './inspector.js';
+import { createObjectTab } from './object-tab.js';
 import { buildToolbar } from './toolbar.js';
-import { buildViewControls, parseViewState } from './view.js';
+import { buildViewControls, parseViewState, type ViewState } from './view.js';
 import { showRefused } from './views.js';
 
 /**
@@ -214,9 +215,6 @@ const numbers = createNumberList(element('numbers'), (index) => {
 const figures = createFigurePrompt(element('figures'), {
   editor: () => editor,
   answered,
-  pick: (purpose) => {
-    send({ type: 'pick-figure-image', purpose });
-  },
 });
 const toolbar = buildToolbar(element('toolbar'), {
   editor: () => editor,
@@ -228,14 +226,14 @@ const toolbar = buildToolbar(element('toolbar'), {
     links.open();
   },
   figure: () => {
-    if (editor?.getContext().figure !== undefined) figures.open();
+    if (editor?.getContext().figure !== undefined) showFigure();
     else send({ type: 'pick-figure-image', purpose: 'insert' });
   },
 });
-// A double click on a figure opens its prompt; the click before it has selected the figure.
+// A double click on a figure shows it in the inspector; the click before it has selected it.
 element('editor').addEventListener('dblclick', (event) => {
   if (event.target instanceof Element && event.target.closest('.stanza-figure') !== null) {
-    figures.open();
+    showFigure();
   }
 });
 const metadata = createMetadataPanel(element('metadata'), {
@@ -283,13 +281,72 @@ const reviewRound = createReviewRoundBar(send);
 element('toolbar').append(propertiesButton, resolvedButton, reviewRound.element);
 /** The path of the selection under the top bar (ADR 0105). */
 const pathBar = createPathBar(element('path'), () => editor);
-const info = createStyleInfo({
-  root: element('info'),
-  editor: () => editor,
-  edit: (kind, name) => {
-    send({ type: 'edit-styles', style: { kind, name } });
+/** What the webview keeps between openings: the view of the desk and the inspector. */
+let kept: { view: ViewState; inspector: InspectorState } = {
+  view: parseViewState(api.getState()),
+  inspector: parseInspectorState(
+    (api.getState() as { inspector?: unknown } | undefined)?.inspector,
+  ),
+};
+const keepState = (): void => {
+  api.setState({ ...kept.view, inspector: kept.inspector });
+};
+/** The inspector on the right (ADR 0105), with its Object tab. */
+const objectPanel = document.createElement('div');
+const inspector = createInspector({
+  root: element('inspector'),
+  top: element('top'),
+  initial: kept.inspector,
+  keep: (state) => {
+    kept = { ...kept, inspector: state };
+    keepState();
+  },
+  changed: () => {
+    objectTab.refresh();
   },
 });
+const objectTab = createObjectTab(objectPanel, {
+  editor: () => editor,
+  stylesheet: () => editor?.getStylesheet(),
+  answered,
+  declareVariant: (style, mark) => {
+    say(`Declaring ${mark} in the style ${style}...`);
+    send({ type: 'declare-variant', style, mark });
+  },
+  editStyle: (kind, name) => {
+    send({ type: 'edit-styles', style: { kind, name } });
+  },
+  replaceImage: () => {
+    send({ type: 'pick-figure-image', purpose: 'replace' });
+  },
+  copy: (text, html) => {
+    const done = (): void => {
+      say(`Copied ${text}`);
+    };
+    const failed = (): void => {
+      say(`Could not copy; the reference is ${text}`);
+    };
+    try {
+      const item = new ClipboardItem({
+        'text/plain': new Blob([text], { type: 'text/plain' }),
+        'text/html': new Blob([html], { type: 'text/html' }),
+      });
+      navigator.clipboard.write([item]).then(done, failed);
+    } catch {
+      navigator.clipboard.writeText(text).then(done, failed);
+    }
+  },
+  visible: () => inspector.visible('object'),
+});
+inspector.addTab('object', 'Object', objectPanel, '□');
+element('view').after(inspector.toggle);
+
+/** Shows the selected figure in the Object tab, with the focus on its alt text. */
+function showFigure(): void {
+  inspector.show('object');
+  objectTab.refresh();
+  objectPanel.querySelector<HTMLInputElement>('input[type="text"]:not(:disabled), input')?.focus();
+}
 const changes = createChangesBar(element('changes'), {
   next: () => {
     if (editor === undefined) return;
@@ -311,11 +368,12 @@ const pages = createSheet({
   footer: element('footer'),
   ...(nonce !== undefined ? { nonce } : {}),
 });
-const initialView = parseViewState(api.getState());
+const initialView = kept.view;
 /** The zoom of the desk, 1 for 100%, which the cards need to be put at the height of their text. */
 let zoom = initialView.zoom / 100;
 buildViewControls(element('view'), element('desk'), initialView, (state) => {
-  api.setState(state);
+  kept = { ...kept, view: state };
+  keepState();
   zoom = state.zoom / 100;
 });
 const reviewCards = createReviewCards({
@@ -365,7 +423,7 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   numbers.show(undefined);
   removedFromOutside = 0;
   showChanges();
-  info.refresh();
+  objectTab.refresh();
   editing.hidden = true;
   refused.hidden = false;
   showRefused(refused, title, reasons, canFormat, {
@@ -450,7 +508,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     onContextChange: () => {
       toolbar.schedule();
       pathBar.schedule();
-      info.schedule();
+      objectTab.schedule();
       reviewCards.schedule();
       showChanges();
     },
@@ -463,12 +521,12 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     document: parsed.document,
   });
   step('pages');
-  info.setStylesheet(sheet.stylesheet);
   editor.setDiagnostics(inline);
   showThreads();
   toolbar.refresh();
   pathBar.refresh();
-  info.refresh();
+  objectTab.refresh();
+  inspector.layout();
   step('toolbar and panels');
   measurePaint('visible');
   projectReady(message.projectReady);
@@ -545,8 +603,7 @@ function handle(message: HostMessage): void {
       say(problems.map((d) => d.message).join(' '));
       if (editor !== undefined && problems.every((d) => d.severity !== 'error')) {
         pages.update({ stylesheet: sheet.stylesheet });
-        info.setStylesheet(sheet.stylesheet);
-        info.refresh();
+        objectTab.refresh();
         metadata.update({ templates: templateNames(sheet.stylesheet) });
       }
       return;
@@ -606,9 +663,6 @@ function handle(message: HostMessage): void {
       }
       return;
     }
-    case 'usage':
-      info.setUsage(message.usage);
-      return;
     case 'diagnostics':
       inline = message.diagnostics.map((entry) => ({
         severity: entry.severity,

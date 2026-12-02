@@ -1,0 +1,197 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createStanzaEditor, type PathLevel, type StanzaEditor } from '@stanza/editor';
+import { parseDocument, parseStylesheet } from '@stanza/format';
+import { describeAppearance } from './appearance.js';
+import { createObjectTab, referenceTo, type ObjectTab } from './object-tab.js';
+
+const stylesheet = parseStylesheet(
+  readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      '../../../../fixtures/example-project/styles/default.yaml',
+    ),
+    'utf8',
+  ).replaceAll('\r\n', '\n'),
+).stylesheet;
+
+const TEXT = `---
+stanza-format: 2
+title: "Harbour"
+---
+
+<!-- stanza: #k7m2q9x4zb -->
+# Design
+
+Some text, as [the design](#k7m2q9x4zb) says.
+
+| A | B |
+| - | - |
+| 1 | 2 |
+
+<!-- stanza: #p4c8w2m7ra -->
+![A pump](p.png)
+
+<!-- stanza: .caption -->
+The pump house.
+`;
+
+let root: HTMLElement;
+let editor: StanzaEditor;
+let tab: ObjectTab;
+let visible = true;
+const host = {
+  answered: vi.fn(),
+  declareVariant: vi.fn(),
+  editStyle: vi.fn(),
+  replaceImage: vi.fn(),
+  copy: vi.fn(),
+};
+
+beforeEach(() => {
+  root = document.createElement('div');
+  const element = document.createElement('div');
+  document.body.append(root, element);
+  editor = createStanzaEditor({ element, stylesheet, document: parseDocument(TEXT).document });
+  visible = true;
+  for (const fn of Object.values(host)) fn.mockClear();
+  tab = createObjectTab(root, {
+    ...host,
+    editor: () => editor,
+    stylesheet: () => editor.getStylesheet(),
+    visible: () => visible,
+  });
+});
+afterEach(() => {
+  editor.destroy();
+  document.body.replaceChildren();
+});
+
+const at = (block: number, offset = 0): void => {
+  editor.setPosition({ block, offset });
+  tab.refresh();
+};
+const headings = (): string[] => [...root.querySelectorAll('h2')].map((h) => h.textContent);
+const button = (text: string): HTMLButtonElement => {
+  const found = [...root.querySelectorAll('button')].find((b) => b.textContent === text);
+  if (found === undefined) throw new Error(`No button "${text}".`);
+  return found;
+};
+const level = (kind: string): PathLevel => {
+  const found = editor.getSelectionPath().find((each) => each.kind === kind);
+  if (found === undefined) throw new Error(`No ${kind} level.`);
+  return found;
+};
+
+describe('the Object tab (ADR 0105)', () => {
+  it('shows a paragraph: its style, its marks, its look, and its checks', () => {
+    at(1, 2);
+    expect(root.querySelector('.inspector-heading')?.textContent).toBe('¶ body');
+    expect(headings()).toEqual(['Style', 'Marks in body', 'Appearance', 'Checks']);
+    expect(root.querySelector('select')?.getAttribute('aria-label')).toBe('Style');
+    expect(root.textContent).toContain('Nothing to report here.');
+    button('Edit style').click();
+    expect(host.editStyle).toHaveBeenCalledWith('paragraph-style', 'body');
+  });
+
+  it('applies a style chosen in its list to the block', () => {
+    at(1, 2);
+    const select = root.querySelector('select') as HTMLSelectElement;
+    select.value = 'heading:2';
+    select.dispatchEvent(new Event('change'));
+    expect(editor.getContext().level).toBe(2);
+    expect(host.answered).toHaveBeenCalled();
+  });
+
+  it('offers to declare a mark the style does not offer', () => {
+    // heading-1 switches strong off, so it is not offered there.
+    at(0, 1);
+    expect(headings()).toContain('Marks in heading-1');
+    const missing = root.querySelector('.inspector-marks .not-offered');
+    expect(missing?.textContent).toContain('Strong: not offered');
+    (missing?.querySelector('button') as HTMLButtonElement).click();
+    expect(host.declareVariant).toHaveBeenCalledWith('heading-1', 'strong');
+  });
+
+  it('shows the identity of a heading and what refers to it, which goes there', () => {
+    at(0, 1);
+    expect(root.textContent).toContain('k7m2q9x4zb');
+    expect(headings()).toContain('Referred to by 1');
+    button('Copy reference').click();
+    expect(host.copy).toHaveBeenCalledWith(
+      '[Design](#k7m2q9x4zb)',
+      '<a href="#k7m2q9x4zb">Design</a>',
+    );
+    (root.querySelector('.inspector-links button') as HTMLButtonElement).click();
+    expect(editor.getPosition().block).toBe(1);
+  });
+
+  it('shows a table chosen in the path bar, with its table style and look', () => {
+    at(2, 0);
+    editor.choosePathLevel(level('table'));
+    tab.refresh();
+    expect(root.querySelector('.inspector-heading')?.textContent).toBe('Table');
+    expect(headings()).toContain('Style');
+    expect(root.querySelector('select')?.getAttribute('aria-label')).toBe('Table style');
+    button('Edit style').click();
+    expect(host.editStyle).toHaveBeenCalledWith('table-style', 'table');
+  });
+
+  it('edits the alt text, decorative and size of a figure, and replaces its image', () => {
+    at(4, 1);
+    editor.choosePathLevel(level('figure'));
+    tab.refresh();
+    expect(headings()).toContain('Picture');
+    const alt = root.querySelector('input[type="text"]') as HTMLInputElement;
+    expect(alt.value).toBe('A pump');
+    alt.value = 'The pump house from the quay';
+    alt.dispatchEvent(new Event('change'));
+    expect(editor.getContext().figure?.alt).toBe('The pump house from the quay');
+    const size = [...root.querySelectorAll('select')].at(-1) as HTMLSelectElement;
+    size.value = 'half';
+    size.dispatchEvent(new Event('change'));
+    expect(editor.getContext().figure?.size).toBe('half');
+    button('Replace image…').click();
+    expect(host.replaceImage).toHaveBeenCalled();
+  });
+
+  it('says why an empty alt text is refused, and keeps the figure as it was', () => {
+    at(4, 1);
+    editor.choosePathLevel(level('figure'));
+    tab.refresh();
+    const alt = root.querySelector('input[type="text"]') as HTMLInputElement;
+    alt.value = '';
+    alt.dispatchEvent(new Event('change'));
+    expect(root.querySelector('.inspector-hint')?.textContent).not.toBe('');
+    expect(editor.getContext().figure?.alt).toBe('A pump');
+  });
+
+  it('is not drawn while it cannot be seen', () => {
+    visible = false;
+    at(1, 2);
+    expect(root.children).toHaveLength(0);
+  });
+});
+
+describe('a reference to a node', () => {
+  it('is a link to a heading by its text, and a computed reference to a figure', () => {
+    expect(
+      referenceTo({ kind: 'section', label: '', chosen: false, id: 'a1b2c3d4e5', text: 'A [b]' }),
+    ).toEqual({ text: '[A \\[b\\]](#a1b2c3d4e5)', html: '<a href="#a1b2c3d4e5">A [b]</a>' });
+    expect(referenceTo({ kind: 'figure', label: '', chosen: false, id: 'a1b2c3d4e5' })?.text).toBe(
+      '![figure](stanza:number:a1b2c3d4e5)',
+    );
+    expect(referenceTo({ kind: 'block', label: '', chosen: false })).toBeUndefined();
+  });
+});
+
+describe('the appearance of a style', () => {
+  it('says what it is based on and each property, inherited ones with their source', () => {
+    const text = describeAppearance(stylesheet, 'paragraph', 'heading-1' as never);
+    expect(text).toMatch(/^Based on body\. /);
+    expect(text).toContain('(from body)');
+  });
+});

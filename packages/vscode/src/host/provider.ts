@@ -20,7 +20,6 @@ import { parseDocument, serializeDocument } from '@stanza/format';
 import {
   latestThreads,
   reviewThreads,
-  styleUsage,
   threadStatusEdit,
   type LoadedProject,
 } from '@stanza/project';
@@ -48,7 +47,6 @@ import {
   rememberedFolder,
   roundStatus,
 } from './review-round.js';
-import { summarizeUsage } from './usage-summary.js';
 import { chunkUris } from './webview-chunks.js';
 import { OpenTimer, type OpenDurations, type RecordMark } from './startup-times.js';
 import type {
@@ -302,7 +300,6 @@ class EditorSession {
   private imagesKey: string | undefined;
   /** The images of the figures sent last, to send them only when they change; the page starts with none. */
   private figureImagesKey = JSON.stringify({});
-  private usageKey: string | undefined;
   /** The review threads sent last, to send them only when they change. */
   private threadsKey: string | undefined;
   /** Those threads by key, to open or resolve one that the webview names. */
@@ -819,7 +816,6 @@ class EditorSession {
       await this.post({ type: 'project-ready', usedIds: ids });
     }
     await this.postFigureImages(loaded, root);
-    await this.postUsage(loaded, root, true);
     await this.postDiagnostics(loaded, root, true);
     await this.postReviewThreads(loaded, root, true);
     await this.postRound(loaded, true);
@@ -849,17 +845,6 @@ class EditorSession {
     if (!force && key === this.diagnosticsKey) return;
     this.diagnosticsKey = key;
     await this.post({ type: 'diagnostics', diagnostics });
-  }
-
-  /** Tells the webview where the styles are used, when that is new or when it is asked for. */
-  private async postUsage(loaded: LoadedProject, root: vscode.Uri, force: boolean): Promise<void> {
-    if (loaded.stylesheet === undefined) return;
-    const own = posix.relative(root.path, this.document.uri.path);
-    const usage = summarizeUsage(styleUsage(loaded.documents, loaded.stylesheet), own);
-    const key = JSON.stringify(usage);
-    if (!force && key === this.usageKey) return;
-    this.usageKey = key;
-    await this.post({ type: 'usage', usage });
   }
 
   /**
@@ -1072,7 +1057,6 @@ class EditorSession {
       this.fieldsKey = fieldsKey;
       await this.post({ type: 'metadata-fields', ...(fields !== undefined ? { fields } : {}) });
     }
-    await this.postUsage(loaded, root, false);
     await this.postDiagnostics(loaded, root, false);
     await this.postReviewThreads(loaded, root, false);
     await this.postRound(loaded, false);

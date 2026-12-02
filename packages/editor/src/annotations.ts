@@ -1,5 +1,5 @@
 import { Extension } from '@tiptap/core';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
@@ -132,6 +132,26 @@ function build(
     }
   }
   return DecorationSet.create(doc, found);
+}
+
+/**
+ * The diagnostics of the checks that are about a node or a block it is in or holds: what the
+ * inspector lists under Checks (ADR 0105).
+ */
+export function diagnosticsAt(state: EditorState, pos: number): readonly Diagnostic[] {
+  const diagnostics = annotationsKey.getState(state)?.diagnostics ?? [];
+  const node = state.doc.nodeAt(pos);
+  if (diagnostics.length === 0 || node === null) return [];
+  const ids = new Map<string, { node: EditorNode; pos: number }>();
+  state.doc.descendants((child, at) => {
+    const id: unknown = child.attrs['id'];
+    if (typeof id === 'string') ids.set(id, { node: child, pos: at });
+  });
+  const end = pos + node.nodeSize;
+  return diagnostics.filter((diagnostic) => {
+    const block = blockOf(diagnostic, state.doc, ids);
+    return block !== undefined && block.pos < end && pos < block.pos + block.node.nodeSize;
+  });
 }
 
 export interface AnnotationsOptions {

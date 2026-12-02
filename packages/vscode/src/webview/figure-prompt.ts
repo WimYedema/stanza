@@ -1,11 +1,10 @@
 import type { CommandResult, EditorCommand, StanzaEditor } from '@stanza/editor';
-import type { FigurePurpose } from '../shared/protocol.js';
 
 /**
- * The prompt of a figure (ADR 0102): what the image shows (its alt text), whether it only
- * decorates, and its size, full or half the text width. It opens for a new figure once its image
- * is picked, and for the selected figure from the Figure button or a double click, where it can
- * also replace the image. The editor decides what is allowed; the figure keeps its ID.
+ * The prompt of a new figure (ADR 0102): what the image shows (its alt text), whether it only
+ * decorates, and its size, full or half the text width. It opens once the image is picked, since a
+ * figure needs its alt text before it is in the document. A figure that is there already is edited
+ * in the Object tab of the inspector (ADR 0105). The editor decides what is allowed.
  */
 
 export interface FigurePromptHost {
@@ -13,13 +12,11 @@ export interface FigurePromptHost {
   editor(): StanzaEditor | undefined;
   /** Shows what a command answered. */
   answered(command: EditorCommand, result: CommandResult): void;
-  /** Asks the host for an image, for a new figure or for the selected one. */
-  pick(purpose: FigurePurpose): void;
 }
 
 export interface FigurePrompt {
-  /** For a new figure with the picked image, or, without one, for the selected figure. */
-  open(src?: string): void;
+  /** For a new figure with the picked image. */
+  open(src: string): void;
   close(): void;
 }
 
@@ -49,24 +46,22 @@ export function createFigurePrompt(root: HTMLElement, host: FigurePromptHost): F
     size.append(option);
   }
 
-  const replace = document.createElement('button');
-  replace.type = 'button';
-  replace.textContent = 'Replace image…';
   const ok = document.createElement('button');
   ok.type = 'button';
+  ok.textContent = 'Insert';
   const cancel = document.createElement('button');
   cancel.type = 'button';
   cancel.textContent = 'Cancel';
 
   const row = document.createElement('div');
   row.className = 'row';
-  row.append(decorativeLabel, size, replace, ok, cancel);
+  row.append(decorativeLabel, size, ok, cancel);
   const hint = document.createElement('p');
   hint.className = 'hint';
   root.replaceChildren(alt, row, hint);
 
-  /** The image of a new figure; undefined while the prompt is for the selected one. */
-  let newSrc: string | undefined;
+  /** The image of the new figure. */
+  let newSrc = '';
 
   const showDecorative = (): void => {
     alt.disabled = decorative.checked;
@@ -89,10 +84,7 @@ export function createFigurePrompt(root: HTMLElement, host: FigurePromptHost): F
       decorative: decorative.checked,
       size: size.value === 'half' ? ('half' as const) : ('full' as const),
     };
-    const command: EditorCommand =
-      newSrc === undefined
-        ? { type: 'set-figure', ...fields }
-        : { type: 'insert-figure', src: newSrc, ...fields };
+    const command: EditorCommand = { type: 'insert-figure', src: newSrc, ...fields };
     const result = editor.run(command);
     if (!result.ok && result.reason === 'invalid-argument') {
       // The prompt stays open, so that the alt text can be put right.
@@ -110,12 +102,8 @@ export function createFigurePrompt(root: HTMLElement, host: FigurePromptHost): F
   cancel.addEventListener('click', () => {
     close(true);
   });
-  replace.addEventListener('click', () => {
-    close(false);
-    host.pick('replace');
-  });
   root.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && event.target !== replace && event.target !== cancel) {
+    if (event.key === 'Enter' && event.target !== cancel) {
       event.preventDefault();
       apply();
     } else if (event.key === 'Escape') {
@@ -129,24 +117,15 @@ export function createFigurePrompt(root: HTMLElement, host: FigurePromptHost): F
 
   return {
     open(src) {
-      const editor = host.editor();
-      if (editor === undefined) return;
-      const figure = src === undefined ? editor.getContext().figure : undefined;
-      if (src === undefined && figure === undefined) return;
+      if (host.editor() === undefined) return;
       newSrc = src;
-      alt.value = figure?.alt ?? '';
-      decorative.checked = figure?.decorative ?? false;
-      size.value = figure?.size ?? 'full';
-      replace.hidden = src !== undefined;
-      ok.textContent = src === undefined ? 'Apply' : 'Insert';
-      hint.textContent =
-        src === undefined
-          ? `The image is ${figure?.src ?? ''}. Enter applies; the figure keeps its ID.`
-          : `The image is ${src}. Say what it shows, then Enter inserts the figure.`;
+      alt.value = '';
+      decorative.checked = false;
+      size.value = 'full';
+      hint.textContent = `The image is ${src}. Say what it shows, then Enter inserts the figure.`;
       showDecorative();
       root.hidden = false;
-      (decorative.checked ? decorative : alt).focus();
-      alt.select();
+      alt.focus();
     },
     close() {
       close(true);

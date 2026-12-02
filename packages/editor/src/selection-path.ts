@@ -6,11 +6,14 @@ import {
   CODE_STYLE,
   FIGURE_STYLE,
   RESERVED_TABLE_STYLE,
+  isStyleName,
   numberHeadings,
   type Block,
   type HeadingLevel,
+  type StyleName,
   type Stylesheet,
 } from '@stanza/core';
+import type { FigureState } from './context.js';
 import { listStyleOf, styleOf, textStyle } from './block-styles.js';
 import { captionOwners, editorNumbers } from './captions.js';
 
@@ -43,6 +46,50 @@ export interface PathLevel {
   readonly pos?: number;
   /** Whether this is the level that is chosen: by default the block at the cursor. */
   readonly chosen: boolean;
+  /** The ID of the node, when it has one and so can be referred to (ADR 0068). */
+  readonly id?: string;
+  /** The text of the node, for a reference to it: the heading or the caption. */
+  readonly text?: string;
+  /** The style that gives the node its look, as it is in force: named or the default. */
+  readonly style?: StyleName;
+  /** The family of that style, to open it in the style editor. */
+  readonly family?: 'paragraph' | 'table' | 'character';
+  /** For a figure: its image or diagram, alt text, size (ADR 0102, ADR 0104). */
+  readonly figure?: FigureState;
+}
+
+/** What the inspector shows of a figure. */
+function figureOf(node: EditorNode): FigureState {
+  const attrs = node.attrs;
+  return {
+    id: typeof attrs['id'] === 'string' ? attrs['id'] : undefined,
+    src: typeof attrs['src'] === 'string' ? attrs['src'] : '',
+    alt: typeof attrs['alt'] === 'string' ? attrs['alt'] : '',
+    decorative: attrs['decorative'] === true,
+    size: attrs['size'] === 'half' ? 'half' : 'full',
+  };
+}
+
+/** The ID, style and text of a node, for the inspector. */
+function detailsOf(
+  state: EditorState,
+  pos: number,
+  node: EditorNode,
+  stylesheet: Stylesheet,
+): Pick<PathLevel, 'id' | 'text' | 'style' | 'family'> {
+  const id: unknown = node.attrs['id'];
+  const name = styleLabel(state, pos, node, stylesheet);
+  const family =
+    node.type.name === 'table'
+      ? 'table'
+      : node.type.name === 'stanzaBlock'
+        ? undefined
+        : 'paragraph';
+  return {
+    ...(typeof id === 'string' && id !== '' ? { id } : {}),
+    ...(node.isTextblock ? { text: node.textContent.trim() } : {}),
+    ...(family !== undefined && isStyleName(name) ? { style: name, family } : {}),
+  };
 }
 
 /** What is chosen: a node by where it starts, the document, or a mark at the cursor by name. */
@@ -167,13 +214,15 @@ function sections(state: EditorState, top: number, stylesheet: Stylesheet): Path
   }
   return open.map(({ index, pos: at }) => {
     const label = labels[index];
-    const text = doc.child(index).textContent.trim();
+    const heading = doc.child(index);
+    const text = heading.textContent.trim();
     const name = [label, text].filter((part) => part !== undefined && part !== '').join(' ');
     return {
       kind: 'section',
       label: `§ ${shorten(name === '' ? 'Heading' : name)}`,
       pos: at,
       chosen: false,
+      ...detailsOf(state, at, heading, stylesheet),
     };
   });
 }
@@ -188,10 +237,11 @@ function nodeLevels(
   const { $pos, node: selected } = targetOf(state);
   const levels: PathLevel[] = [];
   const add = (node: EditorNode, pos: number, index: number): void => {
+    const details = detailsOf(state, pos, node, stylesheet);
     switch (node.type.name) {
       case 'bulletList':
       case 'orderedList':
-        levels.push({ kind: 'list', label: 'List', pos, chosen: false });
+        levels.push({ kind: 'list', label: 'List', pos, chosen: false, ...details });
         return;
       case 'listItem':
         levels.push({ kind: 'list-item', label: `Item ${String(index + 1)}`, pos, chosen: false });
@@ -202,6 +252,7 @@ function nodeLevels(
           label: numbered(node, numbers(), 'Table'),
           pos,
           chosen: false,
+          ...details,
         });
         return;
       case 'tableRow':
@@ -217,6 +268,8 @@ function nodeLevels(
           label: numbered(node, numbers(), 'Figure'),
           pos,
           chosen: false,
+          ...details,
+          figure: figureOf(node),
         });
         return;
       default:
@@ -225,6 +278,7 @@ function nodeLevels(
           label: tagOf(state, pos, node, stylesheet),
           pos,
           chosen: false,
+          ...details,
         });
     }
   };
@@ -255,7 +309,9 @@ function markLevels(state: EditorState): PathLevel[] {
   return marks.map((mark) => {
     const name: unknown = mark.attrs['name'];
     const label = mark.type.name === 'style' && typeof name === 'string' ? name : mark.type.name;
-    return { kind: 'mark', label, chosen: false };
+    return mark.type.name === 'style' && typeof name === 'string' && isStyleName(name)
+      ? { kind: 'mark', label, chosen: false, style: name, family: 'character' }
+      : { kind: 'mark', label, chosen: false };
   });
 }
 
@@ -408,3 +464,40 @@ export const SelectionPath = Extension.create<SelectionPathOptions>({
     ];
   },
 });
+
+/** A place in the document that refers to a node: a link to its ID, or a computed reference. */
+export interface ReferencePlace {
+  /** The top-level block of the editor that holds it. */
+  readonly block: number;
+  /** Where it is, to select it. */
+  readonly pos: number;
+  /** A short text around it, to show where it is. */
+  readonly text: string;
+}
+
+/** The places in the document that refer to an ID (ADR 0068, ADR 0102). */
+export function referencesTo(doc: EditorNode, id: string): readonly ReferencePlace[] {
+  const found: ReferencePlace[] = [];
+  /** Where the last piece of a link to the ID ended: the next piece of the same link starts there. */
+  let linkEnd = -1;
+  doc.forEach((block, offset, index) => {
+    block.descendants((node, at) => {
+      const pos = offset + 1 + at;
+      const target: unknown = node.attrs['target'];
+      const linked =
+        node.isText &&
+        node.marks.some((mark) => {
+          const href: unknown = mark.attrs['href'];
+          return mark.type.name === 'link' && typeof href === 'string' && href.endsWith(`#${id}`);
+        });
+      const place = { block: index, pos, text: shorten(block.textContent.trim()) };
+      if (node.type.name === 'numberRef' && target === id) found.push(place);
+      else if (linked) {
+        if (pos !== linkEnd) found.push(place);
+        linkEnd = pos + node.nodeSize;
+      }
+      return true;
+    });
+  });
+  return found;
+}

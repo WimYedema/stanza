@@ -23,15 +23,6 @@ export interface Reason {
   readonly line?: number;
 }
 
-/** The blocks of a document that use a style, by how (ADR 0052, 0054). */
-export interface UsageCount {
-  /** The document, relative to the project root. */
-  readonly file: string;
-  readonly direct: number;
-  readonly default: number;
-  readonly inherited: number;
-}
-
 /** What the checks of the project say about a block of this document (ADR 0057). */
 export interface InlineDiagnostic {
   readonly severity: 'error' | 'warning';
@@ -68,15 +59,6 @@ export interface ReviewThreadView {
     readonly reactions: readonly string[];
   }[];
   readonly notes: readonly string[];
-}
-
-/** Where the styles of a project are used, by style name. A style that is not used is left out. */
-export interface UsageSummary {
-  /** The document of this editor, relative to the project root. */
-  readonly current: string;
-  readonly paragraph: Readonly<Record<string, readonly UsageCount[]>>;
-  readonly character: Readonly<Record<string, readonly UsageCount[]>>;
-  readonly table: Readonly<Record<string, readonly UsageCount[]>>;
 }
 
 export type HostMessage =
@@ -139,7 +121,6 @@ export type HostMessage =
       readonly url: string;
     }
   /** Where the styles are used, sent after `init` and again when it changes. */
-  | { readonly type: 'usage'; readonly usage: UsageSummary }
   /** What the checks say about this document, sent after `init` and again when it changes. */
   | { readonly type: 'diagnostics'; readonly diagnostics: readonly InlineDiagnostic[] }
   | { readonly type: 'review-threads'; readonly threads: readonly ReviewThreadView[] }
@@ -444,38 +425,6 @@ function isReason(value: unknown): value is Reason {
   );
 }
 
-const isCount = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 0;
-
-function parseUsageCounts(value: unknown): Record<string, UsageCount[]> | undefined {
-  if (!isRecord(value)) return undefined;
-  const counts: Record<string, UsageCount[]> = {};
-  for (const [name, list] of Object.entries(value)) {
-    if (!Array.isArray(list)) return undefined;
-    const entries: UsageCount[] = [];
-    for (const item of list as unknown[]) {
-      if (!isRecord(item)) return undefined;
-      const { file, direct, inherited } = item;
-      const byDefault = item['default'];
-      if (typeof file !== 'string' || !isCount(direct) || !isCount(inherited)) return undefined;
-      if (!isCount(byDefault)) return undefined;
-      entries.push({ file, direct, default: byDefault, inherited });
-    }
-    counts[name] = entries;
-  }
-  return counts;
-}
-
-/** Where the styles are used, or undefined when the value is not of that shape. */
-function parseUsage(value: unknown): UsageSummary | undefined {
-  if (!isRecord(value) || typeof value['current'] !== 'string') return undefined;
-  const paragraph = parseUsageCounts(value['paragraph']);
-  const character = parseUsageCounts(value['character']);
-  const table = parseUsageCounts(value['table']);
-  if (paragraph === undefined || character === undefined || table === undefined) return undefined;
-  return { current: value['current'], paragraph, character, table };
-}
-
 function parseInlineDiagnostic(value: unknown): InlineDiagnostic | undefined {
   if (!isRecord(value)) return undefined;
   const { severity, code, message, path, nodeId } = value;
@@ -696,10 +645,6 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         parseImages({ [src]: url }) !== undefined
         ? { type: 'figure-image', purpose, src, url }
         : undefined;
-    }
-    case 'usage': {
-      const usage = parseUsage(value['usage']);
-      return usage === undefined ? undefined : { type: 'usage', usage };
     }
     case 'diagnostics': {
       const list = value['diagnostics'];

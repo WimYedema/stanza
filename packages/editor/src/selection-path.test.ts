@@ -161,3 +161,66 @@ describe('the outline and the tag', () => {
     expect(chosen()).toBe('Table');
   });
 });
+
+describe('what the inspector reads', () => {
+  it('gives each level its ID, style and family, and a figure its picture', () => {
+    editor.setPosition({ block: 4, offset: 18 });
+    const table = editor.getSelectionPath().find((level) => level.kind === 'table');
+    expect(table).toMatchObject({ id: 'b2c3d4e5f6', style: 'table', family: 'table' });
+    editor.setPosition({ block: 7, offset: 3 });
+    const figure = editor.getSelectionPath().find((level) => level.kind === 'figure');
+    expect(figure).toMatchObject({ id: 'k7m2q9x4zb', family: 'paragraph' });
+    expect(figure?.figure).toMatchObject({ src: 'p.png', alt: 'A pump', size: 'full' });
+    const caption = editor.getSelectionPath().at(-1);
+    expect(caption).toMatchObject({ kind: 'block', style: 'caption', text: 'The pump house.' });
+  });
+
+  it('finds the links and computed references to an ID, one place for each', () => {
+    const parsed = parseDocument(
+      [
+        '---',
+        'stanza-format: 2',
+        '---',
+        '',
+        '<!-- stanza: #a1b2c3d4e5 -->',
+        '# Aim',
+        '',
+        'See [the **aim**](#a1b2c3d4e5) and [it](#a1b2c3d4e5).',
+        '',
+        'Nothing here.',
+        '',
+      ].join('\n'),
+    ).document;
+    const other = createStanzaEditor({
+      element: document.createElement('div'),
+      stylesheet: COMMANDS_STYLESHEET.stylesheet,
+      document: parsed,
+    });
+    try {
+      const places = other.referencesTo('a1b2c3d4e5');
+      expect(places.map((place) => place.block)).toEqual([1, 1]);
+      expect(places[0]?.text).toBe('See the aim and it.');
+      other.selectAt(places[1]?.pos ?? 0);
+      expect(other.getPosition().block).toBe(1);
+    } finally {
+      other.destroy();
+    }
+  });
+
+  it('gives the checks about a node, and those of the blocks it holds', () => {
+    editor.setDiagnostics([
+      { severity: 'warning', code: 'x', message: 'About the table.', path: 'blocks[4]' },
+      { severity: 'error', code: 'y', message: 'About the list.', path: 'blocks[3]' },
+    ]);
+    editor.setPosition({ block: 4, offset: 18 });
+    const at = editor.getSelectionPath().find((level) => level.kind === 'table')?.pos;
+    expect(editor.getDiagnosticsAt(at ?? -1).map((d) => d.code)).toEqual(['x']);
+  });
+
+  it('selects a figure as a whole', () => {
+    editor.setPosition({ block: 7, offset: 3 });
+    const figure = editor.getSelectionPath().find((level) => level.kind === 'figure');
+    editor.selectAt(figure?.pos ?? 0);
+    expect(editor.getContext().figure?.alt).toBe('A pump');
+  });
+});

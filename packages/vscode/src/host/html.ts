@@ -129,21 +129,6 @@ ${preloads}
   #path .path-menu button { border: 0; padding: 3px 12px; text-align: left; background: transparent;
     color: var(--vscode-menu-foreground, #cccccc); font: inherit; }
   #path .path-menu button:hover, #path .path-menu button:focus { background: var(--vscode-menu-selectionBackground, #04395e); }
-  #info { position: relative; border-top: 1px solid #4a4a4a; color: #cccccc; font: 12px sans-serif; }
-  #info summary { padding: 3px 12px; cursor: pointer; }
-  #info .info-body { position: absolute; left: 0; right: 0; max-height: 60vh; overflow: auto;
-    padding: 4px 12px; background: #2d2d2d; border-top: 1px solid #444444;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5); }
-  #info .card { margin: 8px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #444444; }
-  #info .card-title { display: flex; justify-content: space-between; align-items: center;
-    margin: 0 0 4px; font-weight: 600; }
-  #info .card-title button { font: 12px sans-serif; padding: 2px 8px; }
-  #info .based { margin: 0 0 4px; color: #9d9d9d; }
-  #info dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 4px 0; }
-  #info dt { color: #9d9d9d; }
-  #info dd { margin: 0; }
-  #info .usage p { margin: 4px 0; }
-  #info .usage ul { margin: 0; padding-left: 18px; }
   #metadata { box-sizing: border-box; width: min(850px, calc(100% - 24px)); margin: 12px auto 0;
     scroll-margin-top: 120px; background: #252526; color: #cccccc; border: 1px solid #454545; font: 13px sans-serif; }
   #metadata summary { padding: 6px 10px; cursor: pointer; }
@@ -184,6 +169,57 @@ ${preloads}
     #metadata .metadata-property { grid-template-columns: minmax(80px, 28%) minmax(0, 1fr) 24px; gap: 6px; }
   }
   #desk { padding: 12px 0 48px; overflow-x: auto; }
+  /* The inspector (ADR 0105): docked on the right under the top bar, or a rail with a drawer. */
+  body.inspector-docked #editing > :not(#top):not(#inspector) { margin-right: var(--inspector-width, 320px); }
+  body.inspector-railed #editing > :not(#top):not(#inspector) { margin-right: 40px; }
+  #inspector { position: fixed; top: var(--inspector-top, 60px); right: 0; bottom: 0; z-index: 2;
+    display: flex; color: var(--vscode-foreground, #cccccc); font: 12.5px var(--vscode-font-family, sans-serif); }
+  #inspector[hidden], #inspector [hidden] { display: none; }
+  #inspector .inspector-panel { position: relative; box-sizing: border-box; width: var(--inspector-width, 320px);
+    display: flex; flex-direction: column; background: var(--vscode-sideBar-background, #252526);
+    border-left: 1px solid var(--vscode-panel-border, #2b2b2b); }
+  body.inspector-drawer #inspector .inspector-panel { position: fixed; top: var(--inspector-top, 60px); right: 40px;
+    bottom: 0; box-shadow: -4px 0 12px rgba(0, 0, 0, 0.5); }
+  #inspector .inspector-rail { width: 40px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding-top: 8px; background: var(--vscode-sideBar-background, #252526); border-left: 1px solid var(--vscode-panel-border, #2b2b2b); }
+  #inspector .inspector-rail button { width: 32px; height: 32px; border: 0; border-radius: 4px; background: transparent;
+    color: inherit; font: 16px sans-serif; cursor: pointer; }
+  #inspector .inspector-rail button[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, #04395e); }
+  #inspector .inspector-resize { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 1; }
+  #inspector .inspector-resize:hover, #inspector .inspector-resize:focus-visible { background: var(--vscode-focusBorder, #007fd4); outline: 0; }
+  #inspector .inspector-tabs { display: flex; gap: 2px; padding: 6px 10px 0; border-bottom: 1px solid var(--vscode-panel-border, #2b2b2b); }
+  #inspector .inspector-tabs button { padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: transparent;
+    color: var(--vscode-descriptionForeground, #a9a9a9); font: 500 12.5px var(--vscode-font-family, sans-serif); cursor: pointer; }
+  #inspector .inspector-tabs button[aria-selected="true"] { color: var(--vscode-foreground, #ffffff); border-bottom-color: var(--vscode-focusBorder, #007fd4); }
+  #inspector .inspector-panels { flex: 1; overflow-y: auto; padding: 10px 14px 24px; }
+  #inspector .inspector-heading { margin: 0 0 10px; font-weight: 600; color: var(--vscode-foreground, #ffffff); }
+  #inspector .inspector-section { margin: 0 0 16px; }
+  #inspector .inspector-section h2 { margin: 0 0 6px; font: 600 11px var(--vscode-font-family, sans-serif); letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  #inspector .inspector-section p { margin: 0 0 6px; line-height: 1.5; overflow-wrap: anywhere; }
+  #inspector .inspector-row, #inspector .inspector-marks li { display: flex; justify-content: space-between; align-items: center;
+    gap: 8px; padding: 2px 0; }
+  #inspector .inspector-row .value { overflow-wrap: anywhere; text-align: right; }
+  #inspector .term { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  #inspector .inspector-marks, #inspector .inspector-links, #inspector .inspector-checks { margin: 0; padding: 0; list-style: none; }
+  #inspector .inspector-marks .on { color: var(--vscode-testing-iconPassed, #89d185); }
+  #inspector .inspector-marks .not-offered { margin: 2px -6px; padding: 4px 6px; border-radius: 4px;
+    background: var(--vscode-inputValidation-warningBackground, #3a2f1c); }
+  #inspector .inspector-field { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 8px; }
+  #inspector .inspector-check { display: block; margin: 0 0 8px; }
+  #inspector input[type="text"], #inspector select { box-sizing: border-box; width: 100%; padding: 3px 6px;
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #ffffff);
+    border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 3px; font: inherit; }
+  #inspector .inspector-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  #inspector button { font: 12px var(--vscode-font-family, sans-serif); padding: 3px 8px; }
+  #inspector .inspector-links button { border: 0; padding: 2px 0; background: transparent; text-align: left; cursor: pointer;
+    color: var(--vscode-textLink-foreground, #3794ff); }
+  #inspector .inspector-checks li { margin: 0 0 4px; }
+  #inspector .inspector-checks .error { color: var(--vscode-errorForeground, #f48771); }
+  #inspector .inspector-checks .warning { color: var(--vscode-editorWarning-foreground, #cca700); }
+  #inspector .ok { color: var(--vscode-testing-iconPassed, #89d185); }
+  #inspector .muted, #inspector .inspector-hint { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  #inspector :focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
   #editor .reference-hover { text-decoration: underline dotted; text-underline-offset: 3px; }
   /* The text a review comment is about (ADR 0086). */
   #editor .stanza-review-highlight { background: rgba(255, 196, 0, 0.28); border-bottom: 2px solid rgba(214, 150, 0, 0.9); cursor: help; }
@@ -254,7 +290,6 @@ ${preloads}
       <div id="view"></div>
     </div>
     <nav id="path"></nav>
-    <div id="info" hidden></div>
     <div id="changes" hidden></div>
   </div>
   <div id="notices" role="status"></div>
@@ -278,6 +313,7 @@ ${preloads}
     </div>
     <aside id="comments" aria-label="Review comments" hidden></aside>
   </div>
+  <aside id="inspector" hidden></aside>
 </div>
 <div id="refused" hidden></div>
 <script type="module" nonce="${nonce}" src="${scriptUri}"></script>

@@ -60,14 +60,14 @@ There is no floating toolbar at the selection. It would cover the text being wri
 
 It shows the node chosen in the path bar, in sections, each only where it applies:
 
-- **Style:** the style and the variant, as lists.
+- **Style:** the style, as a list where it can be changed: for the block at the cursor and for its table. Elsewhere it is named. A block has no variant of its own: a variant belongs to a mark in a style (ADR 0026), so the variants are under the marks. (Changed with item 253: the mockup showed a list of variants, which the model does not have.)
 - **Marks in this style:** each mark and character style the style offers, whether it is on, and its key; the marks it does not offer, with Declare variant (ADR 0026).
-- **Identity,** for a referenceable node: its ID, Copy reference, and what refers to it, each a link to the place. For a figure, also its picture (image or diagram), alt text, decorative and size, with Replace image; this replaces the figure prompt (item 249).
+- **Identity,** for a referenceable node: its ID, Copy reference, and what refers to it, each a link to the place. For a figure, also its picture (image or diagram), alt text, decorative and size, with Replace image. What refers to it is looked for in this document; references from other documents are left for later.
 - **Appearance:** what the style looks like, in one or two sentences, read-only, with Edit style (ADR 0055). No font, size or colour can be set here (principle 2).
 - **Checks:** the diagnostics of this node, or that there is nothing to report.
 - **The document,** when the first level of the path bar is chosen: its metadata, with what is explicit, inherited from the project, missing or set by the system, edited as ADR 0080 says. The panel above the page goes.
 
-It replaces the style cards under the toolbar (ADRs 0054, 0055). The usage of a style moves to the style editor (`Uses in project`, item 259).
+It replaces the style cards under the toolbar (ADRs 0054, 0055). The usage of a style moves to the style editor (`Uses in project`, item 259); the document editor no longer works it out. A figure that is in the document is edited here; the figure prompt stays only for inserting one, because a new figure needs its alt text before it is in the document. (Changed with item 253.)
 
 <!-- stanza: #5sb1jvyby5 -->
 ### The Review tab
@@ -101,7 +101,7 @@ Each paragraph style of the stylesheet gets a Command Palette entry, "Stanza: Ap
 - The page loses three things above it (the style panel, the state line, the properties panel) and gains one row, the path bar.
 - The right margin holds only markers, so the inspector and the comments no longer compete for the side of the page. A thread is read in the tab, not beside its text, which is one click further than a card at a wide width.
 - The editor needs a model of the selection path: the nodes from the document to the cursor, with sections from the headings. The Object tab, the outline and the Problems order all use it.
-- The figure prompt and its tests go when item 253 is done.
+- The figure prompt is only for inserting a figure (item 253).
 - The style editor (ADR of item 259) gets `Back to document`, which returns to the node the path bar showed.
 - Tests: the path for paragraphs, headings, list items, table cells, figures and captions; choosing a level selects and outlines it; the bar folds when narrow; the inspector folds below 1000 px and the drawer closes with Escape; the Object tab for each kind of node; markers and threads select each other; the missing-variant note and its line; one command per style.
 
