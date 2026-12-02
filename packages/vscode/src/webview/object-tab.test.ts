@@ -169,6 +169,43 @@ describe('the Object tab (ADR 0105)', () => {
     expect(editor.getContext().figure?.alt).toBe('A pump');
   });
 
+  it('adds a caption to a table without one, where the stylesheet puts it (item 272)', () => {
+    at(2, 0);
+    editor.choosePathLevel(level('table'));
+    tab.refresh();
+    expect(headings()).toContain('Caption');
+    expect(root.textContent).toContain('The table has no caption, so it has no number');
+    button('Add caption').click();
+    expect(host.answered).toHaveBeenCalledWith({ type: 'insert-caption' }, { ok: true });
+    expect(editor.getContext().textStyle).toBe('caption');
+  });
+
+  it('goes to the caption of a figure that has one', () => {
+    at(4, 1);
+    editor.choosePathLevel(level('figure'));
+    tab.refresh();
+    expect(level('figure').captioned).toBe(true);
+    button('Go to caption').click();
+    expect(host.answered).toHaveBeenCalledWith({ type: 'insert-caption' }, { ok: true });
+    expect(editor.getContext().textStyle).toBe('caption');
+    expect(editor.getContext().figure).toBeUndefined();
+  });
+
+  it('applies and removes a character style from the list of marks (item 272)', () => {
+    at(1, 2);
+    const toggle = root.querySelector<HTMLButtonElement>(
+      'button[aria-label="Character style marker"]',
+    );
+    expect(toggle?.getAttribute('aria-pressed')).toBe('false');
+    expect(toggle?.title).toBe('Apply marker to the selection');
+    toggle?.click();
+    expect(host.answered).toHaveBeenCalledWith(
+      { type: 'toggle-character-style', style: 'marker' },
+      { ok: true },
+    );
+    expect(editor.getContext().characterStyles).toContain('marker');
+  });
+
   it('is not drawn while it cannot be seen', () => {
     visible = false;
     at(1, 2);

@@ -118,6 +118,10 @@ export const world = {
   /** The files handed to the system to open, and whether that works. */
   opened: [] as string[],
   failOpen: false,
+  /** The zoom entry of the status bar (ADR 0106): its text, and whether it is shown. */
+  zoomItem: { text: '', shown: false },
+  /** Whether the panels made from now on are the active editor. */
+  panelActive: true,
 };
 
 export function reset(
@@ -171,6 +175,8 @@ export function reset(
   world.binary = new Map();
   world.opened = [];
   world.failOpen = false;
+  world.zoomItem = { text: '', shown: false };
+  world.panelActive = true;
   const uri = new FakeUri(documentPath);
   world.document = {
     uri,
@@ -283,6 +289,7 @@ export function createFakeVscode(): Record<string, unknown> {
     ThemeIcon,
     TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
     UIKind: { Desktop: 1, Web: 2 },
+    StatusBarAlignment: { Left: 1, Right: 2 },
     TextDocumentChangeReason: { Undo: 1, Redo: 2 },
     env: {
       get remoteName() {
@@ -449,6 +456,21 @@ export function createFakeVscode(): Record<string, unknown> {
       },
     },
     window: {
+      createStatusBarItem: () => ({
+        set text(value: string) {
+          world.zoomItem.text = value;
+        },
+        get text() {
+          return world.zoomItem.text;
+        },
+        show: () => {
+          world.zoomItem.shown = true;
+        },
+        hide: () => {
+          world.zoomItem.shown = false;
+        },
+        dispose: () => undefined,
+      }),
       createOutputChannel: () => ({ appendLine: () => undefined, dispose: () => undefined }),
       setStatusBarMessage: (text: string) => {
         world.status.push(text);
@@ -529,6 +551,8 @@ export function fakePanel() {
         return Promise.resolve(true);
       },
     },
+    active: world.panelActive,
+    onDidChangeViewState: () => disposable(() => undefined),
     onDidDispose: (listener: () => void) => {
       world.disposers.push(listener);
       return disposable(() => undefined);

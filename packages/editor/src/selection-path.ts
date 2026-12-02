@@ -15,7 +15,7 @@ import {
 } from '@stanza/core';
 import type { FigureState } from './context.js';
 import { listStyleOf, styleOf, textStyle } from './block-styles.js';
-import { captionOwners, editorNumbers } from './captions.js';
+import { captionIndex, captionOwners, editorNumbers } from './captions.js';
 
 /**
  * The path of the selection (ADR 0105): one level per node from the document down to the mark at
@@ -56,6 +56,8 @@ export interface PathLevel {
   readonly family?: 'paragraph' | 'table' | 'character';
   /** For a figure: its image or diagram, alt text, size (ADR 0102, ADR 0104). */
   readonly figure?: FigureState;
+  /** For a figure or a table: whether it has a caption (ADR 0102). */
+  readonly captioned?: boolean;
 }
 
 /** What the inspector shows of a figure. */
@@ -236,6 +238,11 @@ function nodeLevels(
   const { doc } = state;
   const { $pos, node: selected } = targetOf(state);
   const levels: PathLevel[] = [];
+  /** Whether the top-level block at `pos` has a caption; a nested one has none. */
+  const captioned = (pos: number): boolean => {
+    const at = doc.resolve(pos);
+    return at.depth === 0 && captionIndex(doc, at.index(0)) !== undefined;
+  };
   const add = (node: EditorNode, pos: number, index: number): void => {
     const details = detailsOf(state, pos, node, stylesheet);
     switch (node.type.name) {
@@ -253,6 +260,7 @@ function nodeLevels(
           pos,
           chosen: false,
           ...details,
+          captioned: captioned(pos),
         });
         return;
       case 'tableRow':
@@ -270,6 +278,7 @@ function nodeLevels(
           chosen: false,
           ...details,
           figure: figureOf(node),
+          captioned: captioned(pos),
         });
         return;
       default:

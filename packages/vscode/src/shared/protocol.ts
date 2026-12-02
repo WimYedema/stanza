@@ -109,6 +109,8 @@ export type HostMessage =
   | { readonly type: 'measure-actions'; readonly runs: number }
   /** Open the list of headings for a reference, as the toolbar button does (ADR 0069). */
   | { readonly type: 'make-reference' }
+  /** Change the zoom of the page, as the status bar asks (ADR 0106). */
+  | { readonly type: 'zoom'; readonly request: ZoomRequestView }
   | { readonly type: 'navigation-finished' }
   /**
    * The image picked for a figure (ADR 0102), in the project now: its `src` from the document, and
@@ -185,6 +187,8 @@ export type WebviewMessage =
       readonly style?: { readonly kind: 'paragraph-style' | 'table-style'; readonly name: string };
     }
   | { readonly type: 'open-as-text' }
+  /** Writes the DOCX of the document now, as the top bar's Export DOCX asks (item 271). */
+  | { readonly type: 'export-docx' }
   /** Opens the review document of a thread at its heading (ADR 0086). */
   | { readonly type: 'open-review'; readonly key: string }
   /** Resolves or reopens a thread in its review document (ADR 0086). */
@@ -200,7 +204,20 @@ export type WebviewMessage =
   /** Show the review folder in the system's file manager. */
   | { readonly type: 'open-review-folder' }
   /** Ask for a PNG or JPEG for a new figure, or for the selected one (ADR 0102). */
-  | { readonly type: 'pick-figure-image'; readonly purpose: FigurePurpose };
+  | { readonly type: 'pick-figure-image'; readonly purpose: FigurePurpose }
+  /** The zoom the page is shown at, for the status bar (ADR 0106): the setting and its percent. */
+  | { readonly type: 'zoom-shown'; readonly zoom: ZoomSettingView; readonly percent: number };
+
+/** The zoom of the page: a step in percent, or the width of the pane (ADR 0106). */
+export type ZoomSettingView = number | 'fit';
+/** What the status bar asks of the zoom: a setting, or a step in or out. */
+export type ZoomRequestView = ZoomSettingView | 'in' | 'out';
+
+/** The steps of the zoom, in percent. */
+export const ZOOM_PERCENTS: readonly number[] = [50, 75, 100, 125, 150, 200];
+
+const isZoomSetting = (value: unknown): value is ZoomSettingView =>
+  value === 'fit' || (typeof value === 'number' && ZOOM_PERCENTS.includes(value));
 
 /** What an image is picked for: a new figure, or in place of the image of the selected one. */
 export type FigurePurpose = 'insert' | 'replace';
@@ -276,7 +293,18 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
     case 'open-project':
     case 'review-pull':
     case 'open-review-folder':
+    case 'export-docx':
       return { type: value['type'] };
+    case 'zoom-shown': {
+      const { zoom, percent } = value;
+      return isZoomSetting(zoom) &&
+        typeof percent === 'number' &&
+        Number.isInteger(percent) &&
+        percent > 0 &&
+        percent <= 1000
+        ? { type: 'zoom-shown', zoom, percent }
+        : undefined;
+    }
     case 'pick-figure-image': {
       const purpose = value['purpose'];
       return isFigurePurpose(purpose) ? { type: 'pick-figure-image', purpose } : undefined;
@@ -634,6 +662,12 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     }
     case 'make-reference':
       return { type: 'make-reference' };
+    case 'zoom': {
+      const request = value['request'];
+      return request === 'in' || request === 'out' || isZoomSetting(request)
+        ? { type: 'zoom', request }
+        : undefined;
+    }
     case 'navigation-finished':
       return { type: 'navigation-finished' };
     case 'figure-image': {

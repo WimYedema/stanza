@@ -45,6 +45,9 @@ const answered = vi.fn<(command: unknown, result: CommandResult) => void>();
 const makeReference = vi.fn<() => void>();
 const editLink = vi.fn<() => void>();
 const figure = vi.fn<() => void>();
+const exportDocx = vi.fn<() => void>();
+const editStyles = vi.fn<() => void>();
+const hostCalls = { makeReference, editLink, figure, exportDocx, editStyles };
 
 beforeEach(() => {
   const element = document.createElement('div');
@@ -52,26 +55,43 @@ beforeEach(() => {
   document.body.append(toolbar, element);
   const parsed = parseDocument(TEXT);
   editor = createStanzaEditor({ element, stylesheet, document: parsed.document });
-  shown = buildToolbar(toolbar, {
-    editor: () => editor,
-    answered,
-    makeReference,
-    editLink,
-    figure,
-  });
+  shown = buildToolbar(toolbar, { editor: () => editor, answered, ...hostCalls });
   answered.mockClear();
   editLink.mockClear();
+  makeReference.mockClear();
+  exportDocx.mockClear();
+  editStyles.mockClear();
 });
 afterEach(() => {
   editor.destroy();
   document.body.replaceChildren();
 });
 
-const lists = (): { styles: HTMLSelectElement; characters: HTMLSelectElement } => {
-  const [styles, characters] = toolbar.querySelectorAll('select');
-  if (styles === undefined || characters === undefined) throw new Error('No lists.');
-  return { styles, characters };
+const lists = (): { styles: HTMLSelectElement } => {
+  const [styles] = toolbar.querySelectorAll('select');
+  if (styles === undefined) throw new Error('No list.');
+  return { styles };
 };
+
+const labelOf = (item: Element): string => item.querySelector('.menu-label')?.textContent ?? '';
+
+/** Opens a menu of the bar by the label of its button, and gives its entries. */
+const menuOf = (bar: HTMLElement, label: string): HTMLButtonElement[] => {
+  const opener = bar.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+  if (opener === null) throw new Error(`No menu ${label}.`);
+  if (opener.getAttribute('aria-expanded') === 'true') opener.click();
+  opener.click();
+  const menu = document.querySelector<HTMLElement>(`.bar-menu[aria-label="${label}"]`);
+  if (menu === null || menu.hidden) throw new Error(`Menu ${label} is not open.`);
+  return [...menu.querySelectorAll<HTMLButtonElement>('button')];
+};
+
+const entry = (entries: HTMLButtonElement[], label: string): HTMLButtonElement => {
+  const found = entries.find((item) => labelOf(item) === label);
+  if (found === undefined) throw new Error(`No entry ${label}.`);
+  return found;
+};
+
 const open = (select: HTMLSelectElement): HTMLOptionElement[] => {
   select.dispatchEvent(new Event('mousedown'));
   return [...select.options];
@@ -90,28 +110,30 @@ const button = (label: string): HTMLButtonElement => {
 
 describe('the buttons', () => {
   it('have a short form, and the full name for a screen reader', () => {
-    expect(button('Bold').textContent).toBe('B');
-    expect(button('Italic').textContent).toBe('I');
-    expect(button('Bold').classList.contains('look-bold')).toBe(true);
-    expect(button('Bulleted list').textContent).toBe('\u22EE');
+    expect(button('Strong').textContent).toBe('B');
+    expect(button('Emphasis').textContent).toBe('I');
+    expect(button('Strong').classList.contains('look-bold')).toBe(true);
+    expect(button('Strong').title).toBe('Strong (Ctrl+B)');
+    expect(button('Bulleted list').textContent).toBe('\u2022 List');
+    expect(button('Export DOCX').textContent).toBe('Export DOCX');
   });
 
   it('run their command and hand over the answer', () => {
     editor.setPosition({ block: 1, offset: 2 });
-    button('Bold').click();
+    button('Strong').click();
     expect(answered).toHaveBeenCalledWith({ type: 'toggle-mark', mark: 'strong' }, { ok: true });
   });
 
   it('open the list of headings for a reference, and are off where no link can be', () => {
     editor.setPosition({ block: 1, offset: 2 });
-    expect(button('Make reference').disabled).toBe(false);
-    button('Make reference').click();
+    expect(button('Reference').disabled).toBe(false);
+    button('Reference').click();
     expect(makeReference).toHaveBeenCalledOnce();
     expect(answered).not.toHaveBeenCalled();
     editor.setPosition({ block: 2, offset: 2 });
     shown.refresh();
-    expect(button('Make reference').disabled).toBe(true);
-    expect(button('Make reference').title).toContain('Code blocks take no marks');
+    expect(button('Reference').disabled).toBe(true);
+    expect(button('Reference').title).toContain('Code blocks take no marks');
   });
 
   it('ask for a figure, and say what the selected figure is (ADR 0102)', () => {
@@ -147,11 +169,25 @@ describe('the buttons', () => {
     expect(answered).not.toHaveBeenCalled();
   });
 
-  it('are in groups, and the group of the table is shown only in a table', () => {
+  it('are in groups in the order of the mockup, and the table group is shown only in a table', () => {
     const names = [...toolbar.querySelectorAll<HTMLElement>('.group')].map(
       (g) => g.dataset['group'],
     );
-    expect(names).toEqual(['text', 'styles', 'lists', 'insert', 'table']);
+    expect(names).toEqual([
+      'block',
+      'marks',
+      'lists',
+      'insert',
+      'insert-menu',
+      'reference',
+      'table',
+      'app',
+      'more',
+    ]);
+    const inserts = [...toolbar.querySelectorAll('[data-group="insert"] button')].map(
+      (b) => b.textContent,
+    );
+    expect(inserts).toEqual(['Table', 'Figure', 'Code block', 'Contents ▾']);
     const table = toolbar.querySelector<HTMLElement>('[data-group="table"]');
     editor.setPosition({ block: 1, offset: 2 });
     shown.refresh();
@@ -159,6 +195,169 @@ describe('the buttons', () => {
     editor.setPosition({ block: 3, offset: 0 });
     shown.refresh();
     expect(table?.hidden).toBe(false);
+  });
+
+  it('export the DOCX and open the style editor', () => {
+    button('Export DOCX').click();
+    button('Style editor').click();
+    expect(exportDocx).toHaveBeenCalledOnce();
+    expect(editStyles).toHaveBeenCalledOnce();
+  });
+
+  it('that edit wait while the document cannot be edited; the others do not', () => {
+    const group = (name: string): HTMLElement | null =>
+      toolbar.querySelector<HTMLElement>(`[data-group="${name}"]`);
+    shown.setEditable(false);
+    expect(group('marks')?.inert).toBe(true);
+    expect(group('block')?.inert).toBe(true);
+    expect(group('app')?.inert).toBeFalsy();
+    expect(group('more')?.inert).toBeFalsy();
+    expect(
+      entry(menuOf(toolbar, 'Contents'), 'Table of contents').getAttribute('aria-disabled'),
+    ).toBe('true');
+    shown.setEditable(true);
+    expect(group('marks')?.inert).toBe(false);
+  });
+});
+
+describe('the menus', () => {
+  it('Contents inserts a table of contents, a list of figures or a list of tables', () => {
+    editor.setPosition({ block: 4, offset: 2 });
+    const entries = menuOf(toolbar, 'Contents');
+    expect(entries.map(labelOf)).toEqual([
+      'Table of contents',
+      'List of figures',
+      'List of tables',
+    ]);
+    entry(entries, 'List of figures').click();
+    expect(answered).toHaveBeenCalledWith(
+      { type: 'insert-stanza-block', kind: 'toc', text: 'of: figures' },
+      { ok: true },
+    );
+    expect(button('Contents').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('show an entry that has no place here with its reason, and do nothing on it', () => {
+    // A bar too narrow for anything that folds puts Reference in the More menu.
+    Object.defineProperty(toolbar, 'clientWidth', { configurable: true, get: () => 1 });
+    Object.defineProperty(toolbar, 'scrollWidth', { configurable: true, get: () => 1000 });
+    shown.fit();
+    editor.setPosition({ block: 2, offset: 0 });
+    const reference = entry(menuOf(toolbar, 'More actions'), 'Reference');
+    expect(reference.getAttribute('aria-disabled')).toBe('true');
+    expect(reference.title).toBe('Reference: Code blocks take no marks.');
+    reference.click();
+    expect(makeReference).not.toHaveBeenCalled();
+  });
+
+  it('move with the arrows, and Escape gives the focus back to the button', () => {
+    const entries = menuOf(toolbar, 'Contents');
+    expect(document.activeElement).toBe(entries[0]);
+    const key = (name: string): void => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: name, bubbles: true }),
+      );
+    };
+    key('ArrowDown');
+    expect(document.activeElement).toBe(entries[1]);
+    key('ArrowUp');
+    key('ArrowUp');
+    expect(document.activeElement).toBe(entries[2]);
+    key('Escape');
+    expect(document.activeElement).toBe(button('Contents'));
+    expect(button('Contents').getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('folding when narrow', () => {
+  /** Lays the bar out as if each control were 60 px wide, in a bar of the given width. */
+  const layOut = (width: number): void => {
+    Object.defineProperty(toolbar, 'clientWidth', { configurable: true, get: () => width });
+    Object.defineProperty(toolbar, 'scrollWidth', {
+      configurable: true,
+      get: () =>
+        [...toolbar.querySelectorAll('button, select')].filter(
+          (control) => control.closest('[hidden]') === null,
+        ).length * 60,
+    });
+  };
+  const visible = (): string[] =>
+    [...toolbar.querySelectorAll<HTMLElement>('.group')]
+      .filter((group) => !group.hidden)
+      .map((group) => group.dataset['group'] ?? '');
+
+  it('keeps every group when the bar is wide enough', () => {
+    layOut(2000);
+    shown.fit();
+    expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'reference', 'app', 'more']);
+  });
+
+  it('folds the rarest actions first, then the insert group, never the block list and the marks', () => {
+    // 1 + 4 + 4 + 4 + 1 + 2 + 1 controls: 17.
+    layOut(16 * 60);
+    shown.fit();
+    expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'reference', 'more']);
+    layOut(9 * 60);
+    shown.fit();
+    expect(visible()).toEqual(['block', 'marks', 'insert-menu', 'more']);
+    layOut(100);
+    shown.fit();
+    expect(visible()).toEqual(['block', 'marks', 'insert-menu', 'more']);
+    layOut(2000);
+    shown.fit();
+    expect(visible()).toContain('app');
+  });
+
+  it('offers what folded in the Insert and More menus', () => {
+    layOut(9 * 60);
+    shown.fit();
+    expect(menuOf(toolbar, 'Insert').map(labelOf)).toEqual([
+      'Table',
+      'Figure',
+      'Code block',
+      'Table of contents',
+      'List of figures',
+      'List of tables',
+    ]);
+    const more = menuOf(toolbar, 'More actions');
+    expect(more.map(labelOf)).toEqual(
+      expect.arrayContaining(['Reference', 'Indent list item', 'Style editor']),
+    );
+    entry(more, 'Export DOCX').click();
+    expect(exportDocx).toHaveBeenCalledOnce();
+  });
+
+  it('folds a group of the host first, and never one without entries', () => {
+    const zoom = document.createElement('button');
+    const inspector = document.createElement('button');
+    const zoomed = vi.fn<() => void>();
+    shown.addGroup(
+      {
+        name: 'view',
+        title: 'View',
+        element: zoom,
+        entries: () => [{ label: 'Zoom in', run: zoomed }],
+      },
+      'middle',
+    );
+    shown.addGroup({ name: 'inspector', title: 'Inspector', element: inspector }, 'end');
+    layOut(18 * 60);
+    shown.fit();
+    expect(visible()).toEqual([
+      'block',
+      'marks',
+      'lists',
+      'insert',
+      'reference',
+      'app',
+      'inspector',
+      'more',
+    ]);
+    layOut(100);
+    shown.fit();
+    expect(visible()).toEqual(['block', 'marks', 'insert-menu', 'inspector', 'more']);
+    entry(menuOf(toolbar, 'More actions'), 'Zoom in').click();
+    expect(zoomed).toHaveBeenCalledOnce();
   });
 });
 
@@ -180,8 +379,8 @@ describe('the state at the cursor', () => {
   it('shows which buttons are on', () => {
     editor.setPosition({ block: 1, offset: 8 });
     shown.refresh();
-    expect(button('Bold').getAttribute('aria-pressed')).toBe('true');
-    expect(button('Italic').getAttribute('aria-pressed')).toBe('false');
+    expect(button('Strong').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Emphasis').getAttribute('aria-pressed')).toBe('false');
     expect(button('Code block').getAttribute('aria-pressed')).toBe('false');
     editor.setPosition({ block: 2, offset: 0 });
     shown.refresh();
@@ -191,8 +390,8 @@ describe('the state at the cursor', () => {
   it('disables a command that has no place at the cursor, and says why', () => {
     editor.setPosition({ block: 1, offset: 2 });
     shown.refresh();
-    expect(button('Sink list item').disabled).toBe(true);
-    expect(button('Italic').disabled).toBe(false);
+    expect(button('Indent list item').disabled).toBe(true);
+    expect(button('Emphasis').disabled).toBe(false);
     editor.setPosition({ block: 3, offset: 0 });
     shown.refresh();
     expect(button('Add row below').disabled).toBe(false);
@@ -201,7 +400,7 @@ describe('the state at the cursor', () => {
   it('keeps a command enabled when a variant would allow it, and says what is missing', () => {
     editor.setPosition({ block: 0, offset: 1 });
     shown.refresh();
-    const bold = button('Bold');
+    const bold = button('Strong');
     expect(bold.disabled).toBe(false);
     expect(bold.classList.contains('needs-variant')).toBe(true);
     expect(bold.title).toContain('does not allow strong');
@@ -213,9 +412,9 @@ describe('the state at the cursor', () => {
       editor.setPosition({ block: 1, offset: 8 });
       shown.schedule();
       shown.schedule();
-      expect(button('Bold').getAttribute('aria-pressed')).toBeNull();
+      expect(button('Strong').getAttribute('aria-pressed')).toBeNull();
       vi.advanceTimersByTime(200);
-      expect(button('Bold').getAttribute('aria-pressed')).toBe('true');
+      expect(button('Strong').getAttribute('aria-pressed')).toBe('true');
     } finally {
       vi.useRealTimers();
     }
@@ -354,21 +553,14 @@ describe('the labels of styles', () => {
       document: parseDocument(TEXT).document,
     });
     try {
-      const view = buildToolbar(bar, {
-        editor: () => other,
-        answered,
-        makeReference,
-        editLink,
-        figure,
-      });
-      const [styles, characters] = bar.querySelectorAll('select');
-      if (styles === undefined || characters === undefined) throw new Error('No lists.');
+      const view = buildToolbar(bar, { editor: () => other, answered, ...hostCalls });
+      const [styles] = bar.querySelectorAll('select');
+      if (styles === undefined) throw new Error('No list.');
       const shown = (select: HTMLSelectElement): (string | null)[][] =>
         open(select).map((o) => [o.value, o.textContent]);
 
       other.setPosition({ block: 1, offset: 2 });
       expect(shown(styles)).toContainEqual(['cover-meta', 'Cover details']);
-      expect(shown(characters)).toContainEqual(['marker', 'Status marker']);
 
       expect(other.run({ type: 'set-style', style: 'cover-meta' as StyleName })).toEqual({
         ok: true,
@@ -380,36 +572,11 @@ describe('the labels of styles', () => {
       expect(describeContext(other.getContext())).toBe(
         'Paragraph | style: Cover details | Status marker',
       );
-      expect(shown(characters)).toContainEqual(['marker', 'Status marker (on)']);
 
       other.setPosition({ block: 3, offset: 0 });
       expect(shown(styles)).toContainEqual(['table-grid', 'Grid with lines']);
     } finally {
       other.destroy();
     }
-  });
-});
-
-describe('the list of character styles', () => {
-  it('toggles one, shows which are on, and goes back to its heading', () => {
-    editor.setPosition({ block: 1, offset: 2 });
-    const { characters } = lists();
-    expect(option(characters, 'marker').textContent).toBe('marker');
-    characters.value = 'marker';
-    characters.dispatchEvent(new Event('change'));
-    expect(answered).toHaveBeenCalledWith(
-      { type: 'toggle-character-style', style: 'marker' },
-      { ok: true },
-    );
-    expect(characters.value).toBe('');
-    expect(option(characters, 'marker').textContent).toBe('marker (on)');
-  });
-
-  it('disables what can never be done, as in a code block', () => {
-    editor.setPosition({ block: 2, offset: 0 });
-    const { characters } = lists();
-    const marker = option(characters, 'marker');
-    expect(marker.disabled).toBe(true);
-    expect(marker.title).toBe('Code blocks take no marks.');
   });
 });

@@ -34,7 +34,7 @@ import { createPathBar, isPathBarKey } from './path-bar.js';
 import { createInspector, parseInspectorState, type InspectorState } from './inspector.js';
 import { createObjectTab } from './object-tab.js';
 import { buildToolbar } from './toolbar.js';
-import { buildViewControls, parseViewState, type ViewState } from './view.js';
+import { createZoom, parseViewState, type ViewState } from './view.js';
 import { showRefused } from './views.js';
 
 /**
@@ -77,7 +77,6 @@ let showResolved = false;
 
 /** Places the threads that are shown in the text, highlights them, and shows their cards. */
 function showThreads(): void {
-  resolvedButton.hidden = !threads.some((thread) => thread.status === 'resolved');
   if (editor === undefined) {
     reviewCards.show([], []);
     return;
@@ -188,7 +187,7 @@ function projectReady(ready: boolean): void {
 function setReady(value: boolean): void {
   ready = value;
   editor?.setEditable(ready && !metadataPending);
-  element('toolbar').inert = !ready || metadataPending;
+  toolbar.setEditable(ready && !metadataPending);
   metadata.update({ editable: ready });
 }
 
@@ -229,6 +228,33 @@ const toolbar = buildToolbar(element('toolbar'), {
     if (editor?.getContext().figure !== undefined) showFigure();
     else send({ type: 'pick-figure-image', purpose: 'insert' });
   },
+  exportDocx: () => {
+    // The host exports what is open, so what is typed goes first.
+    flush();
+    send({ type: 'export-docx' });
+  },
+  editStyles: () => {
+    send({ type: 'edit-styles' });
+  },
+  // Until the Review tab has its place (item 254). The document's properties are in the panel
+  // above the page, until the Object tab takes them (item 257).
+  moreEntries: () => [
+    {
+      label: 'Review',
+      entries: threads.some((thread) => thread.status === 'resolved')
+        ? [
+            {
+              label: 'Show resolved comments',
+              checked: showResolved,
+              run: () => {
+                showResolved = !showResolved;
+                showThreads();
+              },
+            },
+          ]
+        : [],
+    },
+  ],
 });
 // A double click on a figure shows it in the inspector; the click before it has selected it.
 element('editor').addEventListener('dblclick', (event) => {
@@ -260,25 +286,17 @@ const metadata = createMetadataPanel(element('metadata'), {
     send({ type: 'open-project' });
   },
 });
-const propertiesButton = document.createElement('button');
-propertiesButton.textContent = 'Metadata';
-propertiesButton.title = 'Show document properties';
-propertiesButton.addEventListener('click', () => {
-  metadata.open();
-});
-const resolvedButton = document.createElement('button');
-resolvedButton.textContent = 'Resolved';
-resolvedButton.title = 'Show the resolved review comments as well';
-resolvedButton.setAttribute('aria-pressed', 'false');
-resolvedButton.hidden = true;
-resolvedButton.addEventListener('click', () => {
-  showResolved = !showResolved;
-  resolvedButton.setAttribute('aria-pressed', String(showResolved));
-  showThreads();
-});
-/** Push and Pull, and where the review round stands (ADR 0088). */
+/** Push and Pull, and where the review round stands (ADR 0088), until the Review tab (item 254). */
 const reviewRound = createReviewRoundBar(send);
-element('toolbar').append(propertiesButton, resolvedButton, reviewRound.element);
+toolbar.addGroup(
+  {
+    name: 'review',
+    title: 'Review',
+    element: reviewRound.element,
+    entries: () => reviewRound.entries(),
+  },
+  'middle',
+);
 /** The path of the selection under the top bar (ADR 0105). */
 const pathBar = createPathBar(element('path'), () => editor);
 /** What the webview keeps between openings: the view of the desk and the inspector. */
@@ -339,7 +357,7 @@ const objectTab = createObjectTab(objectPanel, {
   visible: () => inspector.visible('object'),
 });
 inspector.addTab('object', 'Object', objectPanel, '□');
-element('view').after(inspector.toggle);
+toolbar.addGroup({ name: 'inspector', title: 'Inspector', element: inspector.toggle }, 'end');
 
 /** Shows the selected figure in the Object tab, with the focus on its alt text. */
 function showFigure(): void {
@@ -368,13 +386,14 @@ const pages = createSheet({
   footer: element('footer'),
   ...(nonce !== undefined ? { nonce } : {}),
 });
-const initialView = kept.view;
-/** The zoom of the desk, 1 for 100%, which the cards need to be put at the height of their text. */
-let zoom = initialView.zoom / 100;
-buildViewControls(element('view'), element('desk'), initialView, (state) => {
+/**
+ * The zoom of the page, chosen in VS Code's status bar (ADR 0106). The webview keeps it and tells
+ * the host what it shows, for the status bar.
+ */
+const zoom = createZoom(element('desk'), element('page'), kept.view, (state, percent) => {
   kept = { ...kept, view: state };
   keepState();
-  zoom = state.zoom / 100;
+  send({ type: 'zoom-shown', zoom: state.zoom, percent });
 });
 const reviewCards = createReviewCards({
   desk: element('desk'),
@@ -385,7 +404,7 @@ const reviewCards = createReviewCards({
   content: element('editor'),
   bar: element('top'),
   editor: () => editor,
-  zoom: () => zoom,
+  zoom: () => zoom.factor(),
   send,
 });
 
@@ -631,6 +650,9 @@ function handle(message: HostMessage): void {
     case 'make-reference':
       references.open();
       return;
+    case 'zoom':
+      zoom.set(message.request);
+      return;
     case 'measure-actions': {
       const content = element('editor').querySelector<HTMLElement>('.ProseMirror');
       if (editor === undefined || content === null || !ready || measuring) {
@@ -682,6 +704,7 @@ function handle(message: HostMessage): void {
       return;
     case 'review-round':
       reviewRound.show(message.status, message.folder);
+      toolbar.fit();
       return;
     case 'review-done':
       reviewRound.done();

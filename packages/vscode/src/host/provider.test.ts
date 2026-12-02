@@ -5,6 +5,7 @@ import type { HostMessage } from '../shared/protocol.js';
 import { StylesheetSaves } from './declare-variant.js';
 import { StanzaEditorProvider } from './provider.js';
 import { ProjectDiagnostics } from './project-diagnostics.js';
+import { registerZoomCommands } from './zoom-status.js';
 import {
   changeDocument,
   FakeUri,
@@ -1541,5 +1542,77 @@ describe('startup timings (ADR 0101)', () => {
       'editable',
       'editable-received',
     ]);
+  });
+});
+
+describe('the zoom in the status bar (ADR 0106)', () => {
+  const zoomPosted = (): unknown[] =>
+    (world.posted as HostMessage[]).filter((message) => message.type === 'zoom');
+
+  const withCommands = (): StanzaEditorProvider => {
+    reset({ ...files(), [DOCUMENT]: CANONICAL }, DOCUMENT, CANONICAL, '\n');
+    const provider = newProvider();
+    registerZoomCommands(provider);
+    provider.resolveCustomTextEditor(
+      world.document as unknown as vscode.TextDocument,
+      fakePanel() as unknown as vscode.WebviewPanel,
+    );
+    return provider;
+  };
+
+  it('shows what the active editor shows, and hides when it closes', async () => {
+    withCommands();
+    expect(world.zoomItem.shown).toBe(false);
+    fromWebview({ type: 'zoom-shown', zoom: 125, percent: 125 });
+    await settled(() => {
+      expect(world.zoomItem).toEqual({ text: '125%', shown: true });
+    });
+    fromWebview({ type: 'zoom-shown', zoom: 'fit', percent: 83 });
+    await settled(() => {
+      expect(world.zoomItem.text).toBe('Fit 83%');
+    });
+    for (const dispose of world.disposers) dispose();
+    expect(world.zoomItem.shown).toBe(false);
+  });
+
+  it('asks the active editor for a step, a reset or a choice', async () => {
+    withCommands();
+    fromWebview({ type: 'zoom-shown', zoom: 100, percent: 100 });
+    await settled(() => {
+      expect(world.zoomItem.shown).toBe(true);
+    });
+    await world.commandHandlers.get('stanza.zoomIn')?.();
+    await world.commandHandlers.get('stanza.zoomReset')?.();
+    world.quickPickIndex = 0;
+    await world.commandHandlers.get('stanza.zoom')?.();
+    expect(
+      (world.quickPicks.at(-1) as { label: string; description?: string }[]).map(
+        (item) => `${item.label}${item.description === undefined ? '' : ` (${item.description})`}`,
+      ),
+    ).toEqual(['Fit width', '50%', '75%', '100% (current)', '125%', '150%', '200%']);
+    await settled(() => {
+      expect(zoomPosted()).toEqual([
+        { type: 'zoom', request: 'in' },
+        { type: 'zoom', request: 100 },
+        { type: 'zoom', request: 'fit' },
+      ]);
+    });
+  });
+
+  it('does nothing while no Stanza editor is active', async () => {
+    reset({ ...files(), [DOCUMENT]: CANONICAL }, DOCUMENT, CANONICAL, '\n');
+    world.panelActive = false;
+    const provider = newProvider();
+    registerZoomCommands(provider);
+    provider.resolveCustomTextEditor(
+      world.document as unknown as vscode.TextDocument,
+      fakePanel() as unknown as vscode.WebviewPanel,
+    );
+    fromWebview({ type: 'zoom-shown', zoom: 100, percent: 100 });
+    await world.commandHandlers.get('stanza.zoomIn')?.();
+    await world.commandHandlers.get('stanza.zoom')?.();
+    expect(world.zoomItem.shown).toBe(false);
+    expect(world.quickPicks).toEqual([]);
+    expect(zoomPosted()).toEqual([]);
   });
 });

@@ -19,9 +19,11 @@ import { styleGroups, styleValue } from './toolbar.js';
 /**
  * The Object tab of the inspector (ADR 0105): the node chosen in the path bar, by default the block
  * at the cursor. In sections, each only where it applies: its style, the marks its style offers,
- * its identity (ID, Copy reference, what refers to it), a figure's alt text and size, its look read
- * only with Edit style, and the checks about it. It replaces the style cards of ADRs 0054 and 0055
- * and the prompt for a selected figure.
+ * its identity (ID, Copy reference, what refers to it), a figure's alt text and size, the caption of
+ * a figure or table, its look read only with Edit style, and the checks about it. It replaces the
+ * style cards of ADRs 0054 and 0055 and the prompt for a selected figure. Character styles are
+ * applied from its list of marks and a caption is added here, not in the top bar (item 272), as
+ * considered changes rather than ones made every few sentences.
  */
 
 export interface ObjectTabHost {
@@ -194,17 +196,22 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     }
     for (const name of context.available.character) {
       const on = context.characterStyles.includes(name);
+      const shown = context.labels.character.get(name) ?? name;
+      const command: EditorCommand = { type: 'toggle-character-style', style: name };
       const item = el('li');
       const toggle = button(on ? 'on' : 'off', () => {
-        const command: EditorCommand = { type: 'toggle-character-style', style: name };
         host.answered(command, editor.run(command));
       });
       toggle.setAttribute('aria-pressed', String(on));
-      toggle.setAttribute(
-        'aria-label',
-        `Character style ${context.labels.character.get(name) ?? name}`,
-      );
-      item.append(el('span', 'term', context.labels.character.get(name) ?? name), toggle);
+      toggle.setAttribute('aria-label', `Character style ${shown}`);
+      toggle.title = on ? `Remove ${shown} from the selection` : `Apply ${shown} to the selection`;
+      // What can never be done here is disabled with its reason; a missing variant offers the fix.
+      const result = editor.check(command);
+      if (!result.ok && result.fix === undefined) {
+        toggle.disabled = true;
+        toggle.title = result.message;
+      }
+      item.append(el('span', 'term', shown), toggle);
       list.append(item);
     }
     const labelled = context.labels.paragraph.get(style) ?? style;
@@ -332,6 +339,40 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     );
   }
 
+  /** Add caption for a figure or table without one, Go to caption for one with it (ADR 0102). */
+  function captionSection(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
+    const pos = level.pos;
+    if ((level.kind !== 'figure' && level.kind !== 'table') || pos === undefined) return undefined;
+    const kind = level.kind === 'figure' ? 'figure' : 'table';
+    const actions = el('div', 'inspector-actions');
+    actions.append(
+      button(
+        level.captioned === true ? 'Go to caption' : 'Add caption',
+        () => {
+          // A figure is selected, and the cursor goes into a table, as the command needs.
+          editor.selectAt(pos);
+          const command: EditorCommand = { type: 'insert-caption' };
+          host.answered(command, editor.run(command));
+          editor.focus();
+        },
+        level.captioned === true
+          ? `Put the cursor in the caption of this ${kind}`
+          : `Add a caption to this ${kind}, where the stylesheet puts captions of ${kind}s`,
+      ),
+    );
+    return section(
+      'Caption',
+      el(
+        'p',
+        level.captioned === true ? undefined : 'muted',
+        level.captioned === true
+          ? `The ${kind} has a caption; it numbers the ${kind}.`
+          : `The ${kind} has no caption, so it has no number and is not in a list of ${kind}s.`,
+      ),
+      actions,
+    );
+  }
+
   function appearanceSection(level: PathLevel): HTMLElement | undefined {
     const sheet = host.stylesheet();
     const { style, family } = level;
@@ -420,6 +461,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         styleSection(editor, context, path, level),
         marksSection(editor, context, path, level),
         figureSection(editor, level),
+        captionSection(editor, level),
         ...identitySection(editor, level),
         appearanceSection(level),
         level.pos === undefined ? undefined : checksSection(diagnostics),

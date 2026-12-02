@@ -70,6 +70,14 @@ describe('parseWebviewMessage', () => {
     expect(parseWebviewMessage({ type: 'ready' })).toEqual({ type: 'ready' });
     expect(parseWebviewMessage({ type: 'format', extra: 1 })).toEqual({ type: 'format' });
     expect(parseWebviewMessage({ type: 'open-as-text' })).toEqual({ type: 'open-as-text' });
+    expect(parseWebviewMessage({ type: 'export-docx' })).toEqual({ type: 'export-docx' });
+    expect(parseWebviewMessage({ type: 'zoom-shown', zoom: 'fit', percent: 83 })).toEqual({
+      type: 'zoom-shown',
+      zoom: 'fit',
+      percent: 83,
+    });
+    expect(parseWebviewMessage({ type: 'zoom-shown', zoom: 99, percent: 99 })).toBeUndefined();
+    expect(parseWebviewMessage({ type: 'zoom-shown', zoom: 100, percent: 1.5 })).toBeUndefined();
     expect(parseWebviewMessage({ type: 'follow-reference', target: 'a1b2c3d4e5' })).toEqual({
       type: 'follow-reference',
       target: 'a1b2c3d4e5',
@@ -292,6 +300,15 @@ describe('the reveal message', () => {
 describe('the make-reference message', () => {
   it('has no content', () => {
     expect(parseHostMessage({ type: 'make-reference' })).toEqual({ type: 'make-reference' });
+    expect(parseHostMessage({ type: 'zoom', request: 'in' })).toEqual({
+      type: 'zoom',
+      request: 'in',
+    });
+    expect(parseHostMessage({ type: 'zoom', request: 150 })).toEqual({
+      type: 'zoom',
+      request: 150,
+    });
+    expect(parseHostMessage({ type: 'zoom', request: 140 })).toBeUndefined();
   });
 });
 

@@ -166,10 +166,15 @@ describe('what the inspector reads', () => {
   it('gives each level its ID, style and family, and a figure its picture', () => {
     editor.setPosition({ block: 4, offset: 18 });
     const table = editor.getSelectionPath().find((level) => level.kind === 'table');
-    expect(table).toMatchObject({ id: 'b2c3d4e5f6', style: 'table', family: 'table' });
+    expect(table).toMatchObject({
+      id: 'b2c3d4e5f6',
+      style: 'table',
+      family: 'table',
+      captioned: false,
+    });
     editor.setPosition({ block: 7, offset: 3 });
     const figure = editor.getSelectionPath().find((level) => level.kind === 'figure');
-    expect(figure).toMatchObject({ id: 'k7m2q9x4zb', family: 'paragraph' });
+    expect(figure).toMatchObject({ id: 'k7m2q9x4zb', family: 'paragraph', captioned: true });
     expect(figure?.figure).toMatchObject({ src: 'p.png', alt: 'A pump', size: 'full' });
     const caption = editor.getSelectionPath().at(-1);
     expect(caption).toMatchObject({ kind: 'block', style: 'caption', text: 'The pump house.' });

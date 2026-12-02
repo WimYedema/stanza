@@ -1,16 +1,22 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_VIEW,
-  ZOOM_STEPS,
-  buildViewControls,
+  createZoom,
+  fitFactor,
   parseViewState,
+  stepFrom,
   type ViewState,
 } from './view.js';
 
 describe('parseViewState', () => {
   it('takes what was kept', () => {
-    expect(parseViewState({ mode: 'plain', zoom: 150 })).toEqual({ mode: 'plain', zoom: 150 });
+    expect(parseViewState({ zoom: 150 })).toEqual({ zoom: 150 });
+    expect(parseViewState({ zoom: 'fit' })).toEqual({ zoom: 'fit' });
+  });
+
+  it('opens a kept plain page as the sheet, at its zoom (ADR 0106)', () => {
+    expect(parseViewState({ mode: 'plain', zoom: 75 })).toEqual({ zoom: 75 });
   });
 
   it.each([undefined, null, 'x', { mode: 'wide', zoom: 99 }, { zoom: '125' }])(
@@ -21,72 +27,67 @@ describe('parseViewState', () => {
   );
 });
 
-describe('the controls of the view', () => {
-  let container: HTMLElement;
-  let desk: HTMLElement;
-  const keep = vi.fn<(state: ViewState) => void>();
-
-  beforeEach(() => {
-    container = document.createElement('div');
-    desk = document.createElement('div');
-    keep.mockClear();
-  });
-  afterEach(() => {
-    document.body.replaceChildren();
+describe('the steps of the zoom', () => {
+  it('go to the next step, also from a zoom between steps, and stop at the ends', () => {
+    expect(stepFrom(100, 'in')).toBe(125);
+    expect(stepFrom(100, 'out')).toBe(75);
+    expect(stepFrom(83, 'in')).toBe(100);
+    expect(stepFrom(83, 'out')).toBe(75);
+    expect(stepFrom(200, 'in')).toBe(200);
+    expect(stepFrom(50, 'out')).toBe(50);
   });
 
-  const button = (label: string): HTMLButtonElement => {
-    const found = [...container.querySelectorAll('button')].find((b) => b.textContent === label);
-    if (found === undefined) throw new Error(`No button ${label}.`);
-    return found;
+  it('fit the sheet to the width, within bounds', () => {
+    expect(fitFactor(624, 600)).toBe(1);
+    expect(fitFactor(324, 600)).toBe(0.5);
+    expect(fitFactor(50, 600)).toBe(0.25);
+    expect(fitFactor(5000, 600)).toBe(2);
+    expect(fitFactor(0, 600)).toBe(1);
+  });
+});
+
+describe('the zoom of the desk', () => {
+  /** A desk of the given width, with a sheet of 600 px at the zoom the desk has. */
+  const desk = (width: number): { desk: HTMLElement; page: HTMLElement } => {
+    const element = document.createElement('div');
+    const page = document.createElement('div');
+    element.append(page);
+    element.getBoundingClientRect = () => ({ width }) as DOMRect;
+    page.getBoundingClientRect = () =>
+      ({ width: 600 * Number(element.style.zoom === '' ? 1 : element.style.zoom) }) as DOMRect;
+    return { desk: element, page };
   };
 
-  it('shows the sheet at 100% at first, and tells what it shows', () => {
-    buildViewControls(container, desk, DEFAULT_VIEW, keep);
-    expect(desk.classList.contains('paper')).toBe(true);
-    expect(desk.classList.contains('plain')).toBe(false);
-    expect(desk.classList.contains('zoom-100')).toBe(true);
-    expect(button('Sheet').getAttribute('aria-pressed')).toBe('true');
-    expect(keep).toHaveBeenLastCalledWith(DEFAULT_VIEW);
+  it('shows the kept zoom, and tells what it shows', () => {
+    const shown = vi.fn<(state: ViewState, percent: number) => void>();
+    const parts = desk(1000);
+    const zoom = createZoom(parts.desk, parts.page, { zoom: 150 }, shown);
+    expect(parts.desk.style.zoom).toBe('1.5');
+    expect(zoom.factor()).toBe(1.5);
+    expect(shown).toHaveBeenLastCalledWith({ zoom: 150 }, 150);
   });
 
-  it('switches between the sheet and the plain page', () => {
-    buildViewControls(container, desk, DEFAULT_VIEW, keep);
-    button('Sheet').click();
-    expect(desk.classList.contains('plain')).toBe(true);
-    expect(desk.classList.contains('paper')).toBe(false);
-    expect(button('Sheet').getAttribute('aria-pressed')).toBe('false');
-    expect(keep).toHaveBeenLastCalledWith({ mode: 'plain', zoom: 100 });
-    button('Sheet').click();
-    expect(desk.classList.contains('paper')).toBe(true);
+  it('steps in and out, and goes back to 100%', () => {
+    const shown = vi.fn<(state: ViewState, percent: number) => void>();
+    const parts = desk(1000);
+    const zoom = createZoom(parts.desk, parts.page, DEFAULT_VIEW, shown);
+    expect(shown).toHaveBeenLastCalledWith({ zoom: 100 }, 100);
+    zoom.set('in');
+    expect(shown).toHaveBeenLastCalledWith({ zoom: 125 }, 125);
+    zoom.set('out');
+    zoom.set('out');
+    expect(shown).toHaveBeenLastCalledWith({ zoom: 75 }, 75);
+    zoom.set(100);
+    expect(zoom.factor()).toBe(1);
   });
 
-  it('zooms through the steps, stops at the ends, and goes back to 100%', () => {
-    buildViewControls(container, desk, DEFAULT_VIEW, keep);
-    button('+').click();
-    expect(desk.classList.contains('zoom-125')).toBe(true);
-    expect(desk.classList.contains('zoom-100')).toBe(false);
-    expect(button('125%').title).toBe('Back to 100%');
-    button('125%').click();
-    expect(desk.classList.contains('zoom-100')).toBe(true);
-
-    for (let click = 0; click < ZOOM_STEPS.length; click += 1) button('\u2212').click();
-    expect(desk.classList.contains('zoom-50')).toBe(true);
-    expect(button('\u2212').disabled).toBe(true);
-    expect(keep).toHaveBeenLastCalledWith({ mode: 'sheet', zoom: 50 });
-  });
-
-  it('starts from the state that was kept', () => {
-    buildViewControls(container, desk, { mode: 'plain', zoom: 200 }, keep);
-    expect(desk.classList.contains('plain')).toBe(true);
-    expect(desk.classList.contains('zoom-200')).toBe(true);
-    expect(button('+').disabled).toBe(true);
-  });
-
-  it('does not take the selection away from the editor', () => {
-    buildViewControls(container, desk, DEFAULT_VIEW, keep);
-    const event = new MouseEvent('mousedown', { cancelable: true });
-    button('+').dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(true);
+  it('fits the sheet to the width of the desk, and steps from there', () => {
+    const shown = vi.fn<(state: ViewState, percent: number) => void>();
+    const parts = desk(474);
+    const zoom = createZoom(parts.desk, parts.page, { zoom: 'fit' }, shown);
+    expect(zoom.factor()).toBe(0.75);
+    expect(shown).toHaveBeenLastCalledWith({ zoom: 'fit' }, 75);
+    zoom.set('in');
+    expect(shown).toHaveBeenLastCalledWith({ zoom: 100 }, 100);
   });
 });

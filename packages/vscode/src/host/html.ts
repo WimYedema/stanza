@@ -50,23 +50,61 @@ ${preloads}
   .stanza-document code, .stanza-document pre, .stanza-document kbd,
   .stanza-document blockquote { color: inherit; background-color: transparent;
     font-family: inherit; font-size: inherit; padding: 0; border: 0; border-radius: 0; }
-  #top { position: sticky; top: 0; z-index: 2; background: #3c3c3c; }
-  #bar { display: flex; align-items: flex-start; gap: 12px; }
-  #toolbar { flex: 1; display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 6px 12px; }
-  #toolbar .group { display: flex; align-items: center; gap: 2px; padding-right: 8px;
-    border-right: 1px solid #5a5a5a; }
-  #toolbar select { font: 12px sans-serif; max-width: 150px; }
-  #view { display: flex; gap: 4px; padding: 6px 12px; }
-  #bar button { font: 12px sans-serif; padding: 2px 8px; min-width: 28px; }
-  #bar button.look-bold { font-weight: 700; }
-  #bar button.look-italic { font-style: italic; }
-  #bar button.look-mono { font-family: monospace; }
-  #bar button[aria-pressed="true"] { background: #0e639c; color: #ffffff; }
-  #bar button.needs-variant { border-style: dashed; }
+  #top { position: sticky; top: 0; z-index: 2; background: var(--vscode-editor-background, #1e1e1e); }
+  /*
+   * The top bar (item 271): one row that never wraps, in VS Code's colours and focus styles. What
+   * does not fit folds into the Insert and More menus; the toolbar measures that.
+   */
+  #toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-height: 30px;
+    padding: 6px 10px; border-bottom: 1px solid var(--vscode-panel-border, #2b2b2b);
+    color: var(--vscode-foreground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); }
+  #toolbar > * { flex: none; }
+  #toolbar > .spacer { flex: 1 1 0; min-width: 0; }
+  #toolbar .group { display: flex; align-items: center; gap: 2px; padding-left: 6px;
+    border-left: 1px solid var(--vscode-menu-separatorBackground, #454545); }
+  #toolbar .group[data-group="block"], #toolbar .group[data-group="app"],
+  #toolbar .group[data-group="inspector"], #toolbar .group[data-group="more"] { padding-left: 0; border-left: 0; }
+  #toolbar .group:has(> :only-child[hidden]) { display: none; }
+  #toolbar .review-round { display: flex; align-items: center; gap: 2px; }
+  #toolbar select { height: 26px; min-width: 130px; max-width: 180px; padding: 0 6px; border-radius: 2px;
+    font: inherit; background: var(--vscode-dropdown-background, #3c3c3c);
+    color: var(--vscode-dropdown-foreground, #f0f0f0); border: 1px solid var(--vscode-dropdown-border, #3c3c3c); }
+  #toolbar button { box-sizing: border-box; height: 26px; min-width: 26px; padding: 0 7px; border-radius: 4px;
+    border: 1px solid var(--vscode-contrastBorder, transparent); background: transparent; color: inherit;
+    font: inherit; white-space: nowrap; cursor: pointer; }
+  #toolbar button:hover:not(:disabled) { background: var(--vscode-toolbar-hoverBackground, rgba(90, 93, 94, 0.31)); }
+  #toolbar button:hover:not(:disabled), #toolbar select:hover {
+    outline: 1px dashed var(--vscode-contrastActiveBorder, transparent); outline-offset: -1px; }
+  #toolbar button:focus-visible, #toolbar select:focus-visible {
+    outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
+  #toolbar button:disabled { color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); cursor: default; }
+  #toolbar button[aria-pressed="true"], #toolbar button[aria-expanded="true"] {
+    background: var(--vscode-inputOption-activeBackground, rgba(0, 127, 212, 0.4));
+    border-color: var(--vscode-inputOption-activeBorder, #007acc);
+    color: var(--vscode-inputOption-activeForeground, #ffffff); }
+  #toolbar button.look-bold { font-weight: 700; }
+  #toolbar button.look-italic { font-style: italic; }
+  #toolbar button.look-mono { font-family: var(--vscode-editor-font-family, monospace); }
+  #toolbar button.needs-variant { border-style: dashed; border-color: var(--vscode-editorWarning-foreground, #cca700); }
+  .bar-menu { position: fixed; z-index: 30; display: flex; flex-direction: column; min-width: 200px; padding: 4px 0;
+    background: var(--vscode-menu-background, #252526); color: var(--vscode-menu-foreground, #cccccc);
+    border: 1px solid var(--vscode-menu-border, #454545); border-radius: 5px;
+    box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
+    font: 12.5px var(--vscode-font-family, sans-serif); }
+  .bar-menu button { display: flex; justify-content: space-between; gap: 24px; padding: 4px 14px 4px 26px;
+    border: 1px solid transparent; background: transparent; color: inherit; font: inherit; text-align: left;
+    cursor: pointer; position: relative; }
+  .bar-menu button:hover, .bar-menu button:focus { outline: 0; background: var(--vscode-menu-selectionBackground, #04395e);
+    color: var(--vscode-menu-selectionForeground, #ffffff); border-color: var(--vscode-menu-selectionBorder, transparent); }
+  .bar-menu button[aria-disabled="true"] { color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); cursor: default; }
+  .bar-menu button[aria-checked="true"]::before { content: "¹3"; position: absolute; left: 9px; }
+  .bar-menu .menu-key { opacity: 0.8; }
+  .bar-menu .menu-heading { padding: 4px 14px 2px; font-size: 11px; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .bar-menu .menu-separator { height: 1px; margin: 4px 0; background: var(--vscode-menu-separatorBackground, #454545); }
   /* The review buttons (ADR 0088): the one that is due is drawn as the primary action. */
   .review-round-push { position: relative; display: inline-flex; gap: 1px; }
   .review-round-push > button:nth-child(2) { min-width: 18px; padding: 2px 4px; }
-  #bar .review-round button.due { background: var(--vscode-button-background, #0e639c);
+  #toolbar .review-round button.due { background: var(--vscode-button-background, #0e639c);
     color: var(--vscode-button-foreground, #ffffff); }
   .review-round-status { font: 12px sans-serif; padding-left: 6px; white-space: nowrap; }
   .review-round-status.due { font-weight: 600; }
@@ -75,9 +113,9 @@ ${preloads}
     background: var(--vscode-menu-background, #252526); color: var(--vscode-menu-foreground, #cccccc);
     border: 1px solid var(--vscode-menu-border, #454545); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.36); }
   .review-round-menu[hidden] { display: none; }
-  #bar .review-round-menu button { text-align: left; border: 0; background: transparent;
+  #toolbar .review-round-menu button { text-align: left; border: 0; background: transparent;
     color: inherit; padding: 4px 12px; }
-  #bar .review-round-menu button:hover, #bar .review-round-menu button:focus {
+  #toolbar .review-round-menu button:hover, #toolbar .review-round-menu button:focus {
     background: var(--vscode-menu-selectionBackground, #04395e); }
   #changes { display: flex; gap: 8px; align-items: center; padding: 4px 12px; background: #264f78; border-top: 1px solid #4a4a4a; color: #ffffff; font: 12px sans-serif; }
   #changes button { font: 12px sans-serif; padding: 2px 8px; }
@@ -262,18 +300,11 @@ ${preloads}
   #editor.reference-opening, #editor.reference-opening a { cursor: progress; }
   .sheet { box-sizing: border-box; position: relative; margin: 12px auto; background: #ffffff; }
   #desk.paper .sheet { box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
-  #desk.plain #page { max-width: 560pt; padding: 36pt; }
-  #desk.plain #cover, #desk.plain .band { display: none; }
   #desk.paper .band { position: absolute; }
   .slots { display: grid; grid-template-columns: 1fr auto 1fr; }
   .slots .slot-center { text-align: center; }
   .slots .slot-right { text-align: right; }
   .slots .field { border-bottom: 1px dotted currentColor; cursor: help; }
-  #desk.zoom-50 { zoom: 0.5; }
-  #desk.zoom-75 { zoom: 0.75; }
-  #desk.zoom-125 { zoom: 1.25; }
-  #desk.zoom-150 { zoom: 1.5; }
-  #desk.zoom-200 { zoom: 2; }
   #refused { max-width: 560px; margin: 48px auto; padding: 24px; background: #ffffff; color: #1f1f1f; }
   #refused h1 { margin-top: 0; font-size: 18px; }
   #refused li { margin: 6px 0; }
@@ -285,10 +316,7 @@ ${preloads}
 <div id="startup-status" role="status">Opening Stanza document...</div>
 <div id="editing" hidden>
   <div id="top">
-    <div id="bar">
-      <div id="toolbar"></div>
-      <div id="view"></div>
-    </div>
+    <div id="toolbar"></div>
     <nav id="path"></nav>
     <div id="changes" hidden></div>
   </div>

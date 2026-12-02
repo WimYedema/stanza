@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 import { StylesheetSaves } from './declare-variant.js';
 import { registerEditStyles } from './edit-styles-command.js';
 import { ExportOnSave } from './export-on-save.js';
+import { registerExportDocx } from './export-docx-command.js';
 import { registerAdoptMarkdown } from './adopt-markdown-command.js';
 import { registerAddAgentInstructions } from './add-agent-instructions-command.js';
 import { registerGoToHeading } from './go-to-heading-command.js';
@@ -24,6 +25,7 @@ import { StanzaEditorProvider } from './provider.js';
 import { registerDeclareVariant } from './quick-fix.js';
 import { StylesEditorProvider } from './styles-provider.js';
 import { activationLine, clockNow, timingFile } from './startup-times.js';
+import { registerZoomCommands } from './zoom-status.js';
 
 export function activate(context: vscode.ExtensionContext): void {
   const start = clockNow();
@@ -38,7 +40,9 @@ export function activate(context: vscode.ExtensionContext): void {
     log,
     saves,
     exporter,
+    editors,
     registerOpenInWord(exporter),
+    registerExportDocx(exporter),
     registerPushReview(context.workspaceState),
     ...registerDeclareVariant(diagnostics, saves),
     vscode.window.registerCustomEditorProvider(
@@ -63,6 +67,7 @@ export function activate(context: vscode.ExtensionContext): void {
     registerStanzaTree(editors, diagnostics),
     registerMeasureResponsiveness(editors, diagnostics, log),
     registerEditStyles(),
+    ...registerZoomCommands(editors),
     registerNewProject(),
     registerNewDocument(),
     ...registerDocumentListCommands(diagnostics),
