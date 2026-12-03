@@ -19,7 +19,6 @@ import {
   type HostMessage,
   type MetadataField,
   type Reason,
-  type ReviewThreadView,
   type StartupStep,
   type WebviewMessage,
 } from '../shared/protocol.js';
@@ -36,7 +35,7 @@ import { createLinkPrompt } from './link-prompt.js';
 import { createReferencePicker } from './reference-picker.js';
 import { installReferenceNavigation } from './reference-navigation.js';
 import { revealBlock } from './reveal.js';
-import { createReviewCards } from './review-cards.js';
+import { createReviewTab } from './review-tab.js';
 import { createReviewRoundBar } from './review-round-bar.js';
 import { createSheet } from './sheet.js';
 import { createPathBar, isPathBarKey } from './path-bar.js';
@@ -83,34 +82,9 @@ let figureImages: ReadonlyMap<string, string> = new Map();
 const previews = new Map<string, string>();
 /** What the checks of the project say about this document, shown on the blocks. */
 let inline: readonly Diagnostic[] = [];
-/** The threads of the review documents of this document (ADR 0086), as the host sent them. */
-let threads: readonly ReviewThreadView[] = [];
-
-/** Whether the resolved threads are shown as well as the open ones (ADR 0086). */
-let showResolved = false;
-
-/** Places the threads that are shown in the text, highlights them, and shows their cards. */
+/** Places the threads of the reviews in the text, and shows them in the Review tab (item 254). */
 function showThreads(): void {
-  if (editor === undefined) {
-    reviewCards.show([], []);
-    return;
-  }
-  const shown = threads.filter((thread) => showResolved || thread.status === 'open');
-  const placed = editor.setReviewThreads(
-    shown.map((thread) => {
-      const [first, ...replies] = thread.comments;
-      const more = replies.length === 0 ? '' : ` (${String(replies.length)} more)`;
-      const label = first === undefined ? thread.title : `${first.author}: ${first.text}${more}`;
-      return {
-        key: thread.key,
-        ...(thread.anchor !== undefined ? { anchor: thread.anchor } : {}),
-        ...(thread.position !== undefined ? { position: thread.position } : {}),
-        ...(thread.quote !== undefined ? { quote: thread.quote } : {}),
-        label,
-      };
-    }),
-  );
-  reviewCards.show(shown, placed);
+  reviewTab.place();
 }
 /** What the editor holds, as text. What was sent last is the same, unless a send is waiting. */
 let lastText = '';
@@ -334,25 +308,6 @@ const toolbar = buildToolbar(element('toolbar'), {
   editStyles: () => {
     send({ type: 'edit-styles' });
   },
-  // Until the Review tab has its place (item 254). The document's properties are in the panel
-  // above the page, until the Object tab takes them (item 257).
-  moreEntries: () => [
-    {
-      label: 'Review',
-      entries: threads.some((thread) => thread.status === 'resolved')
-        ? [
-            {
-              label: 'Show resolved comments',
-              checked: showResolved,
-              run: () => {
-                showResolved = !showResolved;
-                showThreads();
-              },
-            },
-          ]
-        : [],
-    },
-  ],
 });
 // A double click on a figure shows it in the inspector, and on a diagram opens its source; the
 // click before it has selected it. A double click in the source is the field's own.
@@ -388,17 +343,8 @@ const metadata = createMetadataPanel(element('metadata'), {
     send({ type: 'open-project' });
   },
 });
-/** Push and Pull, and where the review round stands (ADR 0088), until the Review tab (item 254). */
+/** Push and Pull, and where the review round stands (ADR 0088), at the top of the Review tab. */
 const reviewRound = createReviewRoundBar(send);
-toolbar.addGroup(
-  {
-    name: 'review',
-    title: 'Review',
-    element: reviewRound.element,
-    entries: () => reviewRound.entries(),
-  },
-  'middle',
-);
 /** The path of the selection under the top bar (ADR 0105). */
 const pathBar = createPathBar(element('path'), () => editor);
 /** What the webview keeps between openings: the view of the desk and the inspector. */
@@ -460,6 +406,9 @@ const objectTab = createObjectTab(objectPanel, {
   visible: () => inspector.visible('object'),
 });
 inspector.addTab('object', 'Object', objectPanel, '□');
+/** The Review tab (ADR 0105, item 254). */
+const reviewPanel = document.createElement('div');
+inspector.addTab('review', 'Review', reviewPanel, '✎');
 toolbar.addGroup({ name: 'inspector', title: 'Inspector', element: inspector.toggle }, 'end');
 
 /** Shows the selected figure in the Object tab, with the focus on its alt text. */
@@ -498,17 +447,18 @@ const zoom = createZoom(element('desk'), element('page'), kept.view, (state, per
   keepState();
   send({ type: 'zoom-shown', zoom: state.zoom, percent });
 });
-const reviewCards = createReviewCards({
-  desk: element('desk'),
+const reviewTab = createReviewTab({
+  panel: reviewPanel,
+  round: reviewRound.element,
   page: element('page'),
-  column: element('comments'),
   markers: element('markers'),
-  orphans: element('review-orphans'),
-  content: element('editor'),
   bar: element('top'),
   editor: () => editor,
   zoom: () => zoom.factor(),
   send,
+  showTab: () => {
+    inspector.show('review');
+  },
 });
 
 const reasonOf = (diagnostic: Diagnostic): Reason => ({
@@ -638,7 +588,8 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       toolbar.schedule();
       pathBar.schedule();
       objectTab.schedule();
-      reviewCards.schedule();
+      reviewTab.schedule();
+      reviewTab.followSelection();
       showChanges();
     },
     ...(nonce !== undefined ? { styleNonce: nonce } : {}),
@@ -823,15 +774,13 @@ function handle(message: HostMessage): void {
       drawStale(inline);
       return;
     case 'review-threads':
-      threads = message.threads;
-      showThreads();
+      reviewTab.setThreads(message.threads);
       return;
     case 'thread-status-done':
-      reviewCards.done(message.key);
+      reviewTab.done(message.key);
       return;
     case 'review-round':
       reviewRound.show(message.status, message.folder);
-      toolbar.fit();
       return;
     case 'review-done':
       reviewRound.done();

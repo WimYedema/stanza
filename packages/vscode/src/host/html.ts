@@ -78,7 +78,6 @@ ${mermaid}<meta name="viewport" content="width=device-width, initial-scale=1">
   #toolbar .group[data-group="block"], #toolbar .group[data-group="app"],
   #toolbar .group[data-group="inspector"], #toolbar .group[data-group="more"] { padding-left: 0; border-left: 0; }
   #toolbar .group:has(> :only-child[hidden]) { display: none; }
-  #toolbar .review-round { display: flex; align-items: center; gap: 2px; }
   #toolbar select { height: 26px; min-width: 130px; max-width: 180px; padding: 0 6px; border-radius: 2px;
     font: inherit; background: var(--vscode-dropdown-background, #3c3c3c);
     color: var(--vscode-dropdown-foreground, #f0f0f0); border: 1px solid var(--vscode-dropdown-border, #3c3c3c); }
@@ -114,21 +113,22 @@ ${mermaid}<meta name="viewport" content="width=device-width, initial-scale=1">
   .bar-menu .menu-key { opacity: 0.8; }
   .bar-menu .menu-heading { padding: 4px 14px 2px; font-size: 11px; color: var(--vscode-descriptionForeground, #a9a9a9); }
   .bar-menu .menu-separator { height: 1px; margin: 4px 0; background: var(--vscode-menu-separatorBackground, #454545); }
-  /* The review buttons (ADR 0088): the one that is due is drawn as the primary action. */
+  /* The review buttons (ADR 0088), at the top of the Review tab: the one that is due is the primary action. */
+  #inspector .review-round { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 14px; }
   .review-round-push { position: relative; display: inline-flex; gap: 1px; }
   .review-round-push > button:nth-child(2) { min-width: 18px; padding: 2px 4px; }
-  #toolbar .review-round button.due { background: var(--vscode-button-background, #0e639c);
+  #inspector .review-round button.due { background: var(--vscode-button-background, #0e639c);
     color: var(--vscode-button-foreground, #ffffff); }
-  .review-round-status { font: 12px sans-serif; padding-left: 6px; white-space: nowrap; }
+  .review-round-status { font: 12px sans-serif; padding-left: 6px; }
   .review-round-status.due { font-weight: 600; }
   .review-round-menu { position: absolute; top: 100%; left: 0; z-index: 20; display: flex;
     flex-direction: column; min-width: 200px; padding: 4px 0; margin-top: 2px;
     background: var(--vscode-menu-background, #252526); color: var(--vscode-menu-foreground, #cccccc);
     border: 1px solid var(--vscode-menu-border, #454545); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.36); }
   .review-round-menu[hidden] { display: none; }
-  #toolbar .review-round-menu button { text-align: left; border: 0; background: transparent;
+  #inspector .review-round-menu button { text-align: left; border: 0; background: transparent;
     color: inherit; padding: 4px 12px; }
-  #toolbar .review-round-menu button:hover, #toolbar .review-round-menu button:focus {
+  #inspector .review-round-menu button:hover, #inspector .review-round-menu button:focus {
     background: var(--vscode-menu-selectionBackground, #04395e); }
   #changes { display: flex; gap: 8px; align-items: center; padding: 4px 12px; background: #264f78; border-top: 1px solid #4a4a4a; color: #ffffff; font: 12px sans-serif; }
   #changes button { font: 12px sans-serif; padding: 2px 8px; }
@@ -288,40 +288,29 @@ ${mermaid}<meta name="viewport" content="width=device-width, initial-scale=1">
   /* The text a review comment is about (ADR 0086). */
   #editor .stanza-review-highlight { background: rgba(255, 196, 0, 0.28); border-bottom: 2px solid rgba(214, 150, 0, 0.9); cursor: help; }
   #editor .stanza-review-highlight-selected { background: rgba(255, 196, 0, 0.55); }
-  #desk.with-reviews { display: flex; justify-content: center; align-items: flex-start; gap: 16px; }
-  #desk.with-reviews #sheets { flex: none; }
-  #comments { position: relative; flex: none; width: 260px; margin: 12px 0; }
-  #comments .review-card { position: absolute; left: 0; }
-  .review-card { box-sizing: border-box; width: 260px; padding: 6px 8px; background: #252526; color: #cccccc;
-    border: 1px solid #454545; border-left: 3px solid #d69600; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-    font: 12px/1.4 sans-serif; text-align: left; cursor: default; }
-  .review-card.hovered { border-color: #8a8a8a; border-left-color: #ffc400; }
-  .review-card.selected { border-color: #75beff; border-left-color: #ffc400; }
-  .review-card.resolved { border-left-color: #6a9955; }
-  .review-card.resolved .first, .review-card.resolved .reply { opacity: 0.7; }
-  .review-card:focus-visible { outline: 2px solid #75beff; outline-offset: 1px; }
-  .review-card header { display: flex; gap: 6px; align-items: baseline; }
-  .review-card .number { color: #1f1f1f; background: #d69600; border-radius: 8px; padding: 0 5px; font-size: 11px; font-weight: 600; }
-  .review-card .author { font-weight: 600; color: #ffffff; overflow-wrap: anywhere; }
-  .review-card time { color: #9d9d9d; font-size: 11px; white-space: nowrap; }
-  .review-card .text { margin: 2px 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .review-card .reply { margin-top: 4px; padding-top: 4px; border-top: 1px solid #3a3a3a; }
-  .review-card .reactions, .review-card .note { margin: 2px 0; color: #9d9d9d; font-size: 11px; overflow-wrap: anywhere; }
-  .review-card .changed { margin: 2px 0; color: #ffcc66; font-size: 11px; overflow-wrap: anywhere; }
-  .review-card .more { padding: 0; border: 0; background: none; color: #75beff; font: 11px sans-serif; cursor: pointer; }
-  .review-card footer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; color: #9d9d9d; font-size: 11px; }
-  .review-card footer .source { flex: 1 1 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .review-card footer .status { margin-right: auto; }
-  .review-card footer button { font: 11px sans-serif; padding: 1px 6px; }
-  .review-leader { position: absolute; border: 0 dashed rgba(214, 150, 0, 0.9); pointer-events: none; }
+  /* The threads in the Review tab (ADR 0105). */
+  #inspector .review-thread { margin: 0 0 6px; padding: 6px 8px; border: 1px solid var(--vscode-panel-border, #454545);
+    border-left: 3px solid #d69600; border-radius: 3px; cursor: pointer; }
+  #inspector .review-thread.selected { border-color: var(--vscode-focusBorder, #75beff); border-left-color: #ffc400; cursor: default; }
+  #inspector .review-thread.resolved { border-left-color: #6a9955; }
+  #inspector .review-thread header { display: flex; gap: 6px; align-items: baseline; }
+  #inspector .review-thread .number { color: #1f1f1f; background: #d69600; border-radius: 8px; padding: 0 5px; font-size: 11px; font-weight: 600; }
+  #inspector .review-thread .author { font-weight: 600; overflow-wrap: anywhere; }
+  #inspector .review-thread time, #inspector .review-thread .replies, #inspector .review-thread .reactions,
+  #inspector .review-thread .note, #inspector .review-thread .source { color: var(--vscode-descriptionForeground, #a9a9a9); font-size: 11px; }
+  #inspector .review-thread .text { margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #inspector .review-thread:not(.selected) .text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #inspector .review-thread .reply { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--vscode-panel-border, #3a3a3a); }
+  #inspector .review-thread .gone { margin: 2px 0; color: var(--vscode-editorWarning-foreground, #cca700); font-size: 11px; }
+  #inspector .review-thread footer { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; }
+  #inspector .review-thread footer .source { flex: 1 1 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #inspector .review-thread .hint:empty { display: none; }
+  #inspector .review-resolved summary { cursor: pointer; margin: 0 0 6px; font: 600 11px var(--vscode-font-family, sans-serif);
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--vscode-descriptionForeground, #a9a9a9); }
   #markers { position: absolute; top: 0; right: 0; bottom: 0; width: 0; z-index: 3; }
   .review-marker { position: absolute; right: 6px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 10px;
     background: #d69600; color: #1f1f1f; font: 600 11px/20px sans-serif; cursor: pointer; }
   .review-marker.selected { background: #ffc400; outline: 2px solid #0e639c; }
-  .review-popover { position: absolute; right: 6px; z-index: 4; }
-  #review-orphans { box-sizing: border-box; width: min(850px, calc(100% - 24px)); margin: 12px auto 0; color: #cccccc; font: 13px sans-serif; }
-  #review-orphans h2 { margin: 0 0 6px; font-size: 13px; color: #ffcc66; }
-  #review-orphans .review-card { width: auto; margin-bottom: 6px; }
   #editor.reference-mode .reference-hover { cursor: pointer; text-decoration: underline; }
   #editor.reference-opening, #editor.reference-opening a { cursor: progress; }
   .sheet { box-sizing: border-box; position: relative; margin: 12px auto; background: #ffffff; }
@@ -353,7 +342,6 @@ ${mermaid}<meta name="viewport" content="width=device-width, initial-scale=1">
   <div id="figures" hidden></div>
   <div id="numbers" hidden></div>
   <section id="metadata"></section>
-  <section id="review-orphans" aria-label="Review comments not on the text" hidden></section>
   <div id="desk" class="paper" data-vscode-context='{"webviewSection": "editor"}'>
     <div id="sheets">
       <div id="cover" class="sheet" hidden></div>
@@ -365,7 +353,6 @@ ${mermaid}<meta name="viewport" content="width=device-width, initial-scale=1">
         <div id="markers" hidden></div>
       </div>
     </div>
-    <aside id="comments" aria-label="Review comments" hidden></aside>
   </div>
   <aside id="inspector" hidden></aside>
 </div>

@@ -7,8 +7,11 @@ import {
   latestThreads,
   positionOf,
   quoteOf,
+  placeSentence,
   reviewThreads,
+  threadPlaceEdit,
   threadStatusEdit,
+  type NewThreadPlace,
   type ReviewThread,
 } from './review-threads.js';
 
@@ -80,7 +83,13 @@ describe('reviewThreads (ADR 0086)', () => {
     expect(threads.every((t) => t.comments.length > 0)).toBe(true);
     const edited = `${text}\n<!-- stanza: #zzzzzzzzzz -->\n## Changed text\n\nUnder [Host](../${REVIEWED}#vkpazyqv7x).\n\nStatus: open. Changed in the file, not applied.\n\n**Was:** One.\n\n**Is now:** Two.\n`;
     const change = reviewThreads(path, parseDocument(edited).document).at(-1);
-    expect(change).toMatchObject({ title: 'Changed text', anchor: 'vkpazyqv7x', status: 'open' });
+    expect(change).toMatchObject({
+      title: 'Changed text',
+      anchor: 'vkpazyqv7x',
+      status: 'open',
+      change: true,
+    });
+    expect(threads.some((t) => t.change === true)).toBe(false);
     expect(change?.comments).toEqual([]);
     expect(change?.notes).toEqual(['Was: One.', 'Is now: Two.']);
   });
@@ -138,6 +147,98 @@ describe('threadStatusEdit (ADR 0086)', () => {
     expect(threadStatusEdit(text, 'zzzzzzzzzz' as never, 'resolved')).toBeUndefined();
     const withoutStatus = '<!-- stanza: #k7m2q9x4zb -->\n## A\n\nText.\n\n## B\n\nStatus: open.\n';
     expect(threadStatusEdit(withoutStatus, 'k7m2q9x4zb' as never, 'resolved')).toBeUndefined();
+  });
+});
+
+describe('threadPlaceEdit (item 254)', () => {
+  const apply = (text: string, change: { line: number; text: string }) =>
+    text
+      .split('\n')
+      .map((line, i) => (i === change.line ? change.text : line))
+      .join('\n');
+  const href = `../${REVIEWED}`;
+
+  it('writes a new place in the form of review pull, which reads back the same', async () => {
+    const { path, text } = await pulled('web-replies-resolved-reaction.docx');
+    const [first] = reviewThreads(path, parseDocument(text).document);
+    if (first?.headingId === undefined) throw new Error('no ID');
+    const places: NewThreadPlace[] = [
+      { anchor: 'vkpazyqv7x' as never, kind: 'heading', name: 'Host', quote: 'host' },
+      {
+        anchor: 'vkpazyqv7x' as never,
+        kind: 'heading',
+        name: 'Host',
+        position: { kind: 'under', paragraph: 4 },
+        quote: 'a "quoted" host',
+      },
+      {
+        anchor: 'x6gmjy7p23' as never,
+        kind: 'table',
+        under: 'Dependencies',
+        position: { kind: 'cell', row: 2, column: 2 },
+        quote: 'Domain',
+      },
+      {
+        anchor: 'x6gmjy7p23' as never,
+        kind: 'table',
+        under: 'Dependencies',
+        position: { kind: 'after', paragraph: 1 },
+        quote: `${'a'.repeat(100)}…${'b'.repeat(100)}`,
+      },
+      { anchor: 'x6gmjy7p23' as never, kind: 'block', quote: 'Some [text] *here*' },
+    ];
+    for (const place of places) {
+      const change = threadPlaceEdit(text, first.headingId, placeSentence(place, href));
+      if (change === undefined) throw new Error('no change');
+      const after = apply(text, change);
+      const changed = after.split('\n').filter((l, i) => l !== text.split('\n')[i]);
+      expect(changed).toHaveLength(1);
+      const again = reviewThreads(path, parseDocument(after).document)[0];
+      expect(again?.anchor).toBe(place.anchor);
+      expect(again?.position).toEqual(place.position);
+      expect(again?.quote).toEqual(quoteOf(`, at "${place.quote}".`));
+      expect(again?.comments).toEqual(first.comments);
+      expect(again?.status).toBe(first.status);
+    }
+  });
+
+  it('reads as review pull writes a table and a heading', () => {
+    const plain = (place: NewThreadPlace): string =>
+      placeSentence(place, href)
+        .map((inline) => (inline.type === 'text' ? inline.text : ''))
+        .join('');
+    expect(
+      plain({
+        anchor: 'x6gmjy7p23' as never,
+        kind: 'table',
+        under: 'Dependencies',
+        position: { kind: 'cell', row: 2, column: 3 },
+        quote: 'Domain',
+      }),
+    ).toBe('In the table under Dependencies, row 2, column 3, at "Domain".');
+    expect(
+      plain({
+        anchor: 'vkpazyqv7x' as never,
+        kind: 'heading',
+        name: 'Host',
+        position: { kind: 'under', paragraph: 2 },
+        quote: 'host',
+      }),
+    ).toBe('In the 2nd paragraph under Host, at "host".');
+  });
+
+  it('gives nothing for a thread it cannot find, or a place that is that already', async () => {
+    const { path, text } = await pulled('web-replies-resolved-reaction.docx');
+    const [first] = reviewThreads(path, parseDocument(text).document);
+    if (first?.headingId === undefined) throw new Error('no ID');
+    const place = placeSentence(
+      { anchor: 'vkpazyqv7x' as never, kind: 'heading', name: 'Host', quote: 'host' },
+      href,
+    );
+    expect(threadPlaceEdit(text, 'zzzzzzzzzz' as never, place)).toBeUndefined();
+    const change = threadPlaceEdit(text, first.headingId, place);
+    if (change === undefined) throw new Error('no change');
+    expect(threadPlaceEdit(apply(text, change), first.headingId, place)).toBeUndefined();
   });
 });
 

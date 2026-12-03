@@ -3,6 +3,7 @@ import {
   MAX_TEXT_LENGTH,
   droppedImagesText,
   parseHostMessage,
+  parseReviewThread,
   parseWebviewMessage,
 } from './protocol.js';
 
@@ -447,6 +448,43 @@ describe('the messages of review threads (ADR 0086)', () => {
     );
     expect(parseWebviewMessage({ type: 'open-review', key: '' })).toBeUndefined();
     expect(parseWebviewMessage({ type: 'open-review', key: 'x'.repeat(5000) })).toBeUndefined();
+  });
+
+  it('takes a new place for a thread, checked (item 254)', () => {
+    const place = {
+      anchor: 'k7m2q9x4zb',
+      kind: 'table',
+      under: 'Pumps',
+      position: { kind: 'cell', row: 2, column: 1 },
+      quote: 'Domain',
+    };
+    expect(parseWebviewMessage({ type: 'reattach-thread', key: 'r#a', place })).toEqual({
+      type: 'reattach-thread',
+      key: 'r#a',
+      place,
+    });
+    const bad = (more: Record<string, unknown>) =>
+      parseWebviewMessage({ type: 'reattach-thread', key: 'r#a', place: { ...place, ...more } });
+    expect(bad({ anchor: 'not an id' })).toBeUndefined();
+    expect(bad({ kind: 'list' })).toBeUndefined();
+    expect(bad({ quote: ' ' })).toBeUndefined();
+    expect(bad({ quote: 'x'.repeat(202) })).toBeUndefined();
+    expect(bad({ position: { kind: 'cell', row: 0, column: 1 } })).toBeUndefined();
+    expect(bad({ name: 3 })).toBeUndefined();
+  });
+
+  it('takes a change made in Word in a thread, and nothing else for it', () => {
+    const base = {
+      key: 'k',
+      review: 'reviews/a.stanza.md',
+      title: 'Changed text',
+      status: 'open',
+      comments: [],
+      notes: ['Was: One.'],
+    };
+    expect(parseReviewThread({ ...base, change: true })?.change).toBe(true);
+    expect(parseReviewThread({ ...base, change: 'yes' })).toBeUndefined();
+    expect(parseReviewThread(base)).not.toHaveProperty('change');
   });
 
   it('takes the review round both ways (ADR 0088)', () => {

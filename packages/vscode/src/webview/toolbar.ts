@@ -293,9 +293,8 @@ export function styleValue(context: EditorContext): string {
 }
 
 /**
- * A group that the host puts in the bar, such as the review buttons and the zoom, until they move
- * to their own places (items 254 and 273). It folds before the groups of the bar, into the More
- * menu, where its entries stand for it.
+ * A group that the host puts in the bar, such as the inspector button. It folds before the groups
+ * of the bar, into the More menu, where its entries stand for it.
  */
 export interface HostGroup {
   readonly name: string;

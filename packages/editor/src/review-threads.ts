@@ -296,3 +296,157 @@ export const ReviewHighlights = Extension.create({
     ];
   },
 });
+
+/**
+ * A new place for a thread whose text is gone (ADR 0105, item 254): the selected passage, as the
+ * place sentence of `review pull` (ADR 0084) gives it, so that the review document keeps its form.
+ */
+export interface ReattachPlace {
+  /** The ID of the block the thread is on. */
+  readonly anchor: string;
+  readonly kind: 'heading' | 'table' | 'block';
+  /** The text of the anchor, when it is a heading. */
+  readonly name?: string;
+  /** The text of the heading of the section the anchor is in, when there is one. */
+  readonly under?: string;
+  readonly position?: NonNullable<ThreadPlace['position']>;
+  /** The quote as the sentence gives it: whole up to 200 characters, else both ends. */
+  readonly quote: string;
+}
+
+/** The quote of a passage as `review pull` writes it (ADR 0084). */
+export function quoteOfPassage(text: string): string {
+  const flat = normal(text);
+  return flat.length <= 200 ? flat : `${flat.slice(0, 100)}…${flat.slice(-100)}`;
+}
+
+/** The quote as the place sentence is read back: split at the first ellipsis. */
+function readBack(quote: string): NonNullable<ThreadPlace['quote']> {
+  const ellipsis = quote.indexOf('…');
+  return ellipsis < 0
+    ? { start: quote }
+    : { start: quote.slice(0, ellipsis), end: quote.slice(ellipsis + 1) };
+}
+
+/** The text of the heading at the top level last before a top-level index, if any. */
+function headingBefore(doc: EditorNode, index: number): string | undefined {
+  for (let i = index; i >= 0; i--) {
+    const node = doc.child(i);
+    if (node.type.name === 'heading') return node.textContent;
+  }
+  return undefined;
+}
+
+/**
+ * Where a selected passage is, as a place for a thread (item 254): the block with an ID that holds
+ * it, else the nearest one at the top level before it, then after it, with the position only when
+ * the quote alone would find another occurrence. Each place is checked by placing it as a thread
+ * would be; a passage that cannot be found again from its place is refused, with the reason.
+ */
+export function reattachPlace(
+  doc: EditorNode,
+  from: number,
+  to: number,
+): ReattachPlace | { readonly refused: string } {
+  const quote = quoteOfPassage(doc.textBetween(from, to, ' ', ' '));
+  if (quote === '') return { refused: 'Select the passage that the thread is about.' };
+  if (quote.includes(', at "')) {
+    return { refused: 'The selected passage cannot be quoted. Select a part of it.' };
+  }
+  const $from = doc.resolve(from);
+  const top = $from.index(0);
+  const anchors: { node: EditorNode; pos: number; index: number }[] = [];
+  for (let depth = $from.depth; depth >= 1; depth--) {
+    const node = $from.node(depth);
+    if (node.attrs['id'] != null) {
+      anchors.push({ node, pos: $from.before(depth), index: top });
+      break;
+    }
+  }
+  const topLevel = (index: number): { node: EditorNode; pos: number; index: number } => ({
+    node: doc.child(index),
+    pos: $from.posAtIndex(index, 0),
+    index,
+  });
+  for (let i = top; i >= 0; i--) {
+    if (doc.child(i).attrs['id'] != null) {
+      anchors.push(topLevel(i));
+      break;
+    }
+  }
+  for (let i = top + 1; i < doc.childCount; i++) {
+    if (doc.child(i).attrs['id'] != null) {
+      anchors.push(topLevel(i));
+      break;
+    }
+  }
+
+  const blocks = textblocks(doc);
+  const at = blocks.findIndex((b) => b.pos <= from && from < b.pos + b.node.nodeSize);
+  const read = readBack(quote);
+  for (const anchor of anchors) {
+    const id = String(anchor.node.attrs['id']);
+    const name = anchor.node.type.name;
+    const kind = name === 'heading' ? 'heading' : name === 'table' ? 'table' : 'block';
+    const positions: (ThreadPlace['position'] | undefined)[] = [undefined];
+    const firstIn = blocks.findIndex((b) => b.pos >= anchor.pos);
+    const end = anchor.pos + anchor.node.nodeSize;
+    if (kind === 'heading' && at > firstIn && firstIn >= 0) {
+      positions.push({ kind: 'under', paragraph: at - firstIn });
+    } else if (kind === 'table' && from > anchor.pos && from < end) {
+      for (let depth = $from.depth; depth >= 1; depth--) {
+        if ($from.before(depth) !== anchor.pos) continue;
+        positions.push({
+          kind: 'cell',
+          row: $from.index(depth) + 1,
+          column: $from.index(depth + 1) + 1,
+        });
+        break;
+      }
+    } else if (kind === 'table' && from >= end) {
+      const afterTable = blocks.findIndex((b) => b.pos >= end);
+      if (afterTable >= 0 && at >= afterTable) {
+        positions.push({ kind: 'after', paragraph: at - afterTable + 1 });
+      }
+    }
+    for (const position of positions) {
+      const placed = placeThread(doc, {
+        key: '',
+        anchor: id,
+        ...(position !== undefined ? { position } : {}),
+        quote: read,
+      });
+      if (placed.kind !== 'range' || placed.from < from || placed.to > to) continue;
+      const under = headingBefore(doc, kind === 'heading' ? anchor.index - 1 : anchor.index);
+      return {
+        anchor: id,
+        kind,
+        ...(kind === 'heading' ? { name: anchor.node.textContent } : {}),
+        ...(under !== undefined ? { under } : {}),
+        ...(position !== undefined ? { position } : {}),
+        quote,
+      };
+    }
+  }
+  return {
+    refused:
+      anchors.length === 0
+        ? 'The document has no block with an ID to place the thread on.'
+        : 'The selected passage could not be told apart from the same text nearby. Select a longer passage.',
+  };
+}
+
+/**
+ * The thread whose highlight holds the selection, the shortest when they nest, or none: selecting
+ * a commented passage selects its thread (ADR 0105).
+ */
+export function threadAtSelection(state: EditorState): string | undefined {
+  const { from, to } = state.selection;
+  let found: { key: string; length: number } | undefined;
+  for (const range of highlightedThreads(state)) {
+    if (range.from > from || range.to < to) continue;
+    const length = range.to - range.from;
+    if (found === undefined || length < found.length) found = { key: range.key, length };
+  }
+  return found?.key;
+}
