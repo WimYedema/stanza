@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { buildHtml } from './html.js';
+import { buildStylesHtml } from './styles-html.js';
 
 /** Some of the styles that VS Code puts in every webview, with the colours of a dark theme. */
 const VSCODE_DEFAULTS = `
@@ -9,9 +10,15 @@ const VSCODE_DEFAULTS = `
   blockquote { background: rgb(40, 40, 40); }
 `;
 
-describe('the page in a dark theme', () => {
+const PAGES = {
+  'the document editor': buildHtml,
+  // The sample document of the style editor (item 275).
+  'the style editor': buildStylesHtml,
+};
+
+describe.each(Object.entries(PAGES))('the page of %s in a dark theme', (_name, build) => {
   it('keeps the document in the colours of its stylesheet, inline code and code blocks included', () => {
-    const page = buildHtml({ scriptUri: 'x.js', nonce: 'n', cspSource: 'c' });
+    const page = build({ scriptUri: 'x.js', nonce: 'n', cspSource: 'c' });
     document.documentElement.innerHTML = page.replace(/^<!DOCTYPE html>\s*/i, '');
     const defaults = document.createElement('style');
     defaults.textContent = VSCODE_DEFAULTS;

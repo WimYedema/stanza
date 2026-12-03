@@ -267,11 +267,14 @@ export {
 export {
   inheritanceChain,
   markAllowed,
+  propertyState,
   resolveCharacterStyle,
   resolveParagraphStyle,
   resolveTableStyle,
   resolveTextProps,
+  styleLineage,
   type InheritanceChain,
+  type PropertyState,
   type ResolvedParagraphStyle,
   type ResolvedTableStyle,
 } from './style-resolution.js';

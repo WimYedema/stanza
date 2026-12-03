@@ -39,6 +39,55 @@ export function inheritanceChain<T extends { readonly basedOn?: StyleName }>(
   return { ok: true, chain };
 }
 
+/**
+ * The style and its bases, nearest first, as far as they go. Unlike `inheritanceChain` it never
+ * fails: it stops before a name that is not a style or that it has seen, so an editor can still
+ * show a stylesheet that validation rejects. Empty for an unknown name.
+ */
+export function styleLineage<T extends { readonly basedOn?: StyleName }>(
+  styles: ReadonlyMap<StyleName, T>,
+  name: StyleName,
+): readonly { readonly name: StyleName; readonly style: T }[] {
+  const lineage: { name: StyleName; style: T }[] = [];
+  const seen = new Set<StyleName>();
+  for (let next: StyleName | undefined = name; next !== undefined && !seen.has(next);) {
+    seen.add(next);
+    const style = styles.get(next);
+    if (style === undefined) break;
+    lineage.push({ name: next, style });
+    next = style.basedOn;
+  }
+  return lineage;
+}
+
+/** What a style sets for one property itself, and what the nearest base that sets it gives. */
+export interface PropertyState<V = unknown> {
+  /** What the style sets itself; undefined when it sets nothing. */
+  readonly own: V | undefined;
+  /** The value of the nearest base that sets it, and which base that is. */
+  readonly inherited: { readonly value: V; readonly from: StyleName } | undefined;
+}
+
+/**
+ * Where a property of a style comes from (ADRs 0037, 0054). `read` gives the value a single style
+ * declares, without its bases, such as `(style) => style.text.sizePt` or
+ * `(style) => style.variants.strong`; anything but undefined counts as set, so a `null` that
+ * switches a variant off is a value.
+ */
+export function propertyState<T extends { readonly basedOn?: StyleName }, V>(
+  styles: ReadonlyMap<StyleName, T>,
+  name: StyleName,
+  read: (style: T) => V | undefined,
+): PropertyState<V> {
+  const [self, ...bases] = styleLineage(styles, name);
+  const own = self === undefined ? undefined : read(self.style);
+  for (const base of bases) {
+    const value = read(base.style);
+    if (value !== undefined) return { own, inherited: { value, from: base.name } };
+  }
+  return { own, inherited: undefined };
+}
+
 function merge<T extends object>(layers: readonly T[], empty: T): T {
   return layers.reduce<T>((merged, layer) => ({ ...merged, ...layer }), empty);
 }

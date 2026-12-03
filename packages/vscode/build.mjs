@@ -28,7 +28,7 @@ for (const name of readdirSync('dist', { withFileTypes: true })) {
   if (name.isFile() && name.name.startsWith('chunk-')) rmSync(join('dist', name.name));
 }
 await build({
-  entryPoints: { webview: 'src/webview/main.ts', styles: 'src/webview/styles-main.ts' },
+  entryPoints: { webview: 'src/webview/document/main.ts', styles: 'src/webview/styles/main.ts' },
   bundle: true,
   splitting: true,
   platform: 'browser',
