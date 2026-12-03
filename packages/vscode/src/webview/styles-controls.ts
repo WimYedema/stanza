@@ -1,13 +1,14 @@
-import type { Border, LineSpacing, PropertyType, StyleName, Tokens } from '@stanza/core';
+import type {
+  Border,
+  LineSpacing,
+  PropertyState,
+  PropertyType,
+  StyleName,
+  Tokens,
+} from '@stanza/core';
 import type { Value } from '../shared/styles-protocol.js';
 import { el, option } from './styles-dom.js';
-import {
-  LINE_SPACING_RULES,
-  colorText,
-  numberFrom,
-  titleOf,
-  type PropertyState,
-} from './styles-properties.js';
+import { LINE_SPACING_RULES, colorText, numberFrom, titleOf } from './styles-properties.js';
 
 /** The controls of the style panel (ADR 0037), one for each type of property. */
 

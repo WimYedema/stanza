@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { PARAGRAPH_PROPERTIES, TEXT_PROPERTIES, type StyleName } from '@stanza/core';
+import {
+  PARAGRAPH_PROPERTIES,
+  TEXT_PROPERTIES,
+  propertyState,
+  type StyleName,
+  type VariantMark,
+} from '@stanza/core';
 import { parseStylesheet } from '@stanza/format';
 import {
   borderText,
   lineSpacingText,
   numberFrom,
-  stateBy,
   stateOf,
   titleOf,
   valueText,
-  variantStateOf,
 } from './styles-properties.js';
 
 const stylesheet = parseStylesheet(`stanza-format: 1
@@ -121,11 +125,11 @@ describe('stateOf for character styles', () => {
   });
 });
 
-describe('stateBy for table styles', () => {
+describe('propertyState for table styles', () => {
   const tables = stylesheet.tableStyles;
 
   it('takes a border from the base as a whole', () => {
-    const state = stateBy(tables, name('table-grid'), (style) => style.border?.outer);
+    const state = propertyState(tables, name('table-grid'), (style) => style.border?.outer);
     expect(state.own).toBeUndefined();
     expect(state.inherited).toEqual({
       value: { widthPt: 1, color: { kind: 'token', name: 'brand' } },
@@ -134,8 +138,12 @@ describe('stateBy for table styles', () => {
   });
 
   it('reads the properties of a header row one by one', () => {
-    expect(stateBy(tables, name('table-grid'), (style) => style.headerRow?.repeat).own).toBe(true);
-    expect(stateBy(tables, name('table-grid'), (style) => style.headerRow?.text.bold)).toEqual({
+    expect(propertyState(tables, name('table-grid'), (style) => style.headerRow?.repeat).own).toBe(
+      true,
+    );
+    expect(
+      propertyState(tables, name('table-grid'), (style) => style.headerRow?.text.bold),
+    ).toEqual({
       own: undefined,
       inherited: { value: true, from: 'table' },
     });
@@ -150,21 +158,24 @@ describe('borderText', () => {
   });
 });
 
-describe('variantStateOf', () => {
+describe('propertyState for variants', () => {
+  const variantStateOf = (style: StyleName, mark: VariantMark) =>
+    propertyState(paragraphs, style, (declared) => declared.variants[mark]);
+
   it('has the variant of the style itself and the nearest base that declares one', () => {
-    const state = variantStateOf(stylesheet, name('heading-1'), 'strong');
+    const state = variantStateOf(name('heading-1'), 'strong');
     expect(state.own).toBe(null);
     expect(state.inherited).toEqual({ value: { bold: true }, from: 'body' });
   });
 
   it('takes the nearest base for a style that declares none', () => {
-    const state = variantStateOf(stylesheet, name('heading-2'), 'strong');
+    const state = variantStateOf(name('heading-2'), 'strong');
     expect(state.own).toBeUndefined();
     expect(state.inherited).toEqual({ value: null, from: 'heading-1' });
   });
 
   it('has nothing when no style declares it', () => {
-    expect(variantStateOf(stylesheet, name('heading-2'), 'code')).toEqual({
+    expect(variantStateOf(name('heading-2'), 'code')).toEqual({
       own: undefined,
       inherited: undefined,
     });

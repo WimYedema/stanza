@@ -4,8 +4,10 @@ import {
   VARIANT_MARKS,
   isReservedStyle,
   propertiesAt,
+  propertyState,
   type Border,
   type PropertyPlace,
+  type PropertyState,
   type PropertyType,
   type StyleFamily,
   type StyleName,
@@ -37,13 +39,10 @@ import {
 import { paragraphGroups } from './styles-groups.js';
 import {
   borderText,
-  stateBy,
   stateOf,
   titleOf,
   valueText,
-  variantStateOf,
   type Group,
-  type PropertyState,
   type StyleLike,
 } from './styles-properties.js';
 
@@ -200,7 +199,7 @@ export function createPanel({ root, send, openToken }: PanelOptions): Panel {
     const state = (read: (style: TableStyle) => unknown) => (): PropertyState =>
       current === undefined
         ? { own: undefined, inherited: undefined }
-        : stateBy(current.stylesheet.tableStyles, current.name, read);
+        : propertyState(current.stylesheet.tableStyles, current.name, read);
     const typeOf = (place: PropertyPlace, key: string): PropertyType => {
       const found = propertiesAt(place).find((property) => property.key === key);
       if (found === undefined) throw new Error(`There is no property ${key} at ${place}.`);
@@ -425,7 +424,11 @@ export function createPanel({ root, send, openToken }: PanelOptions): Panel {
         () =>
           current === undefined
             ? { own: undefined, inherited: undefined }
-            : variantStateOf(current.stylesheet, current.name, mark),
+            : propertyState(
+                current.stylesheet.paragraphStyles,
+                current.name,
+                (style) => style.variants[mark],
+              ),
         (value) => (value === null ? 'not allowed' : 'allowed'),
         () => {
           commit(null);

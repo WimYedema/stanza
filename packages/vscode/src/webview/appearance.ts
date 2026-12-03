@@ -3,6 +3,7 @@ import {
   TEXT_PROPERTIES,
   resolveParagraphStyle,
   resolveTableStyle,
+  styleLineage,
   type PropertyType,
   type StyleName,
   type Stylesheet,
@@ -16,19 +17,6 @@ import { borderText, colorText, stateOf, titleOf, valueText } from './styles-pro
  */
 
 export type Rows = readonly (readonly [string, string])[];
-
-/** `a → b → body`: the style and the styles it is based on, nearest first. */
-export function chainOf(
-  styles: ReadonlyMap<StyleName, { readonly basedOn?: StyleName }>,
-  name: StyleName,
-): readonly StyleName[] {
-  const chain: StyleName[] = [];
-  for (let next: StyleName | undefined = name; next !== undefined && !chain.includes(next);) {
-    chain.push(next);
-    next = styles.get(next)?.basedOn;
-  }
-  return chain;
-}
 
 export function paragraphRows(sheet: Stylesheet, name: StyleName): Rows {
   const rows: [string, string][] = [];
@@ -88,9 +76,12 @@ export function describeAppearance(
   family: 'paragraph' | 'table',
   name: StyleName,
 ): string {
-  const styles = family === 'table' ? sheet.tableStyles : sheet.paragraphStyles;
-  const chain = chainOf(styles, name);
-  const based = chain.length > 1 ? `Based on ${chain.slice(1).join(' \u2192 ')}. ` : '';
+  const styles: ReadonlyMap<StyleName, { readonly basedOn?: StyleName }> =
+    family === 'table' ? sheet.tableStyles : sheet.paragraphStyles;
+  const bases = styleLineage(styles, name)
+    .slice(1)
+    .map((base) => base.name);
+  const based = bases.length > 0 ? `Based on ${bases.join(' \u2192 ')}. ` : '';
   const rows = family === 'table' ? tableRows(sheet, name) : paragraphRows(sheet, name);
   const parts = rows.map(([title, value]) => `${title}: ${value}`);
   return `${based}${parts.length === 0 ? 'Nothing set.' : `${parts.join('; ')}.`}`;

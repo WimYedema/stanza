@@ -1,30 +1,23 @@
-import type {
-  Border,
-  ColorValue,
-  FontValue,
-  LineSpacing,
-  ParagraphProps,
-  PropertyType,
-  StyleName,
-  Stylesheet,
-  TextProps,
-  VariantMark,
+import {
+  propertyState,
+  type Border,
+  type ColorValue,
+  type FontValue,
+  type LineSpacing,
+  type ParagraphProps,
+  type PropertyState,
+  type PropertyType,
+  type StyleName,
+  type TextProps,
 } from '@stanza/core';
 
 /**
  * What the paragraph panel needs to know about a property of a style (ADR 0037): whether the style
- * sets it itself or has it from a base, how to write a value so that a person can read it, and how
- * to read what a person typed.
+ * sets it itself or has it from a base (through `propertyState` of `core`), how to write a value
+ * so that a person can read it, and how to read what a person typed.
  */
 
 export type Group = 'text' | 'paragraph';
-
-export interface PropertyState {
-  /** What the style sets itself. */
-  readonly own: unknown;
-  /** What the nearest base that sets it gives, and which base that is. */
-  readonly inherited: { readonly value: unknown; readonly from: StyleName } | undefined;
-}
 
 /** What paragraph styles and character styles have in common for the panel. */
 export interface StyleLike {
@@ -41,32 +34,11 @@ export function stateOf(
   group: Group,
   prop: string,
 ): PropertyState {
-  return stateBy(styles, name, (style) =>
+  return propertyState(styles, name, (style): unknown =>
     group === 'text'
       ? style.text[prop as keyof TextProps]
       : style.paragraph?.[prop as keyof ParagraphProps],
   );
-}
-
-/** The same for any kind of style and any `read` of one of its values, such as a border of a table. */
-export function stateBy<T extends { readonly basedOn?: StyleName }>(
-  styles: ReadonlyMap<StyleName, T>,
-  name: StyleName,
-  read: (style: T) => unknown,
-): PropertyState {
-  const style = styles.get(name);
-  const own = style === undefined ? undefined : read(style);
-  const seen = new Set<StyleName>([name]);
-  let base = style?.basedOn;
-  while (base !== undefined && !seen.has(base)) {
-    seen.add(base);
-    const baseStyle = styles.get(base);
-    if (baseStyle === undefined) break;
-    const value = read(baseStyle);
-    if (value !== undefined) return { own, inherited: { value, from: base } };
-    base = baseStyle.basedOn;
-  }
-  return { own, inherited: undefined };
 }
 
 export const colorText = (value: ColorValue): string =>
@@ -113,30 +85,6 @@ export function numberFrom(text: string): number | null | undefined {
   if (trimmed === '') return null;
   const value = Number(trimmed);
   return Number.isFinite(value) ? value : undefined;
-}
-
-/**
- * The variant of a mark: what the style declares (an object to allow it, `null` for switched off),
- * and what the nearest base that declares one gives.
- */
-export function variantStateOf(
-  stylesheet: Stylesheet,
-  name: StyleName,
-  mark: VariantMark,
-): PropertyState {
-  const style = stylesheet.paragraphStyles.get(name);
-  const own = style?.variants[mark];
-  const seen = new Set<StyleName>([name]);
-  let base = style?.basedOn;
-  while (base !== undefined && !seen.has(base)) {
-    seen.add(base);
-    const baseStyle = stylesheet.paragraphStyles.get(base);
-    if (baseStyle === undefined) break;
-    const value = baseStyle.variants[mark];
-    if (value !== undefined) return { own, inherited: { value, from: base } };
-    base = baseStyle.basedOn;
-  }
-  return { own, inherited: undefined };
 }
 
 /** The rules of a line spacing, with what a number of each means and a number to start from. */
