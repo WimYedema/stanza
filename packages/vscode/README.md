@@ -69,7 +69,7 @@ Scheme names are lowercase and may not be built-in schemes. Templates must be HT
 
 ## Document properties
 
-Expand **Document properties** above the page. The panel is part of the editor, not of the printed document.
+Click the grey desk around the page, the cover, the title block, a header or a footer to show the properties of the document in the inspector's **Properties** tab. **Document: ›** at the top of that tab, and the first level of the path bar under the top bar, do the same. The properties are part of the editor, not of the printed document.
 
 Edit title, authors, classification, page template and custom properties. The panel shows which values are set in the document, which are inherited from `stanza.yaml` (with **Override** and **Use project default**), and which known fields are not set yet. Showing defaults never writes them.
 
@@ -82,6 +82,8 @@ Custom properties are plain text (also multiline) or lists of text. Values are n
 The `documents` list in `stanza.yaml` sets the order of the documents in a project. Run **Stanza: Initialize Document List**, from the Command Palette or the project's context menu in the Stanza view, to create it from the documents that exist.
 
 New Document, Import Word Document and Adopt Markdown File add to the list. In the Stanza view in the Explorer, right-click a document for **Move Document Up**, **Move Document Down** or **Move Document to Group**. These change the list only, not file names or content.
+
+The inspector's **Problems** tab lists the problems of the open document, those at the selection first, with their count on the tab. Click one to go to its block; a quick fix, such as declaring a variant or updating a moved reference path, is a button under it. When a mark is refused because the style does not offer it, a note at the cursor says so, with **Declare variant** and **Dismiss**; Tab moves into the note.
 
 Problems offers quick fixes to add an unlisted document or, after you confirm, to remove an entry whose file is gone. Changes to `stanza.yaml` are undoable and are not saved automatically; a notification offers **Save project file**.
 

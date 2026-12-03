@@ -1338,6 +1338,17 @@ Status: open. Word comment 2E3C8848.
       new FakeUri(REVIEW_PATH) as unknown as vscode.Uri,
     )) as unknown as { text: string; isDirty: boolean };
 
+  it('runs the fix of a reference path that the Problems tab asks for (item 255)', async () => {
+    await withReview();
+    fromWebview({ type: 'fix-reference-path', href: 'old.stanza.md' });
+    await settled(() => {
+      expect(world.commands).toContain('stanza.fixReferencePath');
+    });
+    const args = world.commandArgs[world.commands.indexOf('stanza.fixReferencePath')];
+    expect((args?.[0] as FakeUri).path).toBe(DOCUMENT);
+    expect(args?.[1]).toBe('old.stanza.md');
+  });
+
   it('opens the review document of a thread at its heading', async () => {
     await withReview();
     fromWebview({ type: 'open-review', key: KEY });

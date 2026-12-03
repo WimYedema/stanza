@@ -133,6 +133,14 @@ ${mermaid}<meta name="viewport" content="width=device-width, initial-scale=1">
   #changes { display: flex; gap: 8px; align-items: center; padding: 4px 12px; background: #264f78; border-top: 1px solid #4a4a4a; color: #ffffff; font: 12px sans-serif; }
   #changes button { font: 12px sans-serif; padding: 2px 8px; }
   #notices { padding: 4px 12px; color: #ffcc66; font: 13px monospace; }
+  /* The note at the selection for a mark the style does not offer (item 256). */
+  .variant-note { position: fixed; z-index: 25; max-width: 320px; padding: 6px 10px;
+    background: var(--vscode-editorHoverWidget-background, #252526); color: var(--vscode-editorHoverWidget-foreground, #cccccc);
+    border: 1px solid var(--vscode-editorHoverWidget-border, #454545); border-radius: 4px;
+    box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); font: 12.5px var(--vscode-font-family, sans-serif); }
+  .variant-note p { margin: 0 0 6px; }
+  .variant-note .row { display: flex; gap: 6px; }
+  .variant-note button { font: 12px var(--vscode-font-family, sans-serif); padding: 2px 8px; }
   #notices:empty { display: none; }
   #navigation-status { padding: 4px 12px; font: 13px sans-serif; }
   #navigation-status:empty { display: none; }
@@ -193,45 +201,43 @@ ${mermaid}<meta name="viewport" content="width=device-width, initial-scale=1">
   #path .path-menu button { border: 0; padding: 3px 12px; text-align: left; background: transparent;
     color: var(--vscode-menu-foreground, #cccccc); font: inherit; }
   #path .path-menu button:hover, #path .path-menu button:focus { background: var(--vscode-menu-selectionBackground, #04395e); }
-  #metadata { box-sizing: border-box; width: min(850px, calc(100% - 24px)); margin: 12px auto 0;
-    scroll-margin-top: 120px; background: #252526; color: #cccccc; border: 1px solid #454545; font: 13px sans-serif; }
-  #metadata summary { padding: 6px 10px; cursor: pointer; }
-  #metadata .metadata-body { padding: 0 10px 8px; max-height: 65vh; overflow-y: auto; }
-  #metadata fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-  #metadata section { border-top: 1px solid #454545; padding: 4px 0; }
-  #metadata h3 { margin: 3px 0 4px; font-size: 13px; }
-  #metadata h4 { margin: 0; font-size: 13px; }
-  #metadata .metadata-property { display: grid; grid-template-columns: minmax(100px, 160px) minmax(0, 1fr) 24px;
-    align-items: start; gap: 8px; padding: 3px 0; overflow-wrap: anywhere; }
-  #metadata .metadata-label { min-width: 0; padding-top: 4px; }
-  #metadata .metadata-value { grid-column: 2; min-width: 0; }
-  #metadata .metadata-property > .metadata-icon { grid-column: 3; grid-row: 1; }
-  #metadata .metadata-item { display: flex; align-items: flex-start; gap: 4px; }
-  #metadata .metadata-item textarea { flex: 1; min-width: 0; }
-  #metadata .metadata-value ol { margin: 0; padding-left: 22px; }
-  #metadata .metadata-value li { margin-bottom: 3px; }
-  #metadata textarea { display: block; box-sizing: border-box; width: 100%; resize: vertical;
+  /* The properties of the document, in the Properties tab (ADR 0105, item 257). */
+  #inspector .inspector-document-link { display: block; margin: 0 0 8px; padding: 0; border: 0; background: transparent;
+    color: var(--vscode-textLink-foreground, #3794ff); cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+  #inspector .inspector-document-link:hover { text-decoration: underline; }
+  #cover, #title-block, #header, #footer { cursor: pointer; }
+  #inspector .metadata fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  #inspector .metadata section { border-top: 1px solid #454545; padding: 4px 0; }
+  #inspector .metadata h3 { margin: 3px 0 4px; font-size: 13px; }
+  #inspector .metadata h4 { margin: 0; font-size: 13px; }
+  #inspector .metadata .metadata-property { display: grid; grid-template-columns: minmax(0, 1fr) 24px;
+    align-items: start; gap: 2px 6px; padding: 3px 0; overflow-wrap: anywhere; }
+  #inspector .metadata .metadata-label { grid-column: 1; min-width: 0; padding-top: 4px; }
+  #inspector .metadata .metadata-value { grid-column: 1; min-width: 0; }
+  #inspector .metadata .metadata-property > .metadata-icon { grid-column: 2; grid-row: 1; }
+  #inspector .metadata .metadata-item { display: flex; align-items: flex-start; gap: 4px; }
+  #inspector .metadata .metadata-item textarea { flex: 1; min-width: 0; }
+  #inspector .metadata .metadata-value ol { margin: 0; padding-left: 22px; }
+  #inspector .metadata .metadata-value li { margin-bottom: 3px; }
+  #inspector .metadata textarea { display: block; box-sizing: border-box; width: 100%; resize: vertical;
     font: 13px/18px monospace; }
-  #metadata input, #metadata textarea, #metadata select { background: #3c3c3c; color: #eeeeee;
+  #inspector .metadata input, #inspector .metadata textarea, #inspector .metadata select { background: #3c3c3c; color: #eeeeee;
     border: 1px solid #777777; padding: 2px 4px; max-width: 100%; }
-  #metadata button { margin: 4px 6px 0 0; padding: 3px 8px; font: 12px sans-serif; }
-  #metadata .metadata-icon { box-sizing: border-box; width: 24px; min-width: 24px; height: 24px;
+  #inspector .metadata button { margin: 4px 6px 0 0; padding: 3px 8px; font: 12px sans-serif; }
+  #inspector .metadata .metadata-icon { box-sizing: border-box; width: 24px; min-width: 24px; height: 24px;
     flex: none; margin: 0; padding: 0; font: 16px/20px sans-serif; }
-  #metadata .metadata-custom-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 24px; gap: 6px; margin-bottom: 4px; }
-  #metadata .metadata-custom-row input { min-width: 0; }
-  #metadata small { display: block; opacity: 0.8; }
-  #metadata .metadata-origin { margin-bottom: 4px; }
-  #metadata p { margin: 4px 0; }
-  #metadata pre, #metadata li { white-space: pre-wrap; overflow-wrap: anywhere; }
-  #metadata pre { margin: 0; }
-  #metadata .metadata-value > pre, #metadata .metadata-value > p { padding: 4px 0; }
-  #metadata .error { color: #ff9999; }
-  #metadata .warning, #metadata .metadata-status { color: #ffcc66; }
-  #metadata :focus-visible { outline: 2px solid #75beff; outline-offset: 2px; }
-  #metadata .metadata-actions { position: sticky; bottom: -8px; background: #252526; padding: 4px 0 8px; }
-  @media (max-width: 540px) {
-    #metadata .metadata-property { grid-template-columns: minmax(80px, 28%) minmax(0, 1fr) 24px; gap: 6px; }
-  }
+  #inspector .metadata .metadata-custom-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 24px; gap: 6px; margin-bottom: 4px; }
+  #inspector .metadata .metadata-custom-row input { min-width: 0; }
+  #inspector .metadata small { display: block; opacity: 0.8; }
+  #inspector .metadata .metadata-origin { margin-bottom: 4px; }
+  #inspector .metadata p { margin: 4px 0; }
+  #inspector .metadata pre, #inspector .metadata li { white-space: pre-wrap; overflow-wrap: anywhere; }
+  #inspector .metadata pre { margin: 0; }
+  #inspector .metadata .metadata-value > pre, #inspector .metadata .metadata-value > p { padding: 4px 0; }
+  #inspector .metadata .error { color: #ff9999; }
+  #inspector .metadata .warning, #inspector .metadata .metadata-status { color: #ffcc66; }
+  #inspector .metadata :focus-visible { outline: 2px solid #75beff; outline-offset: 2px; }
+  #inspector .metadata .metadata-actions { position: sticky; bottom: -24px; background: var(--vscode-sideBar-background, #252526); padding: 4px 0 8px; }
   #desk { padding: 12px 0 48px; overflow-x: auto; }
   /* The inspector (ADR 0105): docked on the right under the top bar, or a rail with a drawer. */
   body.inspector-docked #editing > :not(#top):not(#inspector) { margin-right: var(--inspector-width, 320px); }
@@ -281,6 +287,18 @@ ${mermaid}<meta name="viewport" content="width=device-width, initial-scale=1">
   #inspector .inspector-checks li { margin: 0 0 4px; }
   #inspector .inspector-checks .error { color: var(--vscode-errorForeground, #f48771); }
   #inspector .inspector-checks .warning { color: var(--vscode-editorWarning-foreground, #cca700); }
+  /* The Problems tab (item 255): each problem a link to its block, with its code and its fix. */
+  #inspector .problems li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 8px; }
+  #inspector .problems .problem-link { flex: 1 1 100%; padding: 0; border: 0; background: transparent; color: inherit;
+    text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+  #inspector .problems .problem-link:hover { text-decoration: underline; }
+  #inspector .problems .problem-text { flex: 1 1 100%; overflow-wrap: anywhere; }
+  #inspector .problems .problem-code { color: var(--vscode-descriptionForeground, #a9a9a9); font-size: 11px; }
+  #inspector .inspector-count { display: inline-block; min-width: 16px; padding: 0 4px; border-radius: 8px; box-sizing: border-box;
+    background: var(--vscode-badge-background, #4d4d4d); color: var(--vscode-badge-foreground, #ffffff);
+    font: 600 10px/16px var(--vscode-font-family, sans-serif); text-align: center; }
+  #inspector .inspector-rail button { position: relative; }
+  #inspector .inspector-rail .inspector-count { position: absolute; right: 0; bottom: 0; }
   #inspector .ok { color: var(--vscode-testing-iconPassed, #89d185); }
   #inspector .muted, #inspector .inspector-hint { color: var(--vscode-descriptionForeground, #a9a9a9); }
   #inspector :focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
@@ -336,12 +354,12 @@ ${mermaid}<meta name="viewport" content="width=device-width, initial-scale=1">
     <div id="changes" hidden></div>
   </div>
   <div id="notices" role="status"></div>
+  <div id="variant-note" class="variant-note" hidden></div>
   <div id="navigation-status" role="status"></div>
   <div id="references" hidden></div>
   <div id="links" hidden></div>
   <div id="figures" hidden></div>
   <div id="numbers" hidden></div>
-  <section id="metadata"></section>
   <div id="desk" class="paper" data-vscode-context='{"webviewSection": "editor"}'>
     <div id="sheets">
       <div id="cover" class="sheet" hidden></div>

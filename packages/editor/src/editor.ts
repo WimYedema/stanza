@@ -17,7 +17,9 @@ import {
   HEADING_NUMBER_CLASS,
   REFRESH_ANNOTATIONS,
   annotationsKey,
+  diagnosticPlaces,
   diagnosticsAt,
+  type DiagnosticPlace,
 } from './annotations.js';
 import { BlockIds, type IdSource } from './block-ids.js';
 import {
@@ -280,6 +282,12 @@ export interface StanzaEditor {
   reviewThreadBoxes(): readonly ThreadBox[];
   /** Marks the range of one thread as selected, or none, and gives its box to scroll to. */
   selectReviewThread(key: string | undefined): ThreadBox | undefined;
+  /**
+   * Where the head of the selection is on the screen, in the coordinates of the window, for a note
+   * beside it (item 256); undefined without a layout.
+   */
+  selectionBox():
+    { readonly top: number; readonly bottom: number; readonly left: number } | undefined;
   /** The thread whose highlight holds the selection, if any (ADR 0105). */
   reviewThreadAtSelection(): string | undefined;
   /**
@@ -304,6 +312,8 @@ export interface StanzaEditor {
   previewPathLevel(level: PathLevel | undefined): void;
   /** The diagnostics of the checks about the node at a position, for the inspector (ADR 0105). */
   getDiagnosticsAt(pos: number): readonly Diagnostic[];
+  /** Every diagnostic shown, with where its block starts, in the order of the document. */
+  getDiagnosticPlaces(): readonly DiagnosticPlace[];
   /** The places in the document that refer to an ID. */
   referencesTo(id: string): readonly ReferencePlace[];
   /**
@@ -618,6 +628,15 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       return found === undefined ? undefined : boxOf(found.key, found.pos, found.block);
     },
     reviewThreadAtSelection: () => threadAtSelection(editor.state),
+    selectionBox() {
+      try {
+        const coords = editor.view.coordsAtPos(editor.state.selection.head);
+        return { top: coords.top, bottom: coords.bottom, left: coords.left };
+      } catch {
+        // A view without layout, as in a test, has no coordinates.
+        return undefined;
+      }
+    },
     reattachPlace() {
       const { from, to } = editor.state.selection;
       return reattachPlace(editor.state.doc, from, to);
@@ -675,6 +694,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       editor.view.dispatch(previewPathLevel(editor.state, level));
     },
     getDiagnosticsAt: (pos) => diagnosticsAt(editor.state, pos),
+    getDiagnosticPlaces: () => diagnosticPlaces(editor.state),
     referencesTo: (id) => referencesTo(editor.state.doc, id),
     selectAt(pos) {
       const { doc } = editor.state;

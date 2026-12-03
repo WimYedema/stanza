@@ -9,6 +9,7 @@ import {
   resolveDiagramTheme,
   type Diagnostic,
   type FieldDeclaration,
+  type StyleName,
   type Stylesheet,
 } from '@stanza/core';
 import {
@@ -17,6 +18,7 @@ import {
   MAX_TEXT_LENGTH,
   type DroppedImage,
   type HostMessage,
+  type InlineFix,
   type MetadataField,
   type Reason,
   type StartupStep,
@@ -36,6 +38,7 @@ import { createReferencePicker } from './reference-picker.js';
 import { installReferenceNavigation } from './reference-navigation.js';
 import { revealBlock } from './reveal.js';
 import { createReviewTab } from './review-tab.js';
+import { createProblemsTab } from './problems-tab.js';
 import { createReviewRoundBar } from './review-round-bar.js';
 import { createSheet } from './sheet.js';
 import { createPathBar, isPathBarKey } from './path-bar.js';
@@ -82,6 +85,8 @@ let figureImages: ReadonlyMap<string, string> = new Map();
 const previews = new Map<string, string>();
 /** What the checks of the project say about this document, shown on the blocks. */
 let inline: readonly Diagnostic[] = [];
+/** The quick fixes of the diagnostics, as the host sent them, for the Problems tab (item 255). */
+let fixes = new WeakMap<Diagnostic, InlineFix>();
 /** Places the threads of the reviews in the text, and shows them in the Review tab (item 254). */
 function showThreads(): void {
   reviewTab.place();
@@ -179,7 +184,19 @@ function setReady(value: boolean): void {
   metadata.update({ editable: ready });
 }
 
-const { say, answered, declared } = createNotices(notices, send, (command) => editor?.run(command));
+const { say, answered, declared } = createNotices(
+  notices,
+  send,
+  (command) => editor?.run(command),
+  {
+    root: element('variant-note'),
+    at: () => editor?.selectionBox(),
+    styleLabel: (style) => editor?.getContext().labels.paragraph.get(style as StyleName) ?? style,
+    focusText: () => {
+      editor?.focus();
+    },
+  },
+);
 const navigation = installReferenceNavigation(
   element('editor'),
   (target) => {
@@ -319,7 +336,9 @@ element('editor').addEventListener('dblclick', (event) => {
   if (editor?.getContext().figure?.mermaid !== undefined) editDiagram();
   else showFigure();
 });
-const metadata = createMetadataPanel(element('metadata'), {
+/** The properties of the document, in the Properties tab when the document is chosen (item 257). */
+const metadataPanel = document.createElement('section');
+const metadata = createMetadataPanel(metadataPanel, {
   apply: (meta) => {
     const result = editor?.getDocument();
     if (!ready || result?.document === undefined) {
@@ -357,7 +376,7 @@ let kept: { view: ViewState; inspector: InspectorState } = {
 const keepState = (): void => {
   api.setState({ ...kept.view, inspector: kept.inspector });
 };
-/** The inspector on the right (ADR 0105), with its Object tab. */
+/** The inspector on the right (ADR 0105), with its Properties tab. */
 const objectPanel = document.createElement('div');
 const inspector = createInspector({
   root: element('inspector'),
@@ -369,6 +388,7 @@ const inspector = createInspector({
   },
   changed: () => {
     objectTab.refresh();
+    problemsTab.refresh();
   },
 });
 const objectTab = createObjectTab(objectPanel, {
@@ -404,17 +424,84 @@ const objectTab = createObjectTab(objectPanel, {
     }
   },
   visible: () => inspector.visible('object'),
+  documentPanel: () => metadataPanel,
 });
-inspector.addTab('object', 'Object', objectPanel, '□');
+/** The Problems tab (ADR 0105, item 255). */
+const problemsPanel = document.createElement('div');
+const problemsTab = createProblemsTab(problemsPanel, {
+  editor: () => editor,
+  fixOf: (diagnostic) => fixes.get(diagnostic),
+  declareVariant: (style, mark) => {
+    say(`Declaring ${mark} in the style ${style}...`);
+    send({ type: 'declare-variant', style, mark });
+  },
+  fixReferencePath: (href) => {
+    send({ type: 'fix-reference-path', href });
+  },
+  count: (count) => {
+    inspector.setCount('problems', count);
+  },
+  visible: () => inspector.visible('problems'),
+});
+// Named Properties by the product owner on 2026-12-03 (ADR 0105 called it Object); its ID stays.
+inspector.addTab('object', 'Properties', objectPanel, 'ⓘ');
 /** The Review tab (ADR 0105, item 254). */
 const reviewPanel = document.createElement('div');
 inspector.addTab('review', 'Review', reviewPanel, '✎');
+inspector.addTab('problems', 'Problems', problemsPanel, '⚠');
 toolbar.addGroup({ name: 'inspector', title: 'Inspector', element: inspector.toggle }, 'end');
 
-/** Shows the selected figure in the Object tab, with the focus on its alt text. */
+/**
+ * Shows the properties of the document in the Properties tab (item 257), as when the document is
+ * chosen in the path bar; with `title`, the focus goes to its title, or to Add Title.
+ */
+function showDocumentProperties(title: boolean): void {
+  const level = editor?.getSelectionPath()[0];
+  if (editor === undefined || level?.kind !== 'document') return;
+  editor.choosePathLevel(level);
+  pathBar.refresh();
+  inspector.show('object');
+  objectTab.refresh();
+  problemsTab.refresh();
+  if (title) {
+    metadataPanel
+      .querySelector<HTMLElement>('[aria-label="Title"], [data-field="title"] button')
+      ?.focus();
+  }
+}
+
+/**
+ * A click on what is around the text chooses the document (item 257): the desk around the sheet,
+ * as in other design tools, and the cover, title block, header and footer, which show its
+ * properties. A drag that started in the text and ended outside it chooses nothing.
+ */
+const AROUND_TEXT = '#cover, #title-block, #header, #footer';
+const isAroundText = (target: EventTarget | null): 'background' | 'fields' | undefined => {
+  if (!(target instanceof Element)) return undefined;
+  if (target.closest('button, a, input, select, textarea, #editor, #markers') !== null) {
+    return undefined;
+  }
+  if (target.closest(AROUND_TEXT) !== null) return 'fields';
+  return target.id === 'desk' || target.id === 'sheets' ? 'background' : undefined;
+};
+let downAroundText = false;
+element('desk').addEventListener('mousedown', (event) => {
+  downAroundText = isAroundText(event.target) !== undefined;
+});
+element('desk').addEventListener('click', (event) => {
+  const where = isAroundText(event.target);
+  if (!downAroundText || where === undefined) return;
+  showDocumentProperties(where === 'fields');
+});
+for (const id of ['cover', 'title-block', 'header', 'footer']) {
+  element(id).title = 'Click to show the properties of the document';
+}
+
+/** Shows the selected figure in the Properties tab, with the focus on its alt text. */
 function showFigure(): void {
   inspector.show('object');
   objectTab.refresh();
+  problemsTab.refresh();
   objectPanel.querySelector<HTMLInputElement>('input[type="text"]:not(:disabled), input')?.focus();
 }
 const changes = createChangesBar(element('changes'), {
@@ -498,6 +585,7 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   removedFromOutside = 0;
   showChanges();
   objectTab.refresh();
+  problemsTab.refresh();
   editing.hidden = true;
   refused.hidden = false;
   showRefused(refused, title, reasons, canFormat, {
@@ -588,6 +676,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       toolbar.schedule();
       pathBar.schedule();
       objectTab.schedule();
+      problemsTab.schedule();
       reviewTab.schedule();
       reviewTab.followSelection();
       showChanges();
@@ -606,6 +695,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   toolbar.refresh();
   pathBar.refresh();
   objectTab.refresh();
+  problemsTab.refresh();
   inspector.layout();
   step('toolbar and panels');
   measurePaint('visible');
@@ -692,6 +782,7 @@ function handle(message: HostMessage): void {
       if (editor !== undefined && problems.every((d) => d.severity !== 'error')) {
         pages.update({ stylesheet: sheet.stylesheet });
         objectTab.refresh();
+        problemsTab.refresh();
         metadata.update({ templates: templateNames(sheet.stylesheet) });
       }
       return;
@@ -763,14 +854,20 @@ function handle(message: HostMessage): void {
       return;
     }
     case 'diagnostics':
-      inline = message.diagnostics.map((entry) => ({
-        severity: entry.severity,
-        code: entry.code,
-        message: entry.message,
-        ...(entry.path !== undefined ? { path: entry.path } : {}),
-        ...(entry.nodeId !== undefined && isNodeId(entry.nodeId) ? { nodeId: entry.nodeId } : {}),
-      }));
+      fixes = new WeakMap();
+      inline = message.diagnostics.map((entry) => {
+        const diagnostic: Diagnostic = {
+          severity: entry.severity,
+          code: entry.code,
+          message: entry.message,
+          ...(entry.path !== undefined ? { path: entry.path } : {}),
+          ...(entry.nodeId !== undefined && isNodeId(entry.nodeId) ? { nodeId: entry.nodeId } : {}),
+        };
+        if (entry.fix !== undefined) fixes.set(diagnostic, entry.fix);
+        return diagnostic;
+      });
       editor?.setDiagnostics(inline);
+      problemsTab.refresh();
       drawStale(inline);
       return;
     case 'review-threads':

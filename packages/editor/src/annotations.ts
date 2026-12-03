@@ -154,6 +154,32 @@ export function diagnosticsAt(state: EditorState, pos: number): readonly Diagnos
   });
 }
 
+/** A diagnostic and where its block starts, when the document has the block. */
+export interface DiagnosticPlace {
+  readonly diagnostic: Diagnostic;
+  readonly pos?: number;
+}
+
+/**
+ * Every diagnostic shown, with the block it is about: blocks in the order of the document, then
+ * the diagnostics about no block, such as those of the metadata (ADR 0105, item 255).
+ */
+export function diagnosticPlaces(state: EditorState): readonly DiagnosticPlace[] {
+  const diagnostics = annotationsKey.getState(state)?.diagnostics ?? [];
+  if (diagnostics.length === 0) return [];
+  const ids = new Map<string, { node: EditorNode; pos: number }>();
+  state.doc.descendants((child, at) => {
+    const id: unknown = child.attrs['id'];
+    if (typeof id === 'string') ids.set(id, { node: child, pos: at });
+  });
+  const places = diagnostics.map((diagnostic): DiagnosticPlace => {
+    const pos = blockOf(diagnostic, state.doc, ids)?.pos;
+    return pos === undefined ? { diagnostic } : { diagnostic, pos };
+  });
+  // A stable sort: the order of the checks is kept within a block.
+  return places.sort((a, b) => (a.pos ?? Infinity) - (b.pos ?? Infinity));
+}
+
 export interface AnnotationsOptions {
   /** The stylesheet in force, read whenever the numbers are computed. */
   readonly stylesheet: () => Stylesheet;

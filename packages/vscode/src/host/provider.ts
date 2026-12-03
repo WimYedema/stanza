@@ -45,6 +45,7 @@ import {
 } from '../shared/protocol.js';
 import { buildHtml } from './html.js';
 import { declareVariantInProject, parseFix, type StylesheetSaves } from './declare-variant.js';
+import { FIX_REFERENCE_PATH_COMMAND } from './quick-fix.js';
 import { EDIT_STYLES_COMMAND } from './edit-styles-command.js';
 import { EXPORT_DOCX_COMMAND } from './export-docx-command.js';
 import { ZoomStatus, type ZoomShown, type ZoomTarget } from './zoom-status.js';
@@ -527,6 +528,14 @@ class EditorSession {
       case 'declare-variant':
         await this.declareVariant(message.style, message.mark);
         return;
+      case 'fix-reference-path':
+        // The command checks again that the fix applies, as from VS Code's Problems panel.
+        await vscode.commands.executeCommand(
+          FIX_REFERENCE_PATH_COMMAND,
+          this.document.uri,
+          message.href,
+        );
+        return;
       case 'open-review':
         await this.openReview(message.key);
         return;
@@ -950,6 +959,17 @@ class EditorSession {
         message: entry.message,
         ...(entry.path !== undefined ? { path: entry.path } : {}),
         ...(entry.nodeId !== undefined ? { nodeId: entry.nodeId } : {}),
+        ...(entry.fix?.kind === 'declare-variant'
+          ? { fix: { kind: 'declare-variant', style: entry.fix.style, mark: entry.fix.mark } }
+          : entry.fix?.kind === 'reference-path'
+            ? {
+                fix: {
+                  kind: 'reference-path',
+                  href: entry.fix.href,
+                  replacement: entry.fix.replacement,
+                },
+              }
+            : {}),
       }));
     const key = JSON.stringify(diagnostics);
     if (!force && key === this.diagnosticsKey) return;

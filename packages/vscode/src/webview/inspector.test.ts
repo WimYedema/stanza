@@ -107,6 +107,20 @@ describe('the inspector (ADR 0105)', () => {
   });
 });
 
+describe('the count of a tab (item 255)', () => {
+  it('is on the tab and on its rail button, and named for a screen reader', () => {
+    inspector.setCount('object', 3);
+    expect(tabButton().textContent).toBe('Object 3');
+    expect(tabButton().getAttribute('aria-label')).toBe('Object, 3');
+    expect(railButton().querySelector('.inspector-count')?.textContent).toBe('3');
+    expect(railButton().title).toBe('Object, 3');
+    inspector.setCount('object', 0);
+    expect(tabButton().textContent).toBe('Object');
+    expect(railButton().querySelector('.inspector-count')).toBeNull();
+    expect(railButton().getAttribute('aria-label')).toBe('Object');
+  });
+});
+
 describe('the kept state', () => {
   it('falls back to the default for anything that is not one', () => {
     expect(parseInspectorState(undefined)).toEqual(DEFAULT_INSPECTOR);

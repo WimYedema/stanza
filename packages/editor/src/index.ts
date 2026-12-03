@@ -1,4 +1,5 @@
 export { ContextClasses, REFRESH_CLASSES } from './context-classes.js';
+export { type DiagnosticPlace } from './annotations.js';
 export {
   checkCommand,
   isAllowedHref,

@@ -18,7 +18,6 @@ interface MetadataInput {
 
 export interface MetadataPanel {
   update(patch: Partial<MetadataInput>, external?: boolean): void;
-  open(): void;
   complete(
     result:
       | { readonly ok: true; readonly meta: DocumentMeta }
@@ -81,7 +80,12 @@ function showValue(value: MetaValue): HTMLElement {
   return list;
 }
 
-/** Staged properties, outside the printable document. All values are plain text. */
+/**
+ * Staged properties, outside the printable document. All values are plain text. They are shown in
+ * the Object tab when the document is chosen in the path bar (ADR 0105, item 257): what is
+ * explicit, what is inherited from the project, the known fields that are missing, and what the
+ * system sets.
+ */
 export function createMetadataPanel(
   root: HTMLElement,
   host: { readonly apply: (meta: DocumentMeta) => void; readonly openProject: () => void },
@@ -99,8 +103,6 @@ export function createMetadataPanel(
   let pending = false;
   let error = '';
   const dirty = (): boolean => keyOf(draft) !== keyOf(baseline);
-  const details = el('details');
-  const summary = el('summary', undefined, 'Document properties');
   const content = el('div', 'metadata-body');
   const form = el('fieldset');
   const status = el('p', 'metadata-status');
@@ -125,8 +127,8 @@ export function createMetadataPanel(
   const reload = button('Reload properties', reset);
   const actions = el('div', 'metadata-actions');
   actions.append(apply, cancel, reload);
-  details.append(summary, content);
-  root.replaceChildren(details);
+  root.classList.add('metadata');
+  root.replaceChildren(content);
   root.setAttribute('aria-label', 'Document properties');
 
   function refresh(): void {
@@ -426,11 +428,6 @@ export function createMetadataPanel(
         refresh();
       } else if (!dirty() && !pending) reset();
       else refresh();
-    },
-    open() {
-      details.open = true;
-      root.scrollIntoView({ block: 'start' });
-      summary.focus();
     },
     complete(result) {
       pending = false;

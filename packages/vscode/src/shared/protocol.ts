@@ -31,7 +31,14 @@ export interface InlineDiagnostic {
   /** The path of the block, such as `blocks[2].items[0]`. */
   readonly path?: string;
   readonly nodeId?: string;
+  /** The quick fix that VS Code's Problems panel offers for it, when it is one of a document. */
+  readonly fix?: InlineFix;
 }
+
+/** The quick fixes that a diagnostic of a document can offer in the Problems tab (item 255). */
+export type InlineFix =
+  | { readonly kind: 'declare-variant'; readonly style: string; readonly mark: string }
+  | { readonly kind: 'reference-path'; readonly href: string; readonly replacement: string };
 
 /**
  * A new place for a thread, from the passage selected in the editor (item 254): what the sentence
@@ -204,6 +211,8 @@ export type WebviewMessage =
   /** Follow an in-project reference to its target. */
   | { readonly type: 'follow-reference'; readonly target: string }
   | { readonly type: 'format' }
+  /** Updates the paths of the links to `href` that moved, as the quick fix of the check does. */
+  | { readonly type: 'fix-reference-path'; readonly href: string }
   /** The person editing allows a mark in a paragraph style (ADR 0026). The host checks both. */
   | { readonly type: 'declare-variant'; readonly style: string; readonly mark: string }
   /** Opens the style editor on the stylesheet of the project, at a style when one is given. */
@@ -480,6 +489,12 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       const place = parseThreadPlace(value['place']);
       return place === undefined ? undefined : { type: 'reattach-thread', key, place };
     }
+    case 'fix-reference-path': {
+      const href = value['href'];
+      return typeof href === 'string' && href.length > 0 && href.length <= MAX_NAME_LENGTH * 10
+        ? { type: 'fix-reference-path', href }
+        : undefined;
+    }
     case 'declare-variant': {
       const { style, mark } = value;
       if (typeof style !== 'string' || typeof mark !== 'string') return undefined;
@@ -565,13 +580,29 @@ function parseInlineDiagnostic(value: unknown): InlineDiagnostic | undefined {
   if (typeof code !== 'string' || typeof message !== 'string') return undefined;
   if (path !== undefined && typeof path !== 'string') return undefined;
   if (nodeId !== undefined && typeof nodeId !== 'string') return undefined;
+  const fix = parseInlineFix(value['fix']);
+  if (fix === 'invalid') return undefined;
   return {
     severity,
     code,
     message,
     ...(path !== undefined ? { path } : {}),
     ...(nodeId !== undefined ? { nodeId } : {}),
+    ...(fix !== undefined ? { fix } : {}),
   };
+}
+
+function parseInlineFix(value: unknown): InlineFix | undefined | 'invalid' {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) return 'invalid';
+  const { kind, style, mark, href, replacement } = value;
+  if (kind === 'declare-variant' && typeof style === 'string' && typeof mark === 'string') {
+    return { kind, style, mark };
+  }
+  if (kind === 'reference-path' && typeof href === 'string' && typeof replacement === 'string') {
+    return { kind, href, replacement };
+  }
+  return 'invalid';
 }
 
 /** The defaults of a project, or undefined when they are not of that shape. */
