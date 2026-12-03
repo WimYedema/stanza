@@ -6,7 +6,7 @@ title: "ADR 0104: Mermaid diagrams as figures"
 <!-- stanza: #w4ebgds5sc -->
 # ADR 0104: Mermaid diagrams as figures
 
-Status: Accepted. Backlog item 266, done 2026-12-01, with items 267 to 269 after it; refines ADR 0102. Decided with the product owner on 2026-12-01. The size rule (never enlarged) is to be reviewed with item 267.
+Status: Accepted. Backlog item 266, done 2026-12-01, with items 267 to 269 after it; refines ADR 0102. Decided with the product owner on 2026-12-01. The size rule (never enlarged) is to be reviewed with item 267. Item 268 built the editor on 2026-12-02; how it draws is under "The editor".
 
 <!-- stanza: #s8ayjwgr3k -->
 ## Context
@@ -125,6 +125,15 @@ diagrams:
 ### The editor
 
 Item 268 builds it, after items 252 and 253: the diagram drawn on the page from its source; Edit source opens a monospace editor under it with a live preview, Mermaid's errors with their line, and the last good drawing kept until the source is valid; alt text, size and caption in the inspector. Mermaid is loaded only when a document has a diagram, so that documents without one keep the open-time budgets of ADR 0101.
+
+How item 268 built it:
+
+- **Mermaid is a file of its own,** `dist/mermaid.min.js`, the same file the command line draws with, copied by the build of the extension, which checks its version. It is not a chunk of the bundle, since every chunk is fetched with the page (item 243). The page loads it with a script element that carries the nonce of the page, the first time a diagram is drawn.
+- **The policy of the page is unchanged.** It refuses the styles that Mermaid puts in the page while it draws, and Mermaid measures its text with them, so the boxes would come out the wrong size. The page draws each diagram twice: the CSS that the first drawing wrote into its SVG goes into a style element with the nonce, and the second drawing is measured with it. Its SVG is the one the command line draws, to the byte for the diagrams tried. The refused styles still show as errors in the console of the webview.
+- **The PNG** is the SVG drawn on a canvas at three times its size each way.
+- **What is drawn when:** Done (or Ctrl+Enter) puts the source in the document and draws it; Cancel (or Escape) leaves the diagram as it was. When the checks report `diagram-missing`, `diagram-out-of-date` or `diagram-picture-invalid`, the page draws that diagram from its source in the editor, so opening a document or changing the look of diagrams in the stylesheet redraws. A source with one look is drawn once, so a source that Mermaid cannot draw is not tried again on every check.
+- **The host stores** the SVG and PNG under the hash of the source and the look of the stylesheet now, and removes the older pictures of that diagram. A drawing made with another look, from before the stylesheet changed, is not stored; the page draws it again.
+- **Inserting:** Diagram in the insert group asks for the alt text, decorative and size, as Figure does, inserts a small flowchart, and opens its source. A double click on a diagram, Edit source in the Object tab, or Diagram with a diagram selected open the source.
 
 <!-- stanza: #zthk6zsyv9 -->
 ## Consequences

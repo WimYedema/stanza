@@ -43,7 +43,7 @@ import {
   type PathLevel,
   type ReferencePlace,
 } from './selection-path.js';
-import { FIGURE_CSS, FigureView } from './figure-view.js';
+import { FIGURE_CSS, FigureView, type DiagramPanel } from './figure-view.js';
 import { NUMBER_REF_CSS, NumberRefView } from './number-ref-view.js';
 import {
   NumberSuggestionsPlugin,
@@ -232,6 +232,11 @@ export interface StanzaEditor {
   acceptNumberSuggestion(index: number): boolean;
   /** Gives the images of the figures, by `src`, and draws the figures again with them. */
   setFigureImages(images: ReadonlyMap<string, string>): void;
+  /**
+   * Shows a panel under the drawing of the diagram with its ID, or none (item 268). The editor
+   * leaves what happens in it alone.
+   */
+  setDiagramPanel(panel: DiagramPanel | undefined): void;
   /** The document the editor holds, with the metadata it was given. */
   getDocument(): FromEditorResult;
   /** Receives host-accepted metadata without changing content or selection, or calling onChange. */
@@ -296,6 +301,8 @@ export interface StanzaEditor {
    * it; else puts the cursor at that position.
    */
   selectAt(pos: number): void;
+  /** Where the top-level block with an ID starts, or undefined when no block has it. */
+  positionOf(id: string): number | undefined;
   /** Where the cursor is, to put it back after `setDocument`. */
   getPosition(): EditorPosition;
   /** Puts the cursor at a position, or as near to it as the document allows. */
@@ -349,6 +356,7 @@ export function stanzaExtensions(
   schemes: () => LinkSchemes = () => ({}),
   figureImages: () => ReadonlyMap<string, string> = () => new Map(),
   numberSuggestions?: (suggestions: NumberSuggestions | undefined) => void,
+  diagramPanel: () => DiagramPanel | undefined = () => undefined,
 ): Extensions {
   return [
     ...schemaExtensions(schemes),
@@ -359,7 +367,7 @@ export function stanzaExtensions(
     BlockIds.configure({ ...ids, notice }),
     ContextClasses.configure({ stylesheet }),
     StanzaBlockView.configure({ stylesheet }),
-    FigureView.configure({ images: figureImages }),
+    FigureView.configure({ images: figureImages, panel: diagramPanel }),
     CaptionNumbers.configure({ stylesheet }),
     SelectionPath.configure({ stylesheet }),
     NumberRefView.configure({ stylesheet }),
@@ -377,6 +385,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
   // The `figure` style may be left out of the stylesheet, and is then built in (ADR 0102).
   let stylesheet = withBuiltInStyles(options.stylesheet);
   let figureImages = options.figureImages ?? new Map<string, string>();
+  let diagramPanel: DiagramPanel | undefined;
   let linkSchemes = options.linkSchemes ?? {};
   let meta = options.document.meta;
   let editable = options.editable ?? true;
@@ -406,6 +415,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         () => linkSchemes,
         () => figureImages,
         options.onNumberSuggestions,
+        () => diagramPanel,
       ),
       Extension.create({
         name: 'stanzaEditingGate',
@@ -510,6 +520,10 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     },
     setFigureImages(images) {
       figureImages = images;
+      editor.view.dispatch(editor.state.tr.setMeta('figure-images', true));
+    },
+    setDiagramPanel(panel) {
+      diagramPanel = panel;
       editor.view.dispatch(editor.state.tr.setMeta('figure-images', true));
     },
     setEditable(value) {
@@ -656,6 +670,13 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
           ? NodeSelection.create(doc, at)
           : TextSelection.near(doc.resolve(at));
       editor.view.dispatch(editor.state.tr.setSelection(selection).scrollIntoView());
+    },
+    positionOf(id) {
+      let found: number | undefined;
+      editor.state.doc.forEach((node, offset) => {
+        if (found === undefined && node.attrs['id'] === id) found = offset;
+      });
+      return found;
     },
   };
 }

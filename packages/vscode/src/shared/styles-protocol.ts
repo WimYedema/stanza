@@ -1,4 +1,4 @@
-import { parseImages, type Reason } from './protocol.js';
+import { parseImages, type DroppedImage, type Reason } from './protocol.js';
 
 /**
  * The messages between the extension host and the webview of the style editor (ADR 0036). Both
@@ -22,7 +22,12 @@ export type StylesHostMessage =
    * The PNG and JPEG files of the project as data URLs, by path, to choose an image of a cover or a
    * title block and to show it in the preview (ADR 0091).
    */
-  | { readonly type: 'images'; readonly images: Readonly<Record<string, string>> };
+  | {
+      readonly type: 'images';
+      readonly images: Readonly<Record<string, string>>;
+      /** The images that failed the check, left out; the others are shown. */
+      readonly dropped?: readonly DroppedImage[];
+    };
 
 /** A value that can be written on one line in a stylesheet (`YamlValue` of the format package). */
 export type Value =
@@ -176,8 +181,13 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
         : undefined;
     }
     case 'images': {
-      const images = parseImages(value['images']);
-      return images === undefined ? undefined : { type: 'images', images };
+      const parsed = parseImages(value['images']);
+      if (parsed === undefined) return undefined;
+      return {
+        type: 'images',
+        images: parsed.images,
+        ...(parsed.dropped.length > 0 ? { dropped: parsed.dropped } : {}),
+      };
     }
     default:
       return undefined;

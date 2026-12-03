@@ -10,6 +10,11 @@ export interface HtmlInput {
    * script instead of after it (ADR 0101, item 243).
    */
   readonly preloadUris?: readonly string[];
+  /**
+   * Where the page loads Mermaid from when the document has a diagram (item 268). It is not loaded
+   * with the page: it is large, and most documents have no diagram.
+   */
+  readonly mermaidUri?: string;
 }
 
 /** The policy of a page: no remote resources and only the script and styles that carry the nonce. */
@@ -28,9 +33,17 @@ export const preloadLinks = (uris: readonly string[], nonce: string): string =>
   uris.map((uri) => `<link rel="modulepreload" nonce="${nonce}" href="${uri}">\n`).join('');
 
 /** The page of the editor. Its policy allows no remote resources and only the script that it loads. */
-export function buildHtml({ scriptUri, nonce, cspSource, preloadUris = [] }: HtmlInput): string {
+export function buildHtml({
+  scriptUri,
+  nonce,
+  cspSource,
+  preloadUris = [],
+  mermaidUri,
+}: HtmlInput): string {
   const policy = contentPolicy(nonce, cspSource);
   const preloads = preloadLinks(preloadUris, nonce);
+  const mermaid =
+    mermaidUri === undefined ? '' : `<meta name="stanza-mermaid" content="${mermaidUri}">\n`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -38,7 +51,7 @@ export function buildHtml({ scriptUri, nonce, cspSource, preloadUris = [] }: Htm
 <meta http-equiv="Content-Security-Policy" content="${policy}">
 ${preloads}
 <meta name="stanza-nonce" content="${nonce}">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+${mermaid}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stanza</title>
 <style nonce="${nonce}">
   html, body { margin: 0; min-height: 100%; background: #555555; font-family: sans-serif; }
@@ -134,6 +147,19 @@ ${preloads}
   #figures .row { display: flex; gap: 8px; align-items: center; padding: 6px 8px; flex-wrap: wrap; }
   #figures .row label { flex: 1; }
   #references .hint, #links .hint, #figures .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: #9d9d9d; }
+  /* The source of a diagram, under its drawing in the page (item 268): a panel, not document text. */
+  #editor .diagram-source { display: block; margin: 6px 0 0; padding: 6px; text-align: left; line-height: 1.4;
+    font: 13px var(--vscode-font-family, sans-serif); background: #252526; color: #cccccc;
+    border: 1px solid #454545; border-radius: 3px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+  #editor .diagram-source textarea { display: block; box-sizing: border-box; width: 100%; resize: vertical; padding: 4px 6px;
+    font: 13px/1.4 var(--vscode-editor-font-family, monospace); tab-size: 2; white-space: pre;
+    background: #1e1e1e; color: #d4d4d4; border: 1px solid #454545; }
+  #editor .diagram-source .diagram-problem { margin: 4px 0; min-height: 1.4em; white-space: pre-wrap; font-size: 12px; }
+  #editor .diagram-source .diagram-problem[data-kind="error"] { color: #f48771; }
+  #editor .diagram-source .diagram-problem[data-kind="warning"] { color: #cca700; }
+  #editor .diagram-source .row { display: flex; gap: 6px; align-items: center; }
+  #editor .diagram-source button { font: 12px sans-serif; padding: 3px 10px; }
+  #editor .diagram-source .diagram-note { margin-left: auto; color: #9d9d9d; font-size: 11px; }
   #numbers { position: fixed; z-index: 5; width: min(420px, 90vw); background: #252526;
     color: #cccccc; font: 13px sans-serif; border: 1px solid #454545;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6); }

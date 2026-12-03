@@ -166,3 +166,55 @@ describe('changing the selected figure', () => {
     ]);
   });
 });
+
+describe('a diagram (ADR 0104, item 268)', () => {
+  const source = 'flowchart LR\n  A --> B';
+  const diagram = figure({ src: '', mermaid: source, alt: 'From A to B' });
+  const doc = build(paragraph('Before.'), diagram);
+
+  it('is inserted from its source, with alt text, and selected', () => {
+    const { result, next } = run(atText(build(paragraph('Before.'))), {
+      type: 'insert-diagram',
+      mermaid: source,
+      alt: 'From A to B',
+    });
+    expect(result).toEqual({ ok: true });
+    expect(blocks(next.doc)[1]?.attrs).toMatchObject({ mermaid: source, alt: 'From A to B' });
+    expect(editorContext(next, stylesheet).figure).toMatchObject({ mermaid: source });
+  });
+
+  it('needs its source, and alt text unless it is decorative', () => {
+    const state = atText(build(paragraph('Before.')));
+    expect(run(state, { type: 'insert-diagram', mermaid: ' ', alt: 'A' }).result).toMatchObject({
+      ok: false,
+      reason: 'invalid-argument',
+      message: 'A diagram needs its Mermaid source.',
+    });
+    expect(run(state, { type: 'insert-diagram', mermaid: source, alt: '' }).result).toMatchObject({
+      ok: false,
+      reason: 'invalid-argument',
+    });
+  });
+
+  it('changes its source and keeps its ID, alt text and size', () => {
+    const { result, next } = run(selecting(doc, 1), {
+      type: 'set-figure',
+      mermaid: 'flowchart TD\n  A --> C',
+    });
+    expect(result).toEqual({ ok: true });
+    expect(blocks(next.doc)[1]?.attrs).toMatchObject({
+      id: 'k7m2q9x4zb',
+      mermaid: 'flowchart TD\n  A --> C',
+      alt: 'From A to B',
+    });
+  });
+
+  it('is the only figure with a source', () => {
+    const image = build(paragraph('Before.'), figure());
+    expect(run(selecting(image, 1), { type: 'set-figure', mermaid: source }).result).toMatchObject({
+      ok: false,
+      reason: 'not-applicable',
+      message: 'Only a diagram has a Mermaid source.',
+    });
+  });
+});

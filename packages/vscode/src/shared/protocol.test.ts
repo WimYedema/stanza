@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TEXT_LENGTH, parseHostMessage, parseWebviewMessage } from './protocol.js';
+import {
+  MAX_TEXT_LENGTH,
+  droppedImagesText,
+  parseHostMessage,
+  parseWebviewMessage,
+} from './protocol.js';
 
 describe('parseWebviewMessage', () => {
   it('checks both source snapshots for guarded metadata edits', () => {
@@ -16,6 +21,20 @@ describe('parseWebviewMessage', () => {
       purpose: 'replace',
     });
     expect(parseWebviewMessage({ type: 'pick-figure-image', purpose: 'other' })).toBeUndefined();
+  });
+  it('takes a drawn diagram only with an ID, its source, configuration, SVG and PNG', () => {
+    const drawn = {
+      type: 'diagram-drawn',
+      id: 'p4c8w2m7ra',
+      source: 'flowchart LR',
+      config: '{}',
+      svg: '<svg/>',
+      png: 'iVBORw0KGgo=',
+    };
+    expect(parseWebviewMessage(drawn)).toEqual(drawn);
+    expect(parseWebviewMessage({ ...drawn, id: '../evil' })).toBeUndefined();
+    expect(parseWebviewMessage({ ...drawn, png: 'not base64!' })).toBeUndefined();
+    expect(parseWebviewMessage({ ...drawn, svg: '' })).toBeUndefined();
   });
   it('takes action timings only with a list of durations for every measured action', () => {
     const timings = { type: [1, 2.5], enter: [3], style: [], strong: [0] };
@@ -238,6 +257,12 @@ describe('parseHostMessage', () => {
       type: 'figure-images',
       images,
     });
+    // The stored picture of a diagram is an SVG, by the diagram's key (ADR 0104).
+    const withDiagram = { ...images, 'mermaid:k3w7d2m9qa': 'data:image/svg+xml;base64,PHN2Zy8+' };
+    expect(parseHostMessage({ type: 'figure-images', images: withDiagram })).toEqual({
+      type: 'figure-images',
+      images: withDiagram,
+    });
     expect(parseHostMessage({ type: 'declared', ok: false, message: 'No.' })).toEqual({
       type: 'declared',
       ok: false,
@@ -252,6 +277,51 @@ describe('parseHostMessage', () => {
     expect(parseHostMessage(refused)).toEqual(refused);
   });
 
+  it('leaves out each picture that fails its check, names it, and keeps the others', () => {
+    const good = { '../assets/pump.png': 'data:image/png;base64,iVBORw0KGgo=' };
+    const svg = 'data:image/svg+xml;base64,PHN2Zy8+';
+    expect(
+      parseHostMessage({
+        type: 'figure-images',
+        images: {
+          ...good,
+          'a.png': 'https://example.com/a.png',
+          'a.svg': svg,
+          'b.png': 5,
+          'mermaid:k3w7d2m9qa': 'data:text/html;base64,PGI+',
+        },
+      }),
+    ).toEqual({
+      type: 'figure-images',
+      images: good,
+      dropped: [
+        { key: 'a.png', reason: 'it is not a data URL of a PNG or JPEG' },
+        { key: 'a.svg', reason: 'it is not a data URL of a PNG or JPEG' },
+        { key: 'b.png', reason: 'it is not a data URL of a PNG or JPEG' },
+        { key: 'mermaid:k3w7d2m9qa', reason: 'it is not a data URL of an SVG' },
+      ],
+    });
+    // Covers have no diagrams, so an SVG there is left out even by a diagram's key.
+    expect(parseHostMessage({ type: 'images', images: { 'mermaid:k3w7d2m9qa': svg } })).toEqual({
+      type: 'images',
+      images: {},
+      dropped: [{ key: 'mermaid:k3w7d2m9qa', reason: 'it is not a data URL of a PNG or JPEG' }],
+    });
+    // What would make the message too large is left out; what came before it stays.
+    const half = `data:image/png;base64,${'A'.repeat(MAX_TEXT_LENGTH / 2)}`;
+    expect(parseHostMessage({ type: 'images', images: { 'a.png': half, 'b.png': half } })).toEqual({
+      type: 'images',
+      images: { 'a.png': half },
+      dropped: [{ key: 'b.png', reason: 'the images together are too large' }],
+    });
+    expect(
+      droppedImagesText([
+        { key: 'a.png', reason: 'x' },
+        { key: 'b.png', reason: 'y' },
+      ]),
+    ).toBe('2 pictures were not shown: a.png (x); b.png (y).');
+  });
+
   it.each([
     null,
     { type: 'init', documentText: 'a', stylesheetText: 'b', defaults: {}, usedIds: [1] },
@@ -263,11 +333,7 @@ describe('parseHostMessage', () => {
     { type: 'external-text' },
     { type: 'used-ids', ids: 'x' },
     { type: 'images' },
-    { type: 'images', images: { 'a.png': 5 } },
-    { type: 'images', images: { 'a.svg': 'data:image/svg+xml;base64,PHN2Zy8+' } },
-    { type: 'images', images: { 'a.png': 'https://example.com/a.png' } },
     { type: 'figure-images' },
-    { type: 'figure-images', images: { 'a.png': 'https://example.com/a.png' } },
     { type: 'declared', ok: 'yes', message: '' },
     { type: 'declared', ok: true },
     { type: 'refused', title: 'T', reasons: [{ line: 1 }], canFormat: true },

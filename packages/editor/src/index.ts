@@ -18,6 +18,7 @@ export {
   type StanzaEditor,
   type StanzaEditorOptions,
 } from './editor.js';
+export type { DiagramPanel } from './figure-view.js';
 export type { Notice } from './notice.js';
 export type { NumberSuggestion, NumberSuggestions } from './number-suggestions.js';
 export type { EditorPosition } from './position.js';

@@ -48,11 +48,12 @@ describe('the example projects', () => {
     },
   );
 
-  // The technical note also has a figure in its text (ADR 0102), so two pictures.
+  // The technical note also has a figure in its text (ADR 0102) and a diagram, which is an SVG with
+  // a PNG for programs that cannot draw SVG (ADR 0104): four pictures.
   it.each([
     ['corporate-report', 'build/documents/annual-review.docx', 1],
     ['classic-cover', 'build/documents/field-guide.docx', 1],
-    ['technical-note', 'build/documents/cache-design.docx', 2],
+    ['technical-note', 'build/documents/cache-design.docx', 4],
   ])('%s has a cover of rows with its image', async (name, path, pictures) => {
     const { written } = await buildExample(name);
     const files = unzipSync(written.get(path) ?? new Uint8Array());
@@ -72,6 +73,15 @@ describe('the example projects', () => {
     const body = document.slice(document.indexOf('<w:sectPr'));
     expect(body).toMatch(/<w:pStyle w:val="Figure"\/>.*?<wp:inline/s);
     expect(body).toContain('descr="Three boxes in a row joined by arrows');
+  });
+
+  it('technical-note has a Mermaid diagram, from its stored SVG and PNG (ADR 0104)', async () => {
+    const { written } = await buildExample('technical-note');
+    const files = unzipSync(written.get('build/documents/cache-design.docx') ?? new Uint8Array());
+    const document = strFromU8(files['word/document.xml'] ?? new Uint8Array());
+    expect(document).toContain('descr="A document whose hash is in the cache');
+    expect(document).toContain('svgBlip');
+    expect(Object.keys(files).filter((file) => file.endsWith('.svg'))).toHaveLength(1);
   });
 
   it('plain-memo has a title block before its text, and no cover', async () => {

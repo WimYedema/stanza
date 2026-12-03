@@ -69,6 +69,7 @@ function figureOf(node: EditorNode): FigureState {
     alt: typeof attrs['alt'] === 'string' ? attrs['alt'] : '',
     decorative: attrs['decorative'] === true,
     size: attrs['size'] === 'half' ? 'half' : 'full',
+    ...(typeof attrs['mermaid'] === 'string' ? { mermaid: attrs['mermaid'] } : {}),
   };
 }
 

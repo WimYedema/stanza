@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommandResult, EditorCommand, StanzaEditor } from '@stanza/editor';
-import { createFigurePrompt, type FigurePrompt } from './figure-prompt.js';
+import { NEW_DIAGRAM_SOURCE, createFigurePrompt, type FigurePrompt } from './figure-prompt.js';
 
 let root: HTMLElement;
 let prompt: FigurePrompt;
@@ -9,6 +9,7 @@ let answer: CommandResult = { ok: true };
 const run = vi.fn<(command: EditorCommand) => CommandResult>(() => answer);
 const focus = vi.fn<() => void>();
 const answered = vi.fn<(command: EditorCommand, result: CommandResult) => void>();
+const diagramInserted = vi.fn<() => void>();
 
 const editor = {
   run,
@@ -23,7 +24,8 @@ beforeEach(() => {
   run.mockClear();
   focus.mockClear();
   answered.mockClear();
-  prompt = createFigurePrompt(root, { editor: () => editor, answered });
+  diagramInserted.mockClear();
+  prompt = createFigurePrompt(root, { editor: () => editor, answered, diagramInserted });
 });
 afterEach(() => {
   document.body.replaceChildren();
@@ -74,5 +76,32 @@ describe('the figure prompt (ADR 0102)', () => {
     expect(root.hidden).toBe(true);
     expect(run).not.toHaveBeenCalled();
     expect(focus).toHaveBeenCalled();
+  });
+});
+
+describe('the prompt of a new diagram (item 268)', () => {
+  it('inserts a small flowchart with the alt text, and then has its source opened', () => {
+    prompt.openDiagram();
+    expect(root.hidden).toBe(false);
+    alt().value = 'The states of an order';
+    enter();
+    expect(run).toHaveBeenCalledWith({
+      type: 'insert-diagram',
+      mermaid: NEW_DIAGRAM_SOURCE,
+      alt: 'The states of an order',
+      decorative: false,
+      size: 'full',
+    });
+    expect(diagramInserted).toHaveBeenCalledOnce();
+    expect(focus).not.toHaveBeenCalled();
+    expect(root.hidden).toBe(true);
+  });
+
+  it('opens nothing when the diagram was not inserted', () => {
+    answer = { ok: false, reason: 'not-applicable', message: 'No block here.' };
+    prompt.openDiagram();
+    alt().value = 'A';
+    enter();
+    expect(diagramInserted).not.toHaveBeenCalled();
   });
 });

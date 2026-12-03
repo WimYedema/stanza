@@ -3,8 +3,14 @@ import { posix } from 'node:path';
 import * as vscode from 'vscode';
 import {
   collectBlockIds,
+  diagramHash,
   indexProjectReferences,
   isNodeId,
+  mermaidConfig,
+  readImageInfo,
+  readSvgSize,
+  resolveDiagramTheme,
+  withBuiltInStyles,
   parseReferenceLink,
   referenceFile,
   resolveProjectReference,
@@ -20,6 +26,7 @@ import { parseDocument, serializeDocument } from '@stanza/format';
 import {
   latestThreads,
   reviewThreads,
+  storeDiagramPicture,
   threadStatusEdit,
   type LoadedProject,
 } from '@stanza/project';
@@ -373,6 +380,7 @@ class EditorSession {
       nonce: randomBytes(16).toString('base64'),
       cspSource: webview.cspSource,
       preloadUris: chunkUris(webview, dist),
+      mermaidUri: webview.asWebviewUri(vscode.Uri.joinPath(dist, 'mermaid.min.js')).toString(),
     });
     this.disposables.push(
       webview.onDidReceiveMessage((raw: unknown) => {
@@ -528,6 +536,9 @@ class EditorSession {
         // Outside the queue, as the dialog waits for the person.
         void this.pickFigure(message.purpose);
         return;
+      case 'diagram-drawn':
+        await this.storeDiagram(message);
+        return;
       case 'review-push':
       case 'review-pull':
       case 'open-review-folder':
@@ -538,6 +549,45 @@ class EditorSession {
       case undefined:
         return;
     }
+  }
+
+  /**
+   * Stores the pictures of a diagram that the editor drew (ADR 0104, item 268), under the hash of
+   * its source and the look of the stylesheet now, and removes its older ones. A drawing made with
+   * another look, from before the stylesheet changed, is not stored: the editor draws it again.
+   */
+  private async storeDiagram(
+    message: Extract<WebviewMessage, { type: 'diagram-drawn' }>,
+  ): Promise<void> {
+    const root = this.root;
+    if (root === undefined || !isNodeId(message.id)) return;
+    const { stylesheet } = await this.diagnostics.configuration(root);
+    if (stylesheet === undefined) return;
+    const theme = resolveDiagramTheme(withBuiltInStyles(stylesheet));
+    if (JSON.stringify(mermaidConfig(theme)) !== message.config) {
+      this.log.appendLine(`The diagram ${message.id} was drawn with an older look; not stored.`);
+      return;
+    }
+    const png = new Uint8Array(Buffer.from(message.png, 'base64'));
+    if (readSvgSize(message.svg) === undefined || readImageInfo(png)?.format !== 'png') {
+      this.log.appendLine(`The pictures of the diagram ${message.id} are not an SVG and a PNG.`);
+      return;
+    }
+    try {
+      await storeDiagramPicture(
+        storageOf(root),
+        { id: message.id, hash: diagramHash(message.source, theme), svg: message.svg, png },
+        (path) => Promise.resolve(vscode.workspace.fs.delete(uriInProject(root, path))),
+      );
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      await vscode.window.showErrorMessage(
+        `Stanza: the pictures of the diagram could not be stored: ${reason}`,
+      );
+      return;
+    }
+    this.diagnostics.invalidate(root);
+    this.scheduleRefresh();
   }
 
   /** Asks for the image of a figure and sends what the document can show (ADR 0102). */
@@ -1015,7 +1065,7 @@ class EditorSession {
     if (this.watched === root.toString()) return;
     this.watched = root.toString();
     const watcher = vscode.workspace.createFileSystemWatcher(
-      new vscode.RelativePattern(root, '**/*.{yaml,yml,stanza.md,png,jpg,jpeg}'),
+      new vscode.RelativePattern(root, '**/*.{yaml,yml,stanza.md,png,jpg,jpeg,svg}'),
     );
     this.disposables.push(
       watcher,
