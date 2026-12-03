@@ -17,13 +17,14 @@ import { el, option, redrawKeepingFocus } from './styles-dom.js';
 import { styleGroups, styleValue } from './toolbar.js';
 
 /**
- * The Object tab of the inspector (ADR 0105): the node chosen in the path bar, by default the block
+ * The Properties tab of the inspector (ADR 0105, which called it the Object tab): the node chosen in the path bar, by default the block
  * at the cursor. In sections, each only where it applies: its style, the marks its style offers,
  * its identity (ID, Copy reference, what refers to it), a figure's alt text and size, the caption of
  * a figure or table, its look read only with Edit style, and the checks about it. It replaces the
  * style cards of ADRs 0054 and 0055 and the prompt for a selected figure. Character styles are
  * applied from its list of marks and a caption is added here, not in the top bar (item 272), as
- * considered changes rather than ones made every few sentences.
+ * considered changes rather than ones made every few sentences. The document itself, the first
+ * level of the path bar, shows its properties (item 257), in place of the panel above the page.
  */
 
 export interface ObjectTabHost {
@@ -43,6 +44,8 @@ export interface ObjectTabHost {
   copy(text: string, html: string): void;
   /** Whether the tab can be seen; it is not drawn while it cannot. */
   visible(): boolean;
+  /** The properties of the document, shown when the document is chosen (ADR 0080, item 257). */
+  documentPanel(): HTMLElement;
 }
 
 export interface ObjectTab {
@@ -458,15 +461,24 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     redrawKeepingFocus(root, () => {
       const heading = el('p', 'inspector-heading', level.label);
       if (level.kind === 'document') {
-        root.replaceChildren(
-          heading,
-          section(
-            'Document',
-            el('p', undefined, 'The properties of the document are in the panel above the page.'),
-          ),
-        );
+        // The same element each time, so that a draft of the properties is kept.
+        root.replaceChildren(heading, host.documentPanel());
         return;
       }
+      // The way back up to the document, which the path bar has far away (item 257).
+      const documentLevel = path[0];
+      const up = el(
+        'button',
+        'inspector-document-link',
+        `Document: ${documentLevel?.label ?? ''} ›`,
+      );
+      up.type = 'button';
+      up.title = 'Show the properties of the document';
+      up.addEventListener('click', () => {
+        if (documentLevel === undefined) return;
+        editor.choosePathLevel(documentLevel);
+        draw();
+      });
       const sections = [
         styleSection(editor, context, path, level),
         marksSection(editor, context, path, level),
@@ -476,7 +488,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         appearanceSection(level),
         level.pos === undefined ? undefined : checksSection(diagnostics),
       ].filter((part) => part !== undefined);
-      root.replaceChildren(heading, ...sections);
+      root.replaceChildren(up, heading, ...sections);
     });
   }
 

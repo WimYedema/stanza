@@ -63,7 +63,15 @@ describe('staged webview startup', () => {
     expect(content?.textContent).toContain('Heading');
     expect(content?.getAttribute('contenteditable')).toBe('false');
     expect(document.getElementById('startup-status')?.textContent).toContain('read-only');
-    expect(document.querySelector<HTMLFieldSetElement>('#metadata fieldset')?.disabled).toBe(true);
+    // A click on the desk around the sheet shows the properties of the document (item 257).
+    const desk = document.getElementById('desk') as HTMLElement;
+    desk.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    desk.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(document.getElementById('inspector-tab-object')?.textContent).toBe('Properties');
+    expect(document.querySelector('.inspector-heading')?.textContent).toBe('Document');
+    expect(
+      document.querySelector<HTMLFieldSetElement>('#inspector .metadata fieldset')?.disabled,
+    ).toBe(true);
     paint();
     const stages = (): string[] =>
       sent.flatMap((message) => (message.type === 'painted' ? [message.stage] : []));
@@ -88,7 +96,7 @@ describe('staged webview startup', () => {
     paint();
     expect(stages()).toEqual(['visible', 'editable']);
     expect(sent.some((message) => message.type === 'change')).toBe(false);
-    const properties = document.getElementById('metadata');
+    const properties = document.querySelector<HTMLElement>('#inspector .metadata');
     if (properties === null) throw new Error('No properties panel.');
     const click = (text: string, root: ParentNode = properties): void => {
       const button = [...root.querySelectorAll('button')].find(

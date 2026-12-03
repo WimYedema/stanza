@@ -26,7 +26,7 @@ From top to bottom and left to right: the top bar, the path bar, the page, and t
 - **The top bar** holds what is applied often or chosen once per block: the block list (ADR 0029), Strong, Emphasis, Code and Link, the lists, the insert group (Table, Figure, Code block, Contents), Reference, Export DOCX, Style editor, and a button that shows or hides the inspector. Its keys stay as ADR 0027 has them. When the editor is narrow, the insert group folds into an Insert menu and the rarest actions into a More menu (`⋯`); the block list and the marks never fold. (Built with item 271: the bar never wraps, and folds in a fixed order, first Export DOCX and Style editor, then Reference, the lists, the insert group and the table buttons. The review buttons and Show resolved comments moved to the Review tab with item 254. The zoom is in VS Code's status bar, ADR 0106.)
 - **The path bar** is the breadcrumb of the selection (below).
 - **The page** is the document as it is now (ADR 0028), with the node chosen in the path bar outlined and its style tag in the left margin, and the review markers in the right margin.
-- **The inspector** is a panel on the right with three tabs: Object, Review and Problems.
+- **The inspector** is a panel on the right with three tabs: Object, Review and Problems. (Renamed with item 257, decided with the product owner on 2026-12-03: the Object tab is called Properties, with the icon ⓘ, the name that other editors use for the properties of what is selected. The rest of this ADR keeps the old name.)
 
 There is no floating toolbar at the selection. It would cover the text being written, compete with the review markers, and be harder to reach from the keyboard than keys and the top bar.
 
@@ -66,7 +66,7 @@ It shows the node chosen in the path bar, in sections, each only where it applie
 - **Caption,** for a figure or a table: Add caption when it has none, which puts the caption where the stylesheet puts captions of its kind, or Go to caption. Without a caption it has no number (ADR 0102). It is here and not in the top bar, as a considered change rather than one made every few sentences. (Item 272.)
 - **Appearance:** what the style looks like, in one or two sentences, read-only, with Edit style (ADR 0055). No font, size or colour can be set here (principle 2).
 - **Checks:** the diagnostics of this node, or that there is nothing to report.
-- **The document,** when the first level of the path bar is chosen: its metadata, with what is explicit, inherited from the project, missing or set by the system, edited as ADR 0080 says. The panel above the page goes.
+- **The document,** when the first level of the path bar is chosen: its metadata, with what is explicit, inherited from the project, missing or set by the system, edited as ADR 0080 says. The panel above the page goes. (Built with item 257: the same panel, so that a draft is kept while other nodes are chosen. The path bar is far from the tab, so there are three more ways to the document, decided with the product owner on 2026-12-03: a click on the desk around the sheet, as in other design tools; a click on the cover, title block, header or footer, which show its properties, with the focus on the title; and a link "Document:" with the title and › at the top of the tab whenever another node is shown.)
 
 It replaces the style cards under the toolbar (ADRs 0054, 0055). The usage of a style moves to the style editor (`Uses in project`, item 259); the document editor no longer works it out. A figure that is in the document is edited here; the figure prompt stays only for inserting one, because a new figure needs its alt text before it is in the document. (Changed with item 253.)
 
@@ -83,6 +83,8 @@ It replaces the style cards under the toolbar (ADRs 0054, 0055). The usage of a 
 
 The diagnostics of the document, those of the selected node first, each a link to its place, with the quick fixes that VS Code's Problems panel offers. The count is on the tab and on the rail. VS Code's own Problems panel stays as it is.
 
+(Built with item 255.) The tab lists "At the selection" and then "Elsewhere", or "In the document" when nothing is at the selection. Within each, the problems follow the order of the document, and those about no block, such as the metadata, come last. The quick fixes of a document's checks are Declare variant and the update of a moved reference path; the host runs the same command as VS Code's Problems panel, which checks again that the fix applies.
+
 <!-- stanza: #g5ztea6hgv -->
 ### The missing-variant message
 
@@ -90,6 +92,8 @@ When a mark is refused because the style does not offer it, two things happen:
 
 - **At the selection,** a short note, read out by a screen reader: "Strong is not offered in Caption, so nothing was changed.", with Declare variant and Dismiss. It goes on the next key or click elsewhere. It replaces the notice line for this refusal; other notices stay on the notice line.
 - **In the Object tab,** the mark's line says "not offered" with Declare variant, and stays as long as the style is the same.
+
+(Built with item 256.) The note is under the cursor. The key or click that refused the mark does not close it. Tab moves the focus into the note, so that Declare variant can be reached from the keyboard, and Escape closes it and gives the focus back to the text. The line in the Object tab was already there (item 272).
 
 <!-- stanza: #s834q381nr -->
 ### Keys for styles

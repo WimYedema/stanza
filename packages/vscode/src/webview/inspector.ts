@@ -65,10 +65,13 @@ export interface Inspector {
   visible(id: string): boolean;
   /** Lays the inspector out again for the width of the editor. */
   layout(): void;
+  /** Shows a count on a tab and on its rail button, or none when it is zero (item 255). */
+  setCount(id: string, count: number): void;
 }
 
 interface Tab {
   readonly id: string;
+  readonly label: string;
   readonly button: HTMLButtonElement;
   readonly rail: HTMLButtonElement;
   readonly panel: HTMLElement;
@@ -264,7 +267,7 @@ export function createInspector(options: InspectorOptions): Inspector {
       content.setAttribute('role', 'tabpanel');
       content.setAttribute('aria-labelledby', button.id);
       content.classList.add('inspector-tab');
-      const tab: Tab = { id, button, rail: railButton, panel: content };
+      const tab: Tab = { id, label, button, rail: railButton, panel: content };
       button.addEventListener('click', () => {
         save({ tab: id });
         draw();
@@ -291,5 +294,23 @@ export function createInspector(options: InspectorOptions): Inspector {
     show,
     visible: (id) => state.open && current()?.id === id && (!folded || drawer),
     layout,
+    setCount(id, count) {
+      const tab = tabs.find((each) => each.id === id);
+      if (tab === undefined) return;
+      const named = count === 0 ? tab.label : `${tab.label}, ${String(count)}`;
+      tab.button.replaceChildren(tab.label);
+      tab.rail.querySelector('.inspector-count')?.remove();
+      if (count > 0) {
+        const badge = document.createElement('span');
+        badge.className = 'inspector-count';
+        badge.textContent = String(count);
+        badge.setAttribute('aria-hidden', 'true');
+        tab.button.append(' ', badge);
+        tab.rail.append(badge.cloneNode(true));
+      }
+      tab.button.setAttribute('aria-label', named);
+      tab.rail.setAttribute('aria-label', named);
+      tab.rail.title = named;
+    },
   };
 }

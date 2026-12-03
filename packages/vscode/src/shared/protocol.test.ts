@@ -409,6 +409,18 @@ describe('the diagnostics message', () => {
         { severity: 'warning', code: 'missing-id', message: 'No ID.', path: 'blocks[0]' },
         { severity: 'error', code: 'unknown-style', message: 'No style.', nodeId: 'k7m2q9x4zb' },
         { severity: 'error', code: 'x', message: 'Y.' },
+        {
+          severity: 'error',
+          code: 'mark-not-allowed',
+          message: 'No strong.',
+          fix: { kind: 'declare-variant', style: 'body', mark: 'strong' },
+        },
+        {
+          severity: 'warning',
+          code: 'reference-moved',
+          message: 'Moved.',
+          fix: { kind: 'reference-path', href: 'a.md', replacement: 'b.md' },
+        },
       ],
     };
     expect(parseHostMessage(message)).toEqual(message);
@@ -429,6 +441,10 @@ describe('the diagnostics message', () => {
       diagnostics: [{ severity: 'error', code: 'a', message: 'b', nodeId: 5 }],
     },
     { type: 'diagnostics', diagnostics: [null] },
+    {
+      type: 'diagnostics',
+      diagnostics: [{ severity: 'error', code: 'a', message: 'b', fix: { kind: 'use-tokens' } }],
+    },
   ])('refuses %j', (value) => {
     expect(parseHostMessage(value)).toBeUndefined();
   });
@@ -448,6 +464,14 @@ describe('the messages of review threads (ADR 0086)', () => {
     );
     expect(parseWebviewMessage({ type: 'open-review', key: '' })).toBeUndefined();
     expect(parseWebviewMessage({ type: 'open-review', key: 'x'.repeat(5000) })).toBeUndefined();
+  });
+
+  it('takes the fix of a reference path from the Problems tab (item 255)', () => {
+    expect(parseWebviewMessage({ type: 'fix-reference-path', href: 'old.md' })).toEqual({
+      type: 'fix-reference-path',
+      href: 'old.md',
+    });
+    expect(parseWebviewMessage({ type: 'fix-reference-path', href: '' })).toBeUndefined();
   });
 
   it('takes a new place for a thread, checked (item 254)', () => {

@@ -182,3 +182,22 @@ describe('the marks of the diagnostics', () => {
     });
   });
 });
+
+describe('the places of the diagnostics (item 255)', () => {
+  it('gives each diagnostic with its block, in the order of the document, unplaced ones last', () => {
+    const api = open();
+    const meta = diagnostic({ message: 'About no block.' });
+    const second = diagnostic({ path: 'blocks[2]', message: 'Sub A.' });
+    const first = diagnostic({ nodeId: 'k7m2q9x4zb' as NodeId, message: 'One.' });
+    api.setDiagnostics([meta, second, first]);
+    const places = api.getDiagnosticPlaces();
+    expect(places.map((place) => place.diagnostic.message)).toEqual([
+      'One.',
+      'Sub A.',
+      'About no block.',
+    ]);
+    expect(places[0]?.pos).toBe(0);
+    expect(places[1]?.pos).toBeGreaterThan(0);
+    expect(places[2]).not.toHaveProperty('pos');
+  });
+});

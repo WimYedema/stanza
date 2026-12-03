@@ -96,3 +96,97 @@ describe('the notices', () => {
     expect(run).not.toHaveBeenCalled();
   });
 });
+
+describe('the note at the selection (item 256)', () => {
+  function withNote(answer: CommandResult | undefined = { ok: true }) {
+    const line = document.createElement('div');
+    const root = document.createElement('div');
+    document.body.replaceChildren(line, root);
+    const sent: WebviewMessage[] = [];
+    const run = vi.fn<(command: EditorCommand) => CommandResult | undefined>(() => answer);
+    const focusText = vi.fn();
+    const notices = createNotices(
+      line,
+      (message) => sent.push(message),
+      (given) => run(given),
+      {
+        root,
+        at: () => ({ top: 100, bottom: 118, left: 200 }),
+        styleLabel: (style) => (style === 'plain' ? 'Plain text' : style),
+        focusText,
+      },
+    );
+    const named = (text: string) =>
+      [...root.querySelectorAll('button')].find((b) => b.textContent === text);
+    /** Lets the key or click that refused the mark end, as the note waits for the next one. */
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    return { line, root, sent, run, notices, named, focusText, settle };
+  }
+
+  it('says at the selection that the mark is not offered, in place of the line', () => {
+    const { line, root, notices, named } = withNote();
+    notices.answered(command, refusal);
+    expect(root.hidden).toBe(false);
+    expect(root.getAttribute('role')).toBe('alert');
+    expect(root.querySelector('p')?.textContent).toBe(
+      'Strong is not offered in Plain text, so nothing was changed.',
+    );
+    expect(root.style.top).toBe('124px');
+    expect(root.style.left).toBe('188px');
+    expect(named('Declare variant')).toBeDefined();
+    expect(named('Dismiss')).toBeDefined();
+    expect(line.textContent).toBe('');
+  });
+
+  it('declares the variant and tries the command again when it is declared', () => {
+    const { root, sent, run, notices, named, focusText } = withNote();
+    notices.answered(command, refusal);
+    named('Declare variant')?.click();
+    expect(root.hidden).toBe(true);
+    expect(focusText).toHaveBeenCalled();
+    expect(sent).toEqual([{ type: 'declare-variant', style: 'plain', mark: 'strong' }]);
+    notices.declared(true, '');
+    expect(run).toHaveBeenCalledExactlyOnceWith(command);
+  });
+
+  it('goes on Dismiss, on the next key, or on a click elsewhere, but not on its own key', async () => {
+    const { root, sent, notices, named, settle } = withNote();
+    notices.answered(command, refusal);
+    // The key that refused the mark is still going on.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', ctrlKey: true }));
+    expect(root.hidden).toBe(false);
+    named('Dismiss')?.click();
+    expect(root.hidden).toBe(true);
+
+    notices.answered(command, refusal);
+    await settle();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'x' }));
+    expect(root.hidden).toBe(true);
+
+    notices.answered(command, refusal);
+    await settle();
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    expect(root.hidden).toBe(true);
+    expect(sent).toEqual([]);
+  });
+
+  it('takes the focus on Tab, and closes on Escape', async () => {
+    const { root, notices, named, settle, focusText } = withNote();
+    notices.answered(command, refusal);
+    await settle();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    expect(document.activeElement).toBe(named('Declare variant'));
+    named('Declare variant')?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(root.hidden).toBe(true);
+    expect(focusText).toHaveBeenCalled();
+  });
+
+  it('keeps other refusals on the line', () => {
+    const { line, root, notices } = withNote();
+    notices.answered(command, refusalWithoutFix);
+    expect(root.hidden).toBe(true);
+    expect(line.textContent).toBe('not-applicable: Put the cursor in a block of text.');
+  });
+});

@@ -49,6 +49,7 @@ let root: HTMLElement;
 let editor: StanzaEditor;
 let tab: ObjectTab;
 let visible = true;
+const properties = document.createElement('section');
 const host = {
   answered: vi.fn(),
   declareVariant: vi.fn(),
@@ -70,6 +71,7 @@ beforeEach(() => {
     editor: () => editor,
     stylesheet: () => editor.getStylesheet(),
     visible: () => visible,
+    documentPanel: () => properties,
   });
 });
 afterEach(() => {
@@ -93,7 +95,7 @@ const level = (kind: string): PathLevel => {
   return found;
 };
 
-describe('the Object tab (ADR 0105)', () => {
+describe('the Properties tab (ADR 0105)', () => {
   it('shows a paragraph: its style, its marks, its look, and its checks', () => {
     at(1, 2);
     expect(root.querySelector('.inspector-heading')?.textContent).toBe('¶ body');
@@ -224,6 +226,31 @@ describe('the Object tab (ADR 0105)', () => {
       { ok: true },
     );
     expect(editor.getContext().characterStyles).toContain('marker');
+  });
+
+  it('has a way up to the document at the top, which shows its properties (item 257)', () => {
+    properties.textContent = 'The properties';
+    at(1, 2);
+    const up = root.querySelector<HTMLButtonElement>('.inspector-document-link');
+    expect(up?.textContent).toBe('Document: Harbour ›');
+    up?.click();
+    expect(root.querySelector('.inspector-heading')?.textContent).toBe('Harbour');
+    expect(root.lastElementChild).toBe(properties);
+    expect(root.querySelector('.inspector-document-link')).toBeNull();
+  });
+
+  it('shows the properties of the document when the document is chosen (item 257)', () => {
+    properties.textContent = 'The properties';
+    at(1, 2);
+    editor.choosePathLevel(level('document'));
+    tab.refresh();
+    expect(root.querySelector('.inspector-heading')?.textContent).toBe('Harbour');
+    expect(root.lastElementChild).toBe(properties);
+    // The same panel each time, so that a draft in it is kept.
+    at(1, 2);
+    editor.choosePathLevel(level('document'));
+    tab.refresh();
+    expect(root.lastElementChild).toBe(properties);
   });
 
   it('is not drawn while it cannot be seen', () => {
