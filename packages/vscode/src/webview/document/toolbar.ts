@@ -1,0 +1,778 @@
+import {
+  BODY_STYLE,
+  CODE_STYLE,
+  RESERVED_PARAGRAPH_STYLES,
+  defaultHeadingStyle,
+  type HeadingLevel,
+} from '@stanza/core';
+import type { CommandResult, EditorCommand, EditorContext, StanzaEditor } from '@stanza/editor';
+import { createMenuButton, type MenuEntry, type MenuSection } from '../shared/menu.js';
+
+/**
+ * The top bar (ADRs 0027, 0029, 0105; item 271): one row, in the order of the mockup of item 245.
+ * The block list; Strong, Emphasis, Code and Link; the lists; Table, Figure, Code block and the
+ * Contents menu; Reference; the table buttons, only in a table; and at the right Export DOCX, Style
+ * editor and the Inspector button. A button shows whether its command is on at the cursor, and is
+ * disabled with its reason when the command has no place there.
+ *
+ * The bar never wraps. When it is too narrow, groups fold in a fixed order: the rarest actions into
+ * the More menu (`⋯`), the insert group into an Insert menu. The block list and the marks never
+ * fold.
+ */
+interface ButtonSpec {
+  /** The text on the button. */
+  readonly text: string;
+  /** The full name, for screen readers, the title and the menus. */
+  readonly label: string;
+  /** The command the button runs, and that its state is checked against. */
+  readonly command?: EditorCommand;
+  /** A button that opens something, in place of running its command, which is then only checked. */
+  readonly action?:
+    'make-reference' | 'edit-link' | 'figure' | 'diagram' | 'export' | 'edit-styles';
+  /** The key, written for the title. */
+  readonly key?: string;
+  /** How the text is drawn, as in a word processor. */
+  readonly look?: 'bold' | 'italic' | 'mono';
+  /** Whether the command is on at the cursor, for the buttons that toggle. */
+  readonly pressed?: (context: EditorContext) => boolean;
+}
+
+/** The groups of the bar, by name, in their order. */
+type GroupName = 'block' | 'marks' | 'lists' | 'insert' | 'reference' | 'table' | 'app';
+
+interface GroupSpec {
+  readonly name: GroupName;
+  /** The heading of the group in a menu that it folds into. */
+  readonly title: string;
+  readonly buttons: readonly ButtonSpec[];
+  /** The group is shown only where this holds. */
+  readonly when?: (context: EditorContext) => boolean;
+}
+
+const MARKS_GROUP: GroupSpec = {
+  name: 'marks',
+  title: 'Marks',
+  buttons: [
+    {
+      text: 'B',
+      label: 'Strong',
+      look: 'bold',
+      command: { type: 'toggle-mark', mark: 'strong' },
+      key: 'Ctrl+B',
+      pressed: (context) => context.marks.strong.active,
+    },
+    {
+      text: 'I',
+      label: 'Emphasis',
+      look: 'italic',
+      command: { type: 'toggle-mark', mark: 'emphasis' },
+      key: 'Ctrl+I',
+      pressed: (context) => context.marks.emphasis.active,
+    },
+    {
+      text: '</>',
+      label: 'Code',
+      look: 'mono',
+      command: { type: 'toggle-mark', mark: 'code' },
+      key: 'Ctrl+E',
+      pressed: (context) => context.marks.code.active,
+    },
+    {
+      text: 'Link',
+      label: 'Link',
+      // Checked as a link on the selection; a cursor in a link can always change or remove it.
+      command: { type: 'set-link', href: 'https://a.b' },
+      action: 'edit-link',
+      pressed: (context) => context.marks.link.active,
+    },
+  ],
+};
+
+const LISTS_GROUP: GroupSpec = {
+  name: 'lists',
+  title: 'Lists',
+  buttons: [
+    {
+      text: '• List',
+      label: 'Bulleted list',
+      command: { type: 'toggle-list', kind: 'bulleted' },
+      pressed: (context) => context.list === 'bulleted',
+    },
+    {
+      text: '1. List',
+      label: 'Numbered list',
+      command: { type: 'toggle-list', kind: 'numbered' },
+      pressed: (context) => context.list === 'numbered',
+    },
+    {
+      text: 'Outdent',
+      label: 'Outdent list item',
+      command: { type: 'lift-list-item' },
+      key: 'Shift+Tab',
+    },
+    {
+      text: 'Indent',
+      label: 'Indent list item',
+      command: { type: 'sink-list-item' },
+      key: 'Tab',
+    },
+  ],
+};
+
+const INSERT_GROUP: GroupSpec = {
+  name: 'insert',
+  title: 'Insert',
+  buttons: [
+    {
+      text: 'Table',
+      label: 'Table',
+      command: { type: 'insert-table', columns: 3, rows: 2 },
+    },
+    {
+      text: 'Figure',
+      label: 'Figure',
+      // Checked as a new figure; with a figure selected, the button shows that one.
+      command: { type: 'insert-figure', src: 'image.png', alt: 'An image' },
+      action: 'figure',
+      pressed: (context) => context.figure !== undefined && context.figure.mermaid === undefined,
+    },
+    {
+      text: 'Diagram',
+      label: 'Diagram',
+      // Checked as a new diagram; with a diagram selected, the button edits its source (item 268).
+      command: { type: 'insert-diagram', mermaid: 'flowchart LR', alt: 'A diagram' },
+      action: 'diagram',
+      pressed: (context) => context.figure?.mermaid !== undefined,
+    },
+    {
+      text: 'Code block',
+      label: 'Code block',
+      command: { type: 'toggle-code-block' },
+      pressed: (context) => context.block === 'code-block',
+    },
+  ],
+};
+
+/** The entries of the Contents menu, at the end of the insert group. */
+const CONTENTS: readonly ButtonSpec[] = [
+  {
+    text: 'Table of contents',
+    label: 'Table of contents',
+    command: { type: 'insert-stanza-block', kind: 'toc', text: 'depth: 2' },
+  },
+  {
+    text: 'List of figures',
+    label: 'List of figures',
+    command: { type: 'insert-stanza-block', kind: 'toc', text: 'of: figures' },
+  },
+  {
+    text: 'List of tables',
+    label: 'List of tables',
+    command: { type: 'insert-stanza-block', kind: 'toc', text: 'of: tables' },
+  },
+];
+
+const REFERENCE_GROUP: GroupSpec = {
+  name: 'reference',
+  title: 'Reference',
+  buttons: [
+    {
+      text: 'Reference',
+      label: 'Reference',
+      // Checked as a reference to some block, as for the selection or the cursor that there is.
+      command: { type: 'set-reference', id: 'aaaaaaaaaa', text: 'x' },
+      action: 'make-reference',
+      key: 'Ctrl+Shift+K',
+    },
+  ],
+};
+
+const TABLE_GROUP: GroupSpec = {
+  name: 'table',
+  title: 'Table',
+  when: (context) => context.inTable,
+  buttons: [
+    { text: '+ Row', label: 'Add row below', command: { type: 'add-row', where: 'after' } },
+    {
+      text: '+ Column',
+      label: 'Add column after',
+      command: { type: 'add-column', where: 'after' },
+    },
+    { text: '− Row', label: 'Delete row', command: { type: 'delete-row' } },
+    { text: '− Column', label: 'Delete column', command: { type: 'delete-column' } },
+    { text: '− Table', label: 'Delete table', command: { type: 'delete-table' } },
+  ],
+};
+
+const APP_GROUP: GroupSpec = {
+  name: 'app',
+  title: 'Document',
+  buttons: [
+    { text: 'Export DOCX', label: 'Export DOCX', action: 'export' },
+    { text: 'Style editor', label: 'Style editor', action: 'edit-styles' },
+  ],
+};
+
+/**
+ * The order in which groups fold when the bar is too narrow: the groups that the host adds first,
+ * as they are on their way to other places, then the rarest actions, and the insert group, which
+ * folds into its own menu, after the lists. The block list and the marks are not in it.
+ */
+const FOLD_ORDER: readonly GroupName[] = ['app', 'reference', 'lists', 'insert', 'table'];
+
+const LEVELS: readonly HeadingLevel[] = [1, 2, 3, 4, 5, 6];
+
+export interface StyleChoice {
+  readonly value: string;
+  readonly label: string;
+  readonly command: EditorCommand;
+}
+
+export interface StyleGroup {
+  readonly label: string;
+  readonly choices: readonly StyleChoice[];
+}
+
+/** The paragraph styles that the kinds of block already stand for, so the list does not repeat them. */
+const KIND_STYLES: ReadonlySet<string> = new Set(RESERVED_PARAGRAPH_STYLES);
+
+/**
+ * What the list of the block offers: its kind (paragraph or a heading level) and the other
+ * paragraph styles, or for a table cell the table styles (ADR 0029).
+ */
+export function styleGroups(context: EditorContext): readonly StyleGroup[] {
+  if (context.block === undefined) return [];
+  if (context.block === 'table-cell') {
+    return [
+      {
+        label: 'Table style',
+        choices: [
+          { value: '', label: '(default)', command: { type: 'set-style', style: null } },
+          ...context.available.table.map((name) => ({
+            value: name,
+            label: context.labels.table.get(name) ?? name,
+            command: { type: 'set-style', style: name } as const,
+          })),
+        ],
+      },
+    ];
+  }
+  const kinds: StyleChoice[] = [
+    { value: 'paragraph', label: 'Paragraph', command: { type: 'set-paragraph' } },
+    ...LEVELS.map((level) => ({
+      value: `heading:${String(level)}`,
+      label: `Heading ${String(level)}`,
+      command: { type: 'set-heading', level } as const,
+    })),
+  ];
+  const others = context.available.paragraph
+    .filter((name) => !KIND_STYLES.has(name))
+    .map((name) => ({
+      value: name,
+      label: context.labels.paragraph.get(name) ?? name,
+      command: { type: 'set-style', style: name } as const,
+    }));
+  return [
+    { label: 'Block', choices: kinds },
+    ...(others.length > 0 ? [{ label: 'Styles', choices: others }] : []),
+  ];
+}
+
+/** The value of the list for the block: its own style, or else what its kind stands for. */
+export function styleValue(context: EditorContext): string {
+  if (context.block === 'table-cell') return context.style ?? '';
+  const kindStyle =
+    context.block === 'heading' && context.level !== undefined
+      ? defaultHeadingStyle(context.level)
+      : context.block === 'code-block'
+        ? CODE_STYLE
+        : BODY_STYLE;
+  if (context.style !== undefined && context.style !== kindStyle) return context.style;
+  if (context.block === 'heading') return `heading:${String(context.level ?? '')}`;
+  return context.block === 'code-block' ? 'code-block' : 'paragraph';
+}
+
+/**
+ * A group that the host puts in the bar, such as the inspector button. It folds before the groups
+ * of the bar, into the More menu, where its entries stand for it.
+ */
+export interface HostGroup {
+  readonly name: string;
+  /** The heading of its entries in the More menu. */
+  readonly title: string;
+  readonly element: HTMLElement;
+  /** What the More menu offers for it while it is folded; a group without entries never folds. */
+  readonly entries?: () => readonly MenuEntry[];
+}
+
+export interface ToolbarHost {
+  /** The editor, or nothing while there is none. */
+  editor(): StanzaEditor | undefined;
+  /** Shows what a command answered. A refusal with a fix offers it (ADR 0026). */
+  answered(command: EditorCommand, result: CommandResult): void;
+  /** Opens the list of headings for a reference (ADR 0069). */
+  makeReference(): void;
+  /** Opens the field for the address of a link (ADR 0075). */
+  editLink(): void;
+  /** Inserts a figure, or shows the selected one (ADR 0102). */
+  figure(): void;
+  /** Inserts a diagram, or edits the source of the selected one (item 268). */
+  diagram(): void;
+  /** Writes the DOCX of the document (ADR 0032). */
+  exportDocx(): void;
+  /** Opens the style editor. */
+  editStyles(): void;
+  /** Entries that are always in the More menu, until they move to the inspector (items 254, 257). */
+  moreEntries?(): readonly MenuSection[];
+}
+
+export interface Toolbar {
+  /** Shows the state at the cursor now. */
+  readonly refresh: () => void;
+  /** Shows it after a short pause, for a call on every transaction. */
+  readonly schedule: () => void;
+  /** Puts a group of the host in the bar: before the right-hand group, or after it. */
+  readonly addGroup: (group: HostGroup, where: 'middle' | 'end') => void;
+  /** Folds what does not fit, again; for a change in the width of what the bar holds. */
+  readonly fit: () => void;
+  /** Whether the editing controls can be used; the view and the inspector always can. */
+  readonly setEditable: (editable: boolean) => void;
+}
+
+/** The pause that keeps the checks of the buttons from running for each letter typed. */
+const REFRESH_DELAY_MS = 80;
+
+const BLOCK_LABELS = {
+  paragraph: 'Paragraph',
+  'code-block': 'Code block',
+  'table-cell': 'Table cell',
+} as const;
+
+/** The state at the cursor as a line of text: the block, its style, and the marks that are on. */
+export function describeContext(context: EditorContext): string {
+  const { figure } = context;
+  if (figure !== undefined) {
+    const size = figure.size === 'half' ? 'half width' : 'full width';
+    const alt = figure.decorative ? 'decorative' : `alt text: ${figure.alt}`;
+    return `${figure.mermaid === undefined ? 'Figure' : 'Diagram'} | ${size} | ${alt}`;
+  }
+  if (context.block === undefined) return 'No text block at the cursor';
+  const kind =
+    context.block === 'heading'
+      ? `Heading ${String(context.level ?? '')}`.trim()
+      : BLOCK_LABELS[context.block];
+  const where = context.list === undefined ? '' : ` in a ${context.list} list`;
+  const labels = context.block === 'table-cell' ? context.labels.table : context.labels.paragraph;
+  const shown =
+    context.style === undefined ? 'default' : (labels.get(context.style) ?? context.style);
+  const style = `${context.block === 'table-cell' ? 'table style' : 'style'}: ${shown}`;
+  const on = [
+    ...(['strong', 'emphasis', 'code', 'link'] as const).filter(
+      (mark) => context.marks[mark].active,
+    ),
+    ...context.characterStyles.map((name) => context.labels.character.get(name) ?? name),
+  ];
+  return `${kind}${where} | ${style} | ${on.length === 0 ? 'no marks' : on.join(', ')}`;
+}
+
+/** A click on the toolbar must not take the selection away from the editor. */
+export const keepSelection = (element: HTMLElement): void => {
+  element.addEventListener('mousedown', (event) => {
+    event.preventDefault();
+  });
+};
+
+function addOption(select: HTMLSelectElement, value: string, label: string): HTMLOptionElement {
+  const option = document.createElement('option');
+  option.value = value;
+  option.textContent = label;
+  select.append(option);
+  return option;
+}
+
+/** Disables an option that would be refused for good, and marks one that a declared variant fixes. */
+function checked(option: HTMLOptionElement, label: string, result: CommandResult): void {
+  if (result.ok) return;
+  option.title = result.message;
+  if (result.fix === undefined) option.disabled = true;
+  else option.textContent = `${label} (needs ${result.fix.mark})`;
+}
+
+/**
+ * The block list. What it offers depends on the selection, so its options are checked against the
+ * stylesheet when it is used. Between uses it only shows what the block is. The returned function
+ * shows that, without checks, for a move of the cursor.
+ */
+function addBlockList(container: HTMLElement, host: ToolbarHost): () => void {
+  const styles = document.createElement('select');
+  styles.title = 'Kind and style of the block, or the style of the table';
+  styles.setAttribute('aria-label', 'Block style');
+  let choices = new Map<string, StyleChoice>();
+
+  const fillStyles = (editor: StanzaEditor, withChecks = true): void => {
+    const context = editor.getContext();
+    const groups = styleGroups(context);
+    const current = styleValue(context);
+    styles.replaceChildren();
+    styles.disabled = groups.length === 0;
+    choices = new Map(groups.flatMap((group) => group.choices.map((c) => [c.value, c] as const)));
+    if (groups.length > 0 && !choices.has(current)) {
+      // What the block is has no option of its own, such as a code block.
+      const option = addOption(styles, current, current === 'code-block' ? 'Code block' : current);
+      option.disabled = true;
+    }
+    for (const group of groups) {
+      const element = document.createElement('optgroup');
+      element.label = group.label;
+      styles.append(element);
+      for (const choice of group.choices) {
+        const option = addOption(styles, choice.value, choice.label);
+        element.append(option);
+        if (withChecks) checked(option, choice.label, editor.check(choice.command));
+      }
+    }
+    styles.value = current;
+  };
+
+  for (const event of ['focus', 'mousedown'] as const) {
+    styles.addEventListener(event, () => {
+      const editor = host.editor();
+      if (editor !== undefined) fillStyles(editor);
+    });
+  }
+  styles.addEventListener('change', () => {
+    const editor = host.editor();
+    const choice = choices.get(styles.value);
+    if (editor === undefined || choice === undefined) return;
+    host.answered(choice.command, editor.run(choice.command));
+    // What the list shows is what the block is, also when the command was refused.
+    fillStyles(editor, false);
+  });
+  container.append(styles);
+  return () => {
+    const editor = host.editor();
+    if (editor !== undefined) fillStyles(editor, false);
+  };
+}
+
+/** The command a button is checked against: a link or figure at the cursor is changed, not made. */
+function commandAt(spec: ButtonSpec, context: EditorContext): EditorCommand | undefined {
+  if (spec.action === 'edit-link' && context.marks.link.active) return { type: 'remove-link' };
+  if (spec.action === 'figure' && context.figure !== undefined) return { type: 'set-figure' };
+  if (spec.action === 'diagram' && context.figure?.mermaid !== undefined) {
+    return { type: 'set-figure' };
+  }
+  return spec.command;
+}
+
+const named = (spec: ButtonSpec): string =>
+  spec.key === undefined ? spec.label : `${spec.label} (${spec.key})`;
+
+/** Shows a button as on, and as disabled with the reason when its command has no place here. */
+function showButton(button: HTMLButtonElement, spec: ButtonSpec, editor: StanzaEditor): void {
+  const context = editor.getContext();
+  const command = commandAt(spec, context);
+  const result: CommandResult = command === undefined ? { ok: true } : editor.check(command);
+  if (spec.pressed !== undefined) {
+    button.setAttribute('aria-pressed', String(spec.pressed(context)));
+  }
+  // A refusal that a declared variant would remove leaves the button enabled, to reach the offer.
+  const needsVariant = !result.ok && result.fix !== undefined;
+  button.disabled = !result.ok && !needsVariant;
+  button.classList.toggle('needs-variant', needsVariant);
+  button.title = result.ok ? named(spec) : `${named(spec)}: ${result.message}`;
+}
+
+/** What a menu offers for a button, checked at the cursor now. */
+function entryOf(spec: ButtonSpec, editor: StanzaEditor | undefined, run: () => void): MenuEntry {
+  const context = editor?.getContext();
+  const command = context === undefined ? undefined : commandAt(spec, context);
+  const result: { ok: boolean; message?: string; fix?: unknown } =
+    command === undefined
+      ? { ok: true }
+      : editor === undefined
+        ? { ok: false, message: 'There is no document yet.' }
+        : editor.check(command);
+  return {
+    label: spec.label,
+    run,
+    ...(spec.key !== undefined ? { key: spec.key } : {}),
+    ...(spec.pressed !== undefined && context !== undefined
+      ? { checked: spec.pressed(context) }
+      : {}),
+    // As for a button: a refusal that a declared variant removes stays enabled, to reach the offer.
+    ...(!result.ok && result.fix === undefined ? { disabled: result.message ?? '' } : {}),
+    ...(!result.ok && result.fix !== undefined
+      ? { title: `${spec.label}: ${result.message ?? ''}` }
+      : {}),
+  };
+}
+
+interface BuiltGroup {
+  readonly name: string;
+  readonly title: string;
+  readonly element: HTMLElement;
+  readonly when?: (context: EditorContext) => boolean;
+  /** The buttons, for the groups of the bar. */
+  readonly buttons: readonly (readonly [HTMLButtonElement, ButtonSpec])[];
+  /** What the More menu offers while the group is folded. */
+  readonly entries: () => readonly MenuEntry[];
+}
+
+function newGroup(name: string): HTMLElement {
+  const element = document.createElement('div');
+  element.className = 'group';
+  element.dataset['group'] = name;
+  element.setAttribute('role', 'group');
+  return element;
+}
+
+/** Fills the toolbar. */
+export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar {
+  let editable = true;
+
+  const runSpec = (spec: ButtonSpec): void => {
+    switch (spec.action) {
+      case 'make-reference':
+        host.makeReference();
+        return;
+      case 'edit-link':
+        host.editLink();
+        return;
+      case 'figure':
+        host.figure();
+        return;
+      case 'diagram':
+        host.diagram();
+        return;
+      case 'export':
+        host.exportDocx();
+        return;
+      case 'edit-styles':
+        host.editStyles();
+        return;
+      case undefined: {
+        const editor = host.editor();
+        if (editor !== undefined && spec.command !== undefined) {
+          host.answered(spec.command, editor.run(spec.command));
+        }
+      }
+    }
+  };
+  /** Whether a button changes the document, and so waits while the document cannot be edited. */
+  const edits = (spec: ButtonSpec): boolean =>
+    spec.action !== 'export' && spec.action !== 'edit-styles';
+  const entry = (spec: ButtonSpec): MenuEntry => {
+    const made = entryOf(spec, host.editor(), () => {
+      runSpec(spec);
+    });
+    return !editable && edits(spec)
+      ? { ...made, disabled: 'The document is not editable yet.' }
+      : made;
+  };
+
+  const makeButton = (spec: ButtonSpec): HTMLButtonElement => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = spec.text;
+    button.setAttribute('aria-label', spec.label);
+    button.title = named(spec);
+    if (spec.look !== undefined) button.classList.add(`look-${spec.look}`);
+    keepSelection(button);
+    button.addEventListener('click', () => {
+      runSpec(spec);
+    });
+    return button;
+  };
+
+  const build = (spec: GroupSpec): BuiltGroup => {
+    const element = newGroup(spec.name);
+    element.setAttribute('aria-label', spec.title);
+    const buttons = spec.buttons.map((item) => {
+      const button = makeButton(item);
+      element.append(button);
+      return [button, item] as const;
+    });
+    return {
+      name: spec.name,
+      title: spec.title,
+      element,
+      ...(spec.when !== undefined ? { when: spec.when } : {}),
+      buttons,
+      entries: () => spec.buttons.map(entry),
+    };
+  };
+
+  // The block list.
+  const blockGroup = newGroup('block');
+  const refreshBlockList = addBlockList(blockGroup, host);
+
+  const marks = build(MARKS_GROUP);
+  const lists = build(LISTS_GROUP);
+  const insert = build(INSERT_GROUP);
+  const contents = createMenuButton('Contents ▾', 'Contents', () => [
+    { entries: CONTENTS.map(entry) },
+  ]);
+  insert.element.append(contents.button);
+  const insertEntries = insert.entries;
+  const insertAll: BuiltGroup = {
+    ...insert,
+    entries: () => [...insertEntries(), ...CONTENTS.map(entry)],
+  };
+  // The Insert menu stands for the insert group while it is folded.
+  const insertMenuGroup = newGroup('insert-menu');
+  const insertMenu = createMenuButton('Insert ▾', 'Insert', () => [
+    { entries: insertEntries() },
+    { label: 'Contents', entries: CONTENTS.map(entry) },
+  ]);
+  insertMenuGroup.append(insertMenu.button);
+  insertMenuGroup.hidden = true;
+  const reference = build(REFERENCE_GROUP);
+  const table = build(TABLE_GROUP);
+  const middle = document.createElement('div');
+  middle.className = 'host-groups';
+  middle.style.display = 'contents';
+  const spacer = document.createElement('div');
+  spacer.className = 'spacer';
+  const app = build(APP_GROUP);
+  const end = document.createElement('div');
+  end.className = 'host-groups';
+  end.style.display = 'contents';
+
+  /** The groups that fold, in the order they fold. Host groups go first, in the order they came. */
+  const hostGroups: BuiltGroup[] = [];
+  const barGroups: readonly BuiltGroup[] = [marks, lists, insertAll, reference, table, app];
+  const byName = new Map<string, BuiltGroup>(barGroups.map((group) => [group.name, group]));
+  const foldOrder = (): BuiltGroup[] => [
+    ...hostGroups,
+    ...FOLD_ORDER.flatMap((name) => {
+      const group = byName.get(name);
+      return group === undefined ? [] : [group];
+    }),
+  ];
+  const folded = new Set<string>();
+
+  /** Whether a group applies at the cursor, apart from folding. */
+  const applies = (group: BuiltGroup): boolean => {
+    if (group.when === undefined) return true;
+    const editor = host.editor();
+    return editor !== undefined && group.when(editor.getContext());
+  };
+
+  const more = createMenuButton('⋯', 'More actions', () => [
+    ...[...barGroups, ...hostGroups]
+      .filter((group) => folded.has(group.name) && group !== insertAll && applies(group))
+      .map((group) => ({ label: group.title, entries: group.entries() })),
+    ...(host.moreEntries?.() ?? []),
+  ]);
+  const moreGroup = newGroup('more');
+  moreGroup.append(more.button);
+
+  container.append(
+    blockGroup,
+    marks.element,
+    lists.element,
+    insert.element,
+    insertMenuGroup,
+    reference.element,
+    table.element,
+    middle,
+    spacer,
+    app.element,
+    end,
+    moreGroup,
+  );
+
+  /** Shows each group as it applies and as it is folded. */
+  const show = (): void => {
+    for (const group of [...barGroups, ...hostGroups]) {
+      group.element.hidden = folded.has(group.name) || !applies(group);
+    }
+    insertMenuGroup.hidden = !folded.has('insert');
+  };
+
+  /**
+   * Folds groups, in their order, until the bar fits. It unfolds all first, so that a wider bar
+   * gets them back. A bar that is not laid out, being hidden, keeps all.
+   */
+  const fit = (): void => {
+    folded.clear();
+    show();
+    if (container.clientWidth === 0) return;
+    for (const group of foldOrder()) {
+      if (container.scrollWidth <= container.clientWidth) break;
+      if (!applies(group)) continue;
+      folded.add(group.name);
+      show();
+    }
+    for (const menu of [more, insertMenu, contents]) menu.close();
+  };
+
+  /** Which groups apply at the cursor, to fit again only when that changes. */
+  let applying = '';
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  const refresh = (): void => {
+    clearTimeout(waiting);
+    waiting = undefined;
+    const editor = host.editor();
+    if (editor === undefined) return;
+    const now = barGroups.map((group) => (applies(group) ? '1' : '0')).join('');
+    if (now !== applying) {
+      applying = now;
+      fit();
+    }
+    for (const group of barGroups) {
+      if (group.element.hidden) continue;
+      for (const [button, spec] of group.buttons) showButton(button, spec, editor);
+    }
+    refreshBlockList();
+  };
+  const schedule = (): void => {
+    if (waiting === undefined) waiting = setTimeout(refresh, REFRESH_DELAY_MS);
+  };
+
+  if (typeof ResizeObserver !== 'undefined') {
+    let width = -1;
+    new ResizeObserver(() => {
+      if (container.clientWidth === width) return;
+      width = container.clientWidth;
+      fit();
+    }).observe(container);
+  }
+
+  return {
+    refresh,
+    schedule,
+    fit,
+    addGroup(group, where) {
+      const element = newGroup(group.name);
+      element.setAttribute('aria-label', group.title);
+      element.append(group.element);
+      (where === 'middle' ? middle : end).append(element);
+      if (group.entries !== undefined) {
+        hostGroups.push({
+          name: group.name,
+          title: group.title,
+          element,
+          buttons: [],
+          entries: group.entries,
+        });
+      }
+      fit();
+    },
+    setEditable(value) {
+      editable = value;
+      for (const element of [
+        blockGroup,
+        marks.element,
+        lists.element,
+        insert.element,
+        insertMenuGroup,
+        reference.element,
+        table.element,
+      ]) {
+        element.inert = !value;
+      }
+    },
+  };
+}
