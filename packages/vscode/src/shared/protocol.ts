@@ -34,6 +34,19 @@ export interface InlineDiagnostic {
 }
 
 /**
+ * A new place for a thread, from the passage selected in the editor (item 254): what the sentence
+ * of the place in the review document says.
+ */
+export interface ThreadPlaceView {
+  readonly anchor: string;
+  readonly kind: 'heading' | 'table' | 'block';
+  readonly name?: string;
+  readonly under?: string;
+  readonly position?: NonNullable<ReviewThreadView['position']>;
+  readonly quote: string;
+}
+
+/**
  * A thread of a review document of the open document (ADR 0086), as the host read it back from the
  * layout of ADR 0084: what the editor needs to place it, and what a card shows.
  */
@@ -50,6 +63,8 @@ export interface ReviewThreadView {
     | { readonly kind: 'cell'; readonly row: number; readonly column: number };
   readonly quote?: { readonly start: string; readonly end?: string };
   readonly status: 'open' | 'resolved';
+  /** A change made in the file in Word, listed and never applied (ADR 0084). */
+  readonly change?: true;
   /** The durable ID of the Word comment that starts the thread. */
   readonly wordComment?: string;
   readonly comments: readonly {
@@ -207,6 +222,8 @@ export type WebviewMessage =
       readonly key: string;
       readonly status: 'open' | 'resolved';
     }
+  /** Puts a thread whose text is gone on the selected passage, in its review document (item 254). */
+  | { readonly type: 'reattach-thread'; readonly key: string; readonly place: ThreadPlaceView }
   /** Push the document for review (ADR 0088): to the remembered folder, another, or as a new file. */
   | { readonly type: 'review-push'; readonly mode: 'remembered' | 'choose' | 'new' }
   /** Pull the comments from the file in the review folder (ADR 0088). */
@@ -455,6 +472,14 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
         ? { type: 'set-thread-status', key, status }
         : undefined;
     }
+    case 'reattach-thread': {
+      const key = value['key'];
+      if (typeof key !== 'string' || key.length === 0 || key.length > MAX_NAME_LENGTH * 10) {
+        return undefined;
+      }
+      const place = parseThreadPlace(value['place']);
+      return place === undefined ? undefined : { type: 'reattach-thread', key, place };
+    }
     case 'declare-variant': {
       const { style, mark } = value;
       if (typeof style !== 'string' || typeof mark !== 'string') return undefined;
@@ -605,12 +630,40 @@ function parsePosition(value: unknown): ReviewThreadView['position'] | 'invalid'
   return 'invalid';
 }
 
+/** The longest quote of a place: 200 characters, or both ends of 100 and the ellipsis. */
+const MAX_QUOTE_LENGTH = 201;
+/** The longest text of a heading named in a place. */
+const MAX_PLACE_NAME_LENGTH = 2000;
+
+/** A new place from the webview, or undefined when it is not one. */
+function parseThreadPlace(value: unknown): ThreadPlaceView | undefined {
+  if (!isRecord(value)) return undefined;
+  const { anchor, kind, name, under, quote } = value;
+  if (!isString(anchor) || !/^[0-9a-z]{10}$/.test(anchor)) return undefined;
+  if (kind !== 'heading' && kind !== 'table' && kind !== 'block') return undefined;
+  const short = (text: unknown): boolean =>
+    text === undefined || (isString(text) && text.length <= MAX_PLACE_NAME_LENGTH);
+  if (!short(name) || !short(under)) return undefined;
+  if (!isString(quote) || quote.trim() === '' || quote.length > MAX_QUOTE_LENGTH) return undefined;
+  const position = parsePosition(value['position']);
+  if (position === 'invalid') return undefined;
+  return {
+    anchor,
+    kind,
+    ...(isString(name) ? { name } : {}),
+    ...(isString(under) ? { under } : {}),
+    ...(position !== undefined ? { position } : {}),
+    quote,
+  };
+}
+
 /** A thread as the host sent it, or undefined when it is not one. */
 export function parseReviewThread(value: unknown): ReviewThreadView | undefined {
   if (!isRecord(value)) return undefined;
   const { key, review, headingId, title, anchor, quote, status, comments, notes, wordComment } =
     value;
   if (wordComment !== undefined && !isString(wordComment)) return undefined;
+  if (value['change'] !== undefined && value['change'] !== true) return undefined;
   if (!isString(key) || !isString(review) || !isString(title)) return undefined;
   if (status !== 'open' && status !== 'resolved') return undefined;
   if (headingId !== undefined && !isString(headingId)) return undefined;
@@ -648,6 +701,7 @@ export function parseReviewThread(value: unknown): ReviewThreadView | undefined 
         }
       : {}),
     status,
+    ...(value['change'] === true ? { change: true as const } : {}),
     ...(wordComment !== undefined ? { wordComment } : {}),
     comments: read.filter((c) => c !== undefined),
     notes,

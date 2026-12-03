@@ -1400,6 +1400,21 @@ Status: open. Word comment 2E3C8848.
     expect(file.text).toContain('Status: open.');
   });
 
+  it('reattaches a thread by writing its place again, as review pull writes it (item 254)', async () => {
+    await withReview();
+    fromWebview({
+      type: 'reattach-thread',
+      key: KEY,
+      place: { anchor: 'k7m2q9x4zb', kind: 'heading', name: 'One', quote: 'Some text' },
+    });
+    await settled(() => {
+      expect(done()).toBe(true);
+    });
+    expect(world.saved).toEqual([REVIEW_PATH]);
+    expect(world.files.get(REVIEW_PATH)).toBe(REVIEW.replace('at "One".', 'at "Some text".'));
+    expect(world.warnings).toEqual([]);
+  });
+
   it('sends nothing for a document that has no review', async () => {
     open();
     fromWebview({ type: 'ready' });

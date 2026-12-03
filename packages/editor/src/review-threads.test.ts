@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { getSchema } from '@tiptap/core';
-import { EditorState } from '@tiptap/pm/state';
+import { EditorState, TextSelection } from '@tiptap/pm/state';
 import { describe, expect, it } from 'vitest';
 import { parseDocument } from '@stanza/format';
 import { toEditorContent } from './convert.js';
@@ -8,7 +8,10 @@ import {
   highlightThreads,
   highlightedThreads,
   placeThread,
+  quoteOfPassage,
+  reattachPlace,
   ReviewHighlights,
+  threadAtSelection,
   type Placement,
   type ThreadPlace,
 } from './review-threads.js';
@@ -181,5 +184,119 @@ describe('ReviewHighlights', () => {
     state = state.apply(state.tr.insertText('Very ', 1));
     const [range] = highlightedThreads(state);
     expect(range === undefined ? '' : state.doc.textBetween(range.from, range.to)).toBe('beta');
+  });
+});
+
+/** The range of the nth occurrence of a text within one text node of the document. */
+function rangeOf(text: string, nth = 0): { from: number; to: number } {
+  const found: { from: number; to: number }[] = [];
+  doc.descendants((node, pos) => {
+    if (!node.isText) return true;
+    const value = node.text ?? '';
+    for (let at = value.indexOf(text); at >= 0; at = value.indexOf(text, at + 1)) {
+      found.push({ from: pos + at, to: pos + at + text.length });
+    }
+    return false;
+  });
+  const range = found[nth];
+  if (range === undefined) throw new Error(`No occurrence ${String(nth)} of "${text}".`);
+  return range;
+}
+
+describe('reattachPlace (item 254)', () => {
+  const placedAgain = (from: number, to: number): string => {
+    const place = reattachPlace(doc, from, to);
+    if ('refused' in place) return place.refused;
+    const ellipsis = place.quote.indexOf('…');
+    return textOf(
+      placeThread(doc, {
+        key: 'k',
+        anchor: place.anchor,
+        ...(place.position !== undefined ? { position: place.position } : {}),
+        quote:
+          ellipsis < 0
+            ? { start: place.quote }
+            : { start: place.quote.slice(0, ellipsis), end: place.quote.slice(ellipsis + 1) },
+      }),
+    );
+  };
+
+  it('places a passage on its heading, with no position when the quote is found once', () => {
+    const { from, to } = rangeOf('ADR 0002: Host environment');
+    const place = reattachPlace(doc, from, to);
+    expect(place).toMatchObject({
+      anchor: '6jps6cyntz',
+      kind: 'heading',
+      quote: 'ADR 0002: Host environment',
+    });
+    expect('position' in place).toBe(false);
+  });
+
+  it('gives the position of a word that occurs more than once, and finds each one again', () => {
+    for (let nth = 0; nth < 4; nth++) {
+      const range = rangeOf('host', nth);
+      const place = reattachPlace(doc, range.from, range.to);
+      if ('refused' in place) throw new Error(place.refused);
+      const placed = placeThread(doc, {
+        key: 'k',
+        anchor: place.anchor,
+        ...(place.position !== undefined ? { position: place.position } : {}),
+        quote: { start: place.quote },
+      });
+      expect(placed).toEqual({ kind: 'range', from: range.from, to: range.to });
+    }
+    const { from, to } = rangeOf('host', 3);
+    expect(placedAgain(from, to)).toBe('host');
+  });
+
+  it('places a cell of a table by its row and column', () => {
+    const { from, to } = rangeOf('Domain');
+    const place = reattachPlace(doc, from, to);
+    expect(place).toMatchObject({ anchor: 'x6gmjy7p23', kind: 'table', quote: 'Domain' });
+    expect(placedAgain(from, to)).toBe('Domain');
+  });
+
+  it('keeps both ends of a long passage', () => {
+    const start = rangeOf('ADR 0002: Host environment').from;
+    const end = Math.min(doc.content.size - 1, start + 600);
+    const place = reattachPlace(doc, start, end);
+    if ('refused' in place) throw new Error(place.refused);
+    expect(place.quote).toContain('…');
+    expect(place.quote.length).toBe(201);
+  });
+
+  it('refuses an empty selection', () => {
+    const { from } = rangeOf('Domain');
+    expect(reattachPlace(doc, from, from)).toEqual({
+      refused: 'Select the passage that the thread is about.',
+    });
+  });
+
+  it('quotes a passage as review pull does', () => {
+    expect(quoteOfPassage('  a\n  b ')).toBe('a b');
+    expect(quoteOfPassage('x'.repeat(250))).toBe(`${'x'.repeat(100)}…${'x'.repeat(100)}`);
+  });
+});
+
+describe('threadAtSelection (ADR 0105)', () => {
+  it('is the shortest highlighted thread that holds the selection', () => {
+    let state = EditorState.create({
+      doc,
+      plugins: ReviewHighlights.config.addProseMirrorPlugins?.call({} as never) ?? [],
+    });
+    const outer = rangeOf('ADR 0002: Host environment');
+    const inner = rangeOf('Host environment');
+    state = state.apply(
+      highlightThreads(state, [
+        { key: 'outer', ...outer },
+        { key: 'inner', ...inner },
+      ]),
+    );
+    state = state.apply(state.tr.setSelection(TextSelection.create(state.doc, inner.from + 1)));
+    expect(threadAtSelection(state)).toBe('inner');
+    state = state.apply(state.tr.setSelection(TextSelection.create(state.doc, outer.from + 1)));
+    expect(threadAtSelection(state)).toBe('outer');
+    state = state.apply(state.tr.setSelection(TextSelection.create(state.doc, outer.to + 5)));
+    expect(threadAtSelection(state)).toBeUndefined();
   });
 });

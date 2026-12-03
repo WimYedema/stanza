@@ -32,6 +32,9 @@ export {
   REVIEW_HIGHLIGHT_SELECTED_CLASS,
   anchorPosition,
   placeThread,
+  quoteOfPassage,
+  reattachPlace,
   type Placement,
+  type ReattachPlace,
   type ThreadPlace,
 } from './review-threads.js';

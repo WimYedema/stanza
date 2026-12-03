@@ -74,8 +74,11 @@ import {
   highlightThreads,
   highlightedThreads,
   placeThread,
+  reattachPlace,
   selectThread,
+  threadAtSelection,
   type Placement,
+  type ReattachPlace,
   type ThreadPlace,
 } from './review-threads.js';
 
@@ -277,6 +280,13 @@ export interface StanzaEditor {
   reviewThreadBoxes(): readonly ThreadBox[];
   /** Marks the range of one thread as selected, or none, and gives its box to scroll to. */
   selectReviewThread(key: string | undefined): ThreadBox | undefined;
+  /** The thread whose highlight holds the selection, if any (ADR 0105). */
+  reviewThreadAtSelection(): string | undefined;
+  /**
+   * The selection as a new place for a thread whose text is gone (item 254), or why it cannot be
+   * one.
+   */
+  reattachPlace(): ReattachPlace | { readonly refused: string };
   /** Does what a command says, or refuses it and changes nothing (ADR 0023). */
   run(command: EditorCommand): CommandResult;
   /** What `run` would answer, with nothing changed. A refusal can carry a fix (ADR 0026). */
@@ -606,6 +616,11 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       editor.view.dispatch(selectThread(editor.state, key));
       const found = threadPositions().find((t) => t.key === key);
       return found === undefined ? undefined : boxOf(found.key, found.pos, found.block);
+    },
+    reviewThreadAtSelection: () => threadAtSelection(editor.state),
+    reattachPlace() {
+      const { from, to } = editor.state.selection;
+      return reattachPlace(editor.state.doc, from, to);
     },
     destroy() {
       editor.destroy();

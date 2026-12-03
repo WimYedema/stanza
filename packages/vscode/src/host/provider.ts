@@ -25,10 +25,14 @@ import {
 import { parseDocument, serializeDocument } from '@stanza/format';
 import {
   latestThreads,
+  placeSentence,
   reviewThreads,
   storeDiagramPicture,
+  threadPlaceEdit,
   threadStatusEdit,
+  type LineChange,
   type LoadedProject,
+  type ReviewThread,
 } from '@stanza/project';
 import {
   MAX_TEXT_LENGTH,
@@ -64,6 +68,7 @@ import type {
   ActionTimings,
   FigurePurpose,
   ReviewThreadView,
+  ThreadPlaceView,
 } from '../shared/protocol.js';
 
 /** The timings of measured actions, and in how many runs each did something (ADR 0101). */
@@ -532,6 +537,13 @@ class EditorSession {
           await this.post({ type: 'thread-status-done', key: message.key });
         }
         return;
+      case 'reattach-thread':
+        try {
+          await this.reattachThread(message.key, message.place);
+        } finally {
+          await this.post({ type: 'thread-status-done', key: message.key });
+        }
+        return;
       case 'pick-figure-image':
         // Outside the queue, as the dialog waits for the person.
         void this.pickFigure(message.purpose);
@@ -993,22 +1005,72 @@ class EditorSession {
 
   /**
    * Resolves or reopens a thread (ADR 0086): changes the word of its status line in the buffer of
-   * the review document, as an edit that can be undone, and saves it. A thread that is not as it
-   * was sent is refused; a review document with unsaved changes of its own is saved only when the
-   * author says so.
+   * the review document.
    */
   private async setThreadStatus(key: string, status: 'open' | 'resolved'): Promise<void> {
+    await this.editThread(key, {
+      verb: status === 'resolved' ? 'resolve' : 'reopen',
+      done: status === 'resolved' ? 'resolved' : 'reopened',
+      button: status === 'resolved' ? 'Save and Resolve' : 'Save and Reopen',
+      change: (text, headingId) => threadStatusEdit(text, headingId, status),
+      unchanged: (now) => now.status === status,
+    });
+  }
+
+  /**
+   * Puts a thread whose text is gone on the passage selected in the editor (item 254): writes the
+   * sentence of its place again, in the form `review pull` writes, in the buffer of the review
+   * document.
+   */
+  private async reattachThread(key: string, place: ThreadPlaceView): Promise<void> {
+    const root = this.root;
+    if (root === undefined || !isNodeId(place.anchor)) return;
+    const own = posix.relative(root.path, this.document.uri.path);
+    await this.editThread(key, {
+      verb: 'reattach',
+      done: 'reattached',
+      button: 'Save and Reattach',
+      change: (text, headingId, review) =>
+        threadPlaceEdit(
+          text,
+          headingId,
+          placeSentence(
+            { ...place, anchor: place.anchor as NodeId },
+            posix.relative(posix.dirname(review), own),
+          ),
+        ),
+      unchanged: () => true,
+    });
+  }
+
+  /**
+   * Changes one line of the paragraphs of a thread in the buffer of its review document, as an edit
+   * that can be undone, and saves it. A thread that is not as it was sent is refused; a review
+   * document with unsaved changes of its own is saved only when the author says so.
+   */
+  private async editThread(
+    key: string,
+    how: {
+      /** The verb of the messages, and its past form. */
+      readonly verb: string;
+      readonly done: string;
+      readonly button: string;
+      readonly change: (text: string, headingId: NodeId, review: string) => LineChange | undefined;
+      /** Whether no change is needed, so that finding none is not an error. */
+      readonly unchanged: (now: ReviewThread) => boolean;
+    },
+  ): Promise<void> {
     const sent = this.sentThreads.get(key);
     const root = this.root;
     if (sent === undefined || root === undefined) {
       await vscode.window.showErrorMessage('Stanza: that review thread is not known any more.');
       return;
     }
-    const verb = status === 'resolved' ? 'resolve' : 'reopen';
+    const { verb, done } = how;
     const headingId = sent.headingId;
     if (headingId === undefined || !isNodeId(headingId)) {
       await vscode.window.showErrorMessage(
-        `Stanza: the thread "${sent.title}" has no ID in ${sent.review}, so it cannot be ${verb}d from here. Change its status in the review document.`,
+        `Stanza: the thread "${sent.title}" has no ID in ${sent.review}, so it cannot be ${done} from here. Change it in the review document.`,
       );
       return;
     }
@@ -1021,28 +1083,27 @@ class EditorSession {
     );
     if (now === undefined || JSON.stringify({ ...now, key }) !== JSON.stringify(sent)) {
       await vscode.window.showWarningMessage(
-        `Stanza: the thread "${sent.title}" in ${sent.review} changed since it was shown, so it was not ${verb}d. Look at it again.`,
+        `Stanza: the thread "${sent.title}" in ${sent.review} changed since it was shown, so it was not ${done}. Look at it again.`,
       );
       this.scheduleRefresh();
       return;
     }
-    const change = threadStatusEdit(text, headingId, status);
+    const change = how.change(text, headingId, sent.review);
     if (change === undefined) {
-      if (now.status !== status) {
+      if (!how.unchanged(now)) {
         await vscode.window.showErrorMessage(
-          `Stanza: the status line of "${sent.title}" was not found in ${sent.review}.`,
+          `Stanza: the line to change of "${sent.title}" was not found in ${sent.review}.`,
         );
       }
       return;
     }
     if (review.isDirty) {
-      const button = status === 'resolved' ? 'Save and Resolve' : 'Save and Reopen';
       const choice = await vscode.window.showWarningMessage(
         `${sent.review} has unsaved changes. Save it and ${verb} the thread?`,
         { modal: true },
-        button,
+        how.button,
       );
-      if (choice !== button) return;
+      if (choice !== how.button) return;
     }
     const edit = new vscode.WorkspaceEdit();
     edit.replace(
