@@ -1,19 +1,12 @@
 import { isStyleName, type Stylesheet } from '@stanza/core';
 import type { StyleKind, StylesWebviewMessage } from '../../shared/styles-protocol.js';
-import { el, option, simpleRow as row, simpleSection as section } from '../shared/dom.js';
-import type { Family } from './families.js';
+import { el, option } from '../shared/dom.js';
 
 /**
- * The form for a new style under the list (ADR 0053): a name and the style it is based on. It is
- * there for the families that people add to. The headings and the list styles are the ones that
- * every stylesheet has, and a style is never renamed, since documents refer to it by name.
+ * The form for a new style (ADR 0053), which New style opens in a group of the Styles view (ADR
+ * 0107): a name and the style it is based on. A style is never renamed, since documents refer to it
+ * by name.
  */
-
-const KIND_OF: Partial<Record<Family, StyleKind>> = {
-  paragraphs: 'paragraph-style',
-  characters: 'character-style',
-  tables: 'table-style',
-};
 
 const WORD_OF: Record<StyleKind, string> = {
   'paragraph-style': 'paragraph',
@@ -21,52 +14,73 @@ const WORD_OF: Record<StyleKind, string> = {
   'table-style': 'table',
 };
 
-/** The style that a new one is based on unless the person chooses another. */
-const DEFAULT_BASE: Partial<Record<StyleKind, string>> = {
-  'paragraph-style': 'body',
-  'table-style': 'table',
-};
-
-export interface AddPanelOptions {
-  readonly root: HTMLElement;
-  readonly send: (message: StylesWebviewMessage) => void;
-  /** Called when a style was asked for, so that it can be selected once it is in the stylesheet. */
-  readonly added: (kind: StyleKind, name: string) => void;
-}
-
-export interface AddPanel {
-  /** Shows the form for the families that have one, and hides it for the others. */
-  show(family: Family, stylesheet: Stylesheet): void;
-  /** A change was refused: says why, if it was the asking for a style. */
-  refused(message: string): void;
-}
-
-const stylesOf = (stylesheet: Stylesheet, kind: StyleKind) =>
+export const stylesOf = (stylesheet: Stylesheet, kind: StyleKind) =>
   kind === 'paragraph-style'
     ? stylesheet.paragraphStyles
     : kind === 'character-style'
       ? stylesheet.characterStyles
       : stylesheet.tableStyles;
 
-export function createAddPanel({ root, send, added }: AddPanelOptions): AddPanel {
+export interface AddFormOptions {
+  readonly send: (message: StylesWebviewMessage) => void;
+  /** Called when a style was asked for, so that it can be selected once it is in the stylesheet. */
+  readonly added: (kind: StyleKind, name: string) => void;
+}
+
+export interface AddForm {
+  /** The form, which `open` puts in a group. */
+  readonly element: HTMLElement;
+  /**
+   * Opens the form for a kind of style, with the styles it can be based on and the one chosen
+   * first, or undefined for none.
+   */
+  open(kind: StyleKind, stylesheet: Stylesheet, base: string | undefined): void;
+  /** The kind it is open for, or undefined when it is closed. */
+  openFor(): StyleKind | undefined;
+  close(): void;
+  /** The stylesheet changed: keeps the choices, and closes the form once the new style is there. */
+  update(stylesheet: Stylesheet): void;
+  /** A change was refused: says why, if it was the asking for a style. */
+  refused(message: string): void;
+}
+
+export function createAddForm({ send, added }: AddFormOptions): AddForm {
+  const element = el('form', 'add-style');
+  element.setAttribute('aria-label', 'New style');
   const status = el('p', 'status');
   status.setAttribute('role', 'status');
   const name = el('input');
   name.type = 'text';
   name.placeholder = 'name-in-kebab-case';
+  name.setAttribute('aria-label', 'Name of the new style');
   const base = el('select');
-  const button = el('button', undefined, 'Add style');
-  button.type = 'button';
-  root.append(
-    status,
-    section('New style', row('Name', name), row('Based on', base), row('', button)),
-  );
+  base.setAttribute('aria-label', 'Based on');
+  const add = el('button', undefined, 'Add style');
+  add.type = 'submit';
+  const cancel = el('button', undefined, 'Cancel');
+  cancel.type = 'button';
+  const baseLabel = el('label', 'base', 'Based on ');
+  baseLabel.append(base);
+  element.append(name, baseLabel, add, cancel, status);
+  element.hidden = true;
 
   let current: { readonly kind: StyleKind; readonly stylesheet: Stylesheet } | undefined;
-  let shownFamily: Family | undefined;
   let pending: string | undefined;
 
-  button.addEventListener('click', () => {
+  const fill = (stylesheet: Stylesheet, kind: StyleKind, chosen: string | undefined): void => {
+    const names = [...stylesOf(stylesheet, kind).keys()];
+    base.replaceChildren(option('', '(none)'), ...names.map((each) => option(each, each)));
+    base.value = chosen !== undefined && names.some((each) => each === chosen) ? chosen : '';
+  };
+
+  const close = (): void => {
+    element.hidden = true;
+    current = undefined;
+    status.textContent = '';
+  };
+
+  element.addEventListener('submit', (event) => {
+    event.preventDefault();
     if (current === undefined) return;
     const { kind, stylesheet } = current;
     const chosen = name.value.trim();
@@ -88,28 +102,36 @@ export function createAddPanel({ root, send, added }: AddPanelOptions): AddPanel
       ...(base.value === '' ? {} : { basedOn: base.value }),
     });
   });
+  cancel.addEventListener('click', close);
+  element.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') close();
+  });
 
   return {
-    show(family, stylesheet) {
-      const kind = KIND_OF[family];
-      root.hidden = kind === undefined;
-      if (kind === undefined) {
-        current = undefined;
-        shownFamily = undefined;
-        return;
-      }
+    element,
+    open(kind, stylesheet, chosen) {
       current = { kind, stylesheet };
-      const names = [...stylesOf(stylesheet, kind).keys()];
-      const keep =
-        shownFamily === family && names.some((each) => each === base.value) ? base.value : '';
-      base.replaceChildren(option('', '(none)'), ...names.map((each) => option(each, each)));
-      base.value = shownFamily === family ? keep : (DEFAULT_BASE[kind] ?? '');
-      shownFamily = family;
-      if (pending !== undefined && names.some((each) => each === pending)) {
-        pending = undefined;
-        name.value = '';
-        status.textContent = '';
+      fill(stylesheet, kind, chosen);
+      name.value = '';
+      status.textContent = '';
+      element.hidden = false;
+      name.focus();
+    },
+    openFor: () => current?.kind,
+    close,
+    update(stylesheet) {
+      if (pending !== undefined && current !== undefined) {
+        if (stylesOf(stylesheet, current.kind).has(pending as never)) {
+          pending = undefined;
+          name.value = '';
+          close();
+          return;
+        }
       }
+      if (current === undefined) return;
+      const kept = base.value;
+      current = { kind: current.kind, stylesheet };
+      fill(stylesheet, current.kind, kept === '' ? undefined : kept);
     },
     refused(message) {
       if (pending === undefined) return;

@@ -24,28 +24,77 @@ ${preloadLinks(preloadUris, nonce)}
 <title>Stanza styles</title>
 <style nonce="${nonce}">
 ${CHROME_CSS}
-  #tabs { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 2px;
-    padding: 6px 12px 0; background: var(--vscode-editorGroupHeader-tabsBackground, #3c3c3c); }
-  #tabs button { font: 12px var(--vscode-font-family, sans-serif); padding: 4px 12px; border: 0; border-radius: 3px 3px 0 0;
-    background: var(--vscode-tab-inactiveBackground, #4a4a4a);
-    color: var(--vscode-tab-inactiveForeground, #dddddd); cursor: pointer; }
-  #tabs button[aria-selected="true"] { background: var(--vscode-tab-activeBackground, #1f1f1f);
-    color: var(--vscode-tab-activeForeground, #ffffff); }
   #problems { padding: 6px 12px; background: var(--vscode-inputValidation-warningBackground, #5a3b00);
     color: var(--vscode-editorWarning-foreground, #ffcc66); font: 12px var(--vscode-editor-font-family, monospace); }
-  #layout { display: grid; grid-template-columns: 340px 1fr; align-items: start; }
-  #side { position: sticky; top: 34px; max-height: calc(100vh - 34px); overflow-y: auto;
-    background: var(--vscode-sideBar-background, #252526);
-    color: var(--vscode-sideBar-foreground, #cccccc); font: 13px var(--vscode-font-family, sans-serif); }
-  #list { list-style: none; margin: 0; padding: 4px 0; }
-  #list button { display: block; width: 100%; padding: 4px 12px; border: 0; background: none;
-    color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  #list button[aria-current="true"] { background: var(--vscode-list-activeSelectionBackground, #094771);
-    color: var(--vscode-list-activeSelectionForeground, #ffffff); }
-  #list .name { display: block; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
-  #detail { margin: 0; padding: 8px 12px 16px; border-top: 1px solid var(--vscode-panel-border, #3c3c3c); }
-  #detail dt { margin-top: 6px; color: var(--vscode-descriptionForeground, #9d9d9d); font-size: 11px; }
-  #detail dd { margin: 0; }
+  /* The top bar of the style editor (ADR 0107): the views as tabs, Find, the unsaved changes. */
+  #toolbar .group[data-group="views"], #toolbar .group[data-group="view-list"],
+  #toolbar .group[data-group="find"], #toolbar .group[data-group="more"] { padding-left: 0; border-left: 0; }
+  #toolbar button.view { height: 30px; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+    color: var(--vscode-descriptionForeground, #a9a9a9); font-weight: 500; }
+  #toolbar button.view[aria-selected="true"] { color: var(--vscode-foreground, #ffffff);
+    border-bottom-color: var(--vscode-focusBorder, #007fd4); }
+  #toolbar input[type="search"] { box-sizing: border-box; height: 26px; width: 200px; padding: 0 6px; border-radius: 2px;
+    font: inherit; background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, #3c3c3c); }
+  #toolbar .unsaved { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  /* One panel, no tabs (ADR 0107). */
+  #inspector .inspector-tabs { display: none; }
+  #inspector .inspector-panels { padding: 0 0 24px; }
+  #inspector .inspector-empty { margin: 12px 14px; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  #centre { min-height: calc(100vh - 44px); }
+  /* The samples (ADR 0107). The labels take VS Code's colours; each sample is drawn on paper. */
+  #samples { max-width: 820px; margin: 0 auto; padding: 8px 24px 48px; color: var(--vscode-foreground, #cccccc);
+    font: 13px var(--vscode-font-family, sans-serif); }
+  .sample-group { margin: 14px 0 0; }
+  .group-head { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+  .group-toggle { border: 0; padding: 2px 0; background: transparent; color: var(--vscode-descriptionForeground, #a9a9a9);
+    font: 600 11px var(--vscode-font-family, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+  .group-toggle .count { font-weight: 400; letter-spacing: 0; }
+  .new-style { margin-left: auto; padding: 2px 8px; border: 1px solid var(--vscode-button-border, #454545); border-radius: 3px;
+    background: transparent; color: var(--vscode-foreground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
+  .group-samples { display: flex; flex-direction: column; gap: 4px; }
+  .sample { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 14px; align-items: start; padding: 6px;
+    border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  .sample:hover { border-color: var(--vscode-list-hoverBackground, #2a2d2e); }
+  .sample:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
+  .sample.selected { border-color: var(--vscode-focusBorder, #007fd4); }
+  .sample-name { padding-top: 4px; font-size: 12px; overflow-wrap: anywhere; }
+  .sample-name b { color: var(--vscode-foreground, #ffffff); font-weight: 600; }
+  .sample-name .style-name, .sample-name .about { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .sample-name .about { display: block; }
+  .sample-body { padding: 6px 10px; background: #ffffff; border-radius: 2px; overflow: hidden; }
+  .sample-body > p, .sample-body > pre, .sample-body > ul, .sample-body > ol { white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  .sample-body .picture { display: inline-block; width: 96px; height: 48px; line-height: 48px; text-align: center;
+    background: #e9eef3; color: #57606a; font: 11px sans-serif; }
+  .samples-empty { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .add-style { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; padding: 8px;
+    border: 1px solid var(--vscode-panel-border, #3c3c3c); border-radius: 4px; }
+  .add-style input, .add-style select { padding: 2px 4px; font: 12px var(--vscode-font-family, sans-serif);
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, #555555); }
+  .add-style .status { flex: 1 0 100%; margin: 0; color: var(--vscode-errorForeground, #f48771); font-size: 12px; }
+  .add-style .status:empty { display: none; }
+  /* The Theme view: the tokens (ADR 0107, item 264 makes it a sheet with where each is used). */
+  #tokens { max-width: 820px; margin: 0 auto; padding: 8px 24px 48px; color: var(--vscode-foreground, #cccccc);
+    font: 13px var(--vscode-font-family, sans-serif); }
+  .token-group h2 { margin: 16px 0 8px; font: 600 11px var(--vscode-font-family, sans-serif); letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .token-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .token { display: flex; flex-direction: column; gap: 4px; padding: 8px; text-align: left; cursor: pointer;
+    border: 1px solid var(--vscode-panel-border, #3c3c3c); border-radius: 4px; background: transparent;
+    color: inherit; font: inherit; }
+  .token[aria-pressed="true"] { border-color: var(--vscode-focusBorder, #007fd4); }
+  .token .swatch { height: 32px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.2); }
+  .token .font-sample { font-size: 22px; }
+  .token .value { color: var(--vscode-descriptionForeground, #a9a9a9); font-size: 11px; overflow-wrap: anywhere; }
+  /* The Page layout view: its two parts (ADR 0096). */
+  #parts { display: flex; gap: 6px; padding: 8px 12px; }
+  #parts button { padding: 3px 10px; border: 1px solid var(--vscode-button-border, #454545); border-radius: 3px;
+    background: transparent; color: var(--vscode-foreground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
+  #parts button[aria-pressed="true"] { background: var(--vscode-inputOption-activeBackground, rgba(0, 127, 212, 0.4));
+    border-color: var(--vscode-inputOption-activeBorder, #007acc); }
+  #parts p { margin: 4px 0; color: var(--vscode-descriptionForeground, #a9a9a9); font: 12px var(--vscode-font-family, sans-serif); }
   .side-panel { border-top: 1px solid var(--vscode-panel-border, #3c3c3c); padding: 0 0 16px; }
   .side-panel summary { margin: 0; padding: 8px 12px 2px; font-size: 11px; font-weight: 600;
     text-transform: uppercase; color: var(--vscode-descriptionForeground, #9d9d9d); cursor: pointer; }
@@ -138,26 +187,17 @@ ${CHROME_CSS}
     gap: 2px 4px; margin: 2px 8px 2px 0; }
   .cover-editor .cover-margins { margin: 0 0 4px; }
   .cover-editor > section > details > div > button, .cover-editor .cover-row-box > button { margin: 4px 12px; }
-  #desk { padding: 12px 0 48px; overflow-x: auto; }
-  #page { box-sizing: border-box; max-width: 560pt; margin: 12px auto; padding: 36pt;
-    background: #ffffff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
-  .sample-focus { outline: 2px solid var(--vscode-focusBorder, #0e639c); outline-offset: 2px; }
+  #layout-view { padding: 0 0 48px; overflow-x: auto; }
 </style>
 </head>
 <body>
-<div id="studio" hidden>
-  <div id="tabs" role="tablist"></div>
+<div id="studio" class="inspected" hidden>
+  <div id="top"><div id="toolbar" role="toolbar" aria-label="Style editor"></div></div>
   <div id="problems" role="status" hidden></div>
-  <div id="layout">
-    <div id="side">
-      <ul id="list"></ul>
-      <div id="add" class="side-panel" hidden></div>
-      <dl id="detail"></dl>
-      <div id="panel" class="side-panel" hidden></div>
-      <div id="theme" class="side-panel" hidden></div>
-      <div id="pages" class="side-panel" hidden></div>
-    </div>
-    <div id="desk">
+  <main id="centre">
+    <div id="styles-view"><div id="samples"></div></div>
+    <div id="layout-view" hidden>
+      <div id="parts" role="group" aria-label="Parts of the page layout"></div>
       <div id="cover-preview" hidden>
         <div id="preview-bar" hidden></div>
         <div id="preview-cover" class="preview-sheet" hidden></div>
@@ -168,9 +208,17 @@ ${CHROME_CSS}
           <div id="preview-footer" hidden></div>
         </div>
       </div>
-      <div id="page"><div id="sample"></div></div>
     </div>
-  </div>
+    <div id="theme-view" hidden><div id="tokens"></div></div>
+  </main>
+  <aside id="inspector">
+    <div id="inspector-body">
+      <p id="inspector-empty" class="inspector-empty">Select a style to see and change it.</p>
+      <div id="panel" class="side-panel" hidden></div>
+      <div id="theme" class="side-panel" hidden></div>
+      <div id="pages" class="side-panel" hidden></div>
+    </div>
+  </aside>
 </div>
 <div id="refused" hidden></div>
 <script type="module" nonce="${nonce}" src="${scriptUri}"></script>

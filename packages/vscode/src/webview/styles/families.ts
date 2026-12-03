@@ -47,7 +47,8 @@ export const PAGE_PARTS = [
 const HEADING = /^heading-[1-6]$/;
 const LIST = /^list-(bulleted|numbered)$/;
 
-function paragraphFamily(name: string): Family {
+/** The family of a paragraph style, which decides the groups of its panel (ADR 0038). */
+export function paragraphFamily(name: string): Family {
   if (HEADING.test(name)) return 'headings';
   return LIST.test(name) ? 'lists' : 'paragraphs';
 }

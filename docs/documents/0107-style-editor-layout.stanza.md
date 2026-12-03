@@ -75,6 +75,8 @@ This replaces the panels of ADRs 0037 to 0040. What they decided about edits sta
 - **Add a style:** each group of paragraph styles, Tables and Character styles has a "New style" button, which asks for the name and the base as the form of ADR 0053 did, and selects the new style. The rules of ADR 0053 stay.
 - **Table styles** are in the Tables group as sample tables (below).
 
+(Built with item 260.) The samples are drawn as plain elements with the classes of the CSS of ADR 0021, not with the editor, so that each can have its label beside it; the CSS of the stylesheet, built-in styles included, is put in the page once and serves the preview of Page layout too. The text of a sample is cut at a word to one line of 120 characters. A contents entry without real text of its own shows the text of its heading, and `table-of-figures` that of a caption; a figure shows a box for its picture. An empty group is left out, apart from Character styles, so that New style can be reached there. New style takes the first style of its group as the base. The host sends the text of the samples when the editor opens, when it learns the document it was opened from, and when a document is saved, read from the files on disk. Until the later items: Back to document and Uses in project come with item 265, the count of undeclared marks with item 262; the inspector shows the panels of ADRs 0037 to 0040, which item 261 replaces; the Theme view lists the tokens and edits them with the panel of ADR 0050, which item 264 makes the sheet with where each is used; Page layout chooses Cover page or Body pages above its preview, as its list did (ADR 0096).
+
 <!-- stanza: #25mn0et28j -->
 ### The marks grid
 

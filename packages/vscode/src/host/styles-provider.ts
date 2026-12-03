@@ -1,16 +1,30 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { chunkUris } from './webview-chunks.js';
-import { isStyleName, type StyleFamily, type StyleName, type Stylesheet } from '@stanza/core';
+import {
+  isStyleName,
+  withBuiltInStyles,
+  type StyleFamily,
+  type StyleName,
+  type Stylesheet,
+} from '@stanza/core';
 import {
   applyCoverPreset,
+  paragraphStyleValue,
   parseStylesheet,
   setBlock,
   setProperty,
+  stylesheetChangeCount,
   unsetProperty,
   type StylesheetEdit,
 } from '@stanza/format';
-import { loadProject, projectImages, styleUsage, type StyleUse } from '@stanza/project';
+import {
+  loadProject,
+  projectImages,
+  styleSamples,
+  styleUsage,
+  type StyleUse,
+} from '@stanza/project';
 import {
   parseStylesWebviewMessage,
   type StyleKind,
@@ -47,6 +61,38 @@ const requested = new Map<string, StyleSelection>();
 export interface DocumentLayout {
   readonly name: string;
   readonly document: string;
+  /** The document, relative to the project root, whose text the samples show first (ADR 0107). */
+  readonly path?: string;
+}
+
+/**
+ * The scheme of the saved version of a stylesheet, for Diff in the top bar (ADR 0107): the query of
+ * the URI is the URI of the file, and the text is what is on disk.
+ */
+export const SAVED_SCHEME = 'stanza-saved';
+
+export function savedVersionProvider(): vscode.TextDocumentContentProvider {
+  return {
+    async provideTextDocumentContent(uri) {
+      const bytes = await vscode.workspace.fs.readFile(vscode.Uri.parse(uri.query));
+      return new TextDecoder().decode(bytes);
+    },
+  };
+}
+
+/**
+ * A change to a built-in style that the file leaves out (ADR 0102, ADR 0103) first writes the whole
+ * built-in style into the file, so that it looks as before apart from the change (ADR 0107).
+ */
+export function withBuiltInWritten(text: string, path: readonly string[]): string {
+  const [section, name] = path;
+  if (section !== 'paragraph-styles' || name === undefined || path.length < 3) return text;
+  const parsed = parseStylesheet(text);
+  if (!isStyleName(name) || parsed.stylesheet.paragraphStyles.has(name)) return text;
+  const builtIn = withBuiltInStyles(parsed.stylesheet).paragraphStyles.get(name);
+  if (builtIn === undefined) return text;
+  const written = setProperty(text, ['paragraph-styles', name], paragraphStyleValue(builtIn));
+  return written.ok ? written.text : text;
 }
 
 const layouts = new Map<string, DocumentLayout>();
@@ -113,6 +159,10 @@ class StylesSession {
   private accepted = false;
   /** The images sent last, to send them only when they change; the page starts with none. */
   private imagesKey = JSON.stringify({});
+  /** The document the editor was opened from, relative to the project root (ADR 0107). */
+  private origin: string | undefined;
+  /** The count of changes sent last. */
+  private changes = 0;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -138,6 +188,14 @@ class StylesSession {
       vscode.workspace.onDidChangeTextDocument((event) => {
         if (event.document.uri.toString() !== this.document.uri.toString()) return;
         this.enqueue(() => this.post({ type: 'text', text: this.text() }));
+        this.enqueue(() => this.sendChanges());
+      }),
+      vscode.workspace.onDidSaveTextDocument((saved) => {
+        if (saved.uri.toString() === this.document.uri.toString()) {
+          this.enqueue(() => this.sendChanges());
+        } else if (saved.uri.path.endsWith('.stanza.md')) {
+          this.enqueue(() => this.sendSamples());
+        }
       }),
     );
     const images = vscode.workspace.createFileSystemWatcher('**/*.{png,jpg,jpeg}');
@@ -172,6 +230,10 @@ class StylesSession {
     if (layout !== undefined) {
       layouts.delete(key);
       await this.post({ type: 'document-layout', name: layout.name, document: layout.document });
+      if (layout.path !== undefined && layout.path !== this.origin) {
+        this.origin = layout.path;
+        await this.sendSamples();
+      }
     }
     const selection = requested.get(key);
     if (selection === undefined) return;
@@ -192,6 +254,60 @@ class StylesSession {
     if (key === this.imagesKey) return;
     this.imagesKey = key;
     await this.post({ type: 'images', images: urls });
+  }
+
+  /**
+   * Sends the text the samples show (ADR 0107), from the documents of the project as they are on
+   * disk, the one the editor was opened from first.
+   */
+  private async sendSamples(): Promise<void> {
+    if (!this.accepted) return;
+    const current = this.current();
+    if (typeof current === 'string') return;
+    const root = await findRoot(this.document.uri);
+    if (root === undefined) return;
+    const loaded = await loadProject(storageOf(root));
+    const samples = styleSamples(loaded.documents, current.sheet, this.origin);
+    await this.post({
+      type: 'samples',
+      paragraphStyles: Object.fromEntries(samples.paragraphStyles),
+      characterStyles: Object.fromEntries(samples.characterStyles),
+    });
+  }
+
+  /** Sends how many changes the stylesheet has against the file on disk, when that changed. */
+  private async sendChanges(): Promise<void> {
+    if (!this.accepted) return;
+    let count = 0;
+    if (this.document.isDirty) {
+      try {
+        const saved = new TextDecoder().decode(
+          await vscode.workspace.fs.readFile(this.document.uri),
+        );
+        count = Math.max(1, stylesheetChangeCount(normalized(saved), this.text()));
+      } catch {
+        count = 1;
+      }
+    }
+    if (count === this.changes) return;
+    this.changes = count;
+    await this.post({ type: 'changes', count });
+  }
+
+  /** Shows the changes against the saved file in VS Code's diff (ADR 0107). */
+  private async showDiff(): Promise<void> {
+    const saved = vscode.Uri.from({
+      scheme: SAVED_SCHEME,
+      path: this.document.uri.path,
+      query: this.document.uri.toString(),
+    });
+    const name = this.document.uri.path.slice(this.document.uri.path.lastIndexOf('/') + 1);
+    await vscode.commands.executeCommand(
+      'vscode.diff',
+      saved,
+      this.document.uri,
+      `${name} (saved) ↔ changes`,
+    );
   }
 
   private enqueue(work: () => Promise<void>): void {
@@ -217,11 +333,21 @@ class StylesSession {
       case 'open-as-text':
         await vscode.commands.executeCommand('workbench.action.reopenTextEditor');
         return;
+      case 'diff':
+        if (this.accepted) await this.showDiff();
+        return;
       case 'set':
-        if (this.accepted) await this.edit(setProperty(this.text(), message.path, message.value));
+        if (this.accepted) {
+          const text = withBuiltInWritten(this.text(), message.path);
+          await this.edit(setProperty(text, message.path, message.value));
+        }
         return;
       case 'unset':
-        if (this.accepted) await this.edit(unsetProperty(this.text(), message.path));
+        if (this.accepted) {
+          await this.edit(
+            unsetProperty(withBuiltInWritten(this.text(), message.path), message.path),
+          );
+        }
         return;
       case 'set-block':
         if (this.accepted) {
@@ -383,6 +509,8 @@ class StylesSession {
     await this.post({ type: 'init', text: this.text() });
     this.accepted = true;
     await this.sendSelection();
+    await this.sendChanges();
     await this.sendImages();
+    await this.sendSamples();
   }
 }

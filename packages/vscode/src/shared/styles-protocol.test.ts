@@ -156,3 +156,31 @@ describe('parseStylesHostMessage', () => {
     expect(parseStylesHostMessage(value)).toBeUndefined();
   });
 });
+
+describe('the messages of the Styles view (ADR 0107)', () => {
+  it('takes Diff from the page', () => {
+    expect(parseStylesWebviewMessage({ type: 'diff' })).toEqual({ type: 'diff' });
+  });
+
+  it('takes the samples and the count of changes from the host', () => {
+    const samples = {
+      type: 'samples',
+      paragraphStyles: { body: 'The new intake.' },
+      characterStyles: { status: { before: 'Pump B is ', run: 'IN SERVICE', after: ' again.' } },
+    };
+    expect(parseStylesHostMessage(samples)).toEqual(samples);
+    expect(parseStylesHostMessage({ type: 'changes', count: 2 })).toEqual({
+      type: 'changes',
+      count: 2,
+    });
+  });
+
+  it.each([
+    { type: 'samples', paragraphStyles: { body: 3 }, characterStyles: {} },
+    { type: 'samples', paragraphStyles: {}, characterStyles: { status: { run: 'x' } } },
+    { type: 'changes', count: -1 },
+    { type: 'changes', count: 1.5 },
+  ])('refuses %j', (value) => {
+    expect(parseStylesHostMessage(value)).toBeUndefined();
+  });
+});

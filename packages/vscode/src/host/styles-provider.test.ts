@@ -2,7 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as vscode from 'vscode';
 import type { StylesHostMessage } from '../shared/styles-protocol.js';
 import { StylesEditorProvider, requestStyleSelection } from './styles-provider.js';
-import { changeDocument, fakePanel, fromWebview, reset, world } from './vscode-fake.testing.js';
+import { parseStylesheet } from '@stanza/format';
+import {
+  changeDocument,
+  fakePanel,
+  fromWebview,
+  reset,
+  saveDocument,
+  world,
+} from './vscode-fake.testing.js';
 
 vi.mock('vscode', async () => {
   const fake = await import('./vscode-fake.testing.js');
@@ -34,7 +42,15 @@ function open(
   return panel;
 }
 
-const posted = (): StylesHostMessage[] => world.posted as StylesHostMessage[];
+/** What the host sent, apart from the samples and the count of changes, which have tests of their own. */
+const posted = (): StylesHostMessage[] =>
+  (world.posted as StylesHostMessage[]).filter(
+    (message) => message.type !== 'samples' && message.type !== 'changes',
+  );
+const sentOf = <T extends StylesHostMessage['type']>(type: T) =>
+  (world.posted as StylesHostMessage[]).filter(
+    (message): message is Extract<StylesHostMessage, { type: T }> => message.type === type,
+  );
 const settled = async (check: () => void): Promise<void> => {
   await vi.waitFor(check);
 };
@@ -437,5 +453,85 @@ describe('selecting a style on request', () => {
       expect(posted()).toHaveLength(1);
     });
     expect(posted()[0]).toMatchObject({ type: 'refused' });
+  });
+});
+
+describe('the Styles view (ADR 0107)', () => {
+  const READY = { type: 'ready' };
+  const RESERVED = [
+    'body',
+    'heading-1',
+    'heading-2',
+    'heading-3',
+    'heading-4',
+    'heading-5',
+    'heading-6',
+    'code',
+    'list-bulleted',
+    'list-numbered',
+  ]
+    .map((style) => `  ${style}: {}\n`)
+    .join('');
+  const FULL = `stanza-format: 1\nparagraph-styles:\n${RESERVED}table-styles:\n  table: {}\n`;
+  const DOCUMENT =
+    '---\nstanza-format: 1\ntitle: "Doc"\n---\n\n# Harbour pump station\n\nThe new intake.\n';
+
+  async function ready(extra: Record<string, string> = {}): Promise<void> {
+    open(SHEET, FULL, project({ [SHEET]: FULL, ...extra }));
+    fromWebview(READY);
+    await settled(() => {
+      expect(posted()).toHaveLength(1);
+    });
+  }
+
+  it('sends the text of the samples from the documents of the project', async () => {
+    await ready({ '/w/p/documents/a.stanza.md': DOCUMENT });
+    await settled(() => {
+      expect(sentOf('samples')).toHaveLength(1);
+    });
+    expect(sentOf('samples')[0]?.paragraphStyles).toEqual({
+      'heading-1': 'Harbour pump station',
+      body: 'The new intake.',
+    });
+  });
+
+  it('counts the changes against the saved file, and none once it is saved', async () => {
+    await ready();
+    fromWebview({ type: 'set', path: ['paragraph-styles', 'body', 'size'], value: 12 });
+    await settled(() => {
+      expect(sentOf('changes').at(-1)).toEqual({ type: 'changes', count: 1 });
+    });
+    world.files.set(SHEET, world.text);
+    saveDocument();
+    await settled(() => {
+      expect(sentOf('changes').at(-1)).toEqual({ type: 'changes', count: 0 });
+    });
+  });
+
+  it('shows Diff against the saved version of the file', async () => {
+    await ready();
+    fromWebview({ type: 'diff' });
+    await settled(() => {
+      expect(world.commands).toContain('vscode.diff');
+    });
+    const [saved, current, title] = world.commandArgs[world.commands.indexOf('vscode.diff')] ?? [];
+    expect(saved).toMatchObject({ scheme: 'stanza-saved', query: `file://${SHEET}` });
+    expect(current).toMatchObject({ path: SHEET });
+    expect(title).toBe('default.yaml (saved) ↔ changes');
+  });
+
+  it('writes a built-in style in full on its first change', async () => {
+    await ready();
+    fromWebview({ type: 'set', path: ['paragraph-styles', 'caption', 'size'], value: 9 });
+    await settled(() => {
+      expect(world.text).toContain('caption:');
+    });
+    const caption = parseStylesheet(world.text).stylesheet.paragraphStyles.get('caption' as never);
+    expect(caption).toEqual({
+      basedOn: 'body',
+      text: { sizePt: 9 },
+      paragraph: { alignment: 'center', spaceBeforePt: 4, spaceAfterPt: 10, keepTogether: true },
+      variants: {},
+    });
   });
 });

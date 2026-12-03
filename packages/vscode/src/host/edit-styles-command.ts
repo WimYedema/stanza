@@ -42,6 +42,9 @@ async function layoutOf(file: vscode.Uri): Promise<DocumentLayout | undefined> {
     return {
       name: typeof name === 'string' ? name : DEFAULT_PAGE_TEMPLATE_NAME,
       document: file.path.slice(file.path.lastIndexOf('/') + 1),
+      ...(file.path.startsWith(`${root.path}/`)
+        ? { path: file.path.slice(root.path.length + 1) }
+        : {}),
     };
   } catch {
     return undefined;

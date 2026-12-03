@@ -19,6 +19,17 @@ export type StylesHostMessage =
   /** The file is not the stylesheet of a project, and why. */
   | { readonly type: 'refused'; readonly title: string; readonly reasons: readonly Reason[] }
   /**
+   * The text the samples show (ADR 0107): the first use of each paragraph style, and of each
+   * character style a run with some of the text around it, from the documents of the project.
+   */
+  | {
+      readonly type: 'samples';
+      readonly paragraphStyles: Readonly<Record<string, string>>;
+      readonly characterStyles: Readonly<Record<string, CharacterSample>>;
+    }
+  /** How many changes the stylesheet has against its saved version; 0 when it is saved. */
+  | { readonly type: 'changes'; readonly count: number }
+  /**
    * The PNG and JPEG files of the project as data URLs, by path, to choose an image of a cover or a
    * title block and to show it in the preview (ADR 0091).
    */
@@ -33,9 +44,18 @@ export type StylesHostMessage =
 export type Value =
   string | number | boolean | readonly string[] | { readonly [key: string]: Value };
 
+/** A run in a character style, with a little of the text around it. */
+export interface CharacterSample {
+  readonly before: string;
+  readonly run: string;
+  readonly after: string;
+}
+
 export type StylesWebviewMessage =
   | { readonly type: 'ready' }
   | { readonly type: 'open-as-text' }
+  /** Shows the changes of the stylesheet against its saved version, in VS Code's diff. */
+  | { readonly type: 'diff' }
   /** Sets the property at a path of the stylesheet, such as `paragraph-styles`, `body`, `size`. */
   | { readonly type: 'set'; readonly path: readonly string[]; readonly value: Value }
   | { readonly type: 'unset'; readonly path: readonly string[] }
@@ -106,6 +126,7 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
   switch (value['type']) {
     case 'ready':
     case 'open-as-text':
+    case 'diff':
       return { type: value['type'] };
     case 'set': {
       const { path, value: inner } = value;
@@ -150,6 +171,15 @@ function isReason(value: unknown): value is Reason {
   );
 }
 
+const isSampleText = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= MAX_TEXT_LENGTH;
+
+const isCharacterSample = (value: unknown): value is CharacterSample =>
+  isRecord(value) &&
+  isSampleText(value['before']) &&
+  isSampleText(value['run']) &&
+  isSampleText(value['after']);
+
 /** The message from the host, or undefined for anything else, such as a message of a page. */
 export function parseStylesHostMessage(value: unknown): StylesHostMessage | undefined {
   if (!isRecord(value)) return undefined;
@@ -178,6 +208,25 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
       const { name, document } = value;
       return isName(name) && typeof document === 'string'
         ? { type: 'document-layout', name, document }
+        : undefined;
+    }
+    case 'samples': {
+      const { paragraphStyles, characterStyles } = value;
+      if (!isRecord(paragraphStyles) || !isRecord(characterStyles)) return undefined;
+      const texts = Object.entries(paragraphStyles);
+      const runs = Object.entries(characterStyles);
+      if (!texts.every(([, text]) => isSampleText(text))) return undefined;
+      if (!runs.every(([, run]) => isCharacterSample(run))) return undefined;
+      return {
+        type: 'samples',
+        paragraphStyles: Object.fromEntries(texts) as Record<string, string>,
+        characterStyles: Object.fromEntries(runs) as Record<string, CharacterSample>,
+      };
+    }
+    case 'changes': {
+      const count = value['count'];
+      return typeof count === 'number' && Number.isInteger(count) && count >= 0
+        ? { type: 'changes', count }
         : undefined;
     }
     case 'images': {
