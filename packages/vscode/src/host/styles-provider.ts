@@ -28,6 +28,7 @@ import {
 import {
   parseStylesWebviewMessage,
   type StyleKind,
+  type StyleUseCount,
   type StylesHostMessage,
   type StylesWebviewMessage,
 } from '../shared/styles-protocol.js';
@@ -78,6 +79,32 @@ export function savedVersionProvider(): vscode.TextDocumentContentProvider {
       return new TextDecoder().decode(bytes);
     },
   };
+}
+
+/**
+ * How much each style is used, for the inspector (ADR 0107): the blocks that use it themselves or
+ * by default, the documents they are in, and the blocks that use it through a style based on it.
+ */
+export function useCounts(
+  uses: ReadonlyMap<StyleName, readonly StyleUse[]>,
+): Record<string, StyleUseCount> {
+  const counts: Record<string, StyleUseCount> = {};
+  for (const [name, list] of uses) {
+    const own = new Set<string>();
+    const documents = new Set<string>();
+    const through = new Set<string>();
+    for (const use of list) {
+      const place = `${use.file}\n${use.path}`;
+      if (use.kind === 'inherited') through.add(place);
+      else {
+        own.add(place);
+        documents.add(use.file);
+      }
+    }
+    for (const place of own) through.delete(place);
+    counts[name] = { blocks: own.size, documents: documents.size, inherited: through.size };
+  }
+  return counts;
 }
 
 /**
@@ -272,6 +299,15 @@ class StylesSession {
       type: 'samples',
       paragraphStyles: Object.fromEntries(samples.paragraphStyles),
       characterStyles: Object.fromEntries(samples.characterStyles),
+    });
+    const usage = styleUsage(loaded.documents, withBuiltInStyles(current.sheet));
+    await this.post({
+      type: 'usage',
+      usage: {
+        'paragraph-style': useCounts(usage.paragraphStyles),
+        'character-style': useCounts(usage.characterStyles),
+        'table-style': useCounts(usage.tableStyles),
+      },
     });
   }
 

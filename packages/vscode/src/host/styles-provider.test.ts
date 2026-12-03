@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as vscode from 'vscode';
 import type { StylesHostMessage } from '../shared/styles-protocol.js';
-import { StylesEditorProvider, requestStyleSelection } from './styles-provider.js';
+import { StylesEditorProvider, requestStyleSelection, useCounts } from './styles-provider.js';
+import type { StyleUse } from '@stanza/project';
+import type { StyleName } from '@stanza/core';
 import { parseStylesheet } from '@stanza/format';
 import {
   changeDocument,
@@ -42,10 +44,11 @@ function open(
   return panel;
 }
 
-/** What the host sent, apart from the samples and the count of changes, which have tests of their own. */
+/** What the host sent, apart from the samples, the count of changes and the uses, which have tests of their own. */
 const posted = (): StylesHostMessage[] =>
   (world.posted as StylesHostMessage[]).filter(
-    (message) => message.type !== 'samples' && message.type !== 'changes',
+    (message) =>
+      message.type !== 'samples' && message.type !== 'changes' && message.type !== 'usage',
   );
 const sentOf = <T extends StylesHostMessage['type']>(type: T) =>
   (world.posted as StylesHostMessage[]).filter(
@@ -493,6 +496,47 @@ describe('the Styles view (ADR 0107)', () => {
       'heading-1': 'Harbour pump station',
       body: 'The new intake.',
     });
+  });
+
+  it('sends how often each style is used in the project', async () => {
+    await ready({ '/w/p/documents/a.stanza.md': DOCUMENT });
+    await settled(() => {
+      expect(sentOf('usage')).toHaveLength(1);
+    });
+    const usage = sentOf('usage')[0]?.usage;
+    expect(usage?.['paragraph-style']['heading-1']).toEqual({
+      blocks: 1,
+      documents: 1,
+      inherited: 0,
+    });
+    expect(usage?.['paragraph-style']['list-bulleted']).toEqual({
+      blocks: 0,
+      documents: 0,
+      inherited: 0,
+    });
+  });
+
+  it('counts a block once, and a use through a base only where the style is not used itself', () => {
+    const use = (kind: StyleUse['kind'], file: string, path: string): StyleUse => ({
+      kind,
+      file,
+      path,
+    });
+    const counts = useCounts(
+      new Map([
+        [
+          'body' as StyleName,
+          [
+            use('direct', 'a.stanza.md', 'blocks[0]'),
+            use('default', 'a.stanza.md', 'blocks[1]'),
+            use('default', 'b.stanza.md', 'blocks[0]'),
+            use('inherited', 'a.stanza.md', 'blocks[0]'),
+            use('inherited', 'a.stanza.md', 'blocks[4]'),
+          ],
+        ],
+      ]),
+    );
+    expect(counts['body']).toEqual({ blocks: 3, documents: 2, inherited: 1 });
   });
 
   it('counts the changes against the saved file, and none once it is saved', async () => {

@@ -27,6 +27,11 @@ export type StylesHostMessage =
       readonly paragraphStyles: Readonly<Record<string, string>>;
       readonly characterStyles: Readonly<Record<string, CharacterSample>>;
     }
+  /** How much the documents of the project use each style, by kind and name (ADR 0107). */
+  | {
+      readonly type: 'usage';
+      readonly usage: Readonly<Record<StyleKind, Readonly<Record<string, StyleUseCount>>>>;
+    }
   /** How many changes the stylesheet has against its saved version; 0 when it is saved. */
   | { readonly type: 'changes'; readonly count: number }
   /**
@@ -43,6 +48,13 @@ export type StylesHostMessage =
 /** A value that can be written on one line in a stylesheet (`YamlValue` of the format package). */
 export type Value =
   string | number | boolean | readonly string[] | { readonly [key: string]: Value };
+
+/** How much a style is used: by blocks of its own, in how many documents, and through styles based on it. */
+export interface StyleUseCount {
+  readonly blocks: number;
+  readonly documents: number;
+  readonly inherited: number;
+}
 
 /** A run in a character style, with a little of the text around it. */
 export interface CharacterSample {
@@ -171,6 +183,15 @@ function isReason(value: unknown): value is Reason {
   );
 }
 
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+const isUseCount = (value: unknown): value is StyleUseCount =>
+  isRecord(value) &&
+  isCount(value['blocks']) &&
+  isCount(value['documents']) &&
+  isCount(value['inherited']);
+
 const isSampleText = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= MAX_TEXT_LENGTH;
 
@@ -221,6 +242,20 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
         type: 'samples',
         paragraphStyles: Object.fromEntries(texts) as Record<string, string>,
         characterStyles: Object.fromEntries(runs) as Record<string, CharacterSample>,
+      };
+    }
+    case 'usage': {
+      const usage = value['usage'];
+      if (!isRecord(usage)) return undefined;
+      const kinds = STYLE_KINDS.map((kind) => [kind, usage[kind as string]] as const);
+      if (
+        !kinds.every(([, counts]) => isRecord(counts) && Object.values(counts).every(isUseCount))
+      ) {
+        return undefined;
+      }
+      return {
+        type: 'usage',
+        usage: Object.fromEntries(kinds) as Record<StyleKind, Record<string, StyleUseCount>>,
       };
     }
     case 'changes': {

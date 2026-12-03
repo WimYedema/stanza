@@ -41,6 +41,28 @@ ${CHROME_CSS}
   #inspector .inspector-tabs { display: none; }
   #inspector .inspector-panels { padding: 0 0 24px; }
   #inspector .inspector-empty { margin: 12px 14px; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  /* The inspector of a style (ADR 0107). */
+  #panel { padding: 10px 0 0; }
+  #panel .breadcrumb { margin: 0 14px 8px; overflow-wrap: anywhere; }
+  #panel .breadcrumb .crumb { padding: 0; border: 0; background: none; color: var(--vscode-textLink-foreground, #3794ff);
+    font: inherit; cursor: pointer; }
+  #panel .style-head { margin: 0 0 12px; padding: 0 0 8px; border-bottom: 1px solid var(--vscode-panel-border, #2b2b2b); }
+  #panel .style-head > p { margin: 0 14px 4px; }
+  #panel .style-head .delete { margin: 4px 12px 0; }
+  #panel .inspector-section { margin: 0 0 14px; }
+  #panel .inspector-section > h2 { margin: 0 14px 6px; }
+  #panel .inspector-section > p { margin: 0 14px 6px; }
+  #panel .set-property { box-sizing: border-box; width: calc(100% - 28px); margin: 6px 14px 0; }
+  #panel .inherited-row, #panel .unset-row, #panel .mark-row { display: grid; grid-template-columns: 110px 1fr auto auto;
+    gap: 2px 6px; align-items: center; padding: 2px 12px; }
+  #panel .unset-row { grid-template-columns: 110px 1fr auto; }
+  #panel .inherited-row .value, #panel .mark-row .mark-state { overflow-wrap: anywhere; }
+  #panel .from, #panel .link-button { padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
+    color: var(--vscode-textLink-foreground, #3794ff); font: 12px var(--vscode-font-family, sans-serif); }
+  #panel .link-button { margin: 6px 14px 0; }
+  #panel .set-here { padding: 0 6px; }
+  #panel .mark-row .mark-actions { display: flex; gap: 4px; }
+  #panel .mark-row.undeclared .mark-state { color: var(--vscode-editorWarning-foreground, #cca700); }
   #centre { min-height: calc(100vh - 44px); }
   /* The samples (ADR 0107). The labels take VS Code's colours; each sample is drawn on paper. */
   #samples { max-width: 820px; margin: 0 auto; padding: 8px 24px 48px; color: var(--vscode-foreground, #cccccc);

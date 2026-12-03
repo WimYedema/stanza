@@ -48,6 +48,8 @@ export interface Samples {
   setFind(text: string): void;
   /** Selects a style, opening its group, and brings it into view if `reveal`. */
   select(kind: StyleKind, name: string, reveal: boolean): void;
+  /** Selects no style, and brings the group of the one that was selected into view. */
+  clearSelection(): void;
   selected(): Sample | undefined;
 }
 
@@ -283,6 +285,17 @@ export function createSamples(options: SamplesOptions): Samples {
       draw();
       if (scroll) reveal();
       options.select(sample);
+    },
+    clearSelection() {
+      const was = selected();
+      selectedKey = undefined;
+      draw();
+      if (was !== undefined) {
+        root
+          .querySelector<HTMLElement>(`[data-group="${was.group}"]`)
+          ?.scrollIntoView({ block: 'start' });
+      }
+      options.select(undefined);
     },
     selected,
   };

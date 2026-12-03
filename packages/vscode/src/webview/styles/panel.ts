@@ -12,14 +12,13 @@ import {
   type StyleFamily,
   type StyleName,
   type Stylesheet,
-  type TableStyle,
+  type TextProps,
   type Tokens,
-  type VariantMark,
 } from '@stanza/core';
 import { DEFAULT_VARIANTS } from '@stanza/format';
-import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
+import type { StyleUseCount, StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import type { Entry, Family } from './families.js';
-import { el } from '../shared/dom.js';
+import { el, option } from '../shared/dom.js';
 import {
   borderControl,
   booleanControl,
@@ -27,7 +26,6 @@ import {
   lineSpacingControl,
   numberControl,
   row,
-  selectControl,
   styleNameControl,
   textControl,
   tokenControl,
@@ -37,19 +35,15 @@ import {
   type OpenToken,
 } from './controls.js';
 import { paragraphGroups } from './groups.js';
-import {
-  borderText,
-  stateOf,
-  titleOf,
-  valueText,
-  type Group,
-  type StyleLike,
-} from '../shared/style-properties.js';
+import { borderText, titleOf, valueText } from '../shared/style-properties.js';
 
 /**
- * The panel of a paragraph style (ADR 0037): a control for each property, chosen by the type in the
- * list of properties, that shows whether the style sets the property itself or has it from a base,
- * and sends a change as a message for the host to make in the text of the stylesheet.
+ * The inspector of a style (ADR 0107, after ADRs 0037 to 0041): the breadcrumb, the label, name
+ * and base, then what the style sets, each with a reset and Set a property for more; what it
+ * inherits and from which style; the properties nobody sets behind one link; the marks of a
+ * paragraph style; and how much the project uses it. Every change is a message for the host to
+ * make in the text of the stylesheet. The rows are built once per style and only shown or hidden,
+ * so the focus stays where it is when the file comes back (ADR 0037).
  */
 
 type StyleKind = 'paragraph-style' | 'character-style' | 'table-style';
@@ -60,10 +54,26 @@ const FAMILY_OF: Record<StyleKind, StyleFamily> = {
   'table-style': 'table',
 };
 
+/** The first level of the breadcrumb. */
+const FAMILY_TITLE: Record<StyleKind, string> = {
+  'paragraph-style': 'Paragraph styles',
+  'character-style': 'Character styles',
+  'table-style': 'Table styles',
+};
+
 export interface PanelOptions {
   readonly root: HTMLElement;
   readonly send: (message: StylesWebviewMessage) => void;
   readonly openToken: OpenToken;
+  /** Selects another style, such as the base a value comes from. */
+  readonly selectStyle?: (kind: StyleKind, name: string) => void;
+  /** Selects the first level of the breadcrumb: the family, with no style selected. */
+  readonly selectFamily?: (kind: StyleKind) => void;
+}
+
+export interface ShowContext {
+  /** A built-in style that the file leaves out (ADR 0107): it has no Delete. */
+  readonly builtIn?: boolean;
 }
 
 export interface Panel {
@@ -71,36 +81,223 @@ export interface Panel {
    * Shows a paragraph, character or table style, or hides the panel for anything else, and says
    * whether it is shown. The same style is updated in place.
    */
-  show(entry: Entry | undefined, stylesheet: Stylesheet): boolean;
+  show(entry: Entry | undefined, stylesheet: Stylesheet, context?: ShowContext): boolean;
+  /** How much the documents of the project use each style, from the host. */
+  setUsage(usage: Readonly<Record<StyleKind, Readonly<Record<string, StyleUseCount>>>>): void;
   /** A change was refused: says why, and shows the stylesheet as it is. */
   refused(message: string): void;
 }
 
 const NO_TOKENS: Tokens = { colors: new Map(), fonts: new Map() };
 
-export function createPanel({ root, send, openToken }: PanelOptions): Panel {
+/** A property of a style as the inspector shows it. */
+interface Spec {
+  readonly title: string;
+  /** The group it is listed under in Set a property (ADR 0038). */
+  readonly group: string;
+  /** Its path under the style. */
+  readonly path: readonly string[];
+  readonly type: PropertyType;
+  /** What one style declares, without its bases. */
+  readonly read: (style: never) => unknown;
+}
+
+/** A spec with what was built for one style. */
+interface Built {
+  readonly spec: Spec;
+  readonly id: string;
+  readonly state: () => PropertyState;
+  readonly edit: Row;
+  readonly inherited: HTMLElement;
+  readonly inheritedValue: HTMLElement;
+  readonly inheritedFrom: HTMLButtonElement;
+  readonly unset: HTMLElement;
+}
+
+const typeAt = (place: PropertyPlace, key: string): PropertyType => {
+  const found = propertiesAt(place).find((property) => property.key === key);
+  if (found === undefined) throw new Error(`There is no property ${key} at ${place}.`);
+  return found.type;
+};
+
+const BORDER: PropertyType = { kind: 'border' };
+
+/** The text properties of a style, a header row or a variant, read by `text`. */
+function textSpecs(
+  group: string,
+  prefix: readonly string[],
+  text: (style: never) => TextProps | undefined,
+): Spec[] {
+  return TEXT_PROPERTIES.map(({ key, prop, type }) => ({
+    title: titleOf(key),
+    group,
+    path: [...prefix, key],
+    type,
+    read: (style: never) => text(style)?.[prop],
+  }));
+}
+
+/** The properties of a style of a kind, in the order of the groups of ADR 0038. */
+export function specsOf(kind: StyleKind, family: Family): readonly Spec[] {
+  if (kind === 'character-style') {
+    return textSpecs('Text', [], (style: { text: TextProps }) => style.text);
+  }
+  if (kind === 'paragraph-style') {
+    const specs = textSpecs('Text', [], (style: { text: TextProps }) => style.text);
+    for (const { title, keys } of paragraphGroups(family)) {
+      for (const key of keys) {
+        const found = PARAGRAPH_PROPERTIES.find((property) => property.key === key);
+        if (found === undefined) continue;
+        specs.push({
+          title: titleOf(key),
+          group: title,
+          path: [key],
+          type: found.type,
+          read: (style: { paragraph: Record<string, unknown> }) => style.paragraph[found.prop],
+        });
+      }
+    }
+    return specs;
+  }
+  type Table = Stylesheet['tableStyles'] extends ReadonlyMap<StyleName, infer T> ? T : never;
+  const table = (
+    group: string,
+    path: readonly string[],
+    type: PropertyType,
+    read: (style: Table) => unknown,
+  ): Spec => ({ title: titleOf(path.at(-1) ?? ''), group, path, type, read });
+  return [
+    table('Table', ['cell-style'], typeAt('table-style', 'cell-style'), (s) => s.cellStyle),
+    table('Table', ['cell-padding'], typeAt('table-style', 'cell-padding'), (s) => s.cellPaddingPt),
+    table('Borders', ['border', 'outer'], BORDER, (s) => s.border?.outer),
+    table('Borders', ['border', 'inside-horizontal'], BORDER, (s) => s.border?.insideHorizontal),
+    table('Borders', ['border', 'inside-vertical'], BORDER, (s) => s.border?.insideVertical),
+    table(
+      'Header row',
+      ['header-row', 'background'],
+      typeAt('header-row', 'background'),
+      (s) => s.headerRow?.background,
+    ),
+    table(
+      'Header row',
+      ['header-row', 'repeat'],
+      typeAt('header-row', 'repeat'),
+      (s) => s.headerRow?.repeat,
+    ),
+    ...textSpecs('Header row', ['header-row'], (s: Table) => s.headerRow?.text),
+    table(
+      'Banded rows',
+      ['banded-rows', 'odd'],
+      typeAt('banded-rows', 'odd'),
+      (s) => s.bandedRows?.odd,
+    ),
+    table(
+      'Banded rows',
+      ['banded-rows', 'even'],
+      typeAt('banded-rows', 'even'),
+      (s) => s.bandedRows?.even,
+    ),
+  ];
+}
+
+/** How a declared variant changes the text, in a few words: "bold, italic". */
+function variantText(props: TextProps): string {
+  const words = TEXT_PROPERTIES.flatMap(({ key, prop, type }) => {
+    const value = props[prop];
+    if (value === undefined) return [];
+    if (type.kind === 'boolean') return [value === true ? key : `not ${key}`];
+    return [`${key} ${valueText(type, value)}`];
+  });
+  return words.length === 0 ? 'no changes of its own' : words.join(', ');
+}
+
+const usesText = (count: StyleUseCount | undefined): string => {
+  if (count === undefined) return 'Not counted yet.';
+  const parts: string[] = [];
+  if (count.blocks === 0) parts.push('Not used in the project.');
+  else {
+    const blocks = `${String(count.blocks)} ${count.blocks === 1 ? 'block' : 'blocks'}`;
+    const documents = `${String(count.documents)} ${count.documents === 1 ? 'document' : 'documents'}`;
+    parts.push(`${blocks} in ${documents}.`);
+  }
+  if (count.inherited > 0) {
+    parts.push(`${String(count.inherited)} more through the styles based on it.`);
+  }
+  return parts.join(' ');
+};
+
+export function createPanel({
+  root,
+  send,
+  openToken,
+  selectStyle,
+  selectFamily,
+}: PanelOptions): Panel {
   const status = el('p', 'status');
   status.setAttribute('role', 'status');
-  const themeNote = el(
-    'p',
-    'hint',
-    'Colors and fonts come from the theme. Pick a token here; add or change tokens in the Theme tab.',
-  );
   let current:
     | {
         readonly stylesheet: Stylesheet;
         readonly name: StyleName;
         readonly family: Family;
         readonly kind: StyleKind;
+        readonly builtIn: boolean;
       }
     | undefined;
-  let built: string | undefined;
-  /** Which groups are open, kept when another style is selected. */
-  const openStates = new Map<string, boolean>();
-  let rows: Row[] = [];
-  let variants: { readonly mark: VariantMark; readonly node: HTMLElement }[] = [];
+  let builtKey: string | undefined;
+  let built: Built[] = [];
+  let headRows: Row[] = [];
+  let markRows: (() => void)[] = [];
+  /** Properties chosen with Set a property, shown to be set until another style is selected. */
+  const adding = new Set<string>();
+  /** Whether the properties nobody sets are shown; kept when another style is selected. */
+  let showUnset = false;
+  let usage: Readonly<Record<StyleKind, Readonly<Record<string, StyleUseCount>>>> | undefined;
 
-  const path = (...keys: string[]): string[] => [
+  // The parts that are filled for each style.
+  const crumb = el('nav', 'breadcrumb');
+  crumb.setAttribute('aria-label', 'Selection path');
+  const head = el('section', 'style-head');
+  const setsTitle = el('h2');
+  const setsRows = el('div', 'sets');
+  const setsNone = el('p', 'muted', 'It sets nothing of its own.');
+  const setProperty = el('select', 'set-property');
+  setProperty.setAttribute('aria-label', 'Set a property');
+  const inheritedRows = el('div', 'inherited');
+  const inheritedNone = el('p', 'muted', 'Nothing comes from a base.');
+  const unsetToggle = el('button', 'link-button');
+  unsetToggle.type = 'button';
+  const unsetRows = el('div', 'unset');
+  const marks = el('div', 'marks');
+  const uses = el('p', 'uses');
+
+  const section = (title: HTMLElement | string, ...parts: HTMLElement[]): HTMLElement => {
+    const node = el('section', 'inspector-section');
+    node.append(typeof title === 'string' ? el('h2', undefined, title) : title, ...parts);
+    return node;
+  };
+  const setsSection = section(setsTitle, setsRows, setsNone, setProperty);
+  const inheritedSection = section(
+    'Inherited',
+    inheritedRows,
+    inheritedNone,
+    unsetToggle,
+    unsetRows,
+  );
+  const marksTitle = el('h2');
+  const marksSection = section(marksTitle, marks);
+  const usesSection = section('Uses in project', uses);
+  root.replaceChildren(
+    status,
+    crumb,
+    head,
+    setsSection,
+    inheritedSection,
+    marksSection,
+    usesSection,
+  );
+
+  const stylePath = (...keys: readonly string[]): string[] => [
     current === undefined ? '' : `${current.kind}s`,
     current?.name ?? '',
     ...keys,
@@ -111,10 +308,6 @@ export function createPanel({ root, send, openToken }: PanelOptions): Panel {
       status.textContent = '';
       send(value === null ? { type: 'unset', path: at } : { type: 'set', path: at, value });
     };
-  const styles = (): ReadonlyMap<StyleName, StyleLike> =>
-    current?.kind === 'character-style'
-      ? current.stylesheet.characterStyles
-      : (current?.stylesheet.paragraphStyles ?? new Map());
   const named = (): ReadonlyMap<StyleName, { basedOn?: StyleName; label?: string }> => {
     if (current === undefined) return new Map();
     const sheet = current.stylesheet;
@@ -122,14 +315,10 @@ export function createPanel({ root, send, openToken }: PanelOptions): Panel {
     return current.kind === 'character-style' ? sheet.characterStyles : sheet.paragraphStyles;
   };
   const style = () => (current === undefined ? undefined : named().get(current.name));
-  const paragraphStyle = () =>
-    current?.kind === 'paragraph-style'
-      ? current.stylesheet.paragraphStyles.get(current.name)
-      : undefined;
-
+  const displayName = (): string => style()?.label ?? current?.name ?? '';
   const tokens = (): Tokens => current?.stylesheet.tokens ?? NO_TOKENS;
 
-  function controlOf(type: PropertyType, commit: Commit): Control {
+  function controlOf(type: PropertyType, commit: Commit, state: () => PropertyState): Control {
     switch (type.kind) {
       case 'number':
         return numberControl(type, commit);
@@ -143,6 +332,13 @@ export function createPanel({ root, send, openToken }: PanelOptions): Panel {
         return tokenControl('font', tokens, commit, openToken);
       case 'line-spacing':
         return lineSpacingControl(commit);
+      case 'border':
+        return borderControl(
+          commit,
+          () => state().inherited?.value as Border | undefined,
+          tokens,
+          openToken,
+        );
       case 'style-name':
         return styleNameControl(
           () => [...(current?.stylesheet.paragraphStyles.keys() ?? [])],
@@ -153,218 +349,129 @@ export function createPanel({ root, send, openToken }: PanelOptions): Panel {
     }
   }
 
-  function propertyRow(
-    key: string,
-    type: PropertyType,
-    at: string[],
-    read: () => PropertyState,
-  ): Row {
+  const textOf = (type: PropertyType, value: unknown): string =>
+    type.kind === 'border' ? borderText(value as Border) : valueText(type, value);
+
+  function buildSpec(spec: Spec): Built {
+    const at = stylePath(...spec.path);
+    const id = spec.path.join('.');
     const commit = change(at);
-    return row(
-      titleOf(key),
-      controlOf(type, commit),
-      read,
-      (value) => valueText(type, value),
+    const state = (): PropertyState =>
+      current === undefined
+        ? { own: undefined, inherited: undefined }
+        : propertyState(named() as ReadonlyMap<StyleName, never>, current.name, spec.read);
+    const edit = row(
+      spec.title,
+      controlOf(spec.type, commit, state),
+      state,
+      (value) => textOf(spec.type, value),
       () => {
+        adding.delete(id);
         commit(null);
       },
     );
-  }
+    edit.node.dataset['property'] = id;
 
-  function disclosure(
-    key: string,
-    defaultOpen: boolean,
-    title: string,
-    className?: string,
-  ): HTMLDetailsElement {
-    const node = el('details', className);
-    node.open = openStates.get(key) ?? defaultOpen;
-    node.addEventListener('toggle', () => {
-      openStates.set(key, node.open);
+    const inherited = el('div', 'inherited-row');
+    const inheritedValue = el('span', 'value');
+    const inheritedFrom = el('button', 'from');
+    inheritedFrom.type = 'button';
+    inheritedFrom.addEventListener('click', () => {
+      const from = state().inherited?.from;
+      if (from !== undefined && current !== undefined) selectStyle?.(current.kind, from);
     });
-    node.append(el('summary', undefined, title));
-    return node;
+    const override = el('button', 'set-here', 'Set here');
+    override.type = 'button';
+    override.title = `Set ${spec.title.toLowerCase()} in this style`;
+    override.addEventListener('click', () => {
+      startSetting(id);
+    });
+    const term = el('span', 'term', spec.title);
+    inherited.append(term, inheritedValue, inheritedFrom, override);
+
+    const unset = el('div', 'unset-row');
+    const set = el('button', 'set-here', 'Set');
+    set.type = 'button';
+    set.title = `Set ${spec.title.toLowerCase()} in this style`;
+    set.addEventListener('click', () => {
+      startSetting(id);
+    });
+    unset.append(el('span', 'term', spec.title), el('span', 'muted', spec.group), set);
+    return { spec, id, state, edit, inherited, inheritedValue, inheritedFrom, unset };
   }
 
-  function section(title: string, hint: string | undefined, ...parts: HTMLElement[]): HTMLElement {
-    const node = el('section');
-    const group = disclosure(title, true, title);
-    if (hint !== undefined) group.append(el('p', 'hint', hint));
-    group.append(...parts);
-    node.append(group);
-    return node;
+  /** Shows a property among those the style sets, to be given a value, and puts the focus there. */
+  function startSetting(id: string): void {
+    adding.add(id);
+    update();
+    built
+      .find((each) => each.id === id)
+      ?.edit.node.querySelector<HTMLElement>('input, select')
+      ?.focus();
   }
 
-  function tableSections(add: (target: HTMLElement[], made: Row) => void): HTMLElement[] {
-    const state = (read: (style: TableStyle) => unknown) => (): PropertyState =>
-      current === undefined
-        ? { own: undefined, inherited: undefined }
-        : propertyState(current.stylesheet.tableStyles, current.name, read);
-    const typeOf = (place: PropertyPlace, key: string): PropertyType => {
-      const found = propertiesAt(place).find((property) => property.key === key);
-      if (found === undefined) throw new Error(`There is no property ${key} at ${place}.`);
-      return found.type;
-    };
+  setProperty.addEventListener('change', () => {
+    const id = setProperty.value;
+    setProperty.value = '';
+    if (id !== '') startSetting(id);
+  });
+  unsetToggle.addEventListener('click', () => {
+    showUnset = !showUnset;
+    update();
+  });
 
-    const table: HTMLElement[] = [];
-    add(
-      table,
-      propertyRow(
-        'cell-style',
-        typeOf('table-style', 'cell-style'),
-        path('cell-style'),
-        state((style) => style.cellStyle),
-      ),
-    );
-    add(
-      table,
-      propertyRow(
-        'cell-padding',
-        typeOf('table-style', 'cell-padding'),
-        path('cell-padding'),
-        state((style) => style.cellPaddingPt),
-      ),
-    );
+  function buildHead(): void {
+    headRows = [];
+    if (current === undefined) return;
+    const { kind, name } = current;
+    const family = el('button', 'crumb', FAMILY_TITLE[kind]);
+    family.type = 'button';
+    family.addEventListener('click', () => {
+      selectFamily?.(kind);
+    });
+    const here = el('b', 'crumb-current');
+    crumb.replaceChildren(family, ' › ', here);
 
-    const borders: HTMLElement[] = [];
-    const sides = [
-      ['outer', 'outer'],
-      ['inside-horizontal', 'insideHorizontal'],
-      ['inside-vertical', 'insideVertical'],
-    ] as const;
-    for (const [key, field] of sides) {
-      const commit = change(path('border', key));
-      const read = state((style) => style.border?.[field]);
-      add(
-        borders,
-        row(
-          titleOf(key),
-          borderControl(
-            commit,
-            () => read().inherited?.value as Border | undefined,
-            tokens,
-            openToken,
-          ),
-          read,
-          (value) => borderText(value as Border),
-          () => {
-            commit(null);
-          },
+    const labelCommit = change(stylePath('label'));
+    const label = row(
+      'Label',
+      textControl(labelCommit, String, (text) => text.trim() || null),
+      () => ({ own: style()?.label, inherited: undefined }),
+      String,
+      () => {
+        labelCommit(null);
+      },
+    );
+    const baseCommit = change(stylePath('based-on'));
+    const base = row(
+      'Based on',
+      styleNameControl(() => [...named().keys()].filter((n) => n !== current?.name), baseCommit),
+      () => ({ own: style()?.basedOn, inherited: undefined }),
+      String,
+      () => {
+        baseCommit(null);
+      },
+    );
+    headRows = [label, base];
+    const nameLine = el('p', 'muted style-name', `Name: ${name}`);
+    const parts: HTMLElement[] = [nameLine, label.node, base.node];
+    if (current.builtIn) {
+      parts.push(
+        el(
+          'p',
+          'muted built-in',
+          'Built in: the stylesheet does not have this style yet. The first change writes it there, with the rest as it is now.',
         ),
       );
-    }
-
-    const header: HTMLElement[] = [];
-    add(
-      header,
-      propertyRow(
-        'background',
-        typeOf('header-row', 'background'),
-        path('header-row', 'background'),
-        state((style) => style.headerRow?.background),
-      ),
-    );
-    add(
-      header,
-      propertyRow(
-        'repeat',
-        typeOf('header-row', 'repeat'),
-        path('header-row', 'repeat'),
-        state((style) => style.headerRow?.repeat),
-      ),
-    );
-    const headerText = disclosure('Header row text', false, 'Text', 'subgroup');
-    const headerTextRows: HTMLElement[] = [];
-    for (const { key, prop, type } of TEXT_PROPERTIES) {
-      add(
-        headerTextRows,
-        propertyRow(
-          key,
-          type,
-          path('header-row', key),
-          state((style) => style.headerRow?.text[prop]),
+    } else if (isReservedStyle(FAMILY_OF[kind], name)) {
+      parts.push(
+        el(
+          'p',
+          'muted reserved',
+          'Reserved: Stanza uses this style by default, so it cannot be deleted.',
         ),
       );
-    }
-    headerText.append(...headerTextRows);
-    header.push(headerText);
-
-    const bands: HTMLElement[] = [];
-    for (const key of ['odd', 'even'] as const) {
-      add(
-        bands,
-        propertyRow(
-          key,
-          typeOf('banded-rows', key),
-          path('banded-rows', key),
-          state((style) => style.bandedRows?.[key]),
-        ),
-      );
-    }
-
-    return [
-      section('Table', undefined, ...table),
-      section(
-        'Borders',
-        'A border is set as a whole, with its width and color. Empty a field, or set the width to 0, to take it off. A style based on another replaces the border of its base, not a part of it.',
-        ...borders,
-      ),
-      section(
-        'Header row',
-        'The text of the header row adds to the text of the cell style. Each property can be set on its own.',
-        ...header,
-      ),
-      section(
-        'Banded rows',
-        'The background of the odd and the even rows of the body. The header row is not counted, so the first body row is odd.',
-        ...bands,
-      ),
-    ];
-  }
-
-  function build(): void {
-    const sections: HTMLElement[] = [];
-    rows = [];
-    variants = [];
-    const add = (target: HTMLElement[], made: Row): void => {
-      rows.push(made);
-      target.push(made.node);
-    };
-    const read = (group: Group, prop: string) => (): PropertyState =>
-      current === undefined
-        ? { own: undefined, inherited: undefined }
-        : stateOf(styles(), current.name, group, prop);
-
-    const identity: HTMLElement[] = [];
-    const labelCommit = change(path('label'));
-    add(
-      identity,
-      row(
-        'Label',
-        textControl(labelCommit, String, (text) => text.trim() || null),
-        () => ({ own: style()?.label, inherited: undefined }),
-        String,
-        () => {
-          labelCommit(null);
-        },
-      ),
-    );
-    const baseCommit = change(path('based-on'));
-    add(
-      identity,
-      row(
-        'Based on',
-        styleNameControl(() => [...named().keys()].filter((n) => n !== current?.name), baseCommit),
-        () => ({ own: style()?.basedOn, inherited: undefined }),
-        String,
-        () => {
-          baseCommit(null);
-        },
-      ),
-    );
-
-    if (current !== undefined && !isReservedStyle(FAMILY_OF[current.kind], current.name)) {
-      const { kind, name } = current;
+    } else {
       const remove = el('button', 'delete', 'Delete style');
       remove.type = 'button';
       remove.title = 'Delete this style if no document uses it and nothing refers to it';
@@ -372,103 +479,194 @@ export function createPanel({ root, send, openToken }: PanelOptions): Panel {
         status.textContent = '';
         send({ type: 'delete-style', kind, name });
       });
-      const holder = el('div', 'row');
-      holder.append(el('span'), remove);
-      identity.push(holder);
+      parts.push(remove);
     }
-    sections.push(section('Style', undefined, ...identity));
-    if (current?.kind === 'table-style') {
-      sections.push(...tableSections(add));
-      root.replaceChildren(status, themeNote, ...sections);
-      return;
-    }
+    head.replaceChildren(...parts);
+  }
 
-    const text: HTMLElement[] = [];
-    for (const { key, prop, type } of TEXT_PROPERTIES) {
-      add(text, propertyRow(key, type, path(key), read('text', prop)));
-    }
-    sections.push(section('Text', undefined, ...text));
-
-    if (current?.kind === 'character-style') {
-      root.replaceChildren(status, themeNote, ...sections);
-      return;
-    }
-
-    for (const { title, hint, keys } of paragraphGroups(current?.family ?? 'paragraphs')) {
-      const rowsOfGroup: HTMLElement[] = [];
-      for (const key of keys) {
-        const found = PARAGRAPH_PROPERTIES.find((property) => property.key === key);
-        if (found === undefined) continue;
-        add(rowsOfGroup, propertyRow(key, found.type, path(key), read('paragraph', found.prop)));
-      }
-      sections.push(section(title, hint, ...rowsOfGroup));
-    }
-
-    variants = [];
-    const marks: HTMLElement[] = [];
+  function buildMarks(): void {
+    markRows = [];
+    marks.replaceChildren();
+    if (current?.kind !== 'paragraph-style') return;
     for (const mark of VARIANT_MARKS) {
-      const at = path('variants', mark);
+      const at = stylePath('variants', mark);
       const commit = change(at);
-      const select = selectControl(
-        [
-          { value: 'allow', text: 'Allowed' },
-          { value: 'off', text: 'Not allowed' },
-        ],
-        (chosen) => (chosen === 'allow' ? DEFAULT_VARIANTS[mark] : false),
-        commit,
-        (value) => (value === null ? 'off' : 'allow'),
-      );
-      const holder = row(
-        titleOf(mark),
-        select,
-        () =>
-          current === undefined
-            ? { own: undefined, inherited: undefined }
-            : propertyState(
-                current.stylesheet.paragraphStyles,
-                current.name,
-                (style) => style.variants[mark],
-              ),
-        (value) => (value === null ? 'not allowed' : 'allowed'),
-        () => {
-          commit(null);
-        },
-      );
-      const details = disclosure(`mark:${mark}`, false, `Properties of ${mark}`, 'variant');
-      for (const { key, prop, type } of TEXT_PROPERTIES) {
-        const inner = propertyRow(key, type, path('variants', mark, key), () => ({
-          own: paragraphStyle()?.variants[mark]?.[prop],
-          inherited: undefined,
-        }));
-        rows.push(inner);
+      const line = el('div', 'mark-row');
+      line.dataset['mark'] = mark;
+      const stateText = el('span', 'mark-state');
+      const actions = el('span', 'mark-actions');
+      const details = el('details', 'variant');
+      details.append(el('summary', undefined, `Properties of ${mark}`));
+      const variantRows: Row[] = [];
+      // A variant's properties are read from the variant that the style declares itself.
+      for (const spec of textSpecs('Text', ['variants', mark], (variant: TextProps) => variant)) {
+        const own = (): PropertyState => {
+          const declared = current?.stylesheet.paragraphStyles.get(current.name)?.variants[mark];
+          return {
+            own:
+              declared === null || declared === undefined
+                ? undefined
+                : spec.read(declared as never),
+            inherited: undefined,
+          };
+        };
+        const variantCommit = change(stylePath(...spec.path));
+        const inner = row(
+          spec.title,
+          controlOf(spec.type, variantCommit, own),
+          own,
+          (value) => textOf(spec.type, value),
+          () => {
+            variantCommit(null);
+          },
+        );
+        variantRows.push(inner);
         details.append(inner.node);
       }
-      variants.push({ mark, node: details });
-      rows.push(holder);
-      marks.push(holder.node, details);
-    }
-    sections.push(section('Marks', undefined, ...marks));
+      line.append(el('span', 'title', titleOf(mark)), stateText, actions);
+      marks.append(line, details);
 
-    root.replaceChildren(status, themeNote, ...sections);
+      const button = (text: string, title: string, run: () => void): HTMLButtonElement => {
+        const made = el('button', undefined, text);
+        made.type = 'button';
+        made.title = title;
+        made.addEventListener('click', run);
+        return made;
+      };
+      const declare = button('Declare', `Offer ${mark} in this style, with its usual look`, () => {
+        commit(DEFAULT_VARIANTS[mark]);
+      });
+      const changeHere = button(
+        'Change here',
+        `Declare ${mark} in this style, to change it here`,
+        () => {
+          commit({});
+          details.open = true;
+        },
+      );
+      const leaveOff = button('Leave off', `Do not offer ${mark} in this style, on purpose`, () => {
+        commit(false);
+      });
+      const reset = button('×', `Take what this style says about ${mark} off`, () => {
+        commit(null);
+      });
+      reset.className = 'reset';
+
+      markRows.push(() => {
+        if (current === undefined) return;
+        const state = propertyState(
+          current.stylesheet.paragraphStyles,
+          current.name,
+          (style) => style.variants[mark],
+        );
+        const own = state.own;
+        const inherited = state.inherited;
+        let text: string;
+        let offered: HTMLElement[];
+        if (own !== undefined && own !== null) {
+          text = `declared here: ${variantText(own)}`;
+          offered = [leaveOff, reset];
+        } else if (own === null) {
+          text = 'left off on purpose';
+          offered = [reset];
+        } else if (inherited !== undefined && inherited.value !== null) {
+          text = `as in ${inherited.from}`;
+          offered = [changeHere, leaveOff];
+        } else if (inherited !== undefined) {
+          text = `left off in ${inherited.from}`;
+          offered = [declare];
+        } else {
+          text = 'undeclared';
+          offered = [declare, leaveOff];
+        }
+        stateText.textContent = text;
+        line.classList.toggle('undeclared', own === undefined && inherited === undefined);
+        actions.replaceChildren(...offered);
+        details.hidden = own === undefined || own === null;
+        for (const each of variantRows) each.update();
+      });
+    }
+  }
+
+  function build(): void {
+    if (current === undefined) return;
+    adding.clear();
+    built = specsOf(current.kind, current.family).map(buildSpec);
+    setsRows.replaceChildren(...built.map((each) => each.edit.node));
+    inheritedRows.replaceChildren(...built.map((each) => each.inherited));
+    unsetRows.replaceChildren(...built.map((each) => each.unset));
+    buildHead();
+    buildMarks();
   }
 
   function update(): void {
-    for (const made of rows) made.update();
-    for (const { mark, node } of variants) {
-      const declared = paragraphStyle()?.variants[mark];
-      node.hidden = declared === undefined || declared === null;
+    if (current === undefined) return;
+    crumb.querySelector('.crumb-current')?.replaceChildren(displayName());
+    setsTitle.textContent = `${displayName()} sets`;
+    marksTitle.textContent = `Marks in ${displayName()}`;
+    for (const each of headRows) each.update();
+
+    let setCount = 0;
+    let inheritedCount = 0;
+    let unsetCount = 0;
+    const groups = new Map<string, HTMLOptionElement[]>();
+    for (const each of built) {
+      const state = each.state();
+      const own = state.own !== undefined;
+      if (own) adding.delete(each.id);
+      const editing = own || adding.has(each.id);
+      each.edit.update();
+      each.edit.node.hidden = !editing;
+      const fromBase = !editing && state.inherited !== undefined;
+      each.inherited.hidden = !fromBase;
+      if (fromBase) {
+        each.inheritedValue.textContent = textOf(each.spec.type, state.inherited.value);
+        each.inheritedFrom.textContent = `from ${state.inherited.from}`;
+        each.inheritedFrom.title = `Select ${state.inherited.from}`;
+      }
+      const nobody = !editing && state.inherited === undefined;
+      each.unset.hidden = !nobody || !showUnset;
+      if (editing) setCount += 1;
+      if (fromBase) inheritedCount += 1;
+      if (nobody) unsetCount += 1;
+      if (!editing) {
+        const list = groups.get(each.spec.group) ?? [];
+        list.push(option(each.id, each.spec.title));
+        groups.set(each.spec.group, list);
+      }
     }
+    setsNone.hidden = setCount > 0;
+    inheritedNone.hidden = inheritedCount > 0;
+    setProperty.replaceChildren(
+      option('', '+ Set a property'),
+      ...[...groups].map(([title, options]) => {
+        const group = el('optgroup');
+        group.label = title;
+        group.append(...options);
+        return group;
+      }),
+    );
+    setProperty.hidden = groups.size === 0;
+    unsetToggle.hidden = unsetCount === 0;
+    unsetToggle.textContent = showUnset
+      ? `Hide the ${String(unsetCount)} properties nobody sets`
+      : `Show the ${String(unsetCount)} ${unsetCount === 1 ? 'property' : 'properties'} nobody sets`;
+    unsetToggle.setAttribute('aria-expanded', String(showUnset));
+
+    marksSection.hidden = current.kind !== 'paragraph-style';
+    for (const each of markRows) each();
+    uses.textContent = usesText(usage?.[current.kind][current.name]);
   }
 
   return {
-    show(entry, stylesheet) {
+    show(entry, stylesheet, context = {}) {
       if (
         entry?.kind !== 'paragraph-style' &&
         entry?.kind !== 'character-style' &&
         entry?.kind !== 'table-style'
       ) {
         current = undefined;
-        built = undefined;
+        builtKey = undefined;
         root.hidden = true;
         return false;
       }
@@ -477,15 +675,21 @@ export function createPanel({ root, send, openToken }: PanelOptions): Panel {
         name: entry.name as StyleName,
         family: entry.family,
         kind: entry.kind,
+        builtIn: context.builtIn === true,
       };
-      const key = `${entry.kind}:${entry.family}:${entry.name}`;
-      if (built !== key) {
+      const key = `${entry.kind}:${entry.family}:${entry.name}:${String(current.builtIn)}`;
+      if (builtKey !== key) {
+        status.textContent = '';
         build();
-        built = key;
+        builtKey = key;
       }
       root.hidden = false;
       update();
       return true;
+    },
+    setUsage(next) {
+      usage = next;
+      update();
     },
     refused(message) {
       status.textContent = message;

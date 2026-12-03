@@ -95,6 +95,12 @@ const panel = createPanel({
     showView('theme');
     tokens.select(kind, name);
   },
+  selectStyle: (kind, name) => {
+    samples.select(kind, name, true);
+  },
+  selectFamily: () => {
+    samples.clearSelection();
+  },
 });
 const theme = createThemePanel({ root: element('theme'), send });
 const pages = createPagePanel({
@@ -185,6 +191,7 @@ function inspect(): void {
     sample === undefined ? undefined : entryOf(sample),
     // A built-in style that the file leaves out is shown as it is (ADR 0107).
     withBuiltInStyles(latest),
+    { builtIn: sample?.builtIn === true },
   );
   const token = view === 'theme' ? tokens.selected() : undefined;
   const shownTheme = theme.show(token, view === 'theme' ? 'theme' : 'paragraphs', latest);
@@ -310,6 +317,9 @@ function handle(message: StylesHostMessage): void {
       return;
     case 'changes':
       topBar.setChanges(message.count);
+      return;
+    case 'usage':
+      panel.setUsage(message.usage);
       return;
     case 'edit-refused':
       panel.refused(message.message);

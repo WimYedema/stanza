@@ -64,6 +64,8 @@ For a style, the inspector then has these sections:
 
 This replaces the panels of ADRs 0037 to 0040. What they decided about edits stays: a change is an edit of the open text, refused when the result has an error, and the panel follows the file without losing the focus. The collapsible groups of ADR 0041 go: the inspector shows little enough to need none.
 
+(Built with item 261.) The inspector of ADR 0105 holds one panel. The rows of the three lists are built once per style and hidden or shown as the file changes, so the focus stays. A property chosen in Set a property, or with Set here on an inherited one, joins what the style sets with an empty field until it gets a value; it is forgotten when another style is selected. Whether the properties nobody sets are shown is kept from style to style. A link to a base selects that style in the Styles view. A mark row offers what fits its state: Declare (with the usual look of the mark), Change here (declared with no changes, its properties opened), Leave off, and × to take off what the style says. The host counts the uses with the usage index when it sends the samples: blocks and documents that use the style directly or by default, and the blocks that reach it only through a style based on it. Until the later items: the link of an undeclared mark to its cell comes with item 262 and the link to Uses in project with item 265; a built-in style the file leaves out says so and has no Delete.
+
 <!-- stanza: #hgfz8tm3bp -->
 ### Styles: the samples
 

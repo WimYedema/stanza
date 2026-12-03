@@ -175,11 +175,32 @@ describe('the messages of the Styles view (ADR 0107)', () => {
     });
   });
 
+  it('takes the uses of the styles from the host', () => {
+    const usage = {
+      type: 'usage',
+      usage: {
+        'paragraph-style': { body: { blocks: 3, documents: 2, inherited: 1 } },
+        'character-style': {},
+        'table-style': { table: { blocks: 0, documents: 0, inherited: 0 } },
+      },
+    };
+    expect(parseStylesHostMessage(usage)).toEqual(usage);
+  });
+
   it.each([
     { type: 'samples', paragraphStyles: { body: 3 }, characterStyles: {} },
     { type: 'samples', paragraphStyles: {}, characterStyles: { status: { run: 'x' } } },
     { type: 'changes', count: -1 },
     { type: 'changes', count: 1.5 },
+    { type: 'usage', usage: { 'paragraph-style': {}, 'character-style': {} } },
+    {
+      type: 'usage',
+      usage: {
+        'paragraph-style': { body: { blocks: 1, documents: -1, inherited: 0 } },
+        'character-style': {},
+        'table-style': {},
+      },
+    },
   ])('refuses %j', (value) => {
     expect(parseStylesHostMessage(value)).toBeUndefined();
   });
