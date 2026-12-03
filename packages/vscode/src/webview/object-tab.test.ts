@@ -37,6 +37,12 @@ Some text, as [the design](#k7m2q9x4zb) says.
 
 <!-- stanza: .caption -->
 The pump house.
+
+<!-- stanza: #b3n9x2k7qd alt="From A to B" -->
+\`\`\`mermaid
+flowchart LR
+  A --> B
+\`\`\`
 `;
 
 let root: HTMLElement;
@@ -48,6 +54,7 @@ const host = {
   declareVariant: vi.fn(),
   editStyle: vi.fn(),
   replaceImage: vi.fn(),
+  editDiagram: vi.fn(),
   copy: vi.fn(),
 };
 
@@ -156,6 +163,19 @@ describe('the Object tab (ADR 0105)', () => {
     expect(editor.getContext().figure?.size).toBe('half');
     button('Replace image…').click();
     expect(host.replaceImage).toHaveBeenCalled();
+  });
+
+  it('edits the source of a diagram, which has no image to replace (item 268)', () => {
+    at(6, 0);
+    editor.choosePathLevel(level('figure'));
+    tab.refresh();
+    expect(root.textContent).toContain('A diagram, drawn from its Mermaid source');
+    expect([...root.querySelectorAll('button')].map((b) => b.textContent)).not.toContain(
+      'Replace image…',
+    );
+    button('Edit source').click();
+    expect(host.editDiagram).toHaveBeenCalled();
+    expect(editor.getContext().figure?.mermaid).toBe('flowchart LR\n  A --> B');
   });
 
   it('says why an empty alt text is refused, and keeps the figure as it was', () => {

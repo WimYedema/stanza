@@ -193,3 +193,39 @@ export async function drawDiagrams(
   removed.sort();
   return { drawn, removed };
 }
+
+/** The pictures of one diagram, drawn somewhere else, such as in the editor (item 268). */
+export interface DrawnPicture {
+  readonly id: NodeId;
+  /** The hash of the source and look it was drawn from (`diagramHash`). */
+  readonly hash: string;
+  readonly svg: string;
+  readonly png: Uint8Array;
+}
+
+/**
+ * Stores the SVG and PNG of one diagram and removes its older pictures (ADR 0104): the editor
+ * draws, and this keeps `assets/diagrams` as `stanza diagrams` would leave it for that diagram.
+ */
+export async function storeDiagramPicture(
+  storage: ProjectStorage,
+  picture: DrawnPicture,
+  remove: (path: string) => Promise<void>,
+): Promise<{ readonly written: readonly string[]; readonly removed: readonly string[] }> {
+  const svgPath = diagramPicturePath(picture.id, picture.hash, 'svg');
+  const pngPath = diagramPicturePath(picture.id, picture.hash, 'png');
+  await storage.writeText(svgPath, picture.svg);
+  await storage.writeFile(pngPath, picture.png);
+  const removed: string[] = [];
+  const hashes = (await storedPictures(storage)).get(picture.id) ?? new Map<string, Set<string>>();
+  for (const [hash, kinds] of hashes) {
+    if (hash === picture.hash) continue;
+    for (const kind of [...kinds].sort()) {
+      const path = `${DIAGRAMS_DIRECTORY}/${picture.id}-${hash}.${kind}`;
+      await remove(path);
+      removed.push(path);
+    }
+  }
+  removed.sort();
+  return { written: [svgPath, pngPath], removed };
+}

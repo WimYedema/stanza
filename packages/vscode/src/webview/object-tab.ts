@@ -37,6 +37,8 @@ export interface ObjectTabHost {
   editStyle(kind: 'paragraph-style' | 'table-style', name: StyleName): void;
   /** Asks the host for another image for the selected figure. */
   replaceImage(): void;
+  /** Opens the source of the selected diagram under its drawing (item 268). */
+  editDiagram(): void;
   /** Puts a reference on the clipboard, as text and as a link. */
   copy(text: string, html: string): void;
   /** Whether the tab can be seen; it is not drawn while it cannot. */
@@ -319,7 +321,14 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const sizeField = el('label', 'inspector-field');
     sizeField.append(el('span', 'term', 'Size'), size);
     const actions = el('div', 'inspector-actions');
-    if (figure.src !== '') {
+    if (figure.mermaid !== undefined) {
+      actions.append(
+        button('Edit source', () => {
+          editor.selectAt(pos);
+          host.editDiagram();
+        }),
+      );
+    } else if (figure.src !== '') {
       actions.append(
         button('Replace image…', () => {
           editor.selectAt(pos);
@@ -327,7 +336,8 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         }),
       );
     }
-    const source = figure.src === '' ? 'A diagram, drawn from its Mermaid source' : figure.src;
+    const source =
+      figure.mermaid !== undefined ? 'A diagram, drawn from its Mermaid source' : figure.src;
     return section(
       'Picture',
       row('Image', source),

@@ -1,8 +1,9 @@
 // Builds the bundles of the extension: the code for the extension host, and the code for the two
 // webviews, the document editor and the style editor. The packages it uses must be built first
 // (`tsc -b` at the root).
-import { mkdirSync, readdirSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { build } from 'esbuild';
 
 mkdirSync('dist', { recursive: true });
@@ -40,4 +41,20 @@ await build({
   logLevel: 'warning',
 });
 
-console.log('built dist/extension.cjs, dist/webview.js and dist/styles.js');
+// Mermaid goes along as it is, the same file the command line draws with (ADR 0104). The editor
+// loads it with a script element only when a document has a diagram (item 268); as a chunk of the
+// bundle it would be fetched with every page.
+const require = createRequire(import.meta.url);
+let mermaid = dirname(require.resolve('mermaid'));
+while (!mermaid.endsWith('mermaid') && dirname(mermaid) !== mermaid) mermaid = dirname(mermaid);
+const { version } = JSON.parse(readFileSync(join(mermaid, 'package.json'), 'utf8'));
+const expected = /MERMAID_VERSION = '([^']+)'/.exec(
+  readFileSync('../core/src/diagram.ts', 'utf8'),
+)?.[1];
+if (version !== expected)
+  throw new Error(`Mermaid ${version} is installed; Stanza draws with ${expected}.`);
+copyFileSync(join(mermaid, 'dist', 'mermaid.min.js'), join('dist', 'mermaid.min.js'));
+
+console.log(
+  'built dist/extension.cjs, dist/webview.js and dist/styles.js; copied dist/mermaid.min.js',
+);

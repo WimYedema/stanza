@@ -107,3 +107,50 @@ describe('a figure in the editor (ADR 0102)', () => {
     expect(css).toContain('text-align: center');
   });
 });
+
+describe('the panel under a diagram (item 268)', () => {
+  const DIAGRAM = [
+    '---',
+    'stanza-format: 2',
+    '---',
+    '',
+    '<!-- stanza: #p4c8w2m7ra alt="From A to B" -->',
+    '```mermaid',
+    'flowchart LR',
+    '  A --> B',
+    '```',
+    '',
+  ].join('\n');
+  const URL_OF_DRAWING = 'data:image/svg+xml;base64,PHN2Zy8+';
+
+  it('is shown under the drawing, stays there as the drawing changes, and goes', () => {
+    editor = createStanzaEditor({ element, stylesheet, document: documentOf(DIAGRAM) });
+    const panel = document.createElement('div');
+    const input = document.createElement('textarea');
+    panel.append(input);
+    editor.setDiagramPanel({ id: 'p4c8w2m7ra', element: panel });
+    const [diagram] = figures();
+    expect(diagram?.firstElementChild?.classList.contains(FIGURE_MISSING_CLASS)).toBe(true);
+    expect(diagram?.lastElementChild).toBe(panel);
+    input.focus();
+    editor.setFigureImages(new Map([['mermaid:p4c8w2m7ra', URL_OF_DRAWING]]));
+    expect(diagram?.firstElementChild?.getAttribute('src')).toBe(URL_OF_DRAWING);
+    expect(diagram?.lastElementChild).toBe(panel);
+    // The panel was never taken out, so it keeps the focus.
+    expect(document.activeElement).toBe(input);
+    editor.setDiagramPanel(undefined);
+    expect(diagram?.children).toHaveLength(1);
+    expect(panel.isConnected).toBe(false);
+  });
+});
+
+describe('the position of a block by its ID', () => {
+  it('is where the block starts, and undefined for an ID no block has', () => {
+    const api = open();
+    const pos = api.positionOf('b2c3d4e5f6');
+    expect(pos).toBeDefined();
+    api.selectAt(pos ?? 0);
+    expect(api.getContext().figure?.id).toBe('b2c3d4e5f6');
+    expect(api.positionOf('zzzzzzzzzz')).toBeUndefined();
+  });
+});

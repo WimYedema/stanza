@@ -2,14 +2,20 @@ import { createStanzaEditor, type StanzaEditor } from '@stanza/editor';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
 import {
   DEFAULT_PAGE_TEMPLATE_NAME,
+  diagramImageKey,
+  isDiagram,
   isNodeId,
+  mermaidConfig,
+  resolveDiagramTheme,
   type Diagnostic,
   type FieldDeclaration,
   type Stylesheet,
 } from '@stanza/core';
 import {
+  droppedImagesText,
   parseHostMessage,
   MAX_TEXT_LENGTH,
+  type DroppedImage,
   type HostMessage,
   type MetadataField,
   type Reason,
@@ -22,6 +28,9 @@ import { createChangesBar } from './changes.js';
 import { createNotices } from './notices.js';
 import { createMetadataPanel } from './metadata.js';
 import { createFigurePrompt } from './figure-prompt.js';
+import { createDiagramDrawer, svgDataUrl } from './diagram-drawer.js';
+import { createDiagramPictures } from './diagram-pictures.js';
+import { createDiagramSource } from './diagram-source.js';
 import { createNumberList } from './number-list.js';
 import { createLinkPrompt } from './link-prompt.js';
 import { createReferencePicker } from './reference-picker.js';
@@ -67,6 +76,11 @@ let editor: StanzaEditor | undefined;
 let usedIds = new Set<string>();
 /** The images of the figures of the document by `src`, as the host sent them last (ADR 0102). */
 let figureImages: ReadonlyMap<string, string> = new Map();
+/**
+ * Drawings of diagrams that the host has not stored yet, by `diagramImageKey`: the preview of a
+ * source being edited, and a picture just drawn (item 268). They are shown over the stored ones.
+ */
+const previews = new Map<string, string>();
 /** What the checks of the project say about this document, shown on the blocks. */
 let inline: readonly Diagnostic[] = [];
 /** The threads of the review documents of this document (ADR 0086), as the host sent them. */
@@ -214,7 +228,87 @@ const numbers = createNumberList(element('numbers'), (index) => {
 const figures = createFigurePrompt(element('figures'), {
   editor: () => editor,
   answered,
+  diagramInserted: () => {
+    editDiagram();
+  },
 });
+
+/** The images of the figures as the editor shows them: the stored ones, and the previews. */
+function shownFigureImages(): ReadonlyMap<string, string> {
+  return previews.size === 0 ? figureImages : new Map([...figureImages, ...previews]);
+}
+function showFigureImages(): void {
+  editor?.setFigureImages(shownFigureImages());
+}
+function setPreview(id: string, url: string | undefined): void {
+  if (url === undefined) previews.delete(diagramImageKey(id));
+  else previews.set(diagramImageKey(id), url);
+  showFigureImages();
+}
+
+/** Mermaid, loaded from the extension the first time a diagram is drawn (item 268). */
+const drawer = createDiagramDrawer(
+  document.querySelector('meta[name="stanza-mermaid"]')?.getAttribute('content') ?? '',
+  nonce,
+);
+/** The configuration Mermaid draws with: the look of the stylesheet (ADR 0104). */
+const diagramConfig = (): Readonly<Record<string, unknown>> | undefined =>
+  editor === undefined ? undefined : mermaidConfig(resolveDiagramTheme(editor.getStylesheet()));
+const diagramPictures = createDiagramPictures({
+  drawer,
+  config: diagramConfig,
+  send,
+  drawn: (id, drawn) => {
+    setPreview(id, svgDataUrl(drawn));
+  },
+  failed: (id, message) => {
+    say(`The diagram ${id} could not be drawn: ${message.split('\n')[0] ?? ''}`);
+  },
+});
+const diagramSource = createDiagramSource({
+  editor: () => editor,
+  draw: (id, source) => {
+    const config = diagramConfig();
+    return config === undefined ? Promise.resolve(undefined) : drawer.draw(id, source, config);
+  },
+  preview: (id, drawn) => {
+    setPreview(id, drawn === undefined ? undefined : svgDataUrl(drawn));
+  },
+  store: (id, source) => {
+    diagramPictures.store(id, source);
+  },
+  answered,
+});
+
+/** Opens the source of the selected diagram under its drawing (item 268). */
+function editDiagram(): void {
+  const figure = editor?.getContext().figure;
+  if (figure?.mermaid === undefined || figure.id === undefined) return;
+  diagramSource.open(figure.id, figure.mermaid);
+}
+
+/** The checks that say a diagram needs drawing (ADR 0104). */
+const STALE_DIAGRAM = new Set([
+  'diagram-missing',
+  'diagram-out-of-date',
+  'diagram-picture-invalid',
+]);
+
+/**
+ * Draws the diagrams whose stored pictures the checks say are missing or out of date, from their
+ * source in the editor (ADR 0104): when a document opens, and when the look of diagrams changed.
+ */
+function drawStale(diagnostics: readonly Diagnostic[]): void {
+  const stale = new Set(diagnostics.filter((d) => STALE_DIAGRAM.has(d.code)).map((d) => d.nodeId));
+  if (editor === undefined || stale.size === 0) return;
+  for (const block of editor.getDocument().document?.blocks ?? []) {
+    if (block.type !== 'figure' || !isDiagram(block) || block.id === undefined) continue;
+    // A source that is open is drawn when it is put in the document.
+    if (stale.has(block.id) && block.id !== diagramSource.editing()) {
+      diagramPictures.store(block.id, block.mermaid);
+    }
+  }
+}
 const toolbar = buildToolbar(element('toolbar'), {
   editor: () => editor,
   answered,
@@ -227,6 +321,10 @@ const toolbar = buildToolbar(element('toolbar'), {
   figure: () => {
     if (editor?.getContext().figure !== undefined) showFigure();
     else send({ type: 'pick-figure-image', purpose: 'insert' });
+  },
+  diagram: () => {
+    if (editor?.getContext().figure?.mermaid !== undefined) editDiagram();
+    else figures.openDiagram();
   },
   exportDocx: () => {
     // The host exports what is open, so what is typed goes first.
@@ -256,11 +354,15 @@ const toolbar = buildToolbar(element('toolbar'), {
     },
   ],
 });
-// A double click on a figure shows it in the inspector; the click before it has selected it.
+// A double click on a figure shows it in the inspector, and on a diagram opens its source; the
+// click before it has selected it. A double click in the source is the field's own.
 element('editor').addEventListener('dblclick', (event) => {
-  if (event.target instanceof Element && event.target.closest('.stanza-figure') !== null) {
-    showFigure();
+  if (!(event.target instanceof Element) || event.target.closest('.diagram-source') !== null) {
+    return;
   }
+  if (event.target.closest('.stanza-figure') === null) return;
+  if (editor?.getContext().figure?.mermaid !== undefined) editDiagram();
+  else showFigure();
 });
 const metadata = createMetadataPanel(element('metadata'), {
   apply: (meta) => {
@@ -337,6 +439,7 @@ const objectTab = createObjectTab(objectPanel, {
   replaceImage: () => {
     send({ type: 'pick-figure-image', purpose: 'replace' });
   },
+  editDiagram,
   copy: (text, html) => {
     const done = (): void => {
       say(`Copied ${text}`);
@@ -439,6 +542,8 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   references.close();
   links.close();
   figures.close();
+  diagramSource.close(false);
+  previews.clear();
   numbers.show(undefined);
   removedFromOutside = 0;
   showChanges();
@@ -490,6 +595,8 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     refuse('This file cannot be edited visually', parsed.diagnostics.map(reasonOf), false);
     return;
   }
+  diagramSource.close(false);
+  previews.clear();
   editor?.destroy();
   element('editor').replaceChildren();
   usedIds = new Set(message.usedIds);
@@ -519,12 +626,15 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       references.open({ replaces: '@' });
     },
     usedIds: () => usedIds,
-    figureImages,
+    figureImages: shownFigureImages(),
     onNumberSuggestions: (suggestions) => {
       numbers.show(suggestions);
     },
     editable: message.projectReady,
     onContextChange: () => {
+      // The diagram whose source is open went, as by an undo.
+      const open = diagramSource.editing();
+      if (open !== undefined && editor?.positionOf(open) === undefined) diagramSource.close(false);
       toolbar.schedule();
       pathBar.schedule();
       objectTab.schedule();
@@ -549,6 +659,14 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   step('toolbar and panels');
   measurePaint('visible');
   projectReady(message.projectReady);
+}
+
+/** Says which pictures from the host failed the check and were left out; the rest are shown. */
+function reportDropped(dropped: readonly DroppedImage[] | undefined): void {
+  if (dropped === undefined || dropped.length === 0) return;
+  const text = droppedImagesText(dropped);
+  console.warn(`Stanza: ${text}`);
+  say(text);
 }
 
 function handle(message: HostMessage): void {
@@ -629,11 +747,19 @@ function handle(message: HostMessage): void {
     }
     case 'images':
       pages.update({ images: new Map(Object.entries(message.images)) });
+      reportDropped(message.dropped);
       return;
-    case 'figure-images':
+    case 'figure-images': {
       figureImages = new Map(Object.entries(message.images));
-      editor?.setFigureImages(figureImages);
+      reportDropped(message.dropped);
+      // The host has stored what was drawn; only the preview of a source that is open stays.
+      const open = diagramSource.editing();
+      for (const key of [...previews.keys()]) {
+        if (open === undefined || key !== diagramImageKey(open)) previews.delete(key);
+      }
+      showFigureImages();
       return;
+    }
     case 'defaults':
       pages.update({ defaults: message.defaults });
       metadata.update({ defaults: message.defaults });
@@ -676,7 +802,7 @@ function handle(message: HostMessage): void {
     case 'figure-image': {
       // The picture is shown at once; the host sends it again once the project is checked.
       figureImages = new Map([...figureImages, [message.src, message.url]]);
-      editor?.setFigureImages(figureImages);
+      showFigureImages();
       if (message.purpose === 'insert') figures.open(message.src);
       else if (editor !== undefined) {
         const command = { type: 'set-figure', src: message.src } as const;
@@ -694,6 +820,7 @@ function handle(message: HostMessage): void {
         ...(entry.nodeId !== undefined && isNodeId(entry.nodeId) ? { nodeId: entry.nodeId } : {}),
       }));
       editor?.setDiagnostics(inline);
+      drawStale(inline);
       return;
     case 'review-threads':
       threads = message.threads;

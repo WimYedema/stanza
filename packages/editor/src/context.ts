@@ -28,6 +28,8 @@ export interface FigureState {
   readonly alt: string;
   readonly decorative: boolean;
   readonly size: FigureSize;
+  /** For a diagram (ADR 0104): its Mermaid source, which it has in place of an image. */
+  readonly mermaid?: string;
 }
 
 /**
@@ -162,6 +164,7 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
             alt: String(figure['alt']),
             decorative: figure['decorative'] === true,
             size: figure['size'] === 'half' ? 'half' : 'full',
+            ...(typeof figure['mermaid'] === 'string' ? { mermaid: figure['mermaid'] } : {}),
           },
         }
       : {}),

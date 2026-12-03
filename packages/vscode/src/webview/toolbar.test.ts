@@ -45,9 +45,10 @@ const answered = vi.fn<(command: unknown, result: CommandResult) => void>();
 const makeReference = vi.fn<() => void>();
 const editLink = vi.fn<() => void>();
 const figure = vi.fn<() => void>();
+const diagram = vi.fn<() => void>();
 const exportDocx = vi.fn<() => void>();
 const editStyles = vi.fn<() => void>();
-const hostCalls = { makeReference, editLink, figure, exportDocx, editStyles };
+const hostCalls = { makeReference, editLink, figure, diagram, exportDocx, editStyles };
 
 beforeEach(() => {
   const element = document.createElement('div');
@@ -152,6 +153,28 @@ describe('the buttons', () => {
     ).toBe('Figure | half width | alt text: A pump');
   });
 
+  it('ask for a diagram, and say what the selected diagram is (item 268)', () => {
+    editor.setPosition({ block: 1, offset: 2 });
+    shown.refresh();
+    expect(button('Diagram').disabled).toBe(false);
+    button('Diagram').click();
+    expect(diagram).toHaveBeenCalledOnce();
+    expect(answered).not.toHaveBeenCalled();
+    expect(
+      describeContext({
+        ...editor.getContext(),
+        figure: {
+          id: undefined,
+          src: '',
+          alt: 'From A to B',
+          decorative: false,
+          size: 'full',
+          mermaid: 'flowchart LR',
+        },
+      }),
+    ).toBe('Diagram | full width | alt text: From A to B');
+  });
+
   it('open the field for a link, which needs a selection unless the cursor is in a link', () => {
     editor.setPosition({ block: 1, offset: 2 });
     shown.refresh();
@@ -187,7 +210,7 @@ describe('the buttons', () => {
     const inserts = [...toolbar.querySelectorAll('[data-group="insert"] button')].map(
       (b) => b.textContent,
     );
-    expect(inserts).toEqual(['Table', 'Figure', 'Code block', 'Contents ▾']);
+    expect(inserts).toEqual(['Table', 'Figure', 'Diagram', 'Code block', 'Contents ▾']);
     const table = toolbar.querySelector<HTMLElement>('[data-group="table"]');
     editor.setPosition({ block: 1, offset: 2 });
     shown.refresh();
@@ -314,6 +337,7 @@ describe('folding when narrow', () => {
     expect(menuOf(toolbar, 'Insert').map(labelOf)).toEqual([
       'Table',
       'Figure',
+      'Diagram',
       'Code block',
       'Table of contents',
       'List of figures',
@@ -341,7 +365,7 @@ describe('folding when narrow', () => {
       'middle',
     );
     shown.addGroup({ name: 'inspector', title: 'Inspector', element: inspector }, 'end');
-    layOut(18 * 60);
+    layOut(19 * 60);
     shown.fit();
     expect(visible()).toEqual([
       'block',

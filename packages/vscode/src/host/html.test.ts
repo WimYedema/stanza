@@ -38,6 +38,19 @@ describe('buildHtml', () => {
     expect(html).toContain('src="vscode-resource://x/webview.js"');
   });
 
+  it('names where Mermaid is, without loading it with the page (item 268)', () => {
+    const page = buildHtml({
+      scriptUri: 'vscode-resource://x/webview.js',
+      nonce: 'abc123',
+      cspSource: 'vscode-resource:',
+      mermaidUri: 'vscode-resource://x/mermaid.min.js',
+    });
+    expect(page).toContain(
+      '<meta name="stanza-mermaid" content="vscode-resource://x/mermaid.min.js">',
+    );
+    expect(page).not.toMatch(/<(script|link)\b[^>]*mermaid/);
+  });
+
   it('gives the page for the editor and the page for a refused file', () => {
     expect(html).toContain('id="editor"');
     expect(html).toContain('id="refused"');

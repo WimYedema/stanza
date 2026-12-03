@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Document, NodeId } from '@stanza/core';
+import { parseHostMessage } from '../shared/protocol.js';
 import { figureImageUrls, imageDataUrls } from './cover-images.js';
 
 describe('imageDataUrls', () => {
@@ -58,5 +59,34 @@ describe('figureImageUrls', () => {
     const images = new Map([['assets/pump.png', png]]);
     expect(figureImageUrls(document, 'docs/report.stanza.md', images, 10)).toEqual({});
     expect(figureImageUrls(undefined, 'docs/report.stanza.md', images, 1000)).toEqual({});
+  });
+  it('gives the stored SVG of a diagram by its key, which the webview takes (ADR 0104)', () => {
+    const withDiagram: Document = {
+      meta: { fields: {} },
+      blocks: [
+        figure('../assets/pump.png'),
+        {
+          type: 'figure',
+          id: 'p4c8w2m7ra' as NodeId,
+          mermaid: 'flowchart LR',
+          alt: 'From A to B',
+        },
+      ],
+    };
+    const svg = new TextEncoder().encode('<svg viewBox="0 0 10 5"></svg>');
+    const urls = figureImageUrls(
+      withDiagram,
+      'docs/report.stanza.md',
+      new Map([['assets/pump.png', png]]),
+      10_000,
+      new Map([['p4c8w2m7ra' as NodeId, { svg, widthPx: 10, heightPx: 5, png }]]),
+    );
+    expect(Object.keys(urls)).toEqual(['../assets/pump.png', 'mermaid:p4c8w2m7ra']);
+    expect(urls['mermaid:p4c8w2m7ra']).toMatch(/^data:image\/svg\+xml;base64,/);
+    // Every picture must pass the check of the message, or the webview shows none of them.
+    expect(parseHostMessage({ type: 'figure-images', images: urls })).toEqual({
+      type: 'figure-images',
+      images: urls,
+    });
   });
 });

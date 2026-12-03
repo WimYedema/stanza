@@ -34,6 +34,25 @@ The index is rebuilt only for the documents that changed since the last build, a
 <!-- stanza: .caption -->
 Only the documents that changed pass through the cache to the index.
 
+<!-- stanza: #xn4k5rtzpq -->
+## When a document is read again
+
+A build asks the cache for each document, as ![figure](stanza:number:k3w7d2m9qa) shows: only a document whose text changed since the last build is read and parsed again.
+
+<!-- stanza: #k3w7d2m9qa alt="A document whose hash is in the cache is taken from it; one whose hash is not is parsed, stored in the cache and then taken into the index." -->
+```mermaid
+flowchart LR
+  A[Document] --> B{Hash in the cache?}
+  B -->|yes| C[Take the cached entry]
+  B -->|no| D[Parse the document]
+  D --> E[Store it in the cache]
+  C --> F[Index]
+  E --> F
+```
+
+<!-- stanza: .caption -->
+How a build decides whether to parse a document again.
+
 <!-- stanza: #r8e2ppv104 -->
 ## Measurements
 

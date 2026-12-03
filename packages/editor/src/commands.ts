@@ -88,15 +88,30 @@ export type EditorCommand =
       readonly size?: FigureSize;
     }
   /**
+   * A Mermaid diagram (ADR 0104), placed and selected as a new figure is. It is drawn from its
+   * source, so it has no image; it needs alt text as a figure does.
+   */
+  | {
+      readonly type: 'insert-diagram';
+      readonly mermaid: string;
+      readonly alt: string;
+      readonly decorative?: boolean;
+      readonly size?: FigureSize;
+    }
+  /**
    * Gives the selected figure, or the top-level table of the cursor, a caption (ADR 0102): a
    * paragraph of the style `caption` after it, with the cursor in it. Where it has one already, the
    * cursor goes there.
    */
   | { readonly type: 'insert-caption' }
-  /** Changes the selected figure; what is left out stays. The figure keeps its ID. */
+  /**
+   * Changes the selected figure; what is left out stays. The figure keeps its ID. `mermaid` is the
+   * source of a diagram, and only a diagram has one.
+   */
   | {
       readonly type: 'set-figure';
       readonly src?: string;
+      readonly mermaid?: string;
       readonly alt?: string;
       readonly decorative?: boolean;
       readonly size?: FigureSize;
@@ -548,13 +563,17 @@ export function selectedFigure(state: EditorState): { node: EditorNode; pos: num
 
 interface FigureFields {
   readonly src: string;
+  /** The source of a diagram, in place of `src` (ADR 0104). */
+  readonly mermaid?: string;
   readonly alt: string;
   readonly decorative: boolean;
   readonly size: FigureSize;
 }
 
 /** The same rules as the checks of the document, so that a figure is never made wrong. */
-function figureProblem(fields: FigureFields, diagram = false): string | undefined {
+function figureProblem(fields: FigureFields): string | undefined {
+  const diagram = fields.mermaid !== undefined;
+  if (diagram && fields.mermaid.trim() === '') return 'A diagram needs its Mermaid source.';
   if (!diagram && fields.src.trim() === '') return 'A figure needs an image.';
   if (!fields.decorative && fields.alt.trim() === '') {
     return `Say what the ${diagram ? 'diagram' : 'image'} shows, or mark it as decorative.`;
@@ -563,7 +582,7 @@ function figureProblem(fields: FigureFields, diagram = false): string | undefine
 }
 
 const figureAttrs = (fields: FigureFields): Record<string, unknown> => ({
-  src: fields.src,
+  ...(fields.mermaid !== undefined ? { mermaid: fields.mermaid, src: '' } : { src: fields.src }),
   // A decorative figure has no alt text (ADR 0102).
   alt: fields.decorative ? '' : fields.alt.trim(),
   decorative: fields.decorative ? true : null,
@@ -572,12 +591,14 @@ const figureAttrs = (fields: FigureFields): Record<string, unknown> => ({
 
 function planInsertFigure(
   state: EditorState,
-  command: Extract<EditorCommand, { type: 'insert-figure' }>,
+  command: Extract<EditorCommand, { type: 'insert-figure' | 'insert-diagram' }>,
 ): Plan {
   const type = state.schema.nodes['figure'];
   if (type === undefined) return refuse('not-applicable', NO_BLOCK);
   const fields: FigureFields = {
-    src: command.src,
+    ...(command.type === 'insert-diagram'
+      ? { src: '', mermaid: command.mermaid }
+      : { src: command.src }),
     alt: command.alt,
     decorative: command.decorative === true,
     size: command.size ?? 'full',
@@ -654,14 +675,18 @@ function planSetFigure(
       'A diagram is drawn from its source; it has no image to replace.',
     );
   }
+  if (!diagram && command.mermaid !== undefined) {
+    return refuse('not-applicable', 'Only a diagram has a Mermaid source.');
+  }
   const decorative = command.decorative ?? attrs['decorative'] === true;
   const fields: FigureFields = {
     src: command.src ?? String(attrs['src']),
+    ...(diagram ? { mermaid: command.mermaid ?? String(attrs['mermaid']) } : {}),
     alt: command.alt ?? String(attrs['alt']),
     decorative,
     size: command.size ?? (attrs['size'] === 'half' ? 'half' : 'full'),
   };
-  const problem = figureProblem(fields, diagram);
+  const problem = figureProblem(fields);
   if (problem !== undefined) return refuse('invalid-argument', problem);
   const tr = state.tr.setNodeMarkup(selected.pos, undefined, {
     ...attrs,
@@ -806,6 +831,7 @@ function plan(
     case 'insert-table':
       return planInsertTable(state, command.columns, command.rows);
     case 'insert-figure':
+    case 'insert-diagram':
       return planInsertFigure(state, command);
     case 'set-figure':
       return planSetFigure(state, command);

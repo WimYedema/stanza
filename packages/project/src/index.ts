@@ -125,10 +125,12 @@ export {
 } from './import-cover.js';
 export {
   drawDiagrams,
+  storeDiagramPicture,
   planDiagrams,
   type DiagramDrawer,
   type DiagramPlan,
   type DrawResult,
   type DrawnDiagram,
+  type DrawnPicture,
   type PlannedDiagram,
 } from './draw-diagrams.js';

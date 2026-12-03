@@ -10,6 +10,9 @@ import { FIGURE_CLASS } from './schema.js';
  * size asks for, centred or placed as the `figure` style says. The host gives the images as data
  * URLs by the `src` of the figure, since the page of the editor cannot read the project. A figure
  * whose image it did not give shows its alt text in a box instead.
+ *
+ * Under a diagram whose source is being edited, the page of the editor puts its panel (item 268):
+ * the figure shows it below the drawing, and the editor leaves the events inside it alone.
  */
 
 export const FIGURE_IMAGE_CLASS = 'stanza-figure-image';
@@ -64,7 +67,30 @@ export const FIGURE_CSS = (scope: string): string => `.${scope} .${FIGURE_CLASS}
 }
 `;
 
-function draw(root: HTMLElement, node: EditorNode, images: ReadonlyMap<string, string>): void {
+/** The panel that is shown under the drawing of one diagram, by the ID of the diagram. */
+export interface DiagramPanel {
+  readonly id: string;
+  readonly element: HTMLElement;
+}
+
+/**
+ * Puts the picture first and the panel, when there is one, after it, and removes anything else. It
+ * moves nothing that is in place, so that a panel with the focus keeps it as the drawing changes.
+ */
+function place(root: HTMLElement, picture: HTMLElement, panel: HTMLElement | undefined): void {
+  if (root.firstChild !== picture) root.insertBefore(picture, root.firstChild);
+  for (const child of [...root.childNodes]) {
+    if (child !== picture && child !== panel) child.remove();
+  }
+  if (panel !== undefined && panel.parentNode !== root) root.append(panel);
+}
+
+function draw(
+  root: HTMLElement,
+  node: EditorNode,
+  images: ReadonlyMap<string, string>,
+  panel: DiagramPanel | undefined,
+): void {
   const owner = root.ownerDocument;
   const src = String(node.attrs['src']);
   const diagram = typeof node.attrs['mermaid'] === 'string';
@@ -78,36 +104,43 @@ function draw(root: HTMLElement, node: EditorNode, images: ReadonlyMap<string, s
       ? images.get(diagramImageKey(id))
       : undefined
     : images.get(src);
+  const below = diagram && panel !== undefined && panel.id === id ? panel.element : undefined;
+  const existing = root.firstElementChild;
   if (url === undefined) {
-    const missing = owner.createElement('span');
+    const missing =
+      existing?.classList.contains(FIGURE_MISSING_CLASS) === true
+        ? (existing as HTMLElement)
+        : owner.createElement('span');
     missing.className = FIGURE_MISSING_CLASS;
     const what = diagram ? 'Diagram not drawn yet' : `Image "${src}" not shown`;
     missing.textContent = `${what}${alt === '' ? '' : `: ${alt}`}`;
-    root.replaceChildren(missing);
+    place(root, missing, below);
     return;
   }
-  const existing = root.firstElementChild;
   const image =
     existing?.tagName === 'IMG' ? (existing as HTMLImageElement) : owner.createElement('img');
   image.className = FIGURE_IMAGE_CLASS;
   image.alt = alt;
   image.draggable = false;
   if (image.getAttribute('src') !== url) image.setAttribute('src', url);
-  if (image !== existing) root.replaceChildren(image);
+  place(root, image, below);
 }
 
 export interface FigureViewOptions {
   /** The images by the `src` of a figure, as data URLs, read whenever a figure is drawn. */
   readonly images: () => ReadonlyMap<string, string>;
+  /** The panel under the diagram whose source is being edited, if any (item 268). */
+  readonly panel: () => DiagramPanel | undefined;
 }
 
 export const FigureView = Extension.create<FigureViewOptions>({
   name: 'figureView',
-  addOptions: () => ({ images: () => new Map<string, string>() }),
+  addOptions: () => ({ images: () => new Map<string, string>(), panel: () => undefined }),
   addProseMirrorPlugins() {
-    const { images } = this.options;
+    const { images, panel } = this.options;
     const drawn = new Map<NodeView, { root: HTMLElement; node: () => EditorNode }>();
     let drawnWith: ReadonlyMap<string, string> | undefined;
+    let drawnPanel: DiagramPanel | undefined;
     return [
       new Plugin({
         key: new PluginKey('stanza-figure-view'),
@@ -117,14 +150,23 @@ export const FigureView = Extension.create<FigureViewOptions>({
               // A block like a paragraph, so that the class of the `figure` style applies to it.
               const root = view.dom.ownerDocument.createElement('div');
               let current = initial;
-              draw(root, current, images());
+              draw(root, current, images(), panel());
               const nodeView: NodeView = {
                 dom: root,
                 update: (next) => {
                   if (next.type !== current.type) return false;
                   current = next;
-                  draw(root, current, images());
+                  draw(root, current, images(), panel());
                   return true;
+                },
+                // What is typed and clicked in the panel is the panel's, not the editor's.
+                stopEvent: (event) => {
+                  const shown = panel()?.element;
+                  return (
+                    shown !== undefined &&
+                    event.target instanceof Node &&
+                    shown.contains(event.target)
+                  );
                 },
                 ignoreMutation: () => true,
                 destroy: () => {
@@ -136,13 +178,16 @@ export const FigureView = Extension.create<FigureViewOptions>({
             },
           },
         },
-        // New images come with a transaction of their own, after which every figure is redrawn.
+        // New images, or a panel opened or closed, come with a transaction of their own, after
+        // which every figure is redrawn.
         view: () => ({
           update: () => {
             const current = images();
-            if (current === drawnWith) return;
+            const shown = panel();
+            if (current === drawnWith && shown === drawnPanel) return;
             drawnWith = current;
-            for (const { root, node } of drawn.values()) draw(root, node(), current);
+            drawnPanel = shown;
+            for (const { root, node } of drawn.values()) draw(root, node(), current, shown);
           },
         }),
       }),

@@ -1,7 +1,7 @@
 import { createStanzaEditor, type StanzaEditor } from '@stanza/editor';
 import { parseStylesheet } from '@stanza/format';
 import type { Diagnostic, Stylesheet } from '@stanza/core';
-import type { Reason } from '../shared/protocol.js';
+import { droppedImagesText, type Reason } from '../shared/protocol.js';
 import {
   parseStylesHostMessage,
   type StylesHostMessage,
@@ -161,6 +161,8 @@ function handle(message: StylesHostMessage): void {
       return;
     case 'images':
       pages.setImages(new Map(Object.entries(message.images)));
+      if (message.dropped !== undefined)
+        console.warn(`Stanza: ${droppedImagesText(message.dropped)}`);
       return;
     case 'edit-refused':
       panel.refused(message.message);

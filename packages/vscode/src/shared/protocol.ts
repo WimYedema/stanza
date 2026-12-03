@@ -95,12 +95,22 @@ export type HostMessage =
    * The images of the covers and title blocks as data URLs, by their path in the project (ADR 0089,
    * ADR 0090), sent after `init` and again when they change.
    */
-  | { readonly type: 'images'; readonly images: Readonly<Record<string, string>> }
+  | {
+      readonly type: 'images';
+      readonly images: Readonly<Record<string, string>>;
+      /** The images that failed the check, left out; the others are shown. */
+      readonly dropped?: readonly DroppedImage[];
+    }
   /**
    * The images of the figures of the document as data URLs, by the `src` of each figure (ADR
    * 0102), sent once the project is loaded and again when they change.
    */
-  | { readonly type: 'figure-images'; readonly images: Readonly<Record<string, string>> }
+  | {
+      readonly type: 'figure-images';
+      readonly images: Readonly<Record<string, string>>;
+      /** The images that failed the check, left out; the others are shown. */
+      readonly dropped?: readonly DroppedImage[];
+    }
   | { readonly type: 'defaults'; readonly defaults: Defaults }
   | { readonly type: 'used-ids'; readonly ids: readonly string[] }
   /** Scroll to a top-level block of the document and put the cursor at its start. */
@@ -206,7 +216,20 @@ export type WebviewMessage =
   /** Ask for a PNG or JPEG for a new figure, or for the selected one (ADR 0102). */
   | { readonly type: 'pick-figure-image'; readonly purpose: FigurePurpose }
   /** The zoom the page is shown at, for the status bar (ADR 0106): the setting and its percent. */
-  | { readonly type: 'zoom-shown'; readonly zoom: ZoomSettingView; readonly percent: number };
+  | { readonly type: 'zoom-shown'; readonly zoom: ZoomSettingView; readonly percent: number }
+  /**
+   * A diagram that the editor drew (ADR 0104, item 268): its source, the configuration Mermaid drew
+   * it with as JSON, the SVG, and the PNG in base64. The host stores the pictures when that
+   * configuration is the one of the stylesheet now.
+   */
+  | {
+      readonly type: 'diagram-drawn';
+      readonly id: string;
+      readonly source: string;
+      readonly config: string;
+      readonly svg: string;
+      readonly png: string;
+    };
 
 /** The zoom of the page: a step in percent, or the width of the pane (ADR 0106). */
 export type ZoomSettingView = number | 'fit';
@@ -267,18 +290,61 @@ export const MAX_TEXT_LENGTH = 20_000_000;
 /** A PNG or JPEG as a data URL, which the policy of the webview allows as an image. */
 const IMAGE_DATA_URL = /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]*={0,2}$/;
 
-/** Images by path, each a data URL of a PNG or JPEG; undefined for anything else. */
-export function parseImages(value: unknown): Readonly<Record<string, string>> | undefined {
+/** An SVG as a data URL: the stored picture of a diagram (ADR 0104). */
+const SVG_DATA_URL = /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]*={0,2}$/;
+
+/**
+ * The key of a diagram's picture among the figure images, `diagramImageKey` of core, which this
+ * file may not import.
+ */
+const DIAGRAM_KEY = /^mermaid:[0-9a-hjkmnp-tv-z]{10}$/;
+
+/** An image the webview left out of a message, and why. */
+export interface DroppedImage {
+  readonly key: string;
+  readonly reason: string;
+}
+
+/** What a webview says of the images it left out, for a notice and its console. */
+export const droppedImagesText = (dropped: readonly DroppedImage[]): string =>
+  `${dropped.length === 1 ? 'A picture was' : `${String(dropped.length)} pictures were`} not shown: ${dropped
+    .map(({ key, reason }) => `${key.length > 80 ? `${key.slice(0, 80)}…` : key} (${reason})`)
+    .join('; ')}.`;
+
+/** The images of a message that the webview takes, and those it left out. */
+export interface ParsedImages {
+  readonly images: Readonly<Record<string, string>>;
+  readonly dropped: readonly DroppedImage[];
+}
+
+/**
+ * The images of a message by path, each a data URL of a PNG or JPEG; with `diagrams`, the picture
+ * of a diagram, by its key, is an SVG (ADR 0104). Each image is checked on its own: one that fails
+ * is left out and named in `dropped`, and the others are kept, so that one bad picture does not
+ * hide them all. Undefined when the value is not a set of images at all.
+ */
+export function parseImages(value: unknown, diagrams = false): ParsedImages | undefined {
   if (!isRecord(value)) return undefined;
   const images: Record<string, string> = {};
+  const dropped: DroppedImage[] = [];
   let length = 0;
-  for (const [path, url] of Object.entries(value)) {
-    if (typeof url !== 'string' || !IMAGE_DATA_URL.test(url)) return undefined;
-    length += url.length;
-    images[path] = url;
+  for (const [key, url] of Object.entries(value)) {
+    const svg = diagrams && DIAGRAM_KEY.test(key);
+    if (typeof url !== 'string' || !(svg ? SVG_DATA_URL : IMAGE_DATA_URL).test(url)) {
+      dropped.push({ key, reason: `it is not a data URL of ${svg ? 'an SVG' : 'a PNG or JPEG'}` });
+    } else if (length + url.length > MAX_TEXT_LENGTH) {
+      dropped.push({ key, reason: 'the images together are too large' });
+    } else {
+      length += url.length;
+      images[key] = url;
+    }
   }
-  return length <= MAX_TEXT_LENGTH ? images : undefined;
+  return { images, dropped };
 }
+
+/** The ID of a block (ADR 0024), as `isNodeId` of core checks it. */
+const NODE_ID = /^[0-9a-hjkmnp-tv-z]{10}$/;
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -308,6 +374,20 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
     case 'pick-figure-image': {
       const purpose = value['purpose'];
       return isFigurePurpose(purpose) ? { type: 'pick-figure-image', purpose } : undefined;
+    }
+    case 'diagram-drawn': {
+      const { id, source, config, svg, png } = value;
+      const text = (part: unknown): part is string =>
+        typeof part === 'string' && part.length > 0 && part.length <= MAX_TEXT_LENGTH;
+      return typeof id === 'string' &&
+        NODE_ID.test(id) &&
+        text(source) &&
+        text(config) &&
+        text(svg) &&
+        text(png) &&
+        BASE64.test(png)
+        ? { type: 'diagram-drawn', id, source, config, svg, png }
+        : undefined;
     }
     case 'review-push': {
       const mode = value['mode'];
@@ -638,8 +718,14 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     }
     case 'images':
     case 'figure-images': {
-      const images = parseImages(value['images']);
-      return images === undefined ? undefined : { type: value['type'], images };
+      // Only figures have diagrams among them.
+      const parsed = parseImages(value['images'], value['type'] === 'figure-images');
+      if (parsed === undefined) return undefined;
+      return {
+        type: value['type'],
+        images: parsed.images,
+        ...(parsed.dropped.length > 0 ? { dropped: parsed.dropped } : {}),
+      };
     }
     case 'used-ids': {
       const ids = value['ids'];
@@ -676,7 +762,7 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         typeof src === 'string' &&
         src.length <= MAX_TEXT_LENGTH &&
         typeof url === 'string' &&
-        parseImages({ [src]: url }) !== undefined
+        parseImages({ [src]: url })?.dropped.length === 0
         ? { type: 'figure-image', purpose, src, url }
         : undefined;
     }

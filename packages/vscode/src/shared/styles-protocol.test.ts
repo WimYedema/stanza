@@ -100,9 +100,17 @@ describe('parseStylesHostMessage', () => {
     expect(parseStylesHostMessage({ type: 'text', text: '' })).toEqual({ type: 'text', text: '' });
     const images = { 'assets/logo.png': 'data:image/png;base64,iVA=' };
     expect(parseStylesHostMessage({ type: 'images', images })).toEqual({ type: 'images', images });
+    // A GIF is left out and named; the logo is still shown.
     expect(
-      parseStylesHostMessage({ type: 'images', images: { 'a.gif': 'data:image/gif;base64,R0' } }),
-    ).toBeUndefined();
+      parseStylesHostMessage({
+        type: 'images',
+        images: { ...images, 'a.gif': 'data:image/gif;base64,R0' },
+      }),
+    ).toEqual({
+      type: 'images',
+      images,
+      dropped: [{ key: 'a.gif', reason: 'it is not a data URL of a PNG or JPEG' }],
+    });
     const refused = {
       type: 'refused',
       title: 'T',

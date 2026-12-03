@@ -5,7 +5,7 @@ stanza-format: 1
 # the page, and a table of metadata beside the status and classification at the bottom. The areas
 # below are a small picture of the page. The header of the body pages is a grid too (ADR 0095): a
 # small logo, the title and subtitle on two lines, and the number and status on the right, closer
-# to the edge than the default.
+# to the edge than the default. Its diagram (ADR 0104) takes its colours from the tokens below.
 
 tokens:
   colors:
@@ -14,6 +14,7 @@ tokens:
     muted: '#6B7280'
     rule: '#CBD5E1'
     surface: '#F1F5F9'
+    paper: '#FFFFFF'
   fonts:
     body: ['Segoe UI', 'Calibri', 'Arial']
     mono: ['Consolas', 'Courier New']
@@ -269,3 +270,12 @@ page-templates:
 
 table-of-contents:
   page-numbers: true
+
+# The colours of Mermaid diagrams: boxes on the surface colour, lines in ink.
+diagrams:
+  colors:
+    fill: surface
+    fill-alt: paper
+    border: accent
+    line: ink
+    text: ink

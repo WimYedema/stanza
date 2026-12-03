@@ -27,7 +27,8 @@ interface ButtonSpec {
   /** The command the button runs, and that its state is checked against. */
   readonly command?: EditorCommand;
   /** A button that opens something, in place of running its command, which is then only checked. */
-  readonly action?: 'make-reference' | 'edit-link' | 'figure' | 'export' | 'edit-styles';
+  readonly action?:
+    'make-reference' | 'edit-link' | 'figure' | 'diagram' | 'export' | 'edit-styles';
   /** The key, written for the title. */
   readonly key?: string;
   /** How the text is drawn, as in a word processor. */
@@ -133,7 +134,15 @@ const INSERT_GROUP: GroupSpec = {
       // Checked as a new figure; with a figure selected, the button shows that one.
       command: { type: 'insert-figure', src: 'image.png', alt: 'An image' },
       action: 'figure',
-      pressed: (context) => context.figure !== undefined,
+      pressed: (context) => context.figure !== undefined && context.figure.mermaid === undefined,
+    },
+    {
+      text: 'Diagram',
+      label: 'Diagram',
+      // Checked as a new diagram; with a diagram selected, the button edits its source (item 268).
+      command: { type: 'insert-diagram', mermaid: 'flowchart LR', alt: 'A diagram' },
+      action: 'diagram',
+      pressed: (context) => context.figure?.mermaid !== undefined,
     },
     {
       text: 'Code block',
@@ -308,6 +317,8 @@ export interface ToolbarHost {
   editLink(): void;
   /** Inserts a figure, or shows the selected one (ADR 0102). */
   figure(): void;
+  /** Inserts a diagram, or edits the source of the selected one (item 268). */
+  diagram(): void;
   /** Writes the DOCX of the document (ADR 0032). */
   exportDocx(): void;
   /** Opens the style editor. */
@@ -344,7 +355,7 @@ export function describeContext(context: EditorContext): string {
   if (figure !== undefined) {
     const size = figure.size === 'half' ? 'half width' : 'full width';
     const alt = figure.decorative ? 'decorative' : `alt text: ${figure.alt}`;
-    return `Figure | ${size} | ${alt}`;
+    return `${figure.mermaid === undefined ? 'Figure' : 'Diagram'} | ${size} | ${alt}`;
   }
   if (context.block === undefined) return 'No text block at the cursor';
   const kind =
@@ -449,6 +460,9 @@ function addBlockList(container: HTMLElement, host: ToolbarHost): () => void {
 function commandAt(spec: ButtonSpec, context: EditorContext): EditorCommand | undefined {
   if (spec.action === 'edit-link' && context.marks.link.active) return { type: 'remove-link' };
   if (spec.action === 'figure' && context.figure !== undefined) return { type: 'set-figure' };
+  if (spec.action === 'diagram' && context.figure?.mermaid !== undefined) {
+    return { type: 'set-figure' };
+  }
   return spec.command;
 }
 
@@ -528,6 +542,9 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
         return;
       case 'figure':
         host.figure();
+        return;
+      case 'diagram':
+        host.diagram();
         return;
       case 'export':
         host.exportDocx();
