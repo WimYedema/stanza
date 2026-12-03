@@ -167,7 +167,7 @@ Figure joins the block types once figures are built (backlog item 163). The stat
 <!-- stanza: #r0zwhdska4 -->
 | Region | Holds | Changes with selection | Principles |
 | --- | --- | --- | --- |
-| Top bar | Views: Specimen, Page layout, Theme tokens, Uses in project; find a style; count of undeclared marks; unsaved changes and Diff; Back to document | No | 3, 12, 14 |
+| Top bar | Views: Styles, Page layout, Theme, Uses in project (named in ADR 0107); find a style; count of undeclared marks; unsaved changes and Diff; Back to document | No | 3, 12, 14 |
 | Specimen | Every style once, grouped by kind, read-only; the grid of styles against marks | Highlights the selection | 11, 12 |
 | Inspector | Breadcrumb; what the style sets; what it inherits and from where; marks in this style. For a grid cell: the choice of what that mark means there, with a preview | Yes, fully | 2, 4, 13 |
 
