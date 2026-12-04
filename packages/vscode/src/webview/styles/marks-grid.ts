@@ -94,6 +94,8 @@ export const gapCount = (rows: readonly GridRow[]): number =>
 
 export interface MarksGridOptions {
   readonly root: HTMLElement;
+  /** Where the filters go, beside the page in a bar; the root when not given. */
+  readonly filtersRoot?: HTMLElement;
   /** Called when a cell is selected, or undefined when the selected one is gone. */
   readonly select: (cell: GridCell | undefined) => void;
   /** Called when a style's name is clicked, to show the style. */
@@ -116,7 +118,12 @@ export interface MarksGrid {
 
 const keyOf = (style: string, mark: string): string => `${style}:${mark}`;
 
-export function createMarksGrid({ root, select, selectStyle }: MarksGridOptions): MarksGrid {
+export function createMarksGrid({
+  root,
+  filtersRoot,
+  select,
+  selectStyle,
+}: MarksGridOptions): MarksGrid {
   let rows: readonly GridRow[] = [];
   let find = '';
   let onlyGaps = false;
@@ -143,7 +150,11 @@ export function createMarksGrid({ root, select, selectStyle }: MarksGridOptions)
   const empty = el('p', 'samples-empty');
   const paper = el('div', 'paper');
   paper.append(table, empty);
-  root.replaceChildren(filters, paper);
+  if (filtersRoot === undefined) root.replaceChildren(filters, paper);
+  else {
+    filtersRoot.replaceChildren(filters);
+    root.replaceChildren(paper);
+  }
 
   const shownRows = (): readonly GridRow[] =>
     rows.filter(

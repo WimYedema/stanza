@@ -136,6 +136,7 @@ let openAfterApply: { readonly style: StyleName; readonly mark: VariantMark } | 
 
 const grid = createMarksGrid({
   root: element('marks'),
+  filtersRoot: element('marks-filters'),
   select: (cell) => {
     inspect();
     if (cell !== undefined) inspector.show('inspect');
@@ -179,6 +180,7 @@ function showPart(part: StylesPart): void {
   }
   element('samples').hidden = part !== 'samples';
   element('marks').hidden = part !== 'marks';
+  element('marks-filters').hidden = part !== 'marks';
   applyFind();
   inspect();
 }

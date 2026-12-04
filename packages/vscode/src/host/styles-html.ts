@@ -25,9 +25,12 @@ ${preloadLinks(preloadUris, nonce)}
 <style nonce="${nonce}">
 ${CHROME_CSS}
   /*
-   * The style editor is not a desk with pages on it, as the document editor is: its labels, grid and
-   * inspector take the colours of the VS Code theme, and only the samples are drawn on paper.
-   * VS Code gives a webview's body side padding; the top bar and the inspector go edge to edge.
+   * Pages lie on the desk; controls follow the theme. Where the style editor shows a
+   * page (the samples, the marks grid, the page layout) the page lies on the same grey desk as in
+   * the document editor, in every theme, and nothing else lies on the desk: the controls for it are
+   * in bars in the colours of the VS Code theme, as the top bar and the inspector are. The Theme
+   * view shows no page, so it has the theme's background. VS Code gives a webview's body side
+   * padding; the bars and the inspector go edge to edge.
    */
   html, body { background: var(--vscode-editor-background, #1e1e1e); color: var(--vscode-foreground, #cccccc); }
   body { padding: 0; }
@@ -98,10 +101,10 @@ ${CHROME_CSS}
    * document, whatever the theme. The labels beside the samples are in the paper's own quiet ink,
    * in the UI font, so that they read as notes in the margin and the samples as the document.
    */
-  #samples { box-sizing: border-box; max-width: 860px; margin: 12px auto 48px; padding: 8px 28px 28px;
-    background: #ffffff; color: #1f2328; border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  #samples { box-sizing: border-box; width: calc(100% - 48px); max-width: 860px; margin: 12px auto 48px;
+    padding: 8px 28px 28px; background: #ffffff; color: #1f2328; border-radius: 4px;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
     font: 13px var(--vscode-font-family, sans-serif); }
-  body.vscode-light #samples, body.vscode-light .paper { box-shadow: 0 0 0 1px #d0d7de, 0 1px 4px rgba(0, 0, 0, 0.12); }
   .sample-group { margin: 18px 0 0; }
   .group-head { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
   .group-toggle { border: 0; padding: 2px 0; background: transparent; color: #57606a;
@@ -154,18 +157,22 @@ ${CHROME_CSS}
   /* The Page layout view: its two parts (ADR 0096). */
   #panel .mark-row.focused { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
   /* The marks grid and the inspector of a gap (ADR 0107). */
-  #styles-view { padding: 0 24px; }
-  /* A light theme's editor is as white as the paper: a faint desk lets the sheet stand out. */
-  body.vscode-light #centre { background: #f0f1f3; }
-  #styles-parts { display: flex; gap: 6px; max-width: 860px; margin: 0 auto; padding: 12px 0 0; }
-  #marks { max-width: 860px; margin: 0 auto; padding: 8px 0 48px; color: var(--vscode-foreground, #cccccc);
+  /* The desk, the same grey as the document editor's (CHROME_CSS), and the bars on it. */
+  #centre { background: #555555; }
+  #theme-view { min-height: calc(100vh - 44px); background: var(--vscode-editor-background, #1e1e1e); }
+  .desk-bar { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 6px 24px;
+    background: var(--vscode-sideBar-background, #252526); border-bottom: 1px solid var(--vscode-panel-border, #2b2b2b);
+    color: var(--vscode-foreground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); }
+  .desk-bar [hidden] { display: none; }
+  #styles-parts { display: flex; gap: 6px; }
+  #marks { box-sizing: border-box; width: calc(100% - 48px); max-width: 860px; margin: 12px auto 48px;
     font: 13px var(--vscode-font-family, sans-serif); }
-  .grid-filters { display: flex; gap: 12px; align-items: center; margin: 0 0 10px; }
+  .grid-filters { display: flex; gap: 12px; align-items: center; }
   .grid-filters select { padding: 2px 4px; background: var(--vscode-dropdown-background, #3c3c3c);
     color: var(--vscode-dropdown-foreground, #cccccc); border: 1px solid var(--vscode-dropdown-border, #555555); }
   /* The grid is on paper too, as the samples are: the cells draw the marks as a document would. */
   .paper { box-sizing: border-box; padding: 6px 18px 18px; background: #ffffff; color: #1f2328; border-radius: 4px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
   .paper .samples-empty { margin: 12px 0 0; }
   .marks-grid { width: 100%; table-layout: fixed; border-collapse: collapse; background: none; }
   .marks-grid thead th:first-child { width: 150px; }
@@ -309,12 +316,15 @@ ${CHROME_CSS}
   <div id="problems" role="status" hidden></div>
   <main id="centre">
     <div id="styles-view">
-      <div id="styles-parts" role="group" aria-label="Parts of the Styles view"></div>
+      <div class="desk-bar">
+        <div id="styles-parts" role="group" aria-label="Parts of the Styles view"></div>
+        <div id="marks-filters" hidden></div>
+      </div>
       <div id="samples"></div>
       <div id="marks" hidden></div>
     </div>
     <div id="layout-view" hidden>
-      <div id="parts" role="group" aria-label="Parts of the page layout"></div>
+      <div id="parts" class="desk-bar" role="group" aria-label="Parts of the page layout"></div>
       <div id="cover-preview" hidden>
         <div id="preview-bar" hidden></div>
         <div id="preview-cover" class="preview-sheet" hidden></div>
