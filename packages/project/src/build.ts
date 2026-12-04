@@ -1,5 +1,6 @@
 import { applyDefaults, isSafeRelativePath, type ReviewProtection } from '@stanza/core';
 import { exportDocx } from '@stanza/export-docx';
+import { applyProjectChecks } from './checks.js';
 import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
 import { DOCUMENT_SUFFIX } from './files.js';
 import { loadProject } from './load.js';
@@ -27,8 +28,13 @@ export interface BuildOptions {
 export interface BuildResult {
   /** The files written, relative to the project root. Empty when there were errors. */
   readonly written: readonly string[];
+  /** After the project's levels, its baseline and its suppressions (ADR 0110). */
   readonly diagnostics: readonly ProjectDiagnostic[];
   readonly documents: number;
+  /** Diagnostics accepted by the baseline, suppressed, and stale entries of the baseline. */
+  readonly accepted: number;
+  readonly suppressed: number;
+  readonly stale: number;
 }
 
 /** `documents/a.stanza.md` becomes `<outDir>/documents/a.docx`. */
@@ -60,18 +66,29 @@ export async function buildProject(
   options: BuildOptions,
 ): Promise<BuildResult> {
   const problem = outDirProblem(options.outDir);
-  if (problem !== undefined) return { written: [], documents: 0, diagnostics: [problem] };
+  if (problem !== undefined) {
+    return {
+      written: [],
+      documents: 0,
+      diagnostics: [problem],
+      accepted: 0,
+      suppressed: 0,
+      stale: 0,
+    };
+  }
 
   const loaded = await loadProject(storage);
   // A document that the list leaves out is checked, and not built (ADR 0072).
   const built = loaded.documents.filter((entry) => entry.listed);
   const documents = built.length;
   const { settings, stylesheet } = loaded;
+  const { accepted, suppressed, stale } = loaded.checks;
   if (hasErrors(loaded.diagnostics) || settings === undefined || stylesheet === undefined) {
-    return { written: [], documents, diagnostics: loaded.diagnostics };
+    return { written: [], documents, diagnostics: loaded.diagnostics, accepted, suppressed, stale };
   }
 
-  const diagnostics: ProjectDiagnostic[] = [...loaded.diagnostics];
+  // The checks are applied once, to what loading and the exporter found together.
+  const diagnostics: ProjectDiagnostic[] = [];
   const outputs: { path: string; bytes: Uint8Array }[] = [];
   const targetsFor = referenceTargets(loaded.documents);
   const stamps = await sourceStamps(
@@ -100,8 +117,17 @@ export async function buildProject(
   }
 
   // The exporter checks the document again, so its findings repeat those of loading.
-  const unique = [...withoutRepeats(diagnostics)];
-  if (hasErrors(unique)) return { written: [], documents, diagnostics: unique };
+  const checked = applyProjectChecks({
+    ...loaded.checks,
+    found: withoutRepeats([...loaded.checks.found, ...diagnostics]),
+  });
+  const unique = [...checked.shown];
+  const counts = {
+    accepted: checked.accepted,
+    suppressed: checked.suppressed,
+    stale: checked.stale,
+  };
+  if (hasErrors(unique)) return { written: [], documents, diagnostics: unique, ...counts };
   // A file that cannot be written, such as one that is open in Word during a review, is reported,
   // and the other files are still written.
   const written: string[] = [];
@@ -113,7 +139,7 @@ export async function buildProject(
       unique.push(notWritten(path, error));
     }
   }
-  return { written, documents, diagnostics: unique };
+  return { written, documents, diagnostics: unique, ...counts };
 }
 
 /** The error code of a file system error, such as `EBUSY`, when it has one. */

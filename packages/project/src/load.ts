@@ -27,6 +27,7 @@ import { loadCoverImages } from './cover-images.js';
 import { loadData, type LoadedDataSet } from './data.js';
 import { loadDiagramPictures } from './diagram-pictures.js';
 import { loadFigureImages } from './figure-images.js';
+import { applyProjectChecks, checkOptions, readBaseline, type ProjectChecks } from './checks.js';
 import { hasErrors, inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { DOCUMENT_SUFFIX, PROJECT_FILE, findDocuments, readText } from './files.js';
 import { LEGACY_PROJECT_FILE } from './migrate.js';
@@ -57,7 +58,13 @@ export interface LoadedProject {
   readonly diagramPictures: ReadonlyMap<NodeId, DiagramPicture>;
   /** The sets of data (ADR 0108), read and checked; empty until the documents are read. */
   readonly data: readonly LoadedDataSet[];
+  /**
+   * The diagnostics to show: those found, after the project's levels, its baseline and the
+   * suppressions on blocks (ADR 0110), then stale entries and suppressions that suppress nothing.
+   */
   readonly diagnostics: readonly ProjectDiagnostic[];
+  /** What was found before the checks were applied, and how they were applied. */
+  readonly checks: ProjectChecks;
 }
 
 export interface ProjectConfiguration {
@@ -151,6 +158,33 @@ export async function loadProject(
   const config = configuration ?? (await loadProjectConfiguration(storage));
   const { settings, stylesheet } = config;
   const diagnostics = [...config.diagnostics];
+  // The baseline is read once the documents can be: until then nothing is matched to it, and
+  // none of it is stale.
+  const withChecks = (
+    documents: readonly LoadedDocument[],
+    baseline: Awaited<ReturnType<typeof readBaseline>> = {
+      baseline: new Map(),
+      exists: false,
+      diagnostics: [],
+    },
+  ): Pick<LoadedProject, 'diagnostics' | 'checks'> => {
+    const partial = {
+      found: diagnostics,
+      options: checkOptions(settings, baseline.baseline, documents),
+      baselineProblems: baseline.diagnostics,
+    };
+    const applied = applyProjectChecks(partial);
+    return {
+      diagnostics: applied.shown,
+      checks: {
+        ...partial,
+        hasBaseline: baseline.exists,
+        accepted: applied.accepted,
+        suppressed: applied.suppressed,
+        stale: applied.stale,
+      },
+    };
+  };
   if (settings === undefined || stylesheet === undefined) {
     return {
       settings,
@@ -161,10 +195,11 @@ export async function loadProject(
       figureImages: new Map(),
       diagramPictures: new Map(),
       data: [],
-      diagnostics,
+      ...withChecks([]),
     };
   }
   const paths = await findDocuments(storage);
+  const baseline = await readBaseline(storage);
   if (paths.length === 0) {
     diagnostics.push({
       file: PROJECT_FILE,
@@ -278,7 +313,7 @@ export async function loadProject(
     figureImages,
     diagramPictures,
     data: data.sets,
-    diagnostics,
+    ...withChecks(documents, baseline),
   };
 }
 
