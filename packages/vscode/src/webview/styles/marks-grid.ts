@@ -139,7 +139,7 @@ export function createMarksGrid({ root, select, selectStyle }: MarksGridOptions)
   });
   gapsLabel.append(gapsBox, ' Only gaps');
   filters.append(groupSelect, gapsLabel);
-  const table = el('table', `marks-grid ${SCOPE_CLASS}`);
+  const table = el('table', 'marks-grid');
   const empty = el('p', 'samples-empty');
   root.replaceChildren(filters, table, empty);
 
@@ -155,7 +155,7 @@ export function createMarksGrid({ root, select, selectStyle }: MarksGridOptions)
     allCells().find((cell) => keyOf(cell.style, cell.mark) === selectedKey);
 
   function cellButton(cell: GridCell): HTMLElement {
-    const button = el('button', `mark-cell ${cell.kind}`);
+    const button = el('button', `mark-cell ${SCOPE_CLASS} ${cell.kind}`);
     button.type = 'button';
     button.dataset['key'] = keyOf(cell.style, cell.mark);
     button.setAttribute('aria-pressed', String(keyOf(cell.style, cell.mark) === selectedKey));

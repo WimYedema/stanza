@@ -24,6 +24,23 @@ ${preloadLinks(preloadUris, nonce)}
 <title>Stanza styles</title>
 <style nonce="${nonce}">
 ${CHROME_CSS}
+  /*
+   * The style editor is not a desk with pages on it, as the document editor is: its labels, grid and
+   * inspector take the colours of the VS Code theme, and only the samples are drawn on paper.
+   * VS Code gives a webview's body side padding; the top bar and the inspector go edge to edge.
+   */
+  html, body { background: var(--vscode-editor-background, #1e1e1e); color: var(--vscode-foreground, #cccccc); }
+  body { padding: 0; }
+  .side-panel button:not(.reset):not(.crumb):not(.from):not(.link-button):not(.token-link),
+  #samples button.new-style {
+    border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px;
+    background: var(--vscode-button-secondaryBackground, #313131); color: var(--vscode-button-secondaryForeground, #cccccc);
+    cursor: pointer; }
+  .side-panel button:not(.reset):not(.crumb):not(.from):not(.link-button):not(.token-link):hover {
+    background: var(--vscode-button-secondaryHoverBackground, #3c3c3c); }
+  .side-panel button.primary { background: var(--vscode-button-background, #0078d4);
+    color: var(--vscode-button-foreground, #ffffff); }
+  .side-panel button.primary:hover { background: var(--vscode-button-hoverBackground, #026ec1); }
   #problems { padding: 6px 12px; background: var(--vscode-inputValidation-warningBackground, #5a3b00);
     color: var(--vscode-editorWarning-foreground, #ffcc66); font: 12px var(--vscode-editor-font-family, monospace); }
   /* The top bar of the style editor (ADR 0107): the views as tabs, Find, the unsaved changes. */
@@ -53,9 +70,21 @@ ${CHROME_CSS}
   #panel .inspector-section > h2 { margin: 0 14px 6px; }
   #panel .inspector-section > p { margin: 0 14px 6px; }
   #panel .set-property { box-sizing: border-box; width: calc(100% - 28px); margin: 6px 14px 0; }
-  #panel .inherited-row, #panel .unset-row, #panel .mark-row { display: grid; grid-template-columns: 110px 1fr auto auto;
+  #panel .inherited-row, #panel .unset-row, #panel .mark-row { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr) auto auto;
     gap: 2px 6px; align-items: center; padding: 2px 12px; }
-  #panel .unset-row { grid-template-columns: 110px 1fr auto; }
+  #panel .unset-row { grid-template-columns: minmax(0, 38%) minmax(0, 1fr) auto; }
+  /*
+   * An inherited value, with where it comes from under it and Set here beside both: on one line the
+   * value is squeezed to a letter's width in a narrow inspector.
+   */
+  #panel .inherited-row { grid-template-columns: minmax(0, 38%) minmax(0, 1fr) auto; align-items: start; }
+  #panel .inherited-row .term { grid-row: 1 / span 2; }
+  #panel .inherited-row .value { grid-column: 2; grid-row: 1; }
+  #panel .inherited-row .from { grid-column: 2; grid-row: 2; font-size: 11px; }
+  #panel .inherited-row .set-here { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+  /* A mark's state on its line, what can be done under it: the state is often several words. */
+  #panel .mark-row { grid-template-columns: minmax(0, 38%) minmax(0, 1fr); align-items: start; padding-top: 4px; padding-bottom: 4px; }
+  #panel .mark-row .mark-actions { grid-column: 2; flex-wrap: wrap; }
   #panel .inherited-row .value, #panel .mark-row .mark-state { overflow-wrap: anywhere; }
   #panel .from, #panel .link-button { padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
     color: var(--vscode-textLink-foreground, #3794ff); font: 12px var(--vscode-font-family, sans-serif); }
@@ -84,9 +113,12 @@ ${CHROME_CSS}
   .sample-name b { color: var(--vscode-foreground, #ffffff); font-weight: 600; }
   .sample-name .style-name, .sample-name .about { color: var(--vscode-descriptionForeground, #a9a9a9); }
   .sample-name .about { display: block; }
-  .sample-body { padding: 6px 10px; background: #ffffff; border-radius: 2px; overflow: hidden; }
+  .sample-body { padding: 6px 10px; background: #ffffff; border: 1px solid var(--vscode-panel-border, transparent);
+    border-radius: 2px; overflow: hidden; }
   .sample-body > p, .sample-body > pre, .sample-body > ul, .sample-body > ol { white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
+  /* A sample shows how the text looks; the space a style keeps above it would only push it down. */
+  .sample-body > :first-child { margin-top: 0 !important; }
   .sample-body .picture { display: inline-block; width: 96px; height: 48px; line-height: 48px; text-align: center;
     background: #e9eef3; color: #57606a; font: 11px sans-serif; }
   .samples-empty { color: var(--vscode-descriptionForeground, #a9a9a9); }
@@ -119,16 +151,18 @@ ${CHROME_CSS}
   .grid-filters { display: flex; gap: 12px; align-items: center; margin: 0 0 8px; }
   .grid-filters select { padding: 2px 4px; background: var(--vscode-dropdown-background, #3c3c3c);
     color: var(--vscode-dropdown-foreground, #cccccc); border: 1px solid var(--vscode-dropdown-border, #555555); }
-  .marks-grid { width: 100%; border-collapse: separate; border-spacing: 4px; background: none; }
+  .marks-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; background: none; }
+  .marks-grid thead th:first-child { width: 140px; }
   .marks-grid th { padding: 2px 4px; text-align: left; font: 600 12px var(--vscode-font-family, sans-serif);
     color: var(--vscode-foreground, #cccccc); }
-  .marks-grid .row-name { width: 150px; font-weight: 400; overflow-wrap: anywhere; }
+  .marks-grid .row-name { font-weight: 400; overflow-wrap: break-word; vertical-align: top; padding-top: 6px; }
   .marks-grid .row-name .style-name { display: block; color: var(--vscode-descriptionForeground, #a9a9a9); }
   .marks-grid .link-button { padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
     color: var(--vscode-textLink-foreground, #3794ff); font: inherit; }
-  .mark-cell { display: block; width: 100%; padding: 4px 6px; border: 1px solid transparent; border-radius: 2px;
+  .mark-cell { display: block; width: 100%; padding: 4px 6px; border: 1px solid var(--vscode-panel-border, transparent); border-radius: 2px;
     background: #ffffff; text-align: left; cursor: pointer; }
-  .mark-cell > p { margin: 0 !important; white-space: nowrap; overflow: hidden; }
+  .mark-cell > p { margin: 0 !important; text-indent: 0 !important; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
   .mark-cell .cell-state { display: block; font: 11px var(--vscode-font-family, sans-serif); color: #616161; }
   .mark-cell.left-off { background: #e8e8e8; }
   .mark-cell.left-off > p { color: #8a8a8a !important; }
@@ -157,11 +191,14 @@ ${CHROME_CSS}
   .side-panel .subgroup, .side-panel .variant { margin-left: 12px; border-left: 2px solid var(--vscode-panel-border, #3c3c3c); }
   .side-panel .subgroup > summary, .side-panel .variant > summary { font-weight: 400;
     text-transform: none; }
-  .side-panel .row { display: grid; grid-template-columns: 110px 1fr 20px; gap: 2px 6px;
+  .side-panel .row { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr) 20px; gap: 2px 6px;
     align-items: center; padding: 2px 12px; }
   .side-panel .title { font-size: 12px; }
   .side-panel .hint { margin: 0 12px 4px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
-  .side-panel .control { display: flex; gap: 4px; align-items: center; }
+  .side-panel .control { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
+  /* A number beside its unit or a token: the field keeps a fixed width so the rest has room. */
+  .side-panel .control > input[type="number"] { flex: 1 1 56px; max-width: 96px; }
+  .side-panel .control > .tokens { flex: 1 1 110px; min-width: 0; }
   #theme .control { flex-wrap: wrap; }
   .side-panel .tokens { flex-wrap: wrap; }
   .side-panel .tokens select { flex: 1 1 0; width: auto; }
