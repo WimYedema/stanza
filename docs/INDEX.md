@@ -11,6 +11,9 @@ Read the ADR for the topic you work on; later ADRs refine earlier ones, so read 
 - 0007: project file and metadata. 0020: assigning IDs.
 - 0108: record types in `stanza.yaml` (`record-types`), the types of fields and their canonical stored forms, keys (a key field, numbered in sequence, or a key Stanza writes), the catalogue of sets of data (`data`), and tables typed in their annotation (`type=`). Read the note `data-model` first.
 - 0109: document types (`document-types`), each naming the record type of its metadata: the field `type` in the front matter, metadata fields, required sections with rules on their content, numbered documents and their file names, and the documents of a type as a set of the catalogue.
+- 0111: views: a `stanza-view` block with YAML (`data`, `layout` grid or key-value, `fields`, `filter` on choice fields, `sort`), drawn as a table when shown or built and never written into the file, read-only with links to the source; `values` in the stylesheet for numbers, dates and yes/no.
+- 0112: data files: CSV, JSON and YAML as sets of the catalogue, read when the project is loaded or built and never written unless `owned: true`, then in a normal form that `stanza format` writes.
+- 0113: forms: a two-column table with `form="<record type>"` in its annotation, one row per field (the first in the header row), the key the block's ID unless the type names a key field; drawn with a header column, edited with fixed labels.
 - 0082: project link-scheme templates, offline URL resolution, editor and DOCX destinations.
 - 0081: plain metadata values as semantic inline references, document format 2 and staged implementation.
 - 0102: figures (an annotated image paragraph, alt text, full or half width), captions of figures and tables, their numbers per document, and references with computed text in the atom notation of 0081.
