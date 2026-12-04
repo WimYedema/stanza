@@ -27,6 +27,7 @@ import { createThemePanel } from './theme.js';
 import { createTokensView } from './tokens-view.js';
 import { createGapPanel } from './mark-gap.js';
 import { createMarksGrid, gridRows } from './marks-grid.js';
+import { createUsesView } from './uses-view.js';
 
 type StylesPart = 'samples' | 'marks';
 const STYLES_PARTS: readonly (readonly [StylesPart, string])[] = [
@@ -92,7 +93,18 @@ const views: Record<ViewId, HTMLElement> = {
   styles: element('styles-view'),
   layout: element('layout-view'),
   theme: element('theme-view'),
+  uses: element('uses-view'),
 };
+
+const usesView = createUsesView({
+  root: element('uses'),
+  request: (kind, name) => {
+    send({ type: 'request-uses', kind, name });
+  },
+  open: (file, block) => {
+    send({ type: 'open-use', file, block });
+  },
+});
 
 // Taken before the inspector is made: it replaces what #inspector holds, and puts the body back
 // in its panel with addTab.
@@ -126,6 +138,9 @@ const panel = createPanel({
   selectPart: (name, part) => {
     showPart('samples');
     samples.select('table-style', name, true, part);
+  },
+  openUses: () => {
+    showView('uses');
   },
 });
 
@@ -316,15 +331,17 @@ function inspect(): void {
   // A gap has its answers; any other cell shows its style with the mark in focus (ADR 0107).
   const shownGap = gap.show(cell, gridRows(latest), withBuiltInStyles(latest));
   const sample =
-    view !== 'styles'
-      ? undefined
-      : inGrid
-        ? cell === undefined || shownGap
-          ? undefined
-          : samplesOf(latest).find(
-              (each) => each.kind === 'paragraph-style' && each.name === cell.style,
-            )
-        : samples.selected();
+    view === 'uses'
+      ? samples.selected()
+      : view !== 'styles'
+        ? undefined
+        : inGrid
+          ? cell === undefined || shownGap
+            ? undefined
+            : samplesOf(latest).find(
+                (each) => each.kind === 'paragraph-style' && each.name === cell.style,
+              )
+          : samples.selected();
   const open =
     cell !== undefined &&
     openAfterApply?.style === cell.style &&
@@ -340,6 +357,17 @@ function inspect(): void {
       ...(sample?.kind === 'table-style' ? { part: samples.selectedPart() ?? 'table' } : {}),
       ...(cell !== undefined && !shownGap ? { mark: cell.mark, openMark: open } : {}),
     },
+  );
+  // The uses are asked for only while their view is shown, and again each time it is.
+  const selectedStyle = samples.selected();
+  usesView.setStyle(
+    view === 'uses' && selectedStyle !== undefined
+      ? {
+          kind: selectedStyle.kind,
+          name: selectedStyle.name,
+          title: selectedStyle.label ?? selectedStyle.name,
+        }
+      : undefined,
   );
   const token = view === 'theme' ? tokens.selected() : undefined;
   const shownTheme = theme.show(token, view === 'theme' ? 'theme' : 'paragraphs', latest);
@@ -395,6 +423,9 @@ const topBar = createTopBar(element('toolbar'), {
     showView('styles');
     grid.setOnlyGaps(true);
     showPart('marks');
+  },
+  onBack: () => {
+    send({ type: 'back-to-document' });
   },
 });
 
@@ -478,7 +509,15 @@ function handle(message: StylesHostMessage): void {
         return;
       }
       showPart('samples');
+      // From Edit style: the sample shows the block the person came from (ADR 0107).
+      if (message.text !== undefined) samples.setCameFrom(message.name, message.text);
       samples.select(message.kind, message.name, true);
+      return;
+    case 'origin':
+      topBar.setOrigin(message.document);
+      return;
+    case 'uses':
+      usesView.setUses(message.kind, message.name, message.uses);
       return;
     case 'document-layout':
       pages.setDocumentLayout(message.name, message.document);

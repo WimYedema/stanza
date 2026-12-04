@@ -66,7 +66,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     registerStanzaTree(editors, diagnostics),
     registerMeasureResponsiveness(editors, diagnostics, log),
-    registerEditStyles(),
+    registerEditStyles(() => editors.editStylesFromActive()),
     ...registerZoomCommands(editors),
     registerNewProject(),
     registerNewDocument(),
@@ -77,7 +77,7 @@ export function activate(context: vscode.ExtensionContext): void {
     registerAddAgentInstructions(),
     vscode.window.registerCustomEditorProvider(
       StylesEditorProvider.viewType,
-      new StylesEditorProvider(context, log),
+      new StylesEditorProvider(context, log, (uri, block) => editors.open(uri, block)),
       {
         webviewOptions: { retainContextWhenHidden: true },
         supportsMultipleEditorsPerDocument: false,

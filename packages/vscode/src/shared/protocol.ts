@@ -147,6 +147,8 @@ export type HostMessage =
   | { readonly type: 'measure-actions'; readonly runs: number }
   /** Open the list of headings for a reference, as the toolbar button does (ADR 0069). */
   | { readonly type: 'make-reference' }
+  /** Open the style editor at the style of the block at the cursor, as the top bar does (ADR 0107). */
+  | { readonly type: 'edit-styles' }
   /** Change the zoom of the page, as the status bar asks (ADR 0106). */
   | { readonly type: 'zoom'; readonly request: ZoomRequestView }
   | { readonly type: 'navigation-finished' }
@@ -229,6 +231,8 @@ export type WebviewMessage =
       readonly type: 'edit-styles';
       readonly style?: { readonly kind: 'paragraph-style' | 'table-style'; readonly name: string };
       readonly mark?: VariantMark;
+      /** The text of the block the person came from, which the style's sample shows (ADR 0107). */
+      readonly text?: string;
     }
   | { readonly type: 'open-as-text' }
   /** Writes the DOCX of the document now, as the top bar's Export DOCX asks (item 271). */
@@ -441,6 +445,8 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
     }
     case 'edit-styles': {
       const style = value['style'];
+      // The text of a sample is one line (ADR 0107).
+      const MAX_STYLE_TEXT = 500;
       if (style === undefined) return { type: 'edit-styles' };
       if (!isRecord(style)) return undefined;
       const { kind, name } = style;
@@ -448,10 +454,19 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       if (typeof name !== 'string' || name.length === 0 || name.length > MAX_NAME_LENGTH) {
         return undefined;
       }
-      const mark = value['mark'];
-      if (mark === undefined) return { type: 'edit-styles', style: { kind, name } };
-      if (kind !== 'paragraph-style' || !isVariantMark(mark)) return undefined;
-      return { type: 'edit-styles', style: { kind, name }, mark };
+      const { mark, text } = value;
+      if (mark !== undefined && (kind !== 'paragraph-style' || !isVariantMark(mark))) {
+        return undefined;
+      }
+      if (text !== undefined && (typeof text !== 'string' || text.length > MAX_STYLE_TEXT)) {
+        return undefined;
+      }
+      return {
+        type: 'edit-styles',
+        style: { kind, name },
+        ...(mark === undefined ? {} : { mark }),
+        ...(text === undefined ? {} : { text }),
+      };
     }
     case 'change': {
       const text = value['text'];
@@ -846,6 +861,8 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     }
     case 'make-reference':
       return { type: 'make-reference' };
+    case 'edit-styles':
+      return { type: 'edit-styles' };
     case 'zoom': {
       const request = value['request'];
       return request === 'in' || request === 'out' || isZoomSetting(request)

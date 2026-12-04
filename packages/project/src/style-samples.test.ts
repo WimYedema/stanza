@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { plainCell, type Block, type Document, type StyleName, type Text } from '@stanza/core';
+import {
+  plainCell,
+  type Block,
+  type ListItemBlock,
+  type Document,
+  type StyleName,
+  type Text,
+} from '@stanza/core';
 import { parseStylesheet } from '@stanza/format';
 import type { LoadedDocument } from './load.js';
-import { SAMPLE_LENGTH, styleSamples } from './style-samples.js';
+import { SAMPLE_LENGTH, styleSamples, useText } from './style-samples.js';
 
 const stylesheet = parseStylesheet(`stanza-format: 1
 paragraph-styles:
@@ -131,5 +138,39 @@ describe('styleSamples', () => {
     ).paragraphStyles.get('body' as never);
     expect(sample?.length).toBeLessThanOrEqual(SAMPLE_LENGTH + 1);
     expect(sample?.endsWith('word…')).toBe(true);
+  });
+});
+
+describe('useText (ADR 0107)', () => {
+  const blocks: Block[] = [
+    { type: 'heading', level: 1, content: [text('Harbour pump station')] },
+    {
+      type: 'list',
+      kind: 'bulleted',
+      items: [
+        { blocks: [paragraph('First   point'), paragraph('Second', 'note')] as ListItemBlock[] },
+      ],
+    },
+    {
+      type: 'table',
+      header: [plainCell([text('Pump')])],
+      rows: [[plainCell([text('North')])]],
+      caption: [text('Flow before and after')],
+    },
+    { type: 'code', text: ['npm run check', 'npm test'].join('\n') },
+  ];
+  const document = { blocks };
+
+  it('gives the text of a top-level block, a block in a list item, a table and code', () => {
+    expect(useText(document, 'blocks[0]')).toBe('Harbour pump station');
+    expect(useText(document, 'blocks[1]')).toBe('First point');
+    expect(useText(document, 'blocks[1].items[0].blocks[1]')).toBe('Second');
+    expect(useText(document, 'blocks[2]')).toBe('Flow before and after');
+    expect(useText(document, 'blocks[3]')).toBe('npm run check');
+  });
+
+  it('gives nothing for a path that leads nowhere', () => {
+    expect(useText(document, 'blocks[9]')).toBe('');
+    expect(useText(document, 'blocks[0].items[0].blocks[0]')).toBe('');
   });
 });

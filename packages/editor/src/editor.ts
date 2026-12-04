@@ -329,6 +329,8 @@ export interface StanzaEditor {
   setPosition(position: EditorPosition): void;
   /** What the selection covers, as plain text; empty when nothing is selected. */
   getSelectedText(): string;
+  /** The text of the node that starts at a position, as plain text; empty when there is none. */
+  textAt(pos: number): string;
   /** Where the link at the cursor or in the selection goes, or nothing when there is none. */
   getLinkHref(): string | undefined;
   /** Puts the focus back in the content, as after a list that was chosen from. */
@@ -687,6 +689,12 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         : checkCommand(editor.state, command, stylesheet, linkSchemes),
     getContext: () => editorContext(editor.state, stylesheet),
     getSelectionPath: () => selectionPath(editor.state, stylesheet, meta.title ?? ''),
+    textAt: (pos) => {
+      const { doc } = editor.state;
+      if (pos < 0 || pos >= doc.content.size) return '';
+      const node = doc.nodeAt(pos);
+      return node === null ? '' : node.textBetween(0, node.content.size, ' ', ' ');
+    },
     choosePathLevel: (level) => {
       editor.view.dispatch(choosePathLevel(editor.state, level));
     },

@@ -83,6 +83,7 @@ export { styleUsage, type StyleUse, type StyleUsage, type UseKind } from './styl
 export {
   SAMPLE_LENGTH,
   styleSamples,
+  useText,
   type CharacterSample,
   type StyleSamples,
 } from './style-samples.js';

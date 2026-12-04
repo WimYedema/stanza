@@ -2,18 +2,19 @@ import { el, option } from '../shared/dom.js';
 import { createMenuButton } from '../shared/menu.js';
 
 /**
- * The top bar of the style editor (ADR 0107): the views, Find, the count of undeclared marks, and
- * the unsaved changes with Diff.
+ * The top bar of the style editor (ADR 0107): Back to document, the views, Find, the count of
+ * undeclared marks, and the unsaved changes with Diff.
  * It never wraps. When it is too narrow it folds in a fixed order: Find becomes a button that
  * opens the field, then Diff goes into the More menu, then the views become a list.
  */
 
-export type ViewId = 'styles' | 'layout' | 'theme';
+export type ViewId = 'styles' | 'layout' | 'theme' | 'uses';
 
 export const VIEWS: readonly { readonly id: ViewId; readonly title: string }[] = [
   { id: 'styles', title: 'Styles' },
   { id: 'layout', title: 'Page layout' },
   { id: 'theme', title: 'Theme' },
+  { id: 'uses', title: 'Uses in project' },
 ];
 
 /** What Find looks for in each view; a view without one has no Find. */
@@ -32,6 +33,8 @@ export interface TopBarOptions {
   readonly onDiff: () => void;
   /** The count of undeclared marks was clicked: the marks grid with Only gaps. */
   readonly onGaps?: () => void;
+  /** Back to document was clicked. */
+  readonly onBack?: () => void;
 }
 
 export interface TopBar {
@@ -40,6 +43,11 @@ export interface TopBar {
   setChanges(count: number): void;
   /** The count of undeclared marks (ADR 0107); none hides it. It never folds. */
   setGaps(count: number): void;
+  /**
+   * The document editor the style editor was opened from, by its file name, for Back to document;
+   * none hides it. It never folds.
+   */
+  setOrigin(document: string | undefined): void;
   /** Folds what does not fit, in order, after unfolding everything. */
   fit(): void;
 }
@@ -52,6 +60,7 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
   let changes = 0;
   let gaps = 0;
   let findOpen = false;
+  let origin: string | undefined;
   const folded = new Set<Fold>();
 
   const group = (name: string): HTMLElement => {
@@ -59,6 +68,15 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
     created.dataset['group'] = name;
     return created;
   };
+
+  // Back to document, when the style editor was opened from a document editor.
+  const backGroup = group('back');
+  const back = el('button', 'back', '← Back to document');
+  back.type = 'button';
+  back.addEventListener('click', () => {
+    options.onBack?.();
+  });
+  backGroup.append(back);
 
   // The views, as tabs, or as a list while folded.
   const tabs = group('views');
@@ -147,7 +165,16 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
   const moreGroup = group('more');
   moreGroup.append(more.button);
 
-  container.append(tabs, viewList, spacer, findGroup, gapsGroup, changesGroup, moreGroup);
+  container.append(
+    backGroup,
+    tabs,
+    viewList,
+    spacer,
+    findGroup,
+    gapsGroup,
+    changesGroup,
+    moreGroup,
+  );
 
   function choose(id: ViewId): void {
     if (id === view) return;
@@ -165,6 +192,8 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
       tab.tabIndex = selected ? 0 : -1;
     }
     select.value = view;
+    backGroup.hidden = origin === undefined;
+    back.title = origin === undefined ? '' : `Return to ${origin}`;
     tabs.hidden = folded.has('views');
     viewList.hidden = !folded.has('views');
 
@@ -214,6 +243,11 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
     setChanges(count) {
       if (count === changes) return;
       changes = count;
+      fit();
+    },
+    setOrigin(document) {
+      if (document === origin) return;
+      origin = document;
       fit();
     },
     setGaps(count) {

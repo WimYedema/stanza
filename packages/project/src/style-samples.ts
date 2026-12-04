@@ -164,3 +164,54 @@ export function styleSamples(
   for (const { document } of ordered) for (const block of document.blocks) visit(block);
   return { paragraphStyles: paragraphs, characterStyles: characters };
 }
+
+/** The first inline text of a list: that of its first paragraph, however deep. */
+function listText(list: List): string {
+  for (const item of list.items) {
+    for (const child of item.blocks) {
+      const text = child.type === 'paragraph' ? textOf(child.content) : blockText(child);
+      if (oneLine(text) !== '') return text;
+    }
+  }
+  return '';
+}
+
+/** The text of a block as the list of uses shows it (ADR 0107). */
+function blockText(block: Block | ListItemBlock | CellBlock): string {
+  switch (block.type) {
+    case 'heading':
+    case 'paragraph':
+      return textOf(block.content);
+    case 'list':
+      return listText(block);
+    case 'table': {
+      if (block.caption !== undefined) return textOf(block.caption);
+      const first = block.header[0]?.blocks[0] ?? block.rows[0]?.[0]?.blocks[0];
+      return first === undefined ? 'Table' : blockText(first);
+    }
+    case 'code':
+      return block.text.split('\n')[0] ?? '';
+    case 'figure':
+      return block.caption !== undefined ? textOf(block.caption) : block.alt || 'Figure';
+    case 'stanza':
+      return 'Contents';
+  }
+}
+
+/**
+ * The text of the block at a path of the usage index, such as `blocks[2].items[0].blocks[1]`, on
+ * one line and cut as a sample is, or an empty text when the path leads nowhere.
+ */
+export function useText(document: { readonly blocks: readonly Block[] }, path: string): string {
+  let blocks: readonly (Block | ListItemBlock)[] = document.blocks;
+  let block: Block | ListItemBlock | undefined;
+  for (const [, items, index] of path.matchAll(/(?:items\[(\d+)\]\.)?blocks\[(\d+)\]/g)) {
+    if (items !== undefined) {
+      if (block?.type !== 'list') return '';
+      blocks = block.items[Number(items)]?.blocks ?? [];
+    }
+    block = blocks[Number(index)];
+    if (block === undefined) return '';
+  }
+  return block === undefined ? '' : cut(blockText(block), SAMPLE_LENGTH);
+}

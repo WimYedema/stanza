@@ -6,6 +6,7 @@ import { activeFile, findRoot, pickedProjectFile, storageOf } from './project-fi
 import {
   StylesEditorProvider,
   requestDocumentLayout,
+  requestOrigin,
   requestStyleSelection,
   type DocumentLayout,
   type StyleSelection,
@@ -20,10 +21,27 @@ const KINDS: readonly unknown[] = ['paragraph-style', 'character-style', 'table-
 /** The style to select, from the argument of the command, or nothing for anything else. */
 function selectionOf(value: unknown): StyleSelection | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
-  const { kind, name, mark } = value as { kind?: unknown; name?: unknown; mark?: unknown };
+  const { kind, name, mark, text } = value as {
+    kind?: unknown;
+    name?: unknown;
+    mark?: unknown;
+    text?: unknown;
+  };
   if (!KINDS.includes(kind) || typeof name !== 'string' || name === '') return undefined;
   const isMark = kind === 'paragraph-style' && isVariantMark(mark);
-  return (isMark ? { kind, name, mark } : { kind, name }) as StyleSelection;
+  return {
+    kind,
+    name,
+    ...(isMark ? { mark } : {}),
+    ...(typeof text === 'string' && text !== '' ? { text } : {}),
+  } as StyleSelection;
+}
+
+/** The document editor the command was given by, for Back to document (ADR 0107). */
+function originOf(value: unknown): vscode.Uri | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const from = (value as { from?: unknown }).from;
+  return typeof from === 'string' ? vscode.Uri.parse(from) : undefined;
 }
 
 /**
@@ -55,11 +73,16 @@ async function layoutOf(file: vscode.Uri): Promise<DocumentLayout | undefined> {
 
 /**
  * "Stanza: Edit Styles" opens the stylesheet of the project of the file in front (ADR 0036). Given
- * a style, as the document editor does, it selects it (ADR 0054).
+ * a style, as the document editor does, it selects it (ADR 0054). Without one, a document editor
+ * in front is asked for the style at its cursor, and sends the command again with it (ADR 0107).
  */
-export function registerEditStyles(): vscode.Disposable {
+export function registerEditStyles(
+  askActiveEditor: () => boolean = () => false,
+): vscode.Disposable {
   return vscode.commands.registerCommand(EDIT_STYLES_COMMAND, async (style?: unknown) => {
-    const from = activeFile() ?? (await pickedProjectFile());
+    if (style === undefined && askActiveEditor()) return;
+    const origin = originOf(style);
+    const from = origin ?? activeFile() ?? (await pickedProjectFile());
     if (from === undefined) {
       void vscode.window.showErrorMessage(
         'Stanza: there is no project here. Open a folder that has a stanza.yaml file.',
@@ -75,6 +98,7 @@ export function registerEditStyles(): vscode.Disposable {
     }
     const selection = selectionOf(style);
     if (selection !== undefined) requestStyleSelection(found.uri, selection);
+    requestOrigin(found.uri, origin);
     const layout = await layoutOf(from);
     if (layout !== undefined) requestDocumentLayout(found.uri, layout);
     await vscode.commands.executeCommand(

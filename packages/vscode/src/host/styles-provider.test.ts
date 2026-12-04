@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type * as vscode from 'vscode';
+import * as vscode from 'vscode';
 import type { StylesHostMessage } from '../shared/styles-protocol.js';
-import { StylesEditorProvider, requestStyleSelection, useCounts } from './styles-provider.js';
+import {
+  StylesEditorProvider,
+  requestOrigin,
+  requestStyleSelection,
+  useCounts,
+  useViews,
+  type OpenDocument,
+} from './styles-provider.js';
 import type { StyleUse } from '@stanza/project';
 import type { StyleName } from '@stanza/core';
 import { parseStylesheet } from '@stanza/format';
@@ -31,12 +38,14 @@ function open(
   path: string,
   text: string,
   files: Record<string, string>,
+  openDocument?: OpenDocument,
 ): ReturnType<typeof fakePanel> {
   reset(files, path, text);
   const panel = fakePanel();
   new StylesEditorProvider(
     { extensionUri: { path: '/ext' } } as unknown as vscode.ExtensionContext,
     log,
+    openDocument,
   ).resolveCustomTextEditor(
     world.document as unknown as vscode.TextDocument,
     panel as unknown as vscode.WebviewPanel,
@@ -554,6 +563,94 @@ describe('the Styles view (ADR 0107)', () => {
       ]),
     );
     expect(counts['body']).toEqual({ blocks: 3, documents: 2, inherited: 1 });
+  });
+
+  it('sends every use of a style when asked, with the text of its block', async () => {
+    await ready({ '/w/p/documents/a.stanza.md': DOCUMENT });
+    fromWebview({ type: 'request-uses', kind: 'paragraph-style', name: 'heading-1' });
+    await settled(() => {
+      expect(sentOf('uses')).toHaveLength(1);
+    });
+    expect(sentOf('uses')[0]).toEqual({
+      type: 'uses',
+      kind: 'paragraph-style',
+      name: 'heading-1',
+      uses: [
+        {
+          file: 'documents/a.stanza.md',
+          block: 0,
+          kind: 'default',
+          text: 'Harbour pump station',
+        },
+      ],
+    });
+  });
+
+  it('lists a block and kind of use once, at its top-level block', () => {
+    const use = (kind: StyleUse['kind'], path: string, via?: string): StyleUse => ({
+      kind,
+      file: 'a.stanza.md',
+      path,
+      ...(via === undefined ? {} : { via: via as StyleName }),
+    });
+    const views = useViews(
+      [
+        use('direct', 'blocks[3].items[0].blocks[1]'),
+        use('direct', 'blocks[3].items[0].blocks[1]'),
+        use('inherited', 'blocks[4]', 'note'),
+      ],
+      [],
+    );
+    expect(views).toEqual([
+      { file: 'a.stanza.md', block: 3, kind: 'direct', text: '' },
+      { file: 'a.stanza.md', block: 4, kind: 'inherited', via: 'note', text: '' },
+    ]);
+  });
+
+  it('opens a document of the project at the block of a use', async () => {
+    const openDocument = vi.fn<OpenDocument>(() => Promise.resolve());
+    open(SHEET, FULL, project({ [SHEET]: FULL }), openDocument);
+    fromWebview(READY);
+    await settled(() => {
+      expect(posted()).toHaveLength(1);
+    });
+    fromWebview({ type: 'open-use', file: 'documents/a.stanza.md', block: 4 });
+    fromWebview({ type: 'open-use', file: '../out.stanza.md', block: 1 });
+    await settled(() => {
+      expect(openDocument).toHaveBeenCalledOnce();
+    });
+    expect(openDocument.mock.calls[0]?.[0].path).toBe('/w/p/documents/a.stanza.md');
+    expect(openDocument.mock.calls[0]?.[1]).toBe(4);
+  });
+
+  it('offers Back to document while that document editor is open, and brings it to the front', async () => {
+    await ready();
+    const from = vscode.Uri.file('/w/p/documents/a.stanza.md');
+    world.openTabs = [{ input: new vscode.TabInputCustom(from, 'stanza.editor') }];
+    requestOrigin(world.document?.uri as unknown as vscode.Uri, from);
+    await settled(() => {
+      expect(sentOf('origin')).toEqual([{ type: 'origin', document: 'a.stanza.md' }]);
+    });
+    fromWebview({ type: 'back-to-document' });
+    await settled(() => {
+      expect(world.commands).toContain('vscode.openWith');
+    });
+    expect(world.commandArgs.at(-1)).toEqual([from, 'stanza.editor']);
+    world.openTabs = [];
+    for (const listener of world.tabListeners) listener();
+    await settled(() => {
+      expect(sentOf('origin').at(-1)).toEqual({ type: 'origin' });
+    });
+  });
+
+  it('has no Back to document when opened another way', async () => {
+    await ready();
+    requestOrigin(world.document?.uri as unknown as vscode.Uri, undefined);
+    await settled(() => {
+      expect(sentOf('origin')).toEqual([{ type: 'origin' }]);
+    });
+    fromWebview({ type: 'back-to-document' });
+    expect(world.commands).not.toContain('vscode.openWith');
   });
 
   it('counts the changes against the saved file, and none once it is saved', async () => {

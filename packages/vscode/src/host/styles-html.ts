@@ -181,7 +181,20 @@ ${CHROME_CSS}
   /* The marks grid and the inspector of a gap (ADR 0107). */
   /* The desk, the same grey as the document editor's (CHROME_CSS), and the bars on it. */
   #centre { background: #555555; }
-  #theme-view { min-height: calc(100vh - 44px); background: var(--vscode-editor-background, #1e1e1e); }
+  #theme-view, #uses-view { min-height: calc(100vh - 44px); background: var(--vscode-editor-background, #1e1e1e); }
+  /* Uses in project (ADR 0107): the uses of the selected style by document, each a link to its block. */
+  #uses { max-width: 820px; margin: 0 auto; padding: 8px 24px 48px; color: var(--vscode-foreground, #cccccc);
+    font: 13px var(--vscode-font-family, sans-serif); }
+  #uses h2 { margin: 16px 0 4px; font-size: 14px; font-weight: 600; }
+  #uses h3 { margin: 16px 0 6px; font: 600 11px var(--vscode-font-family, sans-serif); letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  #uses ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+  #uses .uses-empty, #uses .uses-summary { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  #uses .use-link { display: flex; width: 100%; gap: 12px; align-items: baseline; padding: 4px 8px; border: 0;
+    border-radius: 3px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  #uses .use-link:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
+  #uses .use-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #uses .use-kind { flex: none; font-size: 11px; color: var(--vscode-descriptionForeground, #a9a9a9); }
   .desk-bar { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 6px 24px;
     background: var(--vscode-sideBar-background, #252526); border-bottom: 1px solid var(--vscode-panel-border, #2b2b2b);
     color: var(--vscode-foreground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); }
@@ -359,6 +372,7 @@ ${CHROME_CSS}
       </div>
     </div>
     <div id="theme-view" hidden><div id="tokens"></div></div>
+    <div id="uses-view" hidden><div id="uses"></div></div>
   </main>
   <aside id="inspector">
     <div id="inspector-body">

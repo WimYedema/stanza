@@ -104,6 +104,10 @@ export const world = {
   directories: [] as string[],
   /** The editor that is in front, as the tab groups tell it. */
   activeTab: undefined as { input: unknown } | undefined,
+  /** The tabs open in the one tab group, for an editor that looks for another. */
+  openTabs: [] as { input: unknown }[],
+  /** Called when the tabs change, as VS Code's onDidChangeTabs is. */
+  tabListeners: [] as (() => void)[],
   /** The arguments of the commands that were run, in the order of `commands`. */
   commandArgs: [] as unknown[][],
   /** The folder that the open dialog returns, or undefined for a dialog that is cancelled. */
@@ -172,6 +176,8 @@ export function reset(
   world.failWrites = false;
   world.directories = [];
   world.activeTab = undefined;
+  world.openTabs = [];
+  world.tabListeners = [];
   world.commandArgs = [];
   world.dialogFolder = undefined;
   world.inputValue = undefined;
@@ -500,7 +506,14 @@ export function createFakeVscode(): Record<string, unknown> {
         return disposable(() => undefined);
       },
       get tabGroups() {
-        return { activeTabGroup: { activeTab: world.activeTab } };
+        return {
+          activeTabGroup: { activeTab: world.activeTab },
+          all: [{ tabs: world.openTabs }],
+          onDidChangeTabs: (listener: () => void) => {
+            world.tabListeners.push(listener);
+            return disposable(() => undefined);
+          },
+        };
       },
       showQuickPick: (items: readonly unknown[]) => {
         world.quickPicks.push([...items]);

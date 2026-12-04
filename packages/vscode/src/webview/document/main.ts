@@ -323,7 +323,7 @@ const toolbar = buildToolbar(element('toolbar'), {
     send({ type: 'export-docx' });
   },
   editStyles: () => {
-    send({ type: 'edit-styles' });
+    editStylesAtCursor();
   },
 });
 // A double click on a figure shows it in the inspector, and on a diagram opens its source; the
@@ -400,7 +400,13 @@ const objectTab = createObjectTab(objectPanel, {
     send({ type: 'declare-variant', style, mark });
   },
   editStyle: (kind, name, mark) => {
-    send({ type: 'edit-styles', style: { kind, name }, ...(mark === undefined ? {} : { mark }) });
+    const text = chosenStyle()?.text;
+    send({
+      type: 'edit-styles',
+      style: { kind, name },
+      ...(mark === undefined ? {} : { mark }),
+      ...(text === undefined ? {} : { text }),
+    });
   },
   replaceImage: () => {
     send({ type: 'pick-figure-image', purpose: 'replace' });
@@ -820,6 +826,9 @@ function handle(message: HostMessage): void {
     case 'make-reference':
       references.open();
       return;
+    case 'edit-styles':
+      editStylesAtCursor();
+      return;
     case 'zoom':
       zoom.set(message.request);
       return;
@@ -891,6 +900,51 @@ function handle(message: HostMessage): void {
       refuse(message.title, message.reasons, message.canFormat);
       return;
   }
+}
+
+/** The longest text of a block that the style editor's sample shows (ADR 0107). */
+const STYLE_TEXT_LENGTH = 120;
+
+/**
+ * The paragraph or table style of the level chosen in the path bar, or of the block above a mark
+ * that is chosen, with the text of that block for the style's sample (ADR 0107).
+ */
+function chosenStyle():
+  | {
+      readonly kind: 'paragraph-style' | 'table-style';
+      readonly name: string;
+      readonly text?: string;
+    }
+  | undefined {
+  if (editor === undefined) return undefined;
+  const path = editor.getSelectionPath();
+  const chosen = path.findIndex((level) => level.chosen);
+  for (let index = chosen < 0 ? path.length - 1 : chosen; index >= 0; index -= 1) {
+    const level = path[index];
+    if (level === undefined || level.style === undefined) continue;
+    if (level.family !== 'paragraph' && level.family !== 'table') continue;
+    const kind = level.family === 'table' ? 'table-style' : 'paragraph-style';
+    const text =
+      kind === 'paragraph-style' && level.pos !== undefined
+        ? editor.textAt(level.pos).replace(/\s+/g, ' ').trim().slice(0, STYLE_TEXT_LENGTH)
+        : '';
+    return { kind, name: level.style, ...(text === '' ? {} : { text }) };
+  }
+  return undefined;
+}
+
+/** Opens the style editor at the style of the block at the cursor (ADR 0107). */
+function editStylesAtCursor(): void {
+  const chosen = chosenStyle();
+  send(
+    chosen === undefined
+      ? { type: 'edit-styles' }
+      : {
+          type: 'edit-styles',
+          style: { kind: chosen.kind, name: chosen.name },
+          ...(chosen.text === undefined ? {} : { text: chosen.text }),
+        },
+  );
 }
 
 window.addEventListener('message', (event: MessageEvent<unknown>) => {

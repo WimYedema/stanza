@@ -14,7 +14,6 @@ Ordered by the product owner. Existing prerequisites still apply; this is priori
 
 Set by the product owner on 2026-12-01: the editors of the mockups of items 245 and 246, the document editor first, then the style editor. Editing Mermaid diagrams (item 268) follows the inspector, which it needs. On 2026-12-02 the top bar and what leaves it (items 271 to 273) came first, then the rest as it was.
 
-265. [S] - Back to document and the views (ADR 0107, `ux-principles` principle 14): Edit style in the document editor opens the Styles view at the style, its sample showing the block the person came from; Back to document returns to that document and the node its path bar showed; Uses in project as a view of its own, listing every use of the selected style by document and kind, each opening the document at the block.
 
 ## Theme: Cover page
 

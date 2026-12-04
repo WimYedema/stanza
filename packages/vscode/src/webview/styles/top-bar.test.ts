@@ -43,12 +43,15 @@ describe('the top bar of the style editor (ADR 0107)', () => {
       'Styles',
       'Page layout',
       'Theme',
+      'Uses in project',
     ]);
     expect(tab('Styles').getAttribute('aria-selected')).toBe('true');
     tab('Theme').click();
     expect(onView).toHaveBeenLastCalledWith('theme');
     expect(tab('Theme').getAttribute('aria-selected')).toBe('true');
     tab('Theme').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect(onView).toHaveBeenLastCalledWith('uses');
+    tab('Uses in project').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     expect(onView).toHaveBeenLastCalledWith('styles');
   });
 
@@ -63,6 +66,27 @@ describe('the top bar of the style editor (ADR 0107)', () => {
     expect(shown()).not.toContain('find');
     bar.setView('theme');
     expect(find().getAttribute('aria-label')).toBe('Find a token');
+    bar.setView('uses');
+    expect(shown()).not.toContain('find');
+  });
+
+  it('shows Back to document only when opened from one, first, and never folds it', () => {
+    const onBack = vi.fn();
+    toolbar.replaceChildren();
+    bar = createTopBar(toolbar, { view: 'styles', onView, onFind, onDiff, onBack });
+    expect(shown()).not.toContain('back');
+    bar.setOrigin('report.stanza.md');
+    expect(shown()[0]).toBe('back');
+    const back = toolbar.querySelector<HTMLButtonElement>('button.back');
+    expect(back?.title).toBe('Return to report.stanza.md');
+    back?.click();
+    expect(onBack).toHaveBeenCalledOnce();
+    Object.defineProperty(toolbar, 'clientWidth', { configurable: true, get: () => 10 });
+    Object.defineProperty(toolbar, 'scrollWidth', { configurable: true, get: () => 1000 });
+    bar.fit();
+    expect(shown()).toContain('back');
+    bar.setOrigin(undefined);
+    expect(shown()).not.toContain('back');
   });
 
   it('shows the unsaved changes and Diff only while there are some', () => {
@@ -111,17 +135,17 @@ describe('the top bar of the style editor (ADR 0107)', () => {
 
     it('folds Find, then Diff, then the views, in that order', () => {
       bar.setChanges(1);
-      // Three tabs, Find and Diff: 600 px.
-      layOut(600);
+      // Four tabs, Find and Diff: 700 px.
+      layOut(700);
       bar.fit();
       expect(find().hidden).toBe(false);
-      layOut(599);
+      layOut(699);
       bar.fit();
       expect(find().hidden).toBe(true);
       expect(toolbar.querySelector<HTMLElement>('.find-button')?.hidden).toBe(false);
       expect(shown()).toEqual(['views', 'find', 'changes']);
       // The More button takes the room of Diff, so the views fold as well.
-      layOut(450);
+      layOut(550);
       bar.fit();
       expect(shown()).toEqual(['view-list', 'find', 'changes', 'more']);
       expect(toolbar.querySelector('select')?.value).toBe('styles');

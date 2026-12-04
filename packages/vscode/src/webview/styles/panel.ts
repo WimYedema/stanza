@@ -75,6 +75,8 @@ export interface PanelOptions {
   readonly selectFamily?: (kind: StyleKind) => void;
   /** Selects a part of a table style, from the links to the other parts. */
   readonly selectPart?: (name: string, part: TablePart) => void;
+  /** Shows the Uses in project view of the style (ADR 0107). */
+  readonly openUses?: () => void;
 }
 
 export interface ShowContext {
@@ -249,6 +251,7 @@ export function createPanel({
   selectStyle,
   selectFamily,
   selectPart,
+  openUses,
 }: PanelOptions): Panel {
   const status = el('p', 'status');
   status.setAttribute('role', 'status');
@@ -311,7 +314,13 @@ export function createPanel({
   const marksTitle = el('h2');
   const marksSection = section(marksTitle, marks);
   const partsSection = section('Other parts', partLinks);
-  const usesSection = section('Uses in project', uses);
+  const usesLink = el('button', 'link-button uses-link', 'Show every use');
+  usesLink.type = 'button';
+  usesLink.title = 'List the uses of this style by document, each opening the document there';
+  usesLink.addEventListener('click', () => {
+    openUses?.();
+  });
+  const usesSection = section('Uses in project', uses, usesLink);
   root.replaceChildren(
     status,
     crumb,
@@ -775,7 +784,10 @@ export function createPanel({
     for (const each of markRows) each();
     partsSection.hidden = current.kind !== 'table-style';
     for (const each of partRows) each();
-    uses.textContent = usesText(usage?.[current.kind][current.name]);
+    const count = usage?.[current.kind][current.name];
+    uses.textContent = usesText(count);
+    usesLink.hidden =
+      openUses === undefined || count === undefined || count.blocks + count.inherited === 0;
   }
 
   return {

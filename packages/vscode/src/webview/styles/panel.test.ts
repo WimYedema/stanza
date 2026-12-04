@@ -399,6 +399,28 @@ describe('showing a table style', () => {
   });
 });
 
+describe('the link to Uses in project (ADR 0107)', () => {
+  it('opens the view of the uses, only for a style that something uses', () => {
+    const openUses = vi.fn();
+    root.replaceChildren();
+    panel = createPanel({ root, send, openToken, openUses });
+    panel.show(entry('heading-1'), stylesheet);
+    const link = root.querySelector<HTMLButtonElement>('.uses-link');
+    expect(link?.hidden).toBe(true);
+    const none = { blocks: 0, documents: 0, inherited: 0 };
+    panel.setUsage({
+      'paragraph-style': { 'heading-1': { blocks: 3, documents: 1, inherited: 0 }, body: none },
+      'character-style': {},
+      'table-style': {},
+    });
+    expect(link?.hidden).toBe(false);
+    link?.click();
+    expect(openUses).toHaveBeenCalledOnce();
+    panel.show(entry('body'), stylesheet);
+    expect(link?.hidden).toBe(true);
+  });
+});
+
 describe('a part of a table style (ADR 0107)', () => {
   const selectPart = vi.fn<(name: string, part: string) => void>();
   const selectStyle = vi.fn<(kind: string, name: string) => void>();

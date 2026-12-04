@@ -130,6 +130,14 @@ export class StanzaEditorProvider
   }
 
   /**
+   * Asks the document editor in front to open the style editor at the style of the block at its
+   * cursor (ADR 0107), and says whether there was one to ask.
+   */
+  editStylesFromActive(): boolean {
+    return this.active?.editStyles() ?? false;
+  }
+
+  /**
    * Shows a document in the Stanza editor, in front, and scrolls to a block when one is given. The
    * editor may not be open yet, so the block is kept until it is.
    */
@@ -442,6 +450,13 @@ class EditorSession {
     this.enqueue(() => this.post({ type: 'zoom', request }));
   }
 
+  /** Asks the webview to open the style editor at the style at its cursor, when it is shown. */
+  editStyles(): boolean {
+    if (this.shown !== 'editor') return false;
+    this.enqueue(() => this.post({ type: 'edit-styles' }));
+    return true;
+  }
+
   /** Asks the webview to open the list of headings for a reference, when the editor is shown. */
   makeReference(): void {
     this.enqueue(async () => {
@@ -508,10 +523,13 @@ class EditorSession {
         await vscode.commands.executeCommand('workbench.action.reopenTextEditor');
         return;
       case 'edit-styles':
-        await vscode.commands.executeCommand(
-          EDIT_STYLES_COMMAND,
-          message.style === undefined ? undefined : { ...message.style, mark: message.mark },
-        );
+        // From a document editor: the style editor offers Back to document (ADR 0107).
+        await vscode.commands.executeCommand(EDIT_STYLES_COMMAND, {
+          ...(message.style === undefined
+            ? {}
+            : { ...message.style, mark: message.mark, text: message.text }),
+          from: this.document.uri.toString(),
+        });
         return;
       case 'zoom-shown':
         this.zoomShown = { zoom: message.zoom, percent: message.percent };

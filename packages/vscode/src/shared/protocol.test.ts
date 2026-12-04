@@ -407,8 +407,27 @@ describe('edit-styles', () => {
     { type: 'edit-styles', style: { kind: 'table-style', name: 'x'.repeat(201) } },
     { type: 'edit-styles', style: { kind: 'table-style', name: 'table' }, mark: 'strong' },
     { type: 'edit-styles', style: { kind: 'paragraph-style', name: 'body' }, mark: 'bold' },
+    { type: 'edit-styles', style: { kind: 'paragraph-style', name: 'body' }, text: 5 },
+    {
+      type: 'edit-styles',
+      style: { kind: 'paragraph-style', name: 'body' },
+      text: 'x'.repeat(501),
+    },
   ])('refuses %j', (value) => {
     expect(parseWebviewMessage(value)).toBeUndefined();
+  });
+
+  it('takes the text of the block the person came from (ADR 0107)', () => {
+    const message = {
+      type: 'edit-styles',
+      style: { kind: 'paragraph-style', name: 'note' },
+      text: 'The reserve pump is tested.',
+    };
+    expect(parseWebviewMessage(message)).toEqual(message);
+  });
+
+  it('is a request from the host too, for the command in the palette', () => {
+    expect(parseHostMessage({ type: 'edit-styles' })).toEqual({ type: 'edit-styles' });
   });
 });
 

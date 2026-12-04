@@ -91,6 +91,65 @@ describe('parseStylesWebviewMessage', () => {
   });
 });
 
+describe('between the editors and Uses in project (ADR 0107)', () => {
+  const use = {
+    file: 'documents/a.stanza.md',
+    block: 2,
+    kind: 'inherited',
+    via: 'note',
+    text: 'T',
+  };
+
+  it('takes Back to document, a request for uses and opening a use', () => {
+    expect(parseStylesWebviewMessage({ type: 'back-to-document' })).toEqual({
+      type: 'back-to-document',
+    });
+    const request = { type: 'request-uses', kind: 'paragraph-style', name: 'note' };
+    expect(parseStylesWebviewMessage(request)).toEqual(request);
+    const openUse = { type: 'open-use', file: 'documents/a.stanza.md', block: 3 };
+    expect(parseStylesWebviewMessage(openUse)).toEqual(openUse);
+  });
+
+  it.each([
+    { type: 'request-uses', kind: 'color', name: 'brand' },
+    { type: 'open-use', file: '../secret.stanza.md', block: 0 },
+    { type: 'open-use', file: '/etc/a.stanza.md', block: 0 },
+    { type: 'open-use', file: 'C:/a.stanza.md', block: 0 },
+    { type: 'open-use', file: 'a\\b.stanza.md', block: 0 },
+    { type: 'open-use', file: 'notes.txt', block: 0 },
+    { type: 'open-use', file: 'a.stanza.md', block: -1 },
+  ])('refuses %j', (value) => {
+    expect(parseStylesWebviewMessage(value)).toBeUndefined();
+  });
+
+  it('takes the origin, the uses, and a text for the sample of a selected style', () => {
+    expect(parseStylesHostMessage({ type: 'origin', document: 'a.stanza.md' })).toEqual({
+      type: 'origin',
+      document: 'a.stanza.md',
+    });
+    expect(parseStylesHostMessage({ type: 'origin' })).toEqual({ type: 'origin' });
+    const uses = { type: 'uses', kind: 'paragraph-style', name: 'body', uses: [use] };
+    expect(parseStylesHostMessage(uses)).toEqual(uses);
+    const select = { type: 'select-style', kind: 'paragraph-style', name: 'note', text: 'T' };
+    expect(parseStylesHostMessage(select)).toEqual(select);
+  });
+
+  it.each([
+    { type: 'origin', document: 5 },
+    { type: 'uses', kind: 'paragraph-style', name: 'body', uses: [{ ...use, kind: 'other' }] },
+    {
+      type: 'uses',
+      kind: 'paragraph-style',
+      name: 'body',
+      uses: [{ ...use, file: '../a.stanza.md' }],
+    },
+    { type: 'uses', kind: 'paragraph-style', name: 'body' },
+    { type: 'select-style', kind: 'paragraph-style', name: 'note', text: 5 },
+  ])('refuses %j', (value) => {
+    expect(parseStylesHostMessage(value)).toBeUndefined();
+  });
+});
+
 describe('parseStylesHostMessage', () => {
   it('takes the messages of the protocol', () => {
     expect(parseStylesHostMessage({ type: 'init', text: 'a' })).toEqual({

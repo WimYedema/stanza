@@ -47,6 +47,11 @@ export interface Samples {
   /** Draws the samples of a stylesheet, keeping the selection if the style is still there. */
   show(stylesheet: Stylesheet): void;
   setTexts(texts: SampleTexts): void;
+  /**
+   * The text of the block the person came from in the document editor, which the sample of its
+   * paragraph style shows in place of the first use (ADR 0107).
+   */
+  setCameFrom(name: string, text: string): void;
   /** Shows only the styles whose name or label has the text. */
   setFind(text: string): void;
   /**
@@ -78,6 +83,7 @@ export function createSamples(options: SamplesOptions): Samples {
   let stylesheet: Stylesheet | undefined;
   let all: readonly Sample[] = [];
   let texts: SampleTexts = { paragraphStyles: {}, characterStyles: {} };
+  let cameFrom: { readonly name: string; readonly text: string } | undefined;
   let find = '';
   let selectedKey: string | undefined;
   let selectedPart: TablePart = 'table';
@@ -89,6 +95,7 @@ export function createSamples(options: SamplesOptions): Samples {
 
   /** The text of a paragraph style, from real content, else from a style it stands near, else its label. */
   function textOf(sample: Sample): string {
+    if (cameFrom?.name === sample.name) return cameFrom.text;
     const own = texts.paragraphStyles[sample.name];
     if (own !== undefined) return own;
     const toc = /^toc-(\d+)$/.exec(sample.name);
@@ -338,6 +345,10 @@ export function createSamples(options: SamplesOptions): Samples {
     },
     setTexts(next) {
       texts = next;
+      draw();
+    },
+    setCameFrom(name, text) {
+      cameFrom = { name, text };
       draw();
     },
     setFind(text) {

@@ -137,6 +137,15 @@ describe('the samples of the Styles view (ADR 0107)', () => {
     );
   });
 
+  it('shows the block the person came from in place of the first use (ADR 0107)', () => {
+    samples.setTexts({ paragraphStyles: { note: 'The first note.' }, characterStyles: {} });
+    samples.setCameFrom('note', 'The note they were in.');
+    expect(sample('paragraph-style:note').querySelector('p')?.textContent).toBe(
+      'The note they were in.',
+    );
+    expect(sample('paragraph-style:body').querySelector('p')?.textContent).toBe('body');
+  });
+
   it('selects a style on a click or Enter, and outlines it', () => {
     sample('paragraph-style:note').click();
     expect(select).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'note' }));

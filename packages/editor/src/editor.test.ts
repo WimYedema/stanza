@@ -186,6 +186,15 @@ describe('createStanzaEditor', () => {
     expect(document.activeElement).toBe(element.querySelector('.ProseMirror'));
   });
 
+  it('gives the text of the node at a position, and nothing outside the document', () => {
+    const api = open('# Title\n\n- One\n- Two\n');
+    expect(api.textAt(0)).toBe('Title');
+    // The heading is 7 long with its two ends; the list starts after it.
+    expect(api.textAt(7)).toBe('One Two');
+    expect(api.textAt(-1)).toBe('');
+    expect(api.textAt(10_000)).toBe('');
+  });
+
   it('says where the link at the cursor goes', () => {
     const api = open('Some [text](https://example.org/a) here.\n');
     api.setPosition({ block: 0, offset: 2 });
