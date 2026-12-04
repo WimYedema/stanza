@@ -141,6 +141,15 @@ Opening a document never rewrites it. A change from outside, by Git, another edi
 
 *Why:* the files are the product, in Git and in review. People trust an editor that leaves their files alone, and stop trusting one that touches them unasked.
 
+<!-- stanza: #s034cepaak -->
+### 18. One kind of thing, one look
+
+Something that is the same kind of thing looks and behaves the same in every editor and every view. A page always lies on the same grey desk, whatever the theme, and nothing else lies there. Controls are always in bars and panels in the colours of the VS Code theme. The inspector is always on the right, with the same headings, rows and buttons. Selection, a gap and "left off on purpose" are always drawn the same way. A view that has nothing of a kind leaves it out; it never draws it differently.
+
+This does not make the views alike. Each keeps its own content: the samples are a list, the marks grid is a grid. Only the shared pieces must match: the desk, the page, the bars, the inspector, selection and states.
+
+*Why:* the views (the document, the samples, the marks grid, the page layout, the theme) are ways of looking at one model. When the same thing looks different in two places, people wonder whether it is a different thing. A shared look also means a new view needs no design decisions of its own.
+
 <!-- stanza: #g7yv7rch1z -->
 ## Layout
 
