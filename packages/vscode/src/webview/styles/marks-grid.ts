@@ -141,7 +141,9 @@ export function createMarksGrid({ root, select, selectStyle }: MarksGridOptions)
   filters.append(groupSelect, gapsLabel);
   const table = el('table', 'marks-grid');
   const empty = el('p', 'samples-empty');
-  root.replaceChildren(filters, table, empty);
+  const paper = el('div', 'paper');
+  paper.append(table, empty);
+  root.replaceChildren(filters, paper);
 
   const shownRows = (): readonly GridRow[] =>
     rows.filter(

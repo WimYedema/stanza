@@ -93,41 +93,50 @@ ${CHROME_CSS}
   #panel .mark-row .mark-actions { display: flex; gap: 4px; }
   #panel .mark-row.undeclared .mark-state { color: var(--vscode-editorWarning-foreground, #cca700); }
   #centre { min-height: calc(100vh - 44px); }
-  /* The samples (ADR 0107). The labels take VS Code's colours; each sample is drawn on paper. */
-  #samples { max-width: 820px; margin: 0 auto; padding: 8px 24px 48px; color: var(--vscode-foreground, #cccccc);
+  /*
+   * The samples (ADR 0107), drawn as the mockup has them: one sheet of paper, like a page of a
+   * document, whatever the theme. The labels beside the samples are in the paper's own quiet ink,
+   * in the UI font, so that they read as notes in the margin and the samples as the document.
+   */
+  #samples { box-sizing: border-box; max-width: 860px; margin: 12px auto 48px; padding: 8px 28px 28px;
+    background: #ffffff; color: #1f2328; border-radius: 4px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
     font: 13px var(--vscode-font-family, sans-serif); }
-  .sample-group { margin: 14px 0 0; }
+  body.vscode-light #samples, body.vscode-light .paper { box-shadow: 0 0 0 1px #d0d7de, 0 1px 4px rgba(0, 0, 0, 0.12); }
+  .sample-group { margin: 18px 0 0; }
   .group-head { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
-  .group-toggle { border: 0; padding: 2px 0; background: transparent; color: var(--vscode-descriptionForeground, #a9a9a9);
+  .group-toggle { border: 0; padding: 2px 0; background: transparent; color: #57606a;
     font: 600 11px var(--vscode-font-family, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
   .group-toggle .count { font-weight: 400; letter-spacing: 0; }
-  .new-style { margin-left: auto; padding: 2px 8px; border: 1px solid var(--vscode-button-border, #454545); border-radius: 3px;
-    background: transparent; color: var(--vscode-foreground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
-  .group-samples { display: flex; flex-direction: column; gap: 4px; }
-  .sample { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 14px; align-items: start; padding: 6px;
-    border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
-  .sample:hover { border-color: var(--vscode-list-hoverBackground, #2a2d2e); }
-  .sample:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
-  .sample.selected { border-color: var(--vscode-focusBorder, #007fd4); }
-  .sample-name { padding-top: 4px; font-size: 12px; overflow-wrap: anywhere; }
-  .sample-name b { color: var(--vscode-foreground, #ffffff); font-weight: 600; }
-  .sample-name .style-name, .sample-name .about { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  #samples button.new-style { margin-left: auto; padding: 2px 8px; border: 1px solid #d0d7de; border-radius: 4px;
+    background: #ffffff; color: #1f2328; font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
+  #samples button.new-style:hover { background: #f6f8fa; }
+  .group-samples { display: flex; flex-direction: column; gap: 2px; }
+  .sample { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 18px; align-items: baseline;
+    padding: 8px 10px; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  .sample:hover { background: #f6f8fa; }
+  .sample:focus-visible { outline: 2px solid #0969da; outline-offset: 1px; }
+  .sample.selected { border-color: #0969da; background: #eaf4ff; }
+  .sample-name { align-self: stretch; padding-right: 14px; border-right: 1px solid #d8dee4; font-size: 11px;
+    line-height: 1.45; color: #8c959f; overflow-wrap: anywhere; }
+  .sample-name b { color: #57606a; font-size: 12px; font-weight: 600; }
+  .sample.selected .sample-name { border-right-color: #9ec5f0; }
+  .sample.selected .sample-name b { color: #0969da; }
   .sample-name .about { display: block; }
-  .sample-body { padding: 6px 10px; background: #ffffff; border: 1px solid var(--vscode-panel-border, transparent);
-    border-radius: 2px; overflow: hidden; }
+  /* The sample sits on the sheet: the paper of the scope is the sheet's, not a box of its own. */
+  .sample-body.stanza-document { overflow: hidden; background: transparent; }
   .sample-body > p, .sample-body > pre, .sample-body > ul, .sample-body > ol { white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
-  /* A sample shows how the text looks; the space a style keeps above it would only push it down. */
+  /* A sample shows how the text looks; the space a style keeps around it would only push it about. */
   .sample-body > :first-child { margin-top: 0 !important; }
+  .sample-body > :last-child { margin-bottom: 0 !important; }
   .sample-body .picture { display: inline-block; width: 96px; height: 48px; line-height: 48px; text-align: center;
     background: #e9eef3; color: #57606a; font: 11px sans-serif; }
-  .samples-empty { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .samples-empty { color: #57606a; }
   .add-style { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; padding: 8px;
-    border: 1px solid var(--vscode-panel-border, #3c3c3c); border-radius: 4px; }
-  .add-style input, .add-style select { padding: 2px 4px; font: 12px var(--vscode-font-family, sans-serif);
-    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
-    border: 1px solid var(--vscode-input-border, #555555); }
-  .add-style .status { flex: 1 0 100%; margin: 0; color: var(--vscode-errorForeground, #f48771); font-size: 12px; }
+    border: 1px solid #d0d7de; border-radius: 4px; background: #f6f8fa; color: #1f2328; }
+  .add-style input, .add-style select, .add-style button { padding: 2px 6px; font: 12px var(--vscode-font-family, sans-serif);
+    background: #ffffff; color: #1f2328; border: 1px solid #d0d7de; border-radius: 3px; }
+  .add-style .status { flex: 1 0 100%; margin: 0; color: #cf222e; font-size: 12px; }
   .add-style .status:empty { display: none; }
   /* The Theme view: the tokens (ADR 0107, item 264 makes it a sheet with where each is used). */
   #tokens { max-width: 820px; margin: 0 auto; padding: 8px 24px 48px; color: var(--vscode-foreground, #cccccc);
@@ -145,31 +154,42 @@ ${CHROME_CSS}
   /* The Page layout view: its two parts (ADR 0096). */
   #panel .mark-row.focused { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
   /* The marks grid and the inspector of a gap (ADR 0107). */
-  #styles-parts { display: flex; gap: 6px; max-width: 820px; margin: 0 auto; padding: 8px 24px 0; }
-  #marks { max-width: 820px; margin: 0 auto; padding: 8px 24px 48px; color: var(--vscode-foreground, #cccccc);
+  #styles-view { padding: 0 24px; }
+  /* A light theme's editor is as white as the paper: a faint desk lets the sheet stand out. */
+  body.vscode-light #centre { background: #f0f1f3; }
+  #styles-parts { display: flex; gap: 6px; max-width: 860px; margin: 0 auto; padding: 12px 0 0; }
+  #marks { max-width: 860px; margin: 0 auto; padding: 8px 0 48px; color: var(--vscode-foreground, #cccccc);
     font: 13px var(--vscode-font-family, sans-serif); }
-  .grid-filters { display: flex; gap: 12px; align-items: center; margin: 0 0 8px; }
+  .grid-filters { display: flex; gap: 12px; align-items: center; margin: 0 0 10px; }
   .grid-filters select { padding: 2px 4px; background: var(--vscode-dropdown-background, #3c3c3c);
     color: var(--vscode-dropdown-foreground, #cccccc); border: 1px solid var(--vscode-dropdown-border, #555555); }
-  .marks-grid { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; background: none; }
-  .marks-grid thead th:first-child { width: 140px; }
-  .marks-grid th { padding: 2px 4px; text-align: left; font: 600 12px var(--vscode-font-family, sans-serif);
-    color: var(--vscode-foreground, #cccccc); }
-  .marks-grid .row-name { font-weight: 400; overflow-wrap: break-word; vertical-align: top; padding-top: 6px; }
-  .marks-grid .row-name .style-name { display: block; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  /* The grid is on paper too, as the samples are: the cells draw the marks as a document would. */
+  .paper { box-sizing: border-box; padding: 6px 18px 18px; background: #ffffff; color: #1f2328; border-radius: 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+  .paper .samples-empty { margin: 12px 0 0; }
+  .marks-grid { width: 100%; table-layout: fixed; border-collapse: collapse; background: none; }
+  .marks-grid thead th:first-child { width: 150px; }
+  .marks-grid th { padding: 8px 10px; text-align: left; font: 600 12px var(--vscode-font-family, sans-serif);
+    color: #57606a; border-bottom: 1px solid #d0d7de; }
+  .marks-grid td { padding: 0; border-bottom: 1px solid #eaeef2; }
+  .marks-grid .row-name { padding: 8px 10px; border-bottom: 1px solid #eaeef2; overflow-wrap: break-word;
+    vertical-align: top; color: #1f2328; }
+  .marks-grid .row-name .style-name { display: block; font-weight: 400; color: #57606a; }
   .marks-grid .link-button { padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
-    color: var(--vscode-textLink-foreground, #3794ff); font: inherit; }
-  .mark-cell { display: block; width: 100%; padding: 4px 6px; border: 1px solid var(--vscode-panel-border, transparent); border-radius: 2px;
-    background: #ffffff; text-align: left; cursor: pointer; }
+    color: #1f2328; font: 600 12px var(--vscode-font-family, sans-serif); }
+  .marks-grid .link-button:hover { color: #0969da; text-decoration: underline; }
+  .mark-cell { display: block; width: 100%; padding: 6px 10px; border: 1px solid transparent; border-radius: 0;
+    background: transparent; text-align: left; cursor: pointer; }
+  .mark-cell:hover { background: #f6f8fa; }
   .mark-cell > p { margin: 0 !important; text-indent: 0 !important; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
-  .mark-cell .cell-state { display: block; font: 11px var(--vscode-font-family, sans-serif); color: #616161; }
-  .mark-cell.left-off { background: #e8e8e8; }
-  .mark-cell.left-off > p { color: #8a8a8a !important; }
-  .mark-cell.undeclared { background: repeating-linear-gradient(45deg, #ffffff, #ffffff 6px, #fff4ce 6px, #fff4ce 12px); }
-  .mark-cell.undeclared .cell-state { color: #8a5a00; font-weight: 600; }
-  .mark-cell[aria-pressed="true"] { border-color: var(--vscode-focusBorder, #007fd4); outline: 1px solid var(--vscode-focusBorder, #007fd4); }
-  .mark-cell:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
+  .mark-cell .cell-state { display: block; font: 11px var(--vscode-font-family, sans-serif); color: #57606a; }
+  .mark-cell.left-off { background: #f6f8fa; }
+  .mark-cell.left-off > p { color: #8c959f !important; }
+  .mark-cell.undeclared { background: repeating-linear-gradient(135deg, #fff4e0 0 6px, #ffffff 6px 12px); }
+  .mark-cell.undeclared .cell-state { color: #7a5a1e; font-weight: 600; }
+  .mark-cell[aria-pressed="true"] { outline: 2px solid #0969da; outline-offset: -2px; }
+  .mark-cell:focus-visible { outline: 2px solid #0969da; outline-offset: -2px; }
   #gap { padding: 10px 14px 0; font: 12px var(--vscode-font-family, sans-serif); }
   #gap .breadcrumb { margin: 0 0 8px; overflow-wrap: anywhere; }
   #gap .breadcrumb .crumb { padding: 0; border: 0; background: none; color: var(--vscode-textLink-foreground, #3794ff);
