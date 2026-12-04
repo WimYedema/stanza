@@ -223,6 +223,15 @@ describe('checkReferences', () => {
     ]);
   });
 
+  it('checks the references of one set only, when asked', () => {
+    const checked = sets(
+      set('risks', risk, [rec({ title: 'A' }, { key: 'r7k2' })]),
+      set('actions', action, [rec({ number: 'A-1', risk: 'gone' })]),
+      set('more', action, [rec({ number: 'A-2', risk: 'gone' })]),
+    );
+    expect(checkReferences(checked, checked[2]).map((d) => d.path)).toEqual(['more.1.risk']);
+  });
+
   it('warns about a reference to a record known by its place', () => {
     const checked = sets(
       set('risks', risk, [rec({ title: 'A' }), rec({ title: 'B' })], false),

@@ -293,7 +293,11 @@ export function checkRecordSet(set: RecordSet): {
  * referred type in some set. A record of a file without keys is known by its place, which a
  * reference gives as its one-based number; that is a warning, since sorting the file changes it.
  */
-export function checkReferences(sets: readonly CheckedSet[]): readonly Diagnostic[] {
+export function checkReferences(
+  sets: readonly CheckedSet[],
+  /** Only the references of the records of this set, which must be one of `sets`. */
+  only?: CheckedSet,
+): readonly Diagnostic[] {
   const keyed = new Map<string, Set<string>>();
   const placed = new Map<string, Set<string>>();
   for (const set of sets) {
@@ -307,7 +311,7 @@ export function checkReferences(sets: readonly CheckedSet[]): readonly Diagnosti
   }
 
   const diagnostics: Diagnostic[] = [];
-  for (const set of sets) {
+  for (const set of only === undefined ? sets : [only]) {
     for (const field of set.type.fields) {
       const value = field.type.kind === 'list' ? field.type.of : field.type;
       if (value.kind !== 'reference') continue;
