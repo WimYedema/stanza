@@ -1,0 +1,125 @@
+import {
+  KEY_FIELD_NAME,
+  inlineText,
+  type DataRecord,
+  type Diagnostic,
+  type Inline,
+  type RawValue,
+  type RecordField,
+  type RecordType,
+  type Table,
+  type TableCell,
+} from '@stanza/core';
+import { serializeCellMarkdown } from './serialize.js';
+
+/**
+ * Where each column's values go: a field of the type by its name, the key of Stanza's own, or a
+ * name that is no field, which `core` reports as `unknown-field` (ADR 0108).
+ */
+export type Column =
+  | { readonly kind: 'field'; readonly field: RecordField }
+  | { readonly kind: 'key' }
+  | { readonly kind: 'unknown'; readonly name: string };
+
+const fold = (text: string): string => text.trim().toLowerCase();
+
+/**
+ * Matches a header to a field: its name first, then its label, both ignoring case and spaces at
+ * the ends; `key` is Stanza's own key. Headers are matched once each, in order.
+ */
+export function matchColumns(headers: readonly string[], type: RecordType): readonly Column[] {
+  const taken = new Set<string>();
+  return headers.map((header): Column => {
+    const wanted = fold(header);
+    if (wanted === KEY_FIELD_NAME && !taken.has(KEY_FIELD_NAME)) {
+      taken.add(KEY_FIELD_NAME);
+      return { kind: 'key' };
+    }
+    const field =
+      type.fields.find((f) => !taken.has(f.name) && fold(f.name) === wanted) ??
+      type.fields.find((f) => !taken.has(f.name) && fold(f.label) === wanted);
+    if (field === undefined) return { kind: 'unknown', name: header.trim() };
+    taken.add(field.name);
+    return { kind: 'field', field };
+  });
+}
+
+/** A list written in one cell or one CSV value: its values separated by `,` (ADR 0108). */
+export function splitList(text: string): readonly string[] {
+  return text
+    .split(',')
+    .map((item) => item.trim())
+    .filter((item) => item !== '');
+}
+
+const plainText = (inlines: readonly Inline[]): string => inlines.map(inlineText).join('');
+
+/** The text of a cell: its paragraphs joined by spaces, and the items of a list. */
+function cellText(cell: TableCell): string {
+  return cell.blocks
+    .map((block) =>
+      block.type === 'paragraph'
+        ? plainText(block.content)
+        : block.items
+            .map((item) =>
+              item.blocks
+                .map((b) => (b.type === 'paragraph' ? plainText(b.content) : ''))
+                .join(' '),
+            )
+            .join(', '),
+    )
+    .join(' ')
+    .trim();
+}
+
+/** The values of a list field in a cell: the items of a bullet list, or the text split at `,`. */
+function cellList(cell: TableCell): readonly string[] {
+  const [first, ...rest] = cell.blocks;
+  if (first?.type === 'list' && rest.length === 0) {
+    return first.items
+      .map((item) =>
+        item.blocks
+          .map((b) => (b.type === 'paragraph' ? plainText(b.content) : ''))
+          .join(' ')
+          .trim(),
+      )
+      .filter((item) => item !== '');
+  }
+  return splitList(cellText(cell));
+}
+
+function cellValue(field: RecordField, cell: TableCell): RawValue {
+  if (field.type.kind === 'list') return cellList(cell);
+  if (field.type.kind === 'rich-text') return serializeCellMarkdown(cell);
+  return cellText(cell);
+}
+
+/**
+ * The records of a table of a record type (ADR 0108): its header holds the labels or names of
+ * the fields, and each row is a record, which the table's ID locates.
+ */
+export function tableRecords(table: Table, type: RecordType): readonly DataRecord[] {
+  const columns = matchColumns(table.header.map(cellText), type);
+  return table.rows.map((row) => {
+    const values = new Map<string, RawValue>();
+    let key: string | undefined;
+    row.forEach((cell, index) => {
+      const column = columns[index];
+      if (column === undefined) return;
+      if (column.kind === 'key') key = cellText(cell);
+      else if (column.kind === 'field')
+        values.set(column.field.name, cellValue(column.field, cell));
+      else if (cellText(cell) !== '') values.set(column.name, cellText(cell));
+    });
+    return {
+      values,
+      ...(key !== undefined && key !== '' ? { key } : {}),
+      ...(table.id !== undefined ? { nodeId: table.id } : {}),
+    };
+  });
+}
+
+export type RecordsResult = {
+  readonly records: readonly DataRecord[];
+  readonly diagnostics: readonly Diagnostic[];
+};

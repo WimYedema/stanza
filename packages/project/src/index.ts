@@ -79,6 +79,7 @@ export {
   type LoadedDocument,
   type LoadedProject,
 } from './load.js';
+export { loadData, type LoadedDataSet } from './data.js';
 export { styleUsage, type StyleUse, type StyleUsage, type UseKind } from './style-usage.js';
 export {
   SAMPLE_LENGTH,
