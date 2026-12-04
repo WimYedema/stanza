@@ -94,6 +94,9 @@ const views: Record<ViewId, HTMLElement> = {
   theme: element('theme-view'),
 };
 
+// Taken before the inspector is made: it replaces what #inspector holds, and puts the body back
+// in its panel with addTab.
+const inspectorBody = element('inspector-body');
 const inspector = createInspector({
   root: element('inspector'),
   top: element('top'),
@@ -102,7 +105,7 @@ const inspector = createInspector({
     keep({ inspector: state });
   },
 });
-inspector.addTab('inspect', 'Inspector', element('inspector-body'), 'ⓘ');
+inspector.addTab('inspect', 'Inspector', inspectorBody, 'ⓘ');
 const empty = element('inspector-empty');
 
 const panel = createPanel({
