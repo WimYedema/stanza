@@ -376,3 +376,26 @@ export {
   type DiagramSourceProblem,
   type DiagramTheme,
 } from './diagram.js';
+export {
+  DIAGNOSTIC_CODES,
+  checkCodes,
+  codeKind,
+  isCheck,
+  type CodeEntry,
+  type CodeKind,
+} from './check-codes.js';
+export {
+  BASELINE_FILE,
+  CHECK_LEVELS,
+  applyChecks,
+  baselineOf,
+  isCheckLevel,
+  levelOf,
+  type Baseline,
+  type BaselineEntry,
+  type CheckLevel,
+  type CheckOptions,
+  type CheckResult,
+  type FileDiagnostic,
+  type Suppression,
+} from './checks.js';

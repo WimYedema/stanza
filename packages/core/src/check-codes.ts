@@ -1,0 +1,230 @@
+/**
+ * Every diagnostic code, with its kind and its default level (ADR 0110). A problem of reading
+ * means Stanza cannot read a file or build it as written: its level is fixed, and it is never
+ * accepted by a baseline or suppressed. A check is about the content, the metadata, the data,
+ * references or styles, and a project can change its level, accept it or suppress it.
+ *
+ * The default level is the level the code has today. A code that some places raise as an error
+ * and others as a warning keeps the severity it is raised with until a project sets a level. A code
+ * that is not listed is a problem of reading.
+ */
+
+export type CodeKind = 'reading' | 'check';
+
+export interface CodeEntry {
+  readonly kind: CodeKind;
+  readonly level: 'error' | 'warning' | 'info';
+}
+
+const reading = (level: 'error' | 'warning' | 'info' = 'error'): CodeEntry => ({
+  kind: 'reading',
+  level,
+});
+const check = (level: 'error' | 'warning' | 'info' = 'error'): CodeEntry => ({
+  kind: 'check',
+  level,
+});
+
+const CODES = {
+  // Files and the text of documents.
+  'file-unreadable': reading(),
+  'invalid-yaml': reading(),
+  'front-matter-invalid': reading(),
+  'front-matter-invalid-key': reading(),
+  'front-matter-invalid-yaml': reading(),
+  'front-matter-missing': reading(),
+  'format-version-missing': reading(),
+  'format-version-unsupported': reading(),
+  'format-version-figure': reading('warning'),
+  'legacy-format': reading(),
+  'unknown-property': reading(),
+  'invalid-type': reading(),
+  'invalid-value': reading(),
+  'invalid-name': reading(),
+  'missing-property': reading(),
+  'not-canonical': reading(),
+  'annotation-invalid-id': reading(),
+  'annotation-invalid-style': reading(),
+  'annotation-invalid-widths': reading(),
+  'annotation-invalid-size': reading(),
+  'annotation-invalid-decorative': reading(),
+  'annotation-invalid-type': reading(),
+  'annotation-duplicate': reading('warning'),
+  'annotation-unknown-key': reading('warning'),
+  'annotation-unexpected-token': reading('warning'),
+  'annotation-unused': reading('warning'),
+  'annotation-not-figure': reading('warning'),
+  'alt-not-diagram': reading('warning'),
+  'widths-not-table': reading('warning'),
+  'widths-mismatch': reading('warning'),
+  'type-not-table': reading('warning'),
+  'unsupported-block': reading(),
+  'unsupported-inline': reading('warning'),
+  'blockquote-unsupported': reading('warning'),
+  'caption-id-unsupported': reading('warning'),
+  'computed-value-unsupported': reading('warning'),
+  'fence-info-ignored': reading('warning'),
+  'hard-break-unsupported': reading('warning'),
+  'heading-in-list': reading('warning'),
+  'html-unsupported': reading('warning'),
+  'image-title-unsupported': reading('warning'),
+  'inline-html-unsupported': reading('warning'),
+  'link-title-unsupported': reading('warning'),
+  'list-start-unsupported': reading('warning'),
+  'table-alignment-unsupported': reading('warning'),
+  'thematic-break-unsupported': reading(),
+  'invalid-table-body': reading(),
+  'stanza-block-kind-missing': reading(),
+  'unknown-stanza-kind': reading(),
+  'table-cell-block': reading(),
+  'table-no-columns': reading(),
+  'table-ragged-row': reading(),
+  'editor-invalid-content': reading(),
+  'duplicate-id': reading(),
+  'id-generation-failed': reading(),
+  'ids-not-assigned': reading(),
+  'references-not-fixed': reading(),
+  'invalid-selection': reading(),
+
+  // The project file.
+  'invalid-path': reading(),
+  'duplicate-document': reading(),
+  'missing-document': reading(),
+  'reserved-field-name': reading(),
+  'invalid-review-protection': reading(),
+  'invalid-link-scheme': reading(),
+  'unknown-page-template': reading(),
+  'invalid-record-type': reading(),
+  'invalid-data-set': reading(),
+  'invalid-source': reading(),
+  'invalid-check': reading(),
+
+  // The stylesheet, as far as a build needs it.
+  'unknown-token': reading(),
+  'unknown-base-style': reading(),
+  'unknown-cell-style': reading(),
+  'unknown-cover-area': reading(),
+  'unknown-cover-style': reading(),
+  'unknown-slot-style': reading(),
+  'unknown-slot-token': reading(),
+  'style-cycle': reading(),
+  'missing-reserved-style': reading(),
+  'duplicate-label': reading(),
+  'invalid-label': reading(),
+  'cover-areas-shape': reading(),
+  'cover-share-with-auto': reading(),
+  'cover-token-not-allowed': reading(),
+  'cover-too-tall': reading(),
+  'cover-too-wide': reading(),
+  'header-row-share': reading(),
+  'invalid-toc-options': reading(),
+  'invalid-scope-class': reading(),
+
+  // Files a build needs, and the build itself.
+  'image-not-found': reading(),
+  'image-unsupported': reading(),
+  'figure-invalid-path': reading(),
+  'figure-outside-project': reading(),
+  'figure-unsupported': reading(),
+  'diagram-missing': reading(),
+  'diagram-not-drawn': reading(),
+  'diagram-picture-invalid': reading(),
+  'docx-list-too-deep': reading(),
+  'docx-unsupported-block': reading(),
+  'style-id-collision': reading(),
+  'style-name-collision': reading(),
+  'invalid-output-directory': reading(),
+  'output-not-written': reading(),
+  'migrate-target-exists': reading(),
+  'data-file-unreadable': reading(),
+  'data-file-shape': reading(),
+  'data-file-too-large': reading(),
+
+  // The checks themselves (ADR 0110): never accepted or suppressed, so they cannot hide.
+  'suppression-without-reason': reading('warning'),
+  'unused-suppression': reading('warning'),
+  'stale-baseline': reading('info'),
+
+  // Checks of content.
+  'unknown-style': check(),
+  'mark-not-allowed': check(),
+  'missing-id': check('warning'),
+  'heading-level-skipped': check('warning'),
+  'numbering-not-applicable': check('warning'),
+  'caption-not-top-level': check(),
+  'caption-without-block': check(),
+  'figure-not-top-level': check(),
+  'figure-alt-missing': check(),
+  'figure-decorative-alt': check('warning'),
+  'figure-low-resolution': check('warning'),
+  'figure-too-tall': check('warning'),
+  'diagram-config': check(),
+  'diagram-direct-style': check('warning'),
+  'diagram-out-of-date': check('warning'),
+  'table-widths-mismatch': check(),
+  'toc-empty': check('warning'),
+  'toc-not-top-level': check(),
+  'missing-toc-style': check(),
+  'cover-text-too-long': check('warning'),
+  'image-aspect': check('warning'),
+  'image-too-tall': check('warning'),
+  'image-too-wide': check('warning'),
+
+  // Checks of references and links.
+  'broken-reference': check(),
+  'invalid-reference-path': check(),
+  'stale-reference-path': check('warning'),
+  'missing-linked-document': check(),
+  'reference-to-unbuilt-document': check('warning'),
+  'number-reference-mark': check(),
+  'number-reference-no-number': check(),
+  'number-reference-other-document': check(),
+  'unknown-link-scheme': check(),
+  'missing-link-id': check(),
+  'invalid-link-id': check(),
+
+  // Checks of the project and its metadata.
+  'missing-field': check(),
+  'field-type-mismatch': check(),
+  'undeclared-field': check('warning'),
+  'no-documents': check('warning'),
+  'unlisted-document': check('warning'),
+  'unknown-reviewed-document': check('warning'),
+
+  // Checks of styles.
+  'raw-color': check(),
+  'raw-font': check(),
+  'image-line-spacing': check('warning'),
+  'header-property-overridden': check('warning'),
+  'figure-exact-line-height': check(),
+
+  // Checks of data (ADRs 0108, 0112).
+  'unknown-record-type': check(),
+  'unknown-field': check('warning'),
+  'value-not-allowed': check(),
+  'missing-key': check(),
+  'duplicate-key': check(),
+  'unknown-reference': check(),
+  'reference-by-place': check('warning'),
+  'header-mismatch': check('warning'),
+  'nested-value': check(),
+} satisfies Record<string, CodeEntry>;
+
+export const DIAGNOSTIC_CODES: ReadonlyMap<string, CodeEntry> = new Map(Object.entries(CODES));
+
+/** The kind of a code; one that is not listed is a problem of reading. */
+export function codeKind(code: string): CodeKind {
+  return DIAGNOSTIC_CODES.get(code)?.kind ?? 'reading';
+}
+
+export function isCheck(code: string): boolean {
+  return codeKind(code) === 'check';
+}
+
+/** The codes a project can set a level for, sorted. */
+export function checkCodes(): readonly string[] {
+  return [...DIAGNOSTIC_CODES]
+    .filter(([, entry]) => entry.kind === 'check')
+    .map(([code]) => code)
+    .sort();
+}

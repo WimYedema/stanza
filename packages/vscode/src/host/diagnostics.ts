@@ -7,7 +7,7 @@ export interface DiagnosticEntry {
   readonly file: string;
   /** Zero-based line, or undefined for the start of the file. */
   readonly line: number | undefined;
-  readonly severity: 'error' | 'warning';
+  readonly severity: 'error' | 'warning' | 'info';
   readonly code: string;
   readonly message: string;
   /** What would remove the problem, offered as a quick fix. */

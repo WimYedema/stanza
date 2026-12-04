@@ -31,7 +31,7 @@ export interface Reason {
 
 /** What the checks of the project say about a block of this document (ADR 0057). */
 export interface InlineDiagnostic {
-  readonly severity: 'error' | 'warning';
+  readonly severity: 'error' | 'warning' | 'info';
   readonly code: string;
   readonly message: string;
   /** The path of the block, such as `blocks[2].items[0]`. */
@@ -604,7 +604,7 @@ function isReason(value: unknown): value is Reason {
 function parseInlineDiagnostic(value: unknown): InlineDiagnostic | undefined {
   if (!isRecord(value)) return undefined;
   const { severity, code, message, path, nodeId } = value;
-  if (severity !== 'error' && severity !== 'warning') return undefined;
+  if (severity !== 'error' && severity !== 'warning' && severity !== 'info') return undefined;
   if (typeof code !== 'string' || typeof message !== 'string') return undefined;
   if (path !== undefined && typeof path !== 'string') return undefined;
   if (nodeId !== undefined && typeof nodeId !== 'string') return undefined;

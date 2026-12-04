@@ -19,7 +19,9 @@ export const toDiagnostic = (entry: DiagnosticEntry): vscode.Diagnostic => {
     entry.message,
     entry.severity === 'error'
       ? vscode.DiagnosticSeverity.Error
-      : vscode.DiagnosticSeverity.Warning,
+      : entry.severity === 'warning'
+        ? vscode.DiagnosticSeverity.Warning
+        : vscode.DiagnosticSeverity.Information,
   );
   diagnostic.code = entry.code;
   diagnostic.source = 'stanza';

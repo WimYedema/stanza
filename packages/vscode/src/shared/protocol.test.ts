@@ -463,7 +463,7 @@ describe('the diagnostics message', () => {
   it.each([
     { type: 'diagnostics' },
     { type: 'diagnostics', diagnostics: 'x' },
-    { type: 'diagnostics', diagnostics: [{ severity: 'info', code: 'a', message: 'b' }] },
+    { type: 'diagnostics', diagnostics: [{ severity: 'fatal', code: 'a', message: 'b' }] },
     { type: 'diagnostics', diagnostics: [{ severity: 'error', code: 1, message: 'b' }] },
     { type: 'diagnostics', diagnostics: [{ severity: 'error', code: 'a', message: 'b', path: 5 }] },
     {
