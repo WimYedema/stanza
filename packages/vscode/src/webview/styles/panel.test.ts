@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_VARIANTS, parseStylesheet } from '@stanza/format';
 import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { entriesOf, type Entry } from './families.js';
-import { createPanel, type Panel } from './panel.js';
+import { createPanel, specsOf, type Panel } from './panel.js';
 
 const stylesheet = parseStylesheet(`stanza-format: 1
 tokens:
@@ -150,7 +150,6 @@ describe('showing a paragraph style', () => {
       [...control(title, 'select').options].slice(1).map((o) => o.value);
     expect(options('Color')).toEqual(['brand', 'rule', 'pale']);
     expect(options('Font')).toEqual(['body']);
-    expect(root.querySelector('.hint')?.textContent).toContain('theme');
   });
 
   it('shows a font token with a sample in its families, and the token it comes from', () => {
@@ -183,12 +182,10 @@ describe('showing a character style', () => {
 
   it('has the label, the base and the text properties, and nothing of paragraphs or marks', () => {
     expect(root.hidden).toBe(false);
-    const sections = [...root.querySelectorAll('section > details > summary')].map(
-      (node) => node.textContent,
-    );
-    expect(sections).toEqual(['Style', 'Text']);
     expect(() => rowOf('Bold')).not.toThrow();
     expect(() => rowOf('Space after')).toThrow();
+    expect(root.querySelector<HTMLElement>('.marks')?.closest('section')?.hidden).toBe(true);
+    expect(root.querySelectorAll('.mark-row')).toHaveLength(0);
   });
 
   it('shows what it sets and what its base gives', () => {
@@ -212,9 +209,8 @@ describe('showing a character style', () => {
 
   it('is built again for a paragraph style of the same name', () => {
     panel.show(entry('heading-1'), stylesheet);
-    expect(
-      [...root.querySelectorAll('section > details > summary')].map((node) => node.textContent),
-    ).toContain('Marks');
+    expect(root.querySelector<HTMLElement>('.marks')?.closest('section')?.hidden).toBe(false);
+    expect(root.querySelectorAll('.mark-row')).toHaveLength(4);
   });
 });
 
@@ -223,8 +219,6 @@ describe('showing a table style', () => {
   const inputs = (title: string): (HTMLInputElement | HTMLSelectElement)[] => [
     ...rowOf(title).querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select'),
   ];
-  const titles = (): (string | null)[] =>
-    [...root.querySelectorAll('section > details > summary')].map((node) => node.textContent);
 
   beforeEach(() => {
     panel.show(entry('table'), stylesheet);
@@ -236,37 +230,43 @@ describe('showing a table style', () => {
     expect(root.hidden).toBe(true);
   });
 
-  it('has the groups of a table style and nothing of text or marks', () => {
-    expect(titles()).toEqual(['Style', 'Table', 'Borders', 'Header row', 'Banded rows']);
+  it('has the groups of a table style, and no marks', () => {
+    const groups = [...new Set(specsOf('table-style', 'tables').map((spec) => spec.group))];
+    expect(groups).toEqual(['Table', 'Borders', 'Header row', 'Banded rows']);
+    expect(root.querySelectorAll('.mark-row')).toHaveLength(0);
   });
 
   it('shows the cell style, the padding and the borders it sets', () => {
     expect(control('Cell style', 'select').value).toBe('body');
     expect(control('Cell padding', 'input').value).toBe('4');
+    panel.show(entry('table'), stylesheet, { part: 'borders' });
     expect(inputs('Outer').map((input) => input.value)).toEqual(['0.75', 'brand']);
     expect(inputs('Inside horizontal').map((input) => input.value)).toEqual(['0.5', 'rule']);
     expect(inputs('Inside vertical').map((input) => input.value)).toEqual(['', '']);
   });
 
   it('shows the header row properties', () => {
+    panel.show(entry('table'), stylesheet, { part: 'header-row' });
     expect(control('Bold', 'select').value).toBe('true');
     expect(control('Repeat', 'select').value).toBe('true');
     expect(control('Italic', 'select').value).toBe('');
   });
 
   it('shows the colors of the banded rows, and where the even one comes from', () => {
+    panel.show(entry('table'), stylesheet, { part: 'banded-rows' });
     expect(control('Odd', 'select').value).toBe('pale');
     expect(rowOf('Odd').querySelector<HTMLElement>('.swatch')?.style.background).toBe(
       'rgb(242, 242, 242)',
     );
     expect(control('Even', 'select').value).toBe('');
-    panel.show(entry('table-grid'), stylesheet);
+    panel.show(entry('table-grid'), stylesheet, { part: 'banded-rows' });
     expect(control('Odd', 'select').value).toBe('');
     expect(control('Odd', 'select').options[0]?.textContent).toBe('(from base: pale)');
     expect(rowOf('Odd').textContent).toContain('from table');
   });
 
   it('sends changes of the banded rows and takes one off', () => {
+    panel.show(entry('table'), stylesheet, { part: 'banded-rows' });
     change(control('Even', 'select'), 'brand');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
@@ -289,7 +289,7 @@ describe('showing a table style', () => {
   });
 
   it('shows a border from the base as a whole, with where it comes from', () => {
-    panel.show(entry('table-grid'), stylesheet);
+    panel.show(entry('table-grid'), stylesheet, { part: 'borders' });
     const [width, color] = inputs('Outer');
     expect(width?.value).toBe('');
     expect((width as HTMLInputElement | undefined)?.placeholder).toBe('0.75');
@@ -297,11 +297,13 @@ describe('showing a table style', () => {
       '(from base: brand)',
     );
     expect(rowOf('Outer').querySelector('.note')?.textContent).toBe('from table');
-    expect(control('Cell padding', '.reset').hidden).toBe(true);
     expect(inputs('Inside vertical').map((input) => input.value)).toEqual(['0.5', 'brand']);
+    panel.show(entry('table-grid'), stylesheet);
+    expect(control('Cell padding', '.reset').hidden).toBe(true);
   });
 
   it('sends the whole border when the width or the color changes', () => {
+    panel.show(entry('table'), stylesheet, { part: 'borders' });
     const [width, color] = inputs('Outer');
     if (width === undefined || color === undefined) throw new Error('No inputs.');
     change(width, '1');
@@ -319,7 +321,7 @@ describe('showing a table style', () => {
   });
 
   it('fills the other half of a border from its base, or from a default', () => {
-    panel.show(entry('table-grid'), stylesheet);
+    panel.show(entry('table-grid'), stylesheet, { part: 'borders' });
     const [width] = inputs('Outer');
     if (width === undefined) throw new Error('No input.');
     change(width, '2');
@@ -345,7 +347,7 @@ describe('showing a table style', () => {
       [0, '0'],
       [1, ''],
     ] as const) {
-      panel.show(entry('table'), stylesheet);
+      panel.show(entry('table'), stylesheet, { part: 'borders' });
       send.mockClear();
       const field = inputs('Outer')[which];
       if (field === undefined) throw new Error('No input.');
@@ -356,6 +358,7 @@ describe('showing a table style', () => {
   });
 
   it('takes a border off when both are emptied, and with the button', () => {
+    panel.show(entry('table'), stylesheet, { part: 'borders' });
     const [width, color] = inputs('Outer');
     if (width === undefined || color === undefined) throw new Error('No inputs.');
     width.value = '';
@@ -381,6 +384,7 @@ describe('showing a table style', () => {
       path: path('table', 'cell-padding'),
       value: 6,
     });
+    panel.show(entry('table'), stylesheet, { part: 'header-row' });
     change(control('Bold', 'select'), '');
     expect(send).toHaveBeenLastCalledWith({
       type: 'unset',
@@ -395,111 +399,249 @@ describe('showing a table style', () => {
   });
 });
 
-describe('collapsing', () => {
-  const groups = (): HTMLDetailsElement[] => [
-    ...root.querySelectorAll<HTMLDetailsElement>('section > details'),
-  ];
-  const groupOf = (title: string): HTMLDetailsElement => {
-    const found = groups().find((node) => node.querySelector('summary')?.textContent === title);
-    if (found === undefined) throw new Error(`No group ${title}.`);
-    return found;
-  };
-  const toggle = (node: HTMLDetailsElement, open: boolean): void => {
-    node.open = open;
-    node.dispatchEvent(new Event('toggle'));
-  };
-
-  it('opens the groups, and closes the properties of the marks', () => {
-    expect(groups().every((node) => node.open)).toBe(true);
-    const variants = [...root.querySelectorAll<HTMLDetailsElement>('details.variant')];
-    expect(variants).toHaveLength(4);
-    expect(variants.every((node) => !node.open)).toBe(true);
-    expect(variants[1]?.querySelector('summary')?.textContent).toBe('Properties of emphasis');
-  });
-
-  it('keeps a group closed when another style is selected', () => {
-    toggle(groupOf('Text'), false);
+describe('the link to Uses in project (ADR 0107)', () => {
+  it('opens the view of the uses, only for a style that something uses', () => {
+    const openUses = vi.fn();
+    root.replaceChildren();
+    panel = createPanel({ root, send, openToken, openUses });
+    panel.show(entry('heading-1'), stylesheet);
+    const link = root.querySelector<HTMLButtonElement>('.uses-link');
+    expect(link?.hidden).toBe(true);
+    const none = { blocks: 0, documents: 0, inherited: 0 };
+    panel.setUsage({
+      'paragraph-style': { 'heading-1': { blocks: 3, documents: 1, inherited: 0 }, body: none },
+      'character-style': {},
+      'table-style': {},
+    });
+    expect(link?.hidden).toBe(false);
+    link?.click();
+    expect(openUses).toHaveBeenCalledOnce();
     panel.show(entry('body'), stylesheet);
-    expect(groupOf('Text').open).toBe(false);
-    expect(groupOf('Flow').open).toBe(true);
-    panel.show(entry('loud-quote'), stylesheet);
-    expect(groupOf('Text').open).toBe(false);
-  });
-
-  it('keeps the properties of a mark open when another style is selected', () => {
-    const emphasis = (): HTMLDetailsElement | undefined =>
-      root.querySelectorAll<HTMLDetailsElement>('details.variant')[1];
-    const first = emphasis();
-    if (first === undefined) throw new Error('No variant.');
-    toggle(first, true);
-    panel.show(entry('list-bulleted'), stylesheet);
-    expect(emphasis()?.open).toBe(true);
-  });
-
-  it('keeps the text of a header row closed in a group of its own', () => {
-    panel.show(entry('table'), stylesheet);
-    const text = root.querySelector<HTMLDetailsElement>('details.subgroup');
-    expect(text?.querySelector('summary')?.textContent).toBe('Text');
-    expect(text?.open).toBe(false);
-    expect(groupOf('Header row').contains(text)).toBe(true);
-    expect(text?.querySelectorAll('.row')).toHaveLength(7);
+    expect(link?.hidden).toBe(true);
   });
 });
 
-describe('the groups of a family', () => {
-  const sectionTitles = (): (string | null | undefined)[] =>
-    [...root.querySelectorAll('section')].map(
-      (node) => node.querySelector('details > summary')?.textContent,
-    );
-  const sectionOf = (title: string): HTMLElement => {
-    const found = [...root.querySelectorAll('section')].find(
-      (node) => node.querySelector('details > summary')?.textContent === title,
-    );
-    if (found === undefined) throw new Error(`No section ${title}.`);
+describe('a part of a table style (ADR 0107)', () => {
+  const selectPart = vi.fn<(name: string, part: string) => void>();
+  const selectStyle = vi.fn<(kind: string, name: string) => void>();
+  const visible = (selector: string): string[] =>
+    [...root.querySelectorAll<HTMLElement>(selector)]
+      .filter((node) => !node.hidden)
+      .map((node) => node.querySelector('.title, .term')?.textContent ?? '');
+  const links = (): string[] =>
+    [...root.querySelectorAll<HTMLElement>('.part-link')]
+      .filter((node) => !node.hidden)
+      .map((node) => node.textContent);
+  const link = (part: string): HTMLButtonElement => {
+    const found = root.querySelector<HTMLButtonElement>(`.part-link[data-part="${part}"]`);
+    if (found === null) throw new Error(`No link to ${part}.`);
     return found;
   };
 
-  it('has a Numbering group with the numbering hint for a heading', () => {
-    expect(sectionTitles()).toEqual([
-      'Style',
-      'Text',
-      'Spacing and alignment',
-      'Flow',
-      'Numbering',
-      'Marks',
-    ]);
-    expect(sectionOf('Numbering').querySelector('.hint')?.textContent).toContain('1.1');
-    expect(sectionOf('Numbering').querySelector('.title')?.textContent).toBe('Numbered');
+  beforeEach(() => {
+    selectPart.mockClear();
+    selectStyle.mockClear();
+    root.replaceChildren();
+    panel = createPanel({ root, send, openToken, selectPart, selectStyle });
   });
 
-  it('has the indents of a list in a group of their own, with the hint', () => {
-    panel.show(entry('list-bulleted'), stylesheet);
-    expect(sectionTitles()[2]).toBe('List indents');
-    const indents = [...sectionOf('List indents').querySelectorAll('.title')].map(
-      (node) => node.textContent,
+  it('shows the table part when no part is given, with the style as the breadcrumb', () => {
+    panel.show(entry('table'), stylesheet);
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe('Table styles › table');
+    expect(visible('.row[data-property]')).toEqual(['Cell style', 'Cell padding']);
+    expect(root.querySelector('.sets')?.previousElementSibling?.textContent).toBe('table sets');
+  });
+
+  it('shows only what the part sets and inherits, under the part in the breadcrumb', () => {
+    panel.show(entry('table-grid'), stylesheet, { part: 'borders' });
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe(
+      'Table styles › table-grid › Borders',
     );
-    expect(indents).toEqual(['Indent left', 'First line indent']);
-    expect(sectionOf('List indents').querySelector('.hint')?.textContent).toContain('(n + 1)');
-    expect(sectionOf('Spacing and alignment').textContent).not.toContain('Indent left');
+    expect(visible('.row[data-property]')).toEqual(['Inside vertical']);
+    expect(visible('.inherited-row')).toEqual(['Outer', 'Inside horizontal']);
+    expect(root.querySelector('.sets')?.previousElementSibling?.textContent).toBe('Borders sets');
+    const offered = [...root.querySelectorAll<HTMLOptGroupElement>('.set-property optgroup')];
+    expect(offered.map((group) => group.label)).toEqual(['Borders']);
+    panel.show(entry('table-grid'), stylesheet, { part: 'header-row' });
+    expect(visible('.row[data-property]')).toEqual([]);
+    expect(visible('.inherited-row')).toEqual(['Repeat', 'Bold']);
+    expect(
+      [...root.querySelectorAll<HTMLOptGroupElement>('.set-property optgroup')].map((g) => g.label),
+    ).toEqual(['Header row']);
   });
 
-  it('builds the groups again when the next style is of another family', () => {
-    panel.show(entry('list-bulleted'), stylesheet);
+  it('links the other parts with what each gives, and the cell text', () => {
+    panel.show(entry('table-grid'), stylesheet, { part: 'header-row' });
+    expect(links()).toEqual([
+      'Table: cell style body, cell padding 4 pt',
+      'Banded rows: odd pale',
+      'Borders: outer 0.75 pt brand, inside horizontal 0.5 pt rule, inside vertical 0.5 pt brand',
+      'Cell text: the style body',
+    ]);
+    link('borders').click();
+    expect(selectPart).toHaveBeenLastCalledWith('table-grid', 'borders');
+    link('cell-text').click();
+    expect(selectStyle).toHaveBeenLastCalledWith('paragraph-style', 'body');
+    panel.show(entry('table'), stylesheet);
+    expect(links()[0]).toBe('Header row: repeat, bold');
+  });
+
+  it('selects the style, which is its table part, from the breadcrumb', () => {
+    panel.show(entry('table-grid'), stylesheet, { part: 'banded-rows' });
+    root.querySelectorAll<HTMLButtonElement>('.breadcrumb .crumb')[1]?.click();
+    expect(selectStyle).toHaveBeenLastCalledWith('table-style', 'table-grid');
+  });
+
+  it('has no parts for a paragraph style', () => {
+    panel.show(entry('body'), stylesheet);
+    expect(root.querySelector('.part-links')?.closest('section')?.hidden).toBe(true);
+  });
+});
+
+describe('what a style sets, inherits and leaves to nobody (ADR 0107)', () => {
+  const shown = (selector: string): string[] =>
+    [...root.querySelectorAll<HTMLElement>(selector)]
+      .filter((node) => !node.hidden)
+      .map((node) => node.querySelector('.title, .term')?.textContent ?? '');
+  const toggle = (): HTMLButtonElement => {
+    const found = root.querySelector<HTMLButtonElement>('.link-button');
+    if (found === null) throw new Error('No toggle.');
+    return found;
+  };
+
+  it('has the breadcrumb of the family and the style, and the name', () => {
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe('Paragraph styles › Title');
+    expect(root.querySelector('.style-name')?.textContent).toBe('Name: heading-1');
+    expect([...root.querySelectorAll('h2')].map((node) => node.textContent)).toEqual([
+      'Title sets',
+      'Inherited',
+      'Marks in Title',
+      'Other parts',
+      'Uses in project',
+    ]);
+  });
+
+  it('goes to the family with the breadcrumb', () => {
+    const selectFamily = vi.fn();
+    root.replaceChildren();
+    panel = createPanel({ root, send, openToken, selectFamily });
     panel.show(entry('heading-1'), stylesheet);
-    expect(sectionTitles()).toContain('Numbering');
-    expect(sectionTitles()).not.toContain('List indents');
+    root.querySelector<HTMLButtonElement>('button.crumb')?.click();
+    expect(selectFamily).toHaveBeenCalledWith('paragraph-style');
   });
 
-  it('sends changes of a group with the path of the style', () => {
+  it('shows only what the style sets among its rows', () => {
+    expect(shown('.sets > .row')).toEqual(['Size', 'Bold']);
+  });
+
+  it('shows what it inherits with the style it comes from, which can be selected', () => {
+    const selectStyle = vi.fn();
+    root.replaceChildren();
+    panel = createPanel({ root, send, openToken, selectStyle });
+    panel.show(entry('heading-1'), stylesheet);
+    expect(shown('.inherited-row')).toEqual(['Font', 'Space after', 'Line spacing']);
+    const row = [...root.querySelectorAll<HTMLElement>('.inherited-row')].find(
+      (node) => !node.hidden && node.querySelector('.term')?.textContent === 'Space after',
+    );
+    expect(row?.querySelector('.value')?.textContent).toBe('6 pt');
+    const from = row?.querySelector<HTMLButtonElement>('.from');
+    expect(from?.textContent).toBe('from body');
+    from?.click();
+    expect(selectStyle).toHaveBeenCalledWith('paragraph-style', 'body');
+  });
+
+  it('keeps the properties nobody sets behind one link', () => {
+    expect(shown('.unset-row')).toEqual([]);
+    const count = specsOf('paragraph-style', 'headings').length - 5;
+    expect(toggle().textContent).toBe(`Show the ${String(count)} properties nobody sets`);
+    toggle().click();
+    expect(shown('.unset-row')).toHaveLength(count);
+    expect(shown('.unset-row')).toContain('Italic');
+    expect(toggle().textContent).toBe(`Hide the ${String(count)} properties nobody sets`);
+    panel.show(entry('body'), stylesheet);
+    expect(shown('.unset-row').length).toBeGreaterThan(0);
+  });
+
+  it('starts setting a property from Set a property, from Set here and from Set', () => {
+    const select = root.querySelector<HTMLSelectElement>('select.set-property');
+    if (select === null) throw new Error('No Set a property.');
+    const groups = [...select.querySelectorAll('optgroup')].map((group) => group.label);
+    expect(groups).toEqual(['Text', 'Spacing and alignment', 'Flow', 'Numbering']);
+    expect([...select.options].map((o) => o.value)).not.toContain('size');
+    change(select, 'italic');
+    expect(shown('.sets > .row')).toEqual(['Size', 'Bold', 'Italic']);
+    expect(document.activeElement).toBe(control('Italic', 'select'));
+    expect(send).not.toHaveBeenCalled();
+
+    const inherited = [...root.querySelectorAll<HTMLElement>('.inherited-row')].find(
+      (node) => !node.hidden && node.querySelector('.term')?.textContent === 'Font',
+    );
+    inherited?.querySelector<HTMLButtonElement>('.set-here')?.click();
+    expect(shown('.sets > .row')).toContain('Font');
+    expect(shown('.inherited-row')).not.toContain('Font');
+  });
+
+  it('forgets a property that was being set when another style is selected', () => {
+    const select = root.querySelector<HTMLSelectElement>('select.set-property');
+    if (select === null) throw new Error('No Set a property.');
+    change(select, 'italic');
+    panel.show(entry('body'), stylesheet);
+    panel.show(entry('heading-1'), stylesheet);
+    expect(shown('.sets > .row')).toEqual(['Size', 'Bold']);
+  });
+
+  it('has the groups of a heading and of a list', () => {
+    const groups = (family: Parameters<typeof specsOf>[1]): string[] => [
+      ...new Set(specsOf('paragraph-style', family).map((spec) => spec.group)),
+    ];
+    expect(groups('headings')).toEqual(['Text', 'Spacing and alignment', 'Flow', 'Numbering']);
+    expect(groups('lists')[1]).toBe('List indents');
+    expect(
+      specsOf('paragraph-style', 'lists')
+        .filter((spec) => spec.group === 'List indents')
+        .map((spec) => spec.title),
+    ).toEqual(['Indent left', 'First line indent']);
+  });
+
+  it('sends a change of a list indent with the path of the style', () => {
     panel.show(entry('list-bulleted'), stylesheet);
-    const input = sectionOf('List indents').querySelector('input');
-    if (input === null) throw new Error('No input.');
-    change(input, '48');
+    change(control('Indent left', 'input'), '48');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: ['paragraph-styles', 'list-bulleted', 'indent-left'],
       value: 48,
     });
+  });
+});
+
+describe('a built-in style', () => {
+  it('says that the file does not have it yet, and offers no Delete', () => {
+    panel.show(entry('body'), stylesheet, { builtIn: true });
+    expect(root.querySelector('.built-in')?.textContent).toContain('first change writes it');
+    expect(root.querySelector('button.delete')).toBeNull();
+  });
+});
+
+describe('the uses in the project', () => {
+  const uses = (): string | null | undefined => root.querySelector('.uses')?.textContent;
+  const none = { blocks: 0, documents: 0, inherited: 0 };
+
+  it('says how often the style is used, once counted', () => {
+    expect(uses()).toBe('Not counted yet.');
+    panel.setUsage({
+      'paragraph-style': {
+        'heading-1': { blocks: 3, documents: 2, inherited: 0 },
+        body: { blocks: 1, documents: 1, inherited: 4 },
+        'list-bulleted': none,
+      },
+      'character-style': {},
+      'table-style': {},
+    });
+    expect(uses()).toBe('3 blocks in 2 documents.');
+    panel.show(entry('body'), stylesheet);
+    expect(uses()).toBe('1 block in 1 document. 4 more through the styles based on it.');
+    panel.show(entry('list-bulleted'), stylesheet);
+    expect(uses()).toBe('Not used in the project.');
   });
 });
 
@@ -578,7 +720,7 @@ describe('changes from the page', () => {
     expect(link('Font').title).toBe('Show the token body in the Theme tab');
     link('Font').click();
     expect(openToken).toHaveBeenLastCalledWith('font', 'body');
-    panel.show(entry('table-grid'), stylesheet);
+    panel.show(entry('table-grid'), stylesheet, { part: 'banded-rows' });
     link('Odd').click();
     expect(openToken).toHaveBeenLastCalledWith('color', 'pale');
   });
@@ -623,6 +765,41 @@ describe('changes from the page', () => {
   });
 });
 
+describe('a cell of the marks grid (ADR 0107)', () => {
+  it('names the mark in the breadcrumb and outlines its row', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    panel.show(entry('heading-1'), stylesheet, { mark: 'emphasis' });
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe(
+      'Paragraph styles › Title › Emphasis',
+    );
+    const focused = [...root.querySelectorAll<HTMLElement>('.mark-row.focused')];
+    expect(focused.map((row) => row.dataset['mark'])).toEqual(['emphasis']);
+    panel.show(entry('heading-1'), stylesheet);
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe('Paragraph styles › Title');
+    expect(root.querySelectorAll('.mark-row.focused')).toHaveLength(0);
+  });
+
+  it('opens the properties of the variant when asked, after Declare it with changes', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    panel.show(entry('heading-1'), stylesheet, { mark: 'emphasis', openMark: true });
+    const details = root.querySelector<HTMLElement>('.mark-row[data-mark="emphasis"]')
+      ?.nextElementSibling as HTMLDetailsElement | null;
+    expect(details?.open).toBe(true);
+  });
+
+  it('selects the style from its level of the breadcrumb', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const selectStyle = vi.fn();
+    root.replaceChildren();
+    panel = createPanel({ root, send, openToken, selectStyle });
+    panel.show(entry('heading-1'), stylesheet, { mark: 'strong' });
+    const crumbs = [...root.querySelectorAll<HTMLButtonElement>('.breadcrumb .crumb')];
+    expect(crumbs.map((crumb) => crumb.textContent)).toEqual(['Paragraph styles', 'Title']);
+    crumbs[1]?.click();
+    expect(selectStyle).toHaveBeenCalledWith('paragraph-style', 'heading-1');
+  });
+});
+
 describe('the marks', () => {
   const path = (...keys: string[]): string[] => [
     'paragraph-styles',
@@ -631,24 +808,77 @@ describe('the marks', () => {
     ...keys,
   ];
 
-  it('shows whether a mark is allowed, declared or from a base', () => {
-    expect(control('Strong', 'select').value).toBe('off');
-    expect(control('Emphasis', 'select').value).toBe('allow');
-    expect(control('Code', 'select').value).toBe('');
-    expect(control('Code', 'select').options[0]?.textContent).toBe('(not set)');
+  const markRow = (mark: string): HTMLElement => {
+    const found = root.querySelector<HTMLElement>(`.mark-row[data-mark="${mark}"]`);
+    if (found === null) throw new Error(`No mark ${mark}.`);
+    return found;
+  };
+  const stateOf = (mark: string): string | null | undefined =>
+    markRow(mark).querySelector('.mark-state')?.textContent;
+  const actionsOf = (mark: string): string[] =>
+    [...markRow(mark).querySelectorAll('.mark-actions button')].map((b) => b.textContent);
+  const click = (mark: string, text: string): void => {
+    const found = [
+      ...markRow(mark).querySelectorAll<HTMLButtonElement>('.mark-actions button'),
+    ].find((button) => button.textContent === text);
+    if (found === undefined) throw new Error(`No ${text} for ${mark}.`);
+    found.click();
+  };
+
+  it('says whether each mark is declared, left off, inherited or undeclared', () => {
+    expect(stateOf('strong')).toBe('left off on purpose');
+    expect(actionsOf('strong')).toEqual(['×']);
+    expect(stateOf('emphasis')).toBe('declared here: italic');
+    expect(actionsOf('emphasis')).toEqual(['Leave off', '×']);
+    expect(stateOf('code')).toBe('undeclared');
+    expect(markRow('code').classList.contains('undeclared')).toBe(true);
+    expect(actionsOf('code')).toEqual(['Declare', 'Leave off']);
+    panel.show(entry('list-bulleted'), stylesheet);
+    expect(stateOf('strong')).toBe('as in body');
+    expect(actionsOf('strong')).toEqual(['Change here', 'Leave off']);
   });
 
-  it('allows a mark with its usual variant, switches it off, and takes it off', () => {
-    change(control('Code', 'select'), 'allow');
+  it('says that a base leaves a mark off', () => {
+    const sheet = parseStylesheet(`stanza-format: 1
+paragraph-styles:
+  body:
+    variants:
+      code: false
+  note:
+    based-on: body
+`).stylesheet;
+    panel.show(
+      {
+        family: 'paragraphs',
+        kind: 'paragraph-style',
+        name: 'note',
+        label: undefined,
+        basedOn: 'body',
+      },
+      sheet,
+    );
+    expect(stateOf('code')).toBe('left off in body');
+    expect(actionsOf('code')).toEqual(['Declare']);
+  });
+
+  it('declares a mark with its usual variant, leaves it off, takes it off and changes it here', () => {
+    click('code', 'Declare');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: path('code'),
       value: DEFAULT_VARIANTS.code,
     });
-    change(control('Emphasis', 'select'), 'off');
+    click('emphasis', 'Leave off');
     expect(send).toHaveBeenLastCalledWith({ type: 'set', path: path('emphasis'), value: false });
-    change(control('Emphasis', 'select'), '');
-    expect(send).toHaveBeenLastCalledWith({ type: 'unset', path: path('emphasis') });
+    click('strong', '×');
+    expect(send).toHaveBeenLastCalledWith({ type: 'unset', path: path('strong') });
+    panel.show(entry('list-bulleted'), stylesheet);
+    click('strong', 'Change here');
+    expect(send).toHaveBeenLastCalledWith({
+      type: 'set',
+      path: ['paragraph-styles', 'list-bulleted', 'variants', 'strong'],
+      value: {},
+    });
   });
 
   it('shows the properties of a declared variant and hides those of the others', () => {
@@ -700,10 +930,11 @@ describe('deleting a style', () => {
     });
   });
 
-  it('has no button for a style that every stylesheet needs', () => {
+  it('has no button for a style that every stylesheet needs, and says why', () => {
     for (const name of ['body', 'heading-1', 'list-bulleted', 'table']) {
       panel.show(entry(name), stylesheet);
       expect(button()).toBeNull();
+      expect(root.querySelector('.reserved')?.textContent).toContain('cannot be deleted');
     }
   });
 

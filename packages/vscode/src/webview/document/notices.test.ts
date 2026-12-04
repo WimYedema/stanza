@@ -138,6 +138,25 @@ describe('the note at the selection (item 256)', () => {
     expect(line.textContent).toBe('');
   });
 
+  it('says that a mark is left off on purpose, and offers Edit style at its cell (ADR 0107)', () => {
+    const { root, sent, notices, named } = withNote();
+    notices.answered(command, {
+      ok: false,
+      reason: 'mark-not-allowed',
+      message: 'The style "note" does not allow strong.',
+      leftOff: { style: 'note' as StyleName, mark: 'strong', from: 'plain' as StyleName },
+    });
+    expect(root.querySelector('p')?.textContent).toBe(
+      'Strong is left off in Plain text on purpose, so nothing was changed.',
+    );
+    expect(named('Declare variant')).toBeUndefined();
+    named('Edit style')?.click();
+    expect(root.hidden).toBe(true);
+    expect(sent).toEqual([
+      { type: 'edit-styles', style: { kind: 'paragraph-style', name: 'note' }, mark: 'strong' },
+    ]);
+  });
+
   it('declares the variant and tries the command again when it is declared', () => {
     const { root, sent, run, notices, named, focusText } = withNote();
     notices.answered(command, refusal);

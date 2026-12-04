@@ -1,4 +1,10 @@
-import { parseImages, type DroppedImage, type Reason } from './protocol.js';
+import {
+  isVariantMark,
+  parseImages,
+  type DroppedImage,
+  type Reason,
+  type VariantMark,
+} from './protocol.js';
 
 /**
  * The messages between the extension host and the webview of the style editor (ADR 0036). Both
@@ -12,12 +18,49 @@ export type StylesHostMessage =
   | { readonly type: 'text'; readonly text: string }
   /** A change that the webview asked for was not made, and why. */
   | { readonly type: 'edit-refused'; readonly message: string }
-  /** Selects a style, such as the one that the person was looking at in a document. */
-  | { readonly type: 'select-style'; readonly kind: StyleKind; readonly name: string }
+  /**
+   * Selects a style; with a mark, its cell in the marks grid (ADR 0107). With a text, the sample of
+   * the style shows it: the block the person came from in the document editor.
+   */
+  | {
+      readonly type: 'select-style';
+      readonly kind: StyleKind;
+      readonly name: string;
+      readonly mark?: VariantMark;
+      readonly text?: string;
+    }
+  /**
+   * The document editor the style editor was opened from, by its file name, for Back to document
+   * (ADR 0107); none when it was opened another way or that editor was closed.
+   */
+  | { readonly type: 'origin'; readonly document?: string }
+  /** Every use of a style in the documents of the project, for the Uses in project view. */
+  | {
+      readonly type: 'uses';
+      readonly kind: StyleKind;
+      readonly name: string;
+      readonly uses: readonly UseView[];
+    }
   /** The page layout of the document the editor was opened from, and its file name (ADR 0096). */
   | { readonly type: 'document-layout'; readonly name: string; readonly document: string }
   /** The file is not the stylesheet of a project, and why. */
   | { readonly type: 'refused'; readonly title: string; readonly reasons: readonly Reason[] }
+  /**
+   * The text the samples show (ADR 0107): the first use of each paragraph style, and of each
+   * character style a run with some of the text around it, from the documents of the project.
+   */
+  | {
+      readonly type: 'samples';
+      readonly paragraphStyles: Readonly<Record<string, string>>;
+      readonly characterStyles: Readonly<Record<string, CharacterSample>>;
+    }
+  /** How much the documents of the project use each style, by kind and name (ADR 0107). */
+  | {
+      readonly type: 'usage';
+      readonly usage: Readonly<Record<StyleKind, Readonly<Record<string, StyleUseCount>>>>;
+    }
+  /** How many changes the stylesheet has against its saved version; 0 when it is saved. */
+  | { readonly type: 'changes'; readonly count: number }
   /**
    * The PNG and JPEG files of the project as data URLs, by path, to choose an image of a cover or a
    * title block and to show it in the preview (ADR 0091).
@@ -33,9 +76,39 @@ export type StylesHostMessage =
 export type Value =
   string | number | boolean | readonly string[] | { readonly [key: string]: Value };
 
+/** How much a style is used: by blocks of its own, in how many documents, and through styles based on it. */
+export interface StyleUseCount {
+  readonly blocks: number;
+  readonly documents: number;
+  readonly inherited: number;
+}
+
+/** One use of a style, as the Uses in project view lists it (ADR 0107). */
+export interface UseView {
+  /** The document, relative to the project root. */
+  readonly file: string;
+  /** The top-level block of the document that holds the use, to open the document at. */
+  readonly block: number;
+  /** By a block that names the style, by default, or through a style based on it. */
+  readonly kind: 'direct' | 'default' | 'inherited';
+  /** For an inherited use, the style based on this one that the block uses. */
+  readonly via?: string;
+  /** The text of the block, on one line. */
+  readonly text: string;
+}
+
+/** A run in a character style, with a little of the text around it. */
+export interface CharacterSample {
+  readonly before: string;
+  readonly run: string;
+  readonly after: string;
+}
+
 export type StylesWebviewMessage =
   | { readonly type: 'ready' }
   | { readonly type: 'open-as-text' }
+  /** Shows the changes of the stylesheet against its saved version, in VS Code's diff. */
+  | { readonly type: 'diff' }
   /** Sets the property at a path of the stylesheet, such as `paragraph-styles`, `body`, `size`. */
   | { readonly type: 'set'; readonly path: readonly string[]; readonly value: Value }
   | { readonly type: 'unset'; readonly path: readonly string[] }
@@ -54,7 +127,13 @@ export type StylesWebviewMessage =
       readonly basedOn?: string;
     }
   /** Deletes a style, if nothing uses it and nothing refers to it (ADR 0053). */
-  | { readonly type: 'delete-style'; readonly kind: StyleKind; readonly name: string };
+  | { readonly type: 'delete-style'; readonly kind: StyleKind; readonly name: string }
+  /** Returns to the document editor the style editor was opened from (ADR 0107). */
+  | { readonly type: 'back-to-document' }
+  /** Asks for the uses of a style, for the Uses in project view. */
+  | { readonly type: 'request-uses'; readonly kind: StyleKind; readonly name: string }
+  /** Opens a document of the project at a top-level block. */
+  | { readonly type: 'open-use'; readonly file: string; readonly block: number };
 
 export type StyleKind = 'paragraph-style' | 'character-style' | 'table-style';
 
@@ -106,7 +185,17 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
   switch (value['type']) {
     case 'ready':
     case 'open-as-text':
+    case 'diff':
+    case 'back-to-document':
       return { type: value['type'] };
+    case 'request-uses': {
+      const { kind, name } = value;
+      return isStyleKind(kind) && isName(name) ? { type: 'request-uses', kind, name } : undefined;
+    }
+    case 'open-use': {
+      const { file, block } = value;
+      return isDocumentPath(file) && isCount(block) ? { type: 'open-use', file, block } : undefined;
+    }
     case 'set': {
       const { path, value: inner } = value;
       return isPath(path) && isValue(inner) ? { type: 'set', path, value: inner } : undefined;
@@ -142,6 +231,26 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
   }
 }
 
+/** A document of the project by its path from the root: never absolute, never out of the root. */
+export const isDocumentPath = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= 500 &&
+  value.endsWith('.stanza.md') &&
+  !value.startsWith('/') &&
+  !value.includes('\\') &&
+  !/^[a-z]:/i.test(value) &&
+  value.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
+
+const USE_KINDS: readonly unknown[] = ['direct', 'default', 'inherited'];
+
+const isUseView = (value: unknown): value is UseView =>
+  isRecord(value) &&
+  isDocumentPath(value['file']) &&
+  isCount(value['block']) &&
+  USE_KINDS.includes(value['kind']) &&
+  (value['via'] === undefined || isName(value['via'])) &&
+  isSampleText(value['text']);
+
 function isReason(value: unknown): value is Reason {
   return (
     isRecord(value) &&
@@ -149,6 +258,24 @@ function isReason(value: unknown): value is Reason {
     (value['line'] === undefined || typeof value['line'] === 'number')
   );
 }
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
+
+const isUseCount = (value: unknown): value is StyleUseCount =>
+  isRecord(value) &&
+  isCount(value['blocks']) &&
+  isCount(value['documents']) &&
+  isCount(value['inherited']);
+
+const isSampleText = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= MAX_TEXT_LENGTH;
+
+const isCharacterSample = (value: unknown): value is CharacterSample =>
+  isRecord(value) &&
+  isSampleText(value['before']) &&
+  isSampleText(value['run']) &&
+  isSampleText(value['after']);
 
 /** The message from the host, or undefined for anything else, such as a message of a page. */
 export function parseStylesHostMessage(value: unknown): StylesHostMessage | undefined {
@@ -171,13 +298,67 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
       return typeof message === 'string' ? { type: 'edit-refused', message } : undefined;
     }
     case 'select-style': {
-      const { kind, name } = value;
-      return isStyleKind(kind) && isName(name) ? { type: 'select-style', kind, name } : undefined;
+      const { kind, name, mark, text } = value;
+      if (!isStyleKind(kind) || !isName(name)) return undefined;
+      if (mark !== undefined && !isVariantMark(mark)) return undefined;
+      if (text !== undefined && !isSampleText(text)) return undefined;
+      return {
+        type: 'select-style',
+        kind,
+        name,
+        ...(mark === undefined ? {} : { mark }),
+        ...(text === undefined ? {} : { text }),
+      };
+    }
+    case 'origin': {
+      const document = value['document'];
+      if (document === undefined) return { type: 'origin' };
+      return typeof document === 'string' && document.length <= 500
+        ? { type: 'origin', document }
+        : undefined;
+    }
+    case 'uses': {
+      const { kind, name, uses } = value;
+      if (!isStyleKind(kind) || !isName(name) || !Array.isArray(uses)) return undefined;
+      return uses.every(isUseView) ? { type: 'uses', kind, name, uses } : undefined;
     }
     case 'document-layout': {
       const { name, document } = value;
       return isName(name) && typeof document === 'string'
         ? { type: 'document-layout', name, document }
+        : undefined;
+    }
+    case 'samples': {
+      const { paragraphStyles, characterStyles } = value;
+      if (!isRecord(paragraphStyles) || !isRecord(characterStyles)) return undefined;
+      const texts = Object.entries(paragraphStyles);
+      const runs = Object.entries(characterStyles);
+      if (!texts.every(([, text]) => isSampleText(text))) return undefined;
+      if (!runs.every(([, run]) => isCharacterSample(run))) return undefined;
+      return {
+        type: 'samples',
+        paragraphStyles: Object.fromEntries(texts) as Record<string, string>,
+        characterStyles: Object.fromEntries(runs) as Record<string, CharacterSample>,
+      };
+    }
+    case 'usage': {
+      const usage = value['usage'];
+      if (!isRecord(usage)) return undefined;
+      const kinds = STYLE_KINDS.map((kind) => [kind, usage[kind as string]] as const);
+      if (
+        !kinds.every(([, counts]) => isRecord(counts) && Object.values(counts).every(isUseCount))
+      ) {
+        return undefined;
+      }
+      return {
+        type: 'usage',
+        usage: Object.fromEntries(kinds) as Record<StyleKind, Record<string, StyleUseCount>>,
+      };
+    }
+    case 'changes': {
+      const count = value['count'];
+      return typeof count === 'number' && Number.isInteger(count) && count >= 0
+        ? { type: 'changes', count }
         : undefined;
     }
     case 'images': {

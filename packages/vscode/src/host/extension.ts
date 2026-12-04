@@ -23,7 +23,7 @@ import { registerStanzaTree } from './stanza-tree.js';
 import { ProjectDiagnostics } from './project-diagnostics.js';
 import { StanzaEditorProvider } from './provider.js';
 import { registerDeclareVariant } from './quick-fix.js';
-import { StylesEditorProvider } from './styles-provider.js';
+import { SAVED_SCHEME, StylesEditorProvider, savedVersionProvider } from './styles-provider.js';
 import { activationLine, clockNow, timingFile } from './startup-times.js';
 import { registerZoomCommands } from './zoom-status.js';
 
@@ -66,7 +66,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     registerStanzaTree(editors, diagnostics),
     registerMeasureResponsiveness(editors, diagnostics, log),
-    registerEditStyles(),
+    registerEditStyles(() => editors.editStylesFromActive()),
     ...registerZoomCommands(editors),
     registerNewProject(),
     registerNewDocument(),
@@ -77,12 +77,13 @@ export function activate(context: vscode.ExtensionContext): void {
     registerAddAgentInstructions(),
     vscode.window.registerCustomEditorProvider(
       StylesEditorProvider.viewType,
-      new StylesEditorProvider(context, log),
+      new StylesEditorProvider(context, log, (uri, block) => editors.open(uri, block)),
       {
         webviewOptions: { retainContextWhenHidden: true },
         supportsMultipleEditorsPerDocument: false,
       },
     ),
+    vscode.workspace.registerTextDocumentContentProvider(SAVED_SCHEME, savedVersionProvider()),
   );
   const activation = {
     hostStart: performance.timeOrigin,

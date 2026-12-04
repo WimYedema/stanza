@@ -1,21 +1,40 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { chunkUris } from './webview-chunks.js';
-import { isStyleName, type StyleFamily, type StyleName, type Stylesheet } from '@stanza/core';
+import {
+  isStyleName,
+  withBuiltInStyles,
+  type StyleFamily,
+  type StyleName,
+  type Stylesheet,
+  type VariantMark,
+} from '@stanza/core';
 import {
   applyCoverPreset,
+  paragraphStyleValue,
   parseStylesheet,
   setBlock,
   setProperty,
+  stylesheetChangeCount,
   unsetProperty,
   type StylesheetEdit,
 } from '@stanza/format';
-import { loadProject, projectImages, styleUsage, type StyleUse } from '@stanza/project';
+import {
+  loadProject,
+  projectImages,
+  styleSamples,
+  styleUsage,
+  useText,
+  type LoadedDocument,
+  type StyleUse,
+} from '@stanza/project';
 import {
   parseStylesWebviewMessage,
   type StyleKind,
+  type StyleUseCount,
   type StylesHostMessage,
   type StylesWebviewMessage,
+  type UseView,
 } from '../shared/styles-protocol.js';
 import { imageDataUrls } from './cover-images.js';
 import { lineEdit } from './line-diff.js';
@@ -35,7 +54,17 @@ const FAMILY: Record<StyleKind, StyleFamily> = {
 export interface StyleSelection {
   readonly kind: StyleKind;
   readonly name: string;
+  /** A mark of a paragraph style, whose cell the marks grid selects (ADR 0107). */
+  readonly mark?: VariantMark;
+  /** The text of the block the person came from, which the sample of the style shows. */
+  readonly text?: string;
 }
+
+/** Opens a document in the Stanza editor at a top-level block. */
+export type OpenDocument = (uri: vscode.Uri, block: number) => Promise<void>;
+
+/** The view type of the document editor, whose tab Back to document looks for. */
+const DOCUMENT_VIEW_TYPE = 'stanza.editor';
 
 const SELECTION_LIFETIME_MS = 10_000;
 
@@ -47,9 +76,110 @@ const requested = new Map<string, StyleSelection>();
 export interface DocumentLayout {
   readonly name: string;
   readonly document: string;
+  /** The document, relative to the project root, whose text the samples show first (ADR 0107). */
+  readonly path?: string;
+}
+
+/**
+ * The scheme of the saved version of a stylesheet, for Diff in the top bar (ADR 0107): the query of
+ * the URI is the URI of the file, and the text is what is on disk.
+ */
+export const SAVED_SCHEME = 'stanza-saved';
+
+export function savedVersionProvider(): vscode.TextDocumentContentProvider {
+  return {
+    async provideTextDocumentContent(uri) {
+      const bytes = await vscode.workspace.fs.readFile(vscode.Uri.parse(uri.query));
+      return new TextDecoder().decode(bytes);
+    },
+  };
+}
+
+/**
+ * The uses of a style as the Uses in project view lists them (ADR 0107): one line per block and
+ * kind of use, in the order of the documents, with the text of the block.
+ */
+export function useViews(
+  uses: readonly StyleUse[],
+  documents: readonly LoadedDocument[],
+): UseView[] {
+  const byPath = new Map(documents.map((each) => [each.path, each.document]));
+  const seen = new Set<string>();
+  const views: UseView[] = [];
+  for (const use of uses) {
+    const key = [use.file, use.path, use.kind, use.via ?? ''].join('\u0000');
+    const block = /^blocks\[(\d+)\]/.exec(use.path)?.[1];
+    if (seen.has(key) || block === undefined) continue;
+    seen.add(key);
+    const document = byPath.get(use.file);
+    views.push({
+      file: use.file,
+      block: Number(block),
+      kind: use.kind,
+      ...(use.via === undefined ? {} : { via: use.via }),
+      text: document === undefined ? '' : useText(document, use.path),
+    });
+  }
+  return views;
+}
+
+/**
+ * How much each style is used, for the inspector (ADR 0107): the blocks that use it themselves or
+ * by default, the documents they are in, and the blocks that use it through a style based on it.
+ */
+export function useCounts(
+  uses: ReadonlyMap<StyleName, readonly StyleUse[]>,
+): Record<string, StyleUseCount> {
+  const counts: Record<string, StyleUseCount> = {};
+  for (const [name, list] of uses) {
+    const own = new Set<string>();
+    const documents = new Set<string>();
+    const through = new Set<string>();
+    for (const use of list) {
+      const place = `${use.file}\n${use.path}`;
+      if (use.kind === 'inherited') through.add(place);
+      else {
+        own.add(place);
+        documents.add(use.file);
+      }
+    }
+    for (const place of own) through.delete(place);
+    counts[name] = { blocks: own.size, documents: documents.size, inherited: through.size };
+  }
+  return counts;
+}
+
+/**
+ * A change to a built-in style that the file leaves out (ADR 0102, ADR 0103) first writes the whole
+ * built-in style into the file, so that it looks as before apart from the change (ADR 0107).
+ */
+export function withBuiltInWritten(text: string, path: readonly string[]): string {
+  const [section, name] = path;
+  if (section !== 'paragraph-styles' || name === undefined || path.length < 3) return text;
+  const parsed = parseStylesheet(text);
+  if (!isStyleName(name) || parsed.stylesheet.paragraphStyles.has(name)) return text;
+  const builtIn = withBuiltInStyles(parsed.stylesheet).paragraphStyles.get(name);
+  if (builtIn === undefined) return text;
+  const written = setProperty(text, ['paragraph-styles', name], paragraphStyleValue(builtIn));
+  return written.ok ? written.text : text;
 }
 
 const layouts = new Map<string, DocumentLayout>();
+const origins = new Map<string, { readonly uri: vscode.Uri | undefined }>();
+
+/**
+ * Tells the style editor of a stylesheet which document editor it was opened from, for Back to
+ * document, or that it was opened another way (ADR 0107).
+ */
+export function requestOrigin(uri: vscode.Uri, origin: vscode.Uri | undefined): void {
+  const key = uri.toString();
+  const request = { uri: origin };
+  origins.set(key, request);
+  setTimeout(() => {
+    if (origins.get(key) === request) origins.delete(key);
+  }, SELECTION_LIFETIME_MS);
+  sessions.get(key)?.deliverSelection();
+}
 
 /**
  * Tells the style editor of a stylesheet which page layout the document it is opened from uses, at
@@ -94,10 +224,11 @@ export class StylesEditorProvider implements vscode.CustomTextEditorProvider {
   constructor(
     private readonly context: vscode.ExtensionContext,
     private readonly log: vscode.OutputChannel,
+    private readonly openDocument: OpenDocument = () => Promise.resolve(),
   ) {}
 
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): void {
-    const session = new StylesSession(this.context, this.log, document, panel);
+    const session = new StylesSession(this.context, this.log, document, panel, this.openDocument);
     panel.onDidDispose(() => {
       session.dispose();
     });
@@ -113,12 +244,21 @@ class StylesSession {
   private accepted = false;
   /** The images sent last, to send them only when they change; the page starts with none. */
   private imagesKey = JSON.stringify({});
+  /** The document the editor was opened from, relative to the project root (ADR 0107). */
+  private origin: string | undefined;
+  /** The count of changes sent last. */
+  private changes = 0;
+  /** The document editor the style editor was opened from, while it is open (ADR 0107). */
+  private originUri: vscode.Uri | undefined;
+  /** The style whose uses the Uses in project view shows, sent again when documents change. */
+  private usesShown: { readonly kind: StyleKind; readonly name: string } | undefined;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
     private readonly log: vscode.OutputChannel,
     private readonly document: vscode.TextDocument,
     private readonly panel: vscode.WebviewPanel,
+    private readonly openDocument: OpenDocument,
   ) {}
 
   start(): void {
@@ -138,6 +278,14 @@ class StylesSession {
       vscode.workspace.onDidChangeTextDocument((event) => {
         if (event.document.uri.toString() !== this.document.uri.toString()) return;
         this.enqueue(() => this.post({ type: 'text', text: this.text() }));
+        this.enqueue(() => this.sendChanges());
+      }),
+      vscode.workspace.onDidSaveTextDocument((saved) => {
+        if (saved.uri.toString() === this.document.uri.toString()) {
+          this.enqueue(() => this.sendChanges());
+        } else if (saved.uri.path.endsWith('.stanza.md')) {
+          this.enqueue(() => this.sendSamples());
+        }
       }),
     );
     const images = vscode.workspace.createFileSystemWatcher('**/*.{png,jpg,jpeg}');
@@ -150,7 +298,37 @@ class StylesSession {
       images.onDidCreate(imagesChanged),
       images.onDidDelete(imagesChanged),
     );
+    // Back to document goes once the document editor it leads to is closed (ADR 0107).
+    const tabs = vscode.window.tabGroups as vscode.TabGroups | undefined;
+    if (tabs !== undefined) {
+      this.disposables.push(
+        tabs.onDidChangeTabs(() => {
+          this.enqueue(() => this.checkOrigin());
+        }),
+      );
+    }
     sessions.set(this.document.uri.toString(), this);
+  }
+
+  /** Whether a document editor is open on a file, in any group. */
+  private static documentEditorOpen(uri: vscode.Uri): boolean {
+    const tabs = vscode.window.tabGroups as vscode.TabGroups | undefined;
+    if (tabs === undefined) return true;
+    return tabs.all.some((group) =>
+      group.tabs.some(
+        (tab) =>
+          tab.input instanceof vscode.TabInputCustom &&
+          tab.input.viewType === DOCUMENT_VIEW_TYPE &&
+          tab.input.uri.toString() === uri.toString(),
+      ),
+    );
+  }
+
+  /** Sends the origin, or that there is none once its document editor is closed. */
+  private async checkOrigin(): Promise<void> {
+    if (this.originUri === undefined || StylesSession.documentEditorOpen(this.originUri)) return;
+    this.originUri = undefined;
+    await this.post({ type: 'origin' });
   }
 
   dispose(): void {
@@ -168,15 +346,36 @@ class StylesSession {
   private async sendSelection(): Promise<void> {
     const key = this.document.uri.toString();
     if (!this.accepted) return;
+    const origin = origins.get(key);
+    if (origin !== undefined) {
+      origins.delete(key);
+      this.originUri = origin.uri;
+      const path = origin.uri?.path ?? '';
+      await this.post(
+        origin.uri === undefined
+          ? { type: 'origin' }
+          : { type: 'origin', document: path.slice(path.lastIndexOf('/') + 1) },
+      );
+    }
     const layout = layouts.get(key);
     if (layout !== undefined) {
       layouts.delete(key);
       await this.post({ type: 'document-layout', name: layout.name, document: layout.document });
+      if (layout.path !== undefined && layout.path !== this.origin) {
+        this.origin = layout.path;
+        await this.sendSamples();
+      }
     }
     const selection = requested.get(key);
     if (selection === undefined) return;
     requested.delete(key);
-    await this.post({ type: 'select-style', kind: selection.kind, name: selection.name });
+    await this.post({
+      type: 'select-style',
+      kind: selection.kind,
+      name: selection.name,
+      ...(selection.mark === undefined ? {} : { mark: selection.mark }),
+      ...(selection.text === undefined ? {} : { text: selection.text }),
+    });
   }
 
   /**
@@ -192,6 +391,111 @@ class StylesSession {
     if (key === this.imagesKey) return;
     this.imagesKey = key;
     await this.post({ type: 'images', images: urls });
+  }
+
+  /**
+   * Sends the text the samples show (ADR 0107), from the documents of the project as they are on
+   * disk, the one the editor was opened from first.
+   */
+  private async sendSamples(): Promise<void> {
+    if (!this.accepted) return;
+    const current = this.current();
+    if (typeof current === 'string') return;
+    const root = await findRoot(this.document.uri);
+    if (root === undefined) return;
+    const loaded = await loadProject(storageOf(root));
+    const samples = styleSamples(loaded.documents, current.sheet, this.origin);
+    await this.post({
+      type: 'samples',
+      paragraphStyles: Object.fromEntries(samples.paragraphStyles),
+      characterStyles: Object.fromEntries(samples.characterStyles),
+    });
+    const usage = styleUsage(loaded.documents, withBuiltInStyles(current.sheet));
+    await this.post({
+      type: 'usage',
+      usage: {
+        'paragraph-style': useCounts(usage.paragraphStyles),
+        'character-style': useCounts(usage.characterStyles),
+        'table-style': useCounts(usage.tableStyles),
+      },
+    });
+    if (this.usesShown !== undefined) await this.sendUses(this.usesShown.kind, this.usesShown.name);
+  }
+
+  /** Sends every use of a style, for the Uses in project view (ADR 0107). */
+  private async sendUses(kind: StyleKind, name: string): Promise<void> {
+    this.usesShown = { kind, name };
+    const current = this.current();
+    if (typeof current === 'string' || !isStyleName(name)) return;
+    const root = await findRoot(this.document.uri);
+    if (root === undefined) return;
+    const loaded = await loadProject(storageOf(root));
+    const usage = styleUsage(loaded.documents, withBuiltInStyles(current.sheet));
+    const map =
+      kind === 'paragraph-style'
+        ? usage.paragraphStyles
+        : kind === 'character-style'
+          ? usage.characterStyles
+          : usage.tableStyles;
+    await this.post({
+      type: 'uses',
+      kind,
+      name,
+      uses: useViews(map.get(name) ?? [], loaded.documents),
+    });
+  }
+
+  /** Opens a document of the project at a block, from the Uses in project view. */
+  private async openUse(file: string, block: number): Promise<void> {
+    const root = await findRoot(this.document.uri);
+    if (root === undefined) return;
+    await this.openDocument(vscode.Uri.joinPath(root, ...file.split('/')), block);
+  }
+
+  /** Brings the document editor the style editor was opened from to the front (ADR 0107). */
+  private async backToDocument(): Promise<void> {
+    if (this.originUri === undefined) return;
+    if (!StylesSession.documentEditorOpen(this.originUri)) {
+      await this.checkOrigin();
+      return;
+    }
+    // The document editor keeps its state while hidden, so its path bar shows what it did.
+    await vscode.commands.executeCommand('vscode.openWith', this.originUri, DOCUMENT_VIEW_TYPE);
+  }
+
+  /** Sends how many changes the stylesheet has against the file on disk, when that changed. */
+  private async sendChanges(): Promise<void> {
+    if (!this.accepted) return;
+    let count = 0;
+    if (this.document.isDirty) {
+      try {
+        const saved = new TextDecoder().decode(
+          await vscode.workspace.fs.readFile(this.document.uri),
+        );
+        count = Math.max(1, stylesheetChangeCount(normalized(saved), this.text()));
+      } catch {
+        count = 1;
+      }
+    }
+    if (count === this.changes) return;
+    this.changes = count;
+    await this.post({ type: 'changes', count });
+  }
+
+  /** Shows the changes against the saved file in VS Code's diff (ADR 0107). */
+  private async showDiff(): Promise<void> {
+    const saved = vscode.Uri.from({
+      scheme: SAVED_SCHEME,
+      path: this.document.uri.path,
+      query: this.document.uri.toString(),
+    });
+    const name = this.document.uri.path.slice(this.document.uri.path.lastIndexOf('/') + 1);
+    await vscode.commands.executeCommand(
+      'vscode.diff',
+      saved,
+      this.document.uri,
+      `${name} (saved) ↔ changes`,
+    );
   }
 
   private enqueue(work: () => Promise<void>): void {
@@ -217,11 +521,30 @@ class StylesSession {
       case 'open-as-text':
         await vscode.commands.executeCommand('workbench.action.reopenTextEditor');
         return;
+      case 'diff':
+        if (this.accepted) await this.showDiff();
+        return;
+      case 'back-to-document':
+        await this.backToDocument();
+        return;
+      case 'request-uses':
+        if (this.accepted) await this.sendUses(message.kind, message.name);
+        return;
+      case 'open-use':
+        if (this.accepted) await this.openUse(message.file, message.block);
+        return;
       case 'set':
-        if (this.accepted) await this.edit(setProperty(this.text(), message.path, message.value));
+        if (this.accepted) {
+          const text = withBuiltInWritten(this.text(), message.path);
+          await this.edit(setProperty(text, message.path, message.value));
+        }
         return;
       case 'unset':
-        if (this.accepted) await this.edit(unsetProperty(this.text(), message.path));
+        if (this.accepted) {
+          await this.edit(
+            unsetProperty(withBuiltInWritten(this.text(), message.path), message.path),
+          );
+        }
         return;
       case 'set-block':
         if (this.accepted) {
@@ -383,6 +706,8 @@ class StylesSession {
     await this.post({ type: 'init', text: this.text() });
     this.accepted = true;
     await this.sendSelection();
+    await this.sendChanges();
     await this.sendImages();
+    await this.sendSamples();
   }
 }

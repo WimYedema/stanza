@@ -1,5 +1,6 @@
 import {
   VARIANT_MARKS,
+  markState,
   type Diagnostic,
   type StyleName,
   type Stylesheet,
@@ -34,8 +35,8 @@ export interface ObjectTabHost {
   answered(command: EditorCommand, result: CommandResult): void;
   /** Declares a mark in a style, as the fix of a refusal does (ADR 0026). */
   declareVariant(style: StyleName, mark: VariantMark): void;
-  /** Opens the style editor at a style (ADR 0055). */
-  editStyle(kind: 'paragraph-style' | 'table-style', name: StyleName): void;
+  /** Opens the style editor at a style (ADR 0055), at the cell of a mark when one is given (ADR 0107). */
+  editStyle(kind: 'paragraph-style' | 'table-style', name: StyleName, mark?: VariantMark): void;
   /** Asks the host for another image for the selected figure. */
   replaceImage(): void;
   /** Opens the source of the selected diagram under its drawing (item 268). */
@@ -162,6 +163,14 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     return section('Style', field);
   }
 
+  /** The style that leaves a mark off on purpose, for a style that does not offer it. */
+  function leftOffIn(style: StyleName, mark: VariantMark): StyleName | undefined {
+    const sheet = host.stylesheet();
+    if (sheet === undefined) return undefined;
+    const state = markState(sheet, style, mark);
+    return state.state === 'left-off' ? state.from : undefined;
+  }
+
   function marksSection(
     editor: StanzaEditor,
     context: EditorContext,
@@ -182,6 +191,19 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
             'span',
             state.active ? 'value on' : 'value',
             state.active ? `on${key === undefined ? '' : ` · ${key}`}` : 'offered',
+          ),
+        );
+      } else if (leftOffIn(style, mark) !== undefined) {
+        // A decision of the stylesheet, changed in the style editor (ADR 0107).
+        item.className = 'left-off';
+        item.append(
+          el('span', 'term', `${MARK_NAMES[mark]}: left off on purpose`),
+          button(
+            'Edit style…',
+            () => {
+              host.editStyle('paragraph-style', style, mark);
+            },
+            `Open the marks of ${style} in the style editor, where ${mark} is left off`,
           ),
         );
       } else {

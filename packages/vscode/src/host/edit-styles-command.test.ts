@@ -22,14 +22,17 @@ const files = (extra: Record<string, string> = {}): Record<string, string> => ({
 });
 
 async function run(...args: unknown[]): Promise<void> {
-  registerEditStyles();
+  registerEditStyles(askActive);
   const handler = world.commandHandlers.get(EDIT_STYLES_COMMAND);
   if (handler === undefined) throw new Error('The command is not registered.');
   await (handler as (...given: unknown[]) => Promise<void>)(...args);
 }
 
+let askActive = (): boolean => false;
+
 beforeEach(() => {
   reset(files(), DOCUMENT, '');
+  askActive = () => false;
 });
 
 describe('Stanza: Edit Styles', () => {
@@ -76,6 +79,25 @@ describe('Stanza: Edit Styles', () => {
     await run({ kind: 'color', name: 5 });
     await run('table');
     expect(world.commands).toEqual(['vscode.openWith', 'vscode.openWith', 'vscode.openWith']);
+  });
+
+  it('asks the document editor in front for the style at its cursor, when given none', async () => {
+    const asked = vi.fn(() => true);
+    askActive = asked;
+    await run();
+    expect(asked).toHaveBeenCalledOnce();
+    expect(world.commands).toEqual([]);
+    await run({ kind: 'table-style', name: 'table' });
+    expect(asked).toHaveBeenCalledOnce();
+    expect(world.commands).toEqual(['vscode.openWith']);
+  });
+
+  it('opens from the document a document editor names, without asking it again', async () => {
+    const asked = vi.fn(() => true);
+    askActive = asked;
+    await run({ from: vscode.Uri.file(DOCUMENT).toString() });
+    expect(asked).not.toHaveBeenCalled();
+    expect(world.commands).toEqual(['vscode.openWith']);
   });
 
   it('says so when there is no project', async () => {

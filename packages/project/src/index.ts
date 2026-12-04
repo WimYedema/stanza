@@ -80,6 +80,13 @@ export {
   type LoadedProject,
 } from './load.js';
 export { styleUsage, type StyleUse, type StyleUsage, type UseKind } from './style-usage.js';
+export {
+  SAMPLE_LENGTH,
+  styleSamples,
+  useText,
+  type CharacterSample,
+  type StyleSamples,
+} from './style-samples.js';
 export type { DirectoryEntry, ProjectStorage } from './storage.js';
 export type { ReviewComment } from '@stanza/import-docx';
 export {

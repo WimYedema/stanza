@@ -186,6 +186,15 @@ describe('createStanzaEditor', () => {
     expect(document.activeElement).toBe(element.querySelector('.ProseMirror'));
   });
 
+  it('gives the text of the node at a position, and nothing outside the document', () => {
+    const api = open('# Title\n\n- One\n- Two\n');
+    expect(api.textAt(0)).toBe('Title');
+    // The heading is 7 long with its two ends; the list starts after it.
+    expect(api.textAt(7)).toBe('One Two');
+    expect(api.textAt(-1)).toBe('');
+    expect(api.textAt(10_000)).toBe('');
+  });
+
   it('says where the link at the cursor goes', () => {
     const api = open('Some [text](https://example.org/a) here.\n');
     api.setPosition({ block: 0, offset: 2 });
@@ -586,14 +595,14 @@ Some **strong** text.
         ok: false,
         reason: 'mark-not-allowed',
         message: 'The style "heading-1" does not allow strong.',
-        fix: { kind: 'declare-variant', style: 'heading-1', mark: 'strong' },
+        leftOff: { style: 'heading-1', mark: 'strong', from: 'heading-1' },
       });
       expect(api.check({ type: 'toggle-mark', mark: 'emphasis' })).toEqual({ ok: true });
       api.setPosition({ block: 1, offset: 2 });
       expect(api.check({ type: 'set-heading', level: 2 })).toMatchObject({
         ok: false,
         reason: 'marks-not-allowed',
-        fix: { kind: 'declare-variant', style: 'heading-2', mark: 'strong' },
+        leftOff: { style: 'heading-2', mark: 'strong', from: 'heading-1' },
       });
       expect(api.getDocument().document).toEqual(before);
       expect(onChange).not.toHaveBeenCalled();

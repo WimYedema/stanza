@@ -421,12 +421,14 @@ describe('the state at the cursor', () => {
     expect(button('Add row below').disabled).toBe(false);
   });
 
-  it('keeps a command enabled when a variant would allow it, and says what is missing', () => {
+  it('keeps a command enabled when the stylesheet decides it, drawing a mark left off quietly', () => {
+    // The heading leaves strong off on purpose: a choice, not a gap (principle 18).
     editor.setPosition({ block: 0, offset: 1 });
     shown.refresh();
     const bold = button('Strong');
     expect(bold.disabled).toBe(false);
-    expect(bold.classList.contains('needs-variant')).toBe(true);
+    expect(bold.classList.contains('left-off')).toBe(true);
+    expect(bold.classList.contains('needs-variant')).toBe(false);
     expect(bold.title).toContain('does not allow strong');
   });
 
@@ -494,7 +496,8 @@ describe('the list of the block', () => {
     editor.setPosition({ block: 1, offset: 2 });
     const { styles } = lists();
     const needing = option(styles, 'heading:1');
-    expect(needing.textContent).toBe('Heading 1 (needs strong)');
+    // heading-1 leaves strong off on purpose (ADR 0107): the note then offers Edit style.
+    expect(needing.textContent).toBe('Heading 1 (strong left off)');
     expect(needing.disabled).toBe(false);
 
     styles.value = 'heading:1';
@@ -503,7 +506,7 @@ describe('the list of the block', () => {
       { type: 'set-heading', level: 1 },
       expect.objectContaining({
         ok: false,
-        fix: { kind: 'declare-variant', style: 'heading-1', mark: 'strong' },
+        leftOff: { style: 'heading-1', mark: 'strong', from: 'heading-1' },
       }),
     );
     // The list shows what the block is, since nothing was changed.

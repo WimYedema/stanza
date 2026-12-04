@@ -390,12 +390,21 @@ function addOption(select: HTMLSelectElement, value: string, label: string): HTM
   return option;
 }
 
-/** Disables an option that would be refused for good, and marks one that a declared variant fixes. */
+/**
+ * Whether a refusal has a note with something to do: Declare variant for a mark that is undeclared,
+ * Edit style for one left off on purpose (ADR 0107). Such a command stays enabled, to reach it.
+ */
+const hasOffer = (result: { readonly fix?: unknown; readonly leftOff?: unknown }): boolean =>
+  result.fix !== undefined || result.leftOff !== undefined;
+
+/** Disables an option that would be refused for good, and marks one that the stylesheet decides. */
 function checked(option: HTMLOptionElement, label: string, result: CommandResult): void {
   if (result.ok) return;
   option.title = result.message;
-  if (result.fix === undefined) option.disabled = true;
-  else option.textContent = `${label} (needs ${result.fix.mark})`;
+  if (result.fix !== undefined) option.textContent = `${label} (needs ${result.fix.mark})`;
+  else if (result.leftOff !== undefined) {
+    option.textContent = `${label} (${result.leftOff.mark} left off)`;
+  } else option.disabled = true;
 }
 
 /**
@@ -476,10 +485,13 @@ function showButton(button: HTMLButtonElement, spec: ButtonSpec, editor: StanzaE
   if (spec.pressed !== undefined) {
     button.setAttribute('aria-pressed', String(spec.pressed(context)));
   }
-  // A refusal that a declared variant would remove leaves the button enabled, to reach the offer.
-  const needsVariant = !result.ok && result.fix !== undefined;
+  // A refusal that the stylesheet decides leaves the button enabled, to reach the note.
+  const needsVariant = !result.ok && hasOffer(result);
   button.disabled = !result.ok && !needsVariant;
-  button.classList.toggle('needs-variant', needsVariant);
+  // A mark left off on purpose is a choice, drawn quietly; an undeclared one is a gap (principle 18).
+  const leftOff = !result.ok && result.leftOff !== undefined;
+  button.classList.toggle('needs-variant', needsVariant && !leftOff);
+  button.classList.toggle('left-off', leftOff);
   button.title = result.ok ? named(spec) : `${named(spec)}: ${result.message}`;
 }
 
@@ -487,7 +499,7 @@ function showButton(button: HTMLButtonElement, spec: ButtonSpec, editor: StanzaE
 function entryOf(spec: ButtonSpec, editor: StanzaEditor | undefined, run: () => void): MenuEntry {
   const context = editor?.getContext();
   const command = context === undefined ? undefined : commandAt(spec, context);
-  const result: { ok: boolean; message?: string; fix?: unknown } =
+  const result: { ok: boolean; message?: string; fix?: unknown; leftOff?: unknown } =
     command === undefined
       ? { ok: true }
       : editor === undefined
@@ -500,11 +512,9 @@ function entryOf(spec: ButtonSpec, editor: StanzaEditor | undefined, run: () => 
     ...(spec.pressed !== undefined && context !== undefined
       ? { checked: spec.pressed(context) }
       : {}),
-    // As for a button: a refusal that a declared variant removes stays enabled, to reach the offer.
-    ...(!result.ok && result.fix === undefined ? { disabled: result.message ?? '' } : {}),
-    ...(!result.ok && result.fix !== undefined
-      ? { title: `${spec.label}: ${result.message ?? ''}` }
-      : {}),
+    // As for a button: a refusal that the stylesheet decides stays enabled, to reach the note.
+    ...(!result.ok && !hasOffer(result) ? { disabled: result.message ?? '' } : {}),
+    ...(!result.ok && hasOffer(result) ? { title: `${spec.label}: ${result.message ?? ''}` } : {}),
   };
 }
 

@@ -20,6 +20,17 @@ export class FakeUri {
   static file(path: string): FakeUri {
     return new FakeUri(path);
   }
+  /** A URI of another scheme, such as the saved version of a file; it keeps its scheme and query. */
+  static from(parts: {
+    readonly scheme: string;
+    readonly path: string;
+    readonly query?: string;
+  }): FakeUri {
+    return Object.assign(new FakeUri(parts.path), {
+      scheme: parts.scheme,
+      query: parts.query ?? '',
+    });
+  }
   static joinPath(base: FakeUri, ...parts: string[]): FakeUri {
     return new FakeUri(posix.join(base.path, ...parts));
   }
@@ -36,6 +47,8 @@ interface FakeDocument {
   readonly uri: FakeUri;
   readonly fileName: string;
   getText(): string;
+  /** Changed and not saved; the documents of the fake that are not files are never dirty. */
+  readonly isDirty?: boolean;
 }
 
 /** A file other than the document, once it has been opened: its text and whether it is saved. */
@@ -91,6 +104,10 @@ export const world = {
   directories: [] as string[],
   /** The editor that is in front, as the tab groups tell it. */
   activeTab: undefined as { input: unknown } | undefined,
+  /** The tabs open in the one tab group, for an editor that looks for another. */
+  openTabs: [] as { input: unknown }[],
+  /** Called when the tabs change, as VS Code's onDidChangeTabs is. */
+  tabListeners: [] as (() => void)[],
   /** The arguments of the commands that were run, in the order of `commands`. */
   commandArgs: [] as unknown[][],
   /** The folder that the open dialog returns, or undefined for a dialog that is cancelled. */
@@ -159,6 +176,8 @@ export function reset(
   world.failWrites = false;
   world.directories = [];
   world.activeTab = undefined;
+  world.openTabs = [];
+  world.tabListeners = [];
   world.commandArgs = [];
   world.dialogFolder = undefined;
   world.inputValue = undefined;
@@ -182,6 +201,11 @@ export function reset(
     uri,
     fileName: documentPath,
     getText: () => world.text.replace(/\n/g, world.eol),
+    /** Changed and not saved: the text differs from the file, when there is one. */
+    get isDirty() {
+      const saved = world.files.get(documentPath);
+      return saved !== undefined && saved !== world.text;
+    },
   };
   return { uri };
 }
@@ -482,7 +506,14 @@ export function createFakeVscode(): Record<string, unknown> {
         return disposable(() => undefined);
       },
       get tabGroups() {
-        return { activeTabGroup: { activeTab: world.activeTab } };
+        return {
+          activeTabGroup: { activeTab: world.activeTab },
+          all: [{ tabs: world.openTabs }],
+          onDidChangeTabs: (listener: () => void) => {
+            world.tabListeners.push(listener);
+            return disposable(() => undefined);
+          },
+        };
       },
       showQuickPick: (items: readonly unknown[]) => {
         world.quickPicks.push([...items]);

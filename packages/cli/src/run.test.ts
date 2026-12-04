@@ -108,6 +108,14 @@ describe('stanza validate', () => {
     const file = join(work, 'project', 'documents', 'reference.stanza.md');
     const text = readFileSync(file, 'utf8').replace('# Reference', '# **Reference**');
     writeFileSync(file, text);
+    // No style of the chain of heading-1 says anything about strong.
+    const sheetFile = join(work, 'project', 'styles', 'default.yaml');
+    writeFileSync(
+      sheetFile,
+      readFileSync(sheetFile, 'utf8')
+        .replace('      strong: { bold: true }\n', '')
+        .replace('      strong: false\n', ''),
+    );
     const sheet = bytesOf('project', 'styles', 'default.yaml');
     const result = await stanza('validate', 'project');
     expect(result.code).toBe(1);
@@ -116,6 +124,15 @@ describe('stanza validate', () => {
     );
     expect(readFileSync(file, 'utf8')).toBe(text);
     expect(bytesOf('project', 'styles', 'default.yaml').equals(sheet)).toBe(true);
+  });
+
+  it('suggests nothing for a mark that a style leaves off on purpose (ADR 0107)', async () => {
+    const file = join(work, 'project', 'documents', 'reference.stanza.md');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('# Reference', '# **Reference**'));
+    const result = await stanza('validate', 'project');
+    expect(result.code).toBe(1);
+    expect(result.out).toContain('"strong" is left off on purpose in the style "heading-1".');
+    expect(result.out).not.toContain('Suggestion: declare');
   });
   it('keeps global duplicate-ID errors even when the later duplicate is unselected', async () => {
     const first = readFileSync(

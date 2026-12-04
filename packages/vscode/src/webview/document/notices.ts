@@ -70,14 +70,15 @@ export function createNotices(
     if (refocus) note.focusText();
   }
 
-  function openNote(command: EditorCommand, fix: DeclareVariantFix): void {
+  /** Opens the note with a line of text and one thing to do, beside Dismiss. */
+  function openNote(message: string, label: string, title: string, act: () => void): void {
     if (note === undefined) return;
     const text = document.createElement('p');
-    text.textContent = `${MARK_NAMES[fix.mark] ?? fix.mark} is not offered in ${note.styleLabel(fix.style)}, so nothing was changed.`;
+    text.textContent = message;
     const yes = document.createElement('button');
     yes.type = 'button';
-    yes.textContent = 'Declare variant';
-    yes.title = `Declare ${fix.mark} in the style ${fix.style}, so that it is offered there (ADR 0026)`;
+    yes.textContent = label;
+    yes.title = title;
     const no = document.createElement('button');
     no.type = 'button';
     no.textContent = 'Dismiss';
@@ -85,7 +86,7 @@ export function createNotices(
     keepSelection(no);
     yes.addEventListener('click', () => {
       closeNote(true);
-      declare(command, fix);
+      act();
     });
     no.addEventListener('click', () => {
       closeNote(true);
@@ -144,11 +145,36 @@ export function createNotices(
       say('');
       return;
     }
-    const { fix } = result;
+    const { fix, leftOff } = result;
+    if (leftOff !== undefined && note !== undefined) {
+      // A decision of the stylesheet: it is changed in the style editor, not from here (ADR 0107).
+      say('');
+      const mark = MARK_NAMES[leftOff.mark] ?? leftOff.mark;
+      openNote(
+        `${mark} is left off in ${note.styleLabel(leftOff.from)} on purpose, so nothing was changed.`,
+        'Edit style',
+        `Open the marks of ${leftOff.style} in the style editor`,
+        () => {
+          send({
+            type: 'edit-styles',
+            style: { kind: 'paragraph-style', name: leftOff.style },
+            mark: leftOff.mark,
+          });
+        },
+      );
+      return;
+    }
     if (fix !== undefined && note !== undefined) {
       // In place of the line, for this refusal.
       say('');
-      openNote(command, fix);
+      openNote(
+        `${MARK_NAMES[fix.mark] ?? fix.mark} is not offered in ${note.styleLabel(fix.style)}, so nothing was changed.`,
+        'Declare variant',
+        `Declare ${fix.mark} in the style ${fix.style}, so that it is offered there (ADR 0026)`,
+        () => {
+          declare(command, fix);
+        },
+      );
       return;
     }
     say(`${result.reason}: ${result.message}`);

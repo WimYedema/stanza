@@ -1,8 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type * as vscode from 'vscode';
+import * as vscode from 'vscode';
 import type { StylesHostMessage } from '../shared/styles-protocol.js';
-import { StylesEditorProvider, requestStyleSelection } from './styles-provider.js';
-import { changeDocument, fakePanel, fromWebview, reset, world } from './vscode-fake.testing.js';
+import {
+  StylesEditorProvider,
+  requestOrigin,
+  requestStyleSelection,
+  useCounts,
+  useViews,
+  type OpenDocument,
+} from './styles-provider.js';
+import type { StyleUse } from '@stanza/project';
+import type { StyleName } from '@stanza/core';
+import { parseStylesheet } from '@stanza/format';
+import {
+  changeDocument,
+  fakePanel,
+  fromWebview,
+  reset,
+  saveDocument,
+  world,
+} from './vscode-fake.testing.js';
 
 vi.mock('vscode', async () => {
   const fake = await import('./vscode-fake.testing.js');
@@ -21,12 +38,14 @@ function open(
   path: string,
   text: string,
   files: Record<string, string>,
+  openDocument?: OpenDocument,
 ): ReturnType<typeof fakePanel> {
   reset(files, path, text);
   const panel = fakePanel();
   new StylesEditorProvider(
     { extensionUri: { path: '/ext' } } as unknown as vscode.ExtensionContext,
     log,
+    openDocument,
   ).resolveCustomTextEditor(
     world.document as unknown as vscode.TextDocument,
     panel as unknown as vscode.WebviewPanel,
@@ -34,7 +53,16 @@ function open(
   return panel;
 }
 
-const posted = (): StylesHostMessage[] => world.posted as StylesHostMessage[];
+/** What the host sent, apart from the samples, the count of changes and the uses, which have tests of their own. */
+const posted = (): StylesHostMessage[] =>
+  (world.posted as StylesHostMessage[]).filter(
+    (message) =>
+      message.type !== 'samples' && message.type !== 'changes' && message.type !== 'usage',
+  );
+const sentOf = <T extends StylesHostMessage['type']>(type: T) =>
+  (world.posted as StylesHostMessage[]).filter(
+    (message): message is Extract<StylesHostMessage, { type: T }> => message.type === type,
+  );
 const settled = async (check: () => void): Promise<void> => {
   await vi.waitFor(check);
 };
@@ -426,6 +454,23 @@ describe('selecting a style on request', () => {
     expect(posted()[2]).toMatchObject({ type: 'init' });
   });
 
+  it('selects the cell of a mark in the marks grid when a mark is given (ADR 0107)', async () => {
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted()).toHaveLength(1);
+    });
+    requestStyleSelection(uri(), { kind: 'paragraph-style', name: 'heading-1', mark: 'strong' });
+    await settled(() => {
+      expect(posted()).toHaveLength(2);
+    });
+    expect(posted()[1]).toEqual({
+      type: 'select-style',
+      kind: 'paragraph-style',
+      name: 'heading-1',
+      mark: 'strong',
+    });
+  });
+
   it('does not select anything in an editor that was refused', async () => {
     panel = open('/w/p/styles/other.yaml', 'stanza-format: 1\n', {
       ...project(),
@@ -437,5 +482,214 @@ describe('selecting a style on request', () => {
       expect(posted()).toHaveLength(1);
     });
     expect(posted()[0]).toMatchObject({ type: 'refused' });
+  });
+});
+
+describe('the Styles view (ADR 0107)', () => {
+  const READY = { type: 'ready' };
+  const RESERVED = [
+    'body',
+    'heading-1',
+    'heading-2',
+    'heading-3',
+    'heading-4',
+    'heading-5',
+    'heading-6',
+    'code',
+    'list-bulleted',
+    'list-numbered',
+  ]
+    .map((style) => `  ${style}: {}\n`)
+    .join('');
+  const FULL = `stanza-format: 1\nparagraph-styles:\n${RESERVED}table-styles:\n  table: {}\n`;
+  const DOCUMENT =
+    '---\nstanza-format: 1\ntitle: "Doc"\n---\n\n# Harbour pump station\n\nThe new intake.\n';
+
+  async function ready(extra: Record<string, string> = {}): Promise<void> {
+    open(SHEET, FULL, project({ [SHEET]: FULL, ...extra }));
+    fromWebview(READY);
+    await settled(() => {
+      expect(posted()).toHaveLength(1);
+    });
+  }
+
+  it('sends the text of the samples from the documents of the project', async () => {
+    await ready({ '/w/p/documents/a.stanza.md': DOCUMENT });
+    await settled(() => {
+      expect(sentOf('samples')).toHaveLength(1);
+    });
+    expect(sentOf('samples')[0]?.paragraphStyles).toEqual({
+      'heading-1': 'Harbour pump station',
+      body: 'The new intake.',
+    });
+  });
+
+  it('sends how often each style is used in the project', async () => {
+    await ready({ '/w/p/documents/a.stanza.md': DOCUMENT });
+    await settled(() => {
+      expect(sentOf('usage')).toHaveLength(1);
+    });
+    const usage = sentOf('usage')[0]?.usage;
+    expect(usage?.['paragraph-style']['heading-1']).toEqual({
+      blocks: 1,
+      documents: 1,
+      inherited: 0,
+    });
+    expect(usage?.['paragraph-style']['list-bulleted']).toEqual({
+      blocks: 0,
+      documents: 0,
+      inherited: 0,
+    });
+  });
+
+  it('counts a block once, and a use through a base only where the style is not used itself', () => {
+    const use = (kind: StyleUse['kind'], file: string, path: string): StyleUse => ({
+      kind,
+      file,
+      path,
+    });
+    const counts = useCounts(
+      new Map([
+        [
+          'body' as StyleName,
+          [
+            use('direct', 'a.stanza.md', 'blocks[0]'),
+            use('default', 'a.stanza.md', 'blocks[1]'),
+            use('default', 'b.stanza.md', 'blocks[0]'),
+            use('inherited', 'a.stanza.md', 'blocks[0]'),
+            use('inherited', 'a.stanza.md', 'blocks[4]'),
+          ],
+        ],
+      ]),
+    );
+    expect(counts['body']).toEqual({ blocks: 3, documents: 2, inherited: 1 });
+  });
+
+  it('sends every use of a style when asked, with the text of its block', async () => {
+    await ready({ '/w/p/documents/a.stanza.md': DOCUMENT });
+    fromWebview({ type: 'request-uses', kind: 'paragraph-style', name: 'heading-1' });
+    await settled(() => {
+      expect(sentOf('uses')).toHaveLength(1);
+    });
+    expect(sentOf('uses')[0]).toEqual({
+      type: 'uses',
+      kind: 'paragraph-style',
+      name: 'heading-1',
+      uses: [
+        {
+          file: 'documents/a.stanza.md',
+          block: 0,
+          kind: 'default',
+          text: 'Harbour pump station',
+        },
+      ],
+    });
+  });
+
+  it('lists a block and kind of use once, at its top-level block', () => {
+    const use = (kind: StyleUse['kind'], path: string, via?: string): StyleUse => ({
+      kind,
+      file: 'a.stanza.md',
+      path,
+      ...(via === undefined ? {} : { via: via as StyleName }),
+    });
+    const views = useViews(
+      [
+        use('direct', 'blocks[3].items[0].blocks[1]'),
+        use('direct', 'blocks[3].items[0].blocks[1]'),
+        use('inherited', 'blocks[4]', 'note'),
+      ],
+      [],
+    );
+    expect(views).toEqual([
+      { file: 'a.stanza.md', block: 3, kind: 'direct', text: '' },
+      { file: 'a.stanza.md', block: 4, kind: 'inherited', via: 'note', text: '' },
+    ]);
+  });
+
+  it('opens a document of the project at the block of a use', async () => {
+    const openDocument = vi.fn<OpenDocument>(() => Promise.resolve());
+    open(SHEET, FULL, project({ [SHEET]: FULL }), openDocument);
+    fromWebview(READY);
+    await settled(() => {
+      expect(posted()).toHaveLength(1);
+    });
+    fromWebview({ type: 'open-use', file: 'documents/a.stanza.md', block: 4 });
+    fromWebview({ type: 'open-use', file: '../out.stanza.md', block: 1 });
+    await settled(() => {
+      expect(openDocument).toHaveBeenCalledOnce();
+    });
+    expect(openDocument.mock.calls[0]?.[0].path).toBe('/w/p/documents/a.stanza.md');
+    expect(openDocument.mock.calls[0]?.[1]).toBe(4);
+  });
+
+  it('offers Back to document while that document editor is open, and brings it to the front', async () => {
+    await ready();
+    const from = vscode.Uri.file('/w/p/documents/a.stanza.md');
+    world.openTabs = [{ input: new vscode.TabInputCustom(from, 'stanza.editor') }];
+    requestOrigin(world.document?.uri as unknown as vscode.Uri, from);
+    await settled(() => {
+      expect(sentOf('origin')).toEqual([{ type: 'origin', document: 'a.stanza.md' }]);
+    });
+    fromWebview({ type: 'back-to-document' });
+    await settled(() => {
+      expect(world.commands).toContain('vscode.openWith');
+    });
+    expect(world.commandArgs.at(-1)).toEqual([from, 'stanza.editor']);
+    world.openTabs = [];
+    for (const listener of world.tabListeners) listener();
+    await settled(() => {
+      expect(sentOf('origin').at(-1)).toEqual({ type: 'origin' });
+    });
+  });
+
+  it('has no Back to document when opened another way', async () => {
+    await ready();
+    requestOrigin(world.document?.uri as unknown as vscode.Uri, undefined);
+    await settled(() => {
+      expect(sentOf('origin')).toEqual([{ type: 'origin' }]);
+    });
+    fromWebview({ type: 'back-to-document' });
+    expect(world.commands).not.toContain('vscode.openWith');
+  });
+
+  it('counts the changes against the saved file, and none once it is saved', async () => {
+    await ready();
+    fromWebview({ type: 'set', path: ['paragraph-styles', 'body', 'size'], value: 12 });
+    await settled(() => {
+      expect(sentOf('changes').at(-1)).toEqual({ type: 'changes', count: 1 });
+    });
+    world.files.set(SHEET, world.text);
+    saveDocument();
+    await settled(() => {
+      expect(sentOf('changes').at(-1)).toEqual({ type: 'changes', count: 0 });
+    });
+  });
+
+  it('shows Diff against the saved version of the file', async () => {
+    await ready();
+    fromWebview({ type: 'diff' });
+    await settled(() => {
+      expect(world.commands).toContain('vscode.diff');
+    });
+    const [saved, current, title] = world.commandArgs[world.commands.indexOf('vscode.diff')] ?? [];
+    expect(saved).toMatchObject({ scheme: 'stanza-saved', query: `file://${SHEET}` });
+    expect(current).toMatchObject({ path: SHEET });
+    expect(title).toBe('default.yaml (saved) ↔ changes');
+  });
+
+  it('writes a built-in style in full on its first change', async () => {
+    await ready();
+    fromWebview({ type: 'set', path: ['paragraph-styles', 'caption', 'size'], value: 9 });
+    await settled(() => {
+      expect(world.text).toContain('caption:');
+    });
+    const caption = parseStylesheet(world.text).stylesheet.paragraphStyles.get('caption' as never);
+    expect(caption).toEqual({
+      basedOn: 'body',
+      text: { sizePt: 9 },
+      paragraph: { alignment: 'center', spaceBeforePt: 4, spaceAfterPt: 10, keepTogether: true },
+      variants: {},
+    });
   });
 });

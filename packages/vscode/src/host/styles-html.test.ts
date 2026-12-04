@@ -27,12 +27,17 @@ describe('buildStylesHtml', () => {
   it('has the parts that the script looks for', () => {
     for (const id of [
       'studio',
-      'tabs',
-      'list',
-      'detail',
-      'panel',
+      'top',
+      'toolbar',
       'problems',
-      'sample',
+      'samples',
+      'parts',
+      'tokens',
+      'inspector',
+      'inspector-empty',
+      'panel',
+      'theme',
+      'pages',
       'refused',
     ]) {
       expect(html).toContain(`id="${id}"`);

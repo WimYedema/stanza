@@ -1,3 +1,4 @@
+import { PAGE_SELECTION_COLOUR } from '@stanza/css';
 import { Extension } from '@tiptap/core';
 import { NodeSelection, Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
@@ -434,13 +435,13 @@ function decorations(state: EditorState, stylesheet: Stylesheet): DecorationSet 
   ]);
 }
 
-/** The outline of the chosen node and the tag in the margin, in the colours of VS Code. */
+/** The outline of the chosen node and the tag in the margin, in the colour of what is chosen on a page. */
 export const SELECTION_PATH_CSS = (scope: string): string =>
   [
-    `.${scope} .${CHOSEN_CLASS} { outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: 3px; border-radius: 2px; }`,
-    `.${scope} .${CHOSEN_WITHIN_CLASS} { outline: 1px dashed var(--vscode-focusBorder, #007fd4); outline-offset: 3px; }`,
+    `.${scope} .${CHOSEN_CLASS} { outline: 2px solid ${PAGE_SELECTION_COLOUR}; outline-offset: 3px; border-radius: 2px; }`,
+    `.${scope} .${CHOSEN_WITHIN_CLASS} { outline: 1px dashed ${PAGE_SELECTION_COLOUR}; outline-offset: 3px; }`,
     `.${scope} .${TAGGED_CLASS} { position: relative; }`,
-    `.${scope} .${TAGGED_CLASS}::after { content: attr(${TAG_ATTRIBUTE}); position: absolute; right: calc(100% + 12px); top: 0.15em; padding: 1px 6px; border-radius: 3px; background: var(--vscode-focusBorder, #007fd4); color: var(--vscode-button-foreground, #ffffff); font: 500 11px/1.4 var(--vscode-font-family, system-ui, sans-serif); font-style: normal; font-weight: 500; letter-spacing: normal; text-indent: 0; text-transform: none; white-space: nowrap; pointer-events: none; user-select: none; }`,
+    `.${scope} .${TAGGED_CLASS}::after { content: attr(${TAG_ATTRIBUTE}); position: absolute; right: calc(100% + 12px); top: 0.15em; padding: 1px 6px; border-radius: 3px; background: ${PAGE_SELECTION_COLOUR}; color: #ffffff; font: 500 11px/1.4 var(--vscode-font-family, system-ui, sans-serif); font-style: normal; font-weight: 500; letter-spacing: normal; text-indent: 0; text-transform: none; white-space: nowrap; pointer-events: none; user-select: none; }`,
   ].join('\n');
 
 export interface SelectionPathOptions {

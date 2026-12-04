@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseStylesheet } from '@stanza/format';
 import type { StyleKind, StylesWebviewMessage } from '../../shared/styles-protocol.js';
-import { createAddPanel, type AddPanel } from './add.js';
+import { createAddForm, type AddForm } from './add.js';
 
 const SOURCE = `stanza-format: 1
 paragraph-styles:
@@ -15,62 +15,63 @@ table-styles:
 `;
 const stylesheet = parseStylesheet(SOURCE).stylesheet;
 
-let root: HTMLElement;
-let panel: AddPanel;
+let form: AddForm;
 const send = vi.fn<(message: StylesWebviewMessage) => void>();
 const added = vi.fn<(kind: StyleKind, name: string) => void>();
 
 beforeEach(() => {
-  root = document.createElement('div');
-  document.body.append(root);
   send.mockClear();
   added.mockClear();
-  panel = createAddPanel({ root, send, added });
-  panel.show('paragraphs', stylesheet);
+  form = createAddForm({ send, added });
+  document.body.append(form.element);
+  form.open('paragraph-style', stylesheet, 'body');
 });
 afterEach(() => {
   document.body.replaceChildren();
 });
 
 const name = (): HTMLInputElement => {
-  const found = root.querySelector('input');
+  const found = form.element.querySelector('input');
   if (found === null) throw new Error('No name.');
   return found;
 };
 const base = (): HTMLSelectElement => {
-  const found = root.querySelector('select');
+  const found = form.element.querySelector('select');
   if (found === null) throw new Error('No base.');
   return found;
 };
 const add = (): void => {
-  root.querySelector('button')?.click();
+  form.element.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
 };
-const status = (): string => root.querySelector('.status')?.textContent ?? '';
+const status = (): string => form.element.querySelector('.status')?.textContent ?? '';
 
 describe('the form for a new style', () => {
-  it('shows for the families that people add to, and for no other', () => {
-    expect(root.hidden).toBe(false);
-    for (const family of ['headings', 'lists', 'pages', 'theme'] as const) {
-      panel.show(family, stylesheet);
-      expect(root.hidden).toBe(true);
-    }
-    panel.show('characters', stylesheet);
-    expect(root.hidden).toBe(false);
+  it('is closed until a group opens it, and closes with Cancel or Escape', () => {
+    const other = createAddForm({ send, added });
+    expect(other.element.hidden).toBe(true);
+    expect(form.element.hidden).toBe(false);
+    expect(form.openFor()).toBe('paragraph-style');
+    form.element.querySelector<HTMLButtonElement>('button[type="button"]')?.click();
+    expect(form.element.hidden).toBe(true);
+    expect(form.openFor()).toBeUndefined();
+    form.open('table-style', stylesheet, 'table');
+    name().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(form.element.hidden).toBe(true);
   });
 
-  it('offers the styles of the family as a base, with body chosen for a paragraph style', () => {
+  it('offers the styles of the kind as a base, with the one the group chose first', () => {
     expect([...base().options].map((option) => option.value)).toEqual(['', 'body', 'note']);
     expect(base().value).toBe('body');
-    panel.show('tables', stylesheet);
+    form.open('table-style', stylesheet, 'table');
     expect([...base().options].map((option) => option.value)).toEqual(['', 'table']);
     expect(base().value).toBe('table');
-    panel.show('characters', stylesheet);
+    form.open('character-style', stylesheet, undefined);
     expect(base().value).toBe('');
   });
 
   it('keeps the base that was chosen when the stylesheet changes', () => {
     base().value = 'note';
-    panel.show('paragraphs', stylesheet);
+    form.update(stylesheet);
     expect(base().value).toBe('note');
   });
 
@@ -88,7 +89,7 @@ describe('the form for a new style', () => {
   });
 
   it('asks for a style that is based on none', () => {
-    panel.show('characters', stylesheet);
+    form.open('character-style', stylesheet, undefined);
     name().value = 'marker';
     add();
     expect(send).toHaveBeenLastCalledWith({
@@ -108,22 +109,21 @@ describe('the form for a new style', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('clears the form when the style is in the stylesheet', () => {
+  it('closes when the style is in the stylesheet', () => {
     name().value = 'tip';
     add();
-    panel.show(
-      'paragraphs',
+    form.update(
       parseStylesheet(SOURCE.replace('character-styles', '  tip: {}\ncharacter-styles')).stylesheet,
     );
-    expect(name().value).toBe('');
+    expect(form.element.hidden).toBe(true);
   });
 
   it('shows why a style was refused, only when it was asked for', () => {
-    panel.refused('Some other change was refused.');
+    form.refused('Some other change was refused.');
     expect(status()).toBe('');
     name().value = 'tip';
     add();
-    panel.refused('The change would make the stylesheet invalid.');
+    form.refused('The change would make the stylesheet invalid.');
     expect(status()).toBe('The change would make the stylesheet invalid.');
   });
 });

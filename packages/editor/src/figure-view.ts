@@ -1,4 +1,5 @@
 import { diagramImageKey } from '@stanza/core';
+import { PAGE_SELECTION_COLOUR } from '@stanza/css';
 import { Extension } from '@tiptap/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
@@ -48,7 +49,7 @@ export const FIGURE_CSS = (scope: string): string => `.${scope} .${FIGURE_CLASS}
 }
 
 .${scope} .${FIGURE_CLASS}.ProseMirror-selectednode .${FIGURE_IMAGE_CLASS} {
-  outline: 2px solid #4a90d9;
+  outline: 2px solid ${PAGE_SELECTION_COLOUR};
 }
 
 .${scope} .${FIGURE_CLASS} .${FIGURE_MISSING_CLASS} {
