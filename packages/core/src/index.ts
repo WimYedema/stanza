@@ -406,6 +406,7 @@ export {
   checkDocumentSections,
   checkDocumentTypeName,
   checkFileName,
+  checkTypedDocument,
   documentRecord,
   documentSections,
   documentSet,

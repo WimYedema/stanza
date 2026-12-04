@@ -432,3 +432,21 @@ export function newDocumentFileName(
   );
   return `${name}${DOCUMENT_SUFFIX}`;
 }
+
+/**
+ * The checks of one document against the document types of the project: its type, its sections
+ * and its file name. The values of its record are checked with the other documents of its type.
+ */
+export function checkTypedDocument(
+  path: string,
+  document: Document,
+  documentTypes: readonly DocumentType[],
+  recordTypes: readonly RecordType[],
+): Diagnostic[] {
+  const unknown = checkDocumentTypeName(document, documentTypes);
+  if (unknown.length > 0) return unknown;
+  const type = documentTypes.find((each) => each.name === document.meta.type);
+  if (type === undefined) return [];
+  const record = recordTypes.find((each) => each.name === type.record);
+  return [...checkDocumentSections(document, type), ...checkFileName(path, document, type, record)];
+}

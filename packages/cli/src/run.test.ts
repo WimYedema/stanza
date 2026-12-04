@@ -288,6 +288,68 @@ describe('check levels, the baseline and suppressions (ADR 0110)', () => {
   });
 });
 
+describe('stanza new document (ADRs 0044, 0109)', () => {
+  const addTypes = (): void => {
+    const file = join(work, 'project', 'stanza.yaml');
+    writeFileSync(
+      file,
+      `${readFileSync(file, 'utf8')}${[
+        'record-types:',
+        '  adr:',
+        '    key: number',
+        '    fields:',
+        "      number: { type: text, sequence: '0000', required: true }",
+        'document-types:',
+        '  adr:',
+        '    record: adr',
+        "    file-name: '{number}-{title}'",
+        '    sections:',
+        "      - { heading: 'Context' }",
+      ].join('\n')}\n`,
+    );
+  };
+
+  it('adds a document named after its title', async () => {
+    const result = await stanza('new', 'document', 'Meeting notes', 'project');
+    expect(result.code).toBe(0);
+    expect(result.out).toBe('Wrote documents/meeting-notes.stanza.md.\n');
+    expect(existsSync(join(work, 'project', 'documents', 'meeting-notes.stanza.md'))).toBe(true);
+  });
+
+  it('adds a numbered document of a type, with its sections', async () => {
+    addTypes();
+    const first = await stanza('new', 'document', 'First', 'project', '--type', 'adr');
+    expect(first.out).toBe('Wrote documents/0001-first.stanza.md, number 0001.\n');
+    const second = await stanza('new', 'document', 'Second', 'project', '--type', 'adr');
+    expect(second.out).toBe('Wrote documents/0002-second.stanza.md, number 0002.\n');
+    const text = readFileSync(join(work, 'project', 'documents', '0002-second.stanza.md'), 'utf8');
+    expect(text).toContain('type: "adr"\nnumber: "0002"\n');
+    expect(text).toContain('## Context');
+  });
+
+  it('writes nothing for a type the project does not have, or a name that is taken', async () => {
+    addTypes();
+    const unknown = await stanza('new', 'document', 'X', 'project', '--type', 'policy');
+    expect(unknown.code).toBe(1);
+    expect(unknown.out).toContain('"policy" is no document type of the project; it has adr.');
+    await stanza('new', 'document', 'Notes', 'project');
+    const taken = await stanza('new', 'document', 'Notes', 'project');
+    expect(taken.code).toBe(1);
+    expect(taken.out).toContain('documents/notes.stanza.md exists already');
+  });
+
+  it.each([
+    [['new', 'thing', 'X'], 'new needs document and a title'],
+    [['new', 'document'], 'new needs document and a title'],
+    [['new', 'document', 'X', 'project', '--check'], 'new document takes --type only'],
+    [['validate', '--type', 'adr'], '--type applies to new document only'],
+  ])('refuses %j', async (argv, message) => {
+    const result = await stanza(...argv);
+    expect(result.code).toBe(2);
+    expect(result.err).toContain(message);
+  });
+});
+
 describe('stanza build', () => {
   it('reports a file that is open in Word instead of stopping, and writes the others', async () => {
     let out = '';

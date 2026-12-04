@@ -105,7 +105,7 @@ function isEmpty(value: MetaValue): boolean {
 /** Checks a document's custom metadata fields against the declarations of the project. */
 export function validateMetadata(
   meta: DocumentMeta,
-  settings: Pick<ProjectSettings, 'fields'>,
+  settings: Pick<ProjectSettings, 'fields' | 'documentTypes' | 'recordTypes'>,
 ): readonly Diagnostic[] {
   const declared = settings.fields;
   if (declared === undefined) return [];
@@ -138,8 +138,16 @@ export function validateMetadata(
       );
     }
   }
+  // The fields of a document type's record are declared by the type (ADR 0109); the project
+  // checks their values with the other records of the type.
+  const documentType = settings.documentTypes?.find((type) => type.name === meta.type);
+  const recordFields = new Set(
+    settings.recordTypes
+      ?.find((type) => type.name === documentType?.record)
+      ?.fields.map((field) => field.name) ?? [],
+  );
   for (const name of Object.keys(meta.fields)) {
-    if (!declared.has(name) && !HARDCODED_FIELD_NAMES.includes(name)) {
+    if (!declared.has(name) && !HARDCODED_FIELD_NAMES.includes(name) && !recordFields.has(name)) {
       report(
         'warning',
         'undeclared-field',
@@ -157,7 +165,7 @@ export function validateProjectSettings(settings: ProjectSettings): readonly Dia
   const diagnostics: Diagnostic[] = [
     ...validateLinkSchemes(settings.linkSchemes ?? {}),
     ...validateRecordTypes(recordTypes),
-    ...validateCatalogue(settings.data ?? [], recordTypes),
+    ...validateCatalogue(settings.data ?? [], recordTypes, settings.documentTypes ?? []),
     ...validateDocumentTypes(settings.documentTypes ?? [], recordTypes, settings.fields),
   ];
   if (!isSafeRelativePath(settings.stylesheet)) {

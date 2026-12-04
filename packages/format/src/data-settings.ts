@@ -234,21 +234,27 @@ export function readCatalogue(data: Data, report: Report): readonly DataSetEntry
     const path = join('data', name);
     const entry = asMap(value, path, report);
     if (entry === undefined) continue;
-    checkKeys(entry, ['source', 'type', 'read', 'records'], path, report);
+    checkKeys(entry, ['source', 'documents', 'type', 'read', 'records'], path, report);
     const records = readString(entry, 'records', path, report);
     const source = readString(entry, 'source', path, report);
-    if (entry['source'] === undefined) {
-      report('missing-property', 'A set needs its "source".', path);
+    const documents = readString(entry, 'documents', path, report);
+    if (entry['source'] === undefined && entry['documents'] === undefined) {
+      report(
+        'missing-property',
+        'A set needs its "source", or "documents" with a document type.',
+        path,
+      );
     }
     const type = readString(entry, 'type', path, report);
     const readMap =
       entry['read'] === undefined ? undefined : asMap(entry['read'], join(path, 'read'), report);
     const read =
       readMap === undefined ? undefined : readCsvOptions(readMap, join(path, 'read'), report);
-    if (source === undefined) continue;
+    if (source === undefined && documents === undefined) continue;
     entries.push({
       name,
-      source,
+      ...(source !== undefined ? { source } : {}),
+      ...(documents !== undefined ? { documents } : {}),
       ...(type !== undefined ? { type } : {}),
       ...(read !== undefined ? { read } : {}),
       ...(records !== undefined ? { records } : {}),

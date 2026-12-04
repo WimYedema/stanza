@@ -25,8 +25,13 @@ export const DEFAULT_CSV_READ: CsvReadOptions = { delimiter: ',', decimal: '.' }
 /** An entry of the catalogue, `data` in `stanza.yaml`, as written. */
 export interface DataSetEntry {
   readonly name: string;
-  /** A path of the project, or a document's path followed by `#` and the ID of a table. */
-  readonly source: string;
+  /**
+   * A path of the project, or a document's path followed by `#` and the ID of a table. A set
+   * has a source or `documents`, not both.
+   */
+  readonly source?: string;
+  /** The documents of a document type (ADR 0109), whose records come from their front matter. */
+  readonly documents?: string;
   /** The record type; a file needs one, a table takes its type from its annotation. */
   readonly type?: string;
   readonly read?: Partial<CsvReadOptions>;
@@ -55,6 +60,7 @@ export function parseDataSource(source: string): DataSource | undefined {
 export function validateCatalogue(
   entries: readonly DataSetEntry[],
   types: readonly RecordType[],
+  documentTypes: readonly { readonly name: string; readonly record?: string }[] = [],
 ): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const typeNames = new Set(types.map((type) => type.name));
@@ -67,6 +73,45 @@ export function validateCatalogue(
         message: `The set "${entry.name}" must have a kebab-case name.`,
         path: at,
       });
+    }
+    if (entry.documents !== undefined) {
+      const documentType = documentTypes.find((type) => type.name === entry.documents);
+      const other = (['source', 'type', 'read', 'records'] as const).filter(
+        (key) => entry[key] !== undefined,
+      );
+      if (other.length > 0) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'invalid-data-set',
+          message: `A set of documents takes its records and their type from the documents; leave out ${other.join(', ')}.`,
+          path: at,
+        });
+      }
+      if (documentType === undefined) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'unknown-document-type',
+          message: `"${entry.documents}" is no document type.`,
+          path: `${at}.documents`,
+        });
+      } else if (documentType.record === undefined) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'invalid-data-set',
+          message: `The document type ${documentType.name} has no record type, so its documents have no records.`,
+          path: `${at}.documents`,
+        });
+      }
+      continue;
+    }
+    if (entry.source === undefined) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'invalid-data-set',
+        message: `The set "${entry.name}" needs a "source", or "documents" with a document type.`,
+        path: at,
+      });
+      continue;
     }
     const source = parseDataSource(entry.source);
     if (source === undefined) {
