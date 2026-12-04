@@ -18,7 +18,6 @@ The rest of the work on data, after the ADRs above. The note `data-model` sets t
 
 The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
 
-295. [S] - Check levels in VS Code (ADR 0110): errors, warnings and information with their own icons in the editor's Problems tab and in VS Code's Problems panel; accepted and suppressed diagnostics not shown. After item 294.
 287. [M] - Document types in `core` (ADR 0109): a document type with its record type, its sections and their kinds of content; the sections of a document (the blocks under a heading up to the next of its level or higher); the checks `unknown-document-type`, `missing-section`, `section-out-of-order`, `section-content` and `file-name-mismatch`, with ADR 0108's checks on the document's record; the next number and the file name of a new document. No IO. After items 282 and 295.
 288. [S] - Document types in `stanza.yaml` and the front matter (ADR 0109): `format` reads `document-types` (with `record`, `file-name` and `sections`) and the built-in field `type`, and writes `type` in the normal form. After items 283 and 287.
 289. [M] - Document types in `project` and the CLI (ADR 0109): the documents of a type as a set of the catalogue (`documents: <type>`), the checks across the project in `stanza validate`, and `stanza new document --type <type>`, which fills `type` and the sequence, writes the required sections as headings, and names the file by `file-name`. After items 285 and 288.
@@ -100,7 +99,7 @@ The review loop itself is done (items 138 to 141, 203, 211, 212 and 214), with t
 
 ## Theme: Consistency and accuracy
 
-New theme. Item 145, which every other check needs to be usable in an existing repository, is done (ADR 0110); items 292 to 295 build it, in the theme "Data: records, tables and forms".
+New theme. Item 145, which every other check needs to be usable in an existing repository, is done (ADR 0110); items 292 to 295 built it, in the theme "Data: records, tables and forms".
 
 147. [M] - Glossary terminology checks, extending item 161: a term has a definition, a preferred form and deprecated forms. A deprecated form in the text is a warning with a quick fix to the preferred form, found by whole-word, case-insensitive match on the listed forms only (no stemming, since this differs per language). A term defined twice with different definitions in one project is an error. An option links the first use of a term. Depends on items 161 and 145.
 150. [L] - Drift detection: a block declares what it documents with `covers` (for example `covers="src/auth/**"`) in its annotation, and a command `stanza review <id>` records the state of those files at the time of review in the annotation, as a content hash of the covered files or as a Git revision. A report lists the blocks whose covered files changed since. A content hash survives a rebase or squash and needs no Git; a revision allows a better message. The ADR decides, with the granularity (block or section), the files that are not found, and shallow clones. A report at warning level, not an error. Needs a Git adapter outside `core` if a revision is used. Depends on item 145.

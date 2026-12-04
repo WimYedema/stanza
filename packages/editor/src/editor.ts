@@ -147,6 +147,10 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   box-shadow: -8px 0 0 #cca700;
 }
 
+.${SCOPE_CLASS} .${DIAGNOSTIC_CLASS}-info {
+  box-shadow: -8px 0 0 #3794ff;
+}
+
 .${SCOPE_CLASS} .${CHANGED_CLASS} {
   background-color: #e8f1ff;
 }

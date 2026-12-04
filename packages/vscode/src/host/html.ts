@@ -182,6 +182,7 @@ ${CHROME_CSS}
   #inspector .metadata pre { margin: 0; }
   #inspector .metadata .metadata-value > pre, #inspector .metadata .metadata-value > p { padding: 4px 0; }
   #inspector .metadata .error { color: var(--vscode-errorForeground, #ff9999); }
+  #inspector .metadata .info { color: var(--vscode-editorInfo-foreground, #3794ff); }
   #inspector .metadata .warning, #inspector .metadata .metadata-status { color: var(--vscode-editorWarning-foreground, #ffcc66); }
   #inspector .metadata :focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
   #inspector .metadata .metadata-actions { position: sticky; bottom: -24px; background: var(--vscode-sideBar-background, #252526); padding: 4px 0 8px; }
@@ -192,6 +193,8 @@ ${CHROME_CSS}
     text-align: left; cursor: pointer; overflow-wrap: anywhere; }
   #inspector .problems .problem-link:hover { text-decoration: underline; }
   #inspector .problems .problem-text { flex: 1 1 100%; overflow-wrap: anywhere; }
+  #inspector .problems .problem-icon { flex: 0 0 auto; width: 1em; text-align: center; }
+  #inspector .problems .problem-link, #inspector .problems .problem-text { flex-basis: calc(100% - 1em - 8px); }
   #inspector .problems .problem-code { color: var(--vscode-descriptionForeground, #a9a9a9); font-size: 11px; }
   #editor .reference-hover { text-decoration: underline dotted; text-underline-offset: 3px; }
   /* The text a review comment is about (ADR 0086). */

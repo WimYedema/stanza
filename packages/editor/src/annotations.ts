@@ -122,7 +122,11 @@ function build(
       byBlock.set(block.pos, entry);
     }
     for (const [at, { node, list }] of byBlock) {
-      const severity = list.some((d) => d.severity === 'error') ? 'error' : 'warning';
+      const severity = list.some((d) => d.severity === 'error')
+        ? 'error'
+        : list.some((d) => d.severity === 'warning')
+          ? 'warning'
+          : 'info';
       found.push(
         Decoration.node(at, at + node.nodeSize, {
           class: `${DIAGNOSTIC_CLASS} ${DIAGNOSTIC_CLASS}-${severity}`,

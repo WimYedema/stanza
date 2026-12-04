@@ -31,6 +31,18 @@ export interface ProblemsTab {
 
 const DRAW_DELAY_MS = 80;
 
+/** Each level has its own icon and word, as in VS Code's Problems panel (ADR 0110). */
+const SEVERITY_ICONS: Readonly<Record<Diagnostic['severity'], string>> = {
+  error: '✖',
+  warning: '⚠',
+  info: 'ℹ',
+};
+const SEVERITY_LABELS: Readonly<Record<Diagnostic['severity'], string>> = {
+  error: 'Error',
+  warning: 'Warning',
+  info: 'Information',
+};
+
 /** What the quick fix of a diagnostic says it does, as in VS Code's Problems panel. */
 export function fixTitle(fix: InlineFix): string {
   return fix.kind === 'declare-variant'
@@ -44,7 +56,10 @@ export function createProblemsTab(root: HTMLElement, host: ProblemsTabHost): Pro
 
   function item(diagnostic: Diagnostic, pos: number | undefined): HTMLElement {
     const entry = el('li', diagnostic.severity);
-    const text = `${diagnostic.severity === 'error' ? 'Error' : 'Warning'}: ${diagnostic.message}`;
+    const icon = el('span', 'problem-icon', SEVERITY_ICONS[diagnostic.severity]);
+    icon.setAttribute('aria-hidden', 'true');
+    entry.append(icon);
+    const text = `${SEVERITY_LABELS[diagnostic.severity]}: ${diagnostic.message}`;
     if (pos === undefined) {
       entry.append(el('span', 'problem-text', text));
     } else {

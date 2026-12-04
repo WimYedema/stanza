@@ -145,6 +145,17 @@ describe('the marks of the diagnostics', () => {
     expect(block?.classList.contains('stanza-diagnostic-warning')).toBe(false);
   });
 
+  it('marks a block with only information as information (ADR 0110)', () => {
+    const api = open();
+    api.setDiagnostics([diagnostic({ path: 'blocks[1]', severity: 'info' })]);
+    expect(marked()[0]?.classList.contains('stanza-diagnostic-info')).toBe(true);
+    api.setDiagnostics([
+      diagnostic({ path: 'blocks[1]', severity: 'info' }),
+      diagnostic({ path: 'blocks[1]' }),
+    ]);
+    expect(marked()[0]?.classList.contains('stanza-diagnostic-warning')).toBe(true);
+  });
+
   it('marks the whole list for a diagnostic about one of its items, and keeps its other classes', () => {
     const api = open();
     api.setDiagnostics([diagnostic({ path: 'blocks[6].items[1].blocks[0]' })]);
