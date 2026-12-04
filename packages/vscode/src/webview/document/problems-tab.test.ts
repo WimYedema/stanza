@@ -93,6 +93,25 @@ describe('the Problems tab (ADR 0105, item 255)', () => {
     ]);
   });
 
+  it('shows each level with its own icon and word (ADR 0110)', () => {
+    const info: Diagnostic = { severity: 'info', code: 'stale-baseline', message: 'Stale.' };
+    editor.setDiagnostics([atSecond, atMeta, info]);
+    tab.refresh();
+    expect(texts()).toEqual([
+      'Error: The style "body" does not allow strong.',
+      'Warning: No authors.',
+      'Information: Stale.',
+    ]);
+    const icons = [...root.querySelectorAll('.problem-icon')];
+    expect(new Set(icons.map((icon) => icon.textContent)).size).toBe(3);
+    expect(icons.every((icon) => icon.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect([...root.querySelectorAll('li')].map((li) => li.className)).toEqual([
+      'error',
+      'warning',
+      'info',
+    ]);
+  });
+
   it('puts the problems at the selection first', () => {
     editor.setDiagnostics([atHeading, atSecond]);
     editor.setPosition({ block: 2, offset: 1 });

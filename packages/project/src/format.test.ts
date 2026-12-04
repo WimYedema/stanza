@@ -166,7 +166,9 @@ describe('formatDocuments', () => {
       files: ['a.stanza.md'],
       generateId: () => candidates.shift() ?? 'bbbbbbbbbb',
     });
-    expect(result.files).toEqual([{ path: 'a.stanza.md', status: 'changed', assigned: 1 }]);
+    expect(result.files).toEqual([
+      { path: 'a.stanza.md', status: 'changed', assigned: 1, keys: 0 },
+    ]);
     expect([...storage.texts.keys()]).toEqual(['a.stanza.md']);
     expect(storage.texts.get('a.stanza.md')).toContain('#bbbbbbbbbb');
   });
@@ -229,7 +231,9 @@ describe('formatProject with generateId', () => {
     const storage = memoryStorage({ 'a.stanza.md': doc(`# One\n\n## Two\n\n${TABLE}`) });
     const { generate } = generator(A, B, C);
     const result = await formatProject(storage, { check: false, generateId: generate });
-    expect(result.files).toEqual([{ path: 'a.stanza.md', status: 'changed', assigned: 3 }]);
+    expect(result.files).toEqual([
+      { path: 'a.stanza.md', status: 'changed', assigned: 3, keys: 0 },
+    ]);
     expect(ids(storage, 'a.stanza.md')).toEqual([A, B, C]);
     expect(storage.texts.get('a.stanza.md')).toContain(`<!-- stanza: #${A} -->\n# One`);
     expect(result.diagnostics).toEqual([]);
@@ -246,7 +250,9 @@ describe('formatProject with generateId', () => {
     const again = memoryStorage({ 'a.stanza.md': storage.texts.get('a.stanza.md') ?? '' });
     const second = generator(B);
     const result = await formatProject(again, { check: false, generateId: second.generate });
-    expect(result.files).toEqual([{ path: 'a.stanza.md', status: 'unchanged', assigned: 0 }]);
+    expect(result.files).toEqual([
+      { path: 'a.stanza.md', status: 'unchanged', assigned: 0, keys: 0 },
+    ]);
     expect(again.texts.size).toBe(0);
     expect(second.calls()).toBe(0);
   });
@@ -254,7 +260,9 @@ describe('formatProject with generateId', () => {
   it('adds no IDs without a generator', async () => {
     const storage = memoryStorage({ 'a.stanza.md': doc('# One\n') });
     const result = await formatProject(storage, { check: false });
-    expect(result.files).toEqual([{ path: 'a.stanza.md', status: 'unchanged', assigned: 0 }]);
+    expect(result.files).toEqual([
+      { path: 'a.stanza.md', status: 'unchanged', assigned: 0, keys: 0 },
+    ]);
   });
 
   it('only counts the missing IDs when checking, and writes nothing', async () => {
@@ -263,7 +271,9 @@ describe('formatProject with generateId', () => {
       check: true,
       generateId: generator(A, B).generate,
     });
-    expect(result.files).toEqual([{ path: 'a.stanza.md', status: 'changed', assigned: 2 }]);
+    expect(result.files).toEqual([
+      { path: 'a.stanza.md', status: 'changed', assigned: 2, keys: 0 },
+    ]);
     expect(storage.texts.size).toBe(0);
   });
 
@@ -295,7 +305,9 @@ describe('formatProject with generateId', () => {
     );
     const { generate, calls } = generator(A);
     const result = await formatProject(storage, { check: false, generateId: generate });
-    expect(result.files).toEqual([{ path: 'b.stanza.md', status: 'changed', assigned: 0 }]);
+    expect(result.files).toEqual([
+      { path: 'b.stanza.md', status: 'changed', assigned: 0, keys: 0 },
+    ]);
     expect(result.diagnostics.map((d) => [d.file, d.code])).toEqual([
       ['a.stanza.md', 'file-unreadable'],
       ['a.stanza.md', 'ids-not-assigned'],
@@ -311,7 +323,9 @@ describe('formatProject with generateId', () => {
       check: false,
       generateId: generator(A).generate,
     });
-    expect(result.files).toEqual([{ path: 'a.stanza.md', status: 'refused', assigned: 0 }]);
+    expect(result.files).toEqual([
+      { path: 'a.stanza.md', status: 'refused', assigned: 0, keys: 0 },
+    ]);
     expect(result.diagnostics.map((d) => d.code)).toEqual(['id-generation-failed']);
     expect(storage.texts.size).toBe(0);
   });
@@ -326,10 +340,54 @@ describe('formatProject with generateId', () => {
       check: false,
       generateId: generator(B).generate,
     });
-    expect(result.files).toEqual([{ path: 'a.stanza.md', status: 'changed', assigned: 1 }]);
+    expect(result.files).toEqual([
+      { path: 'a.stanza.md', status: 'changed', assigned: 1, keys: 0 },
+    ]);
     expect(result.diagnostics.map((d) => [d.file, d.code])).toEqual([
       ['a.stanza.md', 'duplicate-id'],
     ]);
     expect(ids(storage, 'a.stanza.md')).toEqual([A, A, B]);
+  });
+});
+
+describe('formatProject with record types (ADR 0108)', () => {
+  const project = `stanza-format: 1
+stylesheet: s.yaml
+record-types:
+  risk:
+    fields:
+      title: { label: 'Risk', type: text }
+`;
+  const table = `${FRONT}<!-- stanza: #rk7c2m9x4a type="risk" -->\n| title |\n| --- |\n| Flood |\n`;
+
+  it('writes the labels of the fields into the header', async () => {
+    const storage = memoryStorage({ 'stanza.yaml': project, 'a.stanza.md': table });
+    const result = await formatProject(storage, { check: false });
+    expect(result.files).toEqual([
+      { path: 'a.stanza.md', status: 'changed', assigned: 0, keys: 0 },
+    ]);
+    expect(storage.texts.get('a.stanza.md')).toContain('| Risk |\n| --- |\n| Flood |');
+  });
+
+  it('gives each row a key with generateId, and counts what is missing with check', async () => {
+    const storage = memoryStorage({ 'stanza.yaml': project, 'a.stanza.md': table });
+    const generateId = (): string => 'k7m2q9x4zb';
+    const checked = await formatProject(storage, { check: true, generateId });
+    expect(checked.files).toEqual([
+      { path: 'a.stanza.md', status: 'changed', assigned: 0, keys: 1 },
+    ]);
+    expect(storage.texts.size).toBe(0);
+    await formatProject(storage, { check: false, generateId });
+    expect(storage.texts.get('a.stanza.md')).toContain(
+      '| key | Risk |\n| --- | --- |\n| k7m2q9x4zb | Flood |',
+    );
+  });
+
+  it('leaves typed tables as they are when stanza.yaml has errors', async () => {
+    const storage = memoryStorage({ 'stanza.yaml': `${project}bogus: 1\n`, 'a.stanza.md': table });
+    const result = await formatProject(storage, { check: true });
+    expect(result.files).toEqual([
+      { path: 'a.stanza.md', status: 'unchanged', assigned: 0, keys: 0 },
+    ]);
   });
 });

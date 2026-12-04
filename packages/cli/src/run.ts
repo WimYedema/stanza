@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
-import { isSafeRelativePath, nodeIdFromRandomBytes } from '@stanza/core';
+import { BASELINE_FILE, isSafeRelativePath, nodeIdFromRandomBytes } from '@stanza/core';
 import {
   DEFAULT_BUILD_DATE,
   DOCUMENT_SUFFIX,
@@ -13,6 +13,7 @@ import {
   hasErrors,
   adoptMarkdownDocument,
   applyMigration,
+  applyProjectChecks,
   importWordDocument,
   importCover,
   describeCoverImport,
@@ -26,6 +27,7 @@ import {
   loadProject,
   planDiagrams,
   planMigration,
+  updateBaseline,
   useTokensInStylesheet,
   type DiagramDrawer,
   type DrawResult,
@@ -148,12 +150,20 @@ Options for validate:
   --max-diagnostics <N>
                        Print at most N diagnostics (positive integer); still check everything
                        in scope, report total counts and return the full exit status.
+  --max-warnings <N>   Exit with 1 when more than N warnings remain (0 or more), for a CI
+                       that wants warnings to stop growing.
+  --update-baseline    Write stanza-baseline.yaml: it accepts every diagnostic of a check
+                       found now, and nothing else. Entries with a reason are kept while
+                       they match. With --file, the entries of other files are kept.
 
 Other options:
   -h, --help           Show this help.
   -v, --version        Show the versions of stanza and of the DOCX library.
 
 The project is a directory with a stanza.yaml file; the default is the current directory.
+The levels of checks are set under checks: in stanza.yaml (error, warning, info or off).
+Diagnostics in stanza-baseline.yaml, or suppressed on a block with suppress="code: reason",
+are not shown and do not stop a build; the summary counts them.
 Exit codes: 0 no errors, 1 errors in the project (or, with --check, documents that are not
 canonical, a project to migrate or diagrams to draw; or diagrams Mermaid could not draw), 2
 wrong usage, a file that cannot be read, or no browser to draw diagrams with.
@@ -192,13 +202,27 @@ function formatDiagnostic(d: ProjectDiagnostic): string {
   return `${where}: ${d.severity} ${d.code}: ${d.message}${path}${fix}\n`;
 }
 
-function summary(documents: number, diagnostics: readonly ProjectDiagnostic[]): string {
+function summary(
+  documents: number,
+  diagnostics: readonly ProjectDiagnostic[],
+  checks: { readonly accepted: number; readonly suppressed: number; readonly stale: number },
+): string {
   const errors = diagnostics.filter((d) => d.severity === 'error').length;
   const warnings = diagnostics.filter((d) => d.severity === 'warning').length;
+  const infos = diagnostics.filter((d) => d.severity === 'info').length;
+  const others = [
+    ...(infos > 0 ? [`${String(infos)} information`] : []),
+    ...(checks.accepted > 0 ? [`${String(checks.accepted)} accepted by the baseline`] : []),
+    ...(checks.suppressed > 0 ? [`${String(checks.suppressed)} suppressed`] : []),
+    ...(checks.stale > 0
+      ? [`${String(checks.stale)} stale baseline ${checks.stale === 1 ? 'entry' : 'entries'}`]
+      : []),
+  ];
+  const more = others.length === 0 ? '' : `; ${others.join(', ')}`;
   const hint = diagnostics.some((d) => d.code === 'raw-color' || d.code === 'raw-font')
     ? 'Run "stanza format --fix-stylesheet" to move those colors and fonts into tokens.\n'
     : '';
-  return `${hint}Checked ${plural(documents, 'document')}: ${plural(errors, 'error')}, ${plural(warnings, 'warning')}.\n`;
+  return `${hint}Checked ${plural(documents, 'document')}: ${plural(errors, 'error')}, ${plural(warnings, 'warning')}${more}.\n`;
 }
 
 function exitCode(diagnostics: readonly ProjectDiagnostic[]): number {
@@ -627,6 +651,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         'fix-references': { type: 'boolean' },
         file: { type: 'string', multiple: true },
         'max-diagnostics': { type: 'string' },
+        'max-warnings': { type: 'string' },
+        'update-baseline': { type: 'boolean' },
         new: { type: 'boolean' },
         force: { type: 'boolean' },
         name: { type: 'string' },
@@ -732,6 +758,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       values.check === true ||
       values.file !== undefined ||
       values['max-diagnostics'] !== undefined ||
+      values['max-warnings'] !== undefined ||
+      values['update-baseline'] === true ||
       values['assign-ids'] === true ||
       values['fix-stylesheet'] === true ||
       values['fix-references'] === true
@@ -794,6 +822,21 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     if (!/^[1-9]\d*$/.test(maxText) || !Number.isSafeInteger(maxDiagnostics)) {
       return usage('--max-diagnostics must be a positive safe integer.');
     }
+  }
+  const maxWarningsText = values['max-warnings'];
+  const maxWarnings = maxWarningsText === undefined ? undefined : Number(maxWarningsText);
+  if (maxWarningsText !== undefined) {
+    if (command !== 'validate') return usage('--max-warnings applies to validate only.');
+    if (!/^(0|[1-9]\d*)$/.test(maxWarningsText) || !Number.isSafeInteger(maxWarnings)) {
+      return usage('--max-warnings must be 0 or a positive safe integer.');
+    }
+  }
+  const updatingBaseline = values['update-baseline'] === true;
+  if (updatingBaseline && command !== 'validate') {
+    return usage('--update-baseline applies to validate only.');
+  }
+  if (updatingBaseline && project.endsWith(DOCUMENT_SUFFIX)) {
+    return usage('--update-baseline needs a project directory.');
   }
   if (
     command !== 'build' &&
@@ -861,16 +904,21 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     );
     for (const file of result.files) {
       if (file.status !== 'changed') continue;
+      const added = [
+        ...(file.assigned === 0 ? [] : [plural(file.assigned, 'ID')]),
+        ...(file.keys === 0 ? [] : [plural(file.keys, 'record key')]),
+      ];
       const ids =
-        file.assigned === 0
+        added.length === 0
           ? ''
-          : ` (${plural(file.assigned, 'ID')} ${options.check ? 'missing' : 'assigned'})`;
+          : ` (${added.join(' and ')} ${options.check ? 'missing' : 'assigned'})`;
       io.stdout(`${word} ${file.path}${ids}\n`);
     }
     io.stdout(result.diagnostics.map(formatDiagnostic).join(''));
     const total = result.files.reduce((sum, file) => sum + file.assigned, 0);
+    const keys = result.files.reduce((sum, file) => sum + file.keys, 0);
     const ids = assignIds
-      ? `, ${plural(total, 'ID')} ${options.check ? 'missing' : 'assigned'}`
+      ? `, ${plural(total, 'ID')}${keys === 0 ? '' : ` and ${plural(keys, 'record key')}`} ${options.check ? 'missing' : 'assigned'}`
       : '';
     io.stdout(
       `Checked ${plural(result.files.length, 'document')}: ${String(count('changed'))} ${word}, ${String(count('refused'))} refused${ids}.\n`,
@@ -928,7 +976,28 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
   if (command === 'validate') {
     const loaded = await loadProject(storage);
     const selected = files === undefined ? undefined : new Set(files);
-    const diagnostics = loaded.diagnostics.filter(
+    let checks = loaded.checks;
+    let baselineNote = '';
+    if (updatingBaseline) {
+      if (loaded.settings === undefined || loaded.stylesheet === undefined) {
+        io.stdout(loaded.diagnostics.map(formatDiagnostic).join(''));
+        io.stdout('The baseline was not updated: the project must load first.\n');
+        return Math.max(exitCode(loaded.diagnostics), 1);
+      }
+      const updated = await updateBaseline(storage, loaded.checks, selected);
+      checks = {
+        ...checks,
+        options: { ...checks.options, baseline: updated.baseline },
+        baselineProblems: [],
+        hasBaseline: checks.hasBaseline || updated.written,
+      };
+      const entries = [...updated.baseline.values()].reduce((sum, codes) => sum + codes.size, 0);
+      baselineNote = updated.written
+        ? `Wrote ${BASELINE_FILE} with ${String(entries)} ${entries === 1 ? 'entry' : 'entries'}.\n`
+        : 'Nothing to accept; no baseline was written.\n';
+    }
+    const applied = applyProjectChecks(checks, selected);
+    const diagnostics = applied.shown.filter(
       (d) =>
         selected === undefined ||
         selected.has(d.file) ||
@@ -970,7 +1039,13 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         'Selected-file validation with project-wide ID/reference context (not a full-project check).\n',
       );
     }
-    io.stdout(summary(count, diagnostics));
+    io.stdout(baselineNote);
+    io.stdout(summary(count, diagnostics, applied));
+    const warnings = diagnostics.filter((d) => d.severity === 'warning').length;
+    if (maxWarnings !== undefined && warnings > maxWarnings) {
+      io.stdout(`More than ${plural(maxWarnings, 'warning')} (--max-warnings).\n`);
+      return Math.max(exitCode(diagnostics), 1);
+    }
     return exitCode(diagnostics);
   }
 
@@ -993,7 +1068,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     revisions: (io.revisions ?? gitRevisions)(root),
   });
   io.stdout(result.diagnostics.map(formatDiagnostic).join(''));
-  io.stdout(summary(result.documents, result.diagnostics));
+  io.stdout(summary(result.documents, result.diagnostics, result));
   const code = exitCode(result.diagnostics);
   const failed = result.diagnostics.filter((d) => d.code === 'output-not-written').length;
   if (result.written.length > 0) {

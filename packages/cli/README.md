@@ -1,6 +1,6 @@
 # @stanza/cli
 
-`stanza` command: validate (`--file`, `--max-diagnostics`), build, format (`--file`, `--check`, `--assign-ids`, `--fix-stylesheet`, `--fix-references`), import, adopt (Markdown, ADR 0060), migrate (`--check`; a Phrase project to Stanza, ADR 0083), diagrams (`--check`; draws the Mermaid diagrams with an installed Edge or Chrome through `playwright-core`, ADR 0104; `mermaid-drawer.ts`), review inspect (comments of a reviewed DOCX by heading, ADR 0084). `main.ts` wires the process; `run.ts` is the testable entry with injected cwd and output; `node-storage.ts` implements `ProjectStorage` on the file system, and `nodeRemove` deletes the files that `migrate` renames and the pictures that `diagrams` replaces.
+`stanza` command: validate (`--file`, `--max-diagnostics`, `--max-warnings`, `--update-baseline`), build, format (`--file`, `--check`, `--assign-ids`, `--fix-stylesheet`, `--fix-references`), import, adopt (Markdown, ADR 0060), migrate (`--check`; a Phrase project to Stanza, ADR 0083), diagrams (`--check`; draws the Mermaid diagrams with an installed Edge or Chrome through `playwright-core`, ADR 0104; `mermaid-drawer.ts`), review inspect (comments of a reviewed DOCX by heading, ADR 0084). `main.ts` wires the process; `run.ts` is the testable entry with injected cwd and output; `node-storage.ts` implements `ProjectStorage` on the file system, and `nodeRemove` deletes the files that `migrate` renames and the pictures that `diagrams` replaces.
 
 ## Local invocation
 
@@ -28,7 +28,9 @@ Selected formatting writes only selected documents. ID assignment reads all proj
 
 Explicitly fix stale filename hints with `stanza format . --fix-references`, optionally with `--file` selections or `--check` for a dry run. This performs normal canonical formatting too; labels, IDs and ID-only links are preserved. No source is repaired by validation, navigation or export. Fixing paths refuses unreadable, lossy or ambiguous project snapshots. DOCX links use the actual target's output and bookmark; file-only links use its output without a bookmark.
 
-Diagnostics give file, line when known, code, message, structured path when available and available fix suggestions. `--max-diagnostics` is a positive integer limiting displayed diagnostics only: omitted findings are counted, summaries include every finding in scope, and failure exit codes are unchanged. Exit codes: 0 no errors, 1 validation errors or a failed formatting check/refusal, 2 wrong usage or unreadable files. Warnings do not fail validation.
+Diagnostics give file, line when known, code, message, structured path when available and available fix suggestions. `--max-diagnostics` is a positive integer limiting displayed diagnostics only: omitted findings are counted, summaries include every finding in scope, and failure exit codes are unchanged. Exit codes: 0 no errors, 1 validation errors or a failed formatting check/refusal, 2 wrong usage or unreadable files. Warnings do not fail validation, unless there are more than `--max-warnings <N>`.
+
+Check levels (ADR 0110): `checks:` in `stanza.yaml` sets a check to `error`, `warning`, `info` or `off`. `stanza validate --update-baseline` writes `stanza-baseline.yaml`, which accepts every diagnostic of a check found now; with `--file`, the entries of other files are kept. Accepted diagnostics, and those suppressed on a block with `suppress="code: reason"`, are not shown and do not stop a build; the summary counts them, and an entry of the baseline that no longer matches is shown as information.
 
 Check after a coherent batch, not each keystroke. Fix introduced failures and report unrelated pre-existing failures without expanding scope or claiming success.
 

@@ -5,10 +5,17 @@ import {
   indexProjectReferences,
   isSafeRelativePath,
   type Document,
+  type RecordType,
 } from '@stanza/core';
-import { parseDocument, serializeDocument, type ParseResult } from '@stanza/format';
+import {
+  completeRecordTables,
+  parseDocument,
+  parseProject,
+  serializeDocument,
+  type ParseResult,
+} from '@stanza/format';
 import { inFile, type ProjectDiagnostic } from './diagnostics.js';
-import { DOCUMENT_SUFFIX, findDocuments, readText } from './files.js';
+import { DOCUMENT_SUFFIX, PROJECT_FILE, findDocuments, readText } from './files.js';
 import type { ProjectStorage } from './storage.js';
 
 export interface FormatOptions {
@@ -22,6 +29,11 @@ export interface FormatOptions {
    * since this package has none, and a candidate that is already taken is not used.
    */
   readonly generateId?: () => string;
+  /**
+   * The record types of the project (ADR 0108). Their tables get the labels of the fields in the
+   * header and, with `generateId`, keys and the numbers of a sequence in their rows.
+   */
+  readonly recordTypes?: readonly RecordType[];
 }
 
 export type FormatStatus =
@@ -38,6 +50,8 @@ export interface FormatResult {
     readonly status: FormatStatus;
     /** The IDs that were added, or with `check` that are missing. */
     readonly assigned: number;
+    /** The keys and numbers written into rows of typed tables, or with `check` missing. */
+    readonly keys: number;
   }[];
   /** The parse diagnostics of refused files, and files that could not be read. */
   readonly diagnostics: readonly ProjectDiagnostic[];
@@ -110,7 +124,7 @@ export async function formatDocuments(
       : documents.flatMap(({ parsed }) => collectBlockIds(parsed.document).map((b) => b.id)),
   );
 
-  const files: { path: string; status: FormatStatus; assigned: number }[] = [];
+  const files: { path: string; status: FormatStatus; assigned: number; keys: number }[] = [];
   const references = options.fixReferences
     ? indexProjectReferences(
         documents.map(({ path, parsed }) => ({ file: path, document: parsed.document })),
@@ -146,7 +160,7 @@ export async function formatDocuments(
     if (selected !== undefined && !selected.has(path)) continue;
     if (parsed.diagnostics.length > 0) {
       diagnostics.push(...inFile(path, parsed.diagnostics));
-      files.push({ path, status: 'refused', assigned: 0 });
+      files.push({ path, status: 'refused', assigned: 0, keys: 0 });
       continue;
     }
     let document: Document =
@@ -159,19 +173,27 @@ export async function formatDocuments(
       diagnostics.push(...inFile(path, result.diagnostics));
       // A document that ran out of candidates is left as it is, not half done.
       if (result.diagnostics.some((d) => d.code === 'id-generation-failed')) {
-        files.push({ path, status: 'refused', assigned: 0 });
+        files.push({ path, status: 'refused', assigned: 0, keys: 0 });
         continue;
       }
       for (const id of result.assigned) used.add(id);
       document = result.document;
       assigned = result.assigned.length;
     }
+    let keys = 0;
+    if (options.recordTypes !== undefined && options.recordTypes.length > 0) {
+      const completed = completeRecordTables(document, options.recordTypes, {
+        ...(generate !== undefined ? { generateKey: generate } : {}),
+      });
+      document = completed.document;
+      keys = completed.keys;
+    }
     const output = serializeDocument(document);
     if (output === text) {
-      files.push({ path, status: 'unchanged', assigned });
+      files.push({ path, status: 'unchanged', assigned, keys });
     } else {
       if (!options.check) await storage.writeText(path, output);
-      files.push({ path, status: 'changed', assigned });
+      files.push({ path, status: 'changed', assigned, keys });
     }
   }
   return { files, diagnostics };
@@ -182,5 +204,25 @@ export async function formatProject(
   storage: ProjectStorage,
   options: FormatOptions,
 ): Promise<FormatResult> {
-  return formatDocuments(storage, await findDocuments(storage), options);
+  return formatDocuments(storage, await findDocuments(storage), {
+    ...options,
+    recordTypes: options.recordTypes ?? (await projectRecordTypes(storage)),
+  });
+}
+
+/**
+ * The record types of the project, or none when `stanza.yaml` cannot be read or has errors:
+ * formatting does not need the project file to be in order, so its tables are then left as they are.
+ */
+async function projectRecordTypes(storage: ProjectStorage): Promise<readonly RecordType[]> {
+  let text: string;
+  try {
+    text = await storage.readText(PROJECT_FILE);
+  } catch {
+    return [];
+  }
+  const parsed = parseProject(text);
+  return parsed.diagnostics.some((d) => d.severity === 'error')
+    ? []
+    : (parsed.settings.recordTypes ?? []);
 }

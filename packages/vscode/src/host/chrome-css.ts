@@ -156,6 +156,7 @@ export const CHROME_CSS = `
   #inspector .inspector-checks li { margin: 0 0 4px; }
   #inspector .inspector-checks .error { color: var(--vscode-errorForeground, #f48771); }
   #inspector .inspector-checks .warning { color: var(--vscode-editorWarning-foreground, #cca700); }
+  #inspector .inspector-checks .info { color: var(--vscode-editorInfo-foreground, #3794ff); }
   #inspector .inspector-count { display: inline-block; min-width: 16px; padding: 0 4px; border-radius: 8px; box-sizing: border-box;
     background: var(--vscode-badge-background, #4d4d4d); color: var(--vscode-badge-foreground, #ffffff);
     font: 600 10px/16px var(--vscode-font-family, sans-serif); text-align: center; }

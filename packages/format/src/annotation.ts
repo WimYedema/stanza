@@ -2,6 +2,7 @@ import {
   isNodeId,
   isRecordName,
   isStyleName,
+  type BlockSuppression,
   type Diagnostic,
   type NodeId,
   type StyleName,
@@ -20,6 +21,8 @@ export interface Annotation {
   readonly decorative?: true;
   /** The alt text of a diagram, which has no brackets for it (ADR 0104). */
   readonly alt?: string;
+  /** Checks suppressed on the block, with their reasons (ADR 0110). */
+  readonly suppress?: readonly BlockSuppression[];
 }
 
 export interface ParsedAnnotation {
@@ -50,6 +53,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
   let size: 'half' | undefined;
   let decorative: true | undefined;
   let alt: string | undefined;
+  let suppress: readonly BlockSuppression[] | undefined;
 
   for (const [token] of body.matchAll(TOKEN)) {
     if (token.startsWith('#')) {
@@ -84,6 +88,19 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
         else report('error', 'annotation-invalid-decorative', 'Decorative must be "true".');
       } else if (pair?.[1] === 'alt') {
         alt = unescapeValue(pair[2] ?? '');
+      } else if (pair?.[1] === 'suppress') {
+        const read = parseSuppress(unescapeValue(pair[2] ?? ''));
+        for (const code of read.invalid) {
+          report(
+            'error',
+            'annotation-invalid-suppress',
+            `Invalid check code "${code}" in suppress.`,
+          );
+        }
+        for (const code of read.duplicates) {
+          report('warning', 'annotation-duplicate', `"${code}" is suppressed more than once.`);
+        }
+        if (read.suppress.length > 0) suppress = read.suppress;
       } else if (pair?.[1] !== undefined) {
         report('warning', 'annotation-unknown-key', `Unknown annotation key "${pair[1]}".`);
       } else {
@@ -100,6 +117,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
     ...(size !== undefined ? { size } : {}),
     ...(decorative !== undefined ? { decorative } : {}),
     ...(alt !== undefined ? { alt } : {}),
+    ...(suppress !== undefined ? { suppress } : {}),
   };
   return { annotation, diagnostics };
 }
@@ -114,7 +132,54 @@ export function formatAnnotation(annotation: Annotation): string | undefined {
   if (annotation.size !== undefined) parts.push(`size="${annotation.size}"`);
   if (annotation.decorative !== undefined) parts.push('decorative="true"');
   if (annotation.alt !== undefined) parts.push(`alt="${escapeValue(annotation.alt)}"`);
+  if (annotation.suppress !== undefined && annotation.suppress.length > 0) {
+    parts.push(`suppress="${escapeValue(formatSuppress(annotation.suppress))}"`);
+  }
   return parts.length === 0 ? undefined : `<!-- stanza: ${parts.join(' ')} -->`;
+}
+
+const CODE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+const ENTRY = /^\s*([^\s:;]+)\s*(?::(.*))?$/s;
+const NEXT_ENTRY = /^\s*[a-z][a-z0-9-]*\s*:/;
+
+/**
+ * The suppressions of `suppress="code: reason; code: reason"`. After a reason, a part that does
+ * not start with a code and a colon belongs to that reason, so a reason can hold `;`. A code without a
+ * reason is kept with an empty one, which the checks report.
+ */
+function parseSuppress(value: string): {
+  readonly suppress: readonly BlockSuppression[];
+  readonly invalid: readonly string[];
+  readonly duplicates: readonly string[];
+} {
+  const parts: string[] = [];
+  for (const part of value.split(';')) {
+    if (part.trim() === '') continue;
+    const last = parts.length - 1;
+    const previous = parts[last];
+    if (previous?.includes(':') === true && !NEXT_ENTRY.test(part)) {
+      parts[last] = `${previous};${part}`;
+    } else parts.push(part);
+  }
+  const suppress: BlockSuppression[] = [];
+  const invalid: string[] = [];
+  const duplicates: string[] = [];
+  for (const part of parts) {
+    const match = ENTRY.exec(part);
+    const code = match?.[1] ?? (part.split(':')[0] ?? '').trim();
+    if (match === null || !CODE.test(code)) invalid.push(code);
+    else if (suppress.some((s) => s.code === code)) duplicates.push(code);
+    else suppress.push({ code, reason: (match[2] ?? '').trim() });
+  }
+  return { suppress, invalid, duplicates };
+}
+
+/** The normal form: sorted by code, `code: reason`, separated by `; `. */
+function formatSuppress(suppress: readonly BlockSuppression[]): string {
+  return [...suppress]
+    .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
+    .map((s) => (s.reason === '' ? s.code : `${s.code}: ${s.reason}`))
+    .join('; ');
 }
 
 /**

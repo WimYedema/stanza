@@ -2,7 +2,7 @@ import type { NodeId } from './ids.js';
 import type { StyleName } from './style-name.js';
 import type { VariantMark } from './stylesheet.js';
 
-export type Severity = 'error' | 'warning';
+export type Severity = 'error' | 'warning' | 'info';
 
 /**
  * A change to the project that would remove the cause of a diagnostic. It is only offered, never

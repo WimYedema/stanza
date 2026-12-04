@@ -194,6 +194,100 @@ describe('stanza validate', () => {
   });
 });
 
+describe('check levels, the baseline and suppressions (ADR 0110)', () => {
+  const doc = (): string => join(work, 'project', 'documents', 'introduction.stanza.md');
+  const baselineFile = (): string => join(work, 'project', 'stanza-baseline.yaml');
+  const addBrokenLink = (annotation = ''): void => {
+    writeFileSync(doc(), `${readFileSync(doc(), 'utf8')}\n${annotation}[Missing](#aaaaaaaaaa)\n`);
+  };
+
+  it('accepts what is found now with --update-baseline, and then builds', async () => {
+    addBrokenLink();
+    expect((await stanza('validate', 'project')).code).toBe(1);
+
+    const updated = await stanza('validate', 'project', '--update-baseline');
+    expect(updated.code).toBe(0);
+    expect(updated.out).toContain('Wrote stanza-baseline.yaml with 1 entry.');
+    expect(updated.out).toContain('0 errors, 0 warnings; 1 accepted by the baseline.');
+    expect(readFileSync(baselineFile(), 'utf8')).toBe(
+      [
+        '# Written by "stanza validate --update-baseline". Accepted diagnostics, one per entry.',
+        'documents/introduction.stanza.md:',
+        '  broken-reference: 1',
+        '',
+      ].join('\n'),
+    );
+
+    const again = await stanza('validate', 'project');
+    expect(again.code).toBe(0);
+    expect(again.out).not.toContain('broken-reference');
+    const build = await stanza('build', 'project');
+    expect(build.code).toBe(0);
+    expect(build.out).toContain('1 accepted by the baseline');
+    expect(build.out).toContain('Wrote 1 file to build/.');
+  });
+
+  it('reports a stale entry as information, and shows what the count no longer covers', async () => {
+    addBrokenLink();
+    await stanza('validate', 'project', '--update-baseline');
+    const original = readFileSync(doc(), 'utf8');
+
+    writeFileSync(doc(), original.replace('[Missing](#aaaaaaaaaa)\n', ''));
+    const fixed = await stanza('validate', 'project');
+    expect(fixed.code).toBe(0);
+    expect(fixed.out).toContain('stanza-baseline.yaml: info stale-baseline: ');
+    expect(fixed.out).toContain('1 information, 1 stale baseline entry.');
+
+    writeFileSync(doc(), `${original}\n[Missing too](#bbbbbbbbbb)\n`);
+    const more = await stanza('validate', 'project');
+    expect(more.code).toBe(1);
+    expect(more.out).toContain('2 errors, 0 warnings.');
+  });
+
+  it('writes no baseline when there is nothing to accept', async () => {
+    const result = await stanza('validate', 'project', '--update-baseline');
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('Nothing to accept; no baseline was written.');
+    expect(existsSync(baselineFile())).toBe(false);
+  });
+
+  it('uses the levels of stanza.yaml, and --max-warnings', async () => {
+    addBrokenLink();
+    const project = join(work, 'project', 'stanza.yaml');
+    writeFileSync(
+      project,
+      `${readFileSync(project, 'utf8')}checks:\n  broken-reference: warning\n`,
+    );
+    const warned = await stanza('validate', 'project');
+    expect(warned.code).toBe(0);
+    expect(warned.out).toContain('warning broken-reference');
+    expect(warned.out).toContain('0 errors, 1 warning.');
+
+    const strict = await stanza('validate', 'project', '--max-warnings', '0');
+    expect(strict.code).toBe(1);
+    expect(strict.out).toContain('More than 0 warnings (--max-warnings).');
+    expect((await stanza('validate', 'project', '--max-warnings', '1')).code).toBe(0);
+  });
+
+  it('suppresses a check on a block with a reason', async () => {
+    addBrokenLink('<!-- stanza: #m4n8p2r6t9 suppress="broken-reference: an example link" -->\n');
+    const result = await stanza('validate', 'project');
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('0 errors, 0 warnings; 1 suppressed.');
+  });
+
+  it.each([
+    [['build', '--max-warnings', '1'], '--max-warnings applies to validate only'],
+    [['validate', '--max-warnings', '1.5'], '--max-warnings must be 0 or a positive'],
+    [['format', '--update-baseline'], '--update-baseline applies to validate only'],
+    [['validate', 'a.stanza.md', '--update-baseline'], '--update-baseline needs a project'],
+  ])('refuses %j', async (argv, message) => {
+    const result = await stanza(...argv);
+    expect(result.code).toBe(2);
+    expect(result.err).toContain(message);
+  });
+});
+
 describe('stanza build', () => {
   it('reports a file that is open in Word instead of stopping, and writes the others', async () => {
     let out = '';

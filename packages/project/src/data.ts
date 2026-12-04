@@ -13,7 +13,7 @@ import {
   type RecordType,
   type Table,
 } from '@stanza/core';
-import { dataFileFormat, readDataFile, tableRecords } from '@stanza/format';
+import { dataFileFormat, headerMismatches, readDataFile, tableRecords } from '@stanza/format';
 import { inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { PROJECT_FILE } from './files.js';
 import type { ProjectStorage } from './storage.js';
@@ -145,6 +145,7 @@ export async function loadData(
         }
         continue;
       }
+      diagnostics.push(...inFile(source.document, headerMismatches(table, type)));
       add(entry.name, true, source, source.document, type, tableRecords(table, type), true);
       continue;
     }
@@ -188,6 +189,7 @@ export async function loadData(
         continue;
       }
       const source: DataSource = { kind: 'table', document: path, id: table.id };
+      diagnostics.push(...inFile(path, headerMismatches(table, type)));
       add(name, false, source, path, type, tableRecords(table, type), true);
     }
   }

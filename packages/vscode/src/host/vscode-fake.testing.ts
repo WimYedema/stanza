@@ -306,7 +306,7 @@ export function createFakeVscode(): Record<string, unknown> {
     Diagnostic,
     CodeAction,
     CodeActionKind: { QuickFix: 'quickfix' },
-    DiagnosticSeverity: { Error: 0, Warning: 1 },
+    DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2 },
     FileType,
     EventEmitter,
     TreeItem,

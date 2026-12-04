@@ -21,11 +21,19 @@ export interface Document {
   readonly blocks: readonly Block[];
 }
 
+/** A check that is not a problem on this block, and why (ADR 0110). An empty reason is reported. */
+export interface BlockSuppression {
+  readonly code: string;
+  readonly reason: string;
+}
+
 interface BlockBase {
   /** Optional in the model; validation requires it on referenceable blocks. */
   readonly id?: NodeId;
   /** Absent means the default style for the kind of block. */
   readonly style?: StyleName;
+  /** Checks suppressed on the block, from `suppress="code: reason"` in its annotation. */
+  readonly suppress?: readonly BlockSuppression[];
 }
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;

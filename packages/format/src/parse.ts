@@ -328,6 +328,7 @@ function identify<T extends Block>(block: T, annotation: Annotation): T {
     ...block,
     ...(annotation.id !== undefined ? { id: annotation.id } : {}),
     ...(annotation.style !== undefined ? { style: annotation.style } : {}),
+    ...(annotation.suppress !== undefined ? { suppress: annotation.suppress } : {}),
   };
 }
 

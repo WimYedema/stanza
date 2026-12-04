@@ -89,6 +89,23 @@ describe('toEditorContent', () => {
 });
 
 describe('fromEditorContent', () => {
+  it('keeps the suppressions of blocks (ADR 0110)', () => {
+    const text = [
+      '---',
+      'stanza-format: 1',
+      '---',
+      '',
+      '<!-- stanza: #k7m2q9x4zb suppress="heading-level-skipped: a quoted outline" -->',
+      '### A heading',
+      '',
+      '<!-- stanza: #a1b2c3d4e5 suppress="broken-reference: an example; raw-color" -->',
+      'A paragraph.',
+      '',
+    ].join('\n');
+    const parsed = parseDocument(text);
+    expect(serializeDocument(viaEditor(parsed.document))).toBe(text);
+  });
+
   const meta = { title: 'T', fields: { 'document-number': 'N' } };
   const docOf = (blocks: unknown[]) => schema.nodeFromJSON({ type: 'doc', content: blocks });
 

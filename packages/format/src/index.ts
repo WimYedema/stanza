@@ -27,6 +27,14 @@ export {
 export { blockStartLines, parseDocument, type ParseResult } from './parse.js';
 export { parseProject, type ProjectParseResult } from './project.js';
 export {
+  completeRecordTable,
+  completeRecordTables,
+  headerMismatches,
+  type CompleteTableOptions,
+  type CompletedTable,
+} from './record-tables.js';
+export {
+  cellText,
   matchColumns,
   splitList,
   tableRecords,
@@ -53,3 +61,4 @@ export { parseStylesheet, type StylesheetParseResult } from './stylesheet.js';
 export { paragraphStyleValue, stylesheetChangeCount } from './style-value.js';
 export { moveValuesToTokens, type UseTokensResult } from './use-tokens.js';
 export { COVER_PRESETS, applyCoverPreset, type CoverPreset } from './cover-presets.js';
+export { parseBaseline, serializeBaseline, type BaselineParseResult } from './baseline.js';

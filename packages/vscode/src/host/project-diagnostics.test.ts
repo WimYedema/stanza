@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
-import { ProjectDiagnostics } from './project-diagnostics.js';
+import { ProjectDiagnostics, toDiagnostic } from './project-diagnostics.js';
 import { StanzaTree } from './stanza-tree.js';
 import { changeDocument, FakeUri, reset, world } from './vscode-fake.testing.js';
 
@@ -144,5 +144,20 @@ describe('shared project snapshots', () => {
     await expect(diagnostics.load(ROOT)).rejects.toThrow('Cannot list project');
     expect(diagnostics.current(ROOT)).toBeUndefined();
     expect((await diagnostics.load(ROOT)).documents).toHaveLength(2);
+  });
+});
+
+describe('the levels in VS Code (ADR 0110)', () => {
+  it('gives each level its own severity in the Problems panel', () => {
+    const entry = { file: 'a.stanza.md', line: 2, code: 'x', message: 'Something.' } as const;
+    expect(
+      (['error', 'warning', 'info'] as const).map(
+        (severity) => toDiagnostic({ ...entry, severity }).severity,
+      ),
+    ).toEqual([
+      vscode.DiagnosticSeverity.Error,
+      vscode.DiagnosticSeverity.Warning,
+      vscode.DiagnosticSeverity.Information,
+    ]);
   });
 });
