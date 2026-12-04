@@ -3,17 +3,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseStylesheet } from '@stanza/format';
 import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { entriesOf, type Entry } from './families.js';
-import { createThemePanel, type ThemePanel } from './theme.js';
+import { createThemePanel, placeText, type ThemePanel } from './theme.js';
 
 const stylesheet = parseStylesheet(`stanza-format: 1
 tokens:
   colors:
     brand: '#2E75B6'
+    spare: '#000000'
   fonts:
     body: ['Calibri', 'Arial']
 paragraph-styles:
   body:
     font: body
+    color: brand
+    variants:
+      strong: { color: brand }
+table-styles:
+  table:
+    border:
+      outer: { width: 1, color: brand }
+      inside-horizontal: { width: 0.5, color: brand }
 `).stylesheet;
 
 const entry = (name: string, kind: 'color' | 'font'): Entry => {
@@ -48,17 +57,10 @@ const type = (field: HTMLInputElement, value: string): void => {
   field.dispatchEvent(new Event('change'));
 };
 const status = (): string => root.querySelector('.status')?.textContent ?? '';
-const addButton = (): HTMLButtonElement => {
-  const found = root.querySelector('button');
-  if (found === null) throw new Error('No button.');
-  return found;
-};
-/** The inputs: the swatch, the color, the families, then the name and value of the form. */
+/** The inputs: the swatch, the color and the families. */
 const SWATCH = 0;
 const COLOR = 1;
 const FAMILIES = 2;
-const NAME = 3;
-const VALUE = 4;
 
 describe('the theme panel', () => {
   it('is hidden outside the Theme tab', () => {
@@ -114,74 +116,65 @@ describe('the theme panel', () => {
     expect(status()).toBe('A font needs at least one family.');
   });
 
-  it('shows the form for a new token and no token editor when nothing is selected', () => {
-    expect(panel.show(undefined, 'theme', stylesheet)).toBe(true);
-    expect(root.querySelector('section')?.hidden).toBe(true);
-    expect(root.textContent).toContain('New token');
+  it('is hidden when no token is selected', () => {
+    expect(panel.show(undefined, 'theme', stylesheet)).toBe(false);
+    expect(root.hidden).toBe(true);
   });
 
-  it('adds a color token', () => {
-    panel.show(undefined, 'theme', stylesheet);
-    input(NAME).value = 'accent';
-    input(VALUE).value = '#abcdef';
-    addButton().click();
-    expect(send).toHaveBeenLastCalledWith({
-      type: 'set',
-      path: ['tokens', 'colors', 'accent'],
-      value: '#ABCDEF',
+  it('has the breadcrumb of the theme, the kind and the token, the first two links', () => {
+    const selectKind = vi.fn();
+    root.replaceChildren();
+    panel = createThemePanel({ root, send, selectKind });
+    panel.show(entry('brand', 'color'), 'theme', stylesheet);
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe('Theme › Colours › brand');
+    const crumbs = root.querySelectorAll<HTMLButtonElement>('.breadcrumb .crumb');
+    crumbs[1]?.click();
+    expect(selectKind).toHaveBeenLastCalledWith('color');
+    crumbs[0]?.click();
+    expect(selectKind).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it('lists every place that uses the token, each a link, and what a change reaches', () => {
+    const openPlace = vi.fn();
+    root.replaceChildren();
+    panel = createThemePanel({ root, send, openPlace });
+    panel.show(entry('brand', 'color'), 'theme', stylesheet);
+    const items = [...root.querySelectorAll('.used-by li')].map((item) => item.textContent);
+    expect(items).toEqual([
+      'body: color',
+      'body › Strong: color',
+      'table › Borders: outer, inside horizontal',
+    ]);
+    root.querySelectorAll<HTMLButtonElement>('.place-link')[2]?.click();
+    expect(openPlace).toHaveBeenLastCalledWith({
+      kind: 'table-style',
+      style: 'table',
+      part: 'borders',
     });
-  });
-
-  it('adds a font token', () => {
-    panel.show(undefined, 'theme', stylesheet);
-    const kind = root.querySelector('select');
-    if (kind === null) throw new Error('No kind.');
-    kind.value = 'font';
-    kind.dispatchEvent(new Event('change'));
-    input(NAME).value = 'mono';
-    input(VALUE).value = 'Consolas, Courier New';
-    addButton().click();
-    expect(send).toHaveBeenLastCalledWith({
-      type: 'set',
-      path: ['tokens', 'fonts', 'mono'],
-      value: ['Consolas', 'Courier New'],
-    });
-  });
-
-  it('refuses a name that is not kebab-case, one that is taken, and a missing value', () => {
-    panel.show(undefined, 'theme', stylesheet);
-    input(NAME).value = 'Not Kebab';
-    input(VALUE).value = '#000000';
-    addButton().click();
-    expect(status()).toContain('kebab-case');
-    input(NAME).value = 'brand';
-    addButton().click();
-    expect(status()).toBe('There is a color token brand already.');
-    input(NAME).value = 'accent';
-    input(VALUE).value = '';
-    addButton().click();
-    expect(status()).toBe('A color is written as #RRGGBB.');
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it('clears the form once the token is in the stylesheet', () => {
-    panel.show(undefined, 'theme', stylesheet);
-    input(NAME).value = 'accent';
-    input(VALUE).value = '#abcdef';
-    panel.show(
-      undefined,
-      'theme',
-      parseStylesheet(
-        "stanza-format: 1\ntokens:\n  colors:\n    accent: '#ABCDEF'\nparagraph-styles:\n  body: {}\n",
-      ).stylesheet,
+    expect(root.querySelector('.reach')?.textContent).toBe(
+      'A change of its value reaches all 3 places, in every document of the project.',
     );
-    expect(input(NAME).value).toBe('');
-    expect(input(VALUE).value).toBe('');
+    panel.show(entry('spare', 'color'), 'theme', stylesheet);
+    expect(root.querySelectorAll('.used-by li')).toHaveLength(0);
+    expect(root.querySelector('.reach')?.textContent).toBe('No style or page layout uses it yet.');
   });
 
   it('shows the reason a change was refused', () => {
-    panel.show(undefined, 'theme', stylesheet);
+    panel.show(entry('brand', 'color'), 'theme', stylesheet);
     panel.refused('The change would make the stylesheet invalid.');
     expect(status()).toBe('The change would make the stylesheet invalid.');
+  });
+});
+
+describe('a place that uses a token, in a few words', () => {
+  it('names the style, its mark or part, and the area of a page layout', () => {
+    const name = 'cover-page' as never;
+    expect(placeText({ kind: 'page-layout', template: name, area: 'cover' })).toBe(
+      'Page layout cover-page › Cover',
+    );
+    expect(placeText({ kind: 'table-style', style: name, part: 'banded-rows' })).toBe(
+      'cover-page › Banded rows',
+    );
+    expect(placeText({ kind: 'diagrams' })).toBe('Diagrams');
   });
 });

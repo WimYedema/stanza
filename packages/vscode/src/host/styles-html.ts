@@ -144,7 +144,7 @@ ${CHROME_CSS}
     background: #ffffff; color: #1f2328; border: 1px solid #d0d7de; border-radius: 3px; }
   .add-style .status { flex: 1 0 100%; margin: 0; color: #cf222e; font-size: 12px; }
   .add-style .status:empty { display: none; }
-  /* The Theme view: the tokens (ADR 0107, item 264 makes it a sheet with where each is used). */
+  /* The Theme view (ADR 0107): the tokens of each kind, how many styles use each, and New token at the end. */
   #tokens { max-width: 820px; margin: 0 auto; padding: 8px 24px 48px; color: var(--vscode-foreground, #cccccc);
     font: 13px var(--vscode-font-family, sans-serif); }
   .token-group h2 { margin: 16px 0 8px; font: 600 11px var(--vscode-font-family, sans-serif); letter-spacing: 0.06em;
@@ -157,6 +157,25 @@ ${CHROME_CSS}
   .token .swatch { height: 32px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.2); }
   .token .font-sample { font-size: 22px; }
   .token .value { color: var(--vscode-descriptionForeground, #a9a9a9); font-size: 11px; overflow-wrap: anywhere; }
+  .token .used { font-size: 11px; }
+  .new-token-button { padding: 8px; border: 1px dashed var(--vscode-panel-border, #3c3c3c); border-radius: 4px;
+    background: transparent; color: var(--vscode-textLink-foreground, #3794ff); font: inherit; cursor: pointer; }
+  .new-token { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--vscode-focusBorder, #007fd4);
+    border-radius: 4px; }
+  .new-token input { box-sizing: border-box; width: 100%; padding: 2px 4px; font: 12px var(--vscode-font-family, sans-serif);
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, #555555); }
+  .new-token .status { margin: 0; font-size: 11px; color: var(--vscode-errorForeground, #f48771); }
+  .new-token .status:empty { display: none; }
+  /* The inspector of a token: its breadcrumb and the places that use it, each a link. */
+  #theme .breadcrumb { margin: 10px 14px 8px; overflow-wrap: anywhere; }
+  #theme .breadcrumb .crumb, #theme .place-link { padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
+    color: var(--vscode-foreground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); overflow-wrap: anywhere; }
+  #theme .breadcrumb .crumb, #theme .place-link b { color: var(--vscode-textLink-foreground, #3794ff); font-weight: 600; }
+  #theme .place-link:hover b, #theme .breadcrumb .crumb:hover { text-decoration: underline; }
+  #theme .inspector-section > h2, #theme .inspector-section > section { margin: 0 14px 6px; }
+  #theme .used-by { margin: 0 14px 6px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px;
+    font-size: 12px; }
   /* The Page layout view: its two parts (ADR 0096). */
   #panel .mark-row.focused { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
   /* The marks grid and the inspector of a gap (ADR 0107). */

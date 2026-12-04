@@ -288,6 +288,15 @@ export {
 export { validateStylesheet } from './style-validation.js';
 export { isReservedStyle, styleReferences, type StyleFamily } from './style-references.js';
 export {
+  stylesUsingToken,
+  tokenUses,
+  usesOfToken,
+  type TableTokenPart,
+  type TokenKind,
+  type TokenPlace,
+  type TokenUse,
+} from './token-uses.js';
+export {
   WORD_BUILT_IN_STYLE_NAMES,
   fixedWordStyleName,
   isWordBuiltInStyleName,

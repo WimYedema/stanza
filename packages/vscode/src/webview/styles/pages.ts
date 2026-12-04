@@ -46,6 +46,8 @@ export interface PagePanel {
   show(entry: Entry | undefined, stylesheet: Stylesheet): boolean;
   /** The layout of the document the style editor was opened from, which it starts on. */
   setDocumentLayout(name: string, document: string): void;
+  /** Chooses a layout to show, such as one a token is used in (ADR 0107). */
+  choose(name: string): void;
   /** A change was refused: says why, and shows the stylesheet as it is. */
   refused(message: string): void;
   /** The images of the project as data URLs by path, to choose from and to show. */
@@ -347,6 +349,10 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
     setDocumentLayout(name, document) {
       fromDocument = { name, document };
       chosen = undefined;
+      if (current !== undefined) show(current.part, current.stylesheet);
+    },
+    choose(name) {
+      chosen = name;
       if (current !== undefined) show(current.part, current.stylesheet);
     },
     refused(message) {

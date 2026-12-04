@@ -188,7 +188,42 @@ function showPart(part: StylesPart): void {
   applyFind();
   inspect();
 }
-const theme = createThemePanel({ root: element('theme'), send });
+const theme = createThemePanel({
+  root: element('theme'),
+  send,
+  // A place that uses a token (ADR 0107): the style, its mark, the part of a table, the layout.
+  openPlace: (place) => {
+    switch (place.kind) {
+      case 'paragraph-style':
+      case 'character-style':
+        showView('styles');
+        if (place.mark !== undefined) {
+          showPart('marks');
+          grid.select(place.style, place.mark);
+          return;
+        }
+        showPart('samples');
+        samples.select(place.kind, place.style, true);
+        return;
+      case 'table-style':
+        showView('styles');
+        showPart('samples');
+        samples.select('table-style', place.style, true, place.part);
+        return;
+      case 'page-layout':
+        part = place.area === 'cover' ? 'cover' : 'body';
+        pages.choose(place.template);
+        showView('layout');
+        if (latest !== undefined) drawParts(latest);
+        return;
+      case 'diagrams':
+        return;
+    }
+  },
+  selectKind: (kind) => {
+    tokens.clearSelection(kind);
+  },
+});
 const pages = createPagePanel({
   root: element('pages'),
   send,
@@ -239,10 +274,14 @@ const samples = createSamples({
   },
 });
 
-const tokens = createTokensView(element('tokens'), (entry) => {
-  inspect();
-  if (entry !== undefined) inspector.show('inspect');
-});
+const tokens = createTokensView(
+  element('tokens'),
+  (entry) => {
+    inspect();
+    if (entry !== undefined) inspector.show('inspect');
+  },
+  send,
+);
 
 /** The part of the page layout shown: the cover page or the body pages (ADR 0096). */
 let part: 'cover' | 'body' = 'cover';
@@ -319,9 +358,11 @@ function inspect(): void {
   empty.textContent =
     view === 'layout'
       ? 'This project has no page layout of its own.'
-      : inGrid
-        ? 'Select a cell to see the mark in that style.'
-        : 'Select a style to see and change it.';
+      : view === 'theme'
+        ? 'Select a token to see its value and where it is used.'
+        : inGrid
+          ? 'Select a cell to see the mark in that style.'
+          : 'Select a style to see and change it.';
 }
 
 function showView(view: ViewId): void {
@@ -459,6 +500,7 @@ function handle(message: StylesHostMessage): void {
     case 'edit-refused':
       panel.refused(message.message);
       theme.refused(message.message);
+      tokens.refused(message.message);
       pages.refused(message.message);
       addForm.refused(message.message);
       return;
