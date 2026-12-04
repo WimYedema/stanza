@@ -1,6 +1,11 @@
 import type { Diagnostic } from './diagnostic.js';
 import type { DocumentMeta, MetaValue } from './document.js';
+import { validateCatalogue, type DataSetEntry } from './data-sets.js';
 import { validateLinkSchemes, type LinkSchemes } from './link-schemes.js';
+import { isSafeRelativePath } from './paths.js';
+import { validateRecordTypes, type RecordType } from './record-types.js';
+
+export { isSafeRelativePath };
 
 export type FieldType = 'string' | 'list';
 
@@ -51,6 +56,10 @@ export interface ProjectSettings {
   readonly fields: ReadonlyMap<string, FieldDeclaration> | undefined;
   /** The documents in order, with groups. Absent when not declared: all documents, by path. */
   readonly documents?: readonly OutlineEntry[];
+  /** The record types, `record-types` (ADR 0108), in the order they are declared. */
+  readonly recordTypes?: readonly RecordType[];
+  /** The catalogue, `data` (ADR 0108), in the order it is declared. */
+  readonly data?: readonly DataSetEntry[];
 }
 
 /** Names that belong to the hardcoded metadata and cannot be declared as custom fields. */
@@ -135,17 +144,14 @@ export function validateMetadata(
   return diagnostics;
 }
 
-/** A project-relative path: forward slashes, not absolute, no `..`, not empty. */
-export function isSafeRelativePath(path: string): boolean {
-  if (path === '' || path.includes('\\') || path.startsWith('/') || /^[A-Za-z]:/.test(path)) {
-    return false;
-  }
-  return path.split('/').every((segment) => segment !== '' && segment !== '..');
-}
-
 /** Checks everything about the project settings that does not depend on how they were written. */
 export function validateProjectSettings(settings: ProjectSettings): readonly Diagnostic[] {
-  const diagnostics: Diagnostic[] = [...validateLinkSchemes(settings.linkSchemes ?? {})];
+  const recordTypes = settings.recordTypes ?? [];
+  const diagnostics: Diagnostic[] = [
+    ...validateLinkSchemes(settings.linkSchemes ?? {}),
+    ...validateRecordTypes(recordTypes),
+    ...validateCatalogue(settings.data ?? [], recordTypes),
+  ];
   if (!isSafeRelativePath(settings.stylesheet)) {
     diagnostics.push({
       severity: 'error',

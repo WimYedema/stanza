@@ -1,10 +1,19 @@
-import { isNodeId, isStyleName, type Diagnostic, type NodeId, type StyleName } from '@stanza/core';
+import {
+  isNodeId,
+  isRecordName,
+  isStyleName,
+  type Diagnostic,
+  type NodeId,
+  type StyleName,
+} from '@stanza/core';
 
 export interface Annotation {
   readonly id?: NodeId;
   readonly style?: StyleName;
   /** Relative column weights of a table. */
   readonly widths?: readonly number[];
+  /** The record type of a table's rows (ADR 0108). */
+  readonly recordType?: string;
   /** The size of a figure; `full` is not recorded (ADR 0102). */
   readonly size?: 'half';
   /** A figure that only decorates. */
@@ -37,6 +46,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
   let id: NodeId | undefined;
   let style: StyleName | undefined;
   let widths: readonly number[] | undefined;
+  let recordType: string | undefined;
   let size: 'half' | undefined;
   let decorative: true | undefined;
   let alt: string | undefined;
@@ -60,6 +70,10 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
         const numbers = (pair[2] ?? '').split(/\s+/).map(Number);
         if (numbers.every((n) => Number.isFinite(n) && n > 0)) widths = numbers;
         else report('error', 'annotation-invalid-widths', 'Widths must be positive numbers.');
+      } else if (pair?.[1] === 'type') {
+        const value = pair[2] ?? '';
+        if (isRecordName(value)) recordType = value;
+        else report('error', 'annotation-invalid-type', `Invalid record type name "${value}".`);
       } else if (pair?.[1] === 'size') {
         if (pair[2] === 'half') size = 'half';
         else if (pair[2] !== 'full') {
@@ -82,6 +96,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
     ...(id !== undefined ? { id } : {}),
     ...(style !== undefined ? { style } : {}),
     ...(widths !== undefined ? { widths } : {}),
+    ...(recordType !== undefined ? { recordType } : {}),
     ...(size !== undefined ? { size } : {}),
     ...(decorative !== undefined ? { decorative } : {}),
     ...(alt !== undefined ? { alt } : {}),
@@ -94,6 +109,7 @@ export function formatAnnotation(annotation: Annotation): string | undefined {
   const parts: string[] = [];
   if (annotation.id !== undefined) parts.push(`#${annotation.id}`);
   if (annotation.style !== undefined) parts.push(`.${annotation.style}`);
+  if (annotation.recordType !== undefined) parts.push(`type="${annotation.recordType}"`);
   if (annotation.widths !== undefined) parts.push(`widths="${annotation.widths.join(' ')}"`);
   if (annotation.size !== undefined) parts.push(`size="${annotation.size}"`);
   if (annotation.decorative !== undefined) parts.push('decorative="true"');

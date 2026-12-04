@@ -26,6 +26,7 @@ import {
   type Mutable,
   type Report,
 } from './yaml-decode.js';
+import { readCatalogue, readRecordTypes } from './data-settings.js';
 
 export interface ProjectParseResult {
   readonly settings: ProjectSettings;
@@ -188,6 +189,8 @@ export function parseProject(source: string): ProjectParseResult {
       'documents',
       'link-schemes',
       'review-protection',
+      'record-types',
+      'data',
     ],
     '',
     report,
@@ -202,6 +205,8 @@ export function parseProject(source: string): ProjectParseResult {
   const documents = readDocuments(data, report);
   const linkSchemes = readLinkSchemes(data, report);
   const reviewProtection = readReviewProtection(data, report);
+  const recordTypes = readRecordTypes(data, report);
+  const catalogue = readCatalogue(data, report);
   const settings: ProjectSettings = {
     ...(title !== undefined ? { title } : {}),
     stylesheet: stylesheet ?? '',
@@ -210,6 +215,8 @@ export function parseProject(source: string): ProjectParseResult {
     ...(documents !== undefined ? { documents } : {}),
     ...(linkSchemes !== undefined ? { linkSchemes } : {}),
     ...(reviewProtection !== undefined ? { reviewProtection } : {}),
+    ...(recordTypes !== undefined ? { recordTypes } : {}),
+    ...(catalogue !== undefined ? { data: catalogue } : {}),
   };
 
   // The meaning of the settings is only checked once they have been read without errors.

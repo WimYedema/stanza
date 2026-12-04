@@ -54,7 +54,7 @@ function parse(body: string): Document {
 describe('toEditorContent', () => {
   it('writes a heading, a table and a code block with their attributes', () => {
     const document = parse(
-      '<!-- stanza: #k7m2q9x4zb .note -->\n## Title\n\n<!-- stanza: widths="30 70" -->\n| A | B |\n| - | - |\n| 1 | 2 |\n\n```ts\nlet x;\n```\n',
+      '<!-- stanza: #k7m2q9x4zb .note -->\n## Title\n\n<!-- stanza: type="risk" widths="30 70" -->\n| A | B |\n| - | - |\n| 1 | 2 |\n\n```ts\nlet x;\n```\n',
     );
     const content = toEditorContent(document);
     expect(content.content?.[0]).toEqual({
@@ -62,7 +62,7 @@ describe('toEditorContent', () => {
       attrs: { id: 'k7m2q9x4zb', style: 'note', level: 2 },
       content: [{ type: 'text', text: 'Title' }],
     });
-    expect(content.content?.[1]?.attrs).toEqual({ widths: [30, 70] });
+    expect(content.content?.[1]?.attrs).toEqual({ widths: [30, 70], recordType: 'risk' });
     expect(content.content?.[1]?.content?.map((row) => row.content?.[0]?.type)).toEqual([
       'tableHeader',
       'tableCell',

@@ -1,6 +1,6 @@
 import type { Diagnostic } from './diagnostic.js';
 import { isNodeId, type NodeId } from './ids.js';
-import { isSafeRelativePath } from './project.js';
+import { isSafeRelativePath } from './paths.js';
 import {
   KEY_FIELD_NAME,
   defaultLabel,

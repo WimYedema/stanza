@@ -65,6 +65,9 @@ function annotationLine(block: Block): string[] {
     ...(block.id !== undefined ? { id: block.id } : {}),
     ...(block.style !== undefined ? { style: block.style } : {}),
     ...(block.type === 'table' && block.widths !== undefined ? { widths: block.widths } : {}),
+    ...(block.type === 'table' && block.recordType !== undefined
+      ? { recordType: block.recordType }
+      : {}),
     ...(block.type === 'figure' && block.size !== undefined ? { size: block.size } : {}),
     ...(block.type === 'figure' && block.decorative !== undefined
       ? { decorative: block.decorative }
