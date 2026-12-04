@@ -264,3 +264,37 @@ Findings:
 - **Line spacing:** an image paragraph with exact line spacing would cut the picture off to that line, so the figure style must not set an exact line height. This was not tried, it is how Word draws an exact line.
 
 Not tested: Word for the web, Word for Mac and LibreOffice; pictures larger than a page in Word for the web; captions that use Word's own Caption style and SEQ fields, which Stanza does not use (the vision computes the numbers).
+
+<!-- stanza: #me675y6gzp -->
+## Record types and views
+
+Backlog item 279, on 2026-12-04, against the note `data-model`. A candidate `stanza.yaml` with five record types, one document type and a catalogue of six sets: this repository's backlog (254 items, open and done) as a YAML file that Stanza owns, a risk register as a typed table in a document, a CSV file, a CSV file written with a Dutch locale, a JSON file, and the 106 ADRs of this repository as documents of the type `adr`. One document holds five views, one of each set but the Dutch CSV, as `stanza-view` blocks with YAML in them, each with fields, a filter on a choice field and a sort. A throwaway reader built on the `format` package read them, checked each set against its type and drew the views. The made-up data has names and values of no real organisation. The reader and the files stayed outside the tree.
+
+<!-- stanza: #245k0eeyjf -->
+| Set | Records | What the checks found |
+| --- | --- | --- |
+| Backlog, YAML | 254 | Nothing. The 28 items that depend on others name existing items. The next number by sequence is 282. |
+| Risk register, table | 5 | A row without a key, a duplicate key, `Medium` for `medium`; and a warning that `type` is no annotation key. |
+| CSV | 5 | `Urban` for `urban`. |
+| CSV, Dutch locale | 4 | Read with `;` and `,` for decimals, given in the catalogue. Every `month` (`2026-01`) is no date; one region (`Ashby`) matches no region by name. |
+| JSON | 4 | A nested `address`, a date written `15-03-2022`, a list written as one string, a duplicate ID. |
+| ADRs | 106 | Two references to items 38 and 39, which no longer exist; the sections below. |
+
+Findings:
+
+- **The model holds.** Records, types, keys, a catalogue and views read all six sets, and every check found what was planted. Nothing needed a record inside a record, except the `address` of the JSON file.
+- **The keys work as the note has them.** A key field found the duplicates in the table and the JSON file. Numbering in sequence works across the open and the done items (282) and across the ADRs (0108), but it reads the whole collection, which for the backlog is two files today. The ADRs have a gap at 0087; a sequence must allow gaps.
+- **A read-only file can have a key field.** The regions have no key column, but the region's name is unique. If the type names it as its key, the sales can refer to a region by name, which the reader did; that finds `Ashby` and is not fragile as a place is. A record is known by its place only when its type has no key field at all.
+- **Values in files that Stanza does not own come as their tool writes them.** The Dutch CSV needs a delimiter and a decimal comma, given per file in the catalogue; the canonical form holds only for files Stanza writes. A month (`2026-01`) is common and is no date: the field types need a month, or a date that may leave out the day.
+- **Choices are matched exactly,** so `Urban` and `Medium` are diagnostics. That is right for the model, and `format` can offer the fix in a file that Stanza owns.
+- **Nested JSON** needs either a diagnostic, as now, or a field that names a path into the record (`address.city`). The path can wait until a real file needs it.
+- **Long text does not fit a pipe table.** The backlog as a typed pipe table has lines of up to 2,354 characters; as YAML its lines are at most 82. A collection with rich text of more than a line wants a `stanza-table` (ADR 0048), a data file, or a document per record, as weftwork has it. Item 158 has to choose; the YAML file loses the look of the Markdown on GitHub.
+- **The backlog items have no title.** Each text starts with a phrase before a colon that works as one, and a view of the backlog shows the first 50 characters of the text. A `title` field would make the views readable.
+- **The built-in metadata are fields of every document type.** The reader reported `title` as an unknown field of all 106 ADRs: `title`, `authors` and the others of ADR 0007 must be part of every document type without being declared.
+- **The ADR's data is in its prose today.** The number is in the file name and the title (`ADR 0058: …`), and the status, the backlog items and the date of the decision are in the `Status:` line: 105 accepted and one proposed, 23 that name items, 18 with a date. Moving them to the front matter takes one migration; the `Status:` line can stay as prose, without the values.
+- **The rules of the sections are too strict as written.** Required Context, Decision and Consequences are missing in 6 ADRs (0058 has no Decision; 0077 to 0082 are short). Prose and lists mix: 3 Contexts have a list, 6 Consequences have prose. 11 ADRs have sections the type does not name (Format, Order of work, Findings, Open points). So a section's content is better described as text (paragraphs and lists) or as one of table, form, code, figure; and a document type allows other sections between its own unless it says otherwise.
+- **The references found real errors.** ADR 0084 names items 38 and 39, which were merged into items 140 and 141 and are in neither backlog file.
+- **The project file and the annotation need new keys.** `parseProject` refuses `record-types`, `document-types` and `data`, and the annotation warns about `type`. Both are additions to the format, for the ADR of item 207. The note's example `type: decision` should read `type="decision"`, as other annotation attributes are written.
+- **A view fits a block that the dialect has.** A fenced `stanza-view` block with YAML in it is read as a stanza block already, with an ID before it; GitHub shows the YAML. Fields, a filter on a choice and a sort covered all five views. A sort on a choice field uses the order of its values (low, medium, high), not the alphabet.
+
+Not tried: editing any of it, a view in DOCX, a form, a document per record, a set made of two files, and references from a document to a record by its key.

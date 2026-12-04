@@ -32,6 +32,8 @@ Decided with the product owner on 2026-12-04. Each is described in the section n
 - Data is edited at its source only, as a reference to metadata is today. Editing through a view comes later (Views).
 - Nested records, such as a record that holds a table of records, are out for now (The model).
 - A data editor shows the catalogue and the record types. Views are defined in the document editor (Editors).
+- A collection of long or many-field records lives in a data file (YAML or JSON), in a file per record, or in a structured Markdown form; a pipe table is for short records, since a long or wide one is not readable on GitHub either (Where the values live).
+- Existing documents are brought in line with a document type when it is made: the ADRs get the fields of their type. Sections that a type does not name are allowed (Document types).
 - A view's result is not written into the file (Views).
 - A table's record type is named in the annotation before it (The catalogue).
 - A document says its type in a front matter field (Document types).
@@ -60,12 +62,12 @@ The types of a field:
 | rich text | Paragraphs and lists, as a table cell holds them (ADR 0048). | Markdown, as in a cell. |
 | number | A number. | Digits with a point for decimals, `1234.5`, whatever the locale. |
 | choice | One of a list of values. | The value. |
-| date | A date, never the clock. | `YYYY-MM-DD`. |
+| date | A date, never the clock; a field can allow a month without the day. | `YYYY-MM-DD`, or `YYYY-MM` for a month. |
 | yes/no | True or false. | `yes` or `no`. |
 | reference | A reference to a block or a record in the project (ADR 0068, item 175). | The key of the record or the ID of the block. |
 | list | A list of one of the simple types above. | As each value is stored. |
 
-A value is stored in one canonical form, so that the file means the same in every locale and to every tool that reads it. A view formats it: a number as the project's locale writes it, a date in the format of the document. In the same way, the look of a choice belongs to the view and the stylesheet: a view can give each value a semantic cell style (item 99), but the type only lists the values.
+A value is stored in one canonical form, so that the file means the same in every locale and to every tool that reads it. That holds for the files Stanza writes. A data file that another tool writes comes in that tool's form, so its entry in the catalogue can say how to read it, such as the delimiter of a CSV file and a decimal comma. A view formats it: a number as the project's locale writes it, a date in the format of the document. In the same way, the look of a choice belongs to the view and the stylesheet: a view can give each value a semantic cell style (item 99), but the type only lists the values.
 
 A field holds a value or a list of values, never a record. A record that holds a table of records, such as an ADR with a table of its options, is out for now. Such a table can be a collection of its own.
 
@@ -80,7 +82,7 @@ Every record has a key, so that it can be found, referred to (item 175) and kept
 - A key field can be numbered in sequence, with a pattern such as `0000` or `S-0`. A new record takes the highest number in the collection plus one: the number comes from the data, never the clock. Two branches can take the same number; when they are merged the duplicate is a diagnostic and one is renumbered by hand. The ADRs are such a collection.
 - When the records of a sequence are documents, the number is a field in the front matter, and Stanza also puts it in the name of a new file (`0107-slug`), so that the file shows its record on GitHub too. The field is the key: a check warns when the file name and the field differ. This assumes Stanza makes the new records; `docs:fix` adds the field to the existing ADRs once.
 - When the type names no key field, Stanza gives each record a key of its own, as it gives a block its ID (ADR 0024): random, stable, and written with the record.
-- A data file that Stanza does not write cannot be given keys. Its records are known by their place in the file, which changes when the file is sorted. A reference to such a record by its place is warned about.
+- A data file that Stanza does not write cannot be given keys of Stanza's own. Its type can still name a key field, such as a unique name; only when it names none are its records known by their place in the file, which changes when the file is sorted. A reference to such a record by its place is warned about.
 
 Where the key is written, when the type names no key field:
 
@@ -92,7 +94,7 @@ Where the key is written, when the type names no key field:
 | A row of a table | A column `key`, filled by Stanza. |
 | A CSV file | A column `key`. |
 | A JSON or YAML file | A property `key` of each record. |
-| A data file that Stanza does not write | Its place, warned about when referred to. |
+| A data file that Stanza does not write | Its place, warned about when referred to; a key field is better (spike 279). |
 
 A column keeps the key with its row when another tool sorts the rows, survives a round trip through a spreadsheet, and is plain to read in Git. It shows where Stanza does not draw the document, such as on GitHub; a view of Stanza's leaves it out unless asked.
 
@@ -111,6 +113,8 @@ By default Stanza writes only Stanza files: its documents and `stanza.yaml`. A d
 
 A data file is read when the project is loaded or built, and Stanza runs no code to get it. A CSV file has no types, so the record type says how each column is read. The build stays deterministic and offline.
 
+Which place suits a collection depends on its records. Short records with few fields read well as a table in a document. Records with long text or many fields do not: a long or wide pipe table is not readable in the file nor on GitHub, so they live in a data file (YAML or JSON), in a file per record, as weftwork keeps its records, or in a structured Markdown form.
+
 Data kept in a document is written in a plain form: one row per record, every field, in the order of the collection. That form is what Git diffs and what other tools read, and it is where the data is edited.
 
 <!-- stanza: #xz4622dsqn -->
@@ -118,7 +122,7 @@ Data kept in a document is written in a plain form: one row per record, every fi
 
 The project names its sets of data in one place, for now in `stanza.yaml` beside the record types. Each entry has a name, its source and, for a data file or a document type, its record type. A source is one of:
 
-- a table or a form in a document, found by the ID of its block. Its record type is named in the annotation before it (`<!-- stanza: #id type: decision -->`), so that the type travels with the table when it is copied; the catalogue reads it from there;
+- a table or a form in a document, found by the ID of its block. Its record type is named in the annotation before it (`<!-- stanza: #id type="decision" -->`), so that the type travels with the table when it is copied; the catalogue reads it from there;
 - a data file in the project;
 - the documents of a document type, each one record of its metadata.
 
@@ -127,14 +131,14 @@ A view names a set from the catalogue, not a file, so a set can move without its
 <!-- stanza: #gc2h6xcmfv -->
 ## Document types
 
-The metadata of a document is its own record, and `metadata-fields` in `stanza.yaml` is the record type of the project's documents. A document says its type in a field of its front matter (`type: adr`), plain in the file and unchanged when the file moves. A **document type** (item 148) is a record type for the metadata of one kind of document, such as an ADR or a policy, together with the sections that kind requires.
+The metadata of a document is its own record, and `metadata-fields` in `stanza.yaml` is the record type of the project's documents. A document says its type in a field of its front matter (`type: adr`), plain in the file and unchanged when the file moves. A **document type** (item 148) is a record type for the metadata of one kind of document, which includes the built-in fields of ADR 0007 (`title`, `authors` and the others) without declaring them, such as an ADR or a policy, together with the sections that kind requires.
 
-A document type can require sections, in order. A section is a heading of a given text and level. Its rule says what it may hold:
+A document type can require sections, in order, and allows sections it does not name between them. A section is a heading of a given text and level. Its rule says what it may hold:
 
-- the kind of content: prose, a list, a table, a form, code;
+- the kind of content: text (paragraphs and lists), a table, a form, code, a figure;
 - or typed content: a table or a form of a given record type, or a list whose items are records.
 
-Counts and limits, such as at least one item or no subsections, wait until a document needs them. A section that is missing or out of order, and content that breaks its rule, are diagnostics. A document still loads, as it does with a missing field (ADR 0007).
+Counts and limits, such as at least one item or no subsections, wait until a document needs them. A section that is missing or out of order, and content that breaks its rule, are diagnostics. A document still loads, as it does with a missing field (ADR 0007). Documents written before their type are brought in line once it is made: the ADRs of this repository, for example, get their number, status, backlog items and date in the front matter, where today they are in the file name and the `Status:` line.
 
 <!-- stanza: #vgtkxz7wqt -->
 ## Views
@@ -178,7 +182,7 @@ None now. The spike (item 279) is there to find the next ones.
 <!-- stanza: #dytrav065r -->
 ## Order of work
 
-1. A spike (item 279): the record types of Stanza's own backlog (item 158), a CSV file and a JSON file, and the ADRs as a document type with required sections, written in `stanza.yaml` with a catalogue; one view of each set; read them and report what does not fit.
+1. Done: a spike (item 279, `spike-findings`, "Record types and views"): the record types of Stanza's own backlog (item 158), a CSV file and a JSON file, and the ADRs as a document type with required sections, written in `stanza.yaml` with a catalogue; one view of each set; read them and report what does not fit.
 1. ADR: record types, keys and the catalogue (item 207, cut again from this note).
 1. ADR: document types, with required sections (item 148, and ADR 0007; item 149 later).
 1. ADR: views: their source, grid and key-value, columns, filter and sort (item 280; items 99, 204, 206 and 208 later).
