@@ -76,6 +76,7 @@ export const HARDCODED_FIELD_NAMES: readonly string[] = [
   'classification',
   'reviews',
   'page-template',
+  'type',
 ];
 
 /** The metadata a document effectively has: its own values, then the project's defaults. */

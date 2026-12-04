@@ -12,7 +12,14 @@ export const FORMAT_VERSION = 1;
 export const DOCUMENT_FORMAT_VERSION = 2;
 
 const KEBAB_CASE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
-const HARDCODED_KEYS = new Set(['stanza-format', 'title', 'authors', 'classification', 'reviews']);
+const HARDCODED_KEYS = new Set([
+  'stanza-format',
+  'title',
+  'authors',
+  'classification',
+  'reviews',
+  'type',
+]);
 
 export interface FrontMatter {
   readonly formatVersion: number | undefined;
@@ -61,6 +68,7 @@ export function parseFrontMatter(
   let title: string | undefined;
   let classification: string | undefined;
   let reviews: string | undefined;
+  let type: string | undefined;
   let authors: string[] | undefined;
   const fields: Record<string, MetaValue> = {};
 
@@ -86,6 +94,12 @@ export function parseFrontMatter(
         if (typeof value === 'string') reviews = value;
         else report('front-matter-invalid', '"reviews" must be a string.');
         break;
+      case 'type':
+        // The document type (ADR 0109): a kebab-case name, which the project checks.
+        if (typeof value === 'string' && KEBAB_CASE.test(value)) type = value;
+        else
+          report('front-matter-invalid', '"type" must be the kebab-case name of a document type.');
+        break;
       case 'authors':
         if (isStringList(value)) authors = value;
         else report('front-matter-invalid', '"authors" must be a list of strings.');
@@ -108,6 +122,7 @@ export function parseFrontMatter(
       ...(authors !== undefined ? { authors } : {}),
       ...(classification !== undefined ? { classification } : {}),
       ...(reviews !== undefined ? { reviews } : {}),
+      ...(type !== undefined ? { type } : {}),
       fields,
     },
   };
@@ -132,6 +147,7 @@ export function serializeFrontMatter(meta: DocumentMeta, version = FORMAT_VERSIO
     lines.push(...entry('classification', meta.classification));
   }
   if (meta.reviews !== undefined) lines.push(...entry('reviews', meta.reviews));
+  if (meta.type !== undefined) lines.push(...entry('type', meta.type));
   for (const key of Object.keys(meta.fields).sort()) {
     const value = meta.fields[key];
     if (value !== undefined && !HARDCODED_KEYS.has(key)) lines.push(...entry(key, value));

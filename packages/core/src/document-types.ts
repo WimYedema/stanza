@@ -68,7 +68,7 @@ export function validateDocumentTypes(
     diagnostics.push({ severity: 'error', code: 'invalid-document-type', message, path });
   };
   const records = new Map(recordTypes.map((type) => [type.name, type]));
-  const builtIn = new Set([...HARDCODED_FIELD_NAMES, DOCUMENT_TYPE_FIELD]);
+  const builtIn = new Set(HARDCODED_FIELD_NAMES);
   const seen = new Set<string>();
 
   for (const type of types) {
