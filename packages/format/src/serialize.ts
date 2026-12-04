@@ -74,6 +74,9 @@ function annotationLine(block: Block): string[] {
       : {}),
     // A diagram has no brackets for its alt text, so it is in the annotation (ADR 0104).
     ...(block.type === 'figure' && isDiagram(block) && block.alt !== '' ? { alt: block.alt } : {}),
+    ...(block.suppress !== undefined && block.suppress.length > 0
+      ? { suppress: block.suppress }
+      : {}),
   });
   return line === undefined ? [] : [line];
 }

@@ -1,6 +1,11 @@
 import {
+  CHECK_LEVELS,
+  DIAGNOSTIC_CODES,
   REVIEW_PROTECTIONS,
+  isCheck,
+  isCheckLevel,
   validateProjectSettings,
+  type CheckLevel,
   type Diagnostic,
   type FieldDeclaration,
   type FieldType,
@@ -165,6 +170,33 @@ function readReviewProtection(data: Data, report: Report): ReviewProtection | un
   return undefined;
 }
 
+/** The levels of checks, `checks` (ADR 0110): a code of a check and one of the four levels. */
+function readChecks(data: Data, report: Report): ReadonlyMap<string, CheckLevel> | undefined {
+  if (data['checks'] === undefined) return undefined;
+  const map = asMap(data['checks'], 'checks', report);
+  if (map === undefined) return undefined;
+  const levels = new Map<string, CheckLevel>();
+  for (const [code, level] of Object.entries(map)) {
+    const path = join('checks', code);
+    if (!isCheck(code)) {
+      report(
+        'invalid-check',
+        DIAGNOSTIC_CODES.has(code)
+          ? `${code} is a problem of reading, whose level cannot be changed.`
+          : `${code} is no code of Stanza.`,
+        path,
+      );
+    } else if (!isCheckLevel(level)) {
+      report(
+        'invalid-check',
+        `The level of ${code} must be one of ${CHECK_LEVELS.join(', ')}; found ${typeof level === 'string' ? `"${level}"` : describe(level)}.`,
+        path,
+      );
+    } else levels.set(code, level);
+  }
+  return levels;
+}
+
 /** Reads a project file. Problems in the file are reported and the rest is still read. */
 export function parseProject(source: string): ProjectParseResult {
   const diagnostics: Diagnostic[] = [];
@@ -191,6 +223,7 @@ export function parseProject(source: string): ProjectParseResult {
       'review-protection',
       'record-types',
       'data',
+      'checks',
     ],
     '',
     report,
@@ -207,6 +240,7 @@ export function parseProject(source: string): ProjectParseResult {
   const reviewProtection = readReviewProtection(data, report);
   const recordTypes = readRecordTypes(data, report);
   const catalogue = readCatalogue(data, report);
+  const checks = readChecks(data, report);
   const settings: ProjectSettings = {
     ...(title !== undefined ? { title } : {}),
     stylesheet: stylesheet ?? '',
@@ -217,6 +251,7 @@ export function parseProject(source: string): ProjectParseResult {
     ...(reviewProtection !== undefined ? { reviewProtection } : {}),
     ...(recordTypes !== undefined ? { recordTypes } : {}),
     ...(catalogue !== undefined ? { data: catalogue } : {}),
+    ...(checks !== undefined ? { checks } : {}),
   };
 
   // The meaning of the settings is only checked once they have been read without errors.

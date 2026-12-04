@@ -11,6 +11,7 @@ export type {
 } from './diagnostic.js';
 export type {
   Block,
+  BlockSuppression,
   CellBlock,
   CodeBlock,
   CodeMark,
@@ -389,6 +390,7 @@ export {
   CHECK_LEVELS,
   applyChecks,
   baselineOf,
+  documentSuppressions,
   isCheckLevel,
   levelOf,
   type Baseline,

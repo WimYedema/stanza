@@ -461,7 +461,12 @@ describe('headings and styles', () => {
     const doc = build(paragraph('Title', { id: 'k7m2q9x4zb', style: 'note' }));
     const outcome = run(select(doc, 'Title'), { type: 'set-heading', level: 1 });
     expect(outcome.result).toEqual({ ok: true });
-    expect(outcome.next.doc.firstChild?.attrs).toEqual({ id: 'k7m2q9x4zb', level: 1, style: null });
+    expect(outcome.next.doc.firstChild?.attrs).toEqual({
+      id: 'k7m2q9x4zb',
+      level: 1,
+      style: null,
+      suppress: null,
+    });
     expect(outcome.next.doc.firstChild?.type.name).toBe('heading');
     const back = run(
       EditorState.create({
@@ -536,7 +541,11 @@ describe('headings and styles', () => {
     const doc = build(paragraph('Some text', { id: 'k7m2q9x4zb', style: 'note' }));
     const outcome = run(select(doc, 'Some'), { type: 'set-paragraph' });
     expect(outcome.result).toEqual({ ok: true });
-    expect(outcome.next.doc.firstChild?.attrs).toEqual({ id: 'k7m2q9x4zb', style: null });
+    expect(outcome.next.doc.firstChild?.attrs).toEqual({
+      id: 'k7m2q9x4zb',
+      style: null,
+      suppress: null,
+    });
   });
 
   it('does not make a heading in a list item or a table cell', () => {

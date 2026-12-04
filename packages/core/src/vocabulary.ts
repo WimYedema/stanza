@@ -9,15 +9,15 @@ import type { Block, ListItemBlock, Mark } from './document.js';
 
 type BlockType = (Block | ListItemBlock)['type'];
 
-/** The attributes of each kind of block. Every block can have an `id` and a `style`. */
+/** The attributes of each kind of block. Every block can have an `id`, a `style` and suppressions. */
 export const BLOCK_ATTRIBUTES = {
-  heading: ['id', 'style', 'level'],
-  paragraph: ['id', 'style'],
-  figure: ['id', 'style', 'src', 'mermaid', 'alt', 'decorative', 'size'],
-  list: ['id', 'style', 'kind'],
-  table: ['id', 'style', 'widths', 'recordType'],
-  code: ['id', 'style', 'language'],
-  stanza: ['id', 'style', 'kind', 'text'],
+  heading: ['id', 'style', 'suppress', 'level'],
+  paragraph: ['id', 'style', 'suppress'],
+  figure: ['id', 'style', 'suppress', 'src', 'mermaid', 'alt', 'decorative', 'size'],
+  list: ['id', 'style', 'suppress', 'kind'],
+  table: ['id', 'style', 'suppress', 'widths', 'recordType'],
+  code: ['id', 'style', 'suppress', 'language'],
+  stanza: ['id', 'style', 'suppress', 'kind', 'text'],
 } as const satisfies Record<BlockType, readonly string[]>;
 
 /**

@@ -19,6 +19,17 @@ const id: Attributes[string] = {
 };
 
 /**
+ * Checks suppressed on a block, with their reasons (ADR 0110). They belong to the block's ID, so
+ * they do not survive a split, and they never travel in HTML.
+ */
+const suppress: Attributes[string] = {
+  default: null,
+  rendered: false,
+  keepOnSplit: false,
+  parseHTML: () => null,
+};
+
+/**
  * The name of a style. It travels in the HTML of the clipboard as `data-stanza-style`, never as the
  * HTML `style` attribute. A pasted name is only kept if the stylesheet declares it (ADR 0023).
  */
@@ -49,7 +60,7 @@ const Paragraph = Node.create({
   name: 'paragraph',
   group: 'block listItemBlock cellBlock',
   content: 'inline*',
-  addAttributes: () => ({ id, style }),
+  addAttributes: () => ({ id, style, suppress }),
   parseHTML: () => [{ tag: 'p' }],
   renderHTML: ({ HTMLAttributes }) => ['p', HTMLAttributes, 0],
 });
@@ -62,6 +73,7 @@ const Heading = Node.create({
   addAttributes: () => ({
     id,
     style,
+    suppress,
     level: {
       default: 1,
       rendered: false,
@@ -78,7 +90,7 @@ const BulletList = Node.create({
   name: 'bulletList',
   group: 'block listItemBlock cellBlock',
   content: 'listItem+',
-  addAttributes: () => ({ id, style }),
+  addAttributes: () => ({ id, style, suppress }),
   parseHTML: () => [{ tag: 'ul' }],
   renderHTML: ({ HTMLAttributes }) => [
     'ul',
@@ -91,7 +103,7 @@ const OrderedList = Node.create({
   name: 'orderedList',
   group: 'block listItemBlock cellBlock',
   content: 'listItem+',
-  addAttributes: () => ({ id, style }),
+  addAttributes: () => ({ id, style, suppress }),
   parseHTML: () => [{ tag: 'ol' }],
   renderHTML: ({ HTMLAttributes }) => [
     'ol',
@@ -115,7 +127,7 @@ const CodeBlock = Node.create({
   marks: '',
   code: true,
   defining: true,
-  addAttributes: () => ({ id, style, language: plain() }),
+  addAttributes: () => ({ id, style, suppress, language: plain() }),
   parseHTML: () => [{ tag: 'pre', preserveWhitespace: 'full' }],
   renderHTML: ({ HTMLAttributes }) => ['pre', HTMLAttributes, 0],
 });
@@ -140,6 +152,7 @@ const StanzaBlock = Node.create({
   addAttributes: () => ({
     id,
     style,
+    suppress,
     kind: fromHtml(KIND_ATTRIBUTE),
     text: fromHtml(TEXT_ATTRIBUTE),
   }),
@@ -178,6 +191,7 @@ const Figure = Node.create({
   addAttributes: () => ({
     id,
     style,
+    suppress,
     src: fromHtml(SRC_ATTRIBUTE),
     mermaid: {
       default: null,
@@ -278,7 +292,7 @@ const cellAttributes = (): Attributes => ({
 const TableNode = Table.configure({ resizable: false }).extend({
   group: 'block listItemBlock',
   content: 'tableRow*',
-  addAttributes: () => ({ id, style, widths: plain(), recordType: plain() }),
+  addAttributes: () => ({ id, style, suppress, widths: plain(), recordType: plain() }),
   // The library's own view writes a wrapper, column groups and inline widths.
   addNodeView: () => null,
   renderHTML: ({ HTMLAttributes }) => ['table', HTMLAttributes, ['tbody', 0]],

@@ -70,6 +70,7 @@ describe('inserting a figure (ADR 0102)', () => {
     expect(blocks(next.doc)[1]?.attrs).toEqual({
       id: null,
       style: null,
+      suppress: null,
       src: '../assets/pump.png',
       mermaid: null,
       alt: 'A pump',

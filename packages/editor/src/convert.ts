@@ -6,6 +6,7 @@ import {
   isStyleName,
   normalizeDocument,
   type Block,
+  type BlockSuppression,
   type CellBlock,
   type Diagnostic,
   type Document,
@@ -38,11 +39,13 @@ type Attrs = Record<string, unknown>;
 interface BlockBase {
   readonly id?: NodeId;
   readonly style?: StyleName;
+  readonly suppress?: readonly BlockSuppression[];
 }
 
 const attributes = (block: BlockBase, extra: Attrs = {}): Attrs => ({
   ...(block.id !== undefined ? { id: block.id } : {}),
   ...(block.style !== undefined ? { style: block.style } : {}),
+  ...(block.suppress !== undefined ? { suppress: block.suppress } : {}),
   ...extra,
 });
 
@@ -209,10 +212,31 @@ class Reader {
     if (style !== undefined && !isStyleName(style)) {
       this.problem(`"${style}" is not a style name.`, path);
     }
+    const suppress = this.suppress(node, path);
     return {
       ...(id !== undefined && isNodeId(id) ? { id } : {}),
       ...(style !== undefined && isStyleName(style) ? { style } : {}),
+      ...(suppress !== undefined ? { suppress } : {}),
     };
+  }
+
+  private suppress(node: EditorNode, path: string): readonly BlockSuppression[] | undefined {
+    const value: unknown = node.attrs['suppress'];
+    if (value === null || value === undefined) return undefined;
+    const valid =
+      Array.isArray(value) &&
+      value.every(
+        (item: unknown) =>
+          typeof item === 'object' &&
+          item !== null &&
+          typeof (item as Record<string, unknown>)['code'] === 'string' &&
+          typeof (item as Record<string, unknown>)['reason'] === 'string',
+      );
+    if (!valid) {
+      this.problem('The suppressions of a block must be a list of codes and reasons.', path);
+      return undefined;
+    }
+    return value.length === 0 ? undefined : (value as readonly BlockSuppression[]);
   }
 
   private mark(mark: EditorMark, path: string): Mark | undefined {

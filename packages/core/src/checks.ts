@@ -1,5 +1,6 @@
 import { DIAGNOSTIC_CODES, isCheck } from './check-codes.js';
 import type { Diagnostic, Severity } from './diagnostic.js';
+import type { Block, ListItemBlock } from './document.js';
 import type { NodeId } from './ids.js';
 
 /**
@@ -40,6 +41,25 @@ export interface Suppression {
   /** Empty when the annotation gives none. */
   readonly reason: string;
   readonly line?: number;
+}
+
+/**
+ * The suppressions in the annotations of a document's blocks, those in list items included. A
+ * block without an ID has none: format gives every block an ID before a project is checked.
+ */
+export function documentSuppressions(
+  file: string,
+  blocks: readonly (Block | ListItemBlock)[],
+): Suppression[] {
+  return blocks.flatMap((block) => {
+    const nodeId = block.id;
+    return [
+      ...(nodeId === undefined ? [] : (block.suppress ?? []).map((s) => ({ file, nodeId, ...s }))),
+      ...(block.type === 'list'
+        ? block.items.flatMap((item) => documentSuppressions(file, item.blocks))
+        : []),
+    ];
+  });
 }
 
 export type FileDiagnostic = Diagnostic & { readonly file: string };

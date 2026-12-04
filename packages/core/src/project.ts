@@ -1,3 +1,4 @@
+import type { CheckLevel } from './checks.js';
 import type { Diagnostic } from './diagnostic.js';
 import type { DocumentMeta, MetaValue } from './document.js';
 import { validateCatalogue, type DataSetEntry } from './data-sets.js';
@@ -60,6 +61,8 @@ export interface ProjectSettings {
   readonly recordTypes?: readonly RecordType[];
   /** The catalogue, `data` (ADR 0108), in the order it is declared. */
   readonly data?: readonly DataSetEntry[];
+  /** The levels the project sets for checks, `checks` (ADR 0110), by code. */
+  readonly checks?: ReadonlyMap<string, CheckLevel>;
 }
 
 /** Names that belong to the hardcoded metadata and cannot be declared as custom fields. */

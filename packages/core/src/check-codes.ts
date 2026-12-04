@@ -49,6 +49,7 @@ const CODES = {
   'annotation-invalid-size': reading(),
   'annotation-invalid-decorative': reading(),
   'annotation-invalid-type': reading(),
+  'annotation-invalid-suppress': reading(),
   'annotation-duplicate': reading('warning'),
   'annotation-unknown-key': reading('warning'),
   'annotation-unexpected-token': reading('warning'),
@@ -98,6 +99,7 @@ const CODES = {
   'invalid-data-set': reading(),
   'invalid-source': reading(),
   'invalid-check': reading(),
+  'invalid-baseline': reading(),
 
   // The stylesheet, as far as a build needs it.
   'unknown-token': reading(),
