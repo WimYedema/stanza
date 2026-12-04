@@ -124,6 +124,14 @@ describe('parseStylesHostMessage', () => {
     expect(
       parseStylesHostMessage({ type: 'select-style', kind: 'table-style', name: 'table' }),
     ).toEqual({ type: 'select-style', kind: 'table-style', name: 'table' });
+    expect(
+      parseStylesHostMessage({
+        type: 'select-style',
+        kind: 'paragraph-style',
+        name: 'caption',
+        mark: 'link',
+      }),
+    ).toEqual({ type: 'select-style', kind: 'paragraph-style', name: 'caption', mark: 'link' });
     const layout = { type: 'document-layout', name: 'report', document: 'pump-test.stanza.md' };
     expect(
       parseStylesWebviewMessage({ type: 'apply-preset', template: 'page', preset: 'band' }),
@@ -136,6 +144,7 @@ describe('parseStylesHostMessage', () => {
     { type: 'select-style', kind: 'color', name: 'brand' },
     { type: 'select-style', kind: 'table-style' },
     { type: 'select-style', name: 'table' },
+    { type: 'select-style', kind: 'paragraph-style', name: 'body', mark: 'bold' },
     { type: 'document-layout', name: 'report' },
     { type: 'document-layout', name: '', document: 'a.stanza.md' },
   ])('refuses %j', (value) => {

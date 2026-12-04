@@ -1,6 +1,12 @@
 import { parseStylesheet } from '@stanza/format';
 import { compileStylesheetToCss } from '@stanza/css';
-import { withBuiltInStyles, type Diagnostic, type Stylesheet } from '@stanza/core';
+import {
+  withBuiltInStyles,
+  type Diagnostic,
+  type StyleName,
+  type Stylesheet,
+  type VariantMark,
+} from '@stanza/core';
 import { droppedImagesText, type Reason } from '../../shared/protocol.js';
 import {
   parseStylesHostMessage,
@@ -16,9 +22,17 @@ import { PAGE_PARTS, paragraphFamily, type Entry } from './families.js';
 import { createPagePanel } from './pages.js';
 import { createPanel } from './panel.js';
 import { createSamples } from './samples.js';
-import { SAMPLE_GROUPS, type Sample, type SampleGroup } from './style-groups.js';
+import { SAMPLE_GROUPS, samplesOf, type Sample, type SampleGroup } from './style-groups.js';
 import { createThemePanel } from './theme.js';
 import { createTokensView } from './tokens-view.js';
+import { createGapPanel } from './mark-gap.js';
+import { createMarksGrid, gridRows } from './marks-grid.js';
+
+type StylesPart = 'samples' | 'marks';
+const STYLES_PARTS: readonly (readonly [StylesPart, string])[] = [
+  ['samples', 'Samples'],
+  ['marks', 'Marks'],
+];
 import { VIEWS, createTopBar, type ViewId } from './top-bar.js';
 
 /**
@@ -47,12 +61,15 @@ const nonce =
 /** What the webview keeps between openings, never in the project. */
 interface Kept {
   readonly view: ViewId;
+  /** The part of the Styles view: the samples or the marks grid (ADR 0107). */
+  readonly part: StylesPart;
   readonly collapsed: readonly SampleGroup[];
   readonly inspector: InspectorState;
 }
 const stored = (api.getState() ?? {}) as Partial<Record<keyof Kept, unknown>>;
 let kept: Kept = {
   view: VIEWS.some(({ id }) => id === stored.view) ? (stored.view as ViewId) : 'styles',
+  part: stored.part === 'marks' ? 'marks' : 'samples',
   collapsed: Array.isArray(stored.collapsed)
     ? SAMPLE_GROUPS.map(({ id }) => id).filter((id) => (stored.collapsed as unknown[]).includes(id))
     : [],
@@ -96,12 +113,72 @@ const panel = createPanel({
     tokens.select(kind, name);
   },
   selectStyle: (kind, name) => {
+    showPart('samples');
     samples.select(kind, name, true);
   },
   selectFamily: () => {
+    showPart('samples');
     samples.clearSelection();
   },
 });
+
+/** Shows a paragraph style in the samples, as a link from the grid or the inspector of a gap does. */
+const showStyle = (name: StyleName): void => {
+  showPart('samples');
+  samples.select('paragraph-style', name, true);
+};
+
+/** A mark declared with changes: its properties open once the stylesheet has it (ADR 0107). */
+let openAfterApply: { readonly style: StyleName; readonly mark: VariantMark } | undefined;
+
+const grid = createMarksGrid({
+  root: element('marks'),
+  select: (cell) => {
+    inspect();
+    if (cell !== undefined) inspector.show('inspect');
+  },
+  selectStyle: showStyle,
+});
+const gap = createGapPanel({
+  root: element('gap'),
+  send,
+  selectStyle: showStyle,
+  nextGap: () => {
+    const next = grid.nextGap();
+    if (next === undefined) return false;
+    grid.select(next.style, next.mark);
+    return true;
+  },
+  applied: (style, mark, withChanges) => {
+    openAfterApply = withChanges ? { style, mark } : undefined;
+    // The answer may be written in a base: its cell is the one to show then.
+    wantedCell = { style, mark };
+  },
+});
+/** A cell to select once the stylesheet has the answer applied to it. */
+let wantedCell: { readonly style: StyleName; readonly mark: VariantMark } | undefined;
+
+const partButtons = STYLES_PARTS.map(([id, title]) => {
+  const button = el('button', undefined, title);
+  button.type = 'button';
+  button.dataset['part'] = id;
+  button.addEventListener('click', () => {
+    showPart(id);
+  });
+  return button;
+});
+element('styles-parts').append(...partButtons);
+
+function showPart(part: StylesPart): void {
+  keep({ part });
+  for (const button of partButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset['part'] === part));
+  }
+  element('samples').hidden = part !== 'samples';
+  element('marks').hidden = part !== 'marks';
+  applyFind();
+  inspect();
+}
 const theme = createThemePanel({ root: element('theme'), send });
 const pages = createPagePanel({
   root: element('pages'),
@@ -186,12 +263,34 @@ function drawParts(sheet: Stylesheet): void {
 function inspect(): void {
   if (latest === undefined) return;
   const view = kept.view;
-  const sample = view === 'styles' ? samples.selected() : undefined;
+  const inGrid = view === 'styles' && kept.part === 'marks';
+  const cell = inGrid ? grid.selected() : undefined;
+  // A gap has its answers; any other cell shows its style with the mark in focus (ADR 0107).
+  const shownGap = gap.show(cell, gridRows(latest), withBuiltInStyles(latest));
+  const sample =
+    view !== 'styles'
+      ? undefined
+      : inGrid
+        ? cell === undefined || shownGap
+          ? undefined
+          : samplesOf(latest).find(
+              (each) => each.kind === 'paragraph-style' && each.name === cell.style,
+            )
+        : samples.selected();
+  const open =
+    cell !== undefined &&
+    openAfterApply?.style === cell.style &&
+    openAfterApply.mark === cell.mark &&
+    cell.kind === 'declared';
+  if (open) openAfterApply = undefined;
   const shownPanel = panel.show(
     sample === undefined ? undefined : entryOf(sample),
     // A built-in style that the file leaves out is shown as it is (ADR 0107).
     withBuiltInStyles(latest),
-    { builtIn: sample?.builtIn === true },
+    {
+      builtIn: sample?.builtIn === true,
+      ...(cell !== undefined && !shownGap ? { mark: cell.mark, openMark: open } : {}),
+    },
   );
   const token = view === 'theme' ? tokens.selected() : undefined;
   const shownTheme = theme.show(token, view === 'theme' ? 'theme' : 'paragraphs', latest);
@@ -206,11 +305,13 @@ function inspect(): void {
         }
       : undefined;
   const shownPages = pages.show(layoutEntry, latest);
-  empty.hidden = shownPanel || shownTheme || shownPages;
+  empty.hidden = shownPanel || shownGap || shownTheme || shownPages;
   empty.textContent =
     view === 'layout'
       ? 'This project has no page layout of its own.'
-      : 'Select a style to see and change it.';
+      : inGrid
+        ? 'Select a cell to see the mark in that style.'
+        : 'Select a style to see and change it.';
 }
 
 function showView(view: ViewId): void {
@@ -222,7 +323,10 @@ function showView(view: ViewId): void {
 }
 
 function applyFind(): void {
-  if (kept.view === 'styles') samples.setFind(find);
+  if (kept.view === 'styles') {
+    samples.setFind(find);
+    grid.setFind(find);
+  }
   if (kept.view === 'theme') tokens.setFind(find);
 }
 
@@ -235,6 +339,11 @@ const topBar = createTopBar(element('toolbar'), {
   },
   onDiff: () => {
     send({ type: 'diff' });
+  },
+  onGaps: () => {
+    showView('styles');
+    grid.setOnlyGaps(true);
+    showPart('marks');
   },
 });
 
@@ -278,6 +387,8 @@ function show(text: string): void {
   latest = parsed.stylesheet;
   css.textContent = compileStylesheetToCss(withBuiltInStyles(latest)).css ?? '';
   samples.show(latest);
+  grid.show(latest);
+  topBar.setGaps(grid.gaps());
   tokens.show(latest);
   drawParts(latest);
   if (wanted !== undefined) {
@@ -285,8 +396,15 @@ function show(text: string): void {
     wanted = undefined;
     samples.select(kind, name, true);
   }
-  if (first) showView(kept.view);
-  else inspect();
+  if (wantedCell !== undefined) {
+    const { style, mark } = wantedCell;
+    wantedCell = undefined;
+    grid.select(style, mark);
+  }
+  if (first) {
+    showView(kept.view);
+    showPart(kept.part);
+  } else inspect();
   inspector.layout();
   topBar.fit();
 }
@@ -302,6 +420,13 @@ function handle(message: StylesHostMessage): void {
       return;
     case 'select-style':
       showView('styles');
+      if (message.mark !== undefined && message.kind === 'paragraph-style') {
+        // From the note of the document editor: the cell of the mark in the grid (ADR 0107).
+        showPart('marks');
+        grid.select(message.name as StyleName, message.mark);
+        return;
+      }
+      showPart('samples');
       samples.select(message.kind, message.name, true);
       return;
     case 'document-layout':

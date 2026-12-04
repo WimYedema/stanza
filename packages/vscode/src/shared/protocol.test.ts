@@ -390,12 +390,23 @@ describe('edit-styles', () => {
     ).toEqual({ type: 'edit-styles', style: { kind: 'table-style', name: 'table' } });
   });
 
+  it('takes a mark of a paragraph style, for its cell in the marks grid (ADR 0107)', () => {
+    const message = {
+      type: 'edit-styles',
+      style: { kind: 'paragraph-style', name: 'caption' },
+      mark: 'strong',
+    };
+    expect(parseWebviewMessage(message)).toEqual(message);
+  });
+
   it.each([
     { type: 'edit-styles', style: 'table' },
     { type: 'edit-styles', style: { kind: 'color', name: 'brand' } },
     { type: 'edit-styles', style: { kind: 'table-style' } },
     { type: 'edit-styles', style: { kind: 'table-style', name: '' } },
     { type: 'edit-styles', style: { kind: 'table-style', name: 'x'.repeat(201) } },
+    { type: 'edit-styles', style: { kind: 'table-style', name: 'table' }, mark: 'strong' },
+    { type: 'edit-styles', style: { kind: 'paragraph-style', name: 'body' }, mark: 'bold' },
   ])('refuses %j', (value) => {
     expect(parseWebviewMessage(value)).toBeUndefined();
   });

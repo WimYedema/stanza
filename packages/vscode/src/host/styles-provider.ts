@@ -7,6 +7,7 @@ import {
   type StyleFamily,
   type StyleName,
   type Stylesheet,
+  type VariantMark,
 } from '@stanza/core';
 import {
   applyCoverPreset,
@@ -50,6 +51,8 @@ const FAMILY: Record<StyleKind, StyleFamily> = {
 export interface StyleSelection {
   readonly kind: StyleKind;
   readonly name: string;
+  /** A mark of a paragraph style, whose cell the marks grid selects (ADR 0107). */
+  readonly mark?: VariantMark;
 }
 
 const SELECTION_LIFETIME_MS = 10_000;
@@ -265,7 +268,12 @@ class StylesSession {
     const selection = requested.get(key);
     if (selection === undefined) return;
     requested.delete(key);
-    await this.post({ type: 'select-style', kind: selection.kind, name: selection.name });
+    await this.post({
+      type: 'select-style',
+      kind: selection.kind,
+      name: selection.name,
+      ...(selection.mark === undefined ? {} : { mark: selection.mark }),
+    });
   }
 
   /**

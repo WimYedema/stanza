@@ -399,8 +399,8 @@ const objectTab = createObjectTab(objectPanel, {
     say(`Declaring ${mark} in the style ${style}...`);
     send({ type: 'declare-variant', style, mark });
   },
-  editStyle: (kind, name) => {
-    send({ type: 'edit-styles', style: { kind, name } });
+  editStyle: (kind, name, mark) => {
+    send({ type: 'edit-styles', style: { kind, name }, ...(mark === undefined ? {} : { mark }) });
   },
   replaceImage: () => {
     send({ type: 'pick-figure-image', purpose: 'replace' });

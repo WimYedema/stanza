@@ -4,6 +4,7 @@ import {
   parseReferenceLink,
   isStyleName,
   markAllowed,
+  markState,
   resolveLink,
   type LinkSchemes,
   maxHeadingLevel,
@@ -143,7 +144,19 @@ export type CommandResult =
       readonly message: string;
       /** What the stylesheet needs for the command to be possible. The person editing decides. */
       readonly fix?: DeclareVariantFix;
+      /**
+       * The mark is left off on purpose in `from`, the style or a base (ADR 0107). There is no fix
+       * then: undoing that decision is for the style editor.
+       */
+      readonly leftOff?: LeftOff;
     };
+
+/** A mark that a style leaves off on purpose: `from` is where the `false` is written. */
+export interface LeftOff {
+  readonly style: StyleName;
+  readonly mark: VariantMark;
+  readonly from: StyleName;
+}
 
 type Refusal = Extract<CommandResult, { ok: false }>;
 type Plan = { readonly transactions: readonly Transaction[] } | Refusal;
@@ -154,6 +167,24 @@ const refuse = (reason: RefusalReason, message: string, fix?: DeclareVariantFix)
   message,
   ...(fix !== undefined ? { fix } : {}),
 });
+
+/**
+ * The refusal of a mark that a style does not offer: with the Declare variant fix when the mark is
+ * undeclared, and with where it is left off when that is on purpose (ADR 0107).
+ */
+function refuseMark(
+  stylesheet: Stylesheet,
+  reason: 'mark-not-allowed' | 'marks-not-allowed',
+  message: string,
+  style: StyleName,
+  mark: VariantMark,
+): Refusal {
+  const state = markState(stylesheet, style, mark);
+  if (state.state === 'left-off') {
+    return { ok: false, reason, message, leftOff: { style, mark, from: state.from } };
+  }
+  return refuse(reason, message, { kind: 'declare-variant', style, mark });
+}
 const done = (...transactions: Transaction[]): Plan => ({ transactions });
 const isRefusal = (plan: Plan): plan is Refusal => 'ok' in plan;
 
@@ -220,11 +251,13 @@ function planToggleMark(
     // At a cursor the mark is only remembered for typing, so no change shows the problem later.
     const style = textStyle(state.doc, first.pos, first.node, stylesheet);
     if (selection.empty && style !== undefined && !markAllowed(stylesheet, style, mark)) {
-      return refuse('mark-not-allowed', `The style "${style}" does not allow ${mark}.`, {
-        kind: 'declare-variant',
+      return refuseMark(
+        stylesheet,
+        'mark-not-allowed',
+        `The style "${style}" does not allow ${mark}.`,
         style,
         mark,
-      });
+      );
     }
   }
   return fromCommand(state, toggleMark(type), NO_BLOCK);
@@ -867,17 +900,20 @@ function evaluate(
     VARIANT_MARKS.filter((mark: VariantMark) =>
       introduced.some((violation) => violation.style === style && violation.mark === mark),
     ).join(', ');
-  const fix: DeclareVariantFix = { kind: 'declare-variant', style: first.style, mark: first.mark };
   return MARK_COMMANDS.has(command.type)
-    ? refuse(
+    ? refuseMark(
+        stylesheet,
         'mark-not-allowed',
         `The style "${first.style}" does not allow ${marks(first.style)}.`,
-        fix,
+        first.style,
+        first.mark,
       )
-    : refuse(
+    : refuseMark(
+        stylesheet,
         'marks-not-allowed',
         `The text has marks that the style "${first.style}" does not allow: ${marks(first.style)}. Remove them first.`,
-        fix,
+        first.style,
+        first.mark,
       );
 }
 

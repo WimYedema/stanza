@@ -100,7 +100,10 @@ export function samplesOf(stylesheet: Stylesheet): readonly Sample[] {
 }
 
 /** Whether a sample matches what is typed in Find: its name or its label, in any case. */
-export function matches(sample: Sample, find: string): boolean {
+export function matches(
+  sample: { readonly name: string; readonly label: string | undefined },
+  find: string,
+): boolean {
   const wanted = find.trim().toLowerCase();
   if (wanted === '') return true;
   return (

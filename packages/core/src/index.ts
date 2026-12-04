@@ -278,6 +278,13 @@ export {
   type ResolvedParagraphStyle,
   type ResolvedTableStyle,
 } from './style-resolution.js';
+export {
+  markGaps,
+  markState,
+  stylesTakingMarks,
+  type MarkGap,
+  type MarkState,
+} from './mark-states.js';
 export { validateStylesheet } from './style-validation.js';
 export { isReservedStyle, styleReferences, type StyleFamily } from './style-references.js';
 export {

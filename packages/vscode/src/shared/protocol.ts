@@ -3,6 +3,12 @@
  * data. What the webview sends is untrusted, so the host checks it with `parseWebviewMessage`.
  */
 
+/** The marks a paragraph style offers as variants (`VARIANT_MARKS` of core). */
+export const VARIANT_MARKS = ['strong', 'emphasis', 'code', 'link'] as const;
+export type VariantMark = (typeof VARIANT_MARKS)[number];
+export const isVariantMark = (value: unknown): value is VariantMark =>
+  VARIANT_MARKS.includes(value as VariantMark);
+
 /** The defaults of a project (`ProjectDefaults` of core, which this file may not import). */
 export interface Defaults {
   readonly classification?: string;
@@ -215,10 +221,14 @@ export type WebviewMessage =
   | { readonly type: 'fix-reference-path'; readonly href: string }
   /** The person editing allows a mark in a paragraph style (ADR 0026). The host checks both. */
   | { readonly type: 'declare-variant'; readonly style: string; readonly mark: string }
-  /** Opens the style editor on the stylesheet of the project, at a style when one is given. */
+  /**
+   * Opens the style editor on the stylesheet of the project, at a style when one is given, and at
+   * the cell of a mark of that style in the marks grid when a mark is given (ADR 0107).
+   */
   | {
       readonly type: 'edit-styles';
       readonly style?: { readonly kind: 'paragraph-style' | 'table-style'; readonly name: string };
+      readonly mark?: VariantMark;
     }
   | { readonly type: 'open-as-text' }
   /** Writes the DOCX of the document now, as the top bar's Export DOCX asks (item 271). */
@@ -438,7 +448,10 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       if (typeof name !== 'string' || name.length === 0 || name.length > MAX_NAME_LENGTH) {
         return undefined;
       }
-      return { type: 'edit-styles', style: { kind, name } };
+      const mark = value['mark'];
+      if (mark === undefined) return { type: 'edit-styles', style: { kind, name } };
+      if (kind !== 'paragraph-style' || !isVariantMark(mark)) return undefined;
+      return { type: 'edit-styles', style: { kind, name }, mark };
     }
     case 'change': {
       const text = value['text'];

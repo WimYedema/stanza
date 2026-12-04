@@ -586,14 +586,14 @@ Some **strong** text.
         ok: false,
         reason: 'mark-not-allowed',
         message: 'The style "heading-1" does not allow strong.',
-        fix: { kind: 'declare-variant', style: 'heading-1', mark: 'strong' },
+        leftOff: { style: 'heading-1', mark: 'strong', from: 'heading-1' },
       });
       expect(api.check({ type: 'toggle-mark', mark: 'emphasis' })).toEqual({ ok: true });
       api.setPosition({ block: 1, offset: 2 });
       expect(api.check({ type: 'set-heading', level: 2 })).toMatchObject({
         ok: false,
         reason: 'marks-not-allowed',
-        fix: { kind: 'declare-variant', style: 'heading-2', mark: 'strong' },
+        leftOff: { style: 'heading-2', mark: 'strong', from: 'heading-1' },
       });
       expect(api.getDocument().document).toEqual(before);
       expect(onChange).not.toHaveBeenCalled();

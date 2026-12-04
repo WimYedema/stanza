@@ -111,10 +111,44 @@ ${CHROME_CSS}
   .token .font-sample { font-size: 22px; }
   .token .value { color: var(--vscode-descriptionForeground, #a9a9a9); font-size: 11px; overflow-wrap: anywhere; }
   /* The Page layout view: its two parts (ADR 0096). */
-  #parts { display: flex; gap: 6px; padding: 8px 12px; }
-  #parts button { padding: 3px 10px; border: 1px solid var(--vscode-button-border, #454545); border-radius: 3px;
+  #panel .mark-row.focused { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
+  /* The marks grid and the inspector of a gap (ADR 0107). */
+  #styles-parts { display: flex; gap: 6px; max-width: 820px; margin: 0 auto; padding: 8px 24px 0; }
+  #marks { max-width: 820px; margin: 0 auto; padding: 8px 24px 48px; color: var(--vscode-foreground, #cccccc);
+    font: 13px var(--vscode-font-family, sans-serif); }
+  .grid-filters { display: flex; gap: 12px; align-items: center; margin: 0 0 8px; }
+  .grid-filters select { padding: 2px 4px; background: var(--vscode-dropdown-background, #3c3c3c);
+    color: var(--vscode-dropdown-foreground, #cccccc); border: 1px solid var(--vscode-dropdown-border, #555555); }
+  .marks-grid { width: 100%; border-collapse: separate; border-spacing: 4px; background: none; }
+  .marks-grid th { padding: 2px 4px; text-align: left; font: 600 12px var(--vscode-font-family, sans-serif);
+    color: var(--vscode-foreground, #cccccc); }
+  .marks-grid .row-name { width: 150px; font-weight: 400; overflow-wrap: anywhere; }
+  .marks-grid .row-name .style-name { display: block; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .marks-grid .link-button { padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
+    color: var(--vscode-textLink-foreground, #3794ff); font: inherit; }
+  .mark-cell { display: block; width: 100%; padding: 4px 6px; border: 1px solid transparent; border-radius: 2px;
+    background: #ffffff; text-align: left; cursor: pointer; }
+  .mark-cell > p { margin: 0 !important; white-space: nowrap; overflow: hidden; }
+  .mark-cell .cell-state { display: block; font: 11px var(--vscode-font-family, sans-serif); color: #616161; }
+  .mark-cell.left-off { background: #e8e8e8; }
+  .mark-cell.left-off > p { color: #8a8a8a !important; }
+  .mark-cell.undeclared { background: repeating-linear-gradient(45deg, #ffffff, #ffffff 6px, #fff4ce 6px, #fff4ce 12px); }
+  .mark-cell.undeclared .cell-state { color: #8a5a00; font-weight: 600; }
+  .mark-cell[aria-pressed="true"] { border-color: var(--vscode-focusBorder, #007fd4); outline: 1px solid var(--vscode-focusBorder, #007fd4); }
+  .mark-cell:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
+  #gap { padding: 10px 14px 0; font: 12px var(--vscode-font-family, sans-serif); }
+  #gap .breadcrumb { margin: 0 0 8px; overflow-wrap: anywhere; }
+  #gap .breadcrumb .crumb { padding: 0; border: 0; background: none; color: var(--vscode-textLink-foreground, #3794ff);
+    font: inherit; cursor: pointer; }
+  #gap fieldset { margin: 8px 0; padding: 4px 8px; border: 1px solid var(--vscode-panel-border, #3c3c3c); }
+  #gap fieldset label { display: block; padding: 2px 0; }
+  #gap input { width: auto; }
+  #gap .muted { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  #gap .gap-preview { margin: 8px 0 4px; }
+  #gap .gap-actions { display: flex; gap: 6px; align-items: center; margin: 10px 0 0; }
+  #styles-parts button, #parts button { padding: 3px 10px; border: 1px solid var(--vscode-button-border, #454545); border-radius: 3px;
     background: transparent; color: var(--vscode-foreground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
-  #parts button[aria-pressed="true"] { background: var(--vscode-inputOption-activeBackground, rgba(0, 127, 212, 0.4));
+  #styles-parts button[aria-pressed="true"], #parts button[aria-pressed="true"] { background: var(--vscode-inputOption-activeBackground, rgba(0, 127, 212, 0.4));
     border-color: var(--vscode-inputOption-activeBorder, #007acc); }
   #parts p { margin: 4px 0; color: var(--vscode-descriptionForeground, #a9a9a9); font: 12px var(--vscode-font-family, sans-serif); }
   .side-panel { border-top: 1px solid var(--vscode-panel-border, #3c3c3c); padding: 0 0 16px; }
@@ -217,7 +251,11 @@ ${CHROME_CSS}
   <div id="top"><div id="toolbar" role="toolbar" aria-label="Style editor"></div></div>
   <div id="problems" role="status" hidden></div>
   <main id="centre">
-    <div id="styles-view"><div id="samples"></div></div>
+    <div id="styles-view">
+      <div id="styles-parts" role="group" aria-label="Parts of the Styles view"></div>
+      <div id="samples"></div>
+      <div id="marks" hidden></div>
+    </div>
     <div id="layout-view" hidden>
       <div id="parts" role="group" aria-label="Parts of the page layout"></div>
       <div id="cover-preview" hidden>
@@ -237,6 +275,7 @@ ${CHROME_CSS}
     <div id="inspector-body">
       <p id="inspector-empty" class="inspector-empty">Select a style to see and change it.</p>
       <div id="panel" class="side-panel" hidden></div>
+      <div id="gap" class="side-panel" hidden></div>
       <div id="theme" class="side-panel" hidden></div>
       <div id="pages" class="side-panel" hidden></div>
     </div>

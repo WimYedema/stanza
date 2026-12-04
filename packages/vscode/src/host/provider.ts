@@ -508,7 +508,10 @@ class EditorSession {
         await vscode.commands.executeCommand('workbench.action.reopenTextEditor');
         return;
       case 'edit-styles':
-        await vscode.commands.executeCommand(EDIT_STYLES_COMMAND, message.style);
+        await vscode.commands.executeCommand(
+          EDIT_STYLES_COMMAND,
+          message.style === undefined ? undefined : { ...message.style, mark: message.mark },
+        );
         return;
       case 'zoom-shown':
         this.zoomShown = { zoom: message.zoom, percent: message.percent };

@@ -445,6 +445,23 @@ describe('selecting a style on request', () => {
     expect(posted()[2]).toMatchObject({ type: 'init' });
   });
 
+  it('selects the cell of a mark in the marks grid when a mark is given (ADR 0107)', async () => {
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted()).toHaveLength(1);
+    });
+    requestStyleSelection(uri(), { kind: 'paragraph-style', name: 'heading-1', mark: 'strong' });
+    await settled(() => {
+      expect(posted()).toHaveLength(2);
+    });
+    expect(posted()[1]).toEqual({
+      type: 'select-style',
+      kind: 'paragraph-style',
+      name: 'heading-1',
+      mark: 'strong',
+    });
+  });
+
   it('does not select anything in an editor that was refused', async () => {
     panel = open('/w/p/styles/other.yaml', 'stanza-format: 1\n', {
       ...project(),

@@ -494,7 +494,8 @@ describe('the list of the block', () => {
     editor.setPosition({ block: 1, offset: 2 });
     const { styles } = lists();
     const needing = option(styles, 'heading:1');
-    expect(needing.textContent).toBe('Heading 1 (needs strong)');
+    // heading-1 leaves strong off on purpose (ADR 0107): the note then offers Edit style.
+    expect(needing.textContent).toBe('Heading 1 (strong left off)');
     expect(needing.disabled).toBe(false);
 
     styles.value = 'heading:1';
@@ -503,7 +504,7 @@ describe('the list of the block', () => {
       { type: 'set-heading', level: 1 },
       expect.objectContaining({
         ok: false,
-        fix: { kind: 'declare-variant', style: 'heading-1', mark: 'strong' },
+        leftOff: { style: 'heading-1', mark: 'strong', from: 'heading-1' },
       }),
     );
     // The list shows what the block is, since nothing was changed.

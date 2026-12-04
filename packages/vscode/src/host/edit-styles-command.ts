@@ -11,6 +11,7 @@ import {
   type StyleSelection,
 } from './styles-provider.js';
 import { locateStylesheet } from './styles-project.js';
+import { isVariantMark } from '../shared/protocol.js';
 
 export const EDIT_STYLES_COMMAND = 'stanza.editStyles';
 
@@ -19,9 +20,10 @@ const KINDS: readonly unknown[] = ['paragraph-style', 'character-style', 'table-
 /** The style to select, from the argument of the command, or nothing for anything else. */
 function selectionOf(value: unknown): StyleSelection | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
-  const { kind, name } = value as { kind?: unknown; name?: unknown };
+  const { kind, name, mark } = value as { kind?: unknown; name?: unknown; mark?: unknown };
   if (!KINDS.includes(kind) || typeof name !== 'string' || name === '') return undefined;
-  return { kind, name } as StyleSelection;
+  const isMark = kind === 'paragraph-style' && isVariantMark(mark);
+  return (isMark ? { kind, name, mark } : { kind, name }) as StyleSelection;
 }
 
 /**

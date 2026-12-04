@@ -197,6 +197,23 @@ describe('marks', () => {
     expect(outcome.next.doc.toJSON()).toEqual(doc.toJSON());
   });
 
+  it('says where a mark is left off on purpose, and offers no fix for it (ADR 0107)', () => {
+    const doc = build(paragraph('Some text', { style: 'quiet' }));
+    const outcome = run(select(doc, 'text', 4), { type: 'toggle-mark', mark: 'strong' });
+    expect(outcome.result).toEqual({
+      ok: false,
+      reason: 'mark-not-allowed',
+      message: 'The style "quiet" does not allow strong.',
+      leftOff: { style: 'quiet', mark: 'strong', from: 'quiet' },
+    });
+    const cursor = run(select(build(paragraph('Some text', { style: 'quiet' })), 'text'), {
+      type: 'toggle-mark',
+      mark: 'strong',
+    });
+    expect(cursor.result).toMatchObject({ leftOff: { from: 'quiet' } });
+    expect(cursor.result).not.toHaveProperty('fix');
+  });
+
   it('offers the fix for a mark at a cursor and for a link', () => {
     const cursor = run(select(build(paragraph('Some text', { style: 'plain' })), 'text'), {
       type: 'toggle-mark',

@@ -14,6 +14,7 @@ import {
   type Stylesheet,
   type TextProps,
   type Tokens,
+  type VariantMark,
 } from '@stanza/core';
 import { DEFAULT_VARIANTS } from '@stanza/format';
 import type { StyleUseCount, StylesWebviewMessage } from '../../shared/styles-protocol.js';
@@ -74,6 +75,10 @@ export interface PanelOptions {
 export interface ShowContext {
   /** A built-in style that the file leaves out (ADR 0107): it has no Delete. */
   readonly builtIn?: boolean;
+  /** A cell of the marks grid: its mark is the third level of the breadcrumb, its row outlined. */
+  readonly mark?: VariantMark;
+  /** Opens the properties of that mark's variant, after Declare it with changes. */
+  readonly openMark?: boolean;
 }
 
 export interface Panel {
@@ -252,6 +257,9 @@ export function createPanel({
   const adding = new Set<string>();
   /** Whether the properties nobody sets are shown; kept when another style is selected. */
   let showUnset = false;
+  /** The mark of a cell of the marks grid that the panel shows the style for (ADR 0107). */
+  let focusMark: VariantMark | undefined;
+  let familyCrumb: HTMLButtonElement | undefined;
   let usage: Readonly<Record<StyleKind, Readonly<Record<string, StyleUseCount>>>> | undefined;
 
   // The parts that are filled for each style.
@@ -420,17 +428,37 @@ export function createPanel({
     update();
   });
 
+  /** The breadcrumb: the family, the style, and the mark of a cell of the marks grid. */
+  function drawCrumb(): void {
+    if (current === undefined || familyCrumb === undefined) return;
+    if (focusMark === undefined) {
+      crumb.replaceChildren(familyCrumb, ' › ', el('b', 'crumb-current', displayName()));
+      return;
+    }
+    const { kind, name } = current;
+    const styleCrumb = el('button', 'crumb', displayName());
+    styleCrumb.type = 'button';
+    styleCrumb.addEventListener('click', () => {
+      selectStyle?.(kind, name);
+    });
+    crumb.replaceChildren(
+      familyCrumb,
+      ' › ',
+      styleCrumb,
+      ' › ',
+      el('b', 'crumb-current', titleOf(focusMark)),
+    );
+  }
+
   function buildHead(): void {
     headRows = [];
     if (current === undefined) return;
     const { kind, name } = current;
-    const family = el('button', 'crumb', FAMILY_TITLE[kind]);
-    family.type = 'button';
-    family.addEventListener('click', () => {
+    familyCrumb = el('button', 'crumb', FAMILY_TITLE[kind]);
+    familyCrumb.type = 'button';
+    familyCrumb.addEventListener('click', () => {
       selectFamily?.(kind);
     });
-    const here = el('b', 'crumb-current');
-    crumb.replaceChildren(family, ' › ', here);
 
     const labelCommit = change(stylePath('label'));
     const label = row(
@@ -601,7 +629,10 @@ export function createPanel({
 
   function update(): void {
     if (current === undefined) return;
-    crumb.querySelector('.crumb-current')?.replaceChildren(displayName());
+    drawCrumb();
+    for (const line of marks.querySelectorAll<HTMLElement>('.mark-row')) {
+      line.classList.toggle('focused', line.dataset['mark'] === focusMark);
+    }
     setsTitle.textContent = `${displayName()} sets`;
     marksTitle.textContent = `Marks in ${displayName()}`;
     for (const each of headRows) each.update();
@@ -684,7 +715,16 @@ export function createPanel({
         builtKey = key;
       }
       root.hidden = false;
+      const focusChanged = focusMark !== context.mark;
+      focusMark = current.kind === 'paragraph-style' ? context.mark : undefined;
       update();
+      if (focusMark !== undefined && (focusChanged || context.openMark === true)) {
+        // A cell of the marks grid (ADR 0107): its row, and with changes its properties, open.
+        const line = marks.querySelector<HTMLElement>(`.mark-row[data-mark="${focusMark}"]`);
+        const details = line?.nextElementSibling;
+        if (context.openMark === true && details instanceof HTMLDetailsElement) details.open = true;
+        line?.scrollIntoView({ block: 'nearest' });
+      }
       return true;
     },
     setUsage(next) {

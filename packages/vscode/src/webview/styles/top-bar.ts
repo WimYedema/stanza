@@ -2,7 +2,8 @@ import { el, option } from '../shared/dom.js';
 import { createMenuButton } from '../shared/menu.js';
 
 /**
- * The top bar of the style editor (ADR 0107): the views, Find, and the unsaved changes with Diff.
+ * The top bar of the style editor (ADR 0107): the views, Find, the count of undeclared marks, and
+ * the unsaved changes with Diff.
  * It never wraps. When it is too narrow it folds in a fixed order: Find becomes a button that
  * opens the field, then Diff goes into the More menu, then the views become a list.
  */
@@ -29,12 +30,16 @@ export interface TopBarOptions {
   readonly onView: (view: ViewId) => void;
   readonly onFind: (text: string) => void;
   readonly onDiff: () => void;
+  /** The count of undeclared marks was clicked: the marks grid with Only gaps. */
+  readonly onGaps?: () => void;
 }
 
 export interface TopBar {
   setView(view: ViewId): void;
   /** The count of changes against the saved file; none hides the line and Diff. */
   setChanges(count: number): void;
+  /** The count of undeclared marks (ADR 0107); none hides it. It never folds. */
+  setGaps(count: number): void;
   /** Folds what does not fit, in order, after unfolding everything. */
   fit(): void;
 }
@@ -45,6 +50,7 @@ const changesText = (count: number): string =>
 export function createTopBar(container: HTMLElement, options: TopBarOptions): TopBar {
   let view = options.view;
   let changes = 0;
+  let gaps = 0;
   let findOpen = false;
   const folded = new Set<Fold>();
 
@@ -125,13 +131,23 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
   diff.addEventListener('click', options.onDiff);
   changesGroup.append(status, diff);
 
+  // The count of undeclared marks, which opens the marks grid with Only gaps.
+  const gapsGroup = group('gaps');
+  const gapsButton = el('button', 'gaps');
+  gapsButton.type = 'button';
+  gapsButton.title = 'Show the marks that no style of a chain declares or leaves off';
+  gapsButton.addEventListener('click', () => {
+    options.onGaps?.();
+  });
+  gapsGroup.append(gapsButton);
+
   const more = createMenuButton('⋯', 'More actions', () => [
     { entries: [{ label: 'Diff', title: 'Compare with the saved file', run: options.onDiff }] },
   ]);
   const moreGroup = group('more');
   moreGroup.append(more.button);
 
-  container.append(tabs, viewList, spacer, findGroup, changesGroup, moreGroup);
+  container.append(tabs, viewList, spacer, findGroup, gapsGroup, changesGroup, moreGroup);
 
   function choose(id: ViewId): void {
     if (id === view) return;
@@ -160,6 +176,9 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
     const findFolded = folded.has('find') && !findOpen && find.value === '';
     find.hidden = findFolded;
     findButton.hidden = !findFolded;
+
+    gapsGroup.hidden = gaps === 0;
+    gapsButton.textContent = `${String(gaps)} undeclared ${gaps === 1 ? 'mark' : 'marks'}`;
 
     status.textContent = changes === 0 ? '' : changesText(changes);
     changesGroup.hidden = changes === 0;
@@ -195,6 +214,11 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
     setChanges(count) {
       if (count === changes) return;
       changes = count;
+      fit();
+    },
+    setGaps(count) {
+      if (count === gaps) return;
+      gaps = count;
       fit();
     },
     fit,

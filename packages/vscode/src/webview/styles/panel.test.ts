@@ -657,6 +657,41 @@ describe('changes from the page', () => {
   });
 });
 
+describe('a cell of the marks grid (ADR 0107)', () => {
+  it('names the mark in the breadcrumb and outlines its row', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    panel.show(entry('heading-1'), stylesheet, { mark: 'emphasis' });
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe(
+      'Paragraph styles › Title › Emphasis',
+    );
+    const focused = [...root.querySelectorAll<HTMLElement>('.mark-row.focused')];
+    expect(focused.map((row) => row.dataset['mark'])).toEqual(['emphasis']);
+    panel.show(entry('heading-1'), stylesheet);
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe('Paragraph styles › Title');
+    expect(root.querySelectorAll('.mark-row.focused')).toHaveLength(0);
+  });
+
+  it('opens the properties of the variant when asked, after Declare it with changes', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    panel.show(entry('heading-1'), stylesheet, { mark: 'emphasis', openMark: true });
+    const details = root.querySelector<HTMLElement>('.mark-row[data-mark="emphasis"]')
+      ?.nextElementSibling as HTMLDetailsElement | null;
+    expect(details?.open).toBe(true);
+  });
+
+  it('selects the style from its level of the breadcrumb', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const selectStyle = vi.fn();
+    root.replaceChildren();
+    panel = createPanel({ root, send, openToken, selectStyle });
+    panel.show(entry('heading-1'), stylesheet, { mark: 'strong' });
+    const crumbs = [...root.querySelectorAll<HTMLButtonElement>('.breadcrumb .crumb')];
+    expect(crumbs.map((crumb) => crumb.textContent)).toEqual(['Paragraph styles', 'Title']);
+    crumbs[1]?.click();
+    expect(selectStyle).toHaveBeenCalledWith('paragraph-style', 'heading-1');
+  });
+});
+
 describe('the marks', () => {
   const path = (...keys: string[]): string[] => [
     'paragraph-styles',

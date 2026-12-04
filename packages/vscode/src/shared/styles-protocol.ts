@@ -1,4 +1,10 @@
-import { parseImages, type DroppedImage, type Reason } from './protocol.js';
+import {
+  isVariantMark,
+  parseImages,
+  type DroppedImage,
+  type Reason,
+  type VariantMark,
+} from './protocol.js';
 
 /**
  * The messages between the extension host and the webview of the style editor (ADR 0036). Both
@@ -13,7 +19,13 @@ export type StylesHostMessage =
   /** A change that the webview asked for was not made, and why. */
   | { readonly type: 'edit-refused'; readonly message: string }
   /** Selects a style, such as the one that the person was looking at in a document. */
-  | { readonly type: 'select-style'; readonly kind: StyleKind; readonly name: string }
+  /** Selects a style; with a mark, its cell in the marks grid (ADR 0107). */
+  | {
+      readonly type: 'select-style';
+      readonly kind: StyleKind;
+      readonly name: string;
+      readonly mark?: VariantMark;
+    }
   /** The page layout of the document the editor was opened from, and its file name (ADR 0096). */
   | { readonly type: 'document-layout'; readonly name: string; readonly document: string }
   /** The file is not the stylesheet of a project, and why. */
@@ -222,8 +234,10 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
       return typeof message === 'string' ? { type: 'edit-refused', message } : undefined;
     }
     case 'select-style': {
-      const { kind, name } = value;
-      return isStyleKind(kind) && isName(name) ? { type: 'select-style', kind, name } : undefined;
+      const { kind, name, mark } = value;
+      if (!isStyleKind(kind) || !isName(name)) return undefined;
+      if (mark === undefined) return { type: 'select-style', kind, name };
+      return isVariantMark(mark) ? { type: 'select-style', kind, name, mark } : undefined;
     }
     case 'document-layout': {
       const { name, document } = value;

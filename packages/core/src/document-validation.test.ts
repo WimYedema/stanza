@@ -85,22 +85,34 @@ describe('validateDocument', () => {
   });
 
   it('names the mark and the style', () => {
-    const [diagnostic] = validateDocument(documentOf(heading([run('a', strong)])), stylesheet);
+    const [diagnostic] = validateDocument(
+      documentOf(paragraph([run('a', code)], { style: n('list-numbered') })),
+      stylesheet,
+    );
     expect(diagnostic).toEqual(
       expect.objectContaining({
         severity: 'error',
-        message: '"strong" is not offered by the style "heading-1".',
+        message: '"code" is not offered by the style "list-numbered".',
       }),
     );
   });
 
   it('offers to declare the variant, which only the person editing decides', () => {
-    const [diagnostic] = validateDocument(documentOf(heading([run('a', strong)])), stylesheet);
+    const [diagnostic] = validateDocument(
+      documentOf(paragraph([run('a', code)], { style: n('list-numbered') })),
+      stylesheet,
+    );
     expect(diagnostic?.fix).toEqual({
       kind: 'declare-variant',
-      style: n('heading-1'),
-      mark: 'strong',
+      style: n('list-numbered'),
+      mark: 'code',
     });
+  });
+
+  it('says that a mark is left off on purpose, and offers no fix for it (ADR 0107)', () => {
+    const [diagnostic] = validateDocument(documentOf(heading([run('a', strong)])), stylesheet);
+    expect(diagnostic?.message).toBe('"strong" is left off on purpose in the style "heading-1".');
+    expect(diagnostic?.fix).toBeUndefined();
   });
 
   it('uses the style of the block, then of the list, then the default', () => {

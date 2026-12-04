@@ -8,15 +8,14 @@ import { parseDocument, parseStylesheet } from '@stanza/format';
 import { describeAppearance } from './appearance.js';
 import { createObjectTab, referenceTo, type ObjectTab } from './object-tab.js';
 
-const stylesheet = parseStylesheet(
-  readFileSync(
-    join(
-      dirname(fileURLToPath(import.meta.url)),
-      '../../../../../fixtures/example-project/styles/default.yaml',
-    ),
-    'utf8',
-  ).replaceAll('\r\n', '\n'),
-).stylesheet;
+const SHEET_TEXT = readFileSync(
+  join(
+    dirname(fileURLToPath(import.meta.url)),
+    '../../../../../fixtures/example-project/styles/default.yaml',
+  ),
+  'utf8',
+).replaceAll('\r\n', '\n');
+const stylesheet = parseStylesheet(SHEET_TEXT).stylesheet;
 
 const TEXT = `---
 stanza-format: 2
@@ -115,10 +114,24 @@ describe('the Properties tab (ADR 0105)', () => {
     expect(host.answered).toHaveBeenCalled();
   });
 
-  it('offers to declare a mark the style does not offer', () => {
+  it('says that a mark is left off on purpose, and offers Edit style for it (ADR 0107)', () => {
     // heading-1 switches strong off, so it is not offered there.
     at(0, 1);
     expect(headings()).toContain('Marks in heading-1');
+    const off = root.querySelector('.inspector-marks .left-off');
+    expect(off?.textContent).toContain('Strong: left off on purpose');
+    (off?.querySelector('button') as HTMLButtonElement).click();
+    expect(host.editStyle).toHaveBeenCalledWith('paragraph-style', 'heading-1', 'strong');
+    expect(host.declareVariant).not.toHaveBeenCalled();
+  });
+
+  it('offers to declare a mark that no style of the chain mentions', () => {
+    // Without its strong in body and its false in heading-1, no style of the chain mentions it.
+    const undeclared = parseStylesheet(
+      SHEET_TEXT.replace('      strong: { bold: true }\n', '').replace('      strong: false\n', ''),
+    ).stylesheet;
+    editor.setStylesheet(undeclared);
+    at(0, 1);
     const missing = root.querySelector('.inspector-marks .not-offered');
     expect(missing?.textContent).toContain('Strong: not offered');
     (missing?.querySelector('button') as HTMLButtonElement).click();

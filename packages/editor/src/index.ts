@@ -6,6 +6,7 @@ export {
   runCommand,
   type CommandResult,
   type EditorCommand,
+  type LeftOff,
   type RefusalReason,
 } from './commands.js';
 export { editorContext, type EditorContext, type FigureState, type MarkState } from './context.js';

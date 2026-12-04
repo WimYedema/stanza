@@ -11,6 +11,7 @@ import { CAPTION_STYLE, collectCaptionEntries, numberCaptions } from './captions
 import { FIGURE_STYLE, figureSrcPath, hasFigureExtension } from './figure.js';
 import { diagramSourceProblems } from './diagram.js';
 import { isDiagram } from './document.js';
+import { markState } from './mark-states.js';
 import type {
   Block,
   Document,
@@ -165,14 +166,28 @@ export function validateDocument(
           !reported.has(mark.type)
         ) {
           reported.add(mark.type);
-          report(
-            'error',
-            'mark-not-allowed',
-            `"${mark.type}" is not offered by the style "${style}".`,
-            path,
-            undefined,
-            { kind: 'declare-variant', style, mark: mark.type },
-          );
+          // A mark left off on purpose (ADR 0107) gets no quick fix: declaring it would undo a
+          // decision of the stylesheet, which is made in the style editor.
+          const state = markState(stylesheet, style, mark.type);
+          if (state.state === 'left-off') {
+            report(
+              'error',
+              'mark-not-allowed',
+              state.from === style
+                ? `"${mark.type}" is left off on purpose in the style "${style}".`
+                : `"${mark.type}" is left off on purpose in the style "${state.from}", a base of "${style}".`,
+              path,
+            );
+          } else {
+            report(
+              'error',
+              'mark-not-allowed',
+              `"${mark.type}" is not offered by the style "${style}".`,
+              path,
+              undefined,
+              { kind: 'declare-variant', style, mark: mark.type },
+            );
+          }
         }
       }
     }

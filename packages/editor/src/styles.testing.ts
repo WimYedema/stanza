@@ -20,6 +20,7 @@ paragraph-styles:
   list-numbered: {}
   plain: {}
   note: { based-on: body }
+  quiet: { based-on: body, variants: { strong: false } }
 character-styles:
   marker: { bold: true }
 table-styles:

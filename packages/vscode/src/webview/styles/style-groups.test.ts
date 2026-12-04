@@ -80,6 +80,6 @@ describe('the samples of a stylesheet', () => {
     expect(matches(note, 'NOTE')).toBe(true);
     expect(matches(note, '  ')).toBe(true);
     expect(matches(note, 'heading')).toBe(false);
-    expect(matches({ ...note, name: 'tip' as never }, 'note')).toBe(true);
+    expect(matches({ ...note, name: 'tip' }, 'note')).toBe(true);
   });
 });

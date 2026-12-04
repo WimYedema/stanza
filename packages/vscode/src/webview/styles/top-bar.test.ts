@@ -77,6 +77,23 @@ describe('the top bar of the style editor (ADR 0107)', () => {
     expect(shown()).not.toContain('changes');
   });
 
+  it('shows the count of undeclared marks only when there are some, and opens the gaps', () => {
+    const onGaps = vi.fn();
+    toolbar.replaceChildren();
+    bar = createTopBar(toolbar, { view: 'styles', onView, onFind, onDiff, onGaps });
+    expect(shown()).not.toContain('gaps');
+    bar.setGaps(3);
+    expect(shown()).toContain('gaps');
+    const button = toolbar.querySelector<HTMLButtonElement>('button.gaps');
+    expect(button?.textContent).toBe('3 undeclared marks');
+    button?.click();
+    expect(onGaps).toHaveBeenCalledOnce();
+    bar.setGaps(1);
+    expect(button?.textContent).toBe('1 undeclared mark');
+    bar.setGaps(0);
+    expect(shown()).not.toContain('gaps');
+  });
+
   describe('folding when narrow', () => {
     /** Lays the bar out as if Find were 200 px wide and each other control 100 px, in a bar of the given width. */
     const layOut = (width: number): void => {
