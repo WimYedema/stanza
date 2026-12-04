@@ -131,7 +131,7 @@ A view names a set from the catalogue, not a file, so a set can move without its
 <!-- stanza: #gc2h6xcmfv -->
 ## Document types
 
-The metadata of a document is its own record, and `metadata-fields` in `stanza.yaml` is the record type of the project's documents. A document says its type in a field of its front matter (`type: adr`), plain in the file and unchanged when the file moves. A **document type** (item 148) is a record type for the metadata of one kind of document, which includes the built-in fields of ADR 0007 (`title`, `authors` and the others) without declaring them, such as an ADR or a policy, together with the sections that kind requires.
+The metadata of a document is its own record, and `metadata-fields` in `stanza.yaml` is the record type of the project's documents. A document says its type in a field of its front matter (`type: adr`), plain in the file and unchanged when the file moves. A **document type** (item 148, ADR 0109) is one kind of document, such as an ADR or a policy. It names the record type of its metadata, defined once under `record-types`, and adds the sections that kind requires. Every document also has the built-in fields of ADR 0007 (`title`, `authors` and the others) without declaring them.
 
 A document type can require sections, in order, and allows sections it does not name between them. A section is a heading of a given text and level. Its rule says what it may hold:
 

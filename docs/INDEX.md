@@ -10,6 +10,7 @@ Read the ADR for the topic you work on; later ADRs refine earlier ones, so read 
 - 0018: `stanza-toc` block (0103 adds lists of figures and tables). 0011: heading numbering. 0068: references inside a document.
 - 0007: project file and metadata. 0020: assigning IDs.
 - 0108: record types in `stanza.yaml` (`record-types`), the types of fields and their canonical stored forms, keys (a key field, numbered in sequence, or a key Stanza writes), the catalogue of sets of data (`data`), and tables typed in their annotation (`type=`). Read the note `data-model` first.
+- 0109: document types (`document-types`), each naming the record type of its metadata: the field `type` in the front matter, metadata fields, required sections with rules on their content, numbered documents and their file names, and the documents of a type as a set of the catalogue.
 - 0082: project link-scheme templates, offline URL resolution, editor and DOCX destinations.
 - 0081: plain metadata values as semantic inline references, document format 2 and staged implementation.
 - 0102: figures (an annotated image paragraph, alt text, full or half width), captions of figures and tables, their numbers per document, and references with computed text in the atom notation of 0081.
