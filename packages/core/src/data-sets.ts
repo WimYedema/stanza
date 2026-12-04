@@ -30,6 +30,8 @@ export interface DataSetEntry {
   /** The record type; a file needs one, a table takes its type from its annotation. */
   readonly type?: string;
   readonly read?: Partial<CsvReadOptions>;
+  /** The key of the list of records in a JSON or YAML file that holds more (ADR 0112). */
+  readonly records?: string;
 }
 
 export type DataSource =
@@ -90,12 +92,30 @@ export function validateCatalogue(
         path: at,
       });
     }
-    if (entry.read !== undefined && source?.kind !== 'file') {
+    const extension = source?.kind === 'file' ? /\.([a-z]+)$/i.exec(source.path)?.[1] : undefined;
+    const format = extension?.toLowerCase();
+    if (source?.kind === 'file' && !['csv', 'json', 'yaml', 'yml'].includes(format ?? '')) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'invalid-source',
+        message: `"${entry.source}" must end in .csv, .json, .yaml or .yml, which says its format.`,
+        path: `${at}.source`,
+      });
+    }
+    if (entry.read !== undefined && format !== 'csv') {
       diagnostics.push({
         severity: 'error',
         code: 'invalid-data-set',
-        message: `Only a data file is read with "read" options.`,
+        message: `Only a CSV file is read with "read" options.`,
         path: `${at}.read`,
+      });
+    }
+    if (entry.records !== undefined && !['json', 'yaml', 'yml'].includes(format ?? '')) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'invalid-data-set',
+        message: `Only a JSON or YAML file names its list of records with "records".`,
+        path: `${at}.records`,
       });
     }
   }

@@ -27,6 +27,21 @@ export {
 export { blockStartLines, parseDocument, type ParseResult } from './parse.js';
 export { parseProject, type ProjectParseResult } from './project.js';
 export {
+  matchColumns,
+  splitList,
+  tableRecords,
+  type Column,
+  type RecordsResult,
+} from './records.js';
+export {
+  MAX_DATA_FILE_BYTES,
+  dataFileFormat,
+  parseCsv,
+  readDataFile,
+  type DataFileFormat,
+  type DataFileOptions,
+} from './data-files.js';
+export {
   editDocumentList,
   type DocumentListChange,
   type DocumentListEdit,
