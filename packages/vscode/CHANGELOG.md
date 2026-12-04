@@ -1,9 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
-- A top-level ` ```mermaid ` fence is a diagram, numbered, captioned and referred to like any figure, with its alt text in the annotation (`alt="…"`). Its picture is stored in `assets/diagrams/` as an SVG with a PNG beside it, and Word gets the SVG with the PNG as its fallback, at its own size and never enlarged. The editor shows the stored picture; drawing and editing diagrams in the editor come later.
-- Validating reports a diagram without a stored picture, or with one that is out of date, and a diagram that sets its own theme or colours. A `diagrams` section in the stylesheet gives the colours of diagrams as tokens; the font is that of the body text.
+A new layout for both editors: a top bar, the page in the centre and an inspector beside it. Diagrams written as Mermaid text, and review comments in a tab of their own.
+
+- **Document editor.** A path bar under the top bar shows where the cursor is, from the document down to the mark; choosing a level outlines that block and tags it with its style. An inspector on the right shows what is chosen: its style, the marks its style offers, its ID and what refers to it, a figure's alt text and size, its caption, and its checks. It folds into a rail when the editor is narrow.
+- The top bar is one row that never wraps: the rarest actions fold into `⋯` when it is narrow. **Export DOCX** is a button and a command.
+- Zoom is in the status bar, with steps and **Fit width**, and commands to zoom in, out and reset. The Sheet button and the plain page are gone.
+- **The Review tab.** A document's review threads are in a tab of the inspector, numbered as markers in the margin of the page, with Push and Pull at the top. Threads whose text is gone can be reattached to the selection, and changes made in Word are listed, never applied.
+- **The Problems tab** lists the checks of the document, those at the cursor first, with their quick fixes. A mark that a style does not offer gets a note at the cursor with **Declare variant**. The document's properties (title, authors, metadata) are in the inspector.
+- **Diagrams.** A top-level ` ```mermaid ` fence is a diagram, numbered, captioned and referred to like any figure, with its alt text in the annotation (`alt="…"`). Its picture is stored in `assets/diagrams/` as an SVG with a PNG beside it; Word gets the SVG with the PNG as its fallback, at its own size and never enlarged.
+- **Diagram** in the top bar inserts one; a double click edits its text under the drawing, which is drawn again as you type, with Mermaid's error and line when it cannot be. A diagram whose picture is missing or out of date is drawn again when the document opens.
+- `stanza diagrams` draws the pictures with an installed Edge or Chrome, never downloading one; `stanza diagrams --check` needs no browser, for CI. Validating reports a diagram without a picture or with one that is out of date, and a diagram that sets its own theme or colours. A `diagrams` section in the stylesheet gives the colours of diagrams as tokens; the font is that of the body text.
+- **Style editor.** The views are **Styles**, **Page layout**, **Theme** and **Uses in project**, with one inspector for what is selected. Styles shows every style at once, in groups, drawn on real text from the project; the inspector shows what a style sets, what it inherits and from which style, its marks and how much the project uses it.
+- **Marks** in the Styles view is a grid of paragraph styles against Strong, Emphasis, Code and Link. A gap, where no style of the chain says anything about a mark, can be declared, declared with changes, or left off on purpose (`false`); the top bar counts the gaps.
+- Table styles are sample tables whose parts (table, header row, banded rows, borders, cell text) are selected on the sample, each shown on its own in the inspector.
+- **Theme** says how many styles use each colour and font, and the inspector of a token lists every style, table part and page layout that uses it, each a link.
+- **Edit style** in the document editor opens the style of the block at the cursor, its sample showing that block, and **Back to document** returns. **Uses in project** lists every use of a style by document; a click opens the document there.
+- Both editors look the same: square pages on the same grey desk, and the chosen block, sample or cell outlined in one colour.
 
 ## 0.4.0
 
