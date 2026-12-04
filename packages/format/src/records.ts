@@ -55,7 +55,7 @@ export function splitList(text: string): readonly string[] {
 const plainText = (inlines: readonly Inline[]): string => inlines.map(inlineText).join('');
 
 /** The text of a cell: its paragraphs joined by spaces, and the items of a list. */
-function cellText(cell: TableCell): string {
+export function cellText(cell: TableCell): string {
   return cell.blocks
     .map((block) =>
       block.type === 'paragraph'

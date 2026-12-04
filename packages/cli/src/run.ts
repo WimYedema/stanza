@@ -861,16 +861,21 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     );
     for (const file of result.files) {
       if (file.status !== 'changed') continue;
+      const added = [
+        ...(file.assigned === 0 ? [] : [plural(file.assigned, 'ID')]),
+        ...(file.keys === 0 ? [] : [plural(file.keys, 'record key')]),
+      ];
       const ids =
-        file.assigned === 0
+        added.length === 0
           ? ''
-          : ` (${plural(file.assigned, 'ID')} ${options.check ? 'missing' : 'assigned'})`;
+          : ` (${added.join(' and ')} ${options.check ? 'missing' : 'assigned'})`;
       io.stdout(`${word} ${file.path}${ids}\n`);
     }
     io.stdout(result.diagnostics.map(formatDiagnostic).join(''));
     const total = result.files.reduce((sum, file) => sum + file.assigned, 0);
+    const keys = result.files.reduce((sum, file) => sum + file.keys, 0);
     const ids = assignIds
-      ? `, ${plural(total, 'ID')} ${options.check ? 'missing' : 'assigned'}`
+      ? `, ${plural(total, 'ID')}${keys === 0 ? '' : ` and ${plural(keys, 'record key')}`} ${options.check ? 'missing' : 'assigned'}`
       : '';
     io.stdout(
       `Checked ${plural(result.files.length, 'document')}: ${String(count('changed'))} ${word}, ${String(count('refused'))} refused${ids}.\n`,

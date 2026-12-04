@@ -27,6 +27,14 @@ export {
 export { blockStartLines, parseDocument, type ParseResult } from './parse.js';
 export { parseProject, type ProjectParseResult } from './project.js';
 export {
+  completeRecordTable,
+  completeRecordTables,
+  headerMismatches,
+  type CompleteTableOptions,
+  type CompletedTable,
+} from './record-tables.js';
+export {
+  cellText,
   matchColumns,
   splitList,
   tableRecords,
