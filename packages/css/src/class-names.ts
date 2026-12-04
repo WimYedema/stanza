@@ -9,6 +9,14 @@ import type { StyleName, VariantMark } from '@stanza/core';
 /** The root of the editor, which the CSS is scoped to. */
 export const SCOPE_CLASS = 'stanza-document';
 
+/**
+ * The colour of what is chosen on a page, in both editors (`ux-principles` principle 18): the block,
+ * a figure, a sample, a cell of the marks grid, an area of a cover. A page keeps its own colours
+ * whatever the VS Code theme, so this is fixed too: the page of each editor sets the property to
+ * the blue of VS Code's focus, which is also the fallback here.
+ */
+export const PAGE_SELECTION_COLOUR = 'var(--stanza-page-selection, #0078d4)';
+
 /** A bulleted or numbered list element. */
 export const LIST_CLASS = 'stanza-list';
 

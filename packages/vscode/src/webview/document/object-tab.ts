@@ -195,7 +195,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         );
       } else if (leftOffIn(style, mark) !== undefined) {
         // A decision of the stylesheet, changed in the style editor (ADR 0107).
-        item.className = 'not-offered left-off';
+        item.className = 'left-off';
         item.append(
           el('span', 'term', `${MARK_NAMES[mark]}: left off on purpose`),
           button(

@@ -97,8 +97,16 @@ describe('the keys of the editor', () => {
     });
     press('b', { ctrlKey: true });
     expect(runsOf(current)).toHaveLength(1);
-    expect(notices).toEqual([
-      { code: 'mark-not-allowed', message: 'The style "plain" does not allow strong.' },
+    expect(notices).toMatchObject([
+      {
+        code: 'mark-not-allowed',
+        message: 'The style "plain" does not allow strong.',
+        // With the command and its answer, so that the key's refusal gets the note a button's does.
+        answer: {
+          command: { type: 'toggle-mark', mark: 'strong' },
+          result: { ok: false, fix: { kind: 'declare-variant', style: 'plain', mark: 'strong' } },
+        },
+      },
     ]);
   });
 

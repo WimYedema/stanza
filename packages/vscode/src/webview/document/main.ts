@@ -658,7 +658,9 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     ...(message.linkSchemes !== undefined ? { linkSchemes: message.linkSchemes } : {}),
     onChange,
     onNotice: (notice) => {
-      say(`${notice.code}: ${notice.message}`);
+      // A refused key is answered as a refused button is: a mark left off or not offered gets its note.
+      if (notice.answer !== undefined) answered(notice.answer.command, notice.answer.result);
+      else say(`${notice.code}: ${notice.message}`);
     },
     onReferenceTrigger: () => {
       references.open({ replaces: '@' });

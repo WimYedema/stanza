@@ -29,23 +29,10 @@ ${CHROME_CSS}
    * page (the samples, the marks grid, the page layout) the page lies on the same grey desk as in
    * the document editor, in every theme, and nothing else lies on the desk: the controls for it are
    * in bars in the colours of the VS Code theme, as the top bar and the inspector are. The Theme
-   * view shows no page, so it has the theme's background. VS Code gives a webview's body side
-   * padding; the bars and the inspector go edge to edge.
+   * view shows no page, so it has the theme's background. The buttons and the message bar are those
+   * of CHROME_CSS, as in the document editor.
    */
   html, body { background: var(--vscode-editor-background, #1e1e1e); color: var(--vscode-foreground, #cccccc); }
-  body { padding: 0; }
-  .side-panel button:not(.reset):not(.crumb):not(.from):not(.link-button):not(.token-link),
-  #samples button.new-style {
-    border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px;
-    background: var(--vscode-button-secondaryBackground, #313131); color: var(--vscode-button-secondaryForeground, #cccccc);
-    cursor: pointer; }
-  .side-panel button:not(.reset):not(.crumb):not(.from):not(.link-button):not(.token-link):hover {
-    background: var(--vscode-button-secondaryHoverBackground, #3c3c3c); }
-  .side-panel button.primary { background: var(--vscode-button-background, #0078d4);
-    color: var(--vscode-button-foreground, #ffffff); }
-  .side-panel button.primary:hover { background: var(--vscode-button-hoverBackground, #026ec1); }
-  #problems { padding: 6px 12px; background: var(--vscode-inputValidation-warningBackground, #5a3b00);
-    color: var(--vscode-editorWarning-foreground, #ffcc66); font: 12px var(--vscode-editor-font-family, monospace); }
   /* The top bar of the style editor (ADR 0107): the views as tabs, Find, the unsaved changes. */
   #toolbar .group[data-group="views"], #toolbar .group[data-group="view-list"],
   #toolbar .group[data-group="find"], #toolbar .group[data-group="more"] { padding-left: 0; border-left: 0; }
@@ -74,7 +61,7 @@ ${CHROME_CSS}
   #panel .inspector-section > p { margin: 0 14px 6px; }
   #panel .set-property { box-sizing: border-box; width: calc(100% - 28px); margin: 6px 14px 0; }
   #panel .inherited-row, #panel .unset-row, #panel .mark-row { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr) auto auto;
-    gap: 2px 6px; align-items: center; padding: 2px 12px; }
+    gap: 2px 6px; align-items: center; padding: 2px 14px; }
   #panel .unset-row { grid-template-columns: minmax(0, 38%) minmax(0, 1fr) auto; }
   /*
    * An inherited value, with where it comes from under it and Set here beside both: on one line the
@@ -102,7 +89,7 @@ ${CHROME_CSS}
    * in the UI font, so that they read as notes in the margin and the samples as the document.
    */
   #samples { box-sizing: border-box; width: calc(100% - 48px); max-width: 860px; margin: 12px auto 48px;
-    padding: 8px 28px 28px; background: #ffffff; color: #1f2328; border-radius: 4px;
+    padding: 8px 28px 28px; background: #ffffff; color: #1f2328;
     box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
     font: 13px var(--vscode-font-family, sans-serif); }
   .sample-group { margin: 18px 0 0; }
@@ -117,13 +104,13 @@ ${CHROME_CSS}
   .sample { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 18px; align-items: baseline;
     padding: 8px 10px; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
   .sample:hover { background: #f6f8fa; }
-  .sample:focus-visible { outline: 2px solid #0969da; outline-offset: 1px; }
-  .sample.selected { border-color: #0969da; background: #eaf4ff; }
+  /* What is chosen on a page is outlined as in the document editor (principle 18). */
+  .sample:focus-visible { outline: 2px solid var(--stanza-page-selection); outline-offset: 1px; }
+  .sample.selected { outline: 2px solid var(--stanza-page-selection); outline-offset: 1px; }
   .sample-name { align-self: stretch; padding-right: 14px; border-right: 1px solid #d8dee4; font-size: 11px;
     line-height: 1.45; color: #8c959f; overflow-wrap: anywhere; }
   .sample-name b { color: #57606a; font-size: 12px; font-weight: 600; }
-  .sample.selected .sample-name { border-right-color: #9ec5f0; }
-  .sample.selected .sample-name b { color: #0969da; }
+  .sample.selected .sample-name b { color: var(--stanza-page-selection); }
   .sample-name .about { display: block; }
   /* The sample sits on the sheet: the paper of the scope is the sheet's, not a box of its own. */
   .sample-body.stanza-document { overflow: hidden; background: transparent; }
@@ -171,7 +158,7 @@ ${CHROME_CSS}
   .grid-filters select { padding: 2px 4px; background: var(--vscode-dropdown-background, #3c3c3c);
     color: var(--vscode-dropdown-foreground, #cccccc); border: 1px solid var(--vscode-dropdown-border, #555555); }
   /* The grid is on paper too, as the samples are: the cells draw the marks as a document would. */
-  .paper { box-sizing: border-box; padding: 6px 18px 18px; background: #ffffff; color: #1f2328; border-radius: 4px;
+  .paper { box-sizing: border-box; padding: 6px 18px 18px; background: #ffffff; color: #1f2328;
     box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
   .paper .samples-empty { margin: 12px 0 0; }
   .marks-grid { width: 100%; table-layout: fixed; border-collapse: collapse; background: none; }
@@ -195,8 +182,8 @@ ${CHROME_CSS}
   .mark-cell.left-off > p { color: #8c959f !important; }
   .mark-cell.undeclared { background: repeating-linear-gradient(135deg, #fff4e0 0 6px, #ffffff 6px 12px); }
   .mark-cell.undeclared .cell-state { color: #7a5a1e; font-weight: 600; }
-  .mark-cell[aria-pressed="true"] { outline: 2px solid #0969da; outline-offset: -2px; }
-  .mark-cell:focus-visible { outline: 2px solid #0969da; outline-offset: -2px; }
+  .mark-cell[aria-pressed="true"] { outline: 2px solid var(--stanza-page-selection); outline-offset: -2px; }
+  .mark-cell:focus-visible { outline: 2px solid var(--stanza-page-selection); outline-offset: -2px; }
   #gap { padding: 10px 14px 0; font: 12px var(--vscode-font-family, sans-serif); }
   #gap .breadcrumb { margin: 0 0 8px; overflow-wrap: anywhere; }
   #gap .breadcrumb .crumb { padding: 0; border: 0; background: none; color: var(--vscode-textLink-foreground, #3794ff);
@@ -213,15 +200,16 @@ ${CHROME_CSS}
     border-color: var(--vscode-inputOption-activeBorder, #007acc); }
   #parts p { margin: 4px 0; color: var(--vscode-descriptionForeground, #a9a9a9); font: 12px var(--vscode-font-family, sans-serif); }
   .side-panel { border-top: 1px solid var(--vscode-panel-border, #3c3c3c); padding: 0 0 16px; }
-  .side-panel summary { margin: 0; padding: 8px 12px 2px; font-size: 11px; font-weight: 600;
+  .side-panel summary { margin: 0; padding: 8px 14px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
     text-transform: uppercase; color: var(--vscode-descriptionForeground, #9d9d9d); cursor: pointer; }
   .side-panel .subgroup, .side-panel .variant { margin-left: 12px; border-left: 2px solid var(--vscode-panel-border, #3c3c3c); }
   .side-panel .subgroup > summary, .side-panel .variant > summary { font-weight: 400;
-    text-transform: none; }
+    text-transform: none; letter-spacing: 0; }
   .side-panel .row { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr) 20px; gap: 2px 6px;
-    align-items: center; padding: 2px 12px; }
-  .side-panel .title { font-size: 12px; }
-  .side-panel .hint { margin: 0 12px 4px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
+    align-items: center; padding: 2px 14px; }
+  /* The name of a row is in the colour of the Object tab's names. */
+  .side-panel .title { font-size: 12px; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .side-panel .hint { margin: 0 14px 4px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
   .side-panel .control { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
   /* A number beside its unit or a token: the field keeps a fixed width so the rest has room. */
   .side-panel .control > input[type="number"] { flex: 1 1 56px; max-width: 96px; }
@@ -236,7 +224,6 @@ ${CHROME_CSS}
     padding: 2px 4px; font: 12px var(--vscode-font-family, sans-serif); background: var(--vscode-input-background, #3c3c3c);
     color: var(--vscode-input-foreground, #cccccc); border: 1px solid var(--vscode-input-border, #555555); }
   #theme input[type="color"] { flex: none; width: 32px; padding: 0; }
-  .side-panel button:not(.reset) { padding: 2px 10px; font: 12px var(--vscode-font-family, sans-serif); }
   .side-panel .unit { font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
   .side-panel .reset { padding: 0; border: 0; background: none; color: var(--vscode-descriptionForeground, #9d9d9d); cursor: pointer; }
   .side-panel button.token-link { flex: none; padding: 0 4px; border: 0; background: none;
@@ -257,10 +244,10 @@ ${CHROME_CSS}
     outline: 1px dashed rgba(0, 120, 212, 0.35); outline-offset: -1px; }
   .cover-grid.editing .grid-cell:hover { background: rgba(0, 120, 212, 0.1); }
   .cover-grid.editing .grid-cell.picked { background: rgba(0, 120, 212, 0.2); }
-  .cover-grid.editing .grid-frame.hover { border: 1px solid #0078d4; }
+  .cover-grid.editing .grid-frame.hover { border: 1px solid var(--stanza-page-selection); }
   .cover-grid.editing .grid-frame { position: relative; z-index: 1; pointer-events: none;
     border: 1px solid rgba(0, 120, 212, 0.6); }
-  .cover-grid.editing .grid-frame.selected { border: 2px solid #0078d4;
+  .cover-grid.editing .grid-frame.selected { border: 2px solid var(--stanza-page-selection);
     background: rgba(0, 120, 212, 0.06); }
   .cover-grid.editing .grid-label { position: absolute; top: 0; left: 0; padding: 0 3px;
     font: 9px sans-serif; color: #ffffff; background: rgba(0, 120, 212, 0.75); }
@@ -313,7 +300,7 @@ ${CHROME_CSS}
 <body>
 <div id="studio" class="inspected" hidden>
   <div id="top"><div id="toolbar" role="toolbar" aria-label="Style editor"></div></div>
-  <div id="problems" role="status" hidden></div>
+  <div id="problems" class="message-bar warning" role="status" hidden></div>
   <main id="centre">
     <div id="styles-view">
       <div class="desk-bar">

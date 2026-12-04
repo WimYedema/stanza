@@ -74,9 +74,10 @@ ${CHROME_CSS}
     color: inherit; padding: 4px 12px; }
   #inspector .review-round-menu button:hover, #inspector .review-round-menu button:focus {
     background: var(--vscode-menu-selectionBackground, #04395e); }
-  #changes { display: flex; gap: 8px; align-items: center; padding: 4px 12px; background: #264f78; border-top: 1px solid #4a4a4a; color: #ffffff; font: 12px sans-serif; }
-  #changes button { font: 12px sans-serif; padding: 2px 8px; }
-  #notices { padding: 4px 12px; color: #ffcc66; font: 13px monospace; }
+  /* Changes from outside (ADR 0062): a message bar, in the theme's colours for news. */
+  #changes { display: flex; gap: 8px; align-items: center;
+    background: var(--vscode-inputValidation-infoBackground, #063b49); border-bottom-color: var(--vscode-inputValidation-infoBorder, #007acc); }
+  #changes button { margin-left: 0; }
   /* The note at the selection for a mark the style does not offer (item 256). */
   .variant-note { position: fixed; z-index: 25; max-width: 320px; padding: 6px 10px;
     background: var(--vscode-editorHoverWidget-background, #252526); color: var(--vscode-editorHoverWidget-foreground, #cccccc);
@@ -84,48 +85,48 @@ ${CHROME_CSS}
     box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); font: 12.5px var(--vscode-font-family, sans-serif); }
   .variant-note p { margin: 0 0 6px; }
   .variant-note .row { display: flex; gap: 6px; }
-  .variant-note button { font: 12px var(--vscode-font-family, sans-serif); padding: 2px 8px; }
-  #notices:empty { display: none; }
-  #navigation-status { padding: 4px 12px; font: 13px sans-serif; }
-  #navigation-status:empty { display: none; }
-  #startup-status { padding: 8px 12px; font: 13px sans-serif; }
-  #startup-status:empty { display: none; }
-  #notices button { margin-left: 8px; font: 12px sans-serif; padding: 2px 8px; }
+  /* The pickers and prompts: widgets in the theme's colours, as VS Code's quick input is. */
   #references, #links, #figures { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 5;
-    width: min(560px, 90vw); background: #252526; color: #cccccc; font: 13px sans-serif;
-    border: 1px solid #454545; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6); }
-  #references input, #links input, #figures input[type="text"] { box-sizing: border-box; width: 100%; padding: 6px 8px; font: 13px sans-serif;
-    background: #3c3c3c; color: #cccccc; border: 0; border-bottom: 1px solid #454545; }
+    width: min(560px, 90vw); background: var(--vscode-editorWidget-background, #252526); color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc));
+    font: 13px var(--vscode-font-family, sans-serif); border: 1px solid var(--vscode-widget-border, #454545); box-shadow: 0 4px 12px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); }
+  #references input, #links input, #figures input[type="text"] { box-sizing: border-box; width: 100%; padding: 6px 8px;
+    font: 13px var(--vscode-font-family, sans-serif); background: var(--vscode-input-background, #3c3c3c);
+    color: var(--vscode-input-foreground, #cccccc); border: 0; border-bottom: 1px solid var(--vscode-widget-border, #454545); }
+  :where(#references, #links, #figures, #numbers) button { padding: 2px 10px; border: 1px solid var(--vscode-button-border, transparent);
+    border-radius: 2px; background: var(--vscode-button-secondaryBackground, #313131);
+    color: var(--vscode-button-secondaryForeground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
   #figures .row { display: flex; gap: 8px; align-items: center; padding: 6px 8px; flex-wrap: wrap; }
   #figures .row label { flex: 1; }
-  #references .hint, #links .hint, #figures .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: #9d9d9d; }
+  #references .hint, #links .hint, #figures .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
   /* The source of a diagram, under its drawing in the page (item 268): a panel, not document text. */
   #editor .diagram-source { display: block; margin: 6px 0 0; padding: 6px; text-align: left; line-height: 1.4;
-    font: 13px var(--vscode-font-family, sans-serif); background: #252526; color: #cccccc;
-    border: 1px solid #454545; border-radius: 3px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+    font: 13px var(--vscode-font-family, sans-serif); background: var(--vscode-editorWidget-background, #252526); color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc));
+    border: 1px solid var(--vscode-widget-border, #454545); border-radius: 3px; box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); }
   #editor .diagram-source textarea { display: block; box-sizing: border-box; width: 100%; resize: vertical; padding: 4px 6px;
     font: 13px/1.4 var(--vscode-editor-font-family, monospace); tab-size: 2; white-space: pre;
-    background: #1e1e1e; color: #d4d4d4; border: 1px solid #454545; }
+    background: var(--vscode-input-background, #1e1e1e); color: var(--vscode-input-foreground, #d4d4d4); border: 1px solid var(--vscode-widget-border, #454545); }
   #editor .diagram-source .diagram-problem { margin: 4px 0; min-height: 1.4em; white-space: pre-wrap; font-size: 12px; }
-  #editor .diagram-source .diagram-problem[data-kind="error"] { color: #f48771; }
-  #editor .diagram-source .diagram-problem[data-kind="warning"] { color: #cca700; }
+  #editor .diagram-source .diagram-problem[data-kind="error"] { color: var(--vscode-errorForeground, #f48771); }
+  #editor .diagram-source .diagram-problem[data-kind="warning"] { color: var(--vscode-editorWarning-foreground, #cca700); }
   #editor .diagram-source .row { display: flex; gap: 6px; align-items: center; }
-  #editor .diagram-source button { font: 12px sans-serif; padding: 3px 10px; }
-  #editor .diagram-source .diagram-note { margin-left: auto; color: #9d9d9d; font-size: 11px; }
-  #numbers { position: fixed; z-index: 5; width: min(420px, 90vw); background: #252526;
-    color: #cccccc; font: 13px sans-serif; border: 1px solid #454545;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6); }
+  #editor .diagram-source button { padding: 3px 10px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px;
+    background: var(--vscode-button-secondaryBackground, #313131); color: var(--vscode-button-secondaryForeground, #cccccc);
+    font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
+  #editor .diagram-source .diagram-note { margin-left: auto; color: var(--vscode-descriptionForeground, #9d9d9d); font-size: 11px; }
+  #numbers { position: fixed; z-index: 5; width: min(420px, 90vw); background: var(--vscode-editorWidget-background, #252526);
+    color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc)); font: 13px var(--vscode-font-family, sans-serif); border: 1px solid var(--vscode-widget-border, #454545);
+    box-shadow: 0 4px 12px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); }
   #numbers ul { margin: 0; padding: 0; list-style: none; max-height: 40vh; overflow-y: auto; }
   #numbers li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
-  #numbers li[aria-selected="true"] { background: #04395e; color: #ffffff; }
-  #numbers .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: #9d9d9d; }
+  #numbers li[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
+  #numbers .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
   #references ul { margin: 0; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
   #references li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
-  #references li[aria-selected="true"] { background: #04395e; color: #ffffff; }
+  #references li[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
   #path { display: flex; align-items: center; min-height: 26px; padding: 0 8px; overflow: hidden;
-    border-top: 1px solid #4a4a4a; background: var(--vscode-breadcrumb-background, #252526);
+    border-top: 1px solid var(--vscode-panel-border, #2b2b2b); background: var(--vscode-breadcrumb-background, var(--vscode-editor-background, #1e1e1e));
     font: 12px var(--vscode-font-family, sans-serif); white-space: nowrap; }
   #path .path-level, #path .path-more { display: inline-flex; align-items: center; flex: none; }
   #path .path-level[hidden], #path .path-more[hidden] { display: none; }
@@ -151,7 +152,7 @@ ${CHROME_CSS}
   #inspector .inspector-document-link:hover { text-decoration: underline; }
   #cover, #title-block, #header, #footer { cursor: pointer; }
   #inspector .metadata fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-  #inspector .metadata section { border-top: 1px solid #454545; padding: 4px 0; }
+  #inspector .metadata section { border-top: 1px solid var(--vscode-panel-border, #454545); padding: 4px 0; }
   #inspector .metadata h3 { margin: 3px 0 4px; font-size: 13px; }
   #inspector .metadata h4 { margin: 0; font-size: 13px; }
   #inspector .metadata .metadata-property { display: grid; grid-template-columns: minmax(0, 1fr) 24px;
@@ -166,9 +167,10 @@ ${CHROME_CSS}
   #inspector .metadata textarea { display: block; box-sizing: border-box; width: 100%; resize: vertical;
     font: 13px/18px monospace; }
   /* A text field takes the inspector's colours, which came after this rule before item 275. */
-  #inspector .metadata input:not([type="text"]), #inspector .metadata textarea, #inspector .metadata select { background: #3c3c3c; color: #eeeeee;
-    border: 1px solid #777777; padding: 2px 4px; max-width: 100%; }
-  #inspector .metadata button { margin: 4px 6px 0 0; padding: 3px 8px; font: 12px sans-serif; }
+  #inspector .metadata input:not([type="text"]), #inspector .metadata textarea, #inspector .metadata select {
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #eeeeee);
+    border: 1px solid var(--vscode-input-border, #777777); padding: 2px 4px; max-width: 100%; }
+  #inspector .metadata button { margin: 4px 6px 0 0; }
   #inspector .metadata .metadata-icon { box-sizing: border-box; width: 24px; min-width: 24px; height: 24px;
     flex: none; margin: 0; padding: 0; font: 16px/20px sans-serif; }
   #inspector .metadata .metadata-custom-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 24px; gap: 6px; margin-bottom: 4px; }
@@ -179,9 +181,9 @@ ${CHROME_CSS}
   #inspector .metadata pre, #inspector .metadata li { white-space: pre-wrap; overflow-wrap: anywhere; }
   #inspector .metadata pre { margin: 0; }
   #inspector .metadata .metadata-value > pre, #inspector .metadata .metadata-value > p { padding: 4px 0; }
-  #inspector .metadata .error { color: #ff9999; }
-  #inspector .metadata .warning, #inspector .metadata .metadata-status { color: #ffcc66; }
-  #inspector .metadata :focus-visible { outline: 2px solid #75beff; outline-offset: 2px; }
+  #inspector .metadata .error { color: var(--vscode-errorForeground, #ff9999); }
+  #inspector .metadata .warning, #inspector .metadata .metadata-status { color: var(--vscode-editorWarning-foreground, #ffcc66); }
+  #inspector .metadata :focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
   #inspector .metadata .metadata-actions { position: sticky; bottom: -24px; background: var(--vscode-sideBar-background, #252526); padding: 4px 0 8px; }
   #desk { padding: 12px 0 48px; overflow-x: auto; }
   /* The Problems tab (item 255): each problem a link to its block, with its code and its fix. */
@@ -217,7 +219,7 @@ ${CHROME_CSS}
   #markers { position: absolute; top: 0; right: 0; bottom: 0; width: 0; z-index: 3; }
   .review-marker { position: absolute; right: 6px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 10px;
     background: #d69600; color: #1f1f1f; font: 600 11px/20px sans-serif; cursor: pointer; }
-  .review-marker.selected { background: #ffc400; outline: 2px solid #0e639c; }
+  .review-marker.selected { background: #ffc400; outline: 2px solid var(--stanza-page-selection); }
   #editor.reference-mode .reference-hover { cursor: pointer; text-decoration: underline; }
   #editor.reference-opening, #editor.reference-opening a { cursor: progress; }
   .sheet { box-sizing: border-box; position: relative; margin: 12px auto; background: #ffffff; }
@@ -230,16 +232,16 @@ ${CHROME_CSS}
 </style>
 </head>
 <body>
-<div id="startup-status" role="status">Opening Stanza document...</div>
+<div id="startup-status" class="message-bar" role="status">Opening Stanza document...</div>
 <div id="editing" class="inspected" hidden>
   <div id="top">
     <div id="toolbar"></div>
     <nav id="path"></nav>
-    <div id="changes" hidden></div>
+    <div id="changes" class="message-bar" hidden></div>
   </div>
-  <div id="notices" role="status"></div>
+  <div id="notices" class="message-bar" role="status"></div>
   <div id="variant-note" class="variant-note" hidden></div>
-  <div id="navigation-status" role="status"></div>
+  <div id="navigation-status" class="message-bar" role="status"></div>
   <div id="references" hidden></div>
   <div id="links" hidden></div>
   <div id="figures" hidden></div>

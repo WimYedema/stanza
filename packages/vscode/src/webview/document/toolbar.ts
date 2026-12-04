@@ -488,7 +488,10 @@ function showButton(button: HTMLButtonElement, spec: ButtonSpec, editor: StanzaE
   // A refusal that the stylesheet decides leaves the button enabled, to reach the note.
   const needsVariant = !result.ok && hasOffer(result);
   button.disabled = !result.ok && !needsVariant;
-  button.classList.toggle('needs-variant', needsVariant);
+  // A mark left off on purpose is a choice, drawn quietly; an undeclared one is a gap (principle 18).
+  const leftOff = !result.ok && result.leftOff !== undefined;
+  button.classList.toggle('needs-variant', needsVariant && !leftOff);
+  button.classList.toggle('left-off', leftOff);
   button.title = result.ok ? named(spec) : `${named(spec)}: ${result.message}`;
 }
 

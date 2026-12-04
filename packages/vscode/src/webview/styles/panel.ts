@@ -609,6 +609,11 @@ export function createPanel({
         }
         stateText.textContent = text;
         line.classList.toggle('undeclared', own === undefined && inherited === undefined);
+        line.classList.toggle(
+          'left-off',
+          own === null ||
+            (own === undefined && inherited !== undefined && inherited.value === null),
+        );
         actions.replaceChildren(...offered);
         details.hidden = own === undefined || own === null;
         for (const each of variantRows) each.update();

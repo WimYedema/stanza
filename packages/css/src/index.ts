@@ -1,5 +1,6 @@
 export {
   LIST_CLASS,
+  PAGE_SELECTION_COLOUR,
   SCOPE_CLASS,
   characterClass,
   listItemClass,

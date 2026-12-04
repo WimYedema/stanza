@@ -13,7 +13,7 @@ export interface StanzaKeysOptions {
 /**
  * The keys of the editor (ADR 0023, 0027): marks, headings, and the keys that make a list work. They run the same
  * commands as any other way of giving one. A command that is refused is swallowed and reported as a
- * notice, so the key does nothing else.
+ * notice with the command and its answer, so the key does nothing else.
  */
 export const StanzaKeys = Extension.create<StanzaKeysOptions>({
   name: 'stanzaKeys',
@@ -40,7 +40,7 @@ export const StanzaKeys = Extension.create<StanzaKeysOptions>({
         stylesheet(),
       );
       if (!result.ok && !(silent && result.reason === 'not-applicable')) {
-        notice({ code: result.reason, message: result.message });
+        notice({ code: result.reason, message: result.message, answer: { command, result } });
       }
       return true;
     };

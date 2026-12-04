@@ -9,7 +9,43 @@
  * beside is the element with the class `inspected`.
  */
 export const CHROME_CSS = `
+  /*
+   * The desk, the same grey in both editors and every theme (\`ux-principles\` principle 18). VS Code
+   * gives a webview's body side padding; the bars and the inspector go edge to edge.
+   */
   html, body { margin: 0; min-height: 100%; background: #555555; font-family: sans-serif; }
+  /* What is chosen on a page, in both editors: fixed, as the page is (PAGE_SELECTION_COLOUR of @stanza/css). */
+  :root { --stanza-page-selection: #0078d4; }
+  body { padding: 0; }
+  /*
+   * The buttons of the inspector, the bars and the notes, in the theme's colours. Through :where the
+   * rule weighs no more than an element, so a button with a look of its own, such as a link, keeps it.
+   */
+  :where(#inspector, .message-bar, .desk-bar, .variant-note) button {
+    padding: 2px 10px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px;
+    background: var(--vscode-button-secondaryBackground, #313131); color: var(--vscode-button-secondaryForeground, #cccccc);
+    font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
+  :where(#inspector, .message-bar, .desk-bar, .variant-note) button:hover:not(:disabled) {
+    background: var(--vscode-button-secondaryHoverBackground, #3c3c3c); }
+  :where(#inspector, .message-bar, .desk-bar, .variant-note) button:focus-visible {
+    outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
+  :where(#inspector, .message-bar, .desk-bar, .variant-note) button:disabled {
+    color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); cursor: default; }
+  :where(#inspector, .message-bar, .desk-bar, .variant-note) button.primary {
+    background: var(--vscode-button-background, #0078d4); color: var(--vscode-button-foreground, #ffffff); }
+  :where(#inspector, .message-bar, .desk-bar, .variant-note) button.primary:hover:not(:disabled) {
+    background: var(--vscode-button-hoverBackground, #026ec1); }
+  /*
+   * A bar of messages under the top bar, one look in both editors: what the editor says, in the
+   * theme's colours; a warning, such as errors in the stylesheet, in the theme's warning colours.
+   */
+  .message-bar { padding: 5px 12px; background: var(--vscode-sideBar-background, #252526);
+    border-bottom: 1px solid var(--vscode-panel-border, #2b2b2b); color: var(--vscode-foreground, #cccccc);
+    font: 12px var(--vscode-font-family, sans-serif); }
+  .message-bar.warning { background: var(--vscode-inputValidation-warningBackground, #352a05);
+    color: var(--vscode-foreground, #cccccc); }
+  .message-bar:empty { display: none; }
+  .message-bar button { margin-left: 8px; }
   /*
    * VS Code gives code, pre, kbd and blockquote the colours of its theme in every webview. The page
    * is the document, in the colours of its stylesheet whatever the theme, so inside it they inherit;
@@ -53,6 +89,7 @@ export const CHROME_CSS = `
   #toolbar button.look-italic { font-style: italic; }
   #toolbar button.look-mono { font-family: var(--vscode-editor-font-family, monospace); }
   #toolbar button.needs-variant { border-style: dashed; border-color: var(--vscode-editorWarning-foreground, #cca700); }
+  #toolbar button.left-off { color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); }
   .bar-menu { position: fixed; z-index: 30; display: flex; flex-direction: column; min-width: 200px; padding: 4px 0;
     background: var(--vscode-menu-background, #252526); color: var(--vscode-menu-foreground, #cccccc);
     border: 1px solid var(--vscode-menu-border, #454545); border-radius: 5px;
@@ -96,21 +133,24 @@ export const CHROME_CSS = `
   #inspector .inspector-section h2 { margin: 0 0 6px; font: 600 11px var(--vscode-font-family, sans-serif); letter-spacing: 0.06em;
     text-transform: uppercase; color: var(--vscode-descriptionForeground, #a9a9a9); }
   #inspector .inspector-section p { margin: 0 0 6px; line-height: 1.5; overflow-wrap: anywhere; }
-  #inspector .inspector-row, #inspector .inspector-marks li { display: flex; justify-content: space-between; align-items: center;
-    gap: 8px; padding: 2px 0; }
-  #inspector .inspector-row .value { overflow-wrap: anywhere; text-align: right; }
+  /* A row: its name in a column on the left, its value and what can be done beside it. */
+  #inspector .inspector-row, #inspector .inspector-marks li { display: grid;
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr) auto; gap: 2px 6px; align-items: center; padding: 2px 0; }
+  #inspector .inspector-row .value { overflow-wrap: anywhere; }
+  #inspector .inspector-row > button, #inspector .inspector-marks li > button { justify-self: start; }
   #inspector .term { color: var(--vscode-descriptionForeground, #a9a9a9); }
   #inspector .inspector-marks, #inspector .inspector-links, #inspector .inspector-checks { margin: 0; padding: 0; list-style: none; }
   #inspector .inspector-marks .on { color: var(--vscode-testing-iconPassed, #89d185); }
   #inspector .inspector-marks .not-offered { margin: 2px -6px; padding: 4px 6px; border-radius: 4px;
     background: var(--vscode-inputValidation-warningBackground, #3a2f1c); }
+  /* Left off on purpose is a choice of the stylesheet, not a problem: quiet, in both editors. */
+  #inspector .left-off .term, #inspector .left-off .mark-state { color: var(--vscode-descriptionForeground, #a9a9a9); }
   #inspector .inspector-field { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 8px; }
   #inspector .inspector-check { display: block; margin: 0 0 8px; }
   #inspector input[type="text"], #inspector select { box-sizing: border-box; width: 100%; padding: 3px 6px;
     background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #ffffff);
     border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 3px; font: inherit; }
   #inspector .inspector-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-  #inspector button { font: 12px var(--vscode-font-family, sans-serif); padding: 3px 8px; }
   #inspector .inspector-links button { border: 0; padding: 2px 0; background: transparent; text-align: left; cursor: pointer;
     color: var(--vscode-textLink-foreground, #3794ff); }
   #inspector .inspector-checks li { margin: 0 0 4px; }

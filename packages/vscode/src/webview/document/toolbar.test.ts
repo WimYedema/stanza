@@ -421,12 +421,14 @@ describe('the state at the cursor', () => {
     expect(button('Add row below').disabled).toBe(false);
   });
 
-  it('keeps a command enabled when a variant would allow it, and says what is missing', () => {
+  it('keeps a command enabled when the stylesheet decides it, drawing a mark left off quietly', () => {
+    // The heading leaves strong off on purpose: a choice, not a gap (principle 18).
     editor.setPosition({ block: 0, offset: 1 });
     shown.refresh();
     const bold = button('Strong');
     expect(bold.disabled).toBe(false);
-    expect(bold.classList.contains('needs-variant')).toBe(true);
+    expect(bold.classList.contains('left-off')).toBe(true);
+    expect(bold.classList.contains('needs-variant')).toBe(false);
     expect(bold.title).toContain('does not allow strong');
   });
 
