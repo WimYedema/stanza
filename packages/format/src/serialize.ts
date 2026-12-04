@@ -65,6 +65,9 @@ function annotationLine(block: Block): string[] {
     ...(block.id !== undefined ? { id: block.id } : {}),
     ...(block.style !== undefined ? { style: block.style } : {}),
     ...(block.type === 'table' && block.widths !== undefined ? { widths: block.widths } : {}),
+    ...(block.type === 'table' && block.recordType !== undefined
+      ? { recordType: block.recordType }
+      : {}),
     ...(block.type === 'figure' && block.size !== undefined ? { size: block.size } : {}),
     ...(block.type === 'figure' && block.decorative !== undefined
       ? { decorative: block.decorative }
@@ -164,6 +167,11 @@ function serializePipeTable(table: Table): string[] {
     `| ${table.header.map(() => '---').join(' | ')} |`,
     ...table.rows.map(row),
   ];
+}
+
+/** The Markdown of what a cell holds, as a `stanza-table` writes it without its indentation. */
+export function serializeCellMarkdown(cell: TableCell): string {
+  return serializeBlocks(cell.blocks, itemBlank).join('\n');
 }
 
 /** Rows are the items of the outer list and cells the items of the list in each row. */

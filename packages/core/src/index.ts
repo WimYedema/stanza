@@ -210,6 +210,48 @@ export {
   type ReviewProtection,
 } from './project.js';
 export {
+  KEY_FIELD_NAME,
+  METADATA_RECORD_TYPE,
+  RECORD_FIELD_KINDS,
+  defaultLabel,
+  isRecordName,
+  metadataRecordType,
+  nextInSequence,
+  parseSequence,
+  recordField,
+  recordKeyFromRandomBytes,
+  sequenceNumber,
+  validateRecordTypes,
+  type RecordField,
+  type RecordFieldKind,
+  type RecordFieldType,
+  type RecordType,
+  type Sequence,
+  type ValueType,
+} from './record-types.js';
+export {
+  isEmptyValue,
+  readFieldValue,
+  type FieldValue,
+  type RawValue,
+  type ReadValue,
+  type ValueProblem,
+} from './record-values.js';
+export {
+  DEFAULT_CSV_READ,
+  checkRecordSet,
+  checkReferences,
+  parseDataSource,
+  validateCatalogue,
+  type CheckedRecord,
+  type CheckedSet,
+  type CsvReadOptions,
+  type DataRecord,
+  type DataSetEntry,
+  type DataSource,
+  type RecordSet,
+} from './data-sets.js';
+export {
   BUILT_IN_PAGE_TEMPLATE,
   COVER_ALIGNMENTS,
   EMPTY_AREA,

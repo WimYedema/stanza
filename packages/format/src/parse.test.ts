@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDocument } from './parse.js';
+import { serializeDocument } from './serialize.js';
 
 function parseBody(body: string) {
   return parseDocument(`---\nstanza-format: 1\n---\n\n${body}\n`);
@@ -112,6 +113,17 @@ describe('blocks', () => {
 
   it('reports an annotation without a following block', () => {
     expect(codes('Text\n\n<!-- stanza: #k7m2q9x4zb -->')).toEqual(['annotation-unused']);
+  });
+
+  it('keeps the record type of a table, and warns about it on another block', () => {
+    const table = '<!-- stanza: type="risk" -->\n| Risk | Owner |\n| --- | --- |\n| Flood | Ann |';
+    const parsed = parseBody(table);
+    expect(parsed.diagnostics).toEqual([]);
+    expect(parsed.document.blocks[0]).toEqual(expect.objectContaining({ recordType: 'risk' }));
+    expect(serializeDocument(parsed.document)).toContain('<!-- stanza: type="risk" -->\n| Risk');
+    const rich = parseBody('<!-- stanza: type="risk" -->\n```stanza-table\n- - A\n  - B\n```');
+    expect(rich.document.blocks[0]).toEqual(expect.objectContaining({ recordType: 'risk' }));
+    expect(codes('<!-- stanza: type="risk" -->\nText')).toEqual(['type-not-table']);
   });
 
   it('keeps table widths only when they match the columns', () => {

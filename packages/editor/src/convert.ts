@@ -2,6 +2,7 @@ import {
   CAPTION_STYLE,
   isDiagram,
   isNodeId,
+  isRecordName,
   isStyleName,
   normalizeDocument,
   type Block,
@@ -83,7 +84,10 @@ function tableJson(table: Table): JSONContent {
   }
   return {
     type: 'table',
-    attrs: attributes(table, table.widths !== undefined ? { widths: [...table.widths] } : {}),
+    attrs: attributes(table, {
+      ...(table.widths !== undefined ? { widths: [...table.widths] } : {}),
+      ...(table.recordType !== undefined ? { recordType: table.recordType } : {}),
+    }),
     content: rows,
   };
 }
@@ -267,6 +271,14 @@ class Reader {
     return undefined;
   }
 
+  private recordType(node: EditorNode, path: string): string | undefined {
+    const value: unknown = node.attrs['recordType'];
+    if (value === null || value === undefined) return undefined;
+    if (typeof value === 'string' && isRecordName(value)) return value;
+    this.problem('The record type of a table must be a kebab-case name.', path);
+    return undefined;
+  }
+
   private cell(node: EditorNode, path: string): TableCell {
     // Merged cells cannot be written down in the document.
     if (node.attrs['colspan'] !== 1 || node.attrs['rowspan'] !== 1) {
@@ -328,10 +340,12 @@ class Reader {
       return cells;
     };
     const widths = this.widths(node, path);
+    const recordType = this.recordType(node, path);
     return {
       type: 'table',
       ...this.base(node, path),
       ...(widths !== undefined ? { widths } : {}),
+      ...(recordType !== undefined ? { recordType } : {}),
       header: header === undefined ? [] : read(header, `${path}.header`),
       rows: body.map((row, index) => read(row, `${path}.rows[${String(index)}]`)),
     };

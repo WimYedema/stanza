@@ -25,6 +25,7 @@ describe('parseAnnotation', () => {
     ['invalid id', '<!-- stanza: #NOT-AN-ID -->', 'error', 'annotation-invalid-id'],
     ['invalid style', '<!-- stanza: .Bad_Style -->', 'error', 'annotation-invalid-style'],
     ['invalid widths', '<!-- stanza: widths="a b" -->', 'error', 'annotation-invalid-widths'],
+    ['invalid type', '<!-- stanza: type="Risk Type" -->', 'error', 'annotation-invalid-type'],
     ['unknown key', '<!-- stanza: color="red" -->', 'warning', 'annotation-unknown-key'],
     ['stray token', '<!-- stanza: nonsense -->', 'warning', 'annotation-unexpected-token'],
     ['duplicate id', `<!-- stanza: #${ID} #n3d8w5r1ya -->`, 'warning', 'annotation-duplicate'],
@@ -39,6 +40,14 @@ describe('formatAnnotation', () => {
     const annotation = parseAnnotation(`<!-- stanza: widths="30 70" .table-grid #${ID} -->`, 1);
     expect(formatAnnotation(annotation?.annotation ?? {})).toBe(
       `<!-- stanza: #${ID} .table-grid widths="30 70" -->`,
+    );
+  });
+
+  it('reads and writes the record type of a table after the style (ADR 0108)', () => {
+    const annotation = parseAnnotation(`<!-- stanza: widths="1 2" type="risk" #${ID} -->`, 1);
+    expect(annotation?.annotation).toEqual({ id: ID, recordType: 'risk', widths: [1, 2] });
+    expect(formatAnnotation(annotation?.annotation ?? {})).toBe(
+      `<!-- stanza: #${ID} type="risk" widths="1 2" -->`,
     );
   });
 
