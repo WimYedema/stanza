@@ -180,18 +180,18 @@ None now. The spike (item 279) is there to find the next ones.
 
 1. A spike (item 279): the record types of Stanza's own backlog (item 158), a CSV file and a JSON file, and the ADRs as a document type with required sections, written in `stanza.yaml` with a catalogue; one view of each set; read them and report what does not fit.
 1. ADR: record types, keys and the catalogue (item 207, cut again from this note).
-1. ADR: document types, with required sections (items 148 and 149, and ADR 0007).
-1. ADR: views: their source, grid and key-value, columns, filter and sort (item 204; items 206 and 208 later).
-1. ADR: data files (items 170, 181, 209).
-1. ADR: forms (items 100 to 103, cut again).
-1. ADR: the data editor.
+1. ADR: document types, with required sections (item 148, and ADR 0007; item 149 later).
+1. ADR: views: their source, grid and key-value, columns, filter and sort (item 280; items 99, 204, 206 and 208 later).
+1. ADR: data files (item 170; items 181 and 209 later).
+1. ADR: forms (item 100; items 101 to 103 cut again from it).
+1. A mockup and an ADR: the data editor (item 281).
 
 Then items to build each, as for the style editor.
 
 <!-- stanza: #vpkzz6z502 -->
 ## Backlog items this covers
 
-- Record types and the catalogue: 207. Typed backlog: 158.
+- Record types and the catalogue: 207. Views: 280. The data editor: 281. Typed backlog: 158.
 - Forms: 100, 101, 102, 103. Cell styles by value: 99.
 - Data files: 170, 181. Revision history from Git: 209.
 - Tables: 204, 206, 208, 236. References to rows: 175.
