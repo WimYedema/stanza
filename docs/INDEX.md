@@ -1,6 +1,6 @@
 # Documentation index
 
-Read the ADR for the topic you work on; later ADRs refine earlier ones, so read the whole chain named on a line. File names are `docs/documents/NNNN-*.stanza.md`. Other files: `docs/documents/architecture.stanza.md` (boundaries), `docs/documents/product-vision.stanza.md`, `docs/documents/ux-principles.stanza.md` (UX and design principles for the editors; read before UI work), `docs/BACKLOG.md` (open work), `docs/BACKLOG_DONE.md` (history), `docs/documents/spike-findings.stanza.md`. The documents are Stanza documents (ADR 0064); this index and the backlog files are plain Markdown.
+Read the ADR for the topic you work on; later ADRs refine earlier ones, so read the whole chain named on a line. File names are `docs/documents/NNNN-*.stanza.md`. Other files: `docs/documents/architecture.stanza.md` (boundaries), `docs/documents/product-vision.stanza.md`, `docs/documents/ux-principles.stanza.md` (UX and design principles for the editors; read before UI work), `docs/documents/data-model.stanza.md` (records, record types and how documents show them; read before work on tables, forms, metadata or data files), `docs/BACKLOG.md` (open work), `docs/BACKLOG_DONE.md` (history), `docs/documents/spike-findings.stanza.md`. The documents are Stanza documents (ADR 0064); this index and the backlog files are plain Markdown.
 
 ## Format and domain (`core`, `format`)
 
@@ -9,6 +9,11 @@ Read the ADR for the topic you work on; later ADRs refine earlier ones, so read 
 - 0048: tables with paragraphs and lists in cells (`stanza-table`).
 - 0018: `stanza-toc` block (0103 adds lists of figures and tables). 0011: heading numbering. 0068: references inside a document.
 - 0007: project file and metadata. 0020: assigning IDs.
+- 0108: record types in `stanza.yaml` (`record-types`), the types of fields and their canonical stored forms, keys (a key field, numbered in sequence, or a key Stanza writes), the catalogue of sets of data (`data`), and tables typed in their annotation (`type=`). Read the note `data-model` first.
+- 0109: document types (`document-types`), each naming the record type of its metadata: the field `type` in the front matter, metadata fields, required sections with rules on their content, numbered documents and their file names, and the documents of a type as a set of the catalogue.
+- 0111: views: a `stanza-view` block with YAML (`data`, `layout` grid or key-value, `fields`, `filter` on choice fields, `sort`), drawn as a table when shown or built and never written into the file, read-only with links to the source; `values` in the stylesheet for numbers, dates and yes/no.
+- 0112: data files: CSV, JSON and YAML as sets of the catalogue, read when the project is loaded or built and never written unless `owned: true`, then in a normal form that `stanza format` writes.
+- 0113: forms: a two-column table with `form="<record type>"` in its annotation, one row per field (the first in the header row), the key the block's ID unless the type names a key field; drawn with a header column, edited with fixed labels.
 - 0082: project link-scheme templates, offline URL resolution, editor and DOCX destinations.
 - 0081: plain metadata values as semantic inline references, document format 2 and staged implementation.
 - 0102: figures (an annotated image paragraph, alt text, full or half width), captions of figures and tables, their numbers per document, and references with computed text in the atom notation of 0081.
@@ -38,6 +43,7 @@ Read the ADR for the topic you work on; later ADRs refine earlier ones, so read 
 
 - 0002: host and dependencies. 0014: project package and CLI. 0015: format command. 0072: the list of documents (order, groups).
 - 0042, 0044: new project, new document. 0052: style usage index. 0061: AGENTS.md for coding agents. 0064: the documentation as a Stanza project.
+- 0110: check levels (`checks` in `stanza.yaml`: error, warning, info, off), problems of reading that never change, the baseline `stanza-baseline.yaml` (by block ID, else by count) and suppressions with a reason (`suppress=` in an annotation, or in the baseline).
 - 0076: agent editing workflow, selected-file checks and formatting, bounded validation diagnostics.
 - 0077: reference filename hints, stale-path diagnostics and explicit fixes, Ctrl/Cmd-click navigation.
 - 0078: shared project snapshots, staged document startup and local startup timings.
