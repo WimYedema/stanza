@@ -2,6 +2,7 @@ import type { CheckLevel } from './checks.js';
 import type { Diagnostic } from './diagnostic.js';
 import type { DocumentMeta, MetaValue } from './document.js';
 import { validateCatalogue, type DataSetEntry } from './data-sets.js';
+import { validateDocumentTypes, type DocumentType } from './document-types.js';
 import { validateLinkSchemes, type LinkSchemes } from './link-schemes.js';
 import { isSafeRelativePath } from './paths.js';
 import { validateRecordTypes, type RecordType } from './record-types.js';
@@ -61,6 +62,8 @@ export interface ProjectSettings {
   readonly recordTypes?: readonly RecordType[];
   /** The catalogue, `data` (ADR 0108), in the order it is declared. */
   readonly data?: readonly DataSetEntry[];
+  /** The document types, `document-types` (ADR 0109), in the order they are declared. */
+  readonly documentTypes?: readonly DocumentType[];
   /** The levels the project sets for checks, `checks` (ADR 0110), by code. */
   readonly checks?: ReadonlyMap<string, CheckLevel>;
 }
@@ -154,6 +157,7 @@ export function validateProjectSettings(settings: ProjectSettings): readonly Dia
     ...validateLinkSchemes(settings.linkSchemes ?? {}),
     ...validateRecordTypes(recordTypes),
     ...validateCatalogue(settings.data ?? [], recordTypes),
+    ...validateDocumentTypes(settings.documentTypes ?? [], recordTypes, settings.fields),
   ];
   if (!isSafeRelativePath(settings.stylesheet)) {
     diagnostics.push({

@@ -401,3 +401,21 @@ export {
   type FileDiagnostic,
   type Suppression,
 } from './checks.js';
+export {
+  DOCUMENT_TYPE_FIELD,
+  checkDocumentSections,
+  checkDocumentTypeName,
+  checkFileName,
+  documentRecord,
+  documentSections,
+  documentSet,
+  newDocumentFileName,
+  nextDocumentKey,
+  titleSlug,
+  validateDocumentTypes,
+  type DocumentSection,
+  type DocumentType,
+  type SectionContent,
+  type SectionRule,
+  type TypedDocument,
+} from './document-types.js';

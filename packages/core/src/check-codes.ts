@@ -99,6 +99,7 @@ const CODES = {
   'invalid-data-set': reading(),
   'invalid-source': reading(),
   'invalid-check': reading(),
+  'invalid-document-type': reading(),
   'invalid-baseline': reading(),
 
   // The stylesheet, as far as a build needs it.
@@ -210,6 +211,13 @@ const CODES = {
   'reference-by-place': check('warning'),
   'header-mismatch': check('warning'),
   'nested-value': check(),
+
+  // Checks of document types (ADR 0109).
+  'unknown-document-type': check(),
+  'missing-section': check(),
+  'section-out-of-order': check('warning'),
+  'section-content': check(),
+  'file-name-mismatch': check('warning'),
 } satisfies Record<string, CodeEntry>;
 
 export const DIAGNOSTIC_CODES: ReadonlyMap<string, CodeEntry> = new Map(Object.entries(CODES));
