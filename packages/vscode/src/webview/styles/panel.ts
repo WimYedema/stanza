@@ -5,6 +5,7 @@ import {
   isReservedStyle,
   propertiesAt,
   propertyState,
+  resolveTableStyle,
   type Border,
   type PropertyPlace,
   type PropertyState,
@@ -37,12 +38,14 @@ import {
 } from './controls.js';
 import { paragraphGroups } from './groups.js';
 import { borderText, titleOf, valueText } from '../shared/style-properties.js';
+import { TABLE_PARTS, partTitle, type TablePart } from './table-parts.js';
 
 /**
  * The inspector of a style (ADR 0107, after ADRs 0037 to 0041): the breadcrumb, the label, name
  * and base, then what the style sets, each with a reset and Set a property for more; what it
  * inherits and from which style; the properties nobody sets behind one link; the marks of a
- * paragraph style; and how much the project uses it. Every change is a message for the host to
+ * paragraph style; and how much the project uses it. A table style is shown one part at a time,
+ * with the other parts as links (ADR 0107). Every change is a message for the host to
  * make in the text of the stylesheet. The rows are built once per style and only shown or hidden,
  * so the focus stays where it is when the file comes back (ADR 0037).
  */
@@ -70,6 +73,8 @@ export interface PanelOptions {
   readonly selectStyle?: (kind: StyleKind, name: string) => void;
   /** Selects the first level of the breadcrumb: the family, with no style selected. */
   readonly selectFamily?: (kind: StyleKind) => void;
+  /** Selects a part of a table style, from the links to the other parts. */
+  readonly selectPart?: (name: string, part: TablePart) => void;
 }
 
 export interface ShowContext {
@@ -79,6 +84,8 @@ export interface ShowContext {
   readonly mark?: VariantMark;
   /** Opens the properties of that mark's variant, after Declare it with changes. */
   readonly openMark?: boolean;
+  /** The part of a table style that is shown; the table if none is given. */
+  readonly part?: TablePart;
 }
 
 export interface Panel {
@@ -205,13 +212,17 @@ export function specsOf(kind: StyleKind, family: Family): readonly Spec[] {
   ];
 }
 
+/** A value in a few words after its name: "bold", "not italic", "size 11 pt". */
+function wordsOf(key: string, type: PropertyType, value: unknown): string {
+  if (type.kind === 'boolean') return value === true ? key : `not ${key}`;
+  return `${key} ${type.kind === 'border' ? borderText(value as Border) : valueText(type, value)}`;
+}
+
 /** How a declared variant changes the text, in a few words: "bold, italic". */
 function variantText(props: TextProps): string {
   const words = TEXT_PROPERTIES.flatMap(({ key, prop, type }) => {
     const value = props[prop];
-    if (value === undefined) return [];
-    if (type.kind === 'boolean') return [value === true ? key : `not ${key}`];
-    return [`${key} ${valueText(type, value)}`];
+    return value === undefined ? [] : [wordsOf(key, type, value)];
   });
   return words.length === 0 ? 'no changes of its own' : words.join(', ');
 }
@@ -237,6 +248,7 @@ export function createPanel({
   openToken,
   selectStyle,
   selectFamily,
+  selectPart,
 }: PanelOptions): Panel {
   const status = el('p', 'status');
   status.setAttribute('role', 'status');
@@ -259,6 +271,9 @@ export function createPanel({
   let showUnset = false;
   /** The mark of a cell of the marks grid that the panel shows the style for (ADR 0107). */
   let focusMark: VariantMark | undefined;
+  /** The part of a table style shown (ADR 0107). */
+  let part: TablePart = 'table';
+  let partRows: (() => void)[] = [];
   let familyCrumb: HTMLButtonElement | undefined;
   let usage: Readonly<Record<StyleKind, Readonly<Record<string, StyleUseCount>>>> | undefined;
 
@@ -278,6 +293,7 @@ export function createPanel({
   const unsetRows = el('div', 'unset');
   const marks = el('div', 'marks');
   const uses = el('p', 'uses');
+  const partLinks = el('div', 'part-links');
 
   const section = (title: HTMLElement | string, ...parts: HTMLElement[]): HTMLElement => {
     const node = el('section', 'inspector-section');
@@ -294,6 +310,7 @@ export function createPanel({
   );
   const marksTitle = el('h2');
   const marksSection = section(marksTitle, marks);
+  const partsSection = section('Other parts', partLinks);
   const usesSection = section('Uses in project', uses);
   root.replaceChildren(
     status,
@@ -302,6 +319,7 @@ export function createPanel({
     setsSection,
     inheritedSection,
     marksSection,
+    partsSection,
     usesSection,
   );
 
@@ -428,10 +446,23 @@ export function createPanel({
     update();
   });
 
-  /** The breadcrumb: the family, the style, and the mark of a cell of the marks grid. */
+  /** The group of properties shown: a part of a table style, or all of them for other styles. */
+  const shownGroup = (): string | undefined =>
+    current?.kind === 'table-style' ? partTitle(part) : undefined;
+
+  /**
+   * The breadcrumb: the family, the style, and the mark of a cell of the marks grid or the part of
+   * a table style other than the table itself.
+   */
   function drawCrumb(): void {
     if (current === undefined || familyCrumb === undefined) return;
-    if (focusMark === undefined) {
+    const third =
+      focusMark !== undefined
+        ? titleOf(focusMark)
+        : current.kind === 'table-style' && part !== 'table'
+          ? partTitle(part)
+          : undefined;
+    if (third === undefined) {
       crumb.replaceChildren(familyCrumb, ' › ', el('b', 'crumb-current', displayName()));
       return;
     }
@@ -441,13 +472,56 @@ export function createPanel({
     styleCrumb.addEventListener('click', () => {
       selectStyle?.(kind, name);
     });
-    crumb.replaceChildren(
-      familyCrumb,
-      ' › ',
-      styleCrumb,
-      ' › ',
-      el('b', 'crumb-current', titleOf(focusMark)),
-    );
+    crumb.replaceChildren(familyCrumb, ' › ', styleCrumb, ' › ', el('b', 'crumb-current', third));
+  }
+
+  /**
+   * The links to the other parts of a table style, each with what it gives in a few words
+   * ("Borders: inside horizontal 0.5 pt rule"), and the cell text, which selects the cell style.
+   */
+  function buildParts(): void {
+    partRows = [];
+    partLinks.replaceChildren();
+    if (current?.kind !== 'table-style') return;
+    const { name } = current;
+    for (const [id, title] of TABLE_PARTS) {
+      const link = el('button', 'part-link');
+      link.type = 'button';
+      link.dataset['part'] = id;
+      link.addEventListener('click', () => {
+        selectPart?.(name, id);
+      });
+      partLinks.append(link);
+      partRows.push(() => {
+        link.hidden = id === part;
+        const words = built
+          .filter((each) => each.spec.group === title)
+          .flatMap((each) => {
+            const state = each.state();
+            const value = state.own ?? state.inherited?.value;
+            return value === undefined
+              ? []
+              : [wordsOf(each.spec.title.toLowerCase(), each.spec.type, value)];
+          });
+        link.replaceChildren(
+          el('b', undefined, title),
+          `: ${words.length === 0 ? 'nothing set' : words.join(', ')}`,
+        );
+      });
+    }
+    const cellText = el('button', 'part-link');
+    cellText.type = 'button';
+    cellText.dataset['part'] = 'cell-text';
+    const cellStyle = (): StyleName =>
+      (current === undefined ? undefined : resolveTableStyle(current.stylesheet, current.name))
+        ?.cellStyle ?? ('body' as StyleName);
+    cellText.addEventListener('click', () => {
+      selectStyle?.('paragraph-style', cellStyle());
+    });
+    partLinks.append(cellText);
+    partRows.push(() => {
+      cellText.replaceChildren(el('b', undefined, 'Cell text'), `: the style ${cellStyle()}`);
+    });
   }
 
   function buildHead(): void {
@@ -630,6 +704,7 @@ export function createPanel({
     unsetRows.replaceChildren(...built.map((each) => each.unset));
     buildHead();
     buildMarks();
+    buildParts();
   }
 
   function update(): void {
@@ -638,7 +713,8 @@ export function createPanel({
     for (const line of marks.querySelectorAll<HTMLElement>('.mark-row')) {
       line.classList.toggle('focused', line.dataset['mark'] === focusMark);
     }
-    setsTitle.textContent = `${displayName()} sets`;
+    const group = shownGroup();
+    setsTitle.textContent = `${group === undefined || part === 'table' ? displayName() : group} sets`;
     marksTitle.textContent = `Marks in ${displayName()}`;
     for (const each of headRows) each.update();
 
@@ -647,6 +723,12 @@ export function createPanel({
     let unsetCount = 0;
     const groups = new Map<string, HTMLOptionElement[]>();
     for (const each of built) {
+      if (group !== undefined && each.spec.group !== group) {
+        each.edit.node.hidden = true;
+        each.inherited.hidden = true;
+        each.unset.hidden = true;
+        continue;
+      }
       const state = each.state();
       const own = state.own !== undefined;
       if (own) adding.delete(each.id);
@@ -691,6 +773,8 @@ export function createPanel({
 
     marksSection.hidden = current.kind !== 'paragraph-style';
     for (const each of markRows) each();
+    partsSection.hidden = current.kind !== 'table-style';
+    for (const each of partRows) each();
     uses.textContent = usesText(usage?.[current.kind][current.name]);
   }
 
@@ -722,6 +806,7 @@ export function createPanel({
       root.hidden = false;
       const focusChanged = focusMark !== context.mark;
       focusMark = current.kind === 'paragraph-style' ? context.mark : undefined;
+      part = current.kind === 'table-style' ? (context.part ?? 'table') : 'table';
       update();
       if (focusMark !== undefined && (focusChanged || context.openMark === true)) {
         // A cell of the marks grid (ADR 0107): its row, and with changes its properties, open.

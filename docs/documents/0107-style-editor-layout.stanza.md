@@ -113,6 +113,8 @@ Each table style is a sample table in the Tables group of the samples, labelled 
 - **The inspector shows that part:** what it sets, what it inherits and from where, and the other parts as links, each with what it sets in a few words ("Borders: inside horizontal 0.5 pt"). The breadcrumb is `Table styles › table › Header row`.
 - What ADR 0040 decided about a border stays: it is written as one unit, and a derived style cannot take one off.
 
+(Built with item 263.) A click in a header cell selects the header row, in a body cell the banded rows, within 4 px of the edge of a cell or on the table between cells the borders, and anywhere else in the sample the table; Enter selects the table. The buttons are under every sample table, the one of the selected part pressed. The chosen part is outlined in the sample: the header row, each banded row, or the table dashed for the borders. The table part is the style itself, so its breadcrumb is `Table styles › table` and the style's link in a longer breadcrumb selects it. The label, base and Delete of the style and its uses stay under the breadcrumb for every part. A link to another part says what it gives, set here or inherited ("Header row: repeat, bold"), or "nothing set"; Cell text names the cell style, through the bases, and selects it. The sample table is drawn in that cell style too.
+
 <!-- stanza: #y52f6mfpbc -->
 ### Theme
 

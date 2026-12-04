@@ -239,30 +239,34 @@ describe('showing a table style', () => {
   it('shows the cell style, the padding and the borders it sets', () => {
     expect(control('Cell style', 'select').value).toBe('body');
     expect(control('Cell padding', 'input').value).toBe('4');
+    panel.show(entry('table'), stylesheet, { part: 'borders' });
     expect(inputs('Outer').map((input) => input.value)).toEqual(['0.75', 'brand']);
     expect(inputs('Inside horizontal').map((input) => input.value)).toEqual(['0.5', 'rule']);
     expect(inputs('Inside vertical').map((input) => input.value)).toEqual(['', '']);
   });
 
   it('shows the header row properties', () => {
+    panel.show(entry('table'), stylesheet, { part: 'header-row' });
     expect(control('Bold', 'select').value).toBe('true');
     expect(control('Repeat', 'select').value).toBe('true');
     expect(control('Italic', 'select').value).toBe('');
   });
 
   it('shows the colors of the banded rows, and where the even one comes from', () => {
+    panel.show(entry('table'), stylesheet, { part: 'banded-rows' });
     expect(control('Odd', 'select').value).toBe('pale');
     expect(rowOf('Odd').querySelector<HTMLElement>('.swatch')?.style.background).toBe(
       'rgb(242, 242, 242)',
     );
     expect(control('Even', 'select').value).toBe('');
-    panel.show(entry('table-grid'), stylesheet);
+    panel.show(entry('table-grid'), stylesheet, { part: 'banded-rows' });
     expect(control('Odd', 'select').value).toBe('');
     expect(control('Odd', 'select').options[0]?.textContent).toBe('(from base: pale)');
     expect(rowOf('Odd').textContent).toContain('from table');
   });
 
   it('sends changes of the banded rows and takes one off', () => {
+    panel.show(entry('table'), stylesheet, { part: 'banded-rows' });
     change(control('Even', 'select'), 'brand');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
@@ -285,7 +289,7 @@ describe('showing a table style', () => {
   });
 
   it('shows a border from the base as a whole, with where it comes from', () => {
-    panel.show(entry('table-grid'), stylesheet);
+    panel.show(entry('table-grid'), stylesheet, { part: 'borders' });
     const [width, color] = inputs('Outer');
     expect(width?.value).toBe('');
     expect((width as HTMLInputElement | undefined)?.placeholder).toBe('0.75');
@@ -293,11 +297,13 @@ describe('showing a table style', () => {
       '(from base: brand)',
     );
     expect(rowOf('Outer').querySelector('.note')?.textContent).toBe('from table');
-    expect(control('Cell padding', '.reset').hidden).toBe(true);
     expect(inputs('Inside vertical').map((input) => input.value)).toEqual(['0.5', 'brand']);
+    panel.show(entry('table-grid'), stylesheet);
+    expect(control('Cell padding', '.reset').hidden).toBe(true);
   });
 
   it('sends the whole border when the width or the color changes', () => {
+    panel.show(entry('table'), stylesheet, { part: 'borders' });
     const [width, color] = inputs('Outer');
     if (width === undefined || color === undefined) throw new Error('No inputs.');
     change(width, '1');
@@ -315,7 +321,7 @@ describe('showing a table style', () => {
   });
 
   it('fills the other half of a border from its base, or from a default', () => {
-    panel.show(entry('table-grid'), stylesheet);
+    panel.show(entry('table-grid'), stylesheet, { part: 'borders' });
     const [width] = inputs('Outer');
     if (width === undefined) throw new Error('No input.');
     change(width, '2');
@@ -341,7 +347,7 @@ describe('showing a table style', () => {
       [0, '0'],
       [1, ''],
     ] as const) {
-      panel.show(entry('table'), stylesheet);
+      panel.show(entry('table'), stylesheet, { part: 'borders' });
       send.mockClear();
       const field = inputs('Outer')[which];
       if (field === undefined) throw new Error('No input.');
@@ -352,6 +358,7 @@ describe('showing a table style', () => {
   });
 
   it('takes a border off when both are emptied, and with the button', () => {
+    panel.show(entry('table'), stylesheet, { part: 'borders' });
     const [width, color] = inputs('Outer');
     if (width === undefined || color === undefined) throw new Error('No inputs.');
     width.value = '';
@@ -377,6 +384,7 @@ describe('showing a table style', () => {
       path: path('table', 'cell-padding'),
       value: 6,
     });
+    panel.show(entry('table'), stylesheet, { part: 'header-row' });
     change(control('Bold', 'select'), '');
     expect(send).toHaveBeenLastCalledWith({
       type: 'unset',
@@ -388,6 +396,83 @@ describe('showing a table style', () => {
       path: path('table', 'header-row', 'repeat'),
       value: false,
     });
+  });
+});
+
+describe('a part of a table style (ADR 0107)', () => {
+  const selectPart = vi.fn<(name: string, part: string) => void>();
+  const selectStyle = vi.fn<(kind: string, name: string) => void>();
+  const visible = (selector: string): string[] =>
+    [...root.querySelectorAll<HTMLElement>(selector)]
+      .filter((node) => !node.hidden)
+      .map((node) => node.querySelector('.title, .term')?.textContent ?? '');
+  const links = (): string[] =>
+    [...root.querySelectorAll<HTMLElement>('.part-link')]
+      .filter((node) => !node.hidden)
+      .map((node) => node.textContent);
+  const link = (part: string): HTMLButtonElement => {
+    const found = root.querySelector<HTMLButtonElement>(`.part-link[data-part="${part}"]`);
+    if (found === null) throw new Error(`No link to ${part}.`);
+    return found;
+  };
+
+  beforeEach(() => {
+    selectPart.mockClear();
+    selectStyle.mockClear();
+    root.replaceChildren();
+    panel = createPanel({ root, send, openToken, selectPart, selectStyle });
+  });
+
+  it('shows the table part when no part is given, with the style as the breadcrumb', () => {
+    panel.show(entry('table'), stylesheet);
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe('Table styles › table');
+    expect(visible('.row[data-property]')).toEqual(['Cell style', 'Cell padding']);
+    expect(root.querySelector('.sets')?.previousElementSibling?.textContent).toBe('table sets');
+  });
+
+  it('shows only what the part sets and inherits, under the part in the breadcrumb', () => {
+    panel.show(entry('table-grid'), stylesheet, { part: 'borders' });
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe(
+      'Table styles › table-grid › Borders',
+    );
+    expect(visible('.row[data-property]')).toEqual(['Inside vertical']);
+    expect(visible('.inherited-row')).toEqual(['Outer', 'Inside horizontal']);
+    expect(root.querySelector('.sets')?.previousElementSibling?.textContent).toBe('Borders sets');
+    const offered = [...root.querySelectorAll<HTMLOptGroupElement>('.set-property optgroup')];
+    expect(offered.map((group) => group.label)).toEqual(['Borders']);
+    panel.show(entry('table-grid'), stylesheet, { part: 'header-row' });
+    expect(visible('.row[data-property]')).toEqual([]);
+    expect(visible('.inherited-row')).toEqual(['Repeat', 'Bold']);
+    expect(
+      [...root.querySelectorAll<HTMLOptGroupElement>('.set-property optgroup')].map((g) => g.label),
+    ).toEqual(['Header row']);
+  });
+
+  it('links the other parts with what each gives, and the cell text', () => {
+    panel.show(entry('table-grid'), stylesheet, { part: 'header-row' });
+    expect(links()).toEqual([
+      'Table: cell style body, cell padding 4 pt',
+      'Banded rows: odd pale',
+      'Borders: outer 0.75 pt brand, inside horizontal 0.5 pt rule, inside vertical 0.5 pt brand',
+      'Cell text: the style body',
+    ]);
+    link('borders').click();
+    expect(selectPart).toHaveBeenLastCalledWith('table-grid', 'borders');
+    link('cell-text').click();
+    expect(selectStyle).toHaveBeenLastCalledWith('paragraph-style', 'body');
+    panel.show(entry('table'), stylesheet);
+    expect(links()[0]).toBe('Header row: repeat, bold');
+  });
+
+  it('selects the style, which is its table part, from the breadcrumb', () => {
+    panel.show(entry('table-grid'), stylesheet, { part: 'banded-rows' });
+    root.querySelectorAll<HTMLButtonElement>('.breadcrumb .crumb')[1]?.click();
+    expect(selectStyle).toHaveBeenLastCalledWith('table-style', 'table-grid');
+  });
+
+  it('has no parts for a paragraph style', () => {
+    panel.show(entry('body'), stylesheet);
+    expect(root.querySelector('.part-links')?.closest('section')?.hidden).toBe(true);
   });
 });
 
@@ -409,6 +494,7 @@ describe('what a style sets, inherits and leaves to nobody (ADR 0107)', () => {
       'Title sets',
       'Inherited',
       'Marks in Title',
+      'Other parts',
       'Uses in project',
     ]);
   });
@@ -612,7 +698,7 @@ describe('changes from the page', () => {
     expect(link('Font').title).toBe('Show the token body in the Theme tab');
     link('Font').click();
     expect(openToken).toHaveBeenLastCalledWith('font', 'body');
-    panel.show(entry('table-grid'), stylesheet);
+    panel.show(entry('table-grid'), stylesheet, { part: 'banded-rows' });
     link('Odd').click();
     expect(openToken).toHaveBeenLastCalledWith('color', 'pale');
   });

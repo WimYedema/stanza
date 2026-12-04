@@ -1,4 +1,4 @@
-import { type StyleName, type Stylesheet } from '@stanza/core';
+import { resolveTableStyle, type StyleName, type Stylesheet } from '@stanza/core';
 import {
   LIST_CLASS,
   SCOPE_CLASS,
@@ -10,6 +10,7 @@ import {
 import type { CharacterSample, StyleKind } from '../../shared/styles-protocol.js';
 import { el } from '../shared/dom.js';
 import type { AddForm } from './add.js';
+import { TABLE_PARTS, partAt, type TablePart } from './table-parts.js';
 import {
   SAMPLE_GROUPS,
   matches,
@@ -22,7 +23,9 @@ import {
  * The samples of the Styles view (ADR 0107): every paragraph, table and character style once, in
  * groups that can be collapsed, each sample labelled with its label, name and base and drawn with
  * the CSS of the stylesheet on real content where there is some. They are read-only; a click or
- * Enter selects a style for the inspector. Only text is written into the page, never markup.
+ * Enter selects a style for the inspector. A table style is selected with one of its parts, by
+ * where the sample is clicked or from the buttons under it. Only text is written into the page,
+ * never markup.
  */
 
 export interface SampleTexts {
@@ -46,11 +49,16 @@ export interface Samples {
   setTexts(texts: SampleTexts): void;
   /** Shows only the styles whose name or label has the text. */
   setFind(text: string): void;
-  /** Selects a style, opening its group, and brings it into view if `reveal`. */
-  select(kind: StyleKind, name: string, reveal: boolean): void;
+  /**
+   * Selects a style, opening its group, and brings it into view if `reveal`. A table style is
+   * selected with a part, the table if none is given.
+   */
+  select(kind: StyleKind, name: string, reveal: boolean, part?: TablePart): void;
   /** Selects no style, and brings the group of the one that was selected into view. */
   clearSelection(): void;
   selected(): Sample | undefined;
+  /** The part of the selected table style, or undefined when no table style is selected. */
+  selectedPart(): TablePart | undefined;
 }
 
 const keyOf = (kind: StyleKind, name: string): string => `${kind}:${name}`;
@@ -72,6 +80,7 @@ export function createSamples(options: SamplesOptions): Samples {
   let texts: SampleTexts = { paragraphStyles: {}, characterStyles: {} };
   let find = '';
   let selectedKey: string | undefined;
+  let selectedPart: TablePart = 'table';
   /** The group whose New style opened the form. */
   let addingGroup: SampleGroup | undefined;
 
@@ -119,7 +128,7 @@ export function createSamples(options: SamplesOptions): Samples {
   }
 
   function tableBody(sample: Sample): HTMLElement {
-    const cellStyle = stylesheet?.tableStyles.get(sample.name)?.cellStyle ?? ('body' as StyleName);
+    const cellStyle = cellStyleOf(sample.name);
     const table = el('table', tableClass(sample.name));
     const body = el('tbody');
     TABLE_ROWS.forEach((cells, index) => {
@@ -135,7 +144,50 @@ export function createSamples(options: SamplesOptions): Samples {
     return table;
   }
 
-  function sampleElement(sample: Sample): HTMLElement {
+  /** The cell style of a table style, through its bases, else body. */
+  function cellStyleOf(name: string): StyleName {
+    const resolved =
+      stylesheet === undefined ? undefined : resolveTableStyle(stylesheet, name as StyleName);
+    return resolved?.cellStyle ?? ('body' as StyleName);
+  }
+
+  /** The buttons under a sample table: its parts, and the cell text, which is the cell style. */
+  function partButtons(sample: Sample, isSelected: boolean): HTMLElement {
+    const bar = el('div', 'table-parts');
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', `Parts of ${sample.label ?? sample.name}`);
+    for (const [part, title] of TABLE_PARTS) {
+      const button = el('button', undefined, title);
+      button.type = 'button';
+      button.dataset['part'] = part;
+      button.dataset['key'] = `${keyOf(sample.kind, sample.name)}#${part}`;
+      button.setAttribute('aria-pressed', String(isSelected && part === selectedPart));
+      button.addEventListener('click', () => {
+        choose(sample, part);
+      });
+      bar.append(button);
+    }
+    const cellStyle = cellStyleOf(sample.name);
+    const cellText = el('button', 'cell-text', 'Cell text');
+    cellText.type = 'button';
+    cellText.dataset['part'] = 'cell-text';
+    cellText.dataset['key'] = `${keyOf(sample.kind, sample.name)}#cell-text`;
+    cellText.title = `Select the cell style, ${cellStyle}`;
+    cellText.addEventListener('click', () => {
+      selectStyle('paragraph-style', cellStyle, true);
+    });
+    bar.append(cellText);
+    return bar;
+  }
+
+  function choose(sample: Sample, part: TablePart = 'table'): void {
+    selectedKey = keyOf(sample.kind, sample.name);
+    selectedPart = part;
+    draw();
+    options.select(sample);
+  }
+
+  function sampleElement(sample: Sample): HTMLElement[] {
     const key = keyOf(sample.kind, sample.name);
     const item = el('div', 'sample');
     item.dataset['key'] = key;
@@ -172,18 +224,22 @@ export function createSamples(options: SamplesOptions): Samples {
     );
     item.append(label, body);
 
-    const choose = (): void => {
-      selectedKey = key;
-      draw();
-      options.select(sample);
-    };
-    item.addEventListener('click', choose);
+    item.addEventListener('click', (event) => {
+      choose(
+        sample,
+        sample.kind === 'table-style' && body.contains(event.target as Node)
+          ? partAt(event.target, event.clientX, event.clientY)
+          : 'table',
+      );
+    });
     item.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
-      choose();
+      choose(sample);
     });
-    return item;
+    if (sample.kind !== 'table-style') return [item];
+    if (isSelected) item.dataset['part'] = selectedPart;
+    return [item, partButtons(sample, isSelected)];
   }
 
   /** The style a new one of the group is based on: its first style, built in or not. */
@@ -237,7 +293,7 @@ export function createSamples(options: SamplesOptions): Samples {
       if (addingGroup === id && addForm.openFor() === kind) section.append(addForm.element);
       if (open) {
         const list = el('div', 'group-samples');
-        list.append(...shown.map(sampleElement));
+        list.append(...shown.flatMap(sampleElement));
         section.append(list);
       }
       sections.push(section);
@@ -256,6 +312,17 @@ export function createSamples(options: SamplesOptions): Samples {
     root
       .querySelector<HTMLElement>(`[data-key="${CSS.escape(selectedKey)}"]`)
       ?.scrollIntoView({ block: 'center' });
+  }
+
+  function selectStyle(kind: StyleKind, name: string, scroll: boolean, part?: TablePart): void {
+    const sample = all.find((each) => each.kind === kind && each.name === name);
+    if (sample === undefined) return;
+    selectedKey = keyOf(kind, name);
+    selectedPart = part ?? 'table';
+    collapsed.delete(sample.group);
+    draw();
+    if (scroll) reveal();
+    options.select(sample);
   }
 
   return {
@@ -277,15 +344,7 @@ export function createSamples(options: SamplesOptions): Samples {
       find = text;
       draw();
     },
-    select(kind, name, scroll) {
-      const sample = all.find((each) => each.kind === kind && each.name === name);
-      if (sample === undefined) return;
-      selectedKey = keyOf(kind, name);
-      collapsed.delete(sample.group);
-      draw();
-      if (scroll) reveal();
-      options.select(sample);
-    },
+    select: selectStyle,
     clearSelection() {
       const was = selected();
       selectedKey = undefined;
@@ -298,5 +357,6 @@ export function createSamples(options: SamplesOptions): Samples {
       options.select(undefined);
     },
     selected,
+    selectedPart: () => (selected()?.kind === 'table-style' ? selectedPart : undefined),
   };
 }

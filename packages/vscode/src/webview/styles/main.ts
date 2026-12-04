@@ -123,6 +123,10 @@ const panel = createPanel({
     showPart('samples');
     samples.clearSelection();
   },
+  selectPart: (name, part) => {
+    showPart('samples');
+    samples.select('table-style', name, true, part);
+  },
 });
 
 /** Shows a paragraph style in the samples, as a link from the grid or the inspector of a gap does. */
@@ -294,6 +298,7 @@ function inspect(): void {
     withBuiltInStyles(latest),
     {
       builtIn: sample?.builtIn === true,
+      ...(sample?.kind === 'table-style' ? { part: samples.selectedPart() ?? 'table' } : {}),
       ...(cell !== undefined && !shownGap ? { mark: cell.mark, openMark: open } : {}),
     },
   );

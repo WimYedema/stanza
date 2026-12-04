@@ -79,6 +79,12 @@ ${CHROME_CSS}
   #panel .from, #panel .link-button { padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
     color: var(--vscode-textLink-foreground, #3794ff); font: 12px var(--vscode-font-family, sans-serif); }
   #panel .link-button { margin: 6px 14px 0; }
+  /* The other parts of a table style, one link a line, with what each gives. */
+  #panel .part-links { display: flex; flex-direction: column; gap: 4px; margin: 0 14px; }
+  #panel .part-link { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; overflow-wrap: anywhere;
+    color: var(--vscode-foreground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); }
+  #panel .part-link b { color: var(--vscode-textLink-foreground, #3794ff); font-weight: 600; }
+  #panel .part-link:hover b { text-decoration: underline; }
   #panel .set-here { padding: 0 6px; }
   #panel .mark-row .mark-actions { display: flex; gap: 4px; }
   #panel .mark-row.undeclared .mark-state { color: var(--vscode-editorWarning-foreground, #cca700); }
@@ -122,6 +128,16 @@ ${CHROME_CSS}
   .sample-body .picture { display: inline-block; width: 96px; height: 48px; line-height: 48px; text-align: center;
     background: #e9eef3; color: #57606a; font: 11px sans-serif; }
   .samples-empty { color: #57606a; }
+  /* The parts of a table style (ADR 0107): buttons under its sample, the chosen part outlined in it. */
+  .table-parts { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px 198px; }
+  #samples .table-parts button { padding: 1px 8px; border: 1px solid #d0d7de; border-radius: 4px; background: #ffffff;
+    color: #57606a; font: 11px var(--vscode-font-family, sans-serif); cursor: pointer; }
+  #samples .table-parts button:hover { background: #f6f8fa; }
+  #samples .table-parts button[aria-pressed="true"] { border-color: var(--stanza-page-selection);
+    color: var(--stanza-page-selection); }
+  .sample[data-part="header-row"] tr:first-child,
+  .sample[data-part="banded-rows"] tr + tr { outline: 2px solid var(--stanza-page-selection); outline-offset: -2px; }
+  .sample[data-part="borders"] table { outline: 2px dashed var(--stanza-page-selection); outline-offset: 3px; }
   .add-style { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; padding: 8px;
     border: 1px solid #d0d7de; border-radius: 4px; background: #f6f8fa; color: #1f2328; }
   .add-style input, .add-style select, .add-style button { padding: 2px 6px; font: 12px var(--vscode-font-family, sans-serif);

@@ -192,3 +192,71 @@ describe('the samples of the Styles view (ADR 0107)', () => {
     expect(addForm.openFor()).toBe('character-style');
   });
 });
+
+describe('the parts of a table style in its sample (ADR 0107)', () => {
+  const partButton = (name: string, part: string): HTMLButtonElement => {
+    const found = root.querySelector<HTMLButtonElement>(`[data-key="table-style:${name}#${part}"]`);
+    if (found === null) throw new Error(`No button ${part} under ${name}.`);
+    return found;
+  };
+
+  it('has a row of buttons under each sample table', () => {
+    const bar = sample('table-style:table-grid').nextElementSibling;
+    expect(bar?.classList).toContain('table-parts');
+    expect([...(bar?.querySelectorAll('button') ?? [])].map((b) => b.textContent)).toEqual([
+      'Table',
+      'Header row',
+      'Banded rows',
+      'Borders',
+      'Cell text',
+    ]);
+  });
+
+  it('selects a table style on the table part, from the label or by Enter', () => {
+    sample('table-style:table').querySelector<HTMLElement>('.sample-name')?.click();
+    expect(samples.selected()?.name).toBe('table');
+    expect(samples.selectedPart()).toBe('table');
+    expect(sample('table-style:table').dataset['part']).toBe('table');
+    samples.select('table-style', 'table-grid', false, 'borders');
+    sample('table-style:table-grid').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(samples.selectedPart()).toBe('table');
+  });
+
+  it('selects the header row or the banded rows by the cell clicked', () => {
+    sample('table-style:table-grid').querySelector<HTMLElement>('th p')?.click();
+    expect(samples.selected()?.name).toBe('table-grid');
+    expect(samples.selectedPart()).toBe('header-row');
+    expect(sample('table-style:table-grid').dataset['part']).toBe('header-row');
+    sample('table-style:table-grid').querySelector<HTMLElement>('td')?.click();
+    expect(samples.selectedPart()).toBe('banded-rows');
+  });
+
+  it('selects a part from its button, pressed while it is selected, and keeps it', () => {
+    partButton('table-grid', 'borders').click();
+    expect(samples.selected()?.name).toBe('table-grid');
+    expect(samples.selectedPart()).toBe('borders');
+    expect(select).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'table-grid' }));
+    expect(partButton('table-grid', 'borders').getAttribute('aria-pressed')).toBe('true');
+    expect(partButton('table', 'borders').getAttribute('aria-pressed')).toBe('false');
+    partButton('table-grid', 'borders').focus();
+    samples.show(stylesheet);
+    expect(samples.selectedPart()).toBe('borders');
+    expect(document.activeElement).toBe(partButton('table-grid', 'borders'));
+  });
+
+  it('selects the cell style, through the bases, with Cell text', () => {
+    partButton('table-grid', 'cell-text').click();
+    expect(samples.selected()).toMatchObject({ kind: 'paragraph-style', name: 'table-text' });
+    expect(samples.selectedPart()).toBeUndefined();
+    partButton('table', 'cell-text').click();
+    expect(samples.selected()?.name).toBe('body');
+  });
+
+  it('draws a derived table in the cell style it inherits', () => {
+    const derived = parseStylesheet(`${SOURCE}  table-wide: { based-on: table-grid }\n`).stylesheet;
+    samples.show(derived);
+    expect(
+      sample('table-style:table-wide').querySelector('th > p.stanza-p-table-text'),
+    ).not.toBeNull();
+  });
+});
