@@ -90,14 +90,17 @@ function tableStyleXml(name: StyleName, stylesheet: Stylesheet): string {
   const header = style.headerRow;
   const background =
     header?.background === undefined ? undefined : colorHex(stylesheet.tokens, header.background);
-  const firstRow =
+  // The header column of a key-value view (ADR 0111) looks as the header row; only a table whose
+  // look has a first column shows it.
+  const headerLook = (type: 'firstRow' | 'firstCol'): string =>
     header === undefined
       ? ''
-      : `<w:tblStylePr w:type="firstRow">${runPropertiesXml(header.text, stylesheet)}${
+      : `<w:tblStylePr w:type="${type}">${runPropertiesXml(header.text, stylesheet)}${
           background === undefined
             ? ''
             : `<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${background}"/></w:tcPr>`
         }</w:tblStylePr>`;
+  const firstRow = headerLook('firstRow') + headerLook('firstCol');
 
   // Resolved values are written without `basedOn`, since Word's merging of inherited borders is unclear.
   return (

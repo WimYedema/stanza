@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { blockStartLines, parseDocument } from './parse.js';
+import { serializeDocument } from './serialize.js';
 import { readViewBlock } from './view-block.js';
 
 describe('the body of a stanza-view block (ADR 0111)', () => {
@@ -29,5 +31,35 @@ describe('the body of a stanza-view block (ADR 0111)', () => {
     expect(broken.view).toBeUndefined();
     expect(broken.diagnostics.map((d) => d.code)).toEqual(['invalid-view']);
     expect(readViewBlock('').diagnostics.map((d) => d.code)).toEqual(['invalid-view']);
+  });
+});
+
+describe('the caption of a view (ADRs 0102, 0111)', () => {
+  const VIEW = '<!-- stanza: #v4k8p2m7qa .table-grid -->\n```stanza-view\ndata: risks\n```';
+  const CAPTION = '<!-- stanza: .caption -->\nThe open risks';
+  const text = (...blocks: string[]) =>
+    `---\nstanza-format: 1\ntitle: "A"\n---\n\n${blocks.join('\n\n')}\n`;
+
+  it('is the paragraph of the style caption after it, and is written back there', () => {
+    const source = text(VIEW, CAPTION);
+    const parsed = parseDocument(source);
+    expect(parsed.diagnostics).toEqual([]);
+    expect(parsed.document.blocks).toEqual([
+      {
+        type: 'stanza',
+        id: 'v4k8p2m7qa',
+        style: 'table-grid',
+        kind: 'view',
+        text: 'data: risks',
+        caption: [{ type: 'text', text: 'The open risks', marks: [] }],
+      },
+    ]);
+    expect(serializeDocument(parsed.document)).toBe(source);
+    expect(blockStartLines(source)).toEqual([6]);
+  });
+
+  it('is not taken by another stanza block', () => {
+    const parsed = parseDocument(text('```stanza-toc\n```', CAPTION));
+    expect(parsed.document.blocks.map((block) => block.type)).toEqual(['stanza', 'paragraph']);
   });
 });

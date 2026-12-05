@@ -2,6 +2,7 @@ import { paragraphHeightPt } from './cover-fit.js';
 import { inlineText, type Block, type Document, type Inline } from './document.js';
 import type { NodeId } from './ids.js';
 import { isStyleName, type StyleName } from './style-name.js';
+import { VIEW_STANZA_KIND } from './views.js';
 import {
   DEFAULT_CAPTIONS,
   type CaptionKind,
@@ -71,10 +72,26 @@ export function drawnText(
     .join('');
 }
 
+/**
+ * The kind of caption a block can have: a figure's, or a table's for a table and for a view,
+ * which draws a table (ADR 0111). Other blocks have none.
+ */
+export function captionKind(block: Block): CaptionKind | undefined {
+  if (block.type === 'figure' || block.type === 'table') return block.type;
+  return block.type === 'stanza' && block.kind === VIEW_STANZA_KIND ? 'table' : undefined;
+}
+
 /** The caption of a block, when it is one that has a caption and the caption has text. */
 export function captionOf(block: Block): readonly Inline[] | undefined {
-  if (block.type !== 'figure' && block.type !== 'table') return undefined;
-  return block.caption !== undefined && block.caption.length > 0 ? block.caption : undefined;
+  const caption = captionKind(block) === undefined ? undefined : writtenCaption(block);
+  return caption !== undefined && caption.length > 0 ? caption : undefined;
+}
+
+/** The caption of a block as it is written, even without text: figures, tables and views. */
+export function writtenCaption(block: Block): readonly Inline[] | undefined {
+  return block.type === 'figure' || block.type === 'table' || block.type === 'stanza'
+    ? block.caption
+    : undefined;
 }
 
 /**
@@ -88,10 +105,8 @@ export function numberCaptions(
   const counts: Record<CaptionKind, number> = { figure: 0, table: 0 };
   const byId = new Map<NodeId, CaptionNumber>();
   const byIndex = document.blocks.map((block): CaptionNumber | undefined => {
-    if (captionOf(block) === undefined || (block.type !== 'figure' && block.type !== 'table')) {
-      return undefined;
-    }
-    const kind = block.type;
+    const kind = captionKind(block);
+    if (captionOf(block) === undefined || kind === undefined) return undefined;
     counts[kind] += 1;
     const { label, separator } = captionStyle(stylesheet, kind);
     const text = `${label} ${String(counts[kind])}`.trim();

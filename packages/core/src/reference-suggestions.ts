@@ -1,4 +1,4 @@
-import { numberCaptions } from './captions.js';
+import { captionOf, numberCaptions } from './captions.js';
 import { inlineText, type Document, type HeadingLevel, type Inline } from './document.js';
 import type { NodeId } from './ids.js';
 import type { Stylesheet } from './stylesheet.js';
@@ -68,10 +68,8 @@ export function suggestReferences(
   for (const [index, block] of document.blocks.entries()) {
     if (block.type === 'heading') under = block.level;
     const number = numbers[index];
-    const caption =
-      (block.type === 'figure' || block.type === 'table') && block.caption !== undefined
-        ? plainText(block.caption).trim()
-        : undefined;
+    const captioned = captionOf(block);
+    const caption = captioned === undefined ? undefined : plainText(captioned).trim();
     if (block.id === undefined || (block.type !== 'heading' && number === undefined)) continue;
     const text =
       block.type === 'heading'

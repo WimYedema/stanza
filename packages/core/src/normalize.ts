@@ -200,8 +200,9 @@ function normalizeListItemBlock(block: ListItemBlock): ListItemBlock {
     case 'table':
       return normalizeTable(block);
     case 'code':
-    case 'stanza':
       return block;
+    case 'stanza':
+      return withCaption(block);
   }
 }
 

@@ -36,9 +36,13 @@ import {
 } from './style-resolution.js';
 import { RESERVED_TABLE_STYLE, type Stylesheet } from './stylesheet.js';
 import { TOC_STANZA_KIND, readTocOptions, tocStyleName } from './toc.js';
+import { VIEW_STANZA_KIND } from './views.js';
 
-/** Kinds of stanza block that the exporters understand. */
-export const KNOWN_STANZA_KINDS: readonly string[] = [TOC_STANZA_KIND];
+/**
+ * Kinds of stanza block that the exporters understand. A view (ADR 0111) is drawn as a table by
+ * the build, from the project's data, before a document reaches an exporter.
+ */
+export const KNOWN_STANZA_KINDS: readonly string[] = [TOC_STANZA_KIND, VIEW_STANZA_KIND];
 
 interface Context {
   /** The paragraph style that paragraphs directly inside a list item use. */
@@ -199,7 +203,9 @@ export function validateDocument(
     id: NodeId | undefined,
     cellStyle: StyleName,
   ): void => {
-    const columns = table.header.length;
+    // The table of a key-value view has a header column and no header row (ADR 0111): its rows
+    // are label and value.
+    const columns = table.headerColumn === true ? 2 : table.header.length;
     if (columns === 0) report('error', 'table-no-columns', 'A table needs a header row.', path, id);
     table.rows.forEach((row, index) => {
       if (row.length !== columns) {
@@ -405,8 +411,9 @@ export function validateDocument(
     // An unknown style is reported, and the content is then checked against the default style.
     let style: StyleName | undefined;
     if (block.style !== undefined) {
+      // A view draws a table, so its style is a table style (ADR 0111).
       const known =
-        block.type === 'table'
+        block.type === 'table' || (block.type === 'stanza' && block.kind === VIEW_STANZA_KIND)
           ? stylesheet.tableStyles.has(block.style)
           : stylesheet.paragraphStyles.has(block.style);
       if (known) style = block.style;
@@ -475,6 +482,7 @@ export function validateDocument(
         } else if (block.kind === TOC_STANZA_KIND) {
           checkToc(block, path, context.listStyle !== undefined);
         }
+        checkCaption(block.caption, path, block.id, context);
         break;
     }
   };

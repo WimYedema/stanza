@@ -1,0 +1,201 @@
+import { strFromU8, unzipSync } from 'fflate';
+import { describe, expect, it } from 'vitest';
+import { buildProject } from './build.js';
+import { loadProject } from './load.js';
+import { exampleProject, memoryStorage } from './memory-storage.testing.js';
+
+const SETTINGS = `stanza-format: 1
+stylesheet: styles/default.yaml
+documents:
+  - documents/risks.stanza.md
+  - documents/report.stanza.md
+record-types:
+  risk:
+    key: name
+    fields:
+      name: { label: 'Risk', type: text, required: true }
+      likelihood: { type: choice, values: [low, medium, high] }
+      cost: { type: number }
+      status: { type: choice, values: [open, mitigated], required: true }
+      mitigation: { type: rich-text }
+data:
+  risks: { source: 'documents/risks.stanza.md#rk7c2m9x4a' }
+`;
+
+const RISKS = `---
+stanza-format: 1
+title: "Risks"
+---
+
+<!-- stanza: #rk7c2m9x4a type="risk" -->
+| Risk | Likelihood | Cost | Status | Mitigation |
+| --- | --- | --- | --- | --- |
+| Flood | low | 1200.5 | open | Sandbags. |
+| Fire | high | 300 | mitigated | **Alarms** |
+| Drought | high | 50 | open |  |
+`;
+
+const view = (id: string, body: string, annotation = '') =>
+  `<!-- stanza: #${id}${annotation} -->\n\`\`\`stanza-view\n${body}\`\`\``;
+
+const report = (...blocks: string[]) =>
+  `---\nstanza-format: 1\ntitle: "Report"\n---\n\n${blocks.join('\n\n')}\n`;
+
+function project(document: string, stylesheetValues = '', risks = RISKS) {
+  const kept = Object.fromEntries(
+    Object.entries(exampleProject()).filter(
+      ([path]) => !path.endsWith('.stanza.md') && path !== 'stanza.yaml',
+    ),
+  );
+  const stylesheet = kept['styles/default.yaml'];
+  return memoryStorage({
+    ...kept,
+    ...(typeof stylesheet === 'string' && stylesheetValues !== ''
+      ? { 'styles/default.yaml': `${stylesheet}\n${stylesheetValues}` }
+      : {}),
+    'stanza.yaml': SETTINGS,
+    'documents/risks.stanza.md': risks,
+    'documents/report.stanza.md': document,
+  });
+}
+
+const problems = async (document: string) =>
+  (await loadProject(project(document))).diagnostics
+    .filter((d) => d.code !== 'missing-id')
+    .map((d) => `${d.file}: ${d.severity} ${d.code}${d.path !== undefined ? ` @${d.path}` : ''}`);
+
+/** The text of the document part of the built report, cell by cell, with the table look. */
+async function built(document: string, stylesheetValues = '') {
+  const storage = project(document, stylesheetValues);
+  const result = await buildProject(storage, {
+    outDir: 'build',
+    timestamp: new Date('2026-03-04T05:06:07Z'),
+  });
+  expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+  const docx = storage.written.get('build/documents/report.docx') ?? new Uint8Array();
+  const xml = strFromU8(unzipSync(docx)['word/document.xml'] ?? new Uint8Array());
+  const tables = [...xml.matchAll(/<w:tbl>.*?<\/w:tbl>/gs)].map(([table]) => ({
+    look: /<w:tblLook [^>]*\/>/.exec(table)?.[0] ?? '',
+    style: /<w:tblStyle w:val="([^"]*)"/.exec(table)?.[1],
+    rows: [...table.matchAll(/<w:tr[ >].*?<\/w:tr>/gs)].map(([row]) =>
+      [...row.matchAll(/<w:tc>.*?<\/w:tc>/gs)].map(([cell]) =>
+        [...cell.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((t) => t[1]).join(''),
+      ),
+    ),
+  }));
+  const paragraphs = [...xml.matchAll(/<w:p[ >].*?<\/w:p>/gs)].map(([p]) =>
+    [...p.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((t) => t[1]).join(''),
+  );
+  return {
+    tables,
+    paragraphs,
+    styles: strFromU8(unzipSync(docx)['word/styles.xml'] ?? new Uint8Array()),
+  };
+}
+
+describe('views in the build (ADR 0111)', () => {
+  it('draws a grid as a table of the document, filtered, sorted and formatted', async () => {
+    const { tables } = await built(
+      report(
+        view(
+          'v4k8p2m7qa',
+          'data: risks\nfields: [name, cost]\nfilter: { status: open }\nsort: [-cost]\n',
+          ' .table-grid',
+        ),
+      ),
+      "values:\n  number: { decimal: ',', group: '.' }\n",
+    );
+    expect(tables).toEqual([
+      {
+        look: expect.stringContaining('w:firstRow="true"') as string,
+        style: 'TableGrid',
+        rows: [
+          ['Risk', 'Cost'],
+          ['Flood', '1.200,5'],
+          ['Drought', '50'],
+        ],
+      },
+    ]);
+  });
+
+  it('numbers a captioned view with the tables of the document', async () => {
+    const table = '<!-- stanza: #t1a2b3c4d5 -->\n| A |\n| --- |\n| 1 |';
+    const caption = (text: string) => `<!-- stanza: .caption -->\n${text}`;
+    const { paragraphs, tables } = await built(
+      report(
+        table,
+        caption('A plain table'),
+        view('v4k8p2m7qa', 'data: risks\nfields: [name, mitigation]\nsort: [name]\n'),
+        caption('The risks'),
+      ),
+    );
+    expect(paragraphs).toContain('Table 1. A plain table');
+    expect(paragraphs).toContain('Table 2. The risks');
+    // A rich-text value is drawn with its marks, as Markdown in a cell is.
+    expect(tables[1]?.rows).toEqual([
+      ['Risk', 'Mitigation'],
+      ['Drought', ''],
+      ['Fire', 'Alarms'],
+      ['Flood', 'Sandbags.'],
+    ]);
+  });
+
+  it('draws the header row alone when no record matches', async () => {
+    const { tables } = await built(
+      report(view('v4k8p2m7qa', 'data: risks\nfields: [name]\nfilter: { likelihood: medium }\n')),
+    );
+    expect(tables[0]?.rows).toEqual([['Risk']]);
+  });
+
+  it('draws a key-value view as rows of label and value, the labels a header column', async () => {
+    const { tables, styles } = await built(
+      report(
+        view(
+          'k3y4v5a6b7',
+          'data: risks\nlayout: key-value\nkey: Fire\nfields: [name, likelihood, status]\n',
+        ),
+      ),
+    );
+    expect(tables[0]?.rows).toEqual([
+      ['Risk', 'Fire'],
+      ['Likelihood', 'high'],
+      ['Status', 'mitigated'],
+    ]);
+    expect(tables[0]?.look).toContain('w:firstColumn="true"');
+    expect(tables[0]?.look).toContain('w:firstRow="false"');
+    expect(styles).toContain('<w:tblStylePr w:type="firstCol">');
+  });
+
+  it('reports what is wrong with a view, at its block, and does not build', async () => {
+    expect(
+      await problems(
+        report(
+          view('a1b2c3d4e5', 'data: hazards\n'),
+          view('b1b2c3d4e5', 'data: risks\nfields: [name, owner]\nfilter: { cost: 50 }\n'),
+          view('c1b2c3d4e5', 'data: risks\nlayout: key-value\nfilter: { status: open }\n'),
+          view('d1b2c3d4e5', 'data: [risks\n'),
+        ),
+      ),
+    ).toEqual([
+      'documents/report.stanza.md: error unknown-set @blocks[0]',
+      'documents/report.stanza.md: error unknown-view-field @blocks[1]',
+      'documents/report.stanza.md: error filter-field-type @blocks[1]',
+      'documents/report.stanza.md: error key-value-records @blocks[2]',
+      'documents/report.stanza.md: error invalid-view @blocks[3]',
+    ]);
+    const storage = project(report(view('a1b2c3d4e5', 'data: hazards\n')));
+    const result = await buildProject(storage, { outDir: 'build', timestamp: new Date(0) });
+    expect(result.written).toEqual([]);
+  });
+
+  it('warns when the set of a view has errors of its own', async () => {
+    const broken = RISKS.replace('| Fire | high |', '| Fire | huge |');
+    const storage = project(report(view('a1b2c3d4e5', 'data: risks\n')), '', broken);
+    const loaded = await loadProject(storage);
+    expect(
+      loaded.diagnostics
+        .filter((d) => d.file === 'documents/report.stanza.md' && d.code !== 'missing-id')
+        .map((d) => `${d.severity} ${d.code}`),
+    ).toEqual(['warning view-of-invalid-set']);
+  });
+});

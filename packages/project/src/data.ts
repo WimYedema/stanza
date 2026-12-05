@@ -45,6 +45,8 @@ export interface LoadedDataSet {
    */
   readonly file: string;
   readonly set: CheckedSet;
+  /** True when its records have errors of their own (ADR 0108), so a view of it may be wrong. */
+  readonly hasErrors: boolean;
 }
 
 /**
@@ -110,7 +112,8 @@ export async function loadData(
 }> {
   const types = new Map((settings.recordTypes ?? []).map((type) => [type.name, type]));
   const diagnostics: ProjectDiagnostic[] = [];
-  const sets: LoadedDataSet[] = [];
+  const sets: Omit<LoadedDataSet, 'hasErrors'>[] = [];
+  const invalid = new Set<string>();
   const byPath = new Map(documents.map((d) => [d.path, d.document]));
   const named = new Set<string>();
 
@@ -124,6 +127,7 @@ export async function loadData(
     writesKeys: boolean,
   ): void => {
     const checked = checkRecordSet({ name, type, records, writesKeys });
+    if (checked.diagnostics.some((d) => d.severity === 'error')) invalid.add(name);
     diagnostics.push(
       ...(source.kind === 'documents'
         ? inDocuments(name, source.paths, checked.diagnostics)
@@ -274,11 +278,15 @@ export async function loadData(
   const checked = sets.map((loaded) => loaded.set);
   for (const loaded of sets) {
     const found = checkReferences(checked, loaded.set);
+    if (found.some((d) => d.severity === 'error')) invalid.add(loaded.name);
     diagnostics.push(
       ...(loaded.source.kind === 'documents'
         ? inDocuments(loaded.name, loaded.source.paths, found)
         : inFile(loaded.file, found)),
     );
   }
-  return { sets, diagnostics };
+  return {
+    sets: sets.map((loaded) => ({ ...loaded, hasErrors: invalid.has(loaded.name) })),
+    diagnostics,
+  };
 }

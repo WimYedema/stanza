@@ -89,9 +89,17 @@ function serializeBlock(block: Block, alternateMarker: boolean): string[] {
   ];
 }
 
-/** The caption of a figure or a table: the paragraph of the style `caption` after it (ADR 0102). */
+/**
+ * The caption of a figure, a table or a view: the paragraph of the style `caption` after it (ADRs
+ * 0102, 0111).
+ */
 function captionLines(block: Block): string[] {
-  if ((block.type !== 'figure' && block.type !== 'table') || block.caption === undefined) return [];
+  if (
+    (block.type !== 'figure' && block.type !== 'table' && block.type !== 'stanza') ||
+    block.caption === undefined
+  ) {
+    return [];
+  }
   return [
     '',
     formatAnnotation({ style: CAPTION_STYLE }) ?? '',

@@ -611,6 +611,7 @@ function buildTable(
       ),
     ),
   });
+  // A table without a header row carries its IDs in its first cell.
   const rows = table.rows.map(
     (row, rowIndex) =>
       new TableRow({
@@ -619,17 +620,23 @@ function buildTable(
           tableCell(
             cell,
             cellStyle,
-            [],
+            column === 0 && rowIndex === 0 && table.header.length === 0 ? idsOf(table) : [],
             width(column),
             context,
             `${path}.rows[${String(rowIndex)}][${String(column)}]`,
+            column === 0 && table.headerColumn === true ? runContext : undefined,
           ),
         ),
       }),
   );
   return new Table({
     style: wordStyleId(styleName),
-    tableLook: { firstRow: hasHeader, noHBand: resolved?.bandedRows === undefined, noVBand: true },
+    tableLook: {
+      firstRow: hasHeader,
+      ...(table.headerColumn === true ? { firstColumn: header !== undefined } : {}),
+      noHBand: resolved?.bandedRows === undefined,
+      noVBand: true,
+    },
     layout: TableLayoutType.AUTOFIT,
     width:
       indentTwips > 0

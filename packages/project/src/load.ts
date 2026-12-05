@@ -26,6 +26,7 @@ import {
 } from '@stanza/format';
 import { loadCoverImages } from './cover-images.js';
 import { loadData, type LoadedDataSet } from './data.js';
+import { checkDocumentViews, viewData } from './views.js';
 import { loadDiagramPictures } from './diagram-pictures.js';
 import { loadFigureImages } from './figure-images.js';
 import { applyProjectChecks, checkOptions, readBaseline, type ProjectChecks } from './checks.js';
@@ -301,6 +302,11 @@ export async function loadProject(
   }
   const data = await loadData(storage, settings, documents);
   diagnostics.push(...data.diagnostics);
+  // The views of the documents are checked against the sets just read (ADR 0111).
+  const views = viewData(data.sets);
+  for (const { path, document } of documents) {
+    diagnostics.push(...inFile(path, checkDocumentViews(document, views, stylesheet.values)));
+  }
   const outline =
     settings.documents ?? paths.map((path): OutlineEntry => ({ kind: 'document', path }));
   const figureImages = await loadFigureImages(

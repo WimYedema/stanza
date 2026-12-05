@@ -1,6 +1,7 @@
 import { applyDefaults, indexProjectReferences, indexReferences } from '@stanza/core';
 import { exportDocx } from '@stanza/export-docx';
 import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
+import { drawDocumentViews, viewData } from './views.js';
 import { PROJECT_FILE } from './files.js';
 import type { LoadedProject } from './load.js';
 import { referenceTargets } from './reference-links.js';
@@ -90,7 +91,11 @@ export async function documentBytes(
       })),
     };
   }
-  const effective = { ...found.document, meta: applyDefaults(settings, found.document.meta) };
+  // The views are drawn as tables from the data that was read (ADR 0111).
+  const effective = {
+    ...drawDocumentViews(found.document, viewData(loaded.data), stylesheet.values),
+    meta: applyDefaults(settings, found.document.meta),
+  };
   const source = (await sourceStamps(storage, [documentPath], options.revisions)).get(documentPath);
   const result = await exportDocx(effective, stylesheet, {
     timestamp: options.timestamp,

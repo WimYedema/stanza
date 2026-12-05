@@ -24,7 +24,7 @@ export {
   migrateLegacyYaml,
   type LegacyRewrite,
 } from './legacy.js';
-export { blockStartLines, parseDocument, type ParseResult } from './parse.js';
+export { blockStartLines, parseCellMarkdown, parseDocument, type ParseResult } from './parse.js';
 export { parseProject, type ProjectParseResult } from './project.js';
 export {
   completeRecordTable,

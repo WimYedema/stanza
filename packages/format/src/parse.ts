@@ -1,6 +1,8 @@
 import {
   CAPTION_STYLE,
   MERMAID_LANGUAGE,
+  VIEW_STANZA_KIND,
+  captionKind,
   isDiagram,
   isNodeId,
   isStyleName,
@@ -166,6 +168,7 @@ export function blockStartLines(source: string): number[] {
           token.type === 'table_open' ||
           (token.type === 'fence' &&
             (token.info.trim().startsWith('stanza-table') ||
+              fenceLanguage(token) === `stanza-${VIEW_STANZA_KIND}` ||
               fenceLanguage(token) === MERMAID_LANGUAGE)) ||
           (token.type === 'paragraph_open' && loneImage(tokens[index + 1]) !== undefined);
       }
@@ -176,21 +179,33 @@ export function blockStartLines(source: string): number[] {
   return starts;
 }
 
+/**
+ * The Markdown of a rich-text value (ADR 0108) as the blocks of a table cell: its paragraphs and
+ * lists, as a cell of a `stanza-table` holds them (ADR 0048). Anything else is left out.
+ */
+export function parseCellMarkdown(text: string): CellBlock[] {
+  const blocks = parseMarkdownBlocks(text.replace(/\r\n?/g, '\n'), markdown, {}, 0, []);
+  return blocks.filter(
+    (block): block is CellBlock => block.type === 'paragraph' || block.type === 'list',
+  );
+}
+
 function parseBlocks(state: State, closeType: string | undefined, allowHeading: boolean): Block[] {
   const blocks: Block[] = [];
   let pending: { annotation: Annotation; token: Token } | undefined;
 
   const emit = (block: Block): void => {
     const annotated = pending === undefined ? block : annotate(state, block, pending);
-    // At the top level, a paragraph of the style `caption` after a figure or a table is its
-    // caption (ADR 0102).
+    // At the top level, a paragraph of the style `caption` after a figure, a table or a view is
+    // its caption (ADRs 0102, 0111).
     const previous = blocks.at(-1);
     if (
       allowHeading &&
       annotated.type === 'paragraph' &&
       annotated.style === CAPTION_STYLE &&
-      (previous?.type === 'figure' || previous?.type === 'table') &&
-      previous.caption === undefined
+      previous !== undefined &&
+      captionKind(previous) !== undefined &&
+      (previous as { readonly caption?: readonly Inline[] }).caption === undefined
     ) {
       if (annotated.id !== undefined) {
         report(
@@ -201,7 +216,7 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
           pending?.token,
         );
       }
-      blocks[blocks.length - 1] = { ...previous, caption: annotated.content };
+      blocks[blocks.length - 1] = { ...previous, caption: annotated.content } as Block;
     } else blocks.push(annotated);
     pending = undefined;
   };
