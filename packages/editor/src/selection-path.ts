@@ -66,6 +66,8 @@ export interface PathLevel {
   readonly view?: { readonly text: string };
   /** For a form: its record type, and the label and value of each row (ADR 0113). */
   readonly form?: FormState;
+  /** For drawn content: where it comes from and how to change it, in one sentence (ADR 0115). */
+  readonly source?: string;
 }
 
 export interface FormState {

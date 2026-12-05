@@ -7,7 +7,9 @@ import type { RecordType } from '@stanza/core';
 import { parseDocument, serializeDocument } from '@stanza/format';
 import { FORM_LABEL_CLASS, FORM_VALUE_CLASS } from '@stanza/css';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
+import { DRAWN_CLASS } from './drawn.js';
 import {
+  FORM_ACTIVE_CLASS,
   FORM_CLASS,
   FORM_INVALID_CLASS,
   FORM_REQUIRED_CLASS,
@@ -94,6 +96,22 @@ describe('a form in the editor (ADR 0113)', () => {
     expect(values[0]?.classList.contains(FORM_REQUIRED_CLASS)).toBe(true);
     expect(values[1]?.classList.contains(FORM_INVALID_CLASS)).toBe(true);
     expect(values[2]?.classList.contains(FORM_INVALID_CLASS)).toBe(false);
+  });
+
+  it('draws the labels in the wash until the cursor is in the form (ADR 0115)', () => {
+    const api = open(`Before.\n\n${FORM}`);
+    const labels = cells(FORM_LABEL_CLASS);
+    expect(labels.every((cell) => cell.classList.contains(DRAWN_CLASS))).toBe(true);
+    expect(labels[0]?.title).toBe(
+      'The label of the field name, drawn from the record type Supplier. Change the type to change it.',
+    );
+    const form = (): Element | null | undefined =>
+      element.querySelector('table')?.closest(`.${FORM_CLASS}`);
+    expect(form()?.classList.contains(FORM_ACTIVE_CLASS)).toBe(false);
+    api.selectAt(api.positionOf('k7m2q9x4zb') ?? 0);
+    expect(form()?.classList.contains(FORM_ACTIVE_CLASS)).toBe(true);
+    api.setPosition({ block: 0, offset: 0 });
+    expect(form()?.classList.contains(FORM_ACTIVE_CLASS)).toBe(false);
   });
 
   it('chooses a choice from its values and yes or no with a check box', () => {

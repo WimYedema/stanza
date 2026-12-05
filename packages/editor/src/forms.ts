@@ -1,6 +1,6 @@
 import { Extension } from '@tiptap/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
+import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import {
   isEmptyValue,
@@ -10,6 +10,7 @@ import {
   type RecordType,
 } from '@stanza/core';
 import { FORM_LABEL_CLASS, FORM_VALUE_CLASS } from '@stanza/css';
+import { DRAWN_CLASS } from './drawn.js';
 
 /**
  * Forms in the editor (ADR 0113). A table with `form=` is one record of a record type, a row per
@@ -25,6 +26,8 @@ export const FORM_INVALID_CLASS = 'stanza-form-invalid';
 /** A value cell that is chosen with a control, not typed. */
 export const FORM_CHOSEN_CLASS = 'stanza-form-chosen';
 export const FORM_CONTROL_CLASS = 'stanza-form-control';
+/** The form that holds the cursor, whose labels show as printed, without the wash (ADR 0115). */
+export const FORM_ACTIVE_CLASS = 'stanza-form-active';
 
 /** The meta of a transaction that may change the rows of a form: its commands, and replacing. */
 export const FORM_STRUCTURE = 'form-structure';
@@ -247,11 +250,11 @@ function decorations(doc: EditorNode, types: readonly RecordType[]): DecorationS
           class:
             field === undefined && type !== undefined
               ? `${FORM_LABEL_CLASS} ${FORM_INVALID_CLASS}`
-              : FORM_LABEL_CLASS,
+              : `${FORM_LABEL_CLASS} ${DRAWN_CLASS}`,
           contenteditable: 'false',
           title:
-            field !== undefined
-              ? `${field.name}: the label comes from the record type ${String(name)}`
+            field !== undefined && type !== undefined
+              ? `The label of the field ${field.name}, drawn from the record type ${type.label}. Change the type to change it.`
               : type !== undefined
                 ? `"${row.label}" names no field of ${type.name}.`
                 : 'The label of a field',
@@ -303,6 +306,21 @@ function decorations(doc: EditorNode, types: readonly RecordType[]): DecorationS
 
 const formsKey = new PluginKey<DecorationSet>('stanza-forms');
 
+/** The decorations of the forms, and the form that holds the cursor marked as active. */
+function withActive(state: EditorState): DecorationSet | undefined {
+  const set = formsKey.getState(state);
+  const { $from } = state.selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    const node = $from.node(depth);
+    if (formOf(node) === undefined) continue;
+    const pos = $from.before(depth);
+    return (set ?? DecorationSet.empty).add(state.doc, [
+      Decoration.node(pos, pos + node.nodeSize, { class: FORM_ACTIVE_CLASS }),
+    ]);
+  }
+  return set;
+}
+
 export interface FormOptions {
   /** The record types of the project, as they are now. */
   readonly recordTypes: () => readonly RecordType[];
@@ -326,7 +344,7 @@ export const Forms = Extension.create<FormOptions>({
               : old,
         },
         props: {
-          decorations: (state) => formsKey.getState(state),
+          decorations: withActive,
         },
         filterTransaction: (tr) => replacing() || keepsForms(tr),
       }),

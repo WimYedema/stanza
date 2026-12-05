@@ -133,6 +133,8 @@ export const CHROME_CSS = `
   #inspector .inspector-section h2 { margin: 0 0 6px; font: 600 11px var(--vscode-font-family, sans-serif); letter-spacing: 0.06em;
     text-transform: uppercase; color: var(--vscode-descriptionForeground, #a9a9a9); }
   #inspector .inspector-section p { margin: 0 0 6px; line-height: 1.5; overflow-wrap: anywhere; }
+  /* Drawn content (ADR 0115): the wash of the page, as a grey of the theme beside it. */
+  .drawn-value { padding: 2px 6px; border-radius: 3px; background: rgba(128, 128, 128, 0.18); }
   /* A row: its name in a column on the left, its value and what can be done beside it. */
   #inspector .inspector-row, #inspector .inspector-marks li { display: grid;
     grid-template-columns: minmax(0, 38%) minmax(0, 1fr) auto; gap: 2px 6px; align-items: center; padding: 2px 0; }

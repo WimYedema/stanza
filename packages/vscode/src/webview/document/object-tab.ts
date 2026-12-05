@@ -397,15 +397,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         host.answered(command, editor.run(command));
       },
     });
-    return section(
-      'View',
-      el(
-        'p',
-        'muted',
-        'A table drawn from the data of the project; edit the records at their source.',
-      ),
-      ...parts,
-    );
+    return section('View', ...parts);
   }
 
   /**
@@ -474,6 +466,12 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       ),
       actions,
     );
+  }
+
+  /** Where drawn content comes from and how to change it (ADR 0115), first for such a block. */
+  function sourceSection(level: PathLevel): HTMLElement | undefined {
+    if (level.source === undefined) return undefined;
+    return section('Source', el('p', 'drawn-value', level.source));
   }
 
   /** Add caption for a figure or table without one, Go to caption for one with it (ADR 0102). */
@@ -614,6 +612,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       const sections = [
         styleSection(editor, context, path, level),
         marksSection(editor, context, path, level),
+        sourceSection(level),
         figureSection(editor, level),
         viewSection(editor, level),
         formSection(editor, level),

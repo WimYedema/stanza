@@ -71,6 +71,10 @@ describe('references with computed text in the editor (ADR 0102)', () => {
   it('show the number of their target, and are written back as they were', () => {
     const api = open();
     expect(shown()).toEqual(['Figure 1', 'Table 1']);
+    // The text is drawn content (ADR 0115), and its title says where it comes from.
+    const first = element.querySelector(`.${NUMBER_REF_CLASS}`);
+    expect(first?.classList.contains('stanza-drawn')).toBe(true);
+    expect(first?.getAttribute('title')).toMatch(/^Figure 1, drawn from the caption it refers to/);
     expect(
       serializeDocument(api.getDocument().document ?? { meta: { fields: {} }, blocks: [] }),
     ).toBe(SOURCE);

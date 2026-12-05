@@ -48,7 +48,9 @@ import {
   type ReferencePlace,
 } from './selection-path.js';
 import {
+  FORM_ACTIVE_CLASS,
   FORM_CHOSEN_CLASS,
+  FORM_CLASS,
   FORM_CONTROL_CLASS,
   FORM_INVALID_CLASS,
   FORM_REQUIRED_CLASS,
@@ -62,6 +64,7 @@ import {
   acceptNumberSuggestion,
   type NumberSuggestions,
 } from './number-suggestions.js';
+import { DRAWN_CLASS, DRAWN_WASH } from './drawn.js';
 import { GapCursor } from './gap-cursor.js';
 import { StanzaKeys } from './keys.js';
 import type { Notice } from './notice.js';
@@ -70,7 +73,7 @@ import { ReferenceTrigger } from './reference-trigger.js';
 import {
   StanzaBlockView,
   STANZA_BLOCK_EMPTY_CLASS,
-  STANZA_BLOCK_LABEL_CLASS,
+  drawnSource,
   VIEW_PROBLEM_CLASS,
   VIEW_RECORD_CLASS,
   type ViewDrawer,
@@ -127,18 +130,19 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 .${SCOPE_CLASS} .${STANZA_BLOCK_CLASS} {
   margin: 6pt 0;
   padding: 4pt 8pt;
-  border: 1px dashed #999999;
   color: #555555;
   font: 10pt sans-serif;
   user-select: none;
 }
 
-.${SCOPE_CLASS} .${STANZA_BLOCK_LABEL_CLASS} {
-  margin-bottom: 4pt;
-  color: #777777;
-  font: 9pt sans-serif;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+/* Drawn content (ADR 0115): one wash, which goes when it is clicked, to show it as printed. */
+.${SCOPE_CLASS} .${DRAWN_CLASS}:not(td):not(th):not(.ProseMirror-selectednode) {
+  background-color: ${DRAWN_WASH};
+}
+
+.${SCOPE_CLASS} span.${DRAWN_CLASS} {
+  border-radius: 2px;
+  cursor: default;
 }
 
 .${SCOPE_CLASS} .${STANZA_BLOCK_EMPTY_CLASS} {
@@ -166,6 +170,13 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   cursor: default;
 }
 
+/* The labels of a form are drawn; the wash goes while the cursor is in the form, and the table
+   style shows them as printed. The selector outweighs the header cells of the table style. */
+.${SCOPE_CLASS} .${FORM_CLASS}:not(.${FORM_ACTIVE_CLASS}) td.${FORM_LABEL_CLASS}.${DRAWN_CLASS},
+.${SCOPE_CLASS} .${FORM_CLASS}:not(.${FORM_ACTIVE_CLASS}) th.${FORM_LABEL_CLASS}.${DRAWN_CLASS} {
+  background-color: ${DRAWN_WASH};
+}
+
 .${SCOPE_CLASS} .${FORM_CHOSEN_CLASS} > p {
   display: none;
 }
@@ -186,7 +197,6 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 .${SCOPE_CLASS} .${HEADING_NUMBER_CLASS} {
   margin-right: 0.6em;
   user-select: none;
-  opacity: 0.7;
 }
 
 .${SCOPE_CLASS} .${DIAGNOSTIC_CLASS}-error {
@@ -775,7 +785,14 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         ? { ok: false, reason: 'not-applicable', message: 'This document is read-only.' }
         : checkCommand(editor.state, command, stylesheet, linkSchemes),
     getContext: () => editorContext(editor.state, stylesheet),
-    getSelectionPath: () => selectionPath(editor.state, stylesheet, meta.title ?? ''),
+    getSelectionPath: () =>
+      selectionPath(editor.state, stylesheet, meta.title ?? '').map((level) => {
+        // Where a drawn block comes from, for the inspector (ADR 0115).
+        const node = level.pos === undefined ? null : editor.state.doc.nodeAt(level.pos);
+        return node?.type.name === 'stanzaBlock'
+          ? { ...level, source: drawnSource(node, stylesheet, viewDrawer) }
+          : level;
+      }),
     textAt: (pos) => {
       const { doc } = editor.state;
       if (pos < 0 || pos >= doc.content.size) return '';

@@ -26,6 +26,7 @@ export type { NumberSuggestion, NumberSuggestions } from './number-suggestions.j
 export type { EditorPosition } from './position.js';
 export type { FormState, PathLevel, PathLevelKind, ReferencePlace } from './selection-path.js';
 export {
+  FORM_ACTIVE_CLASS,
   FORM_CLASS,
   FORM_CHOSEN_CLASS,
   FORM_CONTROL_CLASS,
@@ -47,4 +48,10 @@ export {
   type ReattachPlace,
   type ThreadPlace,
 } from './review-threads.js';
-export { type DrawnView, type DrawnViewRow, type ViewDrawer } from './stanza-block-view.js';
+export {
+  drawnSource,
+  type DrawnView,
+  type DrawnViewRow,
+  type ViewDrawer,
+} from './stanza-block-view.js';
+export { DRAWN_CLASS, DRAWN_WASH } from './drawn.js';

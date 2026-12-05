@@ -170,7 +170,9 @@ describe('a list of figures or tables in the editor (ADR 0103)', () => {
     );
     const list = (): string[] =>
       [...element.querySelectorAll('.stanza-block p')].map((line) => line.textContent);
-    expect(element.querySelector('.stanza-block-label')?.textContent).toContain('List of figures');
+    expect(element.querySelector('.stanza-block')?.getAttribute('aria-label')).toContain(
+      'A list of figures, drawn from their captions.',
+    );
     expect(list()).toEqual(['Figure 1. The pump house.', 'Figure 2. The intake.']);
     api.setPosition({ block: 2, offset: 0 });
     expect(api.run({ type: 'insert-figure', src: 'r.png', alt: 'A third' })).toEqual({ ok: true });

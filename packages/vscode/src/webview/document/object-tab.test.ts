@@ -278,6 +278,20 @@ describe('the Properties tab (ADR 0105)', () => {
     expect(editor.getContext().characterStyles).toContain('marker');
   });
 
+  it('says first where drawn content comes from (ADR 0115)', () => {
+    editor.setDocument(
+      parseDocument(TEXT.replace('# Design\n', '# Design\n\n```stanza-toc\ndepth: 1\n```\n'))
+        .document,
+    );
+    // The table of contents is the second block, right after the heading.
+    at(1);
+    expect(editor.getSelectionPath().at(-1)?.source).toBeDefined();
+    expect(headings()[0]).toBe('Source');
+    expect(root.querySelector('.drawn-value')?.textContent).toMatch(
+      /^A table of contents, drawn from the headings down to level 1\./,
+    );
+  });
+
   it('has a way up to the document at the top, which shows its properties (item 257)', () => {
     properties.textContent = 'The properties';
     at(1, 2);

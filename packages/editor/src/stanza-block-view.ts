@@ -24,16 +24,17 @@ import {
 import { paragraphClass, tableClass } from '@stanza/css';
 import { styleOf } from './block-styles.js';
 import { captionText, editorNumbers, numberedCaptions } from './captions.js';
+import { DRAWN_CLASS } from './drawn.js';
 import { STANZA_BLOCK_CLASS } from './schema.js';
 
 /**
- * How a stanza block looks in the editor: a box with a name. A table of contents shows its entries
- * as they would be written, from the headings of the document and the numbers of the stylesheet,
- * without page numbers (Word adds them, ADR 0018). This is a view of the document and is never
- * stored in it, and the blocks themselves are kept as they are.
+ * How a stanza block looks in the editor: drawn content (ADR 0115), in the wash, without a label;
+ * where it comes from is its title and its accessible name, and the inspector says it too. A
+ * table of contents shows its entries as they would be written, from the headings of the document
+ * and the numbers of the stylesheet, without page numbers (Word adds them, ADR 0018). This is a
+ * view of the document and is never stored in it, and the blocks themselves are kept as they are.
  */
 
-export const STANZA_BLOCK_LABEL_CLASS = 'stanza-block-label';
 export const STANZA_BLOCK_EMPTY_CLASS = 'stanza-block-empty';
 /** A row of a drawn view that opens its record's source with Ctrl or Cmd and a click. */
 export const VIEW_RECORD_CLASS = 'stanza-view-record';
@@ -109,12 +110,7 @@ function drawToc(
   const { labels } = numberHeadings({ meta: { fields: {} }, blocks }, stylesheet);
   const entries = collectTocEntries(blocks, labels, depth);
   const owner = root.ownerDocument;
-
-  const label = owner.createElement('div');
-  label.className = STANZA_BLOCK_LABEL_CLASS;
-  const pages = stylesheet.tableOfContents.pageNumbers ? ', page numbers added by Word' : '';
-  label.textContent = `Table of contents (down to level ${String(depth)}${pages})`;
-  root.replaceChildren(label);
+  root.replaceChildren();
 
   if (entries.length === 0) {
     const empty = owner.createElement('div');
@@ -142,11 +138,7 @@ function drawCaptionList(
   stylesheet: Stylesheet,
 ): void {
   const owner = root.ownerDocument;
-  const label = owner.createElement('div');
-  label.className = STANZA_BLOCK_LABEL_CLASS;
-  const pages = stylesheet.tableOfContents.pageNumbers ? ', page numbers added by Word' : '';
-  label.textContent = `List of ${kind === 'figure' ? 'figures' : 'tables'}${pages}`;
-  root.replaceChildren(label);
+  root.replaceChildren();
   const { label: word, separator } = captionStyle(stylesheet, kind);
   let count = 0;
   const numbers = editorNumbers(doc, stylesheet);
@@ -198,11 +190,7 @@ function drawView(
   const owner = root.ownerDocument;
   const text = String(node.attrs['text']);
   const drawn = drawer?.(text);
-  const label = owner.createElement('div');
-  label.className = STANZA_BLOCK_LABEL_CLASS;
-  const of = drawn?.data === undefined ? '' : ` of ${drawn.data}`;
-  label.textContent = `View${of}, read-only: edit the data at its source`;
-  root.replaceChildren(label);
+  root.replaceChildren();
   if (drawn === undefined) {
     const waiting = owner.createElement('div');
     waiting.className = STANZA_BLOCK_EMPTY_CLASS;
@@ -259,6 +247,34 @@ function drawView(
   }
 }
 
+/**
+ * Where a stanza block comes from and how to change it, in one sentence (ADR 0115): its title, its
+ * accessible name, and the Source of the inspector.
+ */
+export function drawnSource(
+  node: EditorNode,
+  stylesheet: Stylesheet,
+  drawer: ViewDrawer | undefined,
+): string {
+  const kind = String(node.attrs['kind']);
+  const text = String(node.attrs['text']);
+  const pages = stylesheet.tableOfContents.pageNumbers ? ' Word adds the page numbers.' : '';
+  if (kind === TOC_STANZA_KIND) {
+    const { depth, of } = readTocOptions(text).options;
+    if (of !== undefined) {
+      return `A list of ${of}s, drawn from their captions. Change a caption to change it.${pages}`;
+    }
+    return `A table of contents, drawn from the headings down to level ${String(depth)}. Change a heading to change it.${pages}`;
+  }
+  if (kind === VIEW_STANZA_KIND) {
+    const data = drawer?.(text).data;
+    return data === undefined
+      ? 'A view, drawn from the data of the project. Edit a record at its source to change it.'
+      : `A view of ${data}, drawn from its records. Edit a record at its source to change it.`;
+  }
+  return `A block of the kind "${kind}", kept as it is written in the file.`;
+}
+
 function draw(
   root: HTMLElement,
   node: EditorNode,
@@ -267,10 +283,14 @@ function draw(
   views: ViewOptions,
 ): void {
   const kind = String(node.attrs['kind']);
+  const drawer = views.drawer();
   if (kind === TOC_STANZA_KIND) drawToc(root, node, doc, stylesheet);
   else if (kind === VIEW_STANZA_KIND) {
-    drawView(root, node, stylesheet, views.drawer(), views.open);
+    drawView(root, node, stylesheet, drawer, views.open);
   } else root.textContent = `Stanza block "${kind}"`;
+  const source = drawnSource(node, stylesheet, drawer);
+  root.title = source;
+  root.setAttribute('aria-label', source);
 }
 
 interface ViewOptions {
@@ -313,7 +333,8 @@ export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
           nodeViews: {
             stanzaBlock: (initial, view) => {
               const root = view.dom.ownerDocument.createElement('div');
-              root.className = STANZA_BLOCK_CLASS;
+              root.className = `${STANZA_BLOCK_CLASS} ${DRAWN_CLASS}`;
+              root.setAttribute('role', 'group');
               let current = initial;
               draw(root, current, view.state.doc, stylesheet(), views);
               const nodeView: NodeView = {

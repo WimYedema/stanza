@@ -82,7 +82,10 @@ describe('document properties', () => {
     expect(property(root, 'doc-no').textContent).toContain('Document number (required)');
     expect(root.textContent).toContain('The field "doc-no" is required');
     expect(root.textContent).toContain('stanza-format: 1');
-    expect(root.textContent).toContain('revision: unavailable');
+    expect(root.textContent).toContain('revision: given by the build');
+    // Generated values are drawn content (ADR 0115), without a heading of their own.
+    expect(root.querySelectorAll('.drawn-value')).toHaveLength(2);
+    expect(root.textContent).not.toContain('(read-only)');
     expect(button(root, 'Apply').disabled).toBe(true);
     expect(apply).not.toHaveBeenCalled();
     button(property(root, 'classification'), 'Override Classification').click();

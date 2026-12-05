@@ -4,6 +4,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { NodeView } from '@tiptap/pm/view';
 import type { Stylesheet } from '@stanza/core';
 import { editorNumbers } from './captions.js';
+import { DRAWN_CLASS } from './drawn.js';
 import { NUMBER_REF_CLASS } from './schema.js';
 
 /**
@@ -26,13 +27,14 @@ export const NUMBER_REF_CSS = (scope: string): string => `.${scope} .${NUMBER_RE
 function draw(root: HTMLElement, node: EditorNode, numbers: ReadonlyMap<string, string>): void {
   const target = String(node.attrs['target']);
   const number = numbers.get(target);
-  root.className = NUMBER_REF_CLASS;
+  // The text of a computed reference is drawn content (ADR 0115).
+  root.className = `${NUMBER_REF_CLASS} ${DRAWN_CLASS}`;
   root.classList.toggle(NUMBER_REF_MISSING_CLASS, number === undefined);
   root.textContent = number ?? String(node.attrs['label']);
   root.title =
     number === undefined
       ? `No figure or table with a caption has the ID ${target} in this document.`
-      : `${number} (${target})`;
+      : `${number}, drawn from the caption it refers to (${target}). It changes when that is renumbered.`;
 }
 
 export interface NumberRefViewOptions {
