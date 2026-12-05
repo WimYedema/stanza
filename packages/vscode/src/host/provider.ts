@@ -354,6 +354,7 @@ class EditorSession {
   private schemesKey: string | undefined;
   /** The sets of data sent last, for the views (ADR 0111), to send them only when they change. */
   private dataKey: string | undefined;
+  private recordTypesKey: string | undefined;
   /** The images of the covers and title blocks sent last, to send them only when they change. */
   private imagesKey: string | undefined;
   /** The images of the figures sent last, to send them only when they change; the page starts with none. */
@@ -947,6 +948,9 @@ class EditorSession {
     const fields = metadataFields(settings);
     this.fieldsKey = JSON.stringify(fields);
     this.schemesKey = JSON.stringify(settings.linkSchemes ?? {});
+    // The record types are in the settings, so they go with the document (ADR 0113).
+    const recordTypes = settings.recordTypes ?? [];
+    this.recordTypesKey = JSON.stringify(recordTypes);
     // The sets of data go with the document when the project is read, else with project-ready.
     const dataSets = cached === undefined ? undefined : plainDataSets(cached.data);
     this.dataKey = dataSets === undefined ? undefined : JSON.stringify(dataSets);
@@ -962,6 +966,7 @@ class EditorSession {
       ...(fields !== undefined ? { fields } : {}),
       ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
       ...(dataSets !== undefined ? { dataSets } : {}),
+      ...(recordTypes.length > 0 ? { recordTypes } : {}),
     });
     this.imagesKey = undefined;
     this.figureImagesKey = JSON.stringify({});
@@ -1298,6 +1303,12 @@ class EditorSession {
     if (schemesKey !== this.schemesKey) {
       this.schemesKey = schemesKey;
       await this.post({ type: 'link-schemes', schemes });
+    }
+    const recordTypes = loaded.settings.recordTypes ?? [];
+    const recordTypesKey = JSON.stringify(recordTypes);
+    if (recordTypesKey !== this.recordTypesKey) {
+      this.recordTypesKey = recordTypesKey;
+      await this.post({ type: 'record-types', types: recordTypes });
     }
     // The views of the document draw from the sets of data (ADR 0111).
     const sets = plainDataSets(loaded.data);

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStanzaEditor, type PathLevel, type StanzaEditor } from '@stanza/editor';
+import type { RecordType } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
 import { describeAppearance } from './appearance.js';
 import { createObjectTab, referenceTo, type ObjectTab } from './object-tab.js';
@@ -48,6 +49,7 @@ let root: HTMLElement;
 let editor: StanzaEditor;
 let tab: ObjectTab;
 let visible = true;
+let types: readonly RecordType[] = [];
 const properties = document.createElement('section');
 const host = {
   answered: vi.fn(),
@@ -64,6 +66,7 @@ beforeEach(() => {
   document.body.append(root, element);
   editor = createStanzaEditor({ element, stylesheet, document: parseDocument(TEXT).document });
   visible = true;
+  types = [];
   for (const fn of Object.values(host)) fn.mockClear();
   tab = createObjectTab(root, {
     ...host,
@@ -72,6 +75,7 @@ beforeEach(() => {
     visible: () => visible,
     documentPanel: () => properties,
     dataSets: () => [],
+    recordTypes: () => types,
   });
 });
 afterEach(() => {
@@ -161,6 +165,38 @@ describe('the Properties tab (ADR 0105)', () => {
     expect(root.querySelector('select')?.getAttribute('aria-label')).toBe('Table style');
     button('Edit style').click();
     expect(host.editStyle).toHaveBeenCalledWith('table-style', 'table');
+    // Without record types there is no form to turn the table into.
+    expect(headings()).not.toContain('Form');
+  });
+
+  it('turns a table into a form, and then shows its record type and key (ADR 0113)', () => {
+    types = [
+      {
+        name: 'pair',
+        label: 'Pair',
+        fields: [
+          { name: 'a', label: 'A', type: { kind: 'text' }, required: true },
+          { name: 'one', label: '1', type: { kind: 'text' }, required: false },
+        ],
+      },
+    ];
+    at(2, 0);
+    editor.choosePathLevel(level('table'));
+    tab.refresh();
+    expect(headings()).toContain('Form');
+    expect(root.querySelector('select[aria-label="Record type"]')?.textContent).toBe('Pair');
+    button('Turn into a form').click();
+    expect(host.answered).toHaveBeenCalledWith(
+      { type: 'turn-into-form', recordType: types[0] },
+      { ok: true },
+    );
+    editor.choosePathLevel(level('table'));
+    tab.refresh();
+    expect(root.querySelector('.inspector-heading')?.textContent).toBe('Form');
+    const rows = [...root.querySelectorAll('.inspector-row')].map((row) => row.textContent);
+    expect(rows).toContain('Record typePair');
+    // The type has no key field, so the key is the ID of the block.
+    expect(rows).toContain(`Key${level('table').id ?? 'none: the form needs an ID'}`);
   });
 
   it('edits the alt text, decorative and size of a figure, and replaces its image', () => {

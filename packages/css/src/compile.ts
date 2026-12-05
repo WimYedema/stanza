@@ -13,6 +13,8 @@ import {
   type TextProps,
 } from '@stanza/core';
 import {
+  FORM_LABEL_CLASS,
+  FORM_VALUE_CLASS,
   LIST_CLASS,
   SCOPE_CLASS,
   characterClass,
@@ -200,14 +202,21 @@ class Compiler {
       rules.push(this.rule([`${table} tr > * + *`], new Map([['border-left', vertical]])));
     }
 
+    // A browser makes header cells bold and centred, which only the style may do.
     const cells: Declarations = new Map([
       ['padding', pt(style.cellPaddingPt ?? 0)],
       ['text-align', 'left'],
       ['vertical-align', 'top'],
+      ['font-weight', '400'],
     ]);
     rules.push(this.rule([`${table} th`, `${table} td`], cells));
+    // The header cells: those of the header row, and the labels of a form (ADR 0113), whose first
+    // value is in the header row of the table but is drawn as a body cell.
+    const headerCells = [
+      `${table} th:not(.${FORM_VALUE_CLASS})`,
+      `${table} td.${FORM_LABEL_CLASS}`,
+    ];
 
-    // A browser makes header cells bold and centred, which only the style may do.
     const header: Declarations = new Map([['font-weight', '400']]);
     if (style.headerRow !== undefined) {
       this.text(style.headerRow.text, header);
@@ -217,19 +226,25 @@ class Compiler {
           : this.color(style.headerRow.background);
       if (background !== undefined) header.set('background-color', background);
     }
-    rules.push(this.rule([`${table} th`], header));
+    rules.push(this.rule(headerCells, header));
     // The blocks of a header cell have the reset of their own class, so they take the header text
     // from this rule, which is more specific, and not from the cell they are in.
     const headerText: Declarations = new Map();
     if (style.headerRow !== undefined) this.text(style.headerRow.text, headerText);
     if (headerText.size > 0) {
-      rules.push(this.rule([`${table} th p`, `${table} th li`], headerText));
+      rules.push(
+        this.rule(
+          headerCells.flatMap((cell) => [`${cell} p`, `${cell} li`]),
+          headerText,
+        ),
+      );
     }
     // The header row is not counted: the first body row is odd, as in a Word table style band. A
     // row that only starts with a header cell, as in a form or a key-value view (ADRs 0111, 0113),
     // is a body row.
-    const headed = `${table}:has(tr:first-child > th:last-child)`;
-    const headless = `${table}:not(:has(tr:first-child > th:last-child))`;
+    const headerRow = `tr:first-child > th:last-child:not(.${FORM_VALUE_CLASS})`;
+    const headed = `${table}:has(${headerRow})`;
+    const headless = `${table}:not(:has(${headerRow}))`;
     const band = (color: ColorValue | undefined, headedRow: string, headlessRow: string): void => {
       const value = color === undefined ? undefined : this.color(color);
       if (value === undefined) return;

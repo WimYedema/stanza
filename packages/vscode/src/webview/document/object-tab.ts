@@ -2,6 +2,7 @@ import {
   VARIANT_MARKS,
   markState,
   type Diagnostic,
+  type RecordType,
   type StyleName,
   type Stylesheet,
   type VariantMark,
@@ -35,6 +36,8 @@ export interface ObjectTabHost {
   editor(): StanzaEditor | undefined;
   /** The project's sets of data, for the form of a view (ADR 0111). */
   dataSets(): readonly DataSetView[];
+  /** The record types of the project, for a form (ADR 0113). */
+  recordTypes(): readonly RecordType[];
   stylesheet(): Stylesheet | undefined;
   /** Shows what a command answered. A refusal with a fix offers it (ADR 0026). */
   answered(command: EditorCommand, result: CommandResult): void;
@@ -126,6 +129,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
   let sheet: Stylesheet | undefined;
   /** The sets of data the tab was drawn with; others draw it again. */
   let sets: readonly DataSetView[] | undefined;
+  let types: readonly RecordType[] | undefined;
   let waiting: ReturnType<typeof setTimeout> | undefined;
 
   /** The chosen level is the block at the cursor, so that commands on the selection act on it. */
@@ -404,6 +408,74 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     );
   }
 
+  /**
+   * A form (ADR 0113): its record type and its key. A table that is no form can be turned into
+   * one, when its first column names the fields of a record type.
+   */
+  function formSection(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
+    const pos = level.pos;
+    if (level.kind !== 'table' || pos === undefined) return undefined;
+    const types = host.recordTypes();
+    const { form } = level;
+    if (form !== undefined) {
+      const type = types.find((each) => each.name === form.recordType);
+      if (type === undefined) {
+        return section(
+          'Form',
+          row('Record type', form.recordType),
+          el('p', 'error', `${form.recordType} is no record type of the project.`),
+        );
+      }
+      const keyField =
+        type.key === undefined ? undefined : type.fields.find((field) => field.name === type.key);
+      const keyRow =
+        keyField === undefined
+          ? undefined
+          : form.rows.find((each) => each.label === keyField.label || each.label === keyField.name);
+      const key =
+        keyField !== undefined
+          ? row(
+              `Key (${keyField.label})`,
+              keyRow?.value === undefined || keyRow.value === '' ? '—' : keyRow.value,
+            )
+          : row('Key', level.id ?? 'none: the form needs an ID');
+      return section(
+        'Form',
+        el('p', 'muted', 'One record; the rows are the fields of its record type.'),
+        row('Record type', type.label),
+        key,
+      );
+    }
+    if (types.length === 0) return undefined;
+    const choice = el('select');
+    choice.setAttribute('aria-label', 'Record type');
+    for (const type of types) choice.append(option(type.name, type.label));
+    const actions = el('div', 'inspector-actions');
+    actions.append(
+      choice,
+      button(
+        'Turn into a form',
+        () => {
+          const type = types.find((each) => each.name === choice.value);
+          if (type === undefined) return;
+          editor.selectAt(pos);
+          const command: EditorCommand = { type: 'turn-into-form', recordType: type };
+          host.answered(command, editor.run(command));
+        },
+        'Make this table one record: a row per field, the labels in the first column',
+      ),
+    );
+    return section(
+      'Form',
+      el(
+        'p',
+        'muted',
+        'A table of two columns whose first column names the fields of a record type can be a form of it.',
+      ),
+      actions,
+    );
+  }
+
   /** Add caption for a figure or table without one, Go to caption for one with it (ADR 0102). */
   function captionSection(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
     const pos = level.pos;
@@ -495,9 +567,10 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       }
       return;
     }
-    if (host.stylesheet() !== sheet || host.dataSets() !== sets) {
+    if (host.stylesheet() !== sheet || host.dataSets() !== sets || host.recordTypes() !== types) {
       sheet = host.stylesheet();
       sets = host.dataSets();
+      types = host.recordTypes();
       drawn = undefined;
     }
     const path = editor.getSelectionPath();
@@ -543,6 +616,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         marksSection(editor, context, path, level),
         figureSection(editor, level),
         viewSection(editor, level),
+        formSection(editor, level),
         captionSection(editor, level),
         ...identitySection(editor, level),
         appearanceSection(level),

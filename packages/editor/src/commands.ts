@@ -11,6 +11,7 @@ import {
   type DeclareVariantFix,
   type FigureSize,
   type HeadingLevel,
+  type RecordType,
   type StyleName,
   type Stylesheet,
   type VariantMark,
@@ -34,6 +35,7 @@ import {
 } from '@tiptap/pm/tables';
 import { introducedViolations, textStyle } from './block-styles.js';
 import { afterBlockAndCaption, captionIndex, captionPositions } from './captions.js';
+import { FORM_STRUCTURE, cellText, formOf, matchFields } from './forms.js';
 import { cellPlace, markActive, selectedBlocks, tableDepth, type Located } from './selection.js';
 
 /**
@@ -127,7 +129,11 @@ export type EditorCommand =
   | { readonly type: 'add-column'; readonly where: 'before' | 'after' }
   | { readonly type: 'delete-row' }
   | { readonly type: 'delete-column' }
-  | { readonly type: 'delete-table' };
+  | { readonly type: 'delete-table' }
+  /** A form of a record type, a row per field with its label (ADR 0113). */
+  | { readonly type: 'insert-form'; readonly recordType: RecordType }
+  /** The table at the cursor as a form, its labels the fields of the record type (ADR 0113). */
+  | { readonly type: 'turn-into-form'; readonly recordType: RecordType };
 
 export type RefusalReason =
   /** A mark that the style of the text does not allow. */
@@ -802,6 +808,98 @@ function planInsertTable(state: EditorState, columns: number, rows: number): Pla
   return insertBlock(state, table.create(null, [head, ...(body as EditorNode[])]));
 }
 
+/** A table of the label and value cells, the first row in header cells, as a form of a type. */
+function formTable(
+  state: EditorState,
+  type: RecordType,
+  rows: readonly (readonly [string, EditorNode | undefined])[],
+  attrs: Record<string, unknown>,
+): EditorNode | undefined {
+  const { table, tableRow, tableHeader, tableCell, paragraph } = state.schema.nodes;
+  if (
+    table === undefined ||
+    tableRow === undefined ||
+    tableHeader === undefined ||
+    tableCell === undefined ||
+    paragraph === undefined
+  ) {
+    return undefined;
+  }
+  const made = rows.map(([label, value], index) => {
+    const cell = index === 0 ? tableHeader : tableCell;
+    return tableRow.create(null, [
+      cell.create(null, paragraph.create(null, state.schema.text(label))),
+      value === undefined
+        ? cell.create(null, paragraph.create())
+        : cell.create(null, value.content),
+    ]);
+  });
+  return table.create({ ...attrs, form: type.name }, made);
+}
+
+function planInsertForm(state: EditorState, type: RecordType): Plan {
+  if (type.fields.length === 0) {
+    return refuse('invalid-argument', `The record type ${type.name} has no fields to fill in.`);
+  }
+  const form = formTable(
+    state,
+    type,
+    type.fields.map((field) => [field.label, undefined] as const),
+    {},
+  );
+  if (form === undefined) return refuse('not-applicable', NO_BLOCK);
+  const plan = insertBlock(state, form);
+  if (isRefusal(plan)) return plan;
+  for (const tr of plan.transactions) tr.setMeta(FORM_STRUCTURE, true);
+  return plan;
+}
+
+/**
+ * A table of two columns as a form of a type (ADR 0113): every label names a field, by its name or
+ * its label; the rows are put in the order of the type, with the labels of the fields, and a field
+ * without a row gets one, empty.
+ */
+function planTurnIntoForm(state: EditorState, type: RecordType): Plan {
+  if (!isInTable(state)) return refuse('not-applicable', NOT_IN_TABLE);
+  const rect = selectedRect(state);
+  const { table } = rect;
+  if (formOf(table) !== undefined) return refuse('not-applicable', 'The table is a form already.');
+  if (typeof table.attrs['recordType'] === 'string') {
+    return refuse(
+      'not-applicable',
+      'The table holds records of a type, a row each; a form holds one record.',
+    );
+  }
+  const rows: EditorNode[] = [];
+  table.forEach((row) => rows.push(row));
+  if (rows.some((row) => row.childCount !== 2)) {
+    return refuse('not-applicable', 'A form has two columns: a label and a value.');
+  }
+  const labels = rows.map((row) => (row.firstChild === null ? '' : cellText(row.firstChild)));
+  const fields = matchFields(labels, type);
+  const unknown = labels.filter((_, index) => fields[index] === undefined);
+  if (unknown.length > 0) {
+    return refuse(
+      'invalid-argument',
+      `${unknown.map((label) => `"${label}"`).join(', ')} ${unknown.length === 1 ? 'names' : 'name'} no field of ${type.name}.`,
+    );
+  }
+  const values = new Map(
+    rows.map((row, index) => [fields[index]?.name ?? '', row.maybeChild(1) ?? undefined]),
+  );
+  const form = formTable(
+    state,
+    type,
+    type.fields.map((field) => [field.label, values.get(field.name)] as const),
+    table.attrs,
+  );
+  if (form === undefined) return refuse('not-applicable', NO_BLOCK);
+  const pos = rect.tableStart - 1;
+  const tr = state.tr.replaceWith(pos, pos + table.nodeSize, form).setMeta(FORM_STRUCTURE, true);
+  tr.setSelection(TextSelection.near(tr.doc.resolve(pos + 1)));
+  return done(tr);
+}
+
 const firstRowIsHeader = (table: EditorNode): boolean =>
   table.firstChild?.firstChild?.type.name === 'tableHeader';
 
@@ -812,6 +910,13 @@ function planTable(state: EditorState, command: EditorCommand): Plan {
   const rect = selectedRect(state);
   const onHeader = rect.top === 0 && firstRowIsHeader(rect.table);
   const fail = 'This cannot be done here.';
+  // The record type decides the rows of a form (ADR 0113); the form as a whole can go.
+  if (formOf(rect.table) !== undefined && command.type !== 'delete-table') {
+    return refuse(
+      'not-applicable',
+      'A form has a row for each field of its record type; its rows and columns stay as they are.',
+    );
+  }
   switch (command.type) {
     case 'add-row':
       if (command.where === 'before' && onHeader) {
@@ -889,6 +994,10 @@ function plan(
       return planStanzaBlock(state, command.kind, command.text);
     case 'insert-table':
       return planInsertTable(state, command.columns, command.rows);
+    case 'insert-form':
+      return planInsertForm(state, command.recordType);
+    case 'turn-into-form':
+      return planTurnIntoForm(state, command.recordType);
     case 'insert-figure':
     case 'insert-diagram':
       return planInsertFigure(state, command);

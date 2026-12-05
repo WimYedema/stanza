@@ -24,7 +24,14 @@ export type { DiagramPanel } from './figure-view.js';
 export type { Notice } from './notice.js';
 export type { NumberSuggestion, NumberSuggestions } from './number-suggestions.js';
 export type { EditorPosition } from './position.js';
-export type { PathLevel, PathLevelKind, ReferencePlace } from './selection-path.js';
+export type { FormState, PathLevel, PathLevelKind, ReferencePlace } from './selection-path.js';
+export {
+  FORM_CLASS,
+  FORM_CHOSEN_CLASS,
+  FORM_CONTROL_CLASS,
+  FORM_INVALID_CLASS,
+  FORM_REQUIRED_CLASS,
+} from './forms.js';
 export { normalizePastedHtml } from './paste-html.js';
 export { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
 export { schemaExtensions } from './schema.js';

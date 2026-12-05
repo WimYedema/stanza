@@ -4,6 +4,7 @@ import {
   RESERVED_PARAGRAPH_STYLES,
   defaultHeadingStyle,
   type HeadingLevel,
+  type RecordType,
 } from '@stanza/core';
 import type { CommandResult, EditorCommand, EditorContext, StanzaEditor } from '@stanza/editor';
 import { createMenuButton, type MenuEntry, type MenuSection } from '../shared/menu.js';
@@ -324,6 +325,8 @@ export interface ToolbarHost {
   editStyles(): void;
   /** Entries that are always in the More menu, until they move to the inspector (items 254, 257). */
   moreEntries?(): readonly MenuSection[];
+  /** The record types of the project, each of which can be inserted as a form (ADR 0113). */
+  recordTypes?(): readonly RecordType[];
 }
 
 export interface Toolbar {
@@ -624,16 +627,29 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     { entries: CONTENTS.map(entry) },
   ]);
   insert.element.append(contents.button);
+  // A form of each record type of the project (ADR 0113).
+  const formSpecs = (): ButtonSpec[] =>
+    (host.recordTypes?.() ?? []).map((type) => ({
+      text: type.label,
+      label: `Form of ${type.label}`,
+      command: { type: 'insert-form', recordType: type },
+    }));
+  const formEntries = (): MenuEntry[] => formSpecs().map(entry);
+  // Shown only in a project with record types, since a form is a record of one.
+  const forms = createMenuButton('Form ▾', 'Form', () => [{ entries: formEntries() }]);
+  forms.button.hidden = true;
+  insert.element.append(forms.button);
   const insertEntries = insert.entries;
   const insertAll: BuiltGroup = {
     ...insert,
-    entries: () => [...insertEntries(), ...CONTENTS.map(entry)],
+    entries: () => [...insertEntries(), ...CONTENTS.map(entry), ...formSpecs().map(entry)],
   };
   // The Insert menu stands for the insert group while it is folded.
   const insertMenuGroup = newGroup('insert-menu');
   const insertMenu = createMenuButton('Insert ▾', 'Insert', () => [
     { entries: insertEntries() },
     { label: 'Contents', entries: CONTENTS.map(entry) },
+    ...(formSpecs().length > 0 ? [{ label: 'Form', entries: formEntries() }] : []),
   ]);
   insertMenuGroup.append(insertMenu.button);
   insertMenuGroup.hidden = true;
@@ -715,7 +731,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       folded.add(group.name);
       show();
     }
-    for (const menu of [more, insertMenu, contents]) menu.close();
+    for (const menu of [more, insertMenu, contents, forms]) menu.close();
   };
 
   /** Which groups apply at the cursor, to fit again only when that changes. */
@@ -726,7 +742,9 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     waiting = undefined;
     const editor = host.editor();
     if (editor === undefined) return;
-    const now = barGroups.map((group) => (applies(group) ? '1' : '0')).join('');
+    const formed = formSpecs().length > 0;
+    forms.button.hidden = !formed;
+    const now = barGroups.map((group) => (applies(group) ? '1' : '0')).join('') + String(formed);
     if (now !== applying) {
       applying = now;
       fit();

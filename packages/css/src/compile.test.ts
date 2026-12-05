@@ -50,6 +50,12 @@ function css(stylesheet: Stylesheet, scopeClass?: string): string {
   return result.css;
 }
 
+/** The selectors of the header cells of the table style `table`, the labels of a form among them. */
+const HEADER_CELLS = [
+  '.stanza-document .stanza-t-table th:not(.stanza-form-value)',
+  '.stanza-document .stanza-t-table td.stanza-form-label',
+].join(',\n');
+
 /** The declarations of the rule with exactly this selector list. */
 function rule(text: string, selector: string): string[] {
   const start = text.indexOf(`${selector} {\n`);
@@ -291,14 +297,20 @@ describe('compileStylesheetToCss', () => {
     ]);
     expect(
       rule(text, '.stanza-document .stanza-t-table th,\n.stanza-document .stanza-t-table td'),
-    ).toEqual(['padding: 4pt;', 'text-align: left;', 'vertical-align: top;']);
-    expect(rule(text, '.stanza-document .stanza-t-table th')).toEqual([
-      'font-weight: 700;',
-      'background-color: #F2F2F2;',
-    ]);
+    ).toEqual(['padding: 4pt;', 'text-align: left;', 'vertical-align: top;', 'font-weight: 400;']);
+    // The header cells, and the labels of a form (ADR 0113), whose first value is in the header row.
+    expect(rule(text, HEADER_CELLS)).toEqual(['font-weight: 700;', 'background-color: #F2F2F2;']);
     // The paragraphs and list items of a header cell have their own reset, so they get the header text.
     expect(
-      rule(text, '.stanza-document .stanza-t-table th p,\n.stanza-document .stanza-t-table th li'),
+      rule(
+        text,
+        [
+          '.stanza-document .stanza-t-table th:not(.stanza-form-value) p',
+          '.stanza-document .stanza-t-table th:not(.stanza-form-value) li',
+          '.stanza-document .stanza-t-table td.stanza-form-label p',
+          '.stanza-document .stanza-t-table td.stanza-form-label li',
+        ].join(',\n'),
+      ),
     ).toEqual(['font-weight: 700;']);
   });
 
@@ -319,8 +331,10 @@ describe('compileStylesheetToCss', () => {
       ),
     );
     const bands = (table: string, odd: boolean): string => {
-      const headed = `.stanza-document .stanza-t-${table}:has(tr:first-child > th:last-child)`;
-      const headless = `.stanza-document .stanza-t-${table}:not(:has(tr:first-child > th:last-child))`;
+      // A form's first value is a header cell of the table, but not of the header row (ADR 0113).
+      const row = 'tr:first-child > th:last-child:not(.stanza-form-value)';
+      const headed = `.stanza-document .stanza-t-${table}:has(${row})`;
+      const headless = `.stanza-document .stanza-t-${table}:not(:has(${row}))`;
       return odd
         ? `${headed} tr:nth-child(even) > td,\n${headless} tr:nth-child(odd) > td`
         : `${headed} tr:nth-child(odd) > td,\n${headless} tr:nth-child(even) > td`;
@@ -333,9 +347,7 @@ describe('compileStylesheetToCss', () => {
   });
 
   it('does not let the browser style header cells of a table without a header row', () => {
-    expect(rule(css(sheet('')), '.stanza-document .stanza-t-table th')).toEqual([
-      'font-weight: 400;',
-    ]);
+    expect(rule(css(sheet('')), HEADER_CELLS)).toEqual(['font-weight: 400;']);
     expect(css(sheet(''))).not.toContain('stanza-t-table th p');
   });
 

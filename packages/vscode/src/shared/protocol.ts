@@ -149,7 +149,10 @@ export type HostMessage =
       readonly linkSchemes?: Readonly<Record<string, string>>;
       /** The sets of data for the views (ADR 0111), when the project is read already. */
       readonly dataSets?: readonly DataSetView[];
+      /** The record types of the project, for its forms (ADR 0113). */
+      readonly recordTypes?: readonly RecordTypeView[];
     }
+  | { readonly type: 'record-types'; readonly types: readonly RecordTypeView[] }
   | { readonly type: 'link-schemes'; readonly schemes: Readonly<Record<string, string>> }
   | { readonly type: 'metadata-fields'; readonly fields?: readonly MetadataField[] }
   | {
@@ -844,6 +847,8 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       if (dataSets !== undefined && !(Array.isArray(dataSets) && dataSets.every(isDataSetView))) {
         return undefined;
       }
+      const recordTypes = parseRecordTypes(value['recordTypes']);
+      if (value['recordTypes'] !== undefined && recordTypes === undefined) return undefined;
       return {
         type: 'init',
         documentText,
@@ -854,7 +859,12 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         ...(fields !== undefined ? { fields } : {}),
         ...(linkSchemes !== undefined ? { linkSchemes } : {}),
         ...(dataSets !== undefined ? { dataSets: dataSets as DataSetView[] } : {}),
+        ...(recordTypes !== undefined ? { recordTypes } : {}),
       };
+    }
+    case 'record-types': {
+      const types = parseRecordTypes(value['types']);
+      return types === undefined ? undefined : { type: 'record-types', types };
     }
     case 'link-schemes': {
       const schemes = parseLinkSchemes(value['schemes']);
@@ -1059,6 +1069,19 @@ const isRecordField = (value: unknown): boolean =>
     : isValueType(value['type']));
 
 /** A set of data as the host sends it: checked in shape, since the webview draws from it. */
+/** A record type as the host sends it, for views and forms (ADRs 0111, 0113). */
+const isRecordTypeView = (type: unknown): boolean =>
+  isRecord(type) &&
+  typeof type['name'] === 'string' &&
+  typeof type['label'] === 'string' &&
+  (type['key'] === undefined || typeof type['key'] === 'string') &&
+  Array.isArray(type['fields']) &&
+  type['fields'].every(isRecordField);
+
+/** The record types of the project, or undefined when the value is not a list of them. */
+const parseRecordTypes = (value: unknown): RecordTypeView[] | undefined =>
+  Array.isArray(value) && value.every(isRecordTypeView) ? (value as RecordTypeView[]) : undefined;
+
 function isDataSetView(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const { name, catalogued, hasErrors, type, records } = value;
@@ -1066,11 +1089,7 @@ function isDataSetView(value: unknown): boolean {
     typeof name === 'string' &&
     typeof catalogued === 'boolean' &&
     typeof hasErrors === 'boolean' &&
-    isRecord(type) &&
-    typeof type['name'] === 'string' &&
-    typeof type['label'] === 'string' &&
-    Array.isArray(type['fields']) &&
-    type['fields'].every(isRecordField) &&
+    isRecordTypeView(type) &&
     Array.isArray(records) &&
     records.every(
       (record: unknown) =>

@@ -17,6 +17,7 @@ import {
 } from '@stanza/core';
 import type { FigureState } from './context.js';
 import { listStyleOf, styleOf, textStyle } from './block-styles.js';
+import { cellText, formOf } from './forms.js';
 import { captionIndex, captionOwners, editorNumbers } from './captions.js';
 
 /**
@@ -63,6 +64,27 @@ export interface PathLevel {
   readonly captioned?: boolean;
   /** For a view: the YAML of its block (ADR 0111). */
   readonly view?: { readonly text: string };
+  /** For a form: its record type, and the label and value of each row (ADR 0113). */
+  readonly form?: FormState;
+}
+
+export interface FormState {
+  readonly recordType: string;
+  readonly rows: readonly { readonly label: string; readonly value: string }[];
+}
+
+/** The record type and the rows of a form, or undefined for any other table. */
+function formState(node: EditorNode): FormState | undefined {
+  const recordType = formOf(node);
+  if (recordType === undefined) return undefined;
+  const rows: { label: string; value: string }[] = [];
+  node.forEach((row) => {
+    rows.push({
+      label: row.firstChild === null ? '' : cellText(row.firstChild),
+      value: row.childCount > 1 ? cellText(row.child(1)) : '',
+    });
+  });
+  return { recordType, rows };
 }
 
 /** Whether a node is a view (ADR 0111), which draws a table. */
@@ -278,14 +300,18 @@ function nodeLevels(
         levels.push({ kind: 'list-item', label: `Item ${String(index + 1)}`, pos, chosen: false });
         return;
       case 'table':
-        levels.push({
-          kind: 'table',
-          label: numbered(node, numbers(), 'Table'),
-          pos,
-          chosen: false,
-          ...details,
-          captioned: captioned(pos),
-        });
+        {
+          const form = formState(node);
+          levels.push({
+            kind: 'table',
+            label: form === undefined ? numbered(node, numbers(), 'Table') : 'Form',
+            pos,
+            chosen: false,
+            ...details,
+            captioned: captioned(pos),
+            ...(form !== undefined ? { form } : {}),
+          });
+        }
         return;
       case 'tableRow':
         levels.push({ kind: 'row', label: `Row ${String(index + 1)}`, pos, chosen: false });

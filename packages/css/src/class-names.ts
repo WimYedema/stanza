@@ -32,5 +32,14 @@ export const characterClass = (name: StyleName): string => `stanza-c-${name}`;
 /** A table in a table style. */
 export const tableClass = (name: StyleName): string => `stanza-t-${name}`;
 
+/**
+ * The label cell of a form (ADR 0113), drawn as a header cell, though only the first one is in the
+ * header row of the table.
+ */
+export const FORM_LABEL_CLASS = 'stanza-form-label';
+
+/** The value cell of a form, drawn as a body cell, though the first one is in the header row. */
+export const FORM_VALUE_CLASS = 'stanza-form-value';
+
 /** A run with a mark. Marks are nested in the canonical mark order. */
 export const markClass = (mark: VariantMark): string => `stanza-m-${mark}`;
