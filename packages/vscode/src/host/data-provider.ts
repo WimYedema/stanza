@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { collectBlockIds } from '@stanza/core';
-import { editProjectData, type DataEdit } from '@stanza/format';
+import { editProjectData, editProjectDataSteps, type DataEdit } from '@stanza/format';
 import {
   PROJECT_FILE,
   loadProject,
@@ -13,11 +13,13 @@ import {
   type DataHostMessage,
   type DataSelection,
   type DataWebviewMessage,
+  type FieldDraft,
   type NewSet,
   type SourcePlace,
 } from '../shared/data-protocol.js';
 import { buildDataHtml } from './data-html.js';
-import { dataChangeCount, dataModel } from './data-model.js';
+import { dataChangeCount, dataModel, placedViews, recordSets } from './data-model.js';
+import { fieldEffect, fieldSteps } from './field-change.js';
 import { lineEdit } from './line-diff.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import { normalized } from './review.js';
@@ -348,9 +350,79 @@ class DataSession {
           );
         }
         return;
+      case 'preview-field':
+        if (this.accepted) await this.previewField(message.request, message);
+        return;
+      case 'change-field':
+        if (this.accepted) await this.changeField(message);
+        return;
+      case 'add-field':
+        if (this.accepted) {
+          await this.edit(
+            editProjectData(
+              this.text(),
+              { part: 'field', recordType: message.recordType, field: message.name },
+              { kind: 'add', value: { type: 'text' } },
+            ),
+          );
+        }
+        return;
+      case 'move-field':
+        if (this.accepted) {
+          await this.edit(
+            editProjectData(
+              this.text(),
+              { part: 'field', recordType: message.recordType, field: message.field },
+              { kind: 'move', to: message.to },
+            ),
+          );
+        }
+        return;
       case undefined:
         return;
     }
+  }
+
+  private recordType(name: string) {
+    return this.project?.settings?.recordTypes?.find((each) => each.name === name);
+  }
+
+  /** Tells the page what a change of a field would do, before it is kept (ADR 0114). */
+  private async previewField(
+    request: number,
+    change: { recordType: string; field: string; draft?: FieldDraft },
+  ): Promise<void> {
+    const project = this.project;
+    const type = this.recordType(change.recordType);
+    if (project?.settings === undefined || type === undefined) return;
+    const effect = fieldEffect(
+      this.text(),
+      project,
+      recordSets(project, project.settings),
+      placedViews(project),
+      type,
+      change.field,
+      change.draft,
+    );
+    await this.post({ type: 'field-effect', request, effect });
+  }
+
+  private async changeField(change: {
+    recordType: string;
+    field: string;
+    draft?: FieldDraft;
+  }): Promise<void> {
+    const type = this.recordType(change.recordType);
+    if (type === undefined) {
+      await this.post({
+        type: 'edit-refused',
+        message: `There is no record type "${change.recordType}".`,
+      });
+      return;
+    }
+    await this.edit(
+      editProjectDataSteps(this.text(), fieldSteps(type, change.field, change.draft)),
+    );
   }
 
   private async showDiff(): Promise<void> {

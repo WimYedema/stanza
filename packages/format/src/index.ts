@@ -17,10 +17,12 @@ export {
 } from './edit-stylesheet.js';
 export {
   editProjectData,
+  editProjectDataSteps,
   type DataChange,
   type DataEdit,
   type DataEditFailure,
   type DataPart,
+  type DataStep,
   type DataValue,
 } from './edit-project-data.js';
 export { checkDocumentText, checkParsedDocument, type CheckResult } from './check.js';

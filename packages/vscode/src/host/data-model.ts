@@ -1,11 +1,16 @@
 import {
   VIEW_STANZA_KIND,
   applyChecks,
+  fieldCounts,
+  metadataRecordType,
   type Block,
   type FileDiagnostic,
   type ListItemBlock,
+  type PlacedView,
   type ProjectSettings,
   type RecordField,
+  type RecordSet,
+  type RecordType,
 } from '@stanza/core';
 import { parseProject, readViewBlock } from '@stanza/format';
 import {
@@ -15,6 +20,7 @@ import {
   type SetProblem,
 } from '@stanza/project';
 import type {
+  BlockUse,
   DataModel,
   DataSetView,
   DocumentTypeView,
@@ -35,30 +41,67 @@ import type {
  * record types and the document types. Nothing here reads a file.
  */
 
-/** The views of the documents, at the top level and in list items, by the set they show. */
-function viewUses(project: LoadedProject): ReadonlyMap<string, ViewUse[]> {
-  const uses = new Map<string, ViewUse[]>();
+/** Calls `visit` with each block of the documents, at the top level and in list items. */
+function eachBlock(project: LoadedProject, visit: (path: string, block: Block) => void): void {
   const walk = (path: string, blocks: readonly (Block | ListItemBlock)[]): void => {
     for (const block of blocks) {
       if (block.type === 'list') {
         for (const item of block.items) walk(path, item.blocks);
-        continue;
-      }
-      if (block.type !== 'stanza' || block.kind !== VIEW_STANZA_KIND) continue;
-      const view = readViewBlock(block.text).view;
-      if (view === undefined) continue;
-      uses.set(view.data, [
-        ...(uses.get(view.data) ?? []),
-        {
-          document: path,
-          ...(block.id !== undefined ? { nodeId: block.id } : {}),
-          layout: view.layout,
-        },
-      ]);
+      } else visit(path, block);
     }
   };
   for (const { path, document } of project.documents) walk(path, document.blocks);
+}
+
+/** The views of the documents, where they are, in the order of the documents. */
+export function placedViews(project: LoadedProject): readonly PlacedView[] {
+  const placed: PlacedView[] = [];
+  eachBlock(project, (path, block) => {
+    if (block.type !== 'stanza' || block.kind !== VIEW_STANZA_KIND) return;
+    const view = readViewBlock(block.text).view;
+    if (view === undefined) return;
+    placed.push({ document: path, ...(block.id !== undefined ? { nodeId: block.id } : {}), view });
+  });
+  return placed;
+}
+
+const viewUse = (placed: PlacedView): ViewUse => ({
+  document: placed.document,
+  ...(placed.nodeId !== undefined ? { nodeId: placed.nodeId } : {}),
+  layout: placed.view.layout,
+});
+
+/** The views of the documents by the set they show. */
+function viewUses(placed: readonly PlacedView[]): ReadonlyMap<string, ViewUse[]> {
+  const uses = new Map<string, ViewUse[]>();
+  for (const each of placed) {
+    uses.set(each.view.data, [...(uses.get(each.view.data) ?? []), viewUse(each)]);
+  }
   return uses;
+}
+
+/** The forms of the documents (ADR 0113) by their record type. */
+function formUses(project: LoadedProject): ReadonlyMap<string, BlockUse[]> {
+  const uses = new Map<string, BlockUse[]>();
+  eachBlock(project, (path, block) => {
+    if (block.type !== 'table' || block.form === undefined) return;
+    const use = { document: path, ...(block.id !== undefined ? { nodeId: block.id } : {}) };
+    uses.set(block.form, [...(uses.get(block.form) ?? []), use]);
+  });
+  return uses;
+}
+
+/** The sets of the project as read, with their records as written, for the checks of a change. */
+export function recordSets(project: LoadedProject, settings: ProjectSettings): RecordSet[] {
+  return project.data.map((loaded) => {
+    const entry = settings.data?.find((each) => each.name === loaded.name);
+    return {
+      name: loaded.name,
+      type: loaded.set.type,
+      records: loaded.set.records.map((record) => record.record),
+      writesKeys: loaded.source.kind === 'table' || entry?.owned === true,
+    };
+  });
 }
 
 const valueText = (value: string | readonly string[]): string =>
@@ -79,7 +122,7 @@ function sourceText(loaded: LoadedDataSet): string {
   return `documents of the type ${source.type}`;
 }
 
-function recordSource(loaded: LoadedDataSet, place: number): SourcePlace | undefined {
+export function recordSource(loaded: LoadedDataSet, place: number): SourcePlace | undefined {
   const { source } = loaded;
   const record = loaded.set.records[place - 1];
   if (source.kind === 'table') {
@@ -184,7 +227,8 @@ function typeFrom(loaded: LoadedDataSet, settings: ProjectSettings): DataSetView
  * project file has errors, and the editor says so instead.
  */
 export function dataModel(project: LoadedProject, settings: ProjectSettings): DataModel {
-  const views = viewUses(project);
+  const placed = placedViews(project);
+  const views = viewUses(placed);
 
   // The problems of every set, and those of the catalogue that keep a set from being read.
   const perSet = project.data.map((loaded) => ({ loaded, problems: loaded.problems }));
@@ -289,18 +333,54 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
     });
   }
 
-  const recordTypes: RecordTypeView[] = (settings.recordTypes ?? []).map((type) => ({
-    name: type.name,
-    label: type.label,
-    ...(type.key !== undefined ? { key: type.key } : {}),
-    fields: type.fields.map((field) => ({
-      name: field.name,
-      label: field.label,
-      kind: field.type.kind,
-      required: field.required,
-    })),
-    sets: sets.filter((set) => set.type === type.name).map((set) => set.name),
-  }));
+  const typed = recordSets(project, settings);
+  const forms = formUses(project);
+  const typeView = (type: RecordType): RecordTypeView => {
+    const own = typed.filter((set) => set.type.name === type.name);
+    const counts = fieldCounts(type, own);
+    const names = new Set(own.map((set) => set.name));
+    const shown = placed.filter((each) => names.has(each.view.data));
+    return {
+      name: type.name,
+      label: type.label,
+      ...(type.key !== undefined ? { key: type.key } : {}),
+      fields: type.fields.map((field, at) => {
+        const count = counts[at];
+        return {
+          name: field.name,
+          label: field.label,
+          type: field.type,
+          required: field.required,
+          ...(field.sequence !== undefined ? { sequence: field.sequence } : {}),
+          filled: count?.filled ?? 0,
+          ...(count?.values !== undefined ? { counts: count.values } : {}),
+          views: shown
+            .filter(
+              (each) =>
+                each.view.filter.some((filter) => filter.field === field.name) ||
+                each.view.sort.some((sort) => sort.field === field.name),
+            )
+            .map(viewUse),
+        };
+      }),
+      records: own.reduce((sum, set) => sum + set.records.length, 0),
+      sets: sets.filter((set) => set.type === type.name).map((set) => set.name),
+      referredBy: (settings.recordTypes ?? []).flatMap((other) =>
+        other.fields.flatMap((field) => {
+          const value = field.type.kind === 'list' ? field.type.of : field.type;
+          return value.kind === 'reference' && value.to === type.name
+            ? [{ type: other.name, field: field.name }]
+            : [];
+        }),
+      ),
+      forms: forms.get(type.name) ?? [],
+      views: shown.map((each) => ({ ...viewUse(each), data: each.view.data })),
+      documentTypes: (settings.documentTypes ?? [])
+        .filter((each) => each.record === type.name)
+        .map((each) => each.name),
+    };
+  };
+  const recordTypes: RecordTypeView[] = (settings.recordTypes ?? []).map(typeView);
   const documentTypes: DocumentTypeView[] = (settings.documentTypes ?? []).map((type) => ({
     name: type.name,
     ...(type.record !== undefined ? { record: type.record } : {}),
@@ -313,6 +393,9 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
     recordTypes,
     documentTypes,
     documentTypeNames: documentTypes.map((type) => type.name),
+    ...(settings.fields !== undefined && settings.fields.size > 0
+      ? { everyDocument: typeView(metadataRecordType(settings.fields)) }
+      : {}),
     problemCount: {
       shown: problems.filter((problem) => problem.state === 'shown').length,
       accepted: problems.filter((problem) => problem.state === 'accepted').length,

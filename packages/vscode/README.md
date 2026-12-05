@@ -18,7 +18,7 @@ Already have content? Use **Stanza: Import Word Document** for a `.docx`, or **S
 
 To edit a stylesheet visually, right-click it and choose **Open With → Stanza Styles**, or run **Stanza: Edit Styles**.
 
-To see the data of a project (its data sets, their records and problems, the record types and the document types), right-click `stanza.yaml` and choose **Open With → Stanza Data**, or run **Stanza: Open Data Editor**.
+To see the data of a project (its data sets, their records and problems, the record types and the document types), right-click `stanza.yaml` and choose **Open With → Stanza Data**, or run **Stanza: Open Data Editor**. In **Record types**, select a field to edit it in the inspector; the inspector shows what a change does to the records and views before you keep it. Alt+↑ and Alt+↓ move the selected field.
 
 ## Commands
 

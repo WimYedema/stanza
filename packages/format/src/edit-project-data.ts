@@ -660,6 +660,12 @@ const errorsOf = (text: string): { key: string; message: string; path: string | 
       path: diagnostic.path,
     }));
 
+/** One change of a part, as a step of {@link editProjectDataSteps}. */
+export interface DataStep {
+  readonly part: DataPart;
+  readonly change: DataChange;
+}
+
 /**
  * Changes a part of the data in `stanza.yaml` and gives the new text back. The lines that are not
  * about the change stay as they are, with their comments; the line ending of the file is kept. A
@@ -668,18 +674,36 @@ const errorsOf = (text: string): { key: string; message: string; path: string | 
  * edited without guessing.
  */
 export function editProjectData(source: string, part: DataPart, change: DataChange): DataEdit {
+  return editProjectDataSteps(source, [{ part, change }]);
+}
+
+/**
+ * Makes several changes, in order, as one: each step is planned on the text the steps before it
+ * left, and only the result is checked, so steps that are invalid one by one can be made together,
+ * such as renaming the key field of a type and its `key`.
+ */
+export function editProjectDataSteps(source: string, steps: readonly DataStep[]): DataEdit {
   const crlf = source.includes('\r\n');
   const text = crlf ? source.replaceAll('\r\n', '\n') : source;
   try {
-    const document = parseDocument(text);
-    if (document.errors.length > 0) {
-      throw new Refusal('invalid-project', 'stanza.yaml is not valid YAML, so it was not changed.');
+    let next = text;
+    for (const { part, change } of steps) {
+      const document = parseDocument(next);
+      if (document.errors.length > 0) {
+        if (next === text) {
+          throw new Refusal(
+            'invalid-project',
+            'stanza.yaml is not valid YAML, so it was not changed.',
+          );
+        }
+        throw layout();
+      }
+      const root = document.contents;
+      if (!isMap(root) || root.flow === true) throw layout();
+      const edits = plan(next, root, part, change);
+      if (edits.length > 0) next = applyEdits(next, edits);
     }
-    const root = document.contents;
-    if (!isMap(root) || root.flow === true) throw layout();
-    const edits = plan(text, root, part, change);
-    if (edits.length === 0) return { ok: true, text: source };
-    const next = applyEdits(text, edits);
+    if (next === text) return { ok: true, text: source };
     if (parseDocument(next).errors.length > 0) throw layout();
     const known = new Set(errorsOf(text).map((error) => error.key));
     const added = errorsOf(next).find((error) => !known.has(error.key));

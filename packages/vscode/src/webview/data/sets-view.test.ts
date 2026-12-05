@@ -80,7 +80,19 @@ const ACTIONS: DataSetView = {
 
 const MODEL: DataModel = {
   sets: [RISKS, ACTIONS],
-  recordTypes: [{ name: 'risk', label: 'Risk', fields: [], sets: ['risks'] }],
+  recordTypes: [
+    {
+      name: 'risk',
+      label: 'Risk',
+      fields: [],
+      records: 2,
+      sets: ['risks'],
+      referredBy: [],
+      forms: [],
+      views: [],
+      documentTypes: [],
+    },
+  ],
   documentTypes: [],
   documentTypeNames: ['adr'],
   problemCount: { shown: 1, accepted: 1 },

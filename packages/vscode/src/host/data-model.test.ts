@@ -92,13 +92,54 @@ describe('dataModel', () => {
       ['owner', ['owners']],
       ['action', ['actions']],
     ]);
-    expect(result.recordTypes[0]?.fields[0]).toEqual({
+    expect(result.recordTypes[0]?.fields[0]).toMatchObject({
       name: 'number',
       label: 'No.',
-      kind: 'text',
+      type: { kind: 'text' },
       required: true,
+      sequence: 'R-000',
+      filled: 4,
     });
     expect(result.problemCount).toEqual({ shown: 0, accepted: 0 });
+  });
+
+  it('gives each field its records and values, and what uses the type', async () => {
+    const result = await model();
+    const risk = result.recordTypes.find((type) => type.name === 'risk');
+    const status = risk?.fields.find((field) => field.name === 'status');
+    expect(risk?.records).toBe(4);
+    expect(status?.filled).toBe(4);
+    expect(status?.counts?.map((each) => each.value)).toEqual(['open', 'mitigated', 'closed']);
+    expect(status?.counts?.reduce((sum, each) => sum + each.count, 0)).toBe(4);
+    expect(status?.views.map((view) => view.document)).toEqual([
+      'documents/register.stanza.md',
+      'documents/register.stanza.md',
+    ]);
+    expect(risk?.views.map((view) => view.layout)).toEqual(['grid', 'key-value', 'grid']);
+    expect(risk?.referredBy).toEqual([{ type: 'action', field: 'risk' }]);
+    const owner = result.recordTypes.find((type) => type.name === 'owner');
+    expect(owner?.referredBy).toEqual([{ type: 'risk', field: 'owner' }]);
+    expect(owner?.forms).toEqual([]);
+    expect(owner?.documentTypes).toEqual([]);
+  });
+
+  it('gives the forms of a type, and metadata-fields as the type of every document', async () => {
+    const project = (await readFile(join(EXAMPLE, 'stanza.yaml'), 'utf8')).replace(
+      'record-types:',
+      'metadata-fields:\n  department: { type: string }\n\nrecord-types:',
+    );
+    const register = (await readFile(join(EXAMPLE, 'documents/register.stanza.md'), 'utf8')).concat(
+      '\n<!-- stanza: #fm1abcdefg form="owner" -->\n| Name | Ann |\n| --- | --- |\n',
+    );
+    const result = await model({
+      'stanza.yaml': project,
+      'documents/register.stanza.md': register,
+    });
+    expect(result.recordTypes.find((type) => type.name === 'owner')?.forms).toEqual([
+      { document: 'documents/register.stanza.md', nodeId: 'fm1abcdefg' },
+    ]);
+    expect(result.everyDocument?.name).toBe('metadata-fields');
+    expect(result.everyDocument?.fields.map((field) => field.name)).toEqual(['department']);
   });
 
   it('gives the problems of a set with their record, place and way out', async () => {

@@ -4,7 +4,10 @@ import {
   type DataModel,
   type DataViewId,
   type DataWebviewMessage,
+  type FieldDraft,
+  type FieldEffectView,
 } from '../../shared/data-protocol.js';
+import { fieldInspector, sameDraft, type FieldActions } from './field-inspector.js';
 import { el } from '../shared/dom.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
 import { showRefused } from '../shared/views.js';
@@ -18,7 +21,12 @@ import {
   visibleSets,
   type SetsActions,
 } from './sets-view.js';
-import { documentTypesView, recordTypesView, type TypesActions } from './types-view.js';
+import {
+  documentTypesView,
+  recordTypesView,
+  shownRecordType,
+  type TypesActions,
+} from './types-view.js';
 
 /**
  * The webview of the data editor (ADR 0114): a top bar with three views, the view in the centre,
@@ -66,6 +74,11 @@ let selectedRow: number | undefined;
 let selectedRecordType: string | undefined;
 let selectedDocumentType: string | undefined;
 let addingSet = false;
+let selectedField: string | undefined;
+/** A change of the selected field that is not kept yet: the field as proposed, or null to remove. */
+let fieldDraft: { recordType: string; field: string; draft: FieldDraft | null } | undefined;
+let fieldEffect: FieldEffectView | undefined;
+let previewRequest = 0;
 const showingAll = new Set<string>();
 
 const topBar = createTopBar<DataViewId>(element('toolbar'), {
@@ -149,7 +162,7 @@ const setsActions: SetsActions = {
     send({ type: 'open-source', source });
   },
   openRecordType: (name) => {
-    selectedRecordType = name;
+    selectField(name, undefined);
     showView('record-types');
     draw();
   },
@@ -172,11 +185,46 @@ const setsActions: SetsActions = {
   },
 };
 
+/** Asks the host what the draft of the field does; an answer to an older request is ignored. */
+function preview(): void {
+  fieldEffect = undefined;
+  if (fieldDraft === undefined) return;
+  previewRequest += 1;
+  send({
+    type: 'preview-field',
+    request: previewRequest,
+    recordType: fieldDraft.recordType,
+    field: fieldDraft.field,
+    ...(fieldDraft.draft !== null ? { draft: fieldDraft.draft } : {}),
+  });
+}
+
+function selectField(recordType: string, field: string | undefined): void {
+  if (selectedRecordType !== recordType || selectedField !== field) fieldDraft = undefined;
+  selectedRecordType = recordType;
+  selectedField = field;
+}
+
 const typesActions: TypesActions = {
   selectRecordType: (name) => {
-    selectedRecordType = name;
+    selectField(name, undefined);
     showView('record-types');
     draw();
+  },
+  selectField: (recordType, field) => {
+    selectField(recordType, field);
+    draw();
+  },
+  moveField: (recordType, field, to) => {
+    selectField(recordType, field);
+    send({ type: 'move-field', recordType, field, to });
+  },
+  addField: (recordType, name) => {
+    selectField(recordType, name);
+    send({ type: 'add-field', recordType, name });
+  },
+  open: (source) => {
+    send({ type: 'open-source', source });
   },
   selectDocumentType: (name) => {
     selectedDocumentType = name;
@@ -207,13 +255,71 @@ function drawSets(current: DataModel): void {
   else side.replaceChildren(el('p', 'inspector-empty', 'Select a set to see it here.'));
 }
 
+const fieldActions: FieldActions = {
+  change: (draft) => {
+    const recordType = selectedRecordType;
+    const field = selectedField;
+    if (recordType === undefined || field === undefined || model === undefined) return;
+    const shown = shownRecordType(model, find, recordType)?.fields.find((f) => f.name === field);
+    fieldDraft =
+      shown !== undefined && sameDraft(shown, draft) ? undefined : { recordType, field, draft };
+    preview();
+    draw();
+  },
+  keep: () => {
+    if (fieldDraft === undefined) return;
+    const { recordType, field, draft } = fieldDraft;
+    send({ type: 'change-field', recordType, field, ...(draft !== null ? { draft } : {}) });
+    selectedField = draft?.name;
+    fieldDraft = undefined;
+    fieldEffect = undefined;
+    draw();
+  },
+  cancel: () => {
+    fieldDraft = undefined;
+    fieldEffect = undefined;
+    draw();
+  },
+  open: setsActions.open,
+  selectSet: setsActions.selectSet,
+};
+
+function drawRecordTypes(current: DataModel): void {
+  const type = shownRecordType(current, find, selectedRecordType);
+  const field = type?.fields.find((each) => each.name === selectedField);
+  // A field moved with Alt+↑ or Alt+↓ keeps the focus, so it can be moved again.
+  const inTable = document.activeElement?.closest('tr[data-field]') != null;
+  centre.replaceChildren(recordTypesView(current, find, type?.name, field?.name, typesActions));
+  if (inTable) centre.querySelector<HTMLElement>('tr[aria-selected="true"]')?.focus();
+  if (type === undefined || field === undefined || type.name === 'metadata-fields') {
+    side.replaceChildren(el('p', 'inspector-empty', 'Select a field to edit it here.'));
+    return;
+  }
+  const draft =
+    fieldDraft?.recordType === type.name && fieldDraft.field === field.name
+      ? fieldDraft.draft
+      : undefined;
+  const focused = (document.activeElement as HTMLElement | null)?.dataset['control'];
+  side.replaceChildren(
+    fieldInspector(
+      type,
+      field,
+      draft,
+      fieldEffect,
+      current.recordTypes.map((each) => each.name),
+      fieldActions,
+    ),
+  );
+  if (focused !== undefined) {
+    side.querySelector<HTMLElement>(`[data-control="${CSS.escape(focused)}"]`)?.focus();
+  }
+}
+
 function draw(): void {
   if (model === undefined) return;
   if (kept.view === 'sets') drawSets(model);
-  else if (kept.view === 'record-types') {
-    centre.replaceChildren(recordTypesView(model, find, selectedRecordType, typesActions));
-    side.replaceChildren(el('p', 'inspector-empty', 'A field is edited here.'));
-  } else {
+  else if (kept.view === 'record-types') drawRecordTypes(model);
+  else {
     centre.replaceChildren(documentTypesView(model, find, selectedDocumentType, typesActions));
     side.replaceChildren(el('p', 'inspector-empty', 'A section is edited here.'));
   }
@@ -228,6 +334,8 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
       refused.hidden = true;
       topBar.setGaps(model.problemCount.shown + model.problemCount.accepted);
       inspector.layout();
+      // The data changed under the draft, so what it does is worked out again.
+      if (fieldDraft !== undefined) preview();
       draw();
       return;
     case 'refused':
@@ -247,7 +355,7 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
         selectedRow = undefined;
       }
       if (message.selection.recordType !== undefined) {
-        selectedRecordType = message.selection.recordType;
+        selectField(message.selection.recordType, undefined);
       }
       draw();
       return;
@@ -256,6 +364,12 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
       return;
     case 'changes':
       topBar.setChanges(message.count);
+      return;
+    case 'field-effect':
+      if (message.request === previewRequest && fieldDraft !== undefined) {
+        fieldEffect = message.effect;
+        draw();
+      }
       return;
     case 'edit-refused':
       bar.hidden = false;

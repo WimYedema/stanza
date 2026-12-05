@@ -96,7 +96,22 @@ ${CHROME_CSS}
   .side input, .side select { box-sizing: border-box; height: 26px; padding: 0 6px; font: inherit;
     background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
     border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 2px; }
-  .side .actions { display: flex; gap: 6px; }
+  .side .actions { display: flex; gap: 6px; margin: 12px 0; }
+  .fields tbody tr:focus { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
+  .fields td.count { color: var(--vscode-descriptionForeground, #a9a9a9); white-space: nowrap; }
+  .add-field { margin: 8px 0 0; }
+  .used-by { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .field-form { display: flex; flex-direction: column; gap: 8px; }
+  .side label.check { flex-direction: row; align-items: center; gap: 6px; }
+  .side label.check input { height: auto; }
+  .side .choice-values { gap: 2px; }
+  .choice-values li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 4px; align-items: center; }
+  .choice-values.unlisted li { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .choice-values .value { overflow-wrap: anywhere; }
+  .side form.add-value { flex-direction: row; }
+  .side form.add-value input { flex: 1; min-width: 0; }
+  .side .records-broken { margin: 4px 0 0 12px; gap: 2px; }
+  .error { color: var(--vscode-errorForeground, #f48771); }
   #refused { padding: 24px; }
 </style>
 </head>

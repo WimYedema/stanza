@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDataSelection, parseDataWebviewMessage } from './data-protocol.js';
+import { parseDataSelection, parseDataWebviewMessage, parseFieldType } from './data-protocol.js';
 
 describe('parseDataWebviewMessage', () => {
   it('takes the messages without content', () => {
@@ -54,6 +54,66 @@ describe('parseDataWebviewMessage', () => {
     ).toBeUndefined();
     expect(parseDataWebviewMessage({ type: 'delete-everything' })).toBeUndefined();
     expect(parseDataWebviewMessage('ready')).toBeUndefined();
+  });
+});
+
+describe('the messages of a field', () => {
+  const draft = {
+    name: 'status',
+    label: 'Status',
+    type: { kind: 'choice', values: ['open', 'closed'] },
+    required: true,
+  };
+
+  it('takes a preview with a request and a draft, or without a draft to remove', () => {
+    expect(
+      parseDataWebviewMessage({
+        type: 'preview-field',
+        request: 3,
+        recordType: 'risk',
+        field: 'status',
+        draft: { ...draft, extra: 1 },
+      }),
+    ).toEqual({ type: 'preview-field', request: 3, recordType: 'risk', field: 'status', draft });
+    expect(
+      parseDataWebviewMessage({ type: 'change-field', recordType: 'risk', field: 'status' }),
+    ).toEqual({ type: 'change-field', recordType: 'risk', field: 'status' });
+    expect(
+      parseDataWebviewMessage({ type: 'preview-field', recordType: 'risk', field: 'status' }),
+    ).toBeUndefined();
+    expect(
+      parseDataWebviewMessage({
+        type: 'change-field',
+        recordType: 'risk',
+        field: 'status',
+        draft: { ...draft, type: { kind: 'colour' } },
+      }),
+    ).toBeUndefined();
+  });
+
+  it('takes a field to add and a field to move', () => {
+    expect(
+      parseDataWebviewMessage({ type: 'add-field', recordType: 'risk', name: 'field' }),
+    ).toEqual({ type: 'add-field', recordType: 'risk', name: 'field' });
+    expect(
+      parseDataWebviewMessage({ type: 'move-field', recordType: 'risk', field: 'a', to: 2 }),
+    ).toEqual({ type: 'move-field', recordType: 'risk', field: 'a', to: 2 });
+    expect(
+      parseDataWebviewMessage({ type: 'move-field', recordType: 'risk', field: 'a', to: -1 }),
+    ).toBeUndefined();
+  });
+
+  it('reads the type of a field, a list of one type at most deep', () => {
+    expect(parseFieldType({ kind: 'date' })).toEqual({ kind: 'date', month: false });
+    expect(parseFieldType({ kind: 'list', of: { kind: 'reference', to: 'owner' } })).toEqual({
+      kind: 'list',
+      of: { kind: 'reference', to: 'owner' },
+    });
+    expect(parseFieldType({ kind: 'list', of: { kind: 'list', of: { kind: 'text' } } })).toBe(
+      undefined,
+    );
+    expect(parseFieldType({ kind: 'choice', values: [1] })).toBeUndefined();
+    expect(parseFieldType({ kind: 'reference' })).toBeUndefined();
   });
 });
 

@@ -60,7 +60,7 @@ export function visibleSets(
   );
 }
 
-function link(text: string, title: string, run: () => void): HTMLButtonElement {
+export function link(text: string, title: string, run: () => void): HTMLButtonElement {
   const button = el('button', 'link', text);
   button.type = 'button';
   button.title = title;
@@ -68,7 +68,7 @@ function link(text: string, title: string, run: () => void): HTMLButtonElement {
   return button;
 }
 
-function button(text: string, title: string, run: () => void): HTMLButtonElement {
+export function button(text: string, title: string, run: () => void): HTMLButtonElement {
   const made = el('button', undefined, text);
   made.type = 'button';
   made.title = title;
@@ -191,7 +191,9 @@ export function recordTable(
   return root;
 }
 
-function definitions(pairs: readonly (readonly [string, string | HTMLElement])[]): HTMLElement {
+export function definitions(
+  pairs: readonly (readonly [string, string | HTMLElement])[],
+): HTMLElement {
   const list = el('dl');
   for (const [term, value] of pairs) {
     const dd = el('dd');

@@ -82,18 +82,110 @@ export interface DataSetView {
   readonly referredBy: readonly Referral[];
 }
 
+/** The type of a single value of a field, as `core` has it (ADR 0108). */
+export type ValueType =
+  | { readonly kind: 'text' }
+  | { readonly kind: 'rich-text' }
+  | { readonly kind: 'number' }
+  | { readonly kind: 'choice'; readonly values: readonly string[] }
+  | { readonly kind: 'date'; readonly month: boolean }
+  | { readonly kind: 'yes-no' }
+  | { readonly kind: 'reference'; readonly to: string };
+
+/** The type of a field: a single value, or a list of values of one type. */
+export type RecordFieldType = ValueType | { readonly kind: 'list'; readonly of: ValueType };
+
+/** The kinds of field in the order an editor offers them, as `core` has it. */
+export const RECORD_FIELD_KINDS: readonly RecordFieldType['kind'][] = [
+  'text',
+  'rich-text',
+  'number',
+  'choice',
+  'date',
+  'yes-no',
+  'reference',
+  'list',
+];
+
+/** How many records have a value of a choice; `allowed` is false for one the type does not list. */
+export interface ValueCountView {
+  readonly value: string;
+  readonly count: number;
+  readonly allowed: boolean;
+}
+
+export interface FieldView {
+  readonly name: string;
+  readonly label: string;
+  readonly type: RecordFieldType;
+  readonly required: boolean;
+  readonly sequence?: string;
+  /** How many records of the type's sets have a value in it. */
+  readonly filled: number;
+  /** For a choice: each value with how many records have it. */
+  readonly counts?: readonly ValueCountView[];
+  /** The views of the type's sets that filter or sort on it. */
+  readonly views: readonly ViewUse[];
+}
+
+/** A form or a view in a document. */
+export interface BlockUse {
+  readonly document: string;
+  readonly nodeId?: string;
+}
+
 export interface RecordTypeView {
   readonly name: string;
   readonly label: string;
   readonly key?: string;
-  readonly fields: readonly {
-    readonly name: string;
-    readonly label: string;
-    readonly kind: string;
-    readonly required: boolean;
-  }[];
+  readonly fields: readonly FieldView[];
+  /** How many records its sets have. */
+  readonly records: number;
   /** The sets of the type. */
   readonly sets: readonly string[];
+  /** The fields of other types that refer to it. */
+  readonly referredBy: readonly { readonly type: string; readonly field: string }[];
+  readonly forms: readonly BlockUse[];
+  /** The views of its sets. */
+  readonly views: readonly (ViewUse & { readonly data: string })[];
+  /** The document types whose metadata it is. */
+  readonly documentTypes: readonly string[];
+}
+
+/** A field as the inspector proposes it (ADR 0114). */
+export interface FieldDraft {
+  readonly name: string;
+  readonly label: string;
+  readonly type: RecordFieldType;
+  readonly required: boolean;
+  readonly sequence?: string;
+}
+
+/** A record that a change would make break, with the problems it would have. */
+export interface EffectRecordView {
+  readonly place: number;
+  readonly key?: string;
+  readonly source?: SourcePlace;
+  readonly problems: readonly string[];
+}
+
+/** What a change of a field does, before it is kept (ADR 0114). */
+export interface FieldEffectView {
+  readonly sets: readonly {
+    readonly set: string;
+    readonly breaks: readonly EffectRecordView[];
+    /** How many records would come to fit. */
+    readonly fits: number;
+  }[];
+  readonly views: readonly {
+    readonly document: string;
+    readonly nodeId?: string;
+    readonly data: string;
+    readonly problems: readonly string[];
+    readonly rows: { readonly before: number; readonly after: number };
+  }[];
+  /** Why the change cannot be kept: it would make `stanza.yaml` invalid. */
+  readonly refused?: string;
 }
 
 export interface DocumentTypeView {
@@ -112,6 +204,8 @@ export interface DataModel {
   readonly recordTypes: readonly RecordTypeView[];
   readonly documentTypes: readonly DocumentTypeView[];
   readonly documentTypeNames: readonly string[];
+  /** `metadata-fields`, the fields of every document, as a record type. */
+  readonly everyDocument?: RecordTypeView;
   /** The problems of the catalogue that are shown, and those the baseline accepts. */
   readonly problemCount: { readonly shown: number; readonly accepted: number };
 }
@@ -133,7 +227,8 @@ export type DataHostMessage =
   | { readonly type: 'select'; readonly selection: DataSelection }
   | { readonly type: 'origin'; readonly document?: string }
   | { readonly type: 'changes'; readonly count: number }
-  | { readonly type: 'edit-refused'; readonly message: string };
+  | { readonly type: 'edit-refused'; readonly message: string }
+  | { readonly type: 'field-effect'; readonly request: number; readonly effect: FieldEffectView };
 
 /** A new entry of the catalogue (ADR 0108): a file or a table with a type, or documents. */
 export interface NewSet {
@@ -155,6 +250,28 @@ export type DataWebviewMessage =
       readonly recordType: string;
       readonly field: string;
       readonly value: string;
+    }
+  /** What changing a field to the draft does; without a draft, removing it. */
+  | {
+      readonly type: 'preview-field';
+      readonly request: number;
+      readonly recordType: string;
+      readonly field: string;
+      readonly draft?: FieldDraft;
+    }
+  /** Keeps a change of a field; without a draft, removes it. */
+  | {
+      readonly type: 'change-field';
+      readonly recordType: string;
+      readonly field: string;
+      readonly draft?: FieldDraft;
+    }
+  | { readonly type: 'add-field'; readonly recordType: string; readonly name: string }
+  | {
+      readonly type: 'move-field';
+      readonly recordType: string;
+      readonly field: string;
+      readonly to: number;
     };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -192,6 +309,56 @@ function parseNewSet(value: unknown): NewSet | undefined {
   };
 }
 
+const strings = (value: unknown): readonly string[] | undefined =>
+  Array.isArray(value) && value.every((each) => typeof each === 'string') ? value : undefined;
+
+function parseValueType(value: unknown): ValueType | undefined {
+  if (!isObject(value)) return undefined;
+  switch (value['kind']) {
+    case 'text':
+    case 'rich-text':
+    case 'number':
+    case 'yes-no':
+      return { kind: value['kind'] };
+    case 'choice': {
+      const values = strings(value['values']);
+      return values === undefined ? undefined : { kind: 'choice', values };
+    }
+    case 'date':
+      return { kind: 'date', month: value['month'] === true };
+    case 'reference': {
+      const to = text(value['to']);
+      return to === undefined ? undefined : { kind: 'reference', to };
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** The type of a field, or undefined for anything that is not one. */
+export function parseFieldType(value: unknown): RecordFieldType | undefined {
+  if (!isObject(value) || !RECORD_FIELD_KINDS.includes(value['kind'] as never)) return undefined;
+  if (value['kind'] !== 'list') return parseValueType(value);
+  const of = parseValueType(value['of']);
+  return of === undefined ? undefined : { kind: 'list', of };
+}
+
+function parseFieldDraft(value: unknown): FieldDraft | undefined {
+  if (!isObject(value)) return undefined;
+  const name = text(value['name']);
+  const label = value['label'];
+  const type = parseFieldType(value['type']);
+  const sequence = text(value['sequence']);
+  if (name === undefined || typeof label !== 'string' || type === undefined) return undefined;
+  return {
+    name,
+    label,
+    type,
+    required: value['required'] === true,
+    ...(sequence !== undefined ? { sequence } : {}),
+  };
+}
+
 /** A message of the webview, or undefined for anything that is not one. */
 export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | undefined {
   if (!isObject(raw)) return undefined;
@@ -215,6 +382,36 @@ export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | unde
       const value = text(raw['value']);
       if (recordType === undefined || field === undefined || value === undefined) return undefined;
       return { type: 'add-choice-value', recordType, field, value };
+    }
+    case 'preview-field':
+    case 'change-field': {
+      const recordType = text(raw['recordType']);
+      const field = text(raw['field']);
+      const draft = raw['draft'] === undefined ? undefined : parseFieldDraft(raw['draft']);
+      if (recordType === undefined || field === undefined) return undefined;
+      if (raw['draft'] !== undefined && draft === undefined) return undefined;
+      const fields = { recordType, field, ...(draft !== undefined ? { draft } : {}) };
+      if (raw['type'] === 'change-field') return { type: 'change-field', ...fields };
+      const request = raw['request'];
+      return typeof request === 'number' && Number.isInteger(request)
+        ? { type: 'preview-field', request, ...fields }
+        : undefined;
+    }
+    case 'add-field': {
+      const recordType = text(raw['recordType']);
+      const name = text(raw['name']);
+      return recordType === undefined || name === undefined
+        ? undefined
+        : { type: 'add-field', recordType, name };
+    }
+    case 'move-field': {
+      const recordType = text(raw['recordType']);
+      const field = text(raw['field']);
+      const to = raw['to'];
+      if (recordType === undefined || field === undefined) return undefined;
+      return typeof to === 'number' && Number.isInteger(to) && to >= 0
+        ? { type: 'move-field', recordType, field, to }
+        : undefined;
     }
     default:
       return undefined;

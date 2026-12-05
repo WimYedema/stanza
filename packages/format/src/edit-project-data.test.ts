@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   editProjectData,
+  editProjectDataSteps,
   type DataChange,
   type DataEdit,
   type DataPart,
@@ -721,5 +722,33 @@ describe('the file', () => {
         { kind: 'set', value: 'warning' },
       ),
     ).toEqual({ ok: true, text: PROJECT });
+  });
+});
+
+describe('steps', () => {
+  it('makes steps that are invalid one by one together, and checks only the result', () => {
+    const number = { part: 'field', recordType: 'risk', field: 'number' } as const;
+    expect(failure(editProjectData(PROJECT, number, { kind: 'rename', name: 'code' }))).toBe(
+      'invalid-result',
+    );
+    const edit = editProjectDataSteps(PROJECT, [
+      { part: number, change: { kind: 'rename', name: 'code' } },
+      {
+        part: { part: 'record-type', recordType: 'risk' },
+        change: { kind: 'set-property', property: 'key', value: 'code' },
+      },
+    ]);
+    if (!edit.ok) throw new Error(edit.message);
+    expect(edit.text).toContain("    key: code\n    fields:\n      code: { label: 'No.'");
+    expect(edit.text).toContain('# the key');
+  });
+
+  it('refuses the whole when a step cannot be made', () => {
+    const edit = editProjectDataSteps(PROJECT, [
+      { part: OWNER, change: { kind: 'set-property', property: 'label', value: 'Owner' } },
+      { part: { part: 'record-type', recordType: 'nothing' }, change: { kind: 'remove' } },
+    ]);
+    expect(failure(edit)).toBe('not-found');
+    expect(editProjectDataSteps(PROJECT, [])).toEqual({ ok: true, text: PROJECT });
   });
 });
