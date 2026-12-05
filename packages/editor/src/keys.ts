@@ -1,8 +1,10 @@
 import { Extension } from '@tiptap/core';
 import { splitListItem } from '@tiptap/pm/schema-list';
+import type { Transaction } from '@tiptap/pm/state';
 import type { Stylesheet } from '@stanza/core';
 import { runCommand, type EditorCommand } from './commands.js';
 import type { Notice } from './notice.js';
+import { breakBeforeOnEnter, breakOnEnter } from './breaks.js';
 
 export interface StanzaKeysOptions {
   /** The stylesheet in force, read whenever a key is pressed. */
@@ -69,7 +71,16 @@ export const StanzaKeys = Extension.create<StanzaKeysOptions>({
       'Mod-e': () => run({ type: 'toggle-mark', mark: 'code' }),
       Enter: () => {
         const item = editor.state.schema.nodes['listItem'];
-        if (item === undefined || !inListItem()) return false;
+        if (item === undefined || !inListItem()) {
+          // Enter in an empty paragraph makes a break, or does nothing (ADR 0117).
+          const dispatch = (tr: Transaction): void => {
+            editor.view.dispatch(tr);
+          };
+          return (
+            breakOnEnter(editor.state, dispatch, notice) ||
+            breakBeforeOnEnter(editor.state, dispatch, notice)
+          );
+        }
         return splitListItem(item)(editor.state, (tr) => {
           editor.view.dispatch(tr);
         });

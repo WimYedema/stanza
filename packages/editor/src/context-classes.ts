@@ -6,6 +6,7 @@ import {
   BODY_STYLE,
   CAPTION_STYLE,
   CODE_STYLE,
+  DEFAULT_BREAK_STYLE,
   FIGURE_STYLE,
   LIST_STYLES,
   RESERVED_TABLE_STYLE,
@@ -15,7 +16,7 @@ import {
   type StyleName,
   type Stylesheet,
 } from '@stanza/core';
-import { listItemClass, paragraphClass, tableClass } from '@stanza/css';
+import { breakClass, listItemClass, paragraphClass, tableClass } from '@stanza/css';
 import { styleOf } from './block-styles.js';
 
 /**
@@ -72,6 +73,9 @@ function decorations(doc: EditorNode, stylesheet: Stylesheet): DecorationSet {
         break;
       case 'caption':
         add(node, pos, CAPTION_STYLE, paragraphClass);
+        break;
+      case 'break':
+        add(node, pos, styleOf(node) ?? DEFAULT_BREAK_STYLE, breakClass);
         break;
       case 'bulletList':
       case 'orderedList':

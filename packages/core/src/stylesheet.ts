@@ -102,6 +102,21 @@ export interface TableStyle {
   readonly cellPaddingPt?: number;
 }
 
+/**
+ * The look of a break (ADR 0117): the line of a paragraph style, with its space before and after,
+ * and what is drawn in it: nothing, a text such as ⁂, or a rule across the text column.
+ */
+export interface BreakStyle {
+  readonly basedOn?: StyleName;
+  readonly label?: string;
+  /** The paragraph style whose empty line the break takes. Absent means `body`. */
+  readonly paragraphStyle?: StyleName;
+  /** A text drawn in the line, centred, such as ⁂. */
+  readonly text?: string;
+  /** A line drawn across the text column. */
+  readonly rule?: Border;
+}
+
 export interface Tokens {
   /** Token name to `#RRGGBB`. */
   readonly colors: ReadonlyMap<string, string>;
@@ -300,6 +315,8 @@ export interface Stylesheet {
   readonly paragraphStyles: ReadonlyMap<StyleName, ParagraphStyle>;
   readonly characterStyles: ReadonlyMap<StyleName, CharacterStyle>;
   readonly tableStyles: ReadonlyMap<StyleName, TableStyle>;
+  /** Styles of breaks (ADR 0117); absent or without `break` means the built-in style for `break`. */
+  readonly breakStyles?: ReadonlyMap<StyleName, BreakStyle>;
   /** Named page templates, keyed like styles. May be empty (ADR 0016). */
   readonly pageTemplates: ReadonlyMap<StyleName, PageTemplate>;
   readonly tableOfContents: TableOfContentsOptions;
@@ -368,6 +385,15 @@ export const RESERVED_PARAGRAPH_STYLES: readonly StyleName[] = [
 
 /** The table style every stylesheet must define. */
 export const RESERVED_TABLE_STYLE: StyleName = styleName('table');
+
+/** The break style that a break without a style has (ADR 0117). */
+export const DEFAULT_BREAK_STYLE: StyleName = styleName('break');
+
+/**
+ * The look of `break` when the stylesheet does not declare it: ⁂ in an empty line of `body`, so
+ * that a break is seen as a thing of its own, not as space (ADR 0117).
+ */
+export const BUILT_IN_BREAK_STYLE: BreakStyle = { text: '⁂' };
 
 /** The page template that documents use unless they select another. */
 export const DEFAULT_PAGE_TEMPLATE_NAME: StyleName = styleName('page');

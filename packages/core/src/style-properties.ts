@@ -11,6 +11,8 @@ export type PropertyPlace =
   | 'paragraph-style'
   | 'character-style'
   | 'table-style'
+  /** A style of a break (ADR 0117). */
+  | 'break-style'
   /** The text properties of a mark in `variants`. */
   | 'variant'
   | 'header-row'
@@ -117,12 +119,12 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   {
     key: 'based-on',
     type: { kind: 'style-name', of: 'same-kind' },
-    places: ['paragraph-style', 'character-style', 'table-style'],
+    places: ['paragraph-style', 'character-style', 'table-style', 'break-style'],
   },
   {
     key: 'label',
     type: { kind: 'text' },
-    places: ['paragraph-style', 'character-style', 'table-style'],
+    places: ['paragraph-style', 'character-style', 'table-style', 'break-style'],
   },
   ...TEXT_PROPERTIES,
   ...PARAGRAPH_PROPERTIES,
@@ -136,6 +138,13 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   { key: 'header-row', type: { kind: 'header-row' }, places: ['table-style'] },
   { key: 'banded-rows', type: { kind: 'banded-rows' }, places: ['table-style'] },
   { key: 'cell-padding', type: pt('non-negative'), places: ['table-style'] },
+  {
+    key: 'paragraph-style',
+    type: { kind: 'style-name', of: 'paragraph' },
+    places: ['break-style'],
+  },
+  { key: 'text', type: { kind: 'text' }, places: ['break-style'] },
+  { key: 'rule', type: { kind: 'border' }, places: ['break-style'] },
   { key: 'background', type: { kind: 'color' }, places: ['header-row'] },
   { key: 'repeat', type: flag, places: ['header-row'] },
   { key: 'odd', type: { kind: 'color' }, places: ['banded-rows'] },

@@ -1,5 +1,7 @@
 import {
+  DEFAULT_BREAK_STYLE,
   VARIANT_MARKS,
+  breakStyles,
   isStyleName,
   markAllowed,
   type FigureSize,
@@ -9,7 +11,7 @@ import {
   type VariantMark,
 } from '@stanza/core';
 import type { Mark } from '@tiptap/pm/model';
-import type { EditorState } from '@tiptap/pm/state';
+import { NodeSelection, type EditorState } from '@tiptap/pm/state';
 import { styleOf, textStyle } from './block-styles.js';
 import { selectedFigure } from './commands.js';
 import { cellPlace, markActive, selectedBlocks, tableDepth } from './selection.js';
@@ -41,6 +43,8 @@ export interface EditorContext {
   readonly block: 'paragraph' | 'heading' | 'code-block' | 'table-cell' | undefined;
   /** The figure that is selected, when the selection is one. */
   readonly figure?: FigureState;
+  /** The break that is selected, when the selection is one (ADR 0117): its break style. */
+  readonly break?: { readonly style: StyleName };
   /** The first block is anywhere in a table, so that the commands on the table apply. */
   readonly inTable: boolean;
   /** The level of the first block, when it is a heading. */
@@ -62,12 +66,15 @@ export interface EditorContext {
     readonly paragraph: readonly StyleName[];
     readonly character: readonly StyleName[];
     readonly table: readonly StyleName[];
+    /** The break styles, the built-in `break` among them. */
+    readonly break: readonly StyleName[];
   };
   /** The labels of the styles that have one (ADR 0034): what people see in place of the name. */
   readonly labels: {
     readonly paragraph: ReadonlyMap<StyleName, string>;
     readonly character: ReadonlyMap<StyleName, string>;
     readonly table: ReadonlyMap<StyleName, string>;
+    readonly break: ReadonlyMap<StyleName, string>;
   };
 }
 
@@ -154,8 +161,16 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
   ) as Record<VariantMark, MarkState>;
   const level: unknown = block === 'heading' ? first?.node.attrs['level'] : undefined;
   const figure = selectedFigure(state)?.node.attrs;
+  const { selection } = state;
+  const selectedBreak =
+    selection instanceof NodeSelection && selection.node.type.name === 'break'
+      ? selection.node
+      : undefined;
   return {
     block,
+    ...(selectedBreak !== undefined
+      ? { break: { style: styleOf(selectedBreak) ?? DEFAULT_BREAK_STYLE } }
+      : {}),
     ...(figure !== undefined
       ? {
           figure: {
@@ -181,11 +196,13 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
       paragraph: [...stylesheet.paragraphStyles.keys()],
       character: [...stylesheet.characterStyles.keys()],
       table: [...stylesheet.tableStyles.keys()],
+      break: [...breakStyles(stylesheet).keys()],
     },
     labels: {
       paragraph: labelsOf(stylesheet.paragraphStyles),
       character: labelsOf(stylesheet.characterStyles),
       table: labelsOf(stylesheet.tableStyles),
+      break: labelsOf(breakStyles(stylesheet)),
     },
   };
 }

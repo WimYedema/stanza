@@ -124,6 +124,9 @@ function serializeBlockContent(block: Block, alternateMarker: boolean): string[]
       return fence(block.text, block.language ?? '');
     case 'stanza':
       return fence(block.text, `stanza-${block.kind}`);
+    case 'break':
+      // A break between parts (ADR 0117), written one way whichever way it was read.
+      return ['***'];
   }
 }
 

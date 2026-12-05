@@ -67,6 +67,7 @@ import {
 import { DRAWN_CLASS, DRAWN_WASH } from './drawn.js';
 import { GapCursor } from './gap-cursor.js';
 import { StanzaKeys } from './keys.js';
+import { BREAK_CSS, Breaks } from './breaks.js';
 import type { Notice } from './notice.js';
 import { StanzaPaste } from './paste.js';
 import { ReferenceTrigger } from './reference-trigger.js';
@@ -431,6 +432,7 @@ function compile(stylesheet: Stylesheet): { css: string; diagnostics: readonly D
             FIGURE_CSS(SCOPE_CLASS),
             CAPTION_CSS,
             SELECTION_PATH_CSS(SCOPE_CLASS),
+            BREAK_CSS(SCOPE_CLASS),
             NUMBER_REF_CSS(SCOPE_CLASS),
           ].join('\n'),
     diagnostics,
@@ -479,6 +481,7 @@ export function stanzaExtensions(
     // Before the keys of the editor, so that Enter and Tab can take a suggestion (item 220).
     NumberSuggestionsPlugin.configure({ stylesheet, changed: numberSuggestions }),
     StanzaKeys.configure({ stylesheet, notice }),
+    Breaks.configure({ replacing }),
     StanzaPaste.configure({ stylesheet, notice, schemes }),
     ReferenceTrigger.configure({ trigger: referenceTrigger }),
   ];

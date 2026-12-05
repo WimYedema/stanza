@@ -37,10 +37,22 @@ describe('paragraphs', () => {
     expect(document.blocks).toEqual(lines.map((line) => P(line)));
   });
 
-  it('drops empty paragraphs and counts them', () => {
+  it('makes a run of empty paragraphs between two paragraphs one break, and counts them', () => {
     const parts = { body: text('One') + para('') + para(run('  ')) + text('Two') };
-    expect(imported(parts).document.blocks).toEqual([P('One'), P('Two')]);
-    expect(diagnostic(parts, 'empty-paragraph')?.count).toBe(2);
+    expect(imported(parts).document.blocks).toEqual([P('One'), { type: 'break' }, P('Two')]);
+    expect(diagnostic(parts, 'empty-paragraph-break')?.count).toBe(2);
+  });
+
+  it('drops empty paragraphs that are not between two paragraphs (ADR 0117)', () => {
+    const body =
+      para('') + text('One') + para('') + text('Heading', 'Heading1') + text('Two') + para('');
+    const parts = { styles: HEADING_STYLES, body };
+    expect(imported(parts).document.blocks).toEqual([
+      P('One'),
+      { type: 'heading', level: 1, content: [{ type: 'text', text: 'Heading', marks: [] }] },
+      P('Two'),
+    ]);
+    expect(diagnostic(parts, 'empty-paragraph')?.count).toBe(3);
   });
 
   it('turns line breaks, tabs and no-break spaces into spaces', () => {
@@ -792,6 +804,7 @@ describe('what is left out and counted', () => {
 
   it('gives a place for each diagnostic, with the heading it is under', () => {
     const body = text('Method', 'Heading1') + para('') + text('Text');
+    // An empty paragraph after a heading is not between two paragraphs, so it is left out.
     const empty = diagnostic({ styles: HEADING_STYLES, body }, 'empty-paragraph');
     expect(empty?.places).toEqual(['paragraph 2 under "Method"']);
   });

@@ -55,3 +55,4 @@ export {
   type ViewDrawer,
 } from './stanza-block-view.js';
 export { DRAWN_CLASS, DRAWN_WASH } from './drawn.js';
+export { BREAK_REPEATED_MESSAGE, BREAK_REPEATED_NOTICE } from './breaks.js';

@@ -195,6 +195,8 @@ function blockText(block: Block | ListItemBlock | CellBlock): string {
       return block.caption !== undefined ? textOf(block.caption) : block.alt || 'Figure';
     case 'stanza':
       return 'Contents';
+    case 'break':
+      return 'Break';
   }
 }
 

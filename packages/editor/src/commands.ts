@@ -2,6 +2,7 @@ import {
   VARIANT_MARKS,
   isNodeId,
   parseReferenceLink,
+  breakStyles,
   isStyleName,
   markAllowed,
   markState,
@@ -35,6 +36,7 @@ import {
 } from '@tiptap/pm/tables';
 import { introducedViolations, textStyle } from './block-styles.js';
 import { afterBlockAndCaption, captionIndex, captionPositions } from './captions.js';
+import { BREAK_REPEATED_MESSAGE } from './breaks.js';
 import { FORM_STRUCTURE, cellText, formOf, matchFields } from './forms.js';
 import { cellPlace, markActive, selectedBlocks, tableDepth, type Located } from './selection.js';
 
@@ -79,6 +81,8 @@ export type EditorCommand =
   | { readonly type: 'lift-list-item' }
   | { readonly type: 'toggle-code-block'; readonly language?: string }
   | { readonly type: 'insert-stanza-block'; readonly kind: string; readonly text: string }
+  /** A break after the block at the cursor (ADR 0117), with a paragraph after it for the cursor. */
+  | { readonly type: 'insert-break' }
   | { readonly type: 'insert-table'; readonly columns: number; readonly rows: number }
   /**
    * A figure (ADR 0102) after the top-level block of the selection, which is then selected. It needs
@@ -145,6 +149,8 @@ export type RefusalReason =
   | 'unknown-style'
   | 'header-row'
   | 'invalid-argument'
+  /** A break next to a break (ADR 0117): one separates two parts. */
+  | 'break-repeated'
   /** Nothing to apply the command to at the selection. */
   | 'not-applicable';
 
@@ -451,6 +457,14 @@ function planParagraph(state: EditorState): Plan {
 }
 
 function planStyle(state: EditorState, style: StyleName | null, stylesheet: Stylesheet): Plan {
+  // A selected break takes a break style (ADR 0117).
+  const { selection } = state;
+  if (selection instanceof NodeSelection && selection.node.type.name === 'break') {
+    if (style !== null && !breakStyles(stylesheet).has(style)) {
+      return refuse('unknown-style', `"${style}" is not a break style of the stylesheet.`);
+    }
+    return done(state.tr.setNodeAttribute(selection.from, 'style', style));
+  }
   const blocks = selectedBlocks(state);
   if (blocks.length === 0) return refuse('not-applicable', NO_BLOCK);
   const places = blocks.map(({ pos }) => cellPlace(state.doc.resolve(pos)));
@@ -566,6 +580,37 @@ function insertBlock(state: EditorState, block: EditorNode): Plan {
   else tr.insert(after, block);
   tr.setSelection(TextSelection.near(tr.doc.resolve(empty ? start : after), 1));
   return done(tr);
+}
+
+/**
+ * A break after the top-level block at the cursor, and after its caption (ADR 0117), with an empty
+ * paragraph after it that takes the cursor. An empty paragraph at the cursor becomes the break, as
+ * Enter makes it. Never next to another break.
+ */
+function planBreak(state: EditorState): Plan {
+  const breakType = state.schema.nodes['break'];
+  const paragraph = state.schema.nodes['paragraph'];
+  const { $from } = state.selection;
+  if (breakType === undefined || paragraph === undefined || $from.depth === 0) {
+    return refuse('not-applicable', NO_BLOCK);
+  }
+  const index = $from.index(0);
+  const top = $from.node(1);
+  const empty = top.type.name === 'paragraph' && top.content.size === 0;
+  const start = $from.before(1);
+  const after = afterBlockAndCaption(state.doc, index);
+  const before = empty ? state.doc.maybeChild(index - 1) : state.doc.resolve(after).nodeBefore;
+  const next = state.doc.resolve(empty ? start + top.nodeSize : after).nodeAfter;
+  if (before?.type === breakType || next?.type === breakType) {
+    return refuse('break-repeated', BREAK_REPEATED_MESSAGE);
+  }
+  const tr = state.tr;
+  const at = empty ? start : after;
+  const blocks = [breakType.create(), paragraph.create()];
+  if (empty) tr.replaceWith(start, start + top.nodeSize, blocks);
+  else tr.insert(after, blocks);
+  tr.setSelection(TextSelection.create(tr.doc, at + 2));
+  return done(tr.scrollIntoView());
 }
 
 function planNumberReference(
@@ -992,6 +1037,8 @@ function plan(
       return planCodeBlock(state, command.language);
     case 'insert-stanza-block':
       return planStanzaBlock(state, command.kind, command.text);
+    case 'insert-break':
+      return planBreak(state);
     case 'insert-table':
       return planInsertTable(state, command.columns, command.rows);
     case 'insert-form':

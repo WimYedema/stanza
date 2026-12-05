@@ -105,6 +105,11 @@ const CODES = {
     message: 'Direct formatting (such as colour, size, alignment or spacing) was left out.',
   },
   'empty-paragraph': { severity: 'info', message: 'Empty paragraphs were left out.' },
+  'empty-paragraph-break': {
+    severity: 'info',
+    message:
+      'Empty paragraphs between two paragraphs became a break (ADR 0117); remove those that were only space.',
+  },
   'page-break': { severity: 'info', message: 'Page breaks were left out.' },
   'section-break': { severity: 'info', message: 'Section breaks were left out.' },
   'header-footer': {

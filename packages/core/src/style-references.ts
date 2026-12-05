@@ -48,6 +48,11 @@ export function styleReferences(
         found.push(`The table style "${table}" has it as its cell style.`);
       }
     }
+    for (const [breakName, style] of stylesheet.breakStyles ?? []) {
+      if (style.paragraphStyle === name) {
+        found.push(`The break style "${breakName}" takes its line.`);
+      }
+    }
   }
   for (const [template, page] of stylesheet.pageTemplates) {
     if (family === 'paragraph') {

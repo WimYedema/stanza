@@ -25,6 +25,7 @@ describe('the schema against the vocabulary of core', () => {
     expect(attributesOf('table')).toEqual(own('table'));
     expect(attributesOf('codeBlock')).toEqual(own('code'));
     expect(attributesOf('stanzaBlock')).toEqual(own('stanza'));
+    expect(attributesOf('break')).toEqual(own('break'));
     // The kind of a list is the node: a bulleted or a numbered list.
     const list = own('list').filter((name) => name !== 'kind');
     expect(attributesOf('bulletList')).toEqual(list);
@@ -47,6 +48,7 @@ describe('the schema against the vocabulary of core', () => {
       'table',
       'codeBlock',
       'stanzaBlock',
+      'break',
       'figure',
       'numberRef',
       'caption',

@@ -1,6 +1,6 @@
 import { Mark, Node, mergeAttributes, type Attributes, type Extensions } from '@tiptap/core';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
-import { LIST_CLASS, characterClass, markClass } from '@stanza/css';
+import { BREAK_CLASS, LIST_CLASS, characterClass, markClass } from '@stanza/css';
 import { isStyleName, resolveLink, type LinkSchemes } from '@stanza/core';
 import { Plugin } from '@tiptap/pm/state';
 
@@ -130,6 +130,32 @@ const CodeBlock = Node.create({
   addAttributes: () => ({ id, style, suppress, language: plain() }),
   parseHTML: () => [{ tag: 'pre', preserveWhitespace: 'full' }],
   renderHTML: ({ HTMLAttributes }) => ['pre', HTMLAttributes, 0],
+});
+
+/**
+ * A break between two parts (ADR 0117): an `hr` with no content, selected, copied and deleted as a
+ * block. Its break style gives its look; the editor's own line is drawn by the CSS of the page.
+ */
+/** Marks a break in the HTML of the clipboard and of the page. */
+export const BREAK_ATTRIBUTE = 'data-stanza-break';
+
+/** The editor's own thin line across a break, so that a break is never unseen (ADR 0117). */
+export const BREAK_MARK_CLASS = 'stanza-break-mark';
+
+const Break = Node.create({
+  name: 'break',
+  group: 'block listItemBlock',
+  atom: true,
+  selectable: true,
+  draggable: false,
+  addAttributes: () => ({ id, style, suppress }),
+  parseHTML: () => [{ tag: 'hr' }, { tag: `div[${BREAK_ATTRIBUTE}]` }],
+  // The inner element is the editor's own line, drawn whatever the style draws.
+  renderHTML: ({ HTMLAttributes }) => [
+    'div',
+    mergeAttributes({ class: BREAK_CLASS, [BREAK_ATTRIBUTE]: '' }, HTMLAttributes),
+    ['span', { class: BREAK_MARK_CLASS, 'aria-hidden': 'true' }],
+  ],
 });
 
 /** A `stanza-<kind>` block, kept as it is and shown as a labelled box. */
@@ -438,6 +464,7 @@ export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Exten
     OrderedList,
     ListItem,
     CodeBlock,
+    Break,
     StanzaBlock,
     Figure,
     Caption,

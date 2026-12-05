@@ -1,7 +1,10 @@
 import type { Mark } from './document.js';
 import type { StyleName } from './style-name.js';
 import {
+  BUILT_IN_BREAK_STYLE,
+  DEFAULT_BREAK_STYLE,
   VARIANT_MARKS,
+  type BreakStyle,
   type HeaderRow,
   type BandedRows,
   type ParagraphProps,
@@ -187,6 +190,43 @@ export function resolveTableStyle(
     ...(headerRow !== undefined ? { headerRow } : {}),
     ...(bandedRows !== undefined ? { bandedRows } : {}),
     ...(cellPaddingPt !== undefined ? { cellPaddingPt } : {}),
+  };
+}
+
+/**
+ * The break styles of a stylesheet (ADR 0117), with the built-in `break` when it declares none of
+ * that name.
+ */
+export function breakStyles(stylesheet: Stylesheet): ReadonlyMap<StyleName, BreakStyle> {
+  const declared = stylesheet.breakStyles ?? new Map<StyleName, BreakStyle>();
+  if (declared.has(DEFAULT_BREAK_STYLE)) return declared;
+  return new Map([[DEFAULT_BREAK_STYLE, BUILT_IN_BREAK_STYLE], ...declared]);
+}
+
+export type ResolvedBreakStyle = Omit<BreakStyle, 'basedOn'> & { readonly name: StyleName };
+
+/** A break style with its bases applied; each property is taken from the nearest style that sets it. */
+export function resolveBreakStyle(
+  stylesheet: Stylesheet,
+  name: StyleName,
+): ResolvedBreakStyle | undefined {
+  const result = inheritanceChain(breakStyles(stylesheet), name);
+  if (!result.ok) return undefined;
+  const last = <K extends keyof BreakStyle>(key: K): BreakStyle[K] | undefined =>
+    result.chain
+      .map((style) => style[key])
+      .filter((value) => value !== undefined)
+      .at(-1);
+  const label = last('label');
+  const paragraphStyle = last('paragraphStyle');
+  const text = last('text');
+  const rule = last('rule');
+  return {
+    name,
+    ...(label !== undefined ? { label } : {}),
+    ...(paragraphStyle !== undefined ? { paragraphStyle } : {}),
+    ...(text !== undefined ? { text } : {}),
+    ...(rule !== undefined ? { rule } : {}),
   };
 }
 

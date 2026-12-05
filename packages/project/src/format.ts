@@ -5,6 +5,7 @@ import {
   indexProjectReferences,
   isSafeRelativePath,
   parseDataSource,
+  tidyBreaks,
   validateCatalogue,
   type DataSetEntry,
   type Document,
@@ -173,10 +174,12 @@ export async function formatDocuments(
       files.push({ path, status: 'refused', assigned: 0, keys: 0 });
       continue;
     }
-    let document: Document =
+    // The normal form keeps one break between two parts, and none at an edge (ADR 0117).
+    let document: Document = tidyBreaks(
       references === undefined
         ? parsed.document
-        : fixReferencePaths(parsed.document, path, references);
+        : fixReferencePaths(parsed.document, path, references),
+    );
     let assigned = 0;
     if (generate !== undefined) {
       const result = assignMissingIds(document, { used, generate });

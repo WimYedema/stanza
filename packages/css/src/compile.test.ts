@@ -195,7 +195,7 @@ describe('compileStylesheetToCss', () => {
     const text = css(
       sheet('', '  body: { keep-with-next: true, keep-together: true, page-break-before: true }\n'),
     );
-    expect(text).not.toMatch(/keep|break/);
+    expect(text).not.toMatch(/keep|page-break/);
   });
 
   it('gives list items a rule without a first-line indent, since markers hang outside', () => {
@@ -358,5 +358,44 @@ describe('compileStylesheetToCss', () => {
     expect(first).toContain('.stanza-document .stanza-p-cover-title {');
     expect(first).toContain('font-family: "Calibri", "Arial";');
     expect(first.endsWith('}\n')).toBe(true);
+  });
+});
+
+describe('breaks (ADR 0117)', () => {
+  it('draw the built-in ⁂ on the paper, in an empty line of body with its space', () => {
+    const text = css(sheet('', '  body: { size: 11, space-after: 6 }\n'));
+    expect(rule(text, '.stanza-document .stanza-break')).toEqual([
+      'display: block;',
+      'border: 0;',
+      'padding: 0;',
+      'color: inherit;',
+      'overflow: visible;',
+    ]);
+    expect(rule(text, `.stanza-document .stanza-b-break`)).toEqual(
+      expect.arrayContaining(['font-size: 11pt;', 'margin-bottom: 6pt;', 'height: 1lh;']),
+    );
+    expect(rule(text, '.stanza-document .stanza-b-break::before')).toEqual([
+      'content: "⁂";',
+      'display: block;',
+      'width: fit-content;',
+      'margin: 0 auto;',
+      'padding: 0 0.5em;',
+      'background-color: #FFFFFF;',
+    ]);
+  });
+
+  it('draw a rule across the middle, and nothing for a style of space alone', () => {
+    const text = css(
+      sheet(
+        'tokens:\n  colors:\n    ink: "#333333"\nbreak-styles:\n  break: {}\n  line:\n    rule: { width: 1, color: ink }\n',
+      ),
+    );
+    expect(rule(text, '.stanza-document .stanza-b-line::before')).toEqual([
+      'content: "";',
+      'display: block;',
+      'height: 100%;',
+      'background: linear-gradient(#333333, #333333) center / 100% 1pt no-repeat;',
+    ]);
+    expect(text).not.toContain('.stanza-b-break::before');
   });
 });

@@ -55,9 +55,9 @@ describe('adoptMarkdown', () => {
     });
 
     it('counts lines of the source, front matter included', () => {
-      const { report } = adopted('---\ntitle: T\n---\n\n# Hi\n\n---\n');
+      const { report } = adopted('---\ntitle: T\n---\n\n# Hi\n\n<div>x</div>\n');
       expect(report.diagnostics[0]).toMatchObject({
-        code: 'thematic-break-unsupported',
+        code: 'html-unsupported',
         places: ['line 7'],
       });
     });
@@ -106,7 +106,6 @@ describe('adoptMarkdown', () => {
       );
       const severities = Object.fromEntries(report.diagnostics.map((d) => [d.code, d.severity]));
       expect(severities).toEqual({
-        'thematic-break-unsupported': 'warning',
         'html-unsupported': 'warning',
         'blockquote-unsupported': 'info',
         'hard-break-unsupported': 'info',
@@ -119,14 +118,13 @@ describe('adoptMarkdown', () => {
 
     it('lists warnings first, then the rest in a fixed order', () => {
       expect(codes('> q\n\n---\n\n<p>x</p>\n')).toEqual([
-        'thematic-break-unsupported',
         'html-unsupported',
         'blockquote-unsupported',
       ]);
     });
 
     it('groups a finding by code, with a count and the lines of the first cases', () => {
-      const lines = `Intro\n\n${Array.from({ length: 12 }, () => '---\n').join('\n')}`;
+      const lines = `Intro\n\n${Array.from({ length: 12 }, () => '<div>x</div>\n').join('\n')}`;
       const [entry] = adopted(lines).report.diagnostics;
       expect(entry?.count).toBe(12);
       expect(entry?.places).toHaveLength(10);

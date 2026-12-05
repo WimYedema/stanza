@@ -309,14 +309,9 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
         blocks.push(...parseBlocks(state, 'blockquote_close', allowHeading));
         break;
       case 'hr':
+        // A break between two parts (ADR 0117), from any thematic break.
         state.pos += 1;
-        report(
-          state,
-          'error',
-          'thematic-break-unsupported',
-          'Thematic breaks are not supported.',
-          token,
-        );
+        emit({ type: 'break' });
         break;
       default:
         report(state, 'error', 'unsupported-block', `Unsupported block "${token.type}".`, token);
@@ -590,10 +585,21 @@ const isPlainBulletList = (block: Block | undefined): block is List =>
   block.style === undefined;
 
 function cellOf(state: State, fence: Token, blocks: readonly ListItemBlock[]): TableCell {
-  const kept = blocks.filter(
+  // A break has no meaning in a cell (ADR 0117): it is left out, with a warning.
+  if (blocks.some((block) => block.type === 'break')) {
+    report(
+      state,
+      'warning',
+      'break-in-cell',
+      'A table cell has no breaks; the break is left out.',
+      fence,
+    );
+  }
+  const others = blocks.filter((block) => block.type !== 'break');
+  const kept = others.filter(
     (block): block is CellBlock => block.type === 'paragraph' || block.type === 'list',
   );
-  if (kept.length < blocks.length) {
+  if (kept.length < others.length) {
     report(
       state,
       'error',

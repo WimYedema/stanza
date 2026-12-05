@@ -5,6 +5,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Node as EditorNode, ResolvedPos } from '@tiptap/pm/model';
 import {
   CODE_STYLE,
+  DEFAULT_BREAK_STYLE,
   FIGURE_STYLE,
   RESERVED_TABLE_STYLE,
   VIEW_STANZA_KIND,
@@ -57,7 +58,7 @@ export interface PathLevel {
   /** The style that gives the node its look, as it is in force: named or the default. */
   readonly style?: StyleName;
   /** The family of that style, to open it in the style editor. */
-  readonly family?: 'paragraph' | 'table' | 'character';
+  readonly family?: 'paragraph' | 'table' | 'character' | 'break';
   /** For a figure: its image or diagram, alt text, size (ADR 0102, ADR 0104). */
   readonly figure?: FigureState;
   /** For a figure or a table: whether it has a caption (ADR 0102). */
@@ -137,7 +138,9 @@ function detailsOf(
       ? 'table'
       : node.type.name === 'stanzaBlock'
         ? undefined
-        : 'paragraph';
+        : node.type.name === 'break'
+          ? 'break'
+          : 'paragraph';
   return {
     ...(typeof id === 'string' && id !== '' ? { id } : {}),
     ...(node.isTextblock ? { text: node.textContent.trim() } : {}),
@@ -195,6 +198,8 @@ function styleLabel(
       return styleOf(node) ?? CODE_STYLE;
     case 'figure':
       return styleOf(node) ?? FIGURE_STYLE;
+    case 'break':
+      return styleOf(node) ?? DEFAULT_BREAK_STYLE;
     case 'table':
       return styleOf(node) ?? RESERVED_TABLE_STYLE;
     case 'bulletList':
@@ -226,6 +231,8 @@ export function tagOf(
       return `▣ ${name}`;
     case 'stanzaBlock':
       return `◇ ${name}`;
+    case 'break':
+      return `⁂ ${name}`;
     default:
       return `¶ ${name}`;
   }

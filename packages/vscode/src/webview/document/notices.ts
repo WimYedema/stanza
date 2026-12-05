@@ -6,6 +6,11 @@ import { keepSelection } from './toolbar.js';
 export interface Notices {
   /** Shows a line of text in place of what was there. */
   readonly say: (text: string) => void;
+  /**
+   * Says something about the key just pressed in a short note at the cursor, read out by a screen
+   * reader, which goes on the next key or click (ADR 0117). Without a note it is said on the line.
+   */
+  readonly tell: (text: string) => void;
   /** Shows what a command answered. A refusal that a variant would remove offers to declare it. */
   readonly answered: (command: EditorCommand, result: CommandResult) => void;
   /** The host has answered `declare-variant`. On success the refused command is tried again. */
@@ -70,15 +75,21 @@ export function createNotices(
     if (refocus) note.focusText();
   }
 
-  /** Opens the note with a line of text and one thing to do, beside Dismiss. */
-  function openNote(message: string, label: string, title: string, act: () => void): void {
+  /** Opens the note with a line of text and one thing to do, beside Dismiss; or the text alone. */
+  function openNote(message: string, label?: string, title?: string, act?: () => void): void {
     if (note === undefined) return;
     const text = document.createElement('p');
     text.textContent = message;
+    note.root.setAttribute('aria-label', act === undefined ? 'Note' : 'Mark not offered');
+    if (act === undefined || label === undefined) {
+      note.root.replaceChildren(text);
+      place(note);
+      return;
+    }
     const yes = document.createElement('button');
     yes.type = 'button';
     yes.textContent = label;
-    yes.title = title;
+    yes.title = title ?? label;
     const no = document.createElement('button');
     no.type = 'button';
     no.textContent = 'Dismiss';
@@ -95,10 +106,15 @@ export function createNotices(
     row.className = 'row';
     row.append(yes, no);
     note.root.replaceChildren(text, row);
-    const at = note.at();
-    note.root.style.top = at === undefined ? '' : `${String(at.bottom + 6)}px`;
-    note.root.style.left = at === undefined ? '' : `${String(Math.max(8, at.left - 12))}px`;
-    note.root.hidden = false;
+    place(note);
+  }
+
+  /** Shows the note under the selection, armed after the event that opened it. */
+  function place(shown: VariantNote): void {
+    const at = shown.at();
+    shown.root.style.top = at === undefined ? '' : `${String(at.bottom + 6)}px`;
+    shown.root.style.left = at === undefined ? '' : `${String(Math.max(8, at.left - 12))}px`;
+    shown.root.hidden = false;
     // The key or click that refused the mark is still going on: the note waits for the next one.
     armed = false;
     setTimeout(() => {
@@ -119,7 +135,7 @@ export function createNotices(
           event.preventDefault();
           event.stopPropagation();
           closeNote(true);
-        } else if (event.key === 'Tab' && !inside) {
+        } else if (event.key === 'Tab' && !inside && note.root.querySelector('button') !== null) {
           event.preventDefault();
           event.stopPropagation();
           note.root.querySelector('button')?.focus();
@@ -190,6 +206,15 @@ export function createNotices(
 
   return {
     say,
+    tell(text) {
+      if (note === undefined) {
+        say(text);
+        return;
+      }
+      closeNote(false);
+      say('');
+      openNote(text);
+    },
     answered,
     declared(ok, message) {
       const command = retry;

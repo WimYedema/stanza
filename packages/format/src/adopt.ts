@@ -33,10 +33,6 @@ const CODES: Readonly<Record<string, { severity: 'info' | 'warning'; message: st
     severity: 'warning',
     message: 'The front matter could not be read as YAML and was left out.',
   },
-  'thematic-break-unsupported': {
-    severity: 'warning',
-    message: 'Thematic breaks (horizontal rules) were left out.',
-  },
   'html-unsupported': {
     severity: 'warning',
     message: 'Raw HTML blocks, comments included, were left out.',

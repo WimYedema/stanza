@@ -219,6 +219,7 @@ const KIND_NAMES: Readonly<Record<Block['type'], string>> = {
   figure: 'a figure',
   heading: 'a heading',
   stanza: 'a Stanza block',
+  break: 'a break',
 };
 
 /**

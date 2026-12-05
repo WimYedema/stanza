@@ -62,7 +62,7 @@ Whatever its style draws, the editor marks a break with a thin, light, solid lin
 ### DOCX, CSS and import
 
 - **DOCX:** an empty paragraph in the break style's paragraph style, with its space before and after, and its text or a bottom border when the style draws one. It is kept with the paragraph after it, so a page does not start with a break.
-- **CSS:** an `hr` with the class of its style, drawn as the style says.
+- **CSS:** a block with the class `stanza-break` and the class of its style, the height of a line of its paragraph style; the style's text or rule is drawn in its `::before`, so that `::after` stays free for the tag of a selected block. In the editor the block holds the editor's own line.
 - **Word import:** a run of empty paragraphs between two paragraphs of the body becomes one break. Empty paragraphs elsewhere, such as before a heading, at the start or end of the document or of a cell, are dropped, as today. Two line breaks in a row inside a paragraph still end the paragraph (ADR 0049).
 
 <!-- stanza: #9ngzrrmd54 -->

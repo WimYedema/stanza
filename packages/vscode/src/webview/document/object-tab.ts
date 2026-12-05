@@ -1,6 +1,8 @@
 import {
+  BODY_STYLE,
   VARIANT_MARKS,
   markState,
+  resolveBreakStyle,
   type Diagnostic,
   type RecordType,
   type StyleName,
@@ -152,8 +154,11 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         ? 'Character style'
         : level.family === 'table'
           ? 'Table style'
-          : 'Style';
+          : level.family === 'break'
+            ? 'Break style'
+            : 'Style';
     const choosable =
+      (level.kind === 'block' && level.family === 'break' && context.break !== undefined) ||
       (level.kind === 'block' && atCursor(path, level) && context.block !== 'table-cell') ||
       (level.kind === 'table' && context.inTable);
     if (!choosable) return section('Style', row(label, level.style));
@@ -587,6 +592,18 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     ) {
       return undefined;
     }
+    if (family === 'break') {
+      // Break styles are declared in the stylesheet file; the style editor does not show them yet.
+      return section(
+        'Appearance',
+        el('p', undefined, describeBreak(sheet, style)),
+        el(
+          'p',
+          'inspector-hint',
+          "The thin line is the editor's: it shows where a break is, whatever its style draws. It is not in the DOCX.",
+        ),
+      );
+    }
     const kind = family === 'table' ? 'table-style' : 'paragraph-style';
     const actions = el('div', 'inspector-actions');
     actions.append(
@@ -697,4 +714,14 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       waiting = setTimeout(draw, DRAW_DELAY_MS);
     },
   };
+}
+
+/** What a break style draws (ADR 0117), in a sentence. */
+export function describeBreak(sheet: Stylesheet, name: StyleName): string {
+  const style = resolveBreakStyle(sheet, name);
+  const line = `an empty line of ${style?.paragraphStyle ?? BODY_STYLE}`;
+  if (style?.text !== undefined)
+    return `Separates two parts with ${style.text}, centred in ${line}.`;
+  if (style?.rule !== undefined) return `Separates two parts with a rule across ${line}.`;
+  return `Separates two parts with ${line}, and draws nothing in it.`;
 }
