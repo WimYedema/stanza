@@ -33,7 +33,7 @@ Markdown has a block for a break between parts: the thematic break, `***`. The p
 
 A **break** is a block of its own, which separates two parts of a text: scenes, stanzas, parts of a letter. It has no content. It is written as a thematic break, `***` on a line of its own, and read from any thematic break (`***`, `---`, `___`). It can have an ID, as other blocks can, and a style.
 
-The stylesheet gives it its look in a style of its own kind, `break`, as it gives a table its look: the space it takes, and what is drawn in it, nothing, a rule or a text such as ⁂. The built-in style is space alone, the height of an empty line of the body style. A project can add styles of the break, such as `scene` with ⁂.
+The stylesheet gives it its look in a style of its own kind, `break`, as it gives a table its look: the space it takes, and what is drawn in it, nothing, a rule or a text such as ⁂. The built-in style draws ⁂, centred in an empty line of the body style, so that a person who presses Enter twice sees at once that a break is a thing of its own, and not space; the DOCX shows the same. A project that wants space alone, or a rule, declares its own `break` style, and can add others, such as `scene`.
 
 <!-- stanza: #m2d2sw1jmm -->
 ### Entering text
@@ -81,6 +81,7 @@ Whatever its style draws, the editor marks a break with a thin, light, solid lin
 - **A line break inside a paragraph** (Shift+Enter, a backslash at the end of the line in the file, `w:br` in DOCX), for poetry and addresses. It adds inline content to the model, rules for breaks at the edges and in a row, and a second way to end a line. A paragraph per line covers poetry and addresses, and gives verse its hanging indent.
 - **Empty paragraphs kept in the file**, written as a paragraph with only a non-breaking space or a comment. It keeps the habit of space as content, which the product vision rules out, and makes the file unlike plain Markdown.
 - **Enter in an empty paragraph does nothing**, with no break. Simple, but it drops the meaning a person gives to the second Enter, and leaves no way to separate parts.
+- **A built-in style of space alone**, decided first and then changed by the product owner on the same day: a break that looks like space is taken for space, so people would keep using it as such, and an accidental one would go unseen in the DOCX. ⁂ teaches what a break is better than the message on the third Enter.
 - **The break shown only as its style draws it.** A break of space alone could not be told from the space between paragraphs, so an accidental one would not be seen.
 
 <!-- stanza: #1tcn1hfwek -->
