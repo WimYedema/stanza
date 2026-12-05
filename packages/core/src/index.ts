@@ -434,6 +434,20 @@ export {
   type ValueFormats,
 } from './value-formats.js';
 export {
+  documentTypeChangeEffect,
+  fieldCounts,
+  recordTypeChangeEffect,
+  type DocumentEffect,
+  type DocumentTypeChangeEffect,
+  type FieldCount,
+  type PlacedView,
+  type RecordEffect,
+  type RecordTypeChangeEffect,
+  type SetEffect,
+  type ValueCount,
+  type ViewEffect,
+} from './type-changes.js';
+export {
   VIEW_STANZA_KIND,
   checkView,
   compareCodePoints,
