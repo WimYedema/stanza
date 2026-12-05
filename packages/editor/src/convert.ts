@@ -92,6 +92,7 @@ function tableJson(table: Table): JSONContent {
     attrs: attributes(table, {
       ...(table.widths !== undefined ? { widths: [...table.widths] } : {}),
       ...(table.recordType !== undefined ? { recordType: table.recordType } : {}),
+      ...(table.form !== undefined ? { form: table.form } : {}),
     }),
     content: rows,
   };
@@ -297,8 +298,12 @@ class Reader {
     return undefined;
   }
 
-  private recordType(node: EditorNode, path: string): string | undefined {
-    const value: unknown = node.attrs['recordType'];
+  private recordType(
+    node: EditorNode,
+    path: string,
+    attribute: 'recordType' | 'form' = 'recordType',
+  ): string | undefined {
+    const value: unknown = node.attrs[attribute];
     if (value === null || value === undefined) return undefined;
     if (typeof value === 'string' && isRecordName(value)) return value;
     this.problem('The record type of a table must be a kebab-case name.', path);
@@ -367,11 +372,13 @@ class Reader {
     };
     const widths = this.widths(node, path);
     const recordType = this.recordType(node, path);
+    const form = this.recordType(node, path, 'form');
     return {
       type: 'table',
       ...this.base(node, path),
       ...(widths !== undefined ? { widths } : {}),
       ...(recordType !== undefined ? { recordType } : {}),
+      ...(form !== undefined ? { form } : {}),
       header: header === undefined ? [] : read(header, `${path}.header`),
       rows: body.map((row, index) => read(row, `${path}.rows[${String(index)}]`)),
     };

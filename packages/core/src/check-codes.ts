@@ -211,6 +211,12 @@ const CODES = {
   'unknown-reference': check(),
   'reference-by-place': check('warning'),
   'header-mismatch': check('warning'),
+  'form-not-two-columns': check(),
+  'form-row-unknown': check(),
+  'form-row-missing': check(),
+  'form-row-order': check('warning'),
+  'form-label': check('warning'),
+  'form-and-type': check(),
   'nested-value': check(),
 
   // Checks of document types (ADR 0109).

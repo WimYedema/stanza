@@ -74,6 +74,17 @@ describe('toEditorContent', () => {
     });
   });
 
+  it('keeps the record type of a form through the editor (ADR 0113)', () => {
+    const document = parse(
+      '<!-- stanza: #k7m2q9x4zb form="supplier" -->\n| Name | Kestrel |\n| --- | --- |\n| Country | Nordland |\n',
+    );
+    expect(toEditorContent(document).content?.[0]?.attrs).toEqual({
+      id: 'k7m2q9x4zb',
+      form: 'supplier',
+    });
+    expect(viaEditor(document)).toEqual(document);
+  });
+
   it('writes the marks of a run in the order of the model', () => {
     const document = parse('A **bold *both*** [link](https://example.org).\n');
     const runs = toEditorContent(document).content?.[0]?.content ?? [];

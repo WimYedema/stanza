@@ -225,9 +225,11 @@ class Compiler {
     if (headerText.size > 0) {
       rules.push(this.rule([`${table} th p`, `${table} th li`], headerText));
     }
-    // The header row is not counted: the first body row is odd, as in a Word table style band.
-    const headed = `${table}:has(tr:first-child > th)`;
-    const headless = `${table}:not(:has(tr:first-child > th))`;
+    // The header row is not counted: the first body row is odd, as in a Word table style band. A
+    // row that only starts with a header cell, as in a form or a key-value view (ADRs 0111, 0113),
+    // is a body row.
+    const headed = `${table}:has(tr:first-child > th:last-child)`;
+    const headless = `${table}:not(:has(tr:first-child > th:last-child))`;
     const band = (color: ColorValue | undefined, headedRow: string, headlessRow: string): void => {
       const value = color === undefined ? undefined : this.color(color);
       if (value === undefined) return;

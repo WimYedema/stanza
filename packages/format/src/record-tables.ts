@@ -12,6 +12,7 @@ import {
   type Table,
   type TableCell,
 } from '@stanza/core';
+import { completeForm } from './forms.js';
 import { cellText, matchColumns } from './records.js';
 
 /**
@@ -141,6 +142,11 @@ function completeBlocks<T extends Block | ListItemBlock>(
   count: { keys: number },
 ): T[] {
   return blocks.map((block): T => {
+    // A form gets its rows in the order of its type, with their labels (ADR 0113).
+    if (block.type === 'table' && block.form !== undefined) {
+      const type = types.get(block.form);
+      return type === undefined ? block : (completeForm(block, type) as T);
+    }
     if (block.type === 'table' && block.recordType !== undefined) {
       const type = types.get(block.recordType);
       if (type === undefined) return block;

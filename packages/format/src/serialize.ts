@@ -68,6 +68,7 @@ function annotationLine(block: Block): string[] {
     ...(block.type === 'table' && block.recordType !== undefined
       ? { recordType: block.recordType }
       : {}),
+    ...(block.type === 'table' && block.form !== undefined ? { form: block.form } : {}),
     ...(block.type === 'figure' && block.size !== undefined ? { size: block.size } : {}),
     ...(block.type === 'figure' && block.decorative !== undefined
       ? { decorative: block.decorative }

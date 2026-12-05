@@ -88,7 +88,8 @@ function cellList(cell: TableCell): readonly string[] {
   return splitList(cellText(cell));
 }
 
-function cellValue(field: RecordField, cell: TableCell): RawValue {
+/** The raw value of a field in a cell, as a table of records or a form holds it. */
+export function cellValue(field: RecordField, cell: TableCell): RawValue {
   if (field.type.kind === 'list') return cellList(cell);
   if (field.type.kind === 'rich-text') return serializeCellMarkdown(cell);
   return cellText(cell);

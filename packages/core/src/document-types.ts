@@ -190,8 +190,7 @@ function allowed(block: Block, content: readonly SectionContent[]): boolean {
       case 'figure':
         return block.type === 'figure';
       case 'form':
-        // Forms come with item 100; until then no block is one.
-        return false;
+        return block.type === 'table' && block.form === rule.recordType;
     }
   });
 }

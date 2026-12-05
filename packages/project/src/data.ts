@@ -14,7 +14,14 @@ import {
   type RecordType,
   type Table,
 } from '@stanza/core';
-import { dataFileFormat, headerMismatches, readDataFile, tableRecords } from '@stanza/format';
+import {
+  dataFileFormat,
+  formProblems,
+  formRecord,
+  headerMismatches,
+  readDataFile,
+  tableRecords,
+} from '@stanza/format';
 import { inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { PROJECT_FILE } from './files.js';
 import type { ProjectStorage } from './storage.js';
@@ -90,6 +97,22 @@ interface DocumentInput {
   readonly path: string;
   readonly document: Document;
 }
+
+/**
+ * The records of a typed table, or the one record of a form (ADR 0113), with what is wrong with
+ * its header or its rows.
+ */
+function recordsOf(
+  table: Table,
+  type: RecordType,
+): { readonly records: readonly DataRecord[]; readonly problems: readonly Diagnostic[] } {
+  return table.form !== undefined
+    ? { records: [formRecord(table, type)], problems: formProblems(table, type) }
+    : { records: tableRecords(table, type), problems: headerMismatches(table, type) };
+}
+
+/** The record type a table names, as a table of records or as a form. */
+const typeOfTable = (table: Table): string | undefined => table.recordType ?? table.form;
 
 /** The tables of a document, with those in list items, in order. */
 function tablesOf(blocks: readonly (Block | ListItemBlock)[]): Table[] {
@@ -188,7 +211,7 @@ export async function loadData(
         continue;
       }
       named.add(`${source.document}#${source.id}`);
-      const typeName = table.recordType ?? entry.type;
+      const typeName = typeOfTable(table) ?? entry.type;
       if (typeName === undefined) {
         diagnostics.push({
           file: source.document,
@@ -201,27 +224,28 @@ export async function loadData(
       }
       if (
         entry.type !== undefined &&
-        table.recordType !== undefined &&
-        entry.type !== table.recordType
+        typeOfTable(table) !== undefined &&
+        entry.type !== typeOfTable(table)
       ) {
         diagnostics.push({
           file: PROJECT_FILE,
           severity: 'error',
           code: 'invalid-data-set',
-          message: `The set "${entry.name}" names the type ${entry.type}, but its table is of ${table.recordType}.`,
+          message: `The set "${entry.name}" names the type ${entry.type}, but its table is of ${typeOfTable(table) ?? ''}.`,
           path: `data.${entry.name}.type`,
         });
       }
       const type = types.get(typeName);
       // A type the catalogue names and that does not exist was reported with the settings.
       if (type === undefined) {
-        if (table.recordType !== undefined) {
+        if (typeOfTable(table) !== undefined) {
           unknownType(source.document, typeName, { nodeId: source.id });
         }
         continue;
       }
-      diagnostics.push(...inFile(source.document, headerMismatches(table, type)));
-      add(entry.name, true, source, source.document, type, tableRecords(table, type), true);
+      const { records, problems } = recordsOf(table, type);
+      diagnostics.push(...inFile(source.document, problems));
+      add(entry.name, true, source, source.document, type, records, true);
       continue;
     }
 
@@ -256,17 +280,19 @@ export async function loadData(
   for (const { path, document } of documents) {
     for (const table of tablesOf(document.blocks)) {
       // A table without an ID is reported by the checks of the document (ADR 0024).
-      if (table.recordType === undefined || table.id === undefined) continue;
+      const typeName = typeOfTable(table);
+      if (typeName === undefined || table.id === undefined) continue;
       const name = `${path}#${table.id}`;
       if (named.has(name)) continue;
-      const type = types.get(table.recordType);
+      const type = types.get(typeName);
       if (type === undefined) {
-        unknownType(path, table.recordType, { nodeId: table.id });
+        unknownType(path, typeName, { nodeId: table.id });
         continue;
       }
       const source: DataSource = { kind: 'table', document: path, id: table.id };
-      diagnostics.push(...inFile(path, headerMismatches(table, type)));
-      add(name, false, source, path, type, tableRecords(table, type), true);
+      const { records, problems } = recordsOf(table, type);
+      diagnostics.push(...inFile(path, problems));
+      add(name, false, source, path, type, records, true);
     }
   }
 

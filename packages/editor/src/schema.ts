@@ -292,7 +292,14 @@ const cellAttributes = (): Attributes => ({
 const TableNode = Table.configure({ resizable: false }).extend({
   group: 'block listItemBlock',
   content: 'tableRow*',
-  addAttributes: () => ({ id, style, suppress, widths: plain(), recordType: plain() }),
+  addAttributes: () => ({
+    id,
+    style,
+    suppress,
+    widths: plain(),
+    recordType: plain(),
+    form: plain(),
+  }),
   // The library's own view writes a wrapper, column groups and inline widths.
   addNodeView: () => null,
   renderHTML: ({ HTMLAttributes }) => ['table', HTMLAttributes, ['tbody', 0]],

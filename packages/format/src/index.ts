@@ -50,6 +50,7 @@ export {
   type DataFileOptions,
 } from './data-files.js';
 export { completeDataRecords, writeDataFile } from './data-file-write.js';
+export { completeForm, formProblems, formRecord, formRows, type FormRow } from './forms.js';
 export { decodeUtf8 } from './utf8.js';
 export {
   editDocumentList,

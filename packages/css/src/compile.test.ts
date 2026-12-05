@@ -319,8 +319,8 @@ describe('compileStylesheetToCss', () => {
       ),
     );
     const bands = (table: string, odd: boolean): string => {
-      const headed = `.stanza-document .stanza-t-${table}:has(tr:first-child > th)`;
-      const headless = `.stanza-document .stanza-t-${table}:not(:has(tr:first-child > th))`;
+      const headed = `.stanza-document .stanza-t-${table}:has(tr:first-child > th:last-child)`;
+      const headless = `.stanza-document .stanza-t-${table}:not(:has(tr:first-child > th:last-child))`;
       return odd
         ? `${headed} tr:nth-child(even) > td,\n${headless} tr:nth-child(odd) > td`
         : `${headed} tr:nth-child(odd) > td,\n${headless} tr:nth-child(even) > td`;

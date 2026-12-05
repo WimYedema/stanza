@@ -126,6 +126,18 @@ describe('blocks', () => {
     expect(codes('<!-- stanza: type="risk" -->\nText')).toEqual(['type-not-table']);
   });
 
+  it('keeps the record type of a form, and warns about it on another block (ADR 0113)', () => {
+    const form =
+      '<!-- stanza: form="supplier" -->\n| Name | Kestrel |\n| --- | --- |\n| Country | Nordland |';
+    const parsed = parseBody(form);
+    expect(parsed.diagnostics).toEqual([]);
+    expect(parsed.document.blocks[0]).toEqual(expect.objectContaining({ form: 'supplier' }));
+    expect(serializeDocument(parsed.document)).toContain(
+      '<!-- stanza: form="supplier" -->\n| Name',
+    );
+    expect(codes('<!-- stanza: form="supplier" -->\nText')).toEqual(['type-not-table']);
+  });
+
   it('keeps table widths only when they match the columns', () => {
     const ok = parseBody('<!-- stanza: widths="30 70" -->\n| A | B |\n| --- | --- |\n| 1 | 2 |');
     expect(ok.document.blocks[0]).toEqual(expect.objectContaining({ widths: [30, 70] }));
