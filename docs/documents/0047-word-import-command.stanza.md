@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0047: Importing a Word document into a project"
+title: "Importing a Word document into a project"
+type: "adr"
+number: "0047"
+status: "Accepted"
 ---
 
 <!-- stanza: #85bywzx0w8 -->
-# ADR 0047: Importing a Word document into a project
-
-Status: Accepted
+# Importing a Word document into a project
 
 <!-- stanza: #0804gebkk3 -->
 ## Context

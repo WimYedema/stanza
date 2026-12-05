@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0090: Title block"
+title: "Title block"
+type: "adr"
+decided: "2026-11-25"
+items:
+  - "232"
+number: "0090"
+status: "Accepted"
 ---
 
 <!-- stanza: #je7hkrnk0b -->
-# ADR 0090: Title block
+# Title block
 
-Status: Accepted. Backlog item 232, after ADR 0089. Decided with the product owner on 2026-11-25.
+Backlog item 232, after ADR 0089.
 
 <!-- stanza: #8s1qcf6e9b -->
 ## Context

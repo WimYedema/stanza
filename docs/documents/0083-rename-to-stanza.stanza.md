@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0083: Rename to Stanza"
+title: "Rename to Stanza"
+type: "adr"
+number: "0083"
+status: "Accepted"
 ---
 
 <!-- stanza: #7tyjjkje5t -->
-# ADR 0083: Rename to Stanza
+# Rename to Stanza
 
-Status: Accepted. Refines ADRs 0001, 0007, 0009, 0017, 0025 and 0061 in their names only.
+Refines ADRs 0001, 0007, 0009, 0017, 0025 and 0061 in their names only.
 
 <!-- stanza: #2m8c59p83p -->
 ## Context

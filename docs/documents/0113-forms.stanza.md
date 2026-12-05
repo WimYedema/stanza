@@ -1,12 +1,20 @@
 ---
 stanza-format: 1
-title: "ADR 0113: Forms"
+title: "Forms"
+type: "adr"
+decided: "2026-12-04"
+items:
+  - "100"
+  - "101"
+  - "102"
+number: "0113"
+status: "Accepted"
 ---
 
 <!-- stanza: #sg4wvqfnfc -->
-# ADR 0113: Forms
+# Forms
 
-Status: Accepted. Decided with the product owner on 2026-12-04. Backlog item 100, done 2026-12-04; items 101 and 102 build it. From the note `data-model`. Builds on ADR 0108 (record types and keys), ADR 0109 (a section can require a form) and ADR 0111 (the key-value layout). Item 103 is merged into item 102.
+Backlog item 100, done 2026-12-04; items 101 and 102 build it. From the note `data-model`. Builds on ADR 0108 (record types and keys), ADR 0109 (a section can require a form) and ADR 0111 (the key-value layout). Item 103 is merged into item 102.
 
 <!-- stanza: #k2a2q1y4px -->
 ## Context

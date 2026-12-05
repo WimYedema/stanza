@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0062: Showing what changed from outside"
+title: "Showing what changed from outside"
+type: "adr"
+number: "0062"
+status: "Accepted"
 ---
 
 <!-- stanza: #axfsag3vc0 -->
-# ADR 0062: Showing what changed from outside
-
-Status: Accepted
+# Showing what changed from outside
 
 <!-- stanza: #43d0pc2awc -->
 ## Context

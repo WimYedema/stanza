@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0058: Page layout in the editor, spike findings"
+title: "Page layout in the editor, spike findings"
+type: "adr"
+number: "0058"
+status: "Proposed"
 ---
 
 <!-- stanza: #esvdn7cfpc -->
-# ADR 0058: Page layout in the editor, spike findings
+# Page layout in the editor, spike findings
 
-Status: Proposed. The findings stand; whether and how to show pages is undecided.
+The findings stand; whether and how to show pages is undecided.
 
 <!-- stanza: #98kg70vm27 -->
 ## Context
@@ -23,7 +26,7 @@ ADR 0028 draws one sheet without page breaks and leaves approximate guides to a 
 - paged.js 0.4.3 threw `Cannot read properties of null (reading 'getAttribute')` in 18 of 20 runs on the editor's markup, also cleaned to plain HTML. Its one clean run gave 18 pages for 17 and 52% of blocks on the right page. Rejected.
 
 <!-- stanza: #pr2gkv6png -->
-## Open decision
+## Decision
 
 A paged view is nice for the feel of the end result (header, footer), but it invites a layout focus that does not help writing. It is left undecided, on the backlog under Later. The options, with what the spike says:
 

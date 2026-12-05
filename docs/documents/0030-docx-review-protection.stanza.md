@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0030: DOCX review protection"
+title: "DOCX review protection"
+type: "adr"
+number: "0030"
+status: "Accepted"
 ---
 
 <!-- stanza: #bwaax9zdem -->
-# ADR 0030: DOCX review protection
+# DOCX review protection
 
-Status: Accepted. Refined by ADR 0085: the protection is a setting, `review-protection`, since Word for the web cannot comment on a protected document.
+Refined by ADR 0085: the protection is a setting, `review-protection`, since Word for the web cannot comment on a protected document.
 
 <!-- stanza: #sajvcdtymf -->
 ## Context

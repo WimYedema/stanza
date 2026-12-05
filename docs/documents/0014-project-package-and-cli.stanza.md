@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0014: Project package and command line"
+title: "Project package and command line"
+type: "adr"
+number: "0014"
+status: "Accepted"
 ---
 
 <!-- stanza: #yxgc7hf117 -->
-# ADR 0014: Project package and command line
+# Project package and command line
 
-Status: Accepted. The storage port gains `writeText` and the CLI gains `format`: ADR 0015.
+The storage port gains `writeText` and the CLI gains `format`: ADR 0015.
 
 <!-- stanza: #spc51cjzz6 -->
 ## Context

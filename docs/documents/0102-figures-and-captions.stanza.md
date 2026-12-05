@@ -1,12 +1,20 @@
 ---
 stanza-format: 1
-title: "ADR 0102: Figures and captions"
+title: "Figures and captions"
+type: "adr"
+decided: "2026-11-28"
+items:
+  - "163"
+  - "164"
+  - "220"
+number: "0102"
+status: "Accepted"
 ---
 
 <!-- stanza: #zwxfvcxwda -->
-# ADR 0102: Figures and captions
+# Figures and captions
 
-Status: Accepted. Backlog item 163, with items 164 and 220 after it, all done 2026-11-29; refines ADRs 0001, 0004, 0068 and 0081. Spike 219 (`spike-findings`, "Figures and captions in Word") gives the rule for the page. Decided with the product owner on 2026-11-28.
+Backlog item 163, with items 164 and 220 after it, all done 2026-11-29; refines ADRs 0001, 0004, 0068 and 0081. Spike 219 (`spike-findings`, "Figures and captions in Word") gives the rule for the page.
 
 <!-- stanza: #0mn86wag4g -->
 ## Context

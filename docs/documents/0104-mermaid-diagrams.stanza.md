@@ -1,12 +1,21 @@
 ---
 stanza-format: 1
-title: "ADR 0104: Mermaid diagrams as figures"
+title: "Mermaid diagrams as figures"
+type: "adr"
+decided: "2026-12-01"
+items:
+  - "266"
+  - "267"
+  - "268"
+  - "269"
+number: "0104"
+status: "Accepted"
 ---
 
 <!-- stanza: #w4ebgds5sc -->
-# ADR 0104: Mermaid diagrams as figures
+# Mermaid diagrams as figures
 
-Status: Accepted. Backlog item 266, done 2026-12-01, with items 267 to 269 after it; refines ADR 0102. Decided with the product owner on 2026-12-01. The size rule (never enlarged) is to be reviewed with item 267. Item 268 built the editor on 2026-12-02; how it draws is under "The editor".
+Backlog item 266, done 2026-12-01, with items 267 to 269 after it; refines ADR 0102. The size rule (never enlarged) is to be reviewed with item 267. Item 268 built the editor on 2026-12-02; how it draws is under "The editor".
 
 <!-- stanza: #s8ayjwgr3k -->
 ## Context

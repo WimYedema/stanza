@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0022: Editor schema and adapter"
+title: "Editor schema and adapter"
+type: "adr"
+number: "0022"
+status: "Accepted"
 ---
 
 <!-- stanza: #qfk5y4c7he -->
-# ADR 0022: Editor schema and adapter
+# Editor schema and adapter
 
-Status: Accepted. Commands, keys and paste, and the names of styles in the clipboard HTML as data attributes: ADR 0023. The unique-ID plugin became the plugin of ADR 0024.
+Commands, keys and paste, and the names of styles in the clipboard HTML as data attributes: ADR 0023. The unique-ID plugin became the plugin of ADR 0024.
 
 <!-- stanza: #60j98s2tk3 -->
 ## Context

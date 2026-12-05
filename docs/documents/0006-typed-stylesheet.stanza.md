@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0006: Typed stylesheet"
+title: "Typed stylesheet"
+type: "adr"
+number: "0006"
+status: "Accepted"
 ---
 
 <!-- stanza: #sqx3frwc5b -->
-# ADR 0006: Typed stylesheet
+# Typed stylesheet
 
-Status: Accepted. Page templates added by ADR 0016; the `table-of-contents` section by ADR 0018; compilation to browser CSS: ADR 0021; marks that follow the style, in the editor: ADR 0023; declaring a variant from the editor: ADR 0026.
+Page templates added by ADR 0016; the `table-of-contents` section by ADR 0018; compilation to browser CSS: ADR 0021; marks that follow the style, in the editor: ADR 0023; declaring a variant from the editor: ADR 0026.
 
 <!-- stanza: #x26f5by3dg -->
 ## Context

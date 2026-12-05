@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0001: Native Markdown dialect"
+title: "Native Markdown dialect"
+type: "adr"
+number: "0001"
+status: "Accepted"
 ---
 
 <!-- stanza: #pbjez8qnge -->
-# ADR 0001: Native Markdown dialect
+# Native Markdown dialect
 
-Status: Accepted. Details added by ADR 0005; the `phrase-toc` block by ADR 0018; IDs of new blocks in the editor by ADR 0024; tables with paragraphs and lists in cells, the `phrase-table` block, by ADR 0048.
+Details added by ADR 0005; the `phrase-toc` block by ADR 0018; IDs of new blocks in the editor by ADR 0024; tables with paragraphs and lists in cells, the `phrase-table` block, by ADR 0048.
 
 <!-- stanza: #e5mrr5cq1r -->
 ## Context

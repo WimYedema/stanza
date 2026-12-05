@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0032: Export on save"
+title: "Export on save"
+type: "adr"
+number: "0032"
+status: "Accepted"
 ---
 
 <!-- stanza: #fcwt21bppz -->
-# ADR 0032: Export on save
-
-Status: Accepted
+# Export on save
 
 <!-- stanza: #wd8yh68r2h -->
 ## Context

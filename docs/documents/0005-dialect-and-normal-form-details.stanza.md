@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0005: Markdown dialect and normal form, implementation details"
+title: "Markdown dialect and normal form, implementation details"
+type: "adr"
+number: "0005"
+status: "Accepted"
 ---
 
 <!-- stanza: #c01r4nnwhp -->
-# ADR 0005: Markdown dialect and normal form, implementation details
-
-Status: Accepted
+# Markdown dialect and normal form, implementation details
 
 <!-- stanza: #zctdehgrvz -->
 ## Context

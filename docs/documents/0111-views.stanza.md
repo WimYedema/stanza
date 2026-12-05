@@ -1,12 +1,22 @@
 ---
 stanza-format: 1
-title: "ADR 0111: Views"
+title: "Views"
+type: "adr"
+decided: "2026-12-04"
+items:
+  - "280"
+  - "296"
+  - "297"
+  - "298"
+  - "299"
+number: "0111"
+status: "Accepted"
 ---
 
 <!-- stanza: #hrpktbn5g6 -->
-# ADR 0111: Views
+# Views
 
-Status: Accepted. Decided with the product owner on 2026-12-04. Backlog item 280, done 2026-12-04; items 296 to 299 build it. From the note `data-model` and the spike of item 279 (`spike-findings`, "Record types and views"). Builds on ADR 0108 (record types and the catalogue) and ADR 0109 (the documents of a type as a set). Reverses the stance of the old item 207 that filters belong in the pipeline that writes a file.
+Backlog item 280, done 2026-12-04; items 296 to 299 build it. From the note `data-model` and the spike of item 279 (`spike-findings`, "Record types and views"). Builds on ADR 0108 (record types and the catalogue) and ADR 0109 (the documents of a type as a set). Reverses the stance of the old item 207 that filters belong in the pipeline that writes a file.
 
 <!-- stanza: #spz2zm2yk4 -->
 ## Context

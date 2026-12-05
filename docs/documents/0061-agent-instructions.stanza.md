@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0061: Agent instructions for a project"
+title: "Agent instructions for a project"
+type: "adr"
+number: "0061"
+status: "Accepted"
 ---
 
 <!-- stanza: #xgycezsb1a -->
-# ADR 0061: Agent instructions for a project
-
-Status: Accepted
+# Agent instructions for a project
 
 <!-- stanza: #aa2kghpp48 -->
 ## Context

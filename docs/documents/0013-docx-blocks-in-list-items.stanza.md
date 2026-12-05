@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0013: Code blocks and tables in list items"
+title: "Code blocks and tables in list items"
+type: "adr"
+number: "0013"
+status: "Accepted"
 ---
 
 <!-- stanza: #v79mg75zsh -->
-# ADR 0013: Code blocks and tables in list items
+# Code blocks and tables in list items
 
-Status: Accepted. The text width comes from the page template (ADR 0016).
+The text width comes from the page template (ADR 0016).
 
 <!-- stanza: #nwpdw1gt1t -->
 ## Context

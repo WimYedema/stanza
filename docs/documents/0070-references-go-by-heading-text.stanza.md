@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0070: References go by the text of headings only"
+title: "References go by the text of headings only"
+type: "adr"
+number: "0070"
+status: "Accepted"
 ---
 
 <!-- stanza: #j09rcb7r5h -->
-# ADR 0070: References go by the text of headings only
+# References go by the text of headings only
 
-Status: Accepted. Refines ADR 0069.
+Refines ADR 0069.
 
 <!-- stanza: #gqtgebgndc -->
 ## Context

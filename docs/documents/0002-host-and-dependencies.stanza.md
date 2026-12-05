@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0002: Host environment and dependency policy"
+title: "Host environment and dependency policy"
+type: "adr"
+number: "0002"
+status: "Accepted"
 ---
 
 <!-- stanza: #6jps6cyntz -->
-# ADR 0002: Host environment and dependency policy
+# Host environment and dependency policy
 
-Status: Accepted. Package list extended by ADR 0014. The `vscode` package is called `phrase-vscode` and is bundled by `esbuild`: ADR 0025.
+Package list extended by ADR 0014. The `vscode` package is called `phrase-vscode` and is bundled by `esbuild`: ADR 0025.
 
 <!-- stanza: #b2qjj8ze19 -->
 ## Context

@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0059: Banded table rows"
+title: "Banded table rows"
+type: "adr"
+number: "0059"
+status: "Accepted"
 ---
 
 <!-- stanza: #x1wm1e56yz -->
-# ADR 0059: Banded table rows
-
-Status: Accepted
+# Banded table rows
 
 <!-- stanza: #km96kssjpn -->
 ## Context

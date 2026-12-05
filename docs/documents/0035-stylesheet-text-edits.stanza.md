@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0035: Edits of the text of a stylesheet"
+title: "Edits of the text of a stylesheet"
+type: "adr"
+number: "0035"
+status: "Accepted"
 ---
 
 <!-- stanza: #0w7zcqragj -->
-# ADR 0035: Edits of the text of a stylesheet
+# Edits of the text of a stylesheet
 
-Status: Accepted. It replaces one limit of ADR 0026: a style or `variants` written as a mapping on one line, with content, is edited now.
+It replaces one limit of ADR 0026: a style or `variants` written as a mapping on one line, with content, is edited now.
 
 <!-- stanza: #drv1vwt4z4 -->
 ## Context

@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0041: The style editor, collapsible groups"
+title: "The style editor, collapsible groups"
+type: "adr"
+number: "0041"
+status: "Accepted"
 ---
 
 <!-- stanza: #q3ffpeb216 -->
-# ADR 0041: The style editor, collapsible groups
-
-Status: Accepted
+# The style editor, collapsible groups
 
 <!-- stanza: #pca46bn4tt -->
 ## Context

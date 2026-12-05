@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0063: Opening a document at a line"
+title: "Opening a document at a line"
+type: "adr"
+number: "0063"
+status: "Accepted"
 ---
 
 <!-- stanza: #677xgmyhaw -->
-# ADR 0063: Opening a document at a line
-
-Status: Accepted
+# Opening a document at a line
 
 <!-- stanza: #rbk1r42c51 -->
 ## Context

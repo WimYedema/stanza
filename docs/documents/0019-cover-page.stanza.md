@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0019: Cover page"
+title: "Cover page"
+type: "adr"
+number: "0019"
+status: "Accepted"
 ---
 
 <!-- stanza: #2dajqw744r -->
-# ADR 0019: Cover page
+# Cover page
 
-Status: Accepted. Rows, images and cover margins added by ADR 0089.
+Rows, images and cover margins added by ADR 0089.
 
 <!-- stanza: #ydbtzj7ksz -->
 ## Context

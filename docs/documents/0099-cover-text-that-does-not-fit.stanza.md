@@ -1,12 +1,17 @@
 ---
 stanza-format: 1
-title: "ADR 0099: Cover text that does not fit"
+title: "Cover text that does not fit"
+type: "adr"
+items:
+  - "231"
+number: "0099"
+status: "Accepted"
 ---
 
 <!-- stanza: #kynbvvwwpb -->
-# ADR 0099: Cover text that does not fit
+# Cover text that does not fit
 
-Status: Accepted. Backlog item 231, refining ADR 0089 and ADR 0092.
+Backlog item 231, refining ADR 0089 and ADR 0092.
 
 <!-- stanza: #rvt4a6ad9c -->
 ## Context

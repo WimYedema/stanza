@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0098: Importing shapes anchored to the cover"
+title: "Importing shapes anchored to the cover"
+type: "adr"
+decided: "2026-11-27"
+items:
+  - "229"
+number: "0098"
+status: "Accepted"
 ---
 
 <!-- stanza: #zb48zk64hq -->
-# ADR 0098: Importing shapes anchored to the cover
+# Importing shapes anchored to the cover
 
-Status: Accepted. Backlog item 229, refining ADR 0094. Decided with the product owner on 2026-11-27.
+Backlog item 229, refining ADR 0094.
 
 <!-- stanza: #29ddyp8vvx -->
 ## Context

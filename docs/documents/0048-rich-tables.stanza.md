@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0048: Tables with paragraphs and lists in cells"
+title: "Tables with paragraphs and lists in cells"
+type: "adr"
+number: "0048"
+status: "Accepted"
 ---
 
 <!-- stanza: #62dst0d28r -->
-# ADR 0048: Tables with paragraphs and lists in cells
-
-Status: Accepted
+# Tables with paragraphs and lists in cells
 
 <!-- stanza: #y0xpn72m98 -->
 ## Context

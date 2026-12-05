@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0044: Adding a document to a project"
+title: "Adding a document to a project"
+type: "adr"
+number: "0044"
+status: "Accepted"
 ---
 
 <!-- stanza: #yp9ymy7tpq -->
-# ADR 0044: Adding a document to a project
-
-Status: Accepted
+# Adding a document to a project
 
 <!-- stanza: #8m9cj8pp0x -->
 ## Context

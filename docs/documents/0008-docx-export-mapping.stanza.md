@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0008: DOCX export mapping"
+title: "DOCX export mapping"
+type: "adr"
+number: "0008"
+status: "Accepted"
 ---
 
 <!-- stanza: #68jaj6yfhm -->
-# ADR 0008: DOCX export mapping
-
-Status: Accepted
+# DOCX export mapping
 
 <!-- stanza: #dape2247tj -->
 ## Context

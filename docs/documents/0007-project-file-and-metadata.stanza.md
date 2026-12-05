@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0007: Project file and metadata declarations"
+title: "Project file and metadata declarations"
+type: "adr"
+number: "0007"
+status: "Accepted"
 ---
 
 <!-- stanza: #1st1pm8t33 -->
-# ADR 0007: Project file and metadata declarations
+# Project file and metadata declarations
 
-Status: Accepted. The default page template and the built-in `page-template` field: ADR 0016.
+The default page template and the built-in `page-template` field: ADR 0016.
 
 <!-- stanza: #6dkdecd2xy -->
 ## Context

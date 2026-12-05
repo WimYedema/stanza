@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0072: The list of documents of a project"
+title: "The list of documents of a project"
+type: "adr"
+number: "0072"
+status: "Accepted"
 ---
 
 <!-- stanza: #720813cnew -->
-# ADR 0072: The list of documents of a project
+# The list of documents of a project
 
-Status: Accepted. Refines ADR 0007 and ADR 0014.
+Refines ADR 0007 and ADR 0014.
 
 <!-- stanza: #bhxdhbwe38 -->
 ## Context

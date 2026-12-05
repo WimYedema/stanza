@@ -1,12 +1,20 @@
 ---
 stanza-format: 1
-title: "ADR 0081: Metadata values in body text"
+title: "Metadata values in body text"
+type: "adr"
+number: "0081"
+status: "Accepted"
 ---
 
 <!-- stanza: #3ztevj0twt -->
-# ADR 0081: Metadata values in body text
+# Metadata values in body text
 
-Status: Accepted. Refines ADRs 0001, 0004, 0005, 0017 and 0019.
+Refines ADRs 0001, 0004, 0005, 0017 and 0019.
+
+<!-- stanza: #z790w0ht03 -->
+## Context
+
+ADRs 0017 and 0019 let headers, footers and the cover show metadata through tokens. Body text had no way to show a value such as the title or a document number, so it was typed again and went stale when the metadata changed.
 
 <!-- stanza: #n2r370veew -->
 ## Decision

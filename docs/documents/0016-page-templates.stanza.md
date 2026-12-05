@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0016: Page templates"
+title: "Page templates"
+type: "adr"
+number: "0016"
+status: "Accepted"
 ---
 
 <!-- stanza: #h13dk4nqnh -->
-# ADR 0016: Page templates
+# Page templates
 
-Status: Accepted. Header and footer slots added by ADR 0017; the cover page by ADR 0019.
+Header and footer slots added by ADR 0017; the cover page by ADR 0019.
 
 <!-- stanza: #ap98nhpkzx -->
 ## Context

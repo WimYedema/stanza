@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0073: References between documents"
+title: "References between documents"
+type: "adr"
+number: "0073"
+status: "Accepted"
 ---
 
 <!-- stanza: #jmssbz0b24 -->
-# ADR 0073: References between documents
+# References between documents
 
-Status: Accepted. Builds on ADR 0068, ADR 0009 and ADR 0072.
+Builds on ADR 0068, ADR 0009 and ADR 0072.
 
 <!-- stanza: #yyjrzmy2a5 -->
 ## Context

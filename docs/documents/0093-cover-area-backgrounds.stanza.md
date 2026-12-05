@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0093: Cover area backgrounds"
+title: "Cover area backgrounds"
+type: "adr"
+decided: "2026-11-25"
+items:
+  - "226"
+number: "0093"
+status: "Accepted"
 ---
 
 <!-- stanza: #00f8dp20km -->
-# ADR 0093: Cover area backgrounds
+# Cover area backgrounds
 
-Status: Accepted. Backlog item 226, after ADR 0089 and ADR 0092. Decided with the product owner on 2026-11-25.
+Backlog item 226, after ADR 0089 and ADR 0092.
 
 <!-- stanza: #1x7xpwbrzg -->
 ## Context

@@ -1,12 +1,22 @@
 ---
 stanza-format: 1
-title: "ADR 0080: Document properties"
+title: "Document properties"
+type: "adr"
+items:
+  - "257"
+number: "0080"
+status: "Accepted"
 ---
 
 <!-- stanza: #x0v78t4a55 -->
-# ADR 0080: Document properties
+# Document properties
 
-Status: Accepted. Refines ADRs 0007 and 0025. ADR 0105 moves the panel into the Object tab, at the first level of the path bar; what it shows and how it edits stay. Built with item 257.
+Refines ADRs 0007 and 0025. ADR 0105 moves the panel into the Object tab, at the first level of the path bar; what it shows and how it edits stay. Built with item 257.
+
+<!-- stanza: #pkqcnfjb1t -->
+## Context
+
+ADR 0007 gives a document metadata in its front matter, and ADR 0025 edits the body in VS Code. Changing the metadata meant editing the YAML by hand, and nothing showed which values come from the project's defaults.
 
 <!-- stanza: #72c268sxb3 -->
 ## Decision

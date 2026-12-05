@@ -1,12 +1,26 @@
 ---
 stanza-format: 1
-title: "ADR 0105: The document editor's layout"
+title: "The document editor's layout"
+type: "adr"
+decided: "2026-12-01"
+items:
+  - "251"
+  - "252"
+  - "253"
+  - "254"
+  - "255"
+  - "256"
+  - "257"
+  - "258"
+  - "268"
+number: "0105"
+status: "Accepted"
 ---
 
 <!-- stanza: #6yc1np5fsf -->
-# ADR 0105: The document editor's layout
+# The document editor's layout
 
-Status: Accepted. Backlog item 251, done 2026-12-01, with items 252 to 258 after it; item 268 builds on it. From the mockup of item 245 (https://claude.ai/artifact/C7K7FUHkj3HMEVQLBCp8qr, page "Document editor"). Supersedes ADRs 0054, 0055, 0080 and 0086 where they differ, and refines ADR 0027. Decided with the product owner on 2026-12-01.
+Backlog item 251, done 2026-12-01, with items 252 to 258 after it; item 268 builds on it. From the mockup of item 245 (https://claude.ai/artifact/C7K7FUHkj3HMEVQLBCp8qr, page "Document editor"). Supersedes ADRs 0054, 0055, 0080 and 0086 where they differ, and refines ADR 0027.
 
 <!-- stanza: #72bpf6smka -->
 ## Context

@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0023: Editor commands and paste"
+title: "Editor commands and paste"
+type: "adr"
+number: "0023"
+status: "Accepted"
 ---
 
 <!-- stanza: #hafy1k8mjt -->
-# ADR 0023: Editor commands and paste
+# Editor commands and paste
 
-Status: Accepted. Refusals carry a fix, and commands can be checked without running: ADR 0026.
+Refusals carry a fix, and commands can be checked without running: ADR 0026.
 
 <!-- stanza: #ghmh2wa7eq -->
 ## Context

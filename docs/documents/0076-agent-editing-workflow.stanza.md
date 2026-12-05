@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0076: Agent editing workflow"
+title: "Agent editing workflow"
+type: "adr"
+number: "0076"
+status: "Accepted"
 ---
 
 <!-- stanza: #b8j3esxvnx -->
-# ADR 0076: Agent editing workflow
+# Agent editing workflow
 
-Status: Accepted. Refines ADRs 0014, 0015, 0020 and 0061.
+Refines ADRs 0014, 0015, 0020 and 0061.
 
 <!-- stanza: #8v0b1v5353 -->
 ## Context

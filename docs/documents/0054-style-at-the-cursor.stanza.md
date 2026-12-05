@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0054: The style at the cursor, in the document editor"
+title: "The style at the cursor, in the document editor"
+type: "adr"
+number: "0054"
+status: "Accepted"
 ---
 
 <!-- stanza: #rc0abz27vh -->
-# ADR 0054: The style at the cursor, in the document editor
+# The style at the cursor, in the document editor
 
-Status: Accepted. Where the panel is, and that the style editor does not open at the style, are replaced by ADR 0055. The panel and its cards are replaced by the Object tab of ADR 0105, and the usage of a style moves to the style editor.
+Where the panel is, and that the style editor does not open at the style, are replaced by ADR 0055. The panel and its cards are replaced by the Object tab of ADR 0105, and the usage of a style moves to the style editor.
 
 <!-- stanza: #xt1spdxnr1 -->
 ## Context

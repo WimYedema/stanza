@@ -1,12 +1,25 @@
 ---
 stanza-format: 1
-title: "ADR 0114: The data editor"
+title: "The data editor"
+type: "adr"
+decided: "2026-12-04"
+items:
+  - "302"
+  - "303"
+  - "304"
+  - "305"
+  - "306"
+  - "307"
+  - "299"
+  - "281"
+number: "0114"
+status: "Accepted"
 ---
 
 <!-- stanza: #5nx2g6a0zs -->
-# ADR 0114: The data editor
+# The data editor
 
-Status: Accepted. Decided with the product owner on 2026-12-04. Built by items 302 to 307, and the view in the Object tab by item 299. Backlog item 281, from its mockup (https://claude.ai/artifact/C7K7FUHkj3HMEVQLBCp8qr, page "Data editor"), after the product owner's remarks on where a field is edited. Builds on ADRs 0108 to 0113 (the data model) and on the layout of the style editor (ADR 0107) and the document editor (ADR 0105).
+Built by items 302 to 307, and the view in the Object tab by item 299. Backlog item 281, from its mockup (https://claude.ai/artifact/C7K7FUHkj3HMEVQLBCp8qr, page "Data editor"), after the product owner's remarks on where a field is edited. Builds on ADRs 0108 to 0113 (the data model) and on the layout of the style editor (ADR 0107) and the document editor (ADR 0105).
 
 <!-- stanza: #qy6ev2x3b7 -->
 ## Context

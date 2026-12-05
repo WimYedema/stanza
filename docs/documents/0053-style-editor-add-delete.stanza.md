@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0053: The style editor, adding and deleting styles"
+title: "The style editor, adding and deleting styles"
+type: "adr"
+number: "0053"
+status: "Accepted"
 ---
 
 <!-- stanza: #03atn2m417 -->
-# ADR 0053: The style editor, adding and deleting styles
-
-Status: Accepted
+# The style editor, adding and deleting styles
 
 <!-- stanza: #sfm1835v3w -->
 ## Context
