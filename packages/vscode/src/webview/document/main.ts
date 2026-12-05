@@ -471,7 +471,6 @@ inspector.addTab('object', 'Properties', objectPanel, 'ⓘ');
 const reviewPanel = document.createElement('div');
 inspector.addTab('review', 'Review', reviewPanel, '✎');
 inspector.addTab('problems', 'Problems', problemsPanel, '⚠');
-toolbar.addGroup({ name: 'inspector', title: 'Inspector', element: inspector.toggle }, 'end');
 
 /**
  * Shows the properties of the document in the Properties tab (item 257), as when the document is

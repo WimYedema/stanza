@@ -71,15 +71,17 @@ describe('the page of the data editor', () => {
     expect(document.getElementById('studio')?.hidden).toBe(false);
     button('#toolbar', 'Record types').click();
     // The list and the inspector can be hidden, to give the records the width of the editor.
-    button('#toolbar', 'List').click();
-    expect(document.body.classList.contains('list-hidden')).toBe(true);
-    button('#toolbar', 'List').click();
-    expect(document.body.classList.contains('list-hidden')).toBe(false);
-    button('#toolbar', 'Inspector').click();
-    expect(button('#toolbar', 'Inspector').getAttribute('aria-pressed')).toBe('false');
+    // The list folds into a strip and opens from it; the inspector folds into its rail (ADR 0116).
+    expect(document.querySelector('#toolbar [data-group="inspector"]')).toBeNull();
+    button('#centre', '‹').click();
+    expect(document.querySelector('.type-list')).toBeNull();
+    document.querySelector<HTMLElement>('.list-strip')?.click();
+    expect(document.querySelector('.type-list')).not.toBeNull();
+    document.querySelector<HTMLElement>('.inspector-fold')?.click();
+    expect(document.body.classList.contains('inspector-railed')).toBe(true);
     document.querySelector<HTMLElement>('tr[data-field="status"]')?.click();
     // Selecting a field shows the inspector again, where the field is edited.
-    expect(button('#toolbar', 'Inspector').getAttribute('aria-pressed')).toBe('true');
+    expect(document.body.classList.contains('inspector-docked')).toBe(true);
     const label = document.querySelector<HTMLInputElement>('#side [data-control="Label"]');
     if (label === null) throw new Error('No label.');
     label.value = 'State';

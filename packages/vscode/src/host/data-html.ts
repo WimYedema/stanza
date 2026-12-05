@@ -36,12 +36,19 @@ ${CHROME_CSS}
     border: 1px solid var(--vscode-input-border, #3c3c3c); }
   #toolbar button.gaps[aria-pressed="true"] { background: var(--vscode-toolbar-activeBackground, rgba(99, 102, 103, 0.31)); }
   #toolbar .unsaved { color: var(--vscode-descriptionForeground, #a9a9a9); }
-  #toolbar .group[data-group="list"] { padding-left: 0; border-left: 0; }
-  #toolbar .group[data-group="list"] button[aria-pressed="true"], #toolbar .group[data-group="inspector"] button[aria-pressed="true"] {
-    background: var(--vscode-toolbar-activeBackground, rgba(99, 102, 103, 0.31)); }
-  body.list-hidden .sets-view, body.list-hidden .types-view { grid-template-columns: minmax(0, 1fr); }
-  body.list-hidden .set-list, body.list-hidden .type-list { display: none; }
   #inspector .inspector-tabs { display: none; }
+  #inspector .inspector-head { border-bottom: 0; }
+  /* The list beside what is selected folds into a strip on the left (ADR 0116). */
+  .set-list, .type-list { position: relative; }
+  .list-fold { position: absolute; top: 8px; right: 0; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px;
+    background: transparent; color: var(--vscode-descriptionForeground, #a9a9a9); font: 16px sans-serif; cursor: pointer; }
+  .list-fold:hover, .list-strip:hover { background: var(--vscode-toolbar-hoverBackground, rgba(90, 93, 94, 0.31));
+    color: var(--vscode-foreground, #ffffff); }
+  .sets-view.list-folded, .types-view.list-folded { grid-template-columns: 24px minmax(0, 1fr); }
+  .list-strip { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 24px; min-height: 160px; padding: 6px 0;
+    border: 0; border-radius: 4px; background: transparent; color: var(--vscode-descriptionForeground, #a9a9a9);
+    font: inherit; cursor: pointer; }
+  .list-strip .name { writing-mode: vertical-rl; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
   #inspector .inspector-panels { padding: 10px 0 24px; }
   .muted, .inspector-empty { color: var(--vscode-descriptionForeground, #a9a9a9); }
   #inspector .inspector-empty { margin: 12px 14px; }

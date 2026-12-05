@@ -89,21 +89,6 @@ describe('the top bar of the style editor (ADR 0107)', () => {
     expect(shown()).not.toContain('back');
   });
 
-  it('puts the buttons it is given at the end, each in a group of its own', () => {
-    toolbar.replaceChildren();
-    const list = document.createElement('button');
-    bar = createTopBar(toolbar, {
-      view: 'styles',
-      onView,
-      onFind,
-      onDiff,
-      end: [{ name: 'list', element: list }],
-    });
-    const groups = [...toolbar.querySelectorAll<HTMLElement>('.group')];
-    expect(groups.at(-1)?.dataset['group']).toBe('list');
-    expect(groups.at(-1)?.firstElementChild).toBe(list);
-  });
-
   it('shows the unsaved changes and Diff only while there are some', () => {
     expect(shown()).not.toContain('changes');
     bar.setChanges(1);

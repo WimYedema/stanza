@@ -112,7 +112,7 @@ const inspectorBody = element('inspector-body');
 const inspector = createInspector({
   root: element('inspector'),
   top: element('top'),
-  initial: { ...kept.inspector, open: true },
+  initial: kept.inspector,
   keep: (state) => {
     keep({ inspector: state });
   },

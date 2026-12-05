@@ -31,7 +31,6 @@ function make(initial: InspectorState = DEFAULT_INSPECTOR): void {
   panel = document.createElement('div');
   panel.append(document.createElement('button'));
   inspector.addTab('object', 'Object', panel, 'O');
-  document.body.append(inspector.toggle);
   inspector.layout();
 }
 
@@ -46,6 +45,8 @@ afterEach(() => {
 
 const railButton = (): HTMLButtonElement =>
   root.querySelector('.inspector-rail button') as HTMLButtonElement;
+const foldButton = (): HTMLButtonElement =>
+  root.querySelector('.inspector-fold') as HTMLButtonElement;
 const tabButton = (): HTMLButtonElement =>
   root.querySelector('.inspector-tabs button') as HTMLButtonElement;
 
@@ -60,15 +61,40 @@ describe('the inspector (ADR 0105)', () => {
     expect(document.body.style.getPropertyValue('--inspector-width')).toBe('320px');
   });
 
-  it('is shown and hidden by its button, which says whether it is on, and keeps that', () => {
-    expect(inspector.toggle.getAttribute('aria-pressed')).toBe('true');
-    inspector.toggle.click();
-    expect(root.hidden).toBe(true);
+  it('folds into its rail with the » in its header, keeps that, and opens again from the rail (ADR 0116)', () => {
+    const panelOf = root.querySelector('.inspector-panel') as HTMLElement;
+    expect(foldButton().title).toBe('Fold the inspector into its rail');
+    foldButton().click();
+    expect(panelOf.hidden).toBe(true);
     expect(document.body.classList.contains('inspector-docked')).toBe(false);
-    expect(inspector.toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(document.body.classList.contains('inspector-railed')).toBe(true);
+    expect((root.querySelector('.inspector-rail') as HTMLElement).hidden).toBe(false);
+    expect(document.activeElement).toBe(railButton());
     expect(kept.at(-1)?.open).toBe(false);
+    expect(inspector.visible('object')).toBe(false);
+    railButton().click();
+    expect(panelOf.hidden).toBe(false);
+    expect(document.body.classList.contains('inspector-docked')).toBe(true);
+    expect(document.body.classList.contains('inspector-drawer')).toBe(false);
+    expect(kept.at(-1)?.open).toBe(true);
+  });
+
+  it('starts as a rail when it was kept folded, and show() docks it again', () => {
+    document.body.replaceChildren();
+    make({ ...DEFAULT_INSPECTOR, open: false });
+    expect(document.body.classList.contains('inspector-railed')).toBe(true);
     inspector.show('object');
-    expect(root.hidden).toBe(false);
+    expect(document.body.classList.contains('inspector-docked')).toBe(true);
+  });
+
+  it('closes a drawer with the » in a narrow editor', () => {
+    editorWidth = 900;
+    inspector.layout();
+    railButton().click();
+    expect(foldButton().title).toBe('Close the inspector');
+    foldButton().click();
+    expect((root.querySelector('.inspector-panel') as HTMLElement).hidden).toBe(true);
+    expect(document.body.classList.contains('inspector-railed')).toBe(true);
   });
 
   it('folds into a rail below 1000 px, and a rail button opens the tab as a drawer', () => {

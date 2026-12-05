@@ -7,6 +7,7 @@ import {
   type FieldDraft,
   type FieldEffectView,
 } from '../../shared/data-protocol.js';
+import { foldList } from './list-fold.js';
 import { fieldInspector, sameDraft, type FieldActions } from './field-inspector.js';
 import { el } from '../shared/dom.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
@@ -86,8 +87,8 @@ let fieldEffect: FieldEffectView | undefined;
 let previewRequest = 0;
 const showingAll = new Set<string>();
 
-// The inspector and the list beside what is selected can each be hidden, to give the records
-// the width of the editor; whether they are shown is kept.
+// The inspector and the list beside what is selected each fold from their own header, to give
+// the records the width of the editor; whether they are folded is kept (ADR 0116).
 const inspector = createInspector({
   root: element('inspector'),
   top: element('top'),
@@ -98,25 +99,17 @@ const inspector = createInspector({
 });
 inspector.addTab('inspect', 'Inspector', inspectorBody, 'ⓘ');
 
-const listToggle = el('button', undefined, 'List');
-listToggle.type = 'button';
-listToggle.title = 'Show or hide the list of sets or types';
-function showList(): void {
-  document.body.classList.toggle('list-hidden', !kept.list);
-  listToggle.setAttribute('aria-pressed', String(kept.list));
+/** The view with its list folded or not, as kept. */
+function withList(view: HTMLElement, name: string): HTMLElement {
+  return foldList(view, name, !kept.list, () => {
+    keep({ list: !kept.list });
+    draw();
+    centre.querySelector<HTMLElement>('.list-fold, .list-strip')?.focus();
+  });
 }
-listToggle.addEventListener('click', () => {
-  keep({ list: !kept.list });
-  showList();
-});
-showList();
 
 const topBar = createTopBar<DataViewId>(element('toolbar'), {
   view: kept.view,
-  end: [
-    { name: 'list', element: listToggle },
-    { name: 'inspector', element: inspector.toggle },
-  ],
   views: [
     { id: 'sets', title: 'Data sets' },
     { id: 'record-types', title: 'Record types' },
@@ -270,7 +263,7 @@ function drawSets(current: DataModel): void {
       ? el('p', 'muted', 'Select a set to see its records.')
       : recordTable(set, selectedRow, showingAll.has(set.name), setsActions),
   );
-  centre.replaceChildren(view);
+  centre.replaceChildren(withList(view, 'Sets'));
   const record =
     set === undefined || selectedRow === undefined
       ? undefined
@@ -316,7 +309,9 @@ function drawRecordTypes(current: DataModel): void {
   const field = type?.fields.find((each) => each.name === selectedField);
   // A field moved with Alt+↑ or Alt+↓ keeps the focus, so it can be moved again.
   const inTable = document.activeElement?.closest('tr[data-field]') != null;
-  centre.replaceChildren(recordTypesView(current, find, type?.name, field?.name, typesActions));
+  centre.replaceChildren(
+    withList(recordTypesView(current, find, type?.name, field?.name, typesActions), 'Record types'),
+  );
   if (inTable) centre.querySelector<HTMLElement>('tr[aria-selected="true"]')?.focus();
   if (type === undefined || field === undefined || type.name === 'metadata-fields') {
     side.replaceChildren(el('p', 'inspector-empty', 'Select a field to edit it here.'));
@@ -347,7 +342,12 @@ function draw(): void {
   if (kept.view === 'sets') drawSets(model);
   else if (kept.view === 'record-types') drawRecordTypes(model);
   else {
-    centre.replaceChildren(documentTypesView(model, find, selectedDocumentType, typesActions));
+    centre.replaceChildren(
+      withList(
+        documentTypesView(model, find, selectedDocumentType, typesActions),
+        'Document types',
+      ),
+    );
     side.replaceChildren(el('p', 'inspector-empty', 'A section is edited here.'));
   }
 }

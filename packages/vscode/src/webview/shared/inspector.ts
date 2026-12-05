@@ -2,9 +2,9 @@
  * The inspector (ADR 0105): a panel on the right of the editor with a tab per kind of question
  * about the document. It is 320 px wide by default and can be made 260 to 440 px wide by its left
  * edge. Below 1000 px of editor width it folds into a rail of tab buttons, and a button opens its
- * tab as a drawer over the page; Escape or the same button closes it. The Inspector button of the
- * top bar shows or hides it. Whether it is shown, its width and its tab are kept in the state of
- * the webview, never in the project.
+ * tab as a drawer over the page; Escape or the same button closes it. The » in its header folds it
+ * into the rail at any width, and a rail button opens it again (ADR 0116). Whether it is open, its
+ * width and its tab are kept in the state of the webview, never in the project.
  */
 
 export interface InspectorState {
@@ -55,8 +55,6 @@ export interface InspectorOptions {
 }
 
 export interface Inspector {
-  /** The Inspector button, for the top bar. */
-  readonly toggle: HTMLButtonElement;
   /** Adds a tab with its panel; the first one added is shown when no other was kept. */
   addTab(id: string, label: string, panel: HTMLElement, icon?: string): void;
   /** Shows a tab, opening the inspector or its drawer if it is closed. */
@@ -108,13 +106,16 @@ export function createInspector(options: InspectorOptions): Inspector {
   tablist.setAttribute('role', 'tablist');
   const panels = document.createElement('div');
   panels.className = 'inspector-panels';
-  panel.append(handle, tablist, panels);
+  // The header: the tabs, and the button that folds the inspector into its rail (ADR 0116).
+  const fold = document.createElement('button');
+  fold.type = 'button';
+  fold.className = 'inspector-fold';
+  fold.textContent = '»';
+  const head = document.createElement('div');
+  head.className = 'inspector-head';
+  head.append(tablist, fold);
+  panel.append(handle, head, panels);
   root.replaceChildren(rail, panel);
-
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.textContent = 'Inspector';
-  toggle.title = 'Show or hide the inspector';
 
   const save = (next: Partial<InspectorState>): void => {
     state = { ...state, ...next };
@@ -126,23 +127,26 @@ export function createInspector(options: InspectorOptions): Inspector {
   function draw(): void {
     const shown = current();
     const body = document.body.classList;
+    // Folded, by the » or by a narrow editor, the inspector is its rail.
     const docked = state.open && !folded;
-    const railed = state.open && folded;
+    const railed = !docked;
+    const inDrawer = folded && drawer;
     body.toggle('inspector-docked', docked);
     body.toggle('inspector-railed', railed);
-    body.toggle('inspector-drawer', railed && drawer);
+    body.toggle('inspector-drawer', inDrawer);
     document.body.style.setProperty('--inspector-width', `${String(state.width)}px`);
-    root.hidden = !state.open;
     rail.hidden = !railed;
-    panel.hidden = !(docked || (railed && drawer));
-    toggle.setAttribute('aria-pressed', String(state.open));
+    panel.hidden = !(docked || inDrawer);
+    const closes = inDrawer ? 'Close the inspector' : 'Fold the inspector into its rail';
+    fold.title = closes;
+    fold.setAttribute('aria-label', closes);
     handle.hidden = !docked;
     handle.setAttribute('aria-valuenow', String(state.width));
     for (const tab of tabs) {
       const selected = tab === shown;
       tab.button.setAttribute('aria-selected', String(selected));
       tab.button.tabIndex = selected ? 0 : -1;
-      tab.rail.setAttribute('aria-selected', String(selected && drawer));
+      tab.rail.setAttribute('aria-selected', String(selected && inDrawer));
       tab.rail.tabIndex = selected ? 0 : -1;
       tab.panel.hidden = !selected;
     }
@@ -170,14 +174,19 @@ export function createInspector(options: InspectorOptions): Inspector {
     draw();
   }
 
-  toggle.addEventListener('mousedown', (event) => {
+  fold.addEventListener('mousedown', (event) => {
     // A click must not take the selection away from the editor.
     event.preventDefault();
   });
-  toggle.addEventListener('click', () => {
-    drawer = false;
-    save({ open: !state.open });
+  fold.addEventListener('click', () => {
+    if (folded) {
+      closeDrawer(true);
+      return;
+    }
+    save({ open: false });
     draw();
+    // The focus goes to the rail button that opens it again.
+    (tabs.find((tab) => tab.id === current()?.id)?.rail ?? rail).focus();
   });
 
   // Resizing by the left edge, with the pointer or the arrow keys.
@@ -244,14 +253,12 @@ export function createInspector(options: InspectorOptions): Inspector {
 
   function show(id: string): void {
     if (!tabs.some((tab) => tab.id === id)) return;
-    if (!state.open) save({ open: true, tab: id });
-    else save({ tab: id });
+    save({ open: true, tab: id });
     if (folded) drawer = true;
     draw();
   }
 
   return {
-    toggle,
     addTab(id, label, content, icon) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -278,8 +285,9 @@ export function createInspector(options: InspectorOptions): Inspector {
           return;
         }
         opener = railButton;
-        save({ tab: id });
-        drawer = true;
+        // A wide editor docks the inspector again; a narrow one opens the tab as a drawer.
+        save({ open: true, tab: id });
+        drawer = folded;
         draw();
         (
           content.querySelector<HTMLElement>('button, input, select, textarea, a') ?? button
@@ -292,7 +300,7 @@ export function createInspector(options: InspectorOptions): Inspector {
       draw();
     },
     show,
-    visible: (id) => state.open && current()?.id === id && (!folded || drawer),
+    visible: (id) => current()?.id === id && (folded ? drawer : state.open),
     layout,
     setCount(id, count) {
       const tab = tabs.find((each) => each.id === id);
