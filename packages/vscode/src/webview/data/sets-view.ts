@@ -12,7 +12,9 @@ import { el, option } from '../shared/dom.js';
 /**
  * The Data sets view of the data editor (ADR 0114): the sets grouped by where they are, the
  * records of the one selected beside them, read only, and in the inspector the set or the record
- * selected. The data editor writes no document: a problem's way out opens where the record is.
+ * selected. The data editor writes no document: a problem's way out opens where the record is. A
+ * record of a data file that Stanza owns (ADR 0112) is the exception: the inspector edits it, and
+ * "+ New record" adds one.
  */
 
 export const GROUPS: readonly { readonly id: SetGroup; readonly title: string }[] = [
@@ -34,6 +36,8 @@ export interface SetsActions {
   readonly newSet: () => void;
   readonly addSet: (set: NewSet) => void;
   readonly cancelNewSet: () => void;
+  /** Adds a record with the next key at the end of an owned data file. */
+  readonly addRecord: (set: string) => void;
 }
 
 /** True when the set's name, its type or one of its fields holds the text of Find. */
@@ -139,6 +143,17 @@ export function recordTable(
   const root = el('section', 'records');
   root.setAttribute('aria-label', `Records of ${set.name}`);
   root.append(el('h2', undefined, `${set.name} · ${plural(set.records.length, 'record')}`));
+  if (set.access === 'owned') {
+    const add = button(
+      set.nextKey === undefined ? '+ New record' : `+ New record ${set.nextKey}`,
+      `Add a record at the end of ${set.source}${set.nextKey === undefined ? '' : ` with the key ${set.nextKey}`}`,
+      () => {
+        actions.addRecord(set.name);
+      },
+    );
+    add.classList.add('add-record');
+    root.append(add);
+  }
   if (set.records.length === 0) {
     root.append(el('p', 'muted', 'The set has no records.'));
     return root;
@@ -326,11 +341,15 @@ export function setInspector(set: DataSetView, actions: SetsActions): HTMLElemen
   return root;
 }
 
-/** The inspector of a record: its fields and where it is written, read only. */
+/**
+ * The inspector of a record: its fields and where it is written. The fields are read only, unless
+ * `form` is given, which edits a record of an owned data file.
+ */
 export function recordInspector(
   set: DataSetView,
   record: RecordRowView,
   actions: SetsActions,
+  form?: HTMLElement,
 ): HTMLElement {
   const root = el('div', 'record-inspector');
   const crumb = el('p', 'breadcrumb');
@@ -342,11 +361,18 @@ export function recordInspector(
     ` › ${record.key ?? `record ${String(record.place)}`}`,
   );
   root.append(crumb);
-  root.append(
-    definitions(
-      set.fields.map((field) => [field.label, record.values[field.name] ?? '—'] as const),
-    ),
-  );
+  if (form !== undefined) {
+    root.append(
+      form,
+      el('p', 'muted', `A change is written to ${set.source} in its normal form, and saved.`),
+    );
+  } else {
+    root.append(
+      definitions(
+        set.fields.map((field) => [field.label, record.values[field.name] ?? '—'] as const),
+      ),
+    );
+  }
   root.append(el('h2', undefined, 'Written in'));
   if (record.source === undefined) root.append(el('p', 'muted', 'Unknown.'));
   else {

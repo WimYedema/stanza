@@ -1,7 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
-import { collectBlockIds } from '@stanza/core';
-import { editProjectData, editProjectDataSteps, type DataEdit } from '@stanza/format';
+import { collectBlockIds, nodeIdFromRandomBytes, parseDataSource } from '@stanza/core';
+import {
+  dataFileFormat,
+  editProjectData,
+  editProjectDataSteps,
+  type DataEdit,
+} from '@stanza/format';
 import {
   PROJECT_FILE,
   loadProject,
@@ -22,6 +27,7 @@ import { buildDataHtml } from './data-html.js';
 import { dataChangeCount, dataModel, placedViews, recordSets } from './data-model.js';
 import { fieldEffect, fieldSteps } from './field-change.js';
 import { lineEdit } from './line-diff.js';
+import { addRecord, editRecordValue, type OwnedFile, type RecordEdit } from './record-edit.js';
 import { sectionEffect, sectionSteps } from './section-change.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import { normalized } from './review.js';
@@ -380,6 +386,23 @@ class DataSession {
           );
         }
         return;
+      case 'edit-record':
+        if (this.accepted) {
+          await this.editOwnedFile(message.set, (text, file) =>
+            editRecordValue(text, file, message.place, message.field, message.value),
+          );
+        }
+        return;
+      case 'add-record':
+        if (this.accepted) {
+          const added = await this.editOwnedFile(message.set, (text, file) =>
+            addRecord(text, file, () => nodeIdFromRandomBytes(randomBytes(10))),
+          );
+          if (added !== undefined) {
+            await this.post({ type: 'record-added', set: message.set, place: added });
+          }
+        }
+        return;
       case 'preview-section':
         if (this.accepted) await this.previewSection(message.request, message);
         return;
@@ -389,6 +412,69 @@ class DataSession {
       case undefined:
         return;
     }
+  }
+
+  /** The data file of a set that Stanza owns (ADR 0112), or why there is none to write. */
+  private ownedFile(set: string): OwnedFile | string {
+    const settings = this.project?.settings;
+    const entry = settings?.data?.find((each) => each.name === set);
+    const source = entry?.source === undefined ? undefined : parseDataSource(entry.source);
+    if (entry?.owned !== true || source?.kind !== 'file') {
+      return `The set "${set}" is not in a data file that Stanza owns, so the data editor does not write it.`;
+    }
+    const type = settings?.recordTypes?.find((each) => each.name === entry.type);
+    const format = dataFileFormat(source.path);
+    if (type === undefined || format === undefined) {
+      return `The set "${set}" has no record type or no data file format that Stanza reads.`;
+    }
+    return { path: source.path, format, type };
+  }
+
+  /**
+   * Edits an owned data file through VS Code, so the edit can be undone in the file, and saves it,
+   * since the project's data is read from disk. Gives the place of the record edited.
+   */
+  private async editOwnedFile(
+    set: string,
+    change: (text: string, file: OwnedFile) => RecordEdit,
+  ): Promise<number | undefined> {
+    const root = await findRoot(this.document.uri);
+    const file = this.ownedFile(set);
+    if (typeof file === 'string' || root === undefined) {
+      if (typeof file === 'string') await this.post({ type: 'edit-refused', message: file });
+      return undefined;
+    }
+    const uri = uriInProject(root, file.path);
+    let document: vscode.TextDocument;
+    try {
+      document = await vscode.workspace.openTextDocument(uri);
+    } catch {
+      await this.post({ type: 'edit-refused', message: `${file.path} cannot be opened.` });
+      return undefined;
+    }
+    const text = normalized(document.getText());
+    const result = change(text, file);
+    if (!result.ok) {
+      await this.post({ type: 'edit-refused', message: result.message });
+      return undefined;
+    }
+    const edit = lineEdit(text, result.text);
+    if (edit !== undefined) {
+      const workspaceEdit = new vscode.WorkspaceEdit();
+      workspaceEdit.replace(
+        uri,
+        new vscode.Range(edit.start.line, edit.start.character, edit.end.line, edit.end.character),
+        edit.text,
+      );
+      if (!(await vscode.workspace.applyEdit(workspaceEdit)) || !(await document.save())) {
+        await this.post({
+          type: 'edit-refused',
+          message: `The edit of ${file.path} was not saved.`,
+        });
+        return undefined;
+      }
+    }
+    return result.place;
   }
 
   private documentType(name: string) {

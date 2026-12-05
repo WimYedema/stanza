@@ -127,6 +127,10 @@ ${CHROME_CSS}
     background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
     border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 2px; }
   .side .actions { display: flex; gap: 6px; margin: 12px 0; }
+  .side textarea { box-sizing: border-box; padding: 4px 6px; font: inherit; resize: vertical;
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 2px; }
+  .records .add-record { margin: 0 0 8px; }
   .fields tbody tr:focus { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
   .fields td.count { color: var(--vscode-descriptionForeground, #a9a9a9); white-space: nowrap; }
   .add-field { margin: 8px 0 0; }

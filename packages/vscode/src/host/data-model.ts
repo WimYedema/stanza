@@ -6,6 +6,8 @@ import {
   metadataRecordType,
   newDocumentFileName,
   nextDocumentKey,
+  nextInSequence,
+  parseSequence,
   recordField,
   type Block,
   type DocumentType,
@@ -13,6 +15,7 @@ import {
   type ListItemBlock,
   type PlacedView,
   type ProjectSettings,
+  type RawValue,
   type RecordField,
   type RecordSet,
   type RecordType,
@@ -29,6 +32,7 @@ import type {
   DataModel,
   DataSetView,
   DocumentTypeView,
+  FieldValue,
   ProblemState,
   ProblemView,
   RecordRowView,
@@ -112,6 +116,30 @@ export function recordSets(project: LoadedProject, settings: ProjectSettings): R
 
 const valueText = (value: string | readonly string[]): string =>
   typeof value === 'string' ? value : value.join(', ');
+
+/** A value as it is written, as the inspector edits it; undefined for one that is empty. */
+function writtenValue(raw: RawValue): FieldValue | undefined {
+  if (raw === null) return undefined;
+  if (typeof raw === 'boolean') return raw ? 'yes' : 'no';
+  if (typeof raw === 'number') return String(raw);
+  if (typeof raw === 'string') return raw;
+  return raw.flatMap((item) => {
+    const value = writtenValue(item);
+    return value === undefined ? [] : typeof value === 'string' ? [value] : value;
+  });
+}
+
+/** The key a new record of a set gets: the next number of its key field's sequence. */
+function nextSetKey(loaded: LoadedDataSet): string | undefined {
+  const { type } = loaded.set;
+  const key = type.key === undefined ? undefined : recordField(type, type.key);
+  const sequence = key?.sequence === undefined ? undefined : parseSequence(key.sequence);
+  if (sequence === undefined) return undefined;
+  return nextInSequence(
+    sequence,
+    loaded.set.records.flatMap((record) => record.key ?? []),
+  );
+}
 
 function groupOf(loaded: LoadedDataSet): SetGroup {
   return loaded.source.kind === 'table'
@@ -279,6 +307,9 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
 
   const sets: DataSetView[] = perSet.map(({ loaded, problems }) => {
     const shown = problemViews(problems, loaded);
+    const owned =
+      loaded.source.kind === 'file' &&
+      settings.data?.find((each) => each.name === loaded.name)?.owned === true;
     const perRecord = new Map<number, number>();
     for (const problem of shown) {
       if (problem.place !== undefined && problem.state === 'shown') {
@@ -295,11 +326,20 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
         ),
         ...(source !== undefined ? { source } : {}),
         problems: perRecord.get(record.place) ?? 0,
+        ...(owned
+          ? {
+              written: Object.fromEntries(
+                [...record.record.values].flatMap(([name, raw]) => {
+                  const value = writtenValue(raw);
+                  return value === undefined ? [] : [[name, value]];
+                }),
+              ),
+            }
+          : {}),
       };
     });
-    const entry = settings.data?.find((each) => each.name === loaded.name);
-    const access =
-      loaded.source.kind !== 'file' ? undefined : entry?.owned === true ? 'owned' : 'read-only';
+    const access = loaded.source.kind !== 'file' ? undefined : owned ? 'owned' : 'read-only';
+    const nextKey = owned ? nextSetKey(loaded) : undefined;
     return {
       name: loaded.name,
       group: groupOf(loaded),
@@ -309,6 +349,7 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
       typeFrom: typeFrom(loaded, settings),
       ...(loaded.set.type.key !== undefined ? { key: loaded.set.type.key } : {}),
       ...(access !== undefined ? { access } : {}),
+      ...(nextKey !== undefined ? { nextKey } : {}),
       fields: loaded.set.type.fields.map(fieldColumn),
       records,
       problems: shown,

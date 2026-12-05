@@ -31,11 +31,19 @@ export interface ProblemView {
   readonly notAllowed?: { readonly field: string; readonly value: string };
 }
 
+/** A value of a field as the inspector edits it: text, or the items of a list. */
+export type FieldValue = string | readonly string[];
+
 export interface RecordRowView {
   readonly place: number;
   readonly key?: string;
   /** The values that fit their field, as text; a list is joined with ", ". */
   readonly values: Readonly<Record<string, string>>;
+  /**
+   * For a record of an owned data file (ADR 0112), the values as they are written, fitting or not,
+   * for the inspector to edit: yes and no as `yes` and `no`, a list as its items.
+   */
+  readonly written?: Readonly<Record<string, FieldValue>>;
   readonly source?: SourcePlace;
   /** The count of its problems that are shown. */
   readonly problems: number;
@@ -75,6 +83,8 @@ export interface DataSetView {
   readonly key?: string;
   /** For a data file: owned by Stanza, or read only (ADR 0112). */
   readonly access?: 'owned' | 'read-only';
+  /** For an owned file whose key field has a sequence: the key a new record gets. */
+  readonly nextKey?: string;
   readonly fields: readonly FieldColumn[];
   readonly records: readonly RecordRowView[];
   readonly problems: readonly ProblemView[];
@@ -276,6 +286,8 @@ export type DataHostMessage =
   | { readonly type: 'changes'; readonly count: number }
   | { readonly type: 'edit-refused'; readonly message: string }
   | { readonly type: 'field-effect'; readonly request: number; readonly effect: FieldEffectView }
+  /** A record was added to an owned file at this place, to be selected. */
+  | { readonly type: 'record-added'; readonly set: string; readonly place: number }
   | {
       readonly type: 'section-effect';
       readonly request: number;
@@ -325,6 +337,16 @@ export type DataWebviewMessage =
       readonly field: string;
       readonly to: number;
     }
+  /** Sets a field of a record of an owned data file; an empty value removes it. */
+  | {
+      readonly type: 'edit-record';
+      readonly set: string;
+      readonly place: number;
+      readonly field: string;
+      readonly value: FieldValue;
+    }
+  /** Adds a record with the next key at the end of an owned data file. */
+  | { readonly type: 'add-record'; readonly set: string }
   /** What changing a section's rule to the draft does; without a draft, removing it. */
   | {
       readonly type: 'preview-section';
@@ -520,6 +542,21 @@ export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | unde
       return typeof to === 'number' && Number.isInteger(to) && to >= 0
         ? { type: 'move-field', recordType, field, to }
         : undefined;
+    }
+    case 'edit-record': {
+      const set = text(raw['set']);
+      const field = text(raw['field']);
+      const place = raw['place'];
+      const value = raw['value'];
+      const parsed = typeof value === 'string' ? value : strings(value);
+      if (set === undefined || field === undefined || parsed === undefined) return undefined;
+      return typeof place === 'number' && Number.isInteger(place) && place > 0
+        ? { type: 'edit-record', set, place, field, value: parsed }
+        : undefined;
+    }
+    case 'add-record': {
+      const set = text(raw['set']);
+      return set === undefined ? undefined : { type: 'add-record', set };
     }
     case 'preview-section':
     case 'change-section': {

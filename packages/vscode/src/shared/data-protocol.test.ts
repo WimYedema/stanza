@@ -103,6 +103,39 @@ describe('the messages of a field', () => {
     ).toBeUndefined();
   });
 
+  it('takes a value of a record to set, and a record to add', () => {
+    expect(
+      parseDataWebviewMessage({
+        type: 'edit-record',
+        set: 'risks',
+        place: 2,
+        field: 'tags',
+        value: ['a', 'b'],
+      }),
+    ).toEqual({ type: 'edit-record', set: 'risks', place: 2, field: 'tags', value: ['a', 'b'] });
+    expect(
+      parseDataWebviewMessage({
+        type: 'edit-record',
+        set: 'risks',
+        place: 1,
+        field: 'x',
+        value: '',
+      }),
+    ).toEqual({ type: 'edit-record', set: 'risks', place: 1, field: 'x', value: '' });
+    const refused = [
+      { type: 'edit-record', set: 'risks', place: 0, field: 'x', value: 'a' },
+      { type: 'edit-record', set: 'risks', place: 1, field: 'x', value: 3 },
+      { type: 'edit-record', set: 'risks', place: 1, field: 'x', value: [1] },
+      { type: 'edit-record', set: 'risks', place: 1, value: 'a' },
+      { type: 'add-record' },
+    ];
+    for (const message of refused) expect(parseDataWebviewMessage(message)).toBeUndefined();
+    expect(parseDataWebviewMessage({ type: 'add-record', set: 'risks' })).toEqual({
+      type: 'add-record',
+      set: 'risks',
+    });
+  });
+
   it('takes a change of a section with a valid draft, or without one to remove it', () => {
     const draft = {
       heading: 'Context',

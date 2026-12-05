@@ -72,6 +72,22 @@ describe('dataModel', () => {
     });
   });
 
+  it('gives the records of an owned file as written, and the key of a new record', async () => {
+    const { sets } = await model();
+    const risks = sets.find((set) => set.name === 'risks');
+    const owners = sets.find((set) => set.name === 'owners');
+    expect(risks?.nextKey).toBe('R-005');
+    expect(risks?.records[0]?.written).toMatchObject({
+      number: 'R-001',
+      cost: '25000',
+      insured: 'yes',
+      review: '2027-03-01',
+    });
+    // A file that is not owned is not edited, so it needs neither.
+    expect(owners?.nextKey).toBeUndefined();
+    expect(owners?.records[0]?.written).toBeUndefined();
+  });
+
   it('gives the views that show a set and the sets that refer to it', async () => {
     const { sets } = await model();
     const risks = sets.find((set) => set.name === 'risks');

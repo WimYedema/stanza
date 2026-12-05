@@ -4,7 +4,22 @@ import { buildDataHtml } from '../../host/data-html.js';
 import type { DataHostMessage, DataModel, DataWebviewMessage } from '../../shared/data-protocol.js';
 
 const MODEL: DataModel = {
-  sets: [],
+  sets: [
+    {
+      name: 'risks',
+      group: 'files',
+      catalogued: true,
+      source: 'data/risks.yaml',
+      type: 'risk',
+      typeFrom: 'catalogue',
+      access: 'owned',
+      fields: [{ name: 'status', label: 'Status' }],
+      records: [{ place: 1, values: {}, written: { status: 'open' }, problems: 0 }],
+      problems: [],
+      views: [],
+      referredBy: [],
+    },
+  ],
   recordTypes: [
     {
       name: 'risk',
@@ -141,6 +156,25 @@ describe('the page of the data editor', () => {
       documentType: 'note',
       index: 0,
       draft: section,
+    });
+
+    // A record of an owned file is added, selected, and edited in the inspector.
+    button('#toolbar', 'Data sets').click();
+    document.querySelector<HTMLElement>('.set-item')?.click();
+    button('#centre', '+ New record').click();
+    expect(sent.at(-1)).toEqual({ type: 'add-record', set: 'risks' });
+    host({ type: 'record-added', set: 'risks', place: 1 });
+    const status = document.querySelector<HTMLSelectElement>('#side [data-control="status"]');
+    if (status === null) throw new Error('No status.');
+    expect(status.value).toBe('open');
+    status.value = 'closed';
+    status.dispatchEvent(new Event('change'));
+    expect(sent.at(-1)).toEqual({
+      type: 'edit-record',
+      set: 'risks',
+      place: 1,
+      field: 'status',
+      value: 'closed',
     });
   });
 });

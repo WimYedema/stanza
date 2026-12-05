@@ -10,6 +10,7 @@ import {
   type SectionEffectView,
 } from '../../shared/data-protocol.js';
 import { foldList } from './list-fold.js';
+import { recordForm } from './record-form.js';
 import { fieldInspector, sameDraft, type FieldActions } from './field-inspector.js';
 import { sameSectionDraft, sectionInspector, type SectionActions } from './section-inspector.js';
 import { el } from '../shared/dom.js';
@@ -209,6 +210,9 @@ const setsActions: SetsActions = {
     addingSet = false;
     draw();
   },
+  addRecord: (set) => {
+    send({ type: 'add-record', set });
+  },
 };
 
 /** Asks the host what the draft of the field does; an answer to an older request is ignored. */
@@ -381,7 +385,19 @@ function drawSets(current: DataModel): void {
       : set.records.find((each) => each.place === selectedRow);
   if (addingSet) side.replaceChildren(newSetForm(current, setsActions));
   else if (set !== undefined && record !== undefined) {
-    side.replaceChildren(recordInspector(set, record, setsActions));
+    // A record of an owned file is edited here; the focus stays in the field it was in.
+    const type = current.recordTypes.find((each) => each.name === set.type);
+    const form =
+      set.access !== 'owned' || type === undefined
+        ? undefined
+        : recordForm(current, type, record, (field, value) => {
+            send({ type: 'edit-record', set: set.name, place: record.place, field, value });
+          });
+    const focused = (document.activeElement as HTMLElement | null)?.dataset['control'];
+    side.replaceChildren(recordInspector(set, record, setsActions, form));
+    if (focused !== undefined) {
+      side.querySelector<HTMLElement>(`[data-control="${CSS.escape(focused)}"]`)?.focus();
+    }
   } else if (set !== undefined) side.replaceChildren(setInspector(set, setsActions));
   else side.replaceChildren(el('p', 'inspector-empty', 'Select a set to see it here.'));
 }
@@ -506,6 +522,15 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
         fieldEffect = message.effect;
         draw();
       }
+      return;
+    case 'record-added':
+      showView('sets');
+      selectedSet = message.set;
+      selectedRow = message.place;
+      addingSet = false;
+      // A new record is filled in the inspector.
+      inspector.show('inspect');
+      draw();
       return;
     case 'section-effect':
       if (message.request === sectionRequest && sectionDraft !== undefined) {
