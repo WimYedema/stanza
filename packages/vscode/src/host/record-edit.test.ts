@@ -2,7 +2,13 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { RecordType } from '@stanza/core';
 import { parseProject } from '@stanza/format';
-import { addRecord, editRecordValue, removeRecord, type OwnedFile } from './record-edit.js';
+import {
+  addRecord,
+  editRecordValue,
+  recordChangeCount,
+  removeRecord,
+  type OwnedFile,
+} from './record-edit.js';
 
 const example = (path: string): string =>
   readFileSync(
@@ -117,5 +123,31 @@ describe('addRecord', () => {
     const file: OwnedFile = { path: 'notes.json', format: 'json', type };
     const result = addRecord('[]\n', file, () => 'k000000001');
     expect(result.ok && result.text).toBe('[\n  {\n    "key": "k000000001"\n  }\n]\n');
+  });
+});
+
+describe('recordChangeCount', () => {
+  const text = (result: ReturnType<typeof editRecordValue>): string => {
+    if (!result.ok) throw new Error(result.message);
+    return result.text;
+  };
+
+  it('counts each record changed, added or removed once', () => {
+    expect(recordChangeCount(RISKS, RISKS, FILE)).toBe(0);
+    const one = text(editRecordValue(RISKS, FILE, 2, 'status', 'closed'));
+    expect(recordChangeCount(RISKS, one, FILE)).toBe(1);
+    const same = text(editRecordValue(one, FILE, 2, 'cost', '1'));
+    expect(recordChangeCount(RISKS, same, FILE)).toBe(1);
+    const two = text(editRecordValue(same, FILE, 1, 'status', 'closed'));
+    expect(recordChangeCount(RISKS, two, FILE)).toBe(2);
+    const added = text(addRecord(RISKS, FILE, () => 'unused0000'));
+    expect(recordChangeCount(RISKS, added, FILE)).toBe(1);
+    // Records are compared by place: removing the last counts once.
+    expect(recordChangeCount(RISKS, text(removeRecord(RISKS, FILE, 4)), FILE)).toBe(1);
+  });
+
+  it('counts a change of the layout alone, or a text that cannot be read, as one', () => {
+    expect(recordChangeCount(RISKS, `${RISKS}\n`, FILE)).toBe(1);
+    expect(recordChangeCount(RISKS, '- [a: {b: 1}]\n', FILE)).toBe(1);
   });
 });

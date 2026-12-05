@@ -11,7 +11,8 @@ import type { FieldValue } from '../shared/data-protocol.js';
  * Edits of the records of a data file that Stanza owns (ADR 0112, ADR 0114): a value of one field
  * of one record, or a new record at the end with the next key. The file is read whole and written
  * back in its normal form, as `stanza format` writes it, so an edit never leaves it half written.
- * A file that cannot be read whole is refused and left as it is.
+ * A file that cannot be read whole is refused and left as it is. The edit is not saved: it waits,
+ * as any other edit does, and is saved with `stanza.yaml`.
  */
 
 export type RecordEdit =
@@ -105,4 +106,24 @@ export function removeRecord(text: string, file: OwnedFile, place: number): Reco
   }
   const records = read.records.filter((_, index) => index !== place - 1);
   return { ok: true, text: writeDataFile(records, file), place };
+}
+
+/**
+ * How many records differ between the saved text of an owned file and the text being edited: a
+ * record changed, added or removed counts once. A text that cannot be read whole counts as one.
+ */
+export function recordChangeCount(saved: string, current: string, file: OwnedFile): number {
+  if (saved === current) return 0;
+  const before = readWhole(saved, file);
+  const after = readWhole(current, file);
+  if (!before.ok || !after.ok) return 1;
+  const text = (record: DataRecord | undefined): string =>
+    record === undefined ? '' : JSON.stringify([record.key, [...record.values]]);
+  const length = Math.max(before.records.length, after.records.length);
+  let count = 0;
+  for (let index = 0; index < length; index += 1) {
+    if (text(before.records[index]) !== text(after.records[index])) count += 1;
+  }
+  // A change of the layout alone is still a change of the file.
+  return Math.max(1, count);
 }

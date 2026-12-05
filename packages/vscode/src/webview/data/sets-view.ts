@@ -153,7 +153,7 @@ export function recordTable(
   if (set.access === 'owned') {
     const add = button(
       set.nextKey === undefined ? '+ New record' : `+ New record ${set.nextKey}`,
-      `Add a record at the end of ${set.source}${set.nextKey === undefined ? '' : ` with the key ${set.nextKey}`}; the file is saved at once`,
+      `Add a record at the end of ${set.source}${set.nextKey === undefined ? '' : ` with the key ${set.nextKey}`}`,
       () => {
         actions.addRecord(set.name);
       },
@@ -376,15 +376,7 @@ export function recordInspector(
       el('p', undefined, `${name} is removed from ${set.source} when the change is kept.`),
     );
   } else if (form !== undefined) {
-    // Unlike a change of stanza.yaml, which waits to be saved, a record is saved at once.
-    root.append(
-      el(
-        'p',
-        'saved-at-once',
-        `Each change is saved to ${set.source} at once, in its normal form. Undo it in that file.`,
-      ),
-      form,
-    );
+    root.append(form);
   } else {
     root.append(
       definitions(
@@ -475,7 +467,7 @@ function removal(
   }
   const row = el('div', 'actions');
   row.append(
-    button('Keep the change', `Remove ${name} from ${set.source} and save it`, actions.keepRemoval),
+    button('Keep the change', `Remove ${name} from ${set.source}`, actions.keepRemoval),
     button('Cancel', 'Keep the record', actions.cancelRemoval),
   );
   parts.push(row);

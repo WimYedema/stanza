@@ -275,10 +275,7 @@ describe('records of an owned file in the Data sets view', () => {
     root.append(recordInspector(RISKS, RECORD, act, recordForm(MODEL, RISK, RECORD, edit)));
     expect(root.querySelector('dl')).toBeNull();
     expect(root.querySelector('.record-form')).not.toBeNull();
-    // Said first, since a record is saved at once where stanza.yaml waits to be saved.
-    expect(root.querySelector('.saved-at-once')?.textContent).toBe(
-      'Each change is saved to data/risks.yaml at once, in its normal form. Undo it in that file.',
-    );
-    expect(root.querySelector('.saved-at-once + .record-form')).not.toBeNull();
+    // A change waits to be saved as any other, so nothing needs saying about saving.
+    expect(root.textContent).not.toContain('saved');
   });
 });

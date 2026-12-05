@@ -104,6 +104,10 @@
         "title": "Stanza: Open Data Editor"
       },
       {
+        "command": "stanza.saveData",
+        "title": "Stanza: Save Project File and Data Files"
+      },
+      {
         "command": "stanza.newProject",
         "title": "Stanza: New Project"
       },
@@ -201,6 +205,12 @@
         "command": "stanza.makeReference",
         "key": "ctrl+shift+k",
         "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.saveData",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "activeCustomEditorId == stanza.data"
       }
     ],
     "menus": {
@@ -227,6 +237,10 @@
         }
       ],
       "commandPalette": [
+        {
+          "command": "stanza.saveData",
+          "when": "activeCustomEditorId == stanza.data"
+        },
         {
           "command": "stanza.zoom",
           "when": "activeCustomEditorId == stanza.editor"

@@ -139,8 +139,6 @@ ${CHROME_CSS}
   /* A record's field marked as a form in a document marks it: required and empty, or not read. */
   .record-form label.form-required { box-shadow: inset 3px 0 0 var(--vscode-editorWarning-foreground, #cca700); padding-left: 8px; }
   .record-form label.form-invalid { box-shadow: inset 3px 0 0 var(--vscode-errorForeground, #f14c4c); padding-left: 8px; }
-  .side .saved-at-once { margin: 0 0 10px; padding: 6px 8px; border-left: 3px solid var(--vscode-focusBorder, #007fd4);
-    background: var(--vscode-textBlockQuote-background, rgba(127, 127, 127, 0.1)); }
   .fields tbody tr:focus { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
   .fields td.count { color: var(--vscode-descriptionForeground, #a9a9a9); white-space: nowrap; }
   .add-field { margin: 8px 0 0; }

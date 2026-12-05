@@ -13,8 +13,8 @@ import { el, option } from '../shared/dom.js';
  * record type in their order, each edited as its type has it. It is the same kind of thing as a form
  * in a document (ADR 0113), so it works as that does: a choice is picked from a list, yes or no is
  * a check box, and an empty required field or a value that does not read as its type is marked,
- * with the reason on hover. A change is sent as soon as a field is left or picked, and the host
- * writes the file in its normal form and saves it.
+ * with the reason on hover. A change is sent as soon as a field is left or picked; the host writes
+ * the file in its normal form, and the change waits to be saved with stanza.yaml, as any other.
  */
 
 /** Sets a field of the record; an empty value removes it. */
