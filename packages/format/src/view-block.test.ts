@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockStartLines, parseDocument } from './parse.js';
 import { serializeDocument } from './serialize.js';
-import { readViewBlock } from './view-block.js';
+import { readViewBlock, writeViewBlock } from './view-block.js';
 
 describe('the body of a stanza-view block (ADR 0111)', () => {
   it('is read from YAML, in flow or block style', () => {
@@ -61,5 +61,62 @@ describe('the caption of a view (ADRs 0102, 0111)', () => {
   it('is not taken by another stanza block', () => {
     const parsed = parseDocument(text('```stanza-toc\n```', CAPTION));
     expect(parsed.document.blocks.map((block) => block.type)).toEqual(['stanza', 'paragraph']);
+  });
+});
+
+describe('writing the body of a stanza-view block (ADR 0111)', () => {
+  it('writes a view in a fixed order, which reads back as the same view', () => {
+    const view = {
+      data: 'risks',
+      layout: 'key-value' as const,
+      fields: ['title', 'cost'],
+      filter: [
+        { field: 'status', values: ['open'] },
+        { field: 'likelihood', values: ['low', 'high'] },
+      ],
+      sort: [
+        { field: 'likelihood', descending: true },
+        { field: 'title', descending: false },
+      ],
+      key: '0108',
+    };
+    const text = writeViewBlock(view);
+    expect(text).toBe(
+      [
+        'data: risks',
+        'layout: key-value',
+        'fields: [title, cost]',
+        'filter: { status: open, likelihood: [low, high] }',
+        'sort: [-likelihood, title]',
+        "key: '0108'",
+      ].join('\n'),
+    );
+    expect(readViewBlock(text)).toEqual({ view, diagnostics: [] });
+  });
+
+  it('quotes a value YAML would read as something else, and leaves out a grid and an empty filter', () => {
+    const view = {
+      data: 'items',
+      layout: 'grid' as const,
+      filter: [{ field: 'answer', values: ['yes', 'No', '12', 'two words', "it's"] }],
+      sort: [],
+    };
+    const text = writeViewBlock(view);
+    expect(text).toBe("data: items\nfilter: { answer: ['yes', 'No', '12', two words, 'it''s'] }");
+    expect(readViewBlock(text)).toEqual({ view, diagnostics: [] });
+    expect(writeViewBlock({ data: 'items', layout: 'grid', filter: [], sort: [] })).toBe(
+      'data: items',
+    );
+  });
+
+  it('writes a yes-no filter as true or false', () => {
+    const view = {
+      data: 'risks',
+      layout: 'grid' as const,
+      filter: [{ field: 'insured', values: [true] }],
+      sort: [],
+    };
+    expect(writeViewBlock(view)).toBe('data: risks\nfilter: { insured: true }');
+    expect(readViewBlock(writeViewBlock(view)).view).toEqual(view);
   });
 });

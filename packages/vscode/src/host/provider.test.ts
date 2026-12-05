@@ -218,7 +218,11 @@ describe('starting', () => {
       expect(world.edits).toEqual([]);
       release();
       await settled(() => {
-        expect(world.posted).toContainEqual({ type: 'project-ready', usedIds: ['a1b2c3d4e5'] });
+        expect(world.posted).toContainEqual({
+          type: 'project-ready',
+          usedIds: ['a1b2c3d4e5'],
+          dataSets: [],
+        });
       });
     } finally {
       release();
@@ -330,7 +334,11 @@ describe('starting', () => {
       projectReady: false,
     });
     await settled(() => {
-      expect(world.posted).toContainEqual({ type: 'project-ready', usedIds: ['a1b2c3d4e5'] });
+      expect(world.posted).toContainEqual({
+        type: 'project-ready',
+        usedIds: ['a1b2c3d4e5'],
+        dataSets: [],
+      });
     });
   });
 

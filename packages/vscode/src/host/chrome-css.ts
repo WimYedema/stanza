@@ -147,6 +147,12 @@ export const CHROME_CSS = `
   #inspector .left-off .term, #inspector .left-off .mark-state { color: var(--vscode-descriptionForeground, #a9a9a9); }
   #inspector .inspector-field { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 8px; }
   #inspector .inspector-check { display: block; margin: 0 0 8px; }
+  #inspector .inspector-view-field { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; }
+  #inspector .inspector-view-field .inspector-check { flex: 1; margin: 0; }
+  #inspector .inspector-view-field select { width: auto; flex: 1; }
+  #inspector .inspector-view-values { margin: 0 0 6px; padding: 0; border: 0; }
+  #inspector .inspector-view-values legend { padding: 0; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  #inspector .inspector-view-values .inspector-check { display: inline-block; margin: 0 10px 2px 0; }
   #inspector input[type="text"], #inspector select { box-sizing: border-box; width: 100%; padding: 3px 6px;
     background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #ffffff);
     border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 3px; font: inherit; }

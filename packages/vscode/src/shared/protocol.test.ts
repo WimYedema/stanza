@@ -576,3 +576,71 @@ describe('the messages of review threads (ADR 0086)', () => {
     expect(parseHostMessage({ type: 'thread-status-done' })).toBeUndefined();
   });
 });
+
+describe('the data of views (ADR 0111)', () => {
+  const RISKS = {
+    name: 'risks',
+    catalogued: true,
+    hasErrors: false,
+    type: {
+      name: 'risk',
+      label: 'Risk',
+      fields: [
+        { name: 'title', label: 'Risk', type: { kind: 'text' }, required: true },
+        {
+          name: 'status',
+          label: 'Status',
+          type: { kind: 'choice', values: ['open', 'mitigated'] },
+          required: true,
+        },
+        {
+          name: 'owners',
+          label: 'Owners',
+          type: { kind: 'list', of: { kind: 'text' } },
+          required: false,
+        },
+      ],
+    },
+    records: [
+      {
+        key: 'Flood',
+        values: { title: 'Flood', status: 'open', owners: ['Ann', 'Bo'] },
+        source: { path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a' },
+      },
+    ],
+  };
+
+  it('takes the sets of data from the host, checked in shape', () => {
+    const message = { type: 'data-sets', sets: [RISKS] };
+    expect(parseHostMessage(message)).toEqual(message);
+    expect(parseHostMessage({ type: 'data-sets', sets: [{ ...RISKS, catalogued: 'yes' }] })).toBe(
+      undefined,
+    );
+    const badValue = { ...RISKS, records: [{ values: { title: 3 } }] };
+    expect(parseHostMessage({ type: 'data-sets', sets: [badValue] })).toBeUndefined();
+    const badType = {
+      ...RISKS,
+      type: {
+        ...RISKS.type,
+        fields: [{ name: 'x', label: 'X', type: { kind: 'odd' }, required: true }],
+      },
+    };
+    expect(parseHostMessage({ type: 'data-sets', sets: [badType] })).toBeUndefined();
+    const ready = { type: 'project-ready', usedIds: [], dataSets: [RISKS] };
+    expect(parseHostMessage(ready)).toEqual(ready);
+    expect(parseHostMessage({ ...ready, dataSets: [badValue] })).toBeUndefined();
+  });
+
+  it('opens a record only inside the project', () => {
+    const block = { type: 'open-record', path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a' };
+    expect(parseWebviewMessage(block)).toEqual(block);
+    const line = { type: 'open-record', path: 'data/risks.yaml', line: 12 };
+    expect(parseWebviewMessage(line)).toEqual(line);
+    expect(parseWebviewMessage({ ...line, path: '../secrets.yaml' })).toBeUndefined();
+    expect(parseWebviewMessage({ ...line, path: '/etc/risks.yaml' })).toBeUndefined();
+    expect(parseWebviewMessage({ ...line, path: 'data\\..\\..\\risks.yaml' })).toBeUndefined();
+    expect(parseWebviewMessage({ ...line, path: 'C:/risks.yaml' })).toBeUndefined();
+    expect(parseWebviewMessage({ ...line, line: 0 })).toBeUndefined();
+    expect(parseWebviewMessage({ ...block, nodeId: 'not an id' })).toBeUndefined();
+  });
+});

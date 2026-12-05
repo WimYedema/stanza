@@ -40,3 +40,4 @@ export {
   type ReattachPlace,
   type ThreadPlace,
 } from './review-threads.js';
+export { type DrawnView, type DrawnViewRow, type ViewDrawer } from './stanza-block-view.js';

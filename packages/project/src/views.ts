@@ -3,12 +3,15 @@ import {
   checkView,
   drawView,
   plainCell,
+  plainDataSet,
   referenceTexts,
   type Block,
   type CheckedSet,
   type Diagnostic,
   type Document,
   type ListItemBlock,
+  type PlainDataSet,
+  type RecordSource,
   type ReferenceText,
   type StanzaBlock,
   type Table,
@@ -160,4 +163,30 @@ export function drawDocumentViews(
 ): Document {
   if (viewsOf(document.blocks, 'blocks').length === 0) return document;
   return { ...document, blocks: drawBlocks(document.blocks, data, formats) };
+}
+
+/**
+ * The sets of a project as plain data, for an editor that draws views (ADR 0111), with where each
+ * record is: the table of a record of a table, the document of a document of a type, the line of
+ * a record of a data file.
+ */
+export function plainDataSets(data: readonly LoadedDataSet[]): readonly PlainDataSet[] {
+  return data.map((loaded) =>
+    plainDataSet(loaded.set, {
+      catalogued: loaded.catalogued,
+      hasErrors: loaded.hasErrors,
+      source: (record): RecordSource | undefined => {
+        const { source } = loaded;
+        if (source.kind === 'table') return { path: source.document, nodeId: source.id };
+        if (source.kind === 'documents') {
+          const path = source.paths[record.place - 1];
+          return path === undefined ? undefined : { path };
+        }
+        return {
+          path: source.path,
+          ...(record.record.line !== undefined ? { line: record.record.line } : {}),
+        };
+      },
+    }),
+  );
 }

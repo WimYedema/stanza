@@ -2,6 +2,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { buildProject } from './build.js';
 import { loadProject } from './load.js';
+import { plainDataSets } from './views.js';
 import { exampleProject, memoryStorage } from './memory-storage.testing.js';
 
 const SETTINGS = `stanza-format: 1
@@ -197,5 +198,25 @@ describe('views in the build (ADR 0111)', () => {
         .filter((d) => d.file === 'documents/report.stanza.md' && d.code !== 'missing-id')
         .map((d) => `${d.severity} ${d.code}`),
     ).toEqual(['warning view-of-invalid-set']);
+  });
+});
+
+describe('sets of data for the editor (ADR 0111)', () => {
+  it('sends each set as plain values, with the source of each record', async () => {
+    const loaded = await loadProject(project(report()));
+    const [risks] = plainDataSets(loaded.data);
+    expect(risks?.name).toBe('risks');
+    expect(risks?.catalogued).toBe(true);
+    expect(risks?.hasErrors).toBe(false);
+    expect(
+      risks?.records.map((record) => [record.key, record.values.status, record.source]),
+    ).toEqual(
+      ['Flood', 'Fire', 'Drought'].map((key, index) => [
+        key,
+        index === 1 ? 'mitigated' : 'open',
+        { path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a' },
+      ]),
+    );
+    expect(JSON.parse(JSON.stringify(risks))).toEqual(risks);
   });
 });

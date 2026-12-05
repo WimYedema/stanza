@@ -7,6 +7,7 @@ import {
   CODE_STYLE,
   FIGURE_STYLE,
   RESERVED_TABLE_STYLE,
+  VIEW_STANZA_KIND,
   isStyleName,
   numberHeadings,
   type Block,
@@ -37,6 +38,7 @@ export type PathLevelKind =
   | 'list'
   | 'list-item'
   | 'block'
+  | 'view'
   | 'mark';
 
 export interface PathLevel {
@@ -59,7 +61,13 @@ export interface PathLevel {
   readonly figure?: FigureState;
   /** For a figure or a table: whether it has a caption (ADR 0102). */
   readonly captioned?: boolean;
+  /** For a view: the YAML of its block (ADR 0111). */
+  readonly view?: { readonly text: string };
 }
+
+/** Whether a node is a view (ADR 0111), which draws a table. */
+const isView = (node: EditorNode): boolean =>
+  node.type.name === 'stanzaBlock' && node.attrs['kind'] === VIEW_STANZA_KIND;
 
 /** What the inspector shows of a figure. */
 function figureOf(node: EditorNode): FigureState {
@@ -84,7 +92,7 @@ function detailsOf(
   const id: unknown = node.attrs['id'];
   const name = styleLabel(state, pos, node, stylesheet);
   const family =
-    node.type.name === 'table'
+    node.type.name === 'table' || isView(node)
       ? 'table'
       : node.type.name === 'stanzaBlock'
         ? undefined
@@ -152,7 +160,8 @@ function styleLabel(
     case 'orderedList':
       return listStyleOf(node);
     case 'stanzaBlock':
-      return String(node.attrs['kind']);
+      // A view draws a table, with a table style (ADR 0111).
+      return isView(node) ? (styleOf(node) ?? RESERVED_TABLE_STYLE) : String(node.attrs['kind']);
     default:
       return textStyle(state.doc, pos, node, stylesheet) ?? node.type.name;
   }
@@ -247,6 +256,19 @@ function nodeLevels(
   };
   const add = (node: EditorNode, pos: number, index: number): void => {
     const details = detailsOf(state, pos, node, stylesheet);
+    // A view draws a table: numbered with the tables when it has a caption (ADR 0111).
+    if (isView(node)) {
+      levels.push({
+        kind: 'view',
+        label: numbered(node, numbers(), 'View'),
+        pos,
+        chosen: false,
+        ...details,
+        captioned: captioned(pos),
+        view: { text: String(node.attrs['text']) },
+      });
+      return;
+    }
     switch (node.type.name) {
       case 'bulletList':
       case 'orderedList':

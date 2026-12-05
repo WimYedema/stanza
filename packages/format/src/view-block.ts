@@ -33,3 +33,43 @@ export function readViewBlock(text: string): {
   }
   return readView(body);
 }
+
+/**
+ * A scalar of a view as YAML: plain where YAML reads it back as the same text, else in single
+ * quotes. A name, a choice or a key such as `0108` or `yes` is quoted, so it stays text.
+ */
+function scalar(value: string | boolean): string {
+  if (typeof value === 'boolean') return String(value);
+  const plain =
+    /^[A-Za-z_][A-Za-z0-9 _./-]*$/.test(value) &&
+    !value.endsWith(' ') &&
+    !/^(?:true|false|yes|no|on|off|null|y|n)$/i.test(value);
+  return plain ? value : `'${value.replaceAll("'", "''")}'`;
+}
+
+const flowList = (items: readonly string[]): string => `[${items.join(', ')}]`;
+
+/**
+ * The body of a `stanza-view` block for a view (ADR 0111), in a fixed order and in flow style, as
+ * the inspector writes it: `data`, `layout` when it is not a grid, `fields`, `filter`, `sort` and
+ * `key`. It reads back as the same view.
+ */
+export function writeViewBlock(view: ViewDefinition): string {
+  const lines = [`data: ${scalar(view.data)}`];
+  if (view.layout !== 'grid') lines.push(`layout: ${view.layout}`);
+  if (view.fields !== undefined) lines.push(`fields: ${flowList(view.fields.map(scalar))}`);
+  if (view.filter.length > 0) {
+    const entries = view.filter.map(({ field, values }) => {
+      const written = values.map(scalar);
+      return `${scalar(field)}: ${written.length === 1 ? (written[0] ?? '') : flowList(written)}`;
+    });
+    lines.push(`filter: { ${entries.join(', ')} }`);
+  }
+  if (view.sort.length > 0) {
+    lines.push(
+      `sort: ${flowList(view.sort.map(({ field, descending }) => (descending ? `-${field}` : scalar(field))))}`,
+    );
+  }
+  if (view.key !== undefined) lines.push(`key: '${view.key.replaceAll("'", "''")}'`);
+  return lines.join('\n');
+}

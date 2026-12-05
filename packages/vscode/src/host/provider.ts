@@ -26,6 +26,7 @@ import { parseDocument, serializeDocument } from '@stanza/format';
 import {
   latestThreads,
   placeSentence,
+  plainDataSets,
   reviewThreads,
   storeDiagramPicture,
   threadPlaceEdit,
@@ -348,6 +349,8 @@ class EditorSession {
   private defaultsKey: string | undefined;
   private fieldsKey: string | undefined;
   private schemesKey: string | undefined;
+  /** The sets of data sent last, for the views (ADR 0111), to send them only when they change. */
+  private dataKey: string | undefined;
   /** The images of the covers and title blocks sent last, to send them only when they change. */
   private imagesKey: string | undefined;
   /** The images of the figures sent last, to send them only when they change; the page starts with none. */
@@ -546,6 +549,9 @@ class EditorSession {
           await this.post({ type: 'navigation-finished' });
         }
         return;
+      case 'open-record':
+        await this.openRecord(message);
+        return;
       case 'declare-variant':
         await this.declareVariant(message.style, message.mark);
         return;
@@ -683,6 +689,39 @@ class EditorSession {
    * Tells the webview where the review round stands (ADR 0088), when that is new or asked for, and
    * watches the file in the review folder, which OneDrive changes when reviewers save it.
    */
+  /**
+   * Opens where a record that a view shows is (ADR 0111): a document at the table of the record, as
+   * a reference to it opens, or a data file at the record's line.
+   */
+  private async openRecord(source: {
+    readonly path: string;
+    readonly nodeId?: string;
+    readonly line?: number;
+  }): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    if (source.path.endsWith('.stanza.md')) {
+      const own = posix.dirname(posix.relative(root.path, this.document.uri.path));
+      const file = posix.relative(own, source.path);
+      try {
+        await this.followReference(
+          `${file}${source.nodeId !== undefined ? `#${source.nodeId}` : ''}`,
+        );
+      } finally {
+        await this.post({ type: 'navigation-finished' });
+      }
+      return;
+    }
+    const line = Math.max(0, (source.line ?? 1) - 1);
+    try {
+      await vscode.window.showTextDocument(uriInProject(root, source.path), {
+        selection: new vscode.Range(line, 0, line, 0),
+      });
+    } catch {
+      await vscode.window.showErrorMessage(`Stanza: could not open "${source.path}".`);
+    }
+  }
+
   private async postRound(loaded: LoadedProject | undefined, force: boolean): Promise<void> {
     const root = this.root;
     if (root === undefined || this.shown !== 'editor') return;
@@ -905,6 +944,9 @@ class EditorSession {
     const fields = metadataFields(settings);
     this.fieldsKey = JSON.stringify(fields);
     this.schemesKey = JSON.stringify(settings.linkSchemes ?? {});
+    // The sets of data go with the document when the project is read, else with project-ready.
+    const dataSets = cached === undefined ? undefined : plainDataSets(cached.data);
+    this.dataKey = dataSets === undefined ? undefined : JSON.stringify(dataSets);
     this.shown = 'editor';
     this.timer.initSent();
     await this.post({
@@ -916,6 +958,7 @@ class EditorSession {
       projectReady: cached !== undefined,
       ...(fields !== undefined ? { fields } : {}),
       ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
+      ...(dataSets !== undefined ? { dataSets } : {}),
     });
     this.imagesKey = undefined;
     this.figureImagesKey = JSON.stringify({});
@@ -953,7 +996,9 @@ class EditorSession {
     if (cached === undefined) {
       const ids = this.usedIds(loaded, root);
       this.usedKey = ids.join(',');
-      await this.post({ type: 'project-ready', usedIds: ids });
+      const sets = plainDataSets(loaded.data);
+      this.dataKey = JSON.stringify(sets);
+      await this.post({ type: 'project-ready', usedIds: ids, dataSets: sets });
     }
     await this.postFigureImages(loaded, root);
     await this.postDiagnostics(loaded, root, true);
@@ -1250,6 +1295,13 @@ class EditorSession {
     if (schemesKey !== this.schemesKey) {
       this.schemesKey = schemesKey;
       await this.post({ type: 'link-schemes', schemes });
+    }
+    // The views of the document draw from the sets of data (ADR 0111).
+    const sets = plainDataSets(loaded.data);
+    const dataKey = JSON.stringify(sets);
+    if (dataKey !== this.dataKey) {
+      this.dataKey = dataKey;
+      await this.post({ type: 'data-sets', sets });
     }
     const fields = metadataFields(loaded.settings);
     const fieldsKey = JSON.stringify(fields);

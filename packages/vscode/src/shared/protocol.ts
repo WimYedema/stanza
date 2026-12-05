@@ -23,6 +23,50 @@ export interface MetadataField {
   readonly label?: string;
 }
 
+/** A type of a single value of a field (`ValueType` of core, ADR 0108). */
+export type ValueTypeView =
+  | { readonly kind: 'text' | 'rich-text' | 'number' | 'yes-no' }
+  | { readonly kind: 'choice'; readonly values: readonly string[] }
+  | { readonly kind: 'date'; readonly month: boolean }
+  | { readonly kind: 'reference'; readonly to: string };
+
+export interface RecordFieldView {
+  readonly name: string;
+  readonly label: string;
+  readonly type: ValueTypeView | { readonly kind: 'list'; readonly of: ValueTypeView };
+  readonly required: boolean;
+  readonly sequence?: string;
+  readonly builtIn?: boolean;
+}
+
+/** A record type (`RecordType` of core). */
+export interface RecordTypeView {
+  readonly name: string;
+  readonly label: string;
+  readonly fields: readonly RecordFieldView[];
+  readonly key?: string;
+}
+
+/** Where a record is: its file, the block of its table, or its line in a data file. */
+export interface RecordSourceView {
+  readonly path: string;
+  readonly nodeId?: string;
+  readonly line?: number;
+}
+
+/** A set of the project's data that the views of a document draw from (ADR 0111). */
+export interface DataSetView {
+  readonly name: string;
+  readonly catalogued: boolean;
+  readonly hasErrors: boolean;
+  readonly type: RecordTypeView;
+  readonly records: readonly {
+    readonly key?: string;
+    readonly values: Readonly<Record<string, string | readonly string[]>>;
+    readonly source?: RecordSourceView;
+  }[];
+}
+
 /** Why the editor will not take a file, with the line (starting at 1) when there is one. */
 export interface Reason {
   readonly message: string;
@@ -103,6 +147,8 @@ export type HostMessage =
       readonly projectReady: boolean;
       readonly fields?: readonly MetadataField[];
       readonly linkSchemes?: Readonly<Record<string, string>>;
+      /** The sets of data for the views (ADR 0111), when the project is read already. */
+      readonly dataSets?: readonly DataSetView[];
     }
   | { readonly type: 'link-schemes'; readonly schemes: Readonly<Record<string, string>> }
   | { readonly type: 'metadata-fields'; readonly fields?: readonly MetadataField[] }
@@ -112,7 +158,12 @@ export type HostMessage =
       readonly message: string;
       readonly text: string;
     }
-  | { readonly type: 'project-ready'; readonly usedIds: readonly string[] }
+  | {
+      readonly type: 'project-ready';
+      readonly usedIds: readonly string[];
+      /** The sets of data for the views (ADR 0111). */
+      readonly dataSets?: readonly DataSetView[];
+    }
   /**
    * The document changed in another way, for example by Git or in the text editor. The blocks that
    * are new or different are marked unless `mark` is false, as for an undo or a redo (ADR 0062).
@@ -152,6 +203,8 @@ export type HostMessage =
   /** Change the zoom of the page, as the status bar asks (ADR 0106). */
   | { readonly type: 'zoom'; readonly request: ZoomRequestView }
   | { readonly type: 'navigation-finished' }
+  /** The project's sets of data, read and checked, for the views (ADR 0111); again when they change. */
+  | { readonly type: 'data-sets'; readonly sets: readonly DataSetView[] }
   /**
    * The image picked for a figure (ADR 0102), in the project now: its `src` from the document, and
    * the picture as a data URL to show it at once.
@@ -218,6 +271,8 @@ export type WebviewMessage =
   | { readonly type: 'open-project' }
   /** Follow an in-project reference to its target. */
   | { readonly type: 'follow-reference'; readonly target: string }
+  /** Opens where a record that a view shows is (ADR 0111). */
+  | ({ readonly type: 'open-record' } & RecordSourceView)
   | { readonly type: 'format' }
   /** Updates the paths of the links to `href` that moved, as the quick fix of the check does. */
   | { readonly type: 'fix-reference-path'; readonly href: string }
@@ -434,6 +489,10 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       return mode === 'remembered' || mode === 'choose' || mode === 'new'
         ? { type: 'review-push', mode }
         : undefined;
+    }
+    case 'open-record': {
+      const source = parseRecordSource(value);
+      return source === undefined ? undefined : { type: 'open-record', ...source };
     }
     case 'follow-reference': {
       const target = value['target'];
@@ -781,6 +840,10 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       if (value['fields'] !== undefined && fields === undefined) return undefined;
       const linkSchemes = parseLinkSchemes(value['linkSchemes']);
       if (value['linkSchemes'] !== undefined && linkSchemes === undefined) return undefined;
+      const dataSets: unknown = value['dataSets'];
+      if (dataSets !== undefined && !(Array.isArray(dataSets) && dataSets.every(isDataSetView))) {
+        return undefined;
+      }
       return {
         type: 'init',
         documentText,
@@ -790,6 +853,7 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         projectReady,
         ...(fields !== undefined ? { fields } : {}),
         ...(linkSchemes !== undefined ? { linkSchemes } : {}),
+        ...(dataSets !== undefined ? { dataSets: dataSets as DataSetView[] } : {}),
       };
     }
     case 'link-schemes': {
@@ -811,8 +875,12 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         : undefined;
     }
     case 'project-ready': {
-      const usedIds = value['usedIds'];
-      return isStringList(usedIds) ? { type: 'project-ready', usedIds } : undefined;
+      const { usedIds, dataSets } = value;
+      if (!isStringList(usedIds)) return undefined;
+      if (dataSets === undefined) return { type: 'project-ready', usedIds };
+      return Array.isArray(dataSets) && dataSets.every(isDataSetView)
+        ? { type: 'project-ready', usedIds, dataSets: dataSets as DataSetView[] }
+        : undefined;
     }
     case 'defaults': {
       const defaults = parseDefaults(value['defaults']);
@@ -871,6 +939,12 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     }
     case 'navigation-finished':
       return { type: 'navigation-finished' };
+    case 'data-sets': {
+      const sets = value['sets'];
+      return Array.isArray(sets) && sets.every(isDataSetView)
+        ? { type: 'data-sets', sets: sets as DataSetView[] }
+        : undefined;
+    }
     case 'figure-image': {
       const { purpose, src, url } = value;
       return isFigurePurpose(purpose) &&
@@ -928,4 +1002,84 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     default:
       return undefined;
   }
+}
+
+/** Where a record is, as the webview names it: a path inside the project, a block, a line. */
+function parseRecordSource(value: Record<string, unknown>): RecordSourceView | undefined {
+  const { path, nodeId, line } = value;
+  if (
+    typeof path !== 'string' ||
+    path.length === 0 ||
+    path.length > MAX_NAME_LENGTH * 10 ||
+    /^(?:[\\/]|[A-Za-z]:)/.test(path) ||
+    path.split(/[\\/]/).includes('..')
+  ) {
+    return undefined;
+  }
+  if (nodeId !== undefined && (typeof nodeId !== 'string' || !NODE_ID.test(nodeId))) {
+    return undefined;
+  }
+  if (line !== undefined && (typeof line !== 'number' || !Number.isInteger(line) || line < 1)) {
+    return undefined;
+  }
+  return {
+    path,
+    ...(nodeId !== undefined ? { nodeId } : {}),
+    ...(line !== undefined ? { line } : {}),
+  };
+}
+
+const isValueType = (value: unknown): boolean => {
+  if (!isRecord(value)) return false;
+  switch (value['kind']) {
+    case 'text':
+    case 'rich-text':
+    case 'number':
+    case 'yes-no':
+      return true;
+    case 'choice':
+      return isStringList(value['values']);
+    case 'date':
+      return typeof value['month'] === 'boolean';
+    case 'reference':
+      return typeof value['to'] === 'string';
+    default:
+      return false;
+  }
+};
+
+const isRecordField = (value: unknown): boolean =>
+  isRecord(value) &&
+  typeof value['name'] === 'string' &&
+  typeof value['label'] === 'string' &&
+  typeof value['required'] === 'boolean' &&
+  isRecord(value['type']) &&
+  (value['type']['kind'] === 'list'
+    ? isValueType(value['type']['of'])
+    : isValueType(value['type']));
+
+/** A set of data as the host sends it: checked in shape, since the webview draws from it. */
+function isDataSetView(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { name, catalogued, hasErrors, type, records } = value;
+  return (
+    typeof name === 'string' &&
+    typeof catalogued === 'boolean' &&
+    typeof hasErrors === 'boolean' &&
+    isRecord(type) &&
+    typeof type['name'] === 'string' &&
+    typeof type['label'] === 'string' &&
+    Array.isArray(type['fields']) &&
+    type['fields'].every(isRecordField) &&
+    Array.isArray(records) &&
+    records.every(
+      (record: unknown) =>
+        isRecord(record) &&
+        (record['key'] === undefined || typeof record['key'] === 'string') &&
+        isRecord(record['values']) &&
+        Object.values(record['values']).every(
+          (field) => typeof field === 'string' || isStringList(field),
+        ),
+    )
+  );
 }

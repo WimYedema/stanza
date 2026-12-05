@@ -16,6 +16,7 @@ import {
   droppedImagesText,
   parseHostMessage,
   MAX_TEXT_LENGTH,
+  type DataSetView,
   type DroppedImage,
   type HostMessage,
   type InlineFix,
@@ -44,6 +45,7 @@ import { createSheet } from '../shared/sheet.js';
 import { createPathBar, isPathBarKey } from './path-bar.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
 import { createObjectTab } from './object-tab.js';
+import { viewDrawer } from './views.js';
 import { buildToolbar } from './toolbar.js';
 import { createZoom, parseViewState, type ViewState } from './view.js';
 import { showRefused } from '../shared/views.js';
@@ -391,8 +393,14 @@ const inspector = createInspector({
     problemsTab.refresh();
   },
 });
+/** The project's sets of data, as the host last sent them, for the views (ADR 0111). */
+let dataSets: readonly DataSetView[] | undefined;
+const drawViews = () =>
+  dataSets === undefined ? undefined : viewDrawer(dataSets, () => editor?.getStylesheet());
+
 const objectTab = createObjectTab(objectPanel, {
   editor: () => editor,
+  dataSets: () => dataSets ?? [],
   stylesheet: () => editor?.getStylesheet(),
   answered,
   declareVariant: (style, mark) => {
@@ -626,6 +634,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     stepAt = scriptReady;
   }
   step('until the document arrived');
+  if (message.dataSets !== undefined) dataSets = message.dataSets;
   const sheet = parseStylesheet(message.stylesheetText);
   step('stylesheet');
   const errors = sheet.diagnostics.filter((d) => d.severity === 'error');
@@ -673,6 +682,12 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     },
     usedIds: () => usedIds,
     figureImages: shownFigureImages(),
+    ...(dataSets !== undefined
+      ? { drawView: viewDrawer(dataSets, () => editor?.getStylesheet()) }
+      : {}),
+    onOpenRecord: (source) => {
+      send({ type: 'open-record', ...source });
+    },
     onNumberSuggestions: (suggestions) => {
       numbers.show(suggestions);
     },
@@ -720,6 +735,11 @@ function reportDropped(dropped: readonly DroppedImage[] | undefined): void {
 
 function handle(message: HostMessage): void {
   switch (message.type) {
+    case 'data-sets':
+      dataSets = message.sets;
+      editor?.setViewDrawer(drawViews());
+      objectTab.refresh();
+      return;
     case 'link-schemes':
       editor?.setLinkSchemes(message.schemes);
       return;
@@ -728,6 +748,10 @@ function handle(message: HostMessage): void {
       return;
     case 'project-ready':
       usedIds = new Set(message.usedIds);
+      if (message.dataSets !== undefined) {
+        dataSets = message.dataSets;
+        editor?.setViewDrawer(drawViews());
+      }
       projectReady(true);
       toolbar.refresh();
       return;

@@ -7,8 +7,10 @@ import {
   checkView,
   compareCodePoints,
   drawView,
+  plainDataSet,
   readView,
   referenceTexts,
+  viewDataFromPlain,
   type ViewDefinition,
 } from './views.js';
 
@@ -314,5 +316,40 @@ describe('the table a view draws', () => {
       reference: referenceTexts([adrs, items]),
     });
     expect(table.rows[0]?.cells[1]?.text).toBe('Record types, 0109');
+  });
+});
+
+describe('sets of data as plain values, for the editor (ADR 0111)', () => {
+  it('draws the same table from a plain set as from the checked one, with the source of each record', () => {
+    const plain = plainDataSet(RISKS, {
+      catalogued: true,
+      hasErrors: false,
+      source: (record) => ({ path: 'risks.yaml', line: record.place * 2 }),
+    });
+    const copied = JSON.parse(JSON.stringify(plain)) as typeof plain;
+    expect(copied).toEqual(plain);
+    const data = viewDataFromPlain([copied]);
+    const set = data.sets.get('risks');
+    if (set === undefined) throw new Error('no set');
+    const definition = view({ data: 'risks', filter: { status: 'open' }, sort: ['title'] });
+    expect(grid(definition, set)).toEqual(grid(definition));
+    const { table } = drawView(definition, set);
+    expect(table.rows.map((row) => row.record && data.sourceOf(row.record))).toEqual([
+      { path: 'risks.yaml', line: 8 },
+      { path: 'risks.yaml', line: 2 },
+      { path: 'risks.yaml', line: 6 },
+    ]);
+  });
+
+  it('keeps a set out of the catalogue when it is not catalogued, and marks one with errors', () => {
+    const plain = (catalogued: boolean, hasErrors: boolean) =>
+      plainDataSet(RISKS, { catalogued, hasErrors, source: () => undefined });
+    const data = viewDataFromPlain([plain(false, false)]);
+    expect([...data.sets.keys()]).toEqual([]);
+    const broken = viewDataFromPlain([plain(true, true)]);
+    expect([...(broken.invalidSets ?? [])]).toEqual(['risks']);
+    expect(codes(checkView(view({ data: 'risks' }), broken))).toEqual([
+      'view-of-invalid-set @data',
+    ]);
   });
 });

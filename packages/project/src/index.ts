@@ -87,6 +87,13 @@ export {
   type ProjectChecks,
 } from './checks.js';
 export { loadData, type LoadedDataSet } from './data.js';
+export {
+  checkDocumentViews,
+  drawDocumentViews,
+  plainDataSets,
+  viewData,
+  type ViewData,
+} from './views.js';
 export { styleUsage, type StyleUse, type StyleUsage, type UseKind } from './style-usage.js';
 export {
   SAMPLE_LENGTH,

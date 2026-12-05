@@ -546,3 +546,94 @@ export function referenceTexts(sets: Iterable<CheckedSet>): ReferenceText {
   }
   return (type, key) => titles.get(type)?.get(key);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Sets as plain data, for a host that sends them to an editor
+
+/** Where a record is: its document, at a block when it has one, or its line in a data file. */
+export interface RecordSource {
+  /** The path of the file, relative to the project. */
+  readonly path: string;
+  /** The block it is in: the table of a record of a table. */
+  readonly nodeId?: string;
+  /** The line of a record of a data file, counted from 1. */
+  readonly line?: number;
+}
+
+/** A record of a set in plain data: its key, its values in canonical form, and where it is. */
+export interface PlainRecord {
+  readonly key?: string;
+  readonly values: Readonly<Record<string, FieldValue>>;
+  readonly source?: RecordSource;
+}
+
+/** A set of data, read and checked, as plain data that can be sent as JSON. */
+export interface PlainDataSet {
+  readonly name: string;
+  /** True when the catalogue names the set, so that a view can show it. */
+  readonly catalogued: boolean;
+  /** True when its records have errors of their own (ADR 0108). */
+  readonly hasErrors: boolean;
+  readonly type: RecordType;
+  readonly records: readonly PlainRecord[];
+}
+
+/** A set and its records as plain data. */
+export function plainDataSet(
+  set: CheckedSet,
+  options: {
+    readonly catalogued: boolean;
+    readonly hasErrors: boolean;
+    readonly source: (record: CheckedRecord) => RecordSource | undefined;
+  },
+): PlainDataSet {
+  return {
+    name: set.name,
+    catalogued: options.catalogued,
+    hasErrors: options.hasErrors,
+    type: set.type,
+    records: set.records.map((record) => {
+      const source = options.source(record);
+      return {
+        ...(record.key !== undefined ? { key: record.key } : {}),
+        values: Object.fromEntries(record.values),
+        ...(source !== undefined ? { source } : {}),
+      };
+    }),
+  };
+}
+
+/** What a view is drawn from, from sets as plain data, with where each record is. */
+export interface PlainViewData extends ViewContext {
+  readonly reference: ReferenceText;
+  /** Where a record that a view drew is. */
+  readonly sourceOf: (record: CheckedRecord) => RecordSource | undefined;
+}
+
+export function viewDataFromPlain(sets: readonly PlainDataSet[]): PlainViewData {
+  const sources = new Map<CheckedRecord, RecordSource>();
+  const checked = sets.map((plain): { plain: PlainDataSet; set: CheckedSet } => {
+    const records = plain.records.map((record, index): CheckedRecord => {
+      const values = new Map(Object.entries(record.values));
+      const made: CheckedRecord = {
+        place: index + 1,
+        key: record.key,
+        byPlace: false,
+        values,
+        record: { values },
+      };
+      if (record.source !== undefined) sources.set(made, record.source);
+      return made;
+    });
+    return { plain, set: { name: plain.name, type: plain.type, records } };
+  });
+  const catalogued = checked.filter(({ plain }) => plain.catalogued);
+  return {
+    sets: new Map(catalogued.map(({ plain, set }) => [plain.name, set])),
+    invalidSets: new Set(
+      catalogued.filter(({ plain }) => plain.hasErrors).map((c) => c.plain.name),
+    ),
+    reference: referenceTexts(checked.map(({ set }) => set)),
+    sourceOf: (record) => sources.get(record),
+  };
+}
