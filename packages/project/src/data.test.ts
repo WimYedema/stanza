@@ -115,4 +115,16 @@ describe('loading the data of a project (ADR 0108)', () => {
     const files = { ...goodFiles, 'data/regions.csv': 'name\n"North\n' };
     expect(await dataProblems(files)).toContain('data/regions.csv: data-file-unreadable@2');
   });
+
+  it('asks for a key of each record of an owned file, as of a table (ADR 0112)', async () => {
+    const actions = { ...goodFiles, 'data/actions.yaml': '- title: Raise the wall\n' };
+    const catalogue = (owned: string) =>
+      `${settings}  actions: { source: 'data/actions.yaml', type: action${owned} }\n`;
+    expect(await dataProblems({ ...actions, 'stanza.yaml': catalogue('') })).not.toContain(
+      'data/actions.yaml: missing-key@1',
+    );
+    expect(await dataProblems({ ...actions, 'stanza.yaml': catalogue(', owned: true') })).toContain(
+      'data/actions.yaml: missing-key@1',
+    );
+  });
 });

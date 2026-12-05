@@ -37,6 +37,8 @@ export interface DataSetEntry {
   readonly read?: Partial<CsvReadOptions>;
   /** The key of the list of records in a JSON or YAML file that holds more (ADR 0112). */
   readonly records?: string;
+  /** True when the file is given to Stanza, which may then write it in its normal form (ADR 0112). */
+  readonly owned?: boolean;
 }
 
 export type DataSource =
@@ -57,6 +59,34 @@ export function parseDataSource(source: string): DataSource | undefined {
  * Checks the catalogue against the record types: names, sources and types. Whether a table's ID
  * names a table needs the documents, so the project checks it.
  */
+/**
+ * What keeps a set from being owned (ADR 0112): only a data file is, and it is written in one
+ * normal form, so it is read with no options and holds nothing but its list of records.
+ */
+function ownedProblems(
+  entry: DataSetEntry,
+  at: string,
+  source: DataSource | undefined,
+): readonly Diagnostic[] {
+  const problem = (message: string, path = `${at}.owned`): Diagnostic => ({
+    severity: 'error',
+    code: 'invalid-data-set',
+    message,
+    path,
+  });
+  if (source?.kind === 'table') {
+    return [problem('Only a data file is owned; Stanza writes a table of a document anyway.')];
+  }
+  return [
+    ...(entry.read !== undefined
+      ? [problem('An owned CSV file is written with "," and ".", so it takes no "read" options.')]
+      : []),
+    ...(entry.records !== undefined
+      ? [problem('An owned file is a list of records alone, so it takes no "records".')]
+      : []),
+  ];
+}
+
 export function validateCatalogue(
   entries: readonly DataSetEntry[],
   types: readonly RecordType[],
@@ -76,7 +106,7 @@ export function validateCatalogue(
     }
     if (entry.documents !== undefined) {
       const documentType = documentTypes.find((type) => type.name === entry.documents);
-      const other = (['source', 'type', 'read', 'records'] as const).filter(
+      const other = (['source', 'type', 'read', 'records', 'owned'] as const).filter(
         (key) => entry[key] !== undefined,
       );
       if (other.length > 0) {
@@ -163,6 +193,7 @@ export function validateCatalogue(
         path: `${at}.records`,
       });
     }
+    if (entry.owned === true) diagnostics.push(...ownedProblems(entry, at, source));
   }
   return diagnostics;
 }

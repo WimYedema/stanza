@@ -111,6 +111,22 @@ describe('validateCatalogue', () => {
       ['invalid-data-set', 'data.d.read'],
     ]);
   });
+
+  it('lets Stanza own a data file that is a list of records alone (ADR 0112)', () => {
+    expect(
+      check(
+        { name: 'a', source: 'data/a.yaml', type: 'region', owned: true },
+        { name: 'b', source: 'data/b.csv', type: 'region', owned: false, read: { decimal: ',' } },
+        { name: 'c', source: 'c.stanza.md#rk7c2m9x4a', owned: true },
+        { name: 'd', source: 'data/d.csv', type: 'region', owned: true, read: { delimiter: ';' } },
+        { name: 'e', source: 'data/e.json', type: 'region', owned: true, records: 'items' },
+      ),
+    ).toEqual([
+      ['invalid-data-set', 'data.c.owned'],
+      ['invalid-data-set', 'data.d.owned'],
+      ['invalid-data-set', 'data.e.owned'],
+    ]);
+  });
 });
 
 describe('checkRecordSet', () => {

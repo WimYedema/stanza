@@ -18,7 +18,6 @@ The rest of the work on data, after the ADRs above. The note `data-model` sets t
 
 The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
 
-300. [M] - Data files that Stanza owns (ADR 0112): `owned: true` in the catalogue; the normal form of an owned YAML, JSON or CSV file; `stanza format` writes it, with keys of Stanza's own and the numbers of a sequence, and `--check` reports `data-file-not-canonical`; no command ever writes a file that is not owned. After items 285 and 286.
 301. [S] - Data files in VS Code (ADR 0112): a set is read again when its file changes on disk, and the views that show it are drawn again. After items 299 and 300.
 
 101. [M] - Forms in `core`, `format`, DOCX and CSS (ADR 0113): the annotation key `form`, the record of a form and its key, the checks `form-not-two-columns`, `form-row-unknown`, `form-row-missing`, `form-row-order`, `form-label` and `form-and-type`; `stanza format` adds missing rows and writes the labels and the order; a form drawn with its first column as a header column and its header row as a body row. After items 284 and 286.

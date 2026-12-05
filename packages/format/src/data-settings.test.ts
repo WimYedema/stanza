@@ -113,6 +113,7 @@ describe('data in stanza.yaml (ADR 0108)', () => {
     const result = parseProject(`${base}${types}data:
   risks: { source: 'documents/risks.stanza.md#rk7c2m9x4a' }
   regions: { source: 'data/regions.csv', type: region, read: { delimiter: ';', decimal: ',' } }
+  places: { source: 'data/places.yaml', type: region, owned: true }
 `);
     expect(result.diagnostics).toEqual([]);
     expect(result.settings.data).toEqual([
@@ -123,6 +124,7 @@ describe('data in stanza.yaml (ADR 0108)', () => {
         type: 'region',
         read: { delimiter: ';', decimal: ',' },
       },
+      { name: 'places', source: 'data/places.yaml', type: 'region', owned: true },
     ]);
   });
 
@@ -130,14 +132,14 @@ describe('data in stanza.yaml (ADR 0108)', () => {
     expect(
       codes(`${types}data:
   a: { type: region }
-  b: { source: 'b.csv', type: region, owned: true }
+  b: { source: 'b.csv', type: region, owned: 'yes' }
   c: { source: 'c.csv', type: region, read: { delimiter: ';;', decimal: ' ' } }
   d: { source: 'd.csv', type: region, read: { delimiter: ',', decimal: ',' } }
   e: 'e.csv'
 `),
     ).toEqual([
       'missing-property@data.a',
-      'unknown-property@data.b.owned',
+      'invalid-type@data.b.owned',
       'invalid-value@data.c.read.delimiter',
       'invalid-value@data.c.read.decimal',
       'invalid-value@data.d.read',

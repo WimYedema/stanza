@@ -62,6 +62,32 @@ function withColumnInFront(table: Table, header: string, values: readonly string
   };
 }
 
+/**
+ * The keys of records in order, the missing ones filled (ADR 0108): the next number of the key
+ * field's sequence, or a random key of Stanza's own when the type has no key field. A key field
+ * without a sequence is the person's to fill in, so nothing is filled then.
+ */
+export function fillKeys(
+  current: readonly string[],
+  type: RecordType,
+  generate: () => string,
+): { readonly filled: readonly string[]; readonly keys: number } {
+  const keyField = type.key === undefined ? undefined : recordField(type, type.key);
+  const sequence = keyField?.sequence === undefined ? undefined : parseSequence(keyField.sequence);
+  if (keyField !== undefined && sequence === undefined) return { filled: current, keys: 0 };
+  const taken = new Set(current.filter((key) => key !== ''));
+  let keys = 0;
+  const next = (): string => {
+    let key = sequence === undefined ? generate() : nextInSequence(sequence, taken);
+    // A random key that is already taken is not used, as for an ID.
+    for (let tries = 0; taken.has(key) && tries < 100; tries += 1) key = generate();
+    taken.add(key);
+    keys += 1;
+    return key;
+  };
+  return { filled: current.map((key) => (key === '' ? next() : key)), keys };
+}
+
 /** Writes the labels into the header and, with a generator, the keys and numbers of the rows. */
 export function completeRecordTable(
   table: Table,
@@ -87,24 +113,10 @@ export function completeRecordTable(
       ? column.kind === 'key'
       : column.kind === 'field' && column.field.name === keyField.name,
   );
-  const sequence = keyField?.sequence === undefined ? undefined : parseSequence(keyField.sequence);
-  // A key field without a sequence is the person's to fill in; there is nothing to write.
-  if (keyField !== undefined && sequence === undefined) return { table: result, keys: 0 };
-
   const current = result.rows.map((row) =>
     keyIndex === -1 ? '' : cellText(row[keyIndex] ?? { blocks: [] }),
   );
-  const taken = new Set(current.filter((key) => key !== ''));
-  let keys = 0;
-  const next = (): string => {
-    let key = sequence === undefined ? generate() : nextInSequence(sequence, taken);
-    // A random key that is already taken is not used, as for an ID.
-    for (let tries = 0; taken.has(key) && tries < 100; tries += 1) key = generate();
-    taken.add(key);
-    keys += 1;
-    return key;
-  };
-  const filled = current.map((key) => (key === '' ? next() : key));
+  const { filled, keys } = fillKeys(current, type, generate);
   if (keys === 0) return { table: result, keys: 0 };
 
   if (keyIndex === -1) {

@@ -248,7 +248,8 @@ export async function loadData(
       ...(entry.records !== undefined ? { records: entry.records } : {}),
     });
     diagnostics.push(...inFile(source.path, read.diagnostics));
-    add(entry.name, true, source, source.path, type, read.records, false);
+    // An owned file gets keys of Stanza's own, as a table does (ADR 0112).
+    add(entry.name, true, source, source.path, type, read.records, entry.owned === true);
   }
 
   // A typed table that the catalogue does not name is still a set of records of its type.

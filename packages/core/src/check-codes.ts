@@ -142,6 +142,7 @@ const CODES = {
   'data-file-unreadable': reading(),
   'data-file-shape': reading(),
   'data-file-too-large': reading(),
+  'data-file-not-canonical': reading(),
 
   // The checks themselves (ADR 0110): never accepted or suppressed, so they cannot hide.
   'suppression-without-reason': reading('warning'),

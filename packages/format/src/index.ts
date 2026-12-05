@@ -49,6 +49,8 @@ export {
   type DataFileFormat,
   type DataFileOptions,
 } from './data-files.js';
+export { completeDataRecords, writeDataFile } from './data-file-write.js';
+export { decodeUtf8 } from './utf8.js';
 export {
   editDocumentList,
   type DocumentListChange,

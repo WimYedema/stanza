@@ -954,6 +954,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     );
     for (const file of result.files) {
       if (file.status !== 'changed') continue;
+      // With --check, an owned data file that is not in normal form is a diagnostic below.
+      if (file.dataFile === true && options.check) continue;
       const added = [
         ...(file.assigned === 0 ? [] : [plural(file.assigned, 'ID')]),
         ...(file.keys === 0 ? [] : [plural(file.keys, 'record key')]),
@@ -970,8 +972,13 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     const ids = assignIds
       ? `, ${plural(total, 'ID')}${keys === 0 ? '' : ` and ${plural(keys, 'record key')}`} ${options.check ? 'missing' : 'assigned'}`
       : '';
+    const dataFiles = result.files.filter((file) => file.dataFile === true).length;
+    const checked =
+      dataFiles === 0
+        ? plural(result.files.length, 'document')
+        : `${plural(result.files.length - dataFiles, 'document')} and ${plural(dataFiles, 'data file')}`;
     io.stdout(
-      `Checked ${plural(result.files.length, 'document')}: ${String(count('changed'))} ${word}, ${String(count('refused'))} refused${ids}.\n`,
+      `Checked ${checked}: ${String(count('changed'))} ${word}, ${String(count('refused'))} refused${ids}.\n`,
     );
     if (
       result.diagnostics.some((d) => d.code === 'file-unreadable') ||
