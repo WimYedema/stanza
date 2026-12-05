@@ -123,8 +123,17 @@ function needsQuotes(text: string): boolean {
   );
 }
 
-/** A double-quoted YAML string is a JSON string, escapes and all. */
-const yamlText = (text: string): string => (needsQuotes(text) ? JSON.stringify(text) : text);
+/**
+ * Text in YAML: plain where it can be, else in single quotes, as Stanza writes its other YAML. Text
+ * with a line break or another control character is in double quotes, a JSON string with its
+ * escapes, since single quotes cannot hold one.
+ */
+function yamlText(text: string): string {
+  if (!needsQuotes(text)) return text;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(text)) return JSON.stringify(text);
+  return `'${text.replaceAll("'", "''")}'`;
+}
 
 function yamlScalar(value: Exclude<Written, { kind: 'list' }>): string {
   if (value.kind === 'yes-no') return String(value.yes);

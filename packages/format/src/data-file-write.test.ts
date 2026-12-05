@@ -63,7 +63,7 @@ function readBack(text: string, format: DataFileFormat) {
 }
 
 describe('the normal form of an owned data file (ADR 0112)', () => {
-  it('writes YAML in block style, the key first and the fields in the order of the type', () => {
+  it('writes YAML in block style, the key first, the fields in the order of the type and quotes single', () => {
     expect(writeDataFile(RECORDS, { format: 'yaml', type: risk })).toBe(
       [
         '- key: k7m2q9x4zb',
@@ -74,10 +74,10 @@ describe('the normal form of an owned data file (ADR 0112)', () => {
         '    - Ann',
         '    - Bo',
         '  note: "Two\\nlines"',
-        '- title: "true"',
-        '  cost: "0108"',
+        "- title: 'true'",
+        "  cost: '0108'",
         '  extra: kept',
-        '- title: "a: b, \\"c\\""',
+        `- title: 'a: b, "c"'`,
         '  insured: false',
         '',
       ].join('\n'),

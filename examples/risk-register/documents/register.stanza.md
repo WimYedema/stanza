@@ -1,0 +1,89 @@
+---
+stanza-format: 1
+title: "Risk register"
+subtitle: "Head office, first quarter of 2027"
+---
+
+This register is drawn from data. Its tables are views (ADR 0111): each names a set of records, the fields to show, which records to keep and their order. They are drawn when the document is shown or built, so they are as current as the data. In the editor a view is read-only; the records are changed where they are kept.
+
+The data is kept in three places (ADRs 0108, 0112):
+
+- the risks in `data/risks.yaml`, a file that Stanza owns, writes in its normal form and numbers with `stanza format --assign-ids`;
+- the owners in `data/owners.csv`, an export of another tool with `;` between values and `,` for decimals, which Stanza reads and never writes;
+- the actions in the table under "Actions" in this document.
+
+<!-- stanza: #0481nj4f62 -->
+# Open risks
+
+The open risks, the highest impact first:
+
+<!-- stanza: #vw4k8p2m7q -->
+```stanza-view
+data: risks
+fields: [number, title, owner, likelihood, impact, review]
+filter: { status: open }
+sort: [-impact, -likelihood, number]
+```
+
+<!-- stanza: .caption -->
+The open risks
+
+<!-- stanza: #3zm53rmewb -->
+# One risk in detail
+
+A view with the layout `key-value` shows one record, its fields down the first column:
+
+<!-- stanza: #vw7c2m9x4a -->
+```stanza-view
+data: risks
+layout: key-value
+fields: [title, owner, likelihood, impact, cost, insured, review, mitigation]
+key: 'R-001'
+```
+
+<!-- stanza: .caption -->
+Risk R-001
+
+<!-- stanza: #zvsm9r9nkv -->
+# Risks dealt with
+
+<!-- stanza: #vw2q9x4zbk -->
+```stanza-view
+data: risks
+fields: [number, title, status]
+filter: { status: [mitigated, closed] }
+sort: [number]
+```
+
+<!-- stanza: #rnfm58tge4 -->
+# Owners
+
+The budgets come from the CSV file, written there as `12000,50`; the view writes them as the stylesheet says.
+
+<!-- stanza: #vw5m7r3t8h -->
+```stanza-view
+data: owners
+sort: [name]
+```
+
+<!-- stanza: #s8mph444c1 -->
+# Actions
+
+The actions are kept in this table. Its rows are records of the type `action`, and each names the risk it is for.
+
+<!-- stanza: #ac7k2m9x4b type="action" -->
+| No. | Action | Risk | Due | Done |
+| --- | --- | --- | --- | --- |
+| A-01 | Raise the threshold of the basement door | R-001 | 2027-02-15 | no |
+| A-02 | Test the takeover by the second server | R-002 | 2027-01-31 | yes |
+| A-03 | Write down the closing of the books | R-004 | 2027-03-31 | no |
+
+The actions still to do, by due date:
+
+<!-- stanza: #vw8h3j6n2p -->
+```stanza-view
+data: actions
+fields: [due, title, risk]
+filter: { done: false }
+sort: [due]
+```
