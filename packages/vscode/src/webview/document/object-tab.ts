@@ -20,6 +20,7 @@ import { styleGroups, styleValue } from './toolbar.js';
 import type { DataSetView } from '../../shared/protocol.js';
 import { readViewBlock } from '@stanza/format';
 import { viewForm } from './view-form.js';
+import { documentDataSection, recordSection, type DataSectionsHost } from './data-sections.js';
 import { catalogued } from './views.js';
 
 /**
@@ -430,16 +431,34 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     return actions;
   }
 
-  /** A table of records (ADR 0108): its record type, which the data editor changes. */
-  function recordsSection(level: PathLevel): HTMLElement | undefined {
-    if (level.kind !== 'table' || level.form !== undefined || level.recordType === undefined) {
-      return undefined;
+  /** What the data sections are drawn from, and where they lead (item 310). */
+  const dataHost = (): DataSectionsHost => ({
+    recordTypes: host.recordTypes(),
+    dataSets: host.dataSets(),
+    openData: (target) => {
+      host.openData(target);
+    },
+  });
+
+  /** A table of records (ADR 0108): the record of the row at the cursor (item 310). */
+  function recordPart(
+    path: readonly PathLevel[],
+    level: PathLevel,
+    diagnostics: readonly Diagnostic[],
+  ): HTMLElement | undefined {
+    const parts = recordSection(path, level, diagnostics, dataHost());
+    return parts.length === 0 ? undefined : section('Record', ...parts);
+  }
+
+  /** The tables of records, forms and views of the document, with their problems (item 310). */
+  function documentData(editor: StanzaEditor): HTMLElement | undefined {
+    const problems = new Map<string, number>();
+    for (const { diagnostic } of editor.getDiagnosticPlaces()) {
+      if (diagnostic.nodeId !== undefined) {
+        problems.set(diagnostic.nodeId, (problems.get(diagnostic.nodeId) ?? 0) + 1);
+      }
     }
-    return section(
-      'Records',
-      row('Record type', level.recordType),
-      editRecordType(level.recordType),
-    );
+    return documentDataSection(editor.getDocument().document?.blocks ?? [], problems, dataHost());
   }
 
   /**
@@ -620,7 +639,9 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const context = editor.getContext();
     const diagnostics = level.pos === undefined ? [] : editor.getDiagnosticsAt(level.pos);
     const places = level.id === undefined ? [] : editor.referencesTo(level.id);
+    const data = level.kind === 'document' ? documentData(editor) : undefined;
     const key = JSON.stringify([
+      data?.textContent ?? '',
       path,
       context.marks,
       context.characterStyles,
@@ -635,7 +656,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       const heading = el('p', 'inspector-heading', level.label);
       if (level.kind === 'document') {
         // The same element each time, so that a draft of the properties is kept.
-        root.replaceChildren(heading, host.documentPanel());
+        root.replaceChildren(heading, host.documentPanel(), ...(data === undefined ? [] : [data]));
         return;
       }
       // The way back up to the document, which the path bar has far away (item 257).
@@ -659,7 +680,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         figureSection(editor, level),
         viewSection(editor, level),
         formSection(editor, level),
-        recordsSection(level),
+        recordPart(path, level, diagnostics),
         captionSection(editor, level),
         ...identitySection(editor, level),
         appearanceSection(level),

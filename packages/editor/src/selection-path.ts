@@ -68,6 +68,12 @@ export interface PathLevel {
   readonly form?: FormState;
   /** For a table of records: the record type its annotation names (ADR 0108). */
   readonly recordType?: string;
+  /** For a table of records: the text of the cells of its header row. */
+  readonly header?: readonly string[];
+  /** For a row: its place in its table, counted from 0 for the header row. */
+  readonly index?: number;
+  /** For a row of a table of records: the text of its cells, for its record (ADR 0114). */
+  readonly cells?: readonly string[];
   /** For drawn content: where it comes from and how to change it, in one sentence (ADR 0115). */
   readonly source?: string;
 }
@@ -75,6 +81,15 @@ export interface PathLevel {
 export interface FormState {
   readonly recordType: string;
   readonly rows: readonly { readonly label: string; readonly value: string }[];
+}
+
+/** The text of the cells of a row. */
+function rowCells(row: EditorNode | null): readonly string[] {
+  const cells: string[] = [];
+  row?.forEach((cell) => {
+    cells.push(cellText(cell));
+  });
+  return cells;
 }
 
 /** The record type and the rows of a form, or undefined for any other table. */
@@ -315,13 +330,24 @@ function nodeLevels(
             ...details,
             captioned: captioned(pos),
             ...(form !== undefined ? { form } : {}),
-            ...(typeof recordType === 'string' && recordType !== '' ? { recordType } : {}),
+            ...(typeof recordType === 'string' && recordType !== ''
+              ? { recordType, header: rowCells(node.firstChild) }
+              : {}),
           });
         }
         return;
-      case 'tableRow':
-        levels.push({ kind: 'row', label: `Row ${String(index + 1)}`, pos, chosen: false });
+      case 'tableRow': {
+        const recordType: unknown = doc.resolve(pos).parent.attrs['recordType'];
+        levels.push({
+          kind: 'row',
+          label: `Row ${String(index + 1)}`,
+          pos,
+          chosen: false,
+          index,
+          ...(typeof recordType === 'string' && recordType !== '' ? { cells: rowCells(node) } : {}),
+        });
         return;
+      }
       case 'tableCell':
       case 'tableHeader':
         levels.push({ kind: 'cell', label: `Cell ${String(index + 1)}`, pos, chosen: false });
