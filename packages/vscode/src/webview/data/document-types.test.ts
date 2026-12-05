@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DataModel, DocumentTypeView, SectionDraft } from '../../shared/data-protocol.js';
+import type {
+  DataModel,
+  DocumentTypeView,
+  SectionChange,
+  SectionDraft,
+} from '../../shared/data-protocol.js';
 import {
   contentChoices,
   sameSectionDraft,
@@ -11,7 +16,9 @@ import {
 import {
   contentText,
   documentTypesView,
+  newSectionHeading,
   shownDocumentType,
+  shownOrder,
   type TypesActions,
 } from './types-view.js';
 
@@ -74,6 +81,8 @@ const spies = {
   selectRecordType: vi.fn(),
   selectDocumentType: vi.fn(),
   selectSection: vi.fn(),
+  moveSection: vi.fn(),
+  addSection: vi.fn(),
   selectSet: vi.fn(),
   selectField: vi.fn(),
   moveField: vi.fn(),
@@ -167,6 +176,56 @@ describe('documentTypesView', () => {
     expect(shownDocumentType(MODEL, '', 'nothing')?.name).toBe('note');
   });
 
+  it('moves the selected section with Alt+↑ and Alt+↓ from where it is shown', () => {
+    root.append(documentTypesView(MODEL, '', 'note', 1, act));
+    const items = (): HTMLButtonElement[] => [
+      ...root.querySelectorAll<HTMLButtonElement>('.section-item'),
+    ];
+    const key = (item: HTMLElement | undefined, name: string, altKey = true): void => {
+      item?.dispatchEvent(new KeyboardEvent('keydown', { key: name, altKey }));
+    };
+    key(items()[1], 'ArrowUp');
+    expect(spies.moveSection).toHaveBeenLastCalledWith('note', 1, 0);
+    key(items()[1], 'ArrowDown');
+    expect(spies.moveSection).toHaveBeenLastCalledWith('note', 1, 2);
+    key(items()[0], 'ArrowUp');
+    key(items()[2], 'ArrowDown');
+    key(items()[1], 'ArrowDown', false);
+    expect(spies.moveSection).toHaveBeenCalledTimes(2);
+
+    // With a move pending, the centre shows the new order, the moved one marked; a further
+    // Alt+↑ moves it on from there.
+    root.replaceChildren(documentTypesView(MODEL, '', 'note', 1, act, { index: 1, to: 0 }));
+    expect(items().map((item) => item.querySelector('.heading')?.textContent)).toEqual([
+      'Details',
+      'Context',
+      'Outcome',
+    ]);
+    expect(items()[0]?.classList.contains('moved')).toBe(true);
+    expect(items()[0]?.getAttribute('aria-selected')).toBe('true');
+    key(items()[0], 'ArrowDown');
+    expect(spies.moveSection).toHaveBeenLastCalledWith('note', 1, 1);
+  });
+
+  it('moves a section dropped on another to its place', () => {
+    root.append(documentTypesView(MODEL, '', 'note', undefined, act));
+    const target = root.querySelectorAll<HTMLElement>('.section-item')[2];
+    const drop = new Event('drop') as Event & { dataTransfer: { getData: () => string } };
+    drop.dataTransfer = { getData: () => '0' };
+    target?.dispatchEvent(drop);
+    expect(spies.moveSection).toHaveBeenCalledWith('note', 0, 2);
+  });
+
+  it('adds a section with a heading the type does not have', () => {
+    root.append(documentTypesView(MODEL, '', 'memo', undefined, act));
+    byText('+ Add a section').click();
+    expect(spies.addSection).toHaveBeenCalledWith('memo', 'New section');
+    const named = { ...NOTE, sections: [{ ...section(0), heading: 'New section' }] };
+    expect(newSectionHeading(named)).toBe('New section 2');
+    expect(shownOrder(3, undefined)).toEqual([0, 1, 2]);
+    expect(shownOrder(3, { index: 0, to: 2 })).toEqual([1, 2, 0]);
+  });
+
   it('says what a section may hold', () => {
     expect(contentText(undefined)).toBe('anything');
     expect(
@@ -178,10 +237,18 @@ describe('documentTypesView', () => {
 describe('sectionInspector', () => {
   const draw = (
     index: number,
-    draft?: SectionDraft | null,
+    draft?: SectionDraft | null | { to: number },
     effect?: Parameters<typeof sectionInspector>[3],
   ): void => {
-    root.replaceChildren(sectionInspector(NOTE, index, draft, effect, ['action'], sectionAct));
+    const pending: SectionChange | undefined =
+      draft === undefined
+        ? undefined
+        : draft === null
+          ? { kind: 'remove' }
+          : 'to' in draft
+            ? { kind: 'move', to: draft.to }
+            : { kind: 'set', draft };
+    root.replaceChildren(sectionInspector(NOTE, index, pending, effect, ['action'], sectionAct));
   };
 
   it('edits the heading, level and required as a draft of the rule', () => {
@@ -257,6 +324,15 @@ describe('sectionInspector', () => {
     draw(1, draft, { breaks: [], fits: [], refused: 'It would be invalid.' });
     expect(byText('Keep the change').disabled).toBe(true);
     expect(root.querySelector('.error')?.textContent).toBe('It would be invalid.');
+  });
+
+  it('says where a pending move takes the section, with no form', () => {
+    draw(2, { to: 0 }, { breaks: [], fits: [] });
+    expect(root.textContent).toContain(
+      'The section "Outcome" moves from place 3 to 1 of 3 when the change is kept.',
+    );
+    expect(root.querySelector('[data-control="Heading"]')).toBeNull();
+    expect(byText('Keep the change').disabled).toBe(false);
   });
 
   it('removes a section after showing what it does', () => {

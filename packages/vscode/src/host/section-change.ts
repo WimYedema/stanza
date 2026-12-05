@@ -6,6 +6,7 @@ import {
 } from '@stanza/core';
 import { editProjectDataSteps, type DataStep, type DataValue } from '@stanza/format';
 import type {
+  SectionChange,
   SectionContentView,
   SectionDraft,
   SectionEffectView,
@@ -48,33 +49,32 @@ export function sectionRuleOf(draft: SectionDraft): SectionRule {
   };
 }
 
-/** The type with the section at `index` changed to the draft, or removed without one. */
+/** The type with the change made to the section at `index`. */
 export function changedDocumentType(
   type: DocumentType,
   index: number,
-  draft: SectionDraft | undefined,
+  change: SectionChange,
 ): DocumentType {
-  return {
-    ...type,
-    sections:
-      draft === undefined
-        ? type.sections.filter((_, at) => at !== index)
-        : type.sections.map((section, at) => (at === index ? sectionRuleOf(draft) : section)),
-  };
+  const sections = [...type.sections];
+  if (change.kind === 'set') sections[index] = sectionRuleOf(change.draft);
+  else {
+    const [moved] = sections.splice(index, 1);
+    if (change.kind === 'move' && moved !== undefined) sections.splice(change.to, 0, moved);
+  }
+  return { ...type, sections };
 }
 
-/** The edit of `stanza.yaml` that makes the change: the section set to the draft, or removed. */
-export function sectionSteps(
-  type: DocumentType,
-  index: number,
-  draft: SectionDraft | undefined,
-): DataStep[] {
+/** The edit of `stanza.yaml` that makes the change to the section at `index`. */
+export function sectionSteps(type: DocumentType, index: number, change: SectionChange): DataStep[] {
   const part = { part: 'section', documentType: type.name, index } as const;
-  return [
-    draft === undefined
-      ? { part, change: { kind: 'remove' } }
-      : { part, change: { kind: 'set', value: sectionDeclaration(draft) } },
-  ];
+  switch (change.kind) {
+    case 'set':
+      return [{ part, change: { kind: 'set', value: sectionDeclaration(change.draft) } }];
+    case 'remove':
+      return [{ part, change: { kind: 'remove' } }];
+    case 'move':
+      return [{ part, change: { kind: 'move', to: change.to } }];
+  }
 }
 
 /**
@@ -87,10 +87,14 @@ export function sectionEffect(
   documents: readonly TypedDocument[],
   type: DocumentType,
   index: number,
-  draft: SectionDraft | undefined,
+  change: SectionChange,
 ): SectionEffectView {
-  const edit = editProjectDataSteps(text, sectionSteps(type, index, draft));
-  const effect = documentTypeChangeEffect(type, changedDocumentType(type, index, draft), documents);
+  const edit = editProjectDataSteps(text, sectionSteps(type, index, change));
+  const effect = documentTypeChangeEffect(
+    type,
+    changedDocumentType(type, index, change),
+    documents,
+  );
   return {
     breaks: effect.breaks.map((each) => ({
       path: each.path,

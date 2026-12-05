@@ -1,5 +1,6 @@
 import type {
   DocumentTypeView,
+  SectionChange,
   SectionContentView,
   SectionDraft,
   SectionEffectView,
@@ -237,15 +238,14 @@ export function sectionEffectSection(
 }
 
 /**
- * The inspector of the section at `index` of a document type. `draft` is the change that is not
- * kept yet: the rule as proposed, or `null` when the section is to be removed; undefined when
- * nothing is changed. `types` are the names of the record types, whose tables and forms a section
- * can hold.
+ * The inspector of the section at `index` of a document type. `pending` is the change that is not
+ * kept yet: the rule as proposed, the section removed, or moved; undefined when nothing is
+ * changed. `types` are the names of the record types, whose tables and forms a section can hold.
  */
 export function sectionInspector(
   type: DocumentTypeView,
   index: number,
-  draft: SectionDraft | null | undefined,
+  pending: SectionChange | undefined,
   effect: SectionEffectView | undefined,
   types: readonly string[],
   actions: SectionActions,
@@ -254,11 +254,19 @@ export function sectionInspector(
   const root = el('div', 'section-inspector');
   if (section === undefined) return root;
   root.append(el('p', 'breadcrumb', `Document types › ${type.name} › ${section.heading}`));
-  const changed = draft !== undefined;
-  const current = draft === undefined ? sectionDraftOf(section) : draft;
-  if (current === null) {
+  const changed = pending !== undefined;
+  const current = pending?.kind === 'set' ? pending.draft : sectionDraftOf(section);
+  if (pending?.kind === 'remove') {
     root.append(
       el('p', undefined, `The section "${section.heading}" is removed when the change is kept.`),
+    );
+  } else if (pending?.kind === 'move') {
+    root.append(
+      el(
+        'p',
+        undefined,
+        `The section "${section.heading}" moves from place ${String(index + 1)} to ${String(pending.to + 1)} of ${String(type.sections.length)} when the change is kept.`,
+      ),
     );
   } else {
     const change = (next: SectionDraft): void => {

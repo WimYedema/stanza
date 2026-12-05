@@ -23,6 +23,9 @@ export interface TypesActions {
   readonly selectRecordType: (name: string) => void;
   readonly selectDocumentType: (name: string) => void;
   readonly selectSection: (documentType: string, index: number) => void;
+  /** Proposes to move the section at `index` to `to`; shown with what it does before it is kept. */
+  readonly moveSection: (documentType: string, index: number, to: number) => void;
+  readonly addSection: (documentType: string, heading: string) => void;
   readonly selectSet: (name: string) => void;
   readonly selectField: (recordType: string, field: string) => void;
   readonly moveField: (recordType: string, field: string, to: number) => void;
@@ -258,14 +261,39 @@ function otherSections(): HTMLElement {
   return line;
 }
 
+/** A heading for a new section that the type does not have: `New section`, `New section 2` and on. */
+export function newSectionHeading(type: DocumentTypeView): string {
+  const headings = new Set(type.sections.map((section) => section.heading));
+  let heading = 'New section';
+  for (let count = 2; headings.has(heading); count += 1) heading = `New section ${String(count)}`;
+  return heading;
+}
+
+/** A move of a section that is not kept yet: from its place in the type to another. */
+export interface PendingMove {
+  readonly index: number;
+  readonly to: number;
+}
+
+/** The places of the sections in the order shown: the type's, with a pending move made. */
+export function shownOrder(count: number, move: PendingMove | undefined): readonly number[] {
+  const order = Array.from({ length: count }, (_, index) => index);
+  if (move === undefined) return order;
+  const [moved] = order.splice(move.index, 1);
+  if (moved !== undefined) order.splice(move.to, 0, moved);
+  return order;
+}
+
 function sectionItem(
   type: DocumentTypeView,
   section: SectionView,
   index: number,
+  position: number,
   selected: boolean,
+  moved: boolean,
   actions: TypesActions,
 ): HTMLElement {
-  const item = el('button', 'section-item');
+  const item = el('button', moved ? 'section-item moved' : 'section-item');
   item.type = 'button';
   item.setAttribute('role', 'option');
   item.setAttribute('aria-selected', String(selected));
@@ -286,8 +314,28 @@ function sectionItem(
     );
     item.append(badge);
   }
+  if (moved) item.title = 'Moved here; keep or cancel the move in the inspector';
   item.addEventListener('click', () => {
     actions.selectSection(type.name, index);
+  });
+  // Alt+↑ and Alt+↓ move the selected section from where it is shown, as a field is moved.
+  item.addEventListener('keydown', (event) => {
+    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    event.preventDefault();
+    const to = position + (event.key === 'ArrowUp' ? -1 : 1);
+    if (to >= 0 && to < type.sections.length) actions.moveSection(type.name, index, to);
+  });
+  item.draggable = true;
+  item.addEventListener('dragstart', (event) => {
+    event.dataTransfer?.setData('text/plain', String(index));
+  });
+  item.addEventListener('dragover', (event) => {
+    event.preventDefault();
+  });
+  item.addEventListener('drop', (event) => {
+    event.preventDefault();
+    const from = Number(event.dataTransfer?.getData('text/plain'));
+    if (Number.isInteger(from) && from !== index) actions.moveSection(type.name, from, position);
   });
   return item;
 }
@@ -295,6 +343,7 @@ function sectionItem(
 function documentTypeDetail(
   type: DocumentTypeView,
   selectedSection: number | undefined,
+  move: PendingMove | undefined,
   actions: TypesActions,
 ): HTMLElement {
   const root = el('section', 'type-detail');
@@ -332,23 +381,44 @@ function documentTypeDetail(
     `${String(type.documents)} ${type.documents === 1 ? 'document has' : 'documents have'} the type`,
   );
   root.append(about, el('h2', undefined, 'Sections'));
+  const add = button('+ Add a section', 'Add an optional section at the end and select it', () => {
+    actions.addSection(type.name, newSectionHeading(type));
+  });
+  add.classList.add('add-field');
   if (type.sections.length === 0) {
-    root.append(el('p', 'muted', 'Any: the type names no sections.'));
+    root.append(el('p', 'muted', 'Any: the type names no sections.'), add);
     return root;
   }
   const list = el('ol', 'sections');
   list.setAttribute('role', 'listbox');
   list.setAttribute('aria-label', `Sections of ${type.name}`);
   list.append(otherSections());
-  type.sections.forEach((section, index) => {
+  shownOrder(type.sections.length, move).forEach((index, position) => {
+    const section = type.sections[index];
+    if (section === undefined) return;
     const item = el('li');
     item.setAttribute('role', 'presentation');
-    item.append(sectionItem(type, section, index, index === selectedSection, actions));
+    item.append(
+      sectionItem(
+        type,
+        section,
+        index,
+        position,
+        index === selectedSection,
+        move?.index === index,
+        actions,
+      ),
+    );
     list.append(item, otherSections());
   });
   root.append(
     list,
-    el('p', 'muted', 'Sections the type does not name are allowed at the dashed lines.'),
+    add,
+    el(
+      'p',
+      'muted',
+      'Sections the type does not name are allowed at the dashed lines. Alt+↑ and Alt+↓ move the selected section.',
+    ),
   );
   return root;
 }
@@ -409,6 +479,7 @@ export function documentTypesView(
   selected: string | undefined,
   selectedSection: number | undefined,
   actions: TypesActions,
+  move?: PendingMove,
 ): HTMLElement {
   const types = visibleDocumentTypes(model, find);
   const root = el('div', 'types-view');
@@ -432,7 +503,7 @@ export function documentTypesView(
   const shown = types.find((type) => type.name === selected) ?? types[0];
   root.append(
     list,
-    shown === undefined ? el('div') : documentTypeDetail(shown, selectedSection, actions),
+    shown === undefined ? el('div') : documentTypeDetail(shown, selectedSection, move, actions),
   );
   return root;
 }

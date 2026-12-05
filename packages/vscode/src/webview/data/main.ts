@@ -6,7 +6,7 @@ import {
   type DataWebviewMessage,
   type FieldDraft,
   type FieldEffectView,
-  type SectionDraft,
+  type SectionChange,
   type SectionEffectView,
 } from '../../shared/data-protocol.js';
 import { foldList } from './list-fold.js';
@@ -92,7 +92,7 @@ let fieldEffect: FieldEffectView | undefined;
 let previewRequest = 0;
 let selectedSection: number | undefined;
 /** A change of the selected section's rule that is not kept yet, or null to remove the section. */
-let sectionDraft: { documentType: string; index: number; draft: SectionDraft | null } | undefined;
+let sectionDraft: { documentType: string; index: number; change: SectionChange } | undefined;
 let sectionEffect: SectionEffectView | undefined;
 let sectionRequest = 0;
 const showingAll = new Set<string>();
@@ -275,6 +275,22 @@ const typesActions: TypesActions = {
     inspector.show('inspect');
     draw();
   },
+  moveSection: (documentType, index, to) => {
+    // A move is a change like any other: shown in the centre and the inspector until it is kept.
+    selectSection(documentType, index);
+    inspector.show('inspect');
+    sectionDraft = to === index ? undefined : { documentType, index, change: { kind: 'move', to } };
+    previewSection();
+    draw();
+    centre.querySelector<HTMLElement>('.section-item[aria-selected="true"]')?.focus();
+  },
+  addSection: (documentType, heading) => {
+    const type = model?.documentTypes.find((each) => each.name === documentType);
+    // The new section is the last; it is selected once the type comes back with it.
+    selectSection(documentType, type?.sections.length ?? 0);
+    inspector.show('inspect');
+    send({ type: 'add-section', documentType, heading });
+  },
   selectSet: setsActions.selectSet,
 };
 
@@ -294,7 +310,7 @@ function previewSection(): void {
     request: sectionRequest,
     documentType: sectionDraft.documentType,
     index: sectionDraft.index,
-    ...(sectionDraft.draft !== null ? { draft: sectionDraft.draft } : {}),
+    change: sectionDraft.change,
   });
 }
 
@@ -307,15 +323,21 @@ const sectionActions: SectionActions = {
     sectionDraft =
       section !== undefined && sameSectionDraft(section, draft)
         ? undefined
-        : { documentType, index, draft };
+        : {
+            documentType,
+            index,
+            change: draft === null ? { kind: 'remove' } : { kind: 'set', draft },
+          };
     previewSection();
     draw();
   },
   keep: () => {
     if (sectionDraft === undefined) return;
-    const { documentType, index, draft } = sectionDraft;
-    send({ type: 'change-section', documentType, index, ...(draft !== null ? { draft } : {}) });
-    if (draft === null) selectedSection = undefined;
+    const { documentType, index, change } = sectionDraft;
+    send({ type: 'change-section', documentType, index, change });
+    // The section stays selected where it goes; a removed one is no longer there.
+    if (change.kind === 'remove') selectedSection = undefined;
+    if (change.kind === 'move') selectedSection = change.to;
     sectionDraft = undefined;
     sectionEffect = undefined;
     draw();
@@ -337,6 +359,12 @@ function drawDocumentTypes(current: DataModel): void {
       ? selectedSection
       : undefined;
   const section = index === undefined ? undefined : type?.sections[index];
+  const pending =
+    sectionDraft?.documentType === type?.name && sectionDraft?.index === index
+      ? sectionDraft?.change
+      : undefined;
+  const move =
+    pending?.kind === 'move' && index !== undefined ? { index, to: pending.to } : undefined;
   centre.replaceChildren(
     withList(
       documentTypesView(
@@ -345,6 +373,7 @@ function drawDocumentTypes(current: DataModel): void {
         type?.name,
         section === undefined ? undefined : index,
         typesActions,
+        move,
       ),
       'Document types',
     ),
@@ -353,16 +382,12 @@ function drawDocumentTypes(current: DataModel): void {
     side.replaceChildren(el('p', 'inspector-empty', 'Select a section to edit its rule here.'));
     return;
   }
-  const draft =
-    sectionDraft?.documentType === type.name && sectionDraft.index === index
-      ? sectionDraft.draft
-      : undefined;
   const focused = (document.activeElement as HTMLElement | null)?.dataset['control'];
   side.replaceChildren(
     sectionInspector(
       type,
       index,
-      draft,
+      pending,
       sectionEffect,
       current.recordTypes.map((each) => each.name),
       sectionActions,

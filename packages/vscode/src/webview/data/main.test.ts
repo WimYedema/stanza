@@ -144,7 +144,7 @@ describe('the page of the data editor', () => {
       request: 1,
       documentType: 'note',
       index: 0,
-      draft: section,
+      change: { kind: 'set', draft: section },
     });
     // An answer to an older request is ignored.
     host({ type: 'section-effect', request: 0, effect: { breaks: [], fits: [] } });
@@ -155,7 +155,7 @@ describe('the page of the data editor', () => {
       type: 'change-section',
       documentType: 'note',
       index: 0,
-      draft: section,
+      change: { kind: 'set', draft: section },
     });
 
     // A record of an owned file is added, selected, and edited in the inspector.

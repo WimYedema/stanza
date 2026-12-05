@@ -144,39 +144,56 @@ describe('the messages of a field', () => {
     });
   });
 
-  it('takes a change of a section with a valid draft, or without one to remove it', () => {
+  it('takes a change of a section: a valid draft, a removal or a move', () => {
     const draft = {
       heading: 'Context',
       level: 2,
       required: true,
       content: [{ kind: 'text' }, { kind: 'form', recordType: 'note' }],
     };
+    const at = { documentType: 'note', index: 0 };
     expect(
       parseDataWebviewMessage({
         type: 'preview-section',
         request: 4,
-        documentType: 'note',
-        index: 0,
-        draft,
+        ...at,
+        change: { kind: 'set', draft },
       }),
-    ).toEqual({ type: 'preview-section', request: 4, documentType: 'note', index: 0, draft });
+    ).toEqual({ type: 'preview-section', request: 4, ...at, change: { kind: 'set', draft } });
     expect(
-      parseDataWebviewMessage({ type: 'change-section', documentType: 'note', index: 1 }),
-    ).toEqual({ type: 'change-section', documentType: 'note', index: 1 });
+      parseDataWebviewMessage({ type: 'change-section', ...at, change: { kind: 'remove' } }),
+    ).toEqual({ type: 'change-section', ...at, change: { kind: 'remove' } });
+    expect(
+      parseDataWebviewMessage({ type: 'change-section', ...at, change: { kind: 'move', to: 2 } }),
+    ).toEqual({ type: 'change-section', ...at, change: { kind: 'move', to: 2 } });
+    const set = (value: unknown) => ({
+      type: 'change-section',
+      ...at,
+      change: { kind: 'set', draft: value },
+    });
     const refused = [
-      { type: 'preview-section', documentType: 'note', index: 0 },
-      { type: 'change-section', documentType: 'note', index: -1 },
-      { type: 'change-section', documentType: 'note', index: 0, draft: { ...draft, level: 7 } },
-      { type: 'change-section', documentType: 'note', index: 0, draft: { ...draft, content: [] } },
-      {
-        type: 'change-section',
-        documentType: 'note',
-        index: 0,
-        draft: { ...draft, content: [{ kind: 'form' }] },
-      },
-      { type: 'change-section', documentType: 'note', index: 0, draft: { ...draft, heading: '' } },
+      { type: 'preview-section', ...at, change: { kind: 'remove' } },
+      { type: 'change-section', ...at },
+      { type: 'change-section', documentType: 'note', index: -1, change: { kind: 'remove' } },
+      { type: 'change-section', ...at, change: { kind: 'move', to: -1 } },
+      { type: 'change-section', ...at, change: { kind: 'rename' } },
+      set({ ...draft, level: 7 }),
+      set({ ...draft, content: [] }),
+      set({ ...draft, content: [{ kind: 'form' }] }),
+      set({ ...draft, heading: '' }),
     ];
     for (const message of refused) expect(parseDataWebviewMessage(message)).toBeUndefined();
+  });
+
+  it('takes a section to add with its heading', () => {
+    expect(
+      parseDataWebviewMessage({
+        type: 'add-section',
+        documentType: 'note',
+        heading: 'New section',
+      }),
+    ).toEqual({ type: 'add-section', documentType: 'note', heading: 'New section' });
+    expect(parseDataWebviewMessage({ type: 'add-section', documentType: 'note' })).toBeUndefined();
   });
 
   it('reads the type of a field, a list of one type at most deep', () => {

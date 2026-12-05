@@ -257,6 +257,15 @@ export interface SectionDraft {
   readonly content?: readonly SectionContentView[];
 }
 
+/**
+ * A change of a section of a document type, shown with what it does before it is kept: its rule
+ * set to a draft, the section removed, or moved to another place in the type's order.
+ */
+export type SectionChange =
+  | { readonly kind: 'set'; readonly draft: SectionDraft }
+  | { readonly kind: 'remove' }
+  | { readonly kind: 'move'; readonly to: number };
+
 /** What a change of a section's rule does to the documents of its type, before it is kept. */
 export interface SectionEffectView {
   /** The documents that fit now and would no longer fit, with the problems they would have. */
@@ -360,21 +369,23 @@ export type DataWebviewMessage =
   | { readonly type: 'add-record'; readonly set: string }
   /** Removes a record of an owned data file. */
   | { readonly type: 'remove-record'; readonly set: string; readonly place: number }
-  /** What changing a section's rule to the draft does; without a draft, removing it. */
+  /** What a change of the section at `index` does. */
   | {
       readonly type: 'preview-section';
       readonly request: number;
       readonly documentType: string;
       readonly index: number;
-      readonly draft?: SectionDraft;
+      readonly change: SectionChange;
     }
-  /** Keeps a change of a section's rule; without a draft, removes it. */
+  /** Keeps a change of the section at `index`. */
   | {
       readonly type: 'change-section';
       readonly documentType: string;
       readonly index: number;
-      readonly draft?: SectionDraft;
-    };
+      readonly change: SectionChange;
+    }
+  /** Adds an optional section with this heading at the end of the type's sections. */
+  | { readonly type: 'add-section'; readonly documentType: string; readonly heading: string };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -502,6 +513,26 @@ function parseSectionDraft(value: unknown): SectionDraft | undefined {
   };
 }
 
+function parseSectionChange(value: unknown): SectionChange | undefined {
+  if (!isObject(value)) return undefined;
+  switch (value['kind']) {
+    case 'set': {
+      const draft = parseSectionDraft(value['draft']);
+      return draft === undefined ? undefined : { kind: 'set', draft };
+    }
+    case 'remove':
+      return { kind: 'remove' };
+    case 'move': {
+      const to = value['to'];
+      return typeof to === 'number' && Number.isInteger(to) && to >= 0
+        ? { kind: 'move', to }
+        : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
 /** A message of the webview, or undefined for anything that is not one. */
 export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | undefined {
   if (!isObject(raw)) return undefined;
@@ -582,16 +613,22 @@ export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | unde
     case 'change-section': {
       const documentType = text(raw['documentType']);
       const index = raw['index'];
-      const draft = raw['draft'] === undefined ? undefined : parseSectionDraft(raw['draft']);
+      const change = parseSectionChange(raw['change']);
       if (documentType === undefined || typeof index !== 'number') return undefined;
-      if (!Number.isInteger(index) || index < 0) return undefined;
-      if (raw['draft'] !== undefined && draft === undefined) return undefined;
-      const fields = { documentType, index, ...(draft !== undefined ? { draft } : {}) };
+      if (!Number.isInteger(index) || index < 0 || change === undefined) return undefined;
+      const fields = { documentType, index, change };
       if (raw['type'] === 'change-section') return { type: 'change-section', ...fields };
       const request = raw['request'];
       return typeof request === 'number' && Number.isInteger(request)
         ? { type: 'preview-section', request, ...fields }
         : undefined;
+    }
+    case 'add-section': {
+      const documentType = text(raw['documentType']);
+      const heading = text(raw['heading']);
+      return documentType === undefined || heading === undefined
+        ? undefined
+        : { type: 'add-section', documentType, heading };
     }
     default:
       return undefined;

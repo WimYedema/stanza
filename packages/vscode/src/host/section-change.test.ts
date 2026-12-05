@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { editProjectDataSteps, parseProject } from '@stanza/format';
 import { loadProject, type LoadedProject, type ProjectStorage } from '@stanza/project';
-import type { SectionDraft } from '../shared/data-protocol.js';
+import type { SectionChange, SectionDraft } from '../shared/data-protocol.js';
 import { dataModel } from './data-model.js';
 import { sectionDeclaration, sectionEffect, sectionSteps } from './section-change.js';
 
@@ -81,6 +81,8 @@ const noteType = (project: LoadedProject) => {
 };
 
 const OUTCOME: SectionDraft = { heading: 'Outcome', level: 2, required: true };
+const set = (draft: SectionDraft): SectionChange => ({ kind: 'set', draft });
+const REMOVE: SectionChange = { kind: 'remove' };
 
 describe('sectionDeclaration', () => {
   it('writes the level when it is not 2, required when it is not, content as one or a list', () => {
@@ -108,7 +110,7 @@ describe('sectionSteps', () => {
     if (type === undefined) throw new Error('No type.');
     const changed = editProjectDataSteps(
       PROJECT,
-      sectionSteps(type, 2, { ...OUTCOME, required: false, content: [{ kind: 'text' }] }),
+      sectionSteps(type, 2, set({ ...OUTCOME, required: false, content: [{ kind: 'text' }] })),
     );
     expect(changed.ok && changed.text).toContain(
       "      - { heading: 'Context', content: text } # why it is written\n",
@@ -116,8 +118,12 @@ describe('sectionSteps', () => {
     expect(changed.ok && changed.text).toContain(
       '      - { heading: Outcome, required: false, content: text }\n',
     );
-    const removed = editProjectDataSteps(PROJECT, sectionSteps(type, 1, undefined));
+    const removed = editProjectDataSteps(PROJECT, sectionSteps(type, 1, REMOVE));
     expect(removed.ok && removed.text).not.toContain('Actions');
+    const moved = editProjectDataSteps(PROJECT, sectionSteps(type, 2, { kind: 'move', to: 0 }));
+    expect(moved.ok && moved.text).toContain(
+      "      - { heading: 'Outcome' }\n      - { heading: 'Context', content: text } # why it is written\n",
+    );
   });
 });
 
@@ -176,12 +182,13 @@ describe('sectionEffect', () => {
     const project = await load();
     const type = noteType(project);
     // Context at level 3 is missing from both documents.
-    const breaks = sectionEffect(PROJECT, project.documents, type, 0, {
-      heading: 'Context',
-      level: 3,
-      required: true,
-      content: [{ kind: 'text' }],
-    });
+    const breaks = sectionEffect(
+      PROJECT,
+      project.documents,
+      type,
+      0,
+      set({ heading: 'Context', level: 3, required: true, content: [{ kind: 'text' }] }),
+    );
     expect(breaks.breaks).toEqual([
       {
         path: 'N-01-a.stanza.md',
@@ -192,9 +199,9 @@ describe('sectionEffect', () => {
     expect(breaks.refused).toBeUndefined();
     // The second document has another problem, so an optional Outcome does not make it fit.
     expect(
-      sectionEffect(PROJECT, project.documents, type, 2, { ...OUTCOME, required: false }),
+      sectionEffect(PROJECT, project.documents, type, 2, set({ ...OUTCOME, required: false })),
     ).toEqual({ breaks: [], fits: [] });
-    const removed = sectionEffect(PROJECT, project.documents, type, 0, undefined);
+    const removed = sectionEffect(PROJECT, project.documents, type, 0, REMOVE);
     expect(removed.breaks).toEqual([]);
     expect(removed.fits).toEqual([]);
   });
@@ -205,19 +212,43 @@ describe('sectionEffect', () => {
       'N-02-b.stanza.md': document('N-02', '## Context\n\nWhy.\n'),
     });
     expect(
-      sectionEffect(PROJECT, project.documents, noteType(project), 2, {
-        ...OUTCOME,
-        required: false,
-      }),
+      sectionEffect(
+        PROJECT,
+        project.documents,
+        noteType(project),
+        2,
+        set({ ...OUTCOME, required: false }),
+      ),
     ).toEqual({ breaks: [], fits: ['N-02-b.stanza.md'] });
   });
 
   it('refuses a heading that the type has already at that level, as stanza.yaml would be invalid', async () => {
     const project = await load();
-    const effect = sectionEffect(PROJECT, project.documents, noteType(project), 2, {
-      ...OUTCOME,
-      heading: 'Context',
-    });
+    const effect = sectionEffect(
+      PROJECT,
+      project.documents,
+      noteType(project),
+      2,
+      set({ ...OUTCOME, heading: 'Context' }),
+    );
     expect(effect.refused).toContain('The section "Context" is named twice.');
+  });
+
+  it('gives the documents that a move puts out of order', async () => {
+    const project = await load();
+    // Outcome before Context: the first document has them the other way round.
+    expect(
+      sectionEffect(PROJECT, project.documents, noteType(project), 2, { kind: 'move', to: 0 }),
+    ).toEqual({
+      breaks: [
+        {
+          path: 'N-01-a.stanza.md',
+          problems: [
+            'The section "Outcome" comes before "Context" in a document of the type note.',
+          ],
+        },
+      ],
+      fits: [],
+    });
   });
 });

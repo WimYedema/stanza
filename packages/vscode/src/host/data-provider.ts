@@ -20,7 +20,7 @@ import {
   type DataWebviewMessage,
   type FieldDraft,
   type NewSet,
-  type SectionDraft,
+  type SectionChange,
   type SourcePlace,
 } from '../shared/data-protocol.js';
 import { buildDataHtml } from './data-html.js';
@@ -416,6 +416,23 @@ class DataSession {
           );
         }
         return;
+      case 'add-section':
+        if (this.accepted) {
+          const type = this.documentType(message.documentType);
+          await this.edit(
+            editProjectData(
+              this.text(),
+              {
+                part: 'section',
+                documentType: message.documentType,
+                index: type?.sections.length ?? 0,
+              },
+              // Optional, so a new section breaks no document.
+              { kind: 'add', value: { heading: message.heading, required: false } },
+            ),
+          );
+        }
+        return;
       case 'preview-section':
         if (this.accepted) await this.previewSection(message.request, message);
         return;
@@ -497,21 +514,21 @@ class DataSession {
   /** Tells the page what a change of a section's rule would do, before it is kept (ADR 0114). */
   private async previewSection(
     request: number,
-    change: { documentType: string; index: number; draft?: SectionDraft },
+    change: { documentType: string; index: number; change: SectionChange },
   ): Promise<void> {
     const project = this.project;
     const type = this.documentType(change.documentType);
     if (project === undefined || type === undefined || change.index >= type.sections.length) {
       return;
     }
-    const effect = sectionEffect(this.text(), project.documents, type, change.index, change.draft);
+    const effect = sectionEffect(this.text(), project.documents, type, change.index, change.change);
     await this.post({ type: 'section-effect', request, effect });
   }
 
   private async changeSection(change: {
     documentType: string;
     index: number;
-    draft?: SectionDraft;
+    change: SectionChange;
   }): Promise<void> {
     const type = this.documentType(change.documentType);
     if (type === undefined || change.index >= type.sections.length) {
@@ -522,7 +539,7 @@ class DataSession {
       return;
     }
     await this.edit(
-      editProjectDataSteps(this.text(), sectionSteps(type, change.index, change.draft)),
+      editProjectDataSteps(this.text(), sectionSteps(type, change.index, change.change)),
     );
   }
 
