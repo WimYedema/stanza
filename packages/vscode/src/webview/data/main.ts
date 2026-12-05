@@ -50,6 +50,8 @@ const refused = element('refused');
 const bar = element('problems');
 const centre = element('centre');
 const side = element('side');
+// Taken before the inspector is made, which puts its own parts in its root.
+const inspectorBody = element('inspector-body');
 
 /** What the webview keeps between openings, never in the project. */
 interface Kept {
@@ -133,7 +135,7 @@ const inspector = createInspector({
     keep({ inspector: state });
   },
 });
-inspector.addTab('inspect', 'Inspector', element('inspector-body'), 'ⓘ');
+inspector.addTab('inspect', 'Inspector', inspectorBody, 'ⓘ');
 
 function showView(view: DataViewId): void {
   keep({ view });
