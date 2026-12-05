@@ -213,6 +213,11 @@ const setsActions: SetsActions = {
   addRecord: (set) => {
     send({ type: 'add-record', set });
   },
+  removeRecord: (set, place) => {
+    send({ type: 'remove-record', set, place });
+    selectedRow = undefined;
+    draw();
+  },
 };
 
 /** Asks the host what the draft of the field does; an answer to an older request is ignored. */

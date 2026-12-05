@@ -35,6 +35,7 @@ import type {
   FieldValue,
   ProblemState,
   ProblemView,
+  RecordReferral,
   RecordRowView,
   RecordTypeView,
   Referral,
@@ -247,6 +248,38 @@ function referrals(loaded: LoadedDataSet, all: readonly LoadedDataSet[]): Referr
   return found;
 }
 
+/** The records of the project that refer to each key of a set's records, by the key. */
+function recordReferrals(
+  loaded: LoadedDataSet,
+  all: readonly LoadedDataSet[],
+): ReadonlyMap<string, RecordReferral[]> {
+  const found = new Map<string, RecordReferral[]>();
+  for (const other of all) {
+    for (const field of other.set.type.fields) {
+      const value = field.type.kind === 'list' ? field.type.of : field.type;
+      if (value.kind !== 'reference' || value.to !== loaded.set.type.name) continue;
+      for (const record of other.set.records) {
+        const held = record.values.get(field.name);
+        const keys = held === undefined ? [] : typeof held === 'string' ? [held] : held;
+        for (const key of new Set(keys)) {
+          const source = recordSource(other, record.place);
+          found.set(key, [
+            ...(found.get(key) ?? []),
+            {
+              set: other.name,
+              place: record.place,
+              ...(record.key !== undefined ? { key: record.key } : {}),
+              field: field.name,
+              ...(source !== undefined ? { source } : {}),
+            },
+          ]);
+        }
+      }
+    }
+  }
+  return found;
+}
+
 const fieldColumn = (field: RecordField) => ({ name: field.name, label: field.label });
 
 function typeFrom(loaded: LoadedDataSet, settings: ProjectSettings): DataSetView['typeFrom'] {
@@ -310,6 +343,7 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
     const owned =
       loaded.source.kind === 'file' &&
       settings.data?.find((each) => each.name === loaded.name)?.owned === true;
+    const referring = owned ? recordReferrals(loaded, project.data) : undefined;
     const perRecord = new Map<number, number>();
     for (const problem of shown) {
       if (problem.place !== undefined && problem.state === 'shown') {
@@ -328,6 +362,7 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
         problems: perRecord.get(record.place) ?? 0,
         ...(owned
           ? {
+              referredBy: record.key === undefined ? [] : (referring?.get(record.key) ?? []),
               written: Object.fromEntries(
                 [...record.record.values].flatMap(([name, raw]) => {
                   const value = writtenValue(raw);

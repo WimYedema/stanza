@@ -38,6 +38,8 @@ export interface SetsActions {
   readonly cancelNewSet: () => void;
   /** Adds a record with the next key at the end of an owned data file. */
   readonly addRecord: (set: string) => void;
+  /** Removes a record of an owned data file. */
+  readonly removeRecord: (set: string, place: number) => void;
 }
 
 /** True when the set's name, its type or one of its fields holds the text of Find. */
@@ -390,6 +392,67 @@ export function recordInspector(
     list.append(...problems.map((problem) => problemItem(set, problem, actions)));
     root.append(list);
   }
+  if (form !== undefined) root.append(removal(set, record, actions));
+  return root;
+}
+
+/**
+ * "Remove record", which asks first and names the records that refer to it: once it is removed,
+ * they refer to a key that is not there, and show that as a problem.
+ */
+function removal(set: DataSetView, record: RecordRowView, actions: SetsActions): HTMLElement {
+  const root = el('div', 'removal');
+  const name = record.key ?? `record ${String(record.place)}`;
+  const ask = (): void => {
+    const box = el('div', 'confirm');
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', `Remove ${name}`);
+    box.append(el('p', undefined, `Remove ${name} from ${set.source}?`));
+    const referring = record.referredBy ?? [];
+    if (referring.length > 0) {
+      box.append(
+        el(
+          'p',
+          'error',
+          `${plural(referring.length, 'record refers', 'records refer')} to it, and would then refer to a key that is not there:`,
+        ),
+      );
+      const list = el('ul');
+      for (const each of referring) {
+        const item = el('li');
+        const text = `${each.set} · ${each.key ?? `record ${String(each.place)}`} · ${each.field}`;
+        const source = each.source;
+        item.append(
+          source === undefined
+            ? text
+            : link(text, 'Open the record where it is written', () => {
+                actions.open(source);
+              }),
+        );
+        list.append(item);
+      }
+      box.append(list);
+    }
+    const row = el('div', 'actions');
+    const remove = button('Remove', `Remove ${name} from ${set.source}`, () => {
+      actions.removeRecord(set.name, record.place);
+    });
+    row.append(
+      remove,
+      button('Cancel', 'Keep the record', () => {
+        root.replaceChildren(start());
+      }),
+    );
+    box.append(row);
+    root.replaceChildren(box);
+    remove.focus();
+  };
+  const start = (): HTMLElement => {
+    const row = el('div', 'actions');
+    row.append(button('Remove record', `Remove ${name}, after asking`, ask));
+    return row;
+  };
+  root.append(start());
   return root;
 }
 

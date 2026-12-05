@@ -111,6 +111,7 @@ const spies = {
   addSet: vi.fn(),
   cancelNewSet: vi.fn(),
   addRecord: vi.fn(),
+  removeRecord: vi.fn(),
 };
 const act: SetsActions = spies;
 const edit = vi.fn();
@@ -199,6 +200,46 @@ describe('records of an owned file in the Data sets view', () => {
     expect(root.querySelector('.add-record')).toBeNull();
     root.replaceChildren(recordTable({ ...RISKS, records: [] }, undefined, false, act));
     expect(root.querySelector('.add-record')).not.toBeNull();
+  });
+
+  it('removes a record after asking, naming the records that refer to it', () => {
+    const referred = {
+      ...RECORD,
+      referredBy: [
+        {
+          set: 'actions',
+          place: 2,
+          key: 'A-02',
+          field: 'risk',
+          source: { path: 'register.stanza.md', nodeId: 'r2abcdefgh' },
+        },
+      ],
+    };
+    root.append(recordInspector(RISKS, referred, act, recordForm(MODEL, RISK, referred, edit)));
+    const buttonOf = (text: string): HTMLButtonElement => {
+      const found = [...root.querySelectorAll('button')].find((b) => b.textContent === text);
+      if (found === undefined) throw new Error(`No button "${text}".`);
+      return found;
+    };
+    buttonOf('Remove record').click();
+    expect(spies.removeRecord).not.toHaveBeenCalled();
+    const confirm = root.querySelector('.confirm');
+    expect(confirm?.querySelector('p')?.textContent).toBe('Remove R-001 from data/risks.yaml?');
+    expect(confirm?.querySelector('.error')?.textContent).toBe(
+      '1 record refers to it, and would then refer to a key that is not there:',
+    );
+    buttonOf('actions · A-02 · risk').click();
+    expect(spies.open).toHaveBeenCalledWith({ path: 'register.stanza.md', nodeId: 'r2abcdefgh' });
+    buttonOf('Cancel').click();
+    expect(root.querySelector('.confirm')).toBeNull();
+    buttonOf('Remove record').click();
+    buttonOf('Remove').click();
+    expect(spies.removeRecord).toHaveBeenCalledWith('risks', 1);
+  });
+
+  it('offers no removal for a record that is not in an owned file', () => {
+    root.append(recordInspector(OWNERS_READ, RECORD, act));
+    expect(root.querySelector('.removal')).toBeNull();
   });
 
   it('shows the form in the record inspector in place of the values', () => {

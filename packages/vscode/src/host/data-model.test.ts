@@ -83,6 +83,17 @@ describe('dataModel', () => {
       insured: 'yes',
       review: '2027-03-01',
     });
+    // The actions in the register refer to risks; removing one would leave them without it.
+    expect(risks?.records[0]?.referredBy).toEqual([
+      {
+        set: 'actions',
+        place: 1,
+        key: 'A-01',
+        field: 'risk',
+        source: { path: 'documents/register.stanza.md', nodeId: expect.any(String) as string },
+      },
+    ]);
+    expect(risks?.records[2]?.referredBy).toEqual([]);
     // A file that is not owned is not edited, so it needs neither.
     expect(owners?.nextKey).toBeUndefined();
     expect(owners?.records[0]?.written).toBeUndefined();

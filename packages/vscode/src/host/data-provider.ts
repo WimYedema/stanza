@@ -27,7 +27,13 @@ import { buildDataHtml } from './data-html.js';
 import { dataChangeCount, dataModel, placedViews, recordSets } from './data-model.js';
 import { fieldEffect, fieldSteps } from './field-change.js';
 import { lineEdit } from './line-diff.js';
-import { addRecord, editRecordValue, type OwnedFile, type RecordEdit } from './record-edit.js';
+import {
+  addRecord,
+  editRecordValue,
+  removeRecord,
+  type OwnedFile,
+  type RecordEdit,
+} from './record-edit.js';
 import { sectionEffect, sectionSteps } from './section-change.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import { normalized } from './review.js';
@@ -401,6 +407,13 @@ class DataSession {
           if (added !== undefined) {
             await this.post({ type: 'record-added', set: message.set, place: added });
           }
+        }
+        return;
+      case 'remove-record':
+        if (this.accepted) {
+          await this.editOwnedFile(message.set, (text, file) =>
+            removeRecord(text, file, message.place),
+          );
         }
         return;
       case 'preview-section':

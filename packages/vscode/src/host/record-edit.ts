@@ -95,3 +95,14 @@ export function addRecord(text: string, file: OwnedFile, generate: () => string)
   const { records } = completeDataRecords(added, file.type, generate);
   return { ok: true, text: writeDataFile(records, file), place: records.length };
 }
+
+/** The file without the record at `place`, counted from 1. */
+export function removeRecord(text: string, file: OwnedFile, place: number): RecordEdit {
+  const read = readWhole(text, file);
+  if (!read.ok) return read;
+  if (read.records[place - 1] === undefined) {
+    return { ok: false, message: `${file.path} has no record ${String(place)}.` };
+  }
+  const records = read.records.filter((_, index) => index !== place - 1);
+  return { ok: true, text: writeDataFile(records, file), place };
+}

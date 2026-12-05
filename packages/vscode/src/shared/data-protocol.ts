@@ -34,6 +34,15 @@ export interface ProblemView {
 /** A value of a field as the inspector edits it: text, or the items of a list. */
 export type FieldValue = string | readonly string[];
 
+/** A record that refers to another by its key. */
+export interface RecordReferral {
+  readonly set: string;
+  readonly place: number;
+  readonly key?: string;
+  readonly field: string;
+  readonly source?: SourcePlace;
+}
+
 export interface RecordRowView {
   readonly place: number;
   readonly key?: string;
@@ -44,6 +53,8 @@ export interface RecordRowView {
    * for the inspector to edit: yes and no as `yes` and `no`, a list as its items.
    */
   readonly written?: Readonly<Record<string, FieldValue>>;
+  /** For a record of an owned data file: the records of the project that refer to its key. */
+  readonly referredBy?: readonly RecordReferral[];
   readonly source?: SourcePlace;
   /** The count of its problems that are shown. */
   readonly problems: number;
@@ -347,6 +358,8 @@ export type DataWebviewMessage =
     }
   /** Adds a record with the next key at the end of an owned data file. */
   | { readonly type: 'add-record'; readonly set: string }
+  /** Removes a record of an owned data file. */
+  | { readonly type: 'remove-record'; readonly set: string; readonly place: number }
   /** What changing a section's rule to the draft does; without a draft, removing it. */
   | {
       readonly type: 'preview-section';
@@ -557,6 +570,13 @@ export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | unde
     case 'add-record': {
       const set = text(raw['set']);
       return set === undefined ? undefined : { type: 'add-record', set };
+    }
+    case 'remove-record': {
+      const set = text(raw['set']);
+      const place = raw['place'];
+      return set !== undefined && typeof place === 'number' && Number.isInteger(place) && place > 0
+        ? { type: 'remove-record', set, place }
+        : undefined;
     }
     case 'preview-section':
     case 'change-section': {

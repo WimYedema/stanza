@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { RecordType } from '@stanza/core';
 import { parseProject } from '@stanza/format';
-import { addRecord, editRecordValue, type OwnedFile } from './record-edit.js';
+import { addRecord, editRecordValue, removeRecord, type OwnedFile } from './record-edit.js';
 
 const example = (path: string): string =>
   readFileSync(
@@ -79,6 +79,23 @@ describe('editRecordValue', () => {
     const file: OwnedFile = { path: 'people.csv', format: 'csv', type };
     const text = ok(editRecordValue('name,tags\nAnn,\n', file, 1, 'tags', ['a', ' ', 'b ']));
     expect(text).toBe('name,tags\nAnn,"a, b"\n');
+  });
+});
+
+describe('removeRecord', () => {
+  it('removes one record and keeps the others in their order', () => {
+    const result = removeRecord(RISKS, FILE, 2);
+    if (!result.ok) throw new Error(result.message);
+    expect(result.text).not.toContain('R-002');
+    expect([...result.text.matchAll(/^- number: (.*)$/gm)].map((match) => match[1])).toEqual([
+      'R-001',
+      'R-003',
+      'R-004',
+    ]);
+    expect(removeRecord(RISKS, FILE, 5)).toEqual({
+      ok: false,
+      message: 'data/risks.yaml has no record 5.',
+    });
   });
 });
 

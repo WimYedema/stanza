@@ -131,6 +131,8 @@ ${CHROME_CSS}
     background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
     border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 2px; }
   .records .add-record { margin: 0 0 8px; }
+  .removal .confirm { margin: 12px 0; padding: 8px 10px; border: 1px solid var(--vscode-panel-border, #444444); border-radius: 4px; }
+  .removal .confirm p { margin: 0 0 6px; }
   .fields tbody tr:focus { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
   .fields td.count { color: var(--vscode-descriptionForeground, #a9a9a9); white-space: nowrap; }
   .add-field { margin: 8px 0 0; }

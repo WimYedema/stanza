@@ -130,6 +130,14 @@ describe('the messages of a field', () => {
       { type: 'add-record' },
     ];
     for (const message of refused) expect(parseDataWebviewMessage(message)).toBeUndefined();
+    expect(parseDataWebviewMessage({ type: 'remove-record', set: 'risks', place: 3 })).toEqual({
+      type: 'remove-record',
+      set: 'risks',
+      place: 3,
+    });
+    expect(
+      parseDataWebviewMessage({ type: 'remove-record', set: 'risks', place: 1.5 }),
+    ).toBeUndefined();
     expect(parseDataWebviewMessage({ type: 'add-record', set: 'risks' })).toEqual({
       type: 'add-record',
       set: 'risks',
