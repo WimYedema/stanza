@@ -89,6 +89,28 @@ ${CHROME_CSS}
   .types-view { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
   .type-item { grid-template-columns: minmax(0, 1fr); }
   .type-detail h2 { margin: 12px 0 8px; font-size: 13px; }
+  .about-type { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+  .about-type dt { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .about-type dd { margin: 0; overflow-wrap: anywhere; }
+  /* The sections of a document type, with dashed lines where other sections are allowed. */
+  .sections { margin: 0; padding: 0; list-style: none; max-width: 48em; }
+  .sections .other-sections { height: 0; margin: 4px 0; border-top: 1px dashed var(--vscode-panel-border, #444444); }
+  .section-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%;
+    padding: 6px 8px; border: 1px solid transparent; border-radius: 4px; background: none; color: inherit;
+    font: inherit; text-align: left; cursor: pointer; }
+  .section-item .about { grid-column: 1; font-size: 12px; }
+  .section-item .badge { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .section-item .badge + .badge { grid-column: 3; }
+  .section-item:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
+  /* Selected in the centre as a field row or a record row is, not as an item of the list. */
+  .section-item[aria-selected="true"] { background: var(--vscode-list-inactiveSelectionBackground, #37373d); }
+  .section-item:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
+  /* A change that is not kept yet. */
+  .section-item.moved { border: 1px dashed var(--vscode-focusBorder, #007fd4); }
+  .badge.moved { background: transparent; color: var(--vscode-focusBorder, #007fd4);
+    border: 1px solid var(--vscode-focusBorder, #007fd4); }
+  .content-choices { display: flex; flex-direction: column; gap: 4px; }
+  .side .breaks { gap: 6px; }
   /* The inspector. */
   .side { padding: 0 14px; }
   .side .breadcrumb { margin: 0 0 8px; overflow-wrap: anywhere; }
@@ -110,6 +132,13 @@ ${CHROME_CSS}
     background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
     border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 2px; }
   .side .actions { display: flex; gap: 6px; margin: 12px 0; }
+  .side textarea { box-sizing: border-box; padding: 4px 6px; font: inherit; resize: vertical;
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 2px; }
+  .records .add-record { margin: 0 0 8px; }
+  /* A record's field marked as a form in a document marks it: required and empty, or not read. */
+  .record-form label.form-required { box-shadow: inset 3px 0 0 var(--vscode-editorWarning-foreground, #cca700); padding-left: 8px; }
+  .record-form label.form-invalid { box-shadow: inset 3px 0 0 var(--vscode-errorForeground, #f14c4c); padding-left: 8px; }
   .fields tbody tr:focus { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
   .fields td.count { color: var(--vscode-descriptionForeground, #a9a9a9); white-space: nowrap; }
   .add-field { margin: 8px 0 0; }

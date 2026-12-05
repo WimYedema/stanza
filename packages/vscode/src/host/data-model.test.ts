@@ -72,6 +72,33 @@ describe('dataModel', () => {
     });
   });
 
+  it('gives the records of an owned file as written, and the key of a new record', async () => {
+    const { sets } = await model();
+    const risks = sets.find((set) => set.name === 'risks');
+    const owners = sets.find((set) => set.name === 'owners');
+    expect(risks?.nextKey).toBe('R-005');
+    expect(risks?.records[0]?.written).toMatchObject({
+      number: 'R-001',
+      cost: '25000',
+      insured: 'yes',
+      review: '2027-03-01',
+    });
+    // The actions in the register refer to risks; removing one would leave them without it.
+    expect(risks?.records[0]?.referredBy).toEqual([
+      {
+        set: 'actions',
+        place: 1,
+        key: 'A-01',
+        field: 'risk',
+        source: { path: 'documents/register.stanza.md', nodeId: expect.any(String) as string },
+      },
+    ]);
+    expect(risks?.records[2]?.referredBy).toEqual([]);
+    // A file that is not owned is not edited, so it needs neither.
+    expect(owners?.nextKey).toBeUndefined();
+    expect(owners?.records[0]?.written).toBeUndefined();
+  });
+
   it('gives the views that show a set and the sets that refer to it', async () => {
     const { sets } = await model();
     const risks = sets.find((set) => set.name === 'risks');

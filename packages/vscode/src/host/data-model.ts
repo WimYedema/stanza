@@ -1,13 +1,21 @@
 import {
   VIEW_STANZA_KIND,
   applyChecks,
+  checkDocumentSectionRules,
   fieldCounts,
   metadataRecordType,
+  newDocumentFileName,
+  nextDocumentKey,
+  nextInSequence,
+  parseSequence,
+  recordField,
   type Block,
+  type DocumentType,
   type FileDiagnostic,
   type ListItemBlock,
   type PlacedView,
   type ProjectSettings,
+  type RawValue,
   type RecordField,
   type RecordSet,
   type RecordType,
@@ -24,11 +32,14 @@ import type {
   DataModel,
   DataSetView,
   DocumentTypeView,
+  FieldValue,
   ProblemState,
   ProblemView,
+  RecordReferral,
   RecordRowView,
   RecordTypeView,
   Referral,
+  SectionBreakView,
   SetGroup,
   SourcePlace,
   ViewUse,
@@ -106,6 +117,30 @@ export function recordSets(project: LoadedProject, settings: ProjectSettings): R
 
 const valueText = (value: string | readonly string[]): string =>
   typeof value === 'string' ? value : value.join(', ');
+
+/** A value as it is written, as the inspector edits it; undefined for one that is empty. */
+function writtenValue(raw: RawValue): FieldValue | undefined {
+  if (raw === null) return undefined;
+  if (typeof raw === 'boolean') return raw ? 'yes' : 'no';
+  if (typeof raw === 'number') return String(raw);
+  if (typeof raw === 'string') return raw;
+  return raw.flatMap((item) => {
+    const value = writtenValue(item);
+    return value === undefined ? [] : typeof value === 'string' ? [value] : value;
+  });
+}
+
+/** The key a new record of a set gets: the next number of its key field's sequence. */
+function nextSetKey(loaded: LoadedDataSet): string | undefined {
+  const { type } = loaded.set;
+  const key = type.key === undefined ? undefined : recordField(type, type.key);
+  const sequence = key?.sequence === undefined ? undefined : parseSequence(key.sequence);
+  if (sequence === undefined) return undefined;
+  return nextInSequence(
+    sequence,
+    loaded.set.records.flatMap((record) => record.key ?? []),
+  );
+}
 
 function groupOf(loaded: LoadedDataSet): SetGroup {
   return loaded.source.kind === 'table'
@@ -213,6 +248,38 @@ function referrals(loaded: LoadedDataSet, all: readonly LoadedDataSet[]): Referr
   return found;
 }
 
+/** The records of the project that refer to each key of a set's records, by the key. */
+function recordReferrals(
+  loaded: LoadedDataSet,
+  all: readonly LoadedDataSet[],
+): ReadonlyMap<string, RecordReferral[]> {
+  const found = new Map<string, RecordReferral[]>();
+  for (const other of all) {
+    for (const field of other.set.type.fields) {
+      const value = field.type.kind === 'list' ? field.type.of : field.type;
+      if (value.kind !== 'reference' || value.to !== loaded.set.type.name) continue;
+      for (const record of other.set.records) {
+        const held = record.values.get(field.name);
+        const keys = held === undefined ? [] : typeof held === 'string' ? [held] : held;
+        for (const key of new Set(keys)) {
+          const source = recordSource(other, record.place);
+          found.set(key, [
+            ...(found.get(key) ?? []),
+            {
+              set: other.name,
+              place: record.place,
+              ...(record.key !== undefined ? { key: record.key } : {}),
+              field: field.name,
+              ...(source !== undefined ? { source } : {}),
+            },
+          ]);
+        }
+      }
+    }
+  }
+  return found;
+}
+
 const fieldColumn = (field: RecordField) => ({ name: field.name, label: field.label });
 
 function typeFrom(loaded: LoadedDataSet, settings: ProjectSettings): DataSetView['typeFrom'] {
@@ -273,6 +340,10 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
 
   const sets: DataSetView[] = perSet.map(({ loaded, problems }) => {
     const shown = problemViews(problems, loaded);
+    const owned =
+      loaded.source.kind === 'file' &&
+      settings.data?.find((each) => each.name === loaded.name)?.owned === true;
+    const referring = owned ? recordReferrals(loaded, project.data) : undefined;
     const perRecord = new Map<number, number>();
     for (const problem of shown) {
       if (problem.place !== undefined && problem.state === 'shown') {
@@ -289,11 +360,21 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
         ),
         ...(source !== undefined ? { source } : {}),
         problems: perRecord.get(record.place) ?? 0,
+        ...(owned
+          ? {
+              referredBy: record.key === undefined ? [] : (referring?.get(record.key) ?? []),
+              written: Object.fromEntries(
+                [...record.record.values].flatMap(([name, raw]) => {
+                  const value = writtenValue(raw);
+                  return value === undefined ? [] : [[name, value]];
+                }),
+              ),
+            }
+          : {}),
       };
     });
-    const entry = settings.data?.find((each) => each.name === loaded.name);
-    const access =
-      loaded.source.kind !== 'file' ? undefined : entry?.owned === true ? 'owned' : 'read-only';
+    const access = loaded.source.kind !== 'file' ? undefined : owned ? 'owned' : 'read-only';
+    const nextKey = owned ? nextSetKey(loaded) : undefined;
     return {
       name: loaded.name,
       group: groupOf(loaded),
@@ -303,6 +384,7 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
       typeFrom: typeFrom(loaded, settings),
       ...(loaded.set.type.key !== undefined ? { key: loaded.set.type.key } : {}),
       ...(access !== undefined ? { access } : {}),
+      ...(nextKey !== undefined ? { nextKey } : {}),
       fields: loaded.set.type.fields.map(fieldColumn),
       records,
       problems: shown,
@@ -381,12 +463,9 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
     };
   };
   const recordTypes: RecordTypeView[] = (settings.recordTypes ?? []).map(typeView);
-  const documentTypes: DocumentTypeView[] = (settings.documentTypes ?? []).map((type) => ({
-    name: type.name,
-    ...(type.record !== undefined ? { record: type.record } : {}),
-    ...(type.fileName !== undefined ? { fileName: type.fileName } : {}),
-    sections: type.sections.map(({ heading, level, required }) => ({ heading, level, required })),
-  }));
+  const documentTypes: DocumentTypeView[] = (settings.documentTypes ?? []).map((type) =>
+    documentTypeView(project, settings, type),
+  );
   const problems = sets.flatMap((set) => set.problems);
   return {
     sets,
@@ -400,6 +479,85 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
       shown: problems.filter((problem) => problem.state === 'shown').length,
       accepted: problems.filter((problem) => problem.state === 'accepted').length,
     },
+  };
+}
+
+/** The title of the example of a document type's file name. */
+export const EXAMPLE_TITLE = 'A new document';
+
+/**
+ * A document type as the editor shows it (ADR 0114): its record type, key and sequence with the
+ * next key, its file name with an example, and its sections, each with the documents of the type
+ * that break its rule and what the project's checks make of their problems.
+ */
+function documentTypeView(
+  project: LoadedProject,
+  settings: ProjectSettings,
+  type: DocumentType,
+): DocumentTypeView {
+  const record = settings.recordTypes?.find((each) => each.name === type.record);
+  const key = record?.key === undefined ? undefined : recordField(record, record.key);
+  const documents = project.documents.filter(({ document }) => document.meta.type === type.name);
+  const nextKey = nextDocumentKey(
+    record,
+    documents.map(({ document }) => document),
+  );
+  const example = newDocumentFileName(
+    type,
+    EXAMPLE_TITLE,
+    new Map(key !== undefined && nextKey !== undefined ? [[key.name, nextKey]] : []),
+  );
+
+  const found = documents.flatMap(({ path, document }) =>
+    checkDocumentSectionRules(document, type).map(({ rule, diagnostic }) => ({
+      rule,
+      diagnostic: { ...diagnostic, file: path } satisfies FileDiagnostic,
+    })),
+  );
+  const states = statesOf(
+    project,
+    found.map((each) => each.diagnostic),
+  );
+  const rank: Readonly<Record<ProblemState, number>> = { shown: 0, accepted: 1, suppressed: 2 };
+  const breaksOf = (rule: number): SectionBreakView[] => {
+    const byPath = new Map<string, { problems: FileDiagnostic[]; state: ProblemState }>();
+    found.forEach((each, index) => {
+      const state = states.get(index)?.state;
+      if (each.rule !== rule || state === undefined) return;
+      const path = each.diagnostic.file;
+      const before = byPath.get(path);
+      byPath.set(path, {
+        problems: [...(before?.problems ?? []), each.diagnostic],
+        state: before === undefined || rank[state] < rank[before.state] ? state : before.state,
+      });
+    });
+    return [...byPath].map(([path, { problems, state }]) => {
+      const nodeId = problems.find((problem) => problem.nodeId !== undefined)?.nodeId;
+      return {
+        path,
+        source: { path, ...(nodeId !== undefined ? { nodeId } : {}) },
+        problems: problems.map((problem) => problem.message),
+        state,
+      };
+    });
+  };
+
+  return {
+    name: type.name,
+    ...(type.record !== undefined ? { record: type.record } : {}),
+    ...(key !== undefined ? { key: key.name } : {}),
+    ...(key?.sequence !== undefined ? { sequence: key.sequence } : {}),
+    ...(nextKey !== undefined ? { nextKey } : {}),
+    ...(type.fileName !== undefined ? { fileName: type.fileName } : {}),
+    example,
+    documents: documents.length,
+    sections: type.sections.map((section, rule) => ({
+      heading: section.heading,
+      level: section.level,
+      required: section.required,
+      ...(section.content !== undefined ? { content: section.content } : {}),
+      breaks: breaksOf(rule),
+    })),
   };
 }
 

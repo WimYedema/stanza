@@ -12,7 +12,9 @@ import { el, option } from '../shared/dom.js';
 /**
  * The Data sets view of the data editor (ADR 0114): the sets grouped by where they are, the
  * records of the one selected beside them, read only, and in the inspector the set or the record
- * selected. The data editor writes no document: a problem's way out opens where the record is.
+ * selected. The data editor writes no document: a problem's way out opens where the record is. A
+ * record of a data file that Stanza owns (ADR 0112) is the exception: the inspector edits it, and
+ * "+ New record" adds one.
  */
 
 export const GROUPS: readonly { readonly id: SetGroup; readonly title: string }[] = [
@@ -34,6 +36,15 @@ export interface SetsActions {
   readonly newSet: () => void;
   readonly addSet: (set: NewSet) => void;
   readonly cancelNewSet: () => void;
+  /** Adds a record with the next key at the end of an owned data file. */
+  readonly addRecord: (set: string) => void;
+  /**
+   * Proposes to remove a record of an owned data file: shown with what it does, as a change of a
+   * type is, until it is kept or cancelled.
+   */
+  readonly removeRecord: (set: string, place: number) => void;
+  readonly keepRemoval: () => void;
+  readonly cancelRemoval: () => void;
 }
 
 /** True when the set's name, its type or one of its fields holds the text of Find. */
@@ -139,6 +150,17 @@ export function recordTable(
   const root = el('section', 'records');
   root.setAttribute('aria-label', `Records of ${set.name}`);
   root.append(el('h2', undefined, `${set.name} · ${plural(set.records.length, 'record')}`));
+  if (set.access === 'owned') {
+    const add = button(
+      set.nextKey === undefined ? '+ New record' : `+ New record ${set.nextKey}`,
+      `Add a record at the end of ${set.source}${set.nextKey === undefined ? '' : ` with the key ${set.nextKey}`}`,
+      () => {
+        actions.addRecord(set.name);
+      },
+    );
+    add.classList.add('add-record');
+    root.append(add);
+  }
   if (set.records.length === 0) {
     root.append(el('p', 'muted', 'The set has no records.'));
     return root;
@@ -326,11 +348,17 @@ export function setInspector(set: DataSetView, actions: SetsActions): HTMLElemen
   return root;
 }
 
-/** The inspector of a record: its fields and where it is written, read only. */
+/**
+ * The inspector of a record: its fields and where it is written. The fields are read only, unless
+ * `form` is given, which edits a record of an owned data file; `removing` is true while its removal
+ * waits to be kept.
+ */
 export function recordInspector(
   set: DataSetView,
   record: RecordRowView,
   actions: SetsActions,
+  form?: HTMLElement,
+  removing = false,
 ): HTMLElement {
   const root = el('div', 'record-inspector');
   const crumb = el('p', 'breadcrumb');
@@ -342,11 +370,20 @@ export function recordInspector(
     ` › ${record.key ?? `record ${String(record.place)}`}`,
   );
   root.append(crumb);
-  root.append(
-    definitions(
-      set.fields.map((field) => [field.label, record.values[field.name] ?? '—'] as const),
-    ),
-  );
+  const name = record.key ?? `Record ${String(record.place)}`;
+  if (form !== undefined && removing) {
+    root.append(
+      el('p', undefined, `${name} is removed from ${set.source} when the change is kept.`),
+    );
+  } else if (form !== undefined) {
+    root.append(form);
+  } else {
+    root.append(
+      definitions(
+        set.fields.map((field) => [field.label, record.values[field.name] ?? '—'] as const),
+      ),
+    );
+  }
   root.append(el('h2', undefined, 'Written in'));
   if (record.source === undefined) root.append(el('p', 'muted', 'Unknown.'));
   else {
@@ -364,7 +401,77 @@ export function recordInspector(
     list.append(...problems.map((problem) => problemItem(set, problem, actions)));
     root.append(list);
   }
+  if (form !== undefined) root.append(...removal(set, record, removing, actions));
   return root;
+}
+
+/**
+ * Removing a record, as removing a field or a section is: "Remove record" proposes it, and the
+ * inspector shows what it does, the records that would then refer to a key that is not there,
+ * with Keep the change and Cancel.
+ */
+function removal(
+  set: DataSetView,
+  record: RecordRowView,
+  removing: boolean,
+  actions: SetsActions,
+): HTMLElement[] {
+  const name = record.key ?? `record ${String(record.place)}`;
+  if (!removing) {
+    const row = el('div', 'actions');
+    row.append(
+      button('Remove record', `Remove ${name}, after showing what it does`, () => {
+        actions.removeRecord(set.name, record.place);
+      }),
+    );
+    return [row];
+  }
+  const parts: HTMLElement[] = [el('h2', undefined, 'What this change does')];
+  const referring = record.referredBy ?? [];
+  if (referring.length === 0) {
+    parts.push(el('p', 'muted', 'No record refers to it.'));
+  } else {
+    const item = el('li');
+    item.append(
+      el(
+        'b',
+        undefined,
+        `${plural(referring.length, 'record')} would refer to a key that is not there`,
+      ),
+    );
+    const list = el('ul', 'records-broken');
+    for (const each of referring) {
+      const line = el('li');
+      const text = `${each.set} · ${each.key ?? `record ${String(each.place)}`} · ${each.field}`;
+      const source = each.source;
+      line.append(
+        source === undefined
+          ? text
+          : link(text, 'Open the record where it is written', () => {
+              actions.open(source);
+            }),
+      );
+      list.append(line);
+    }
+    item.append(list);
+    const effect = el('ul', 'effect');
+    effect.append(item);
+    parts.push(
+      effect,
+      el(
+        'p',
+        'muted',
+        'Records that no longer fit show as problems once it is kept, until they are changed or the baseline accepts them.',
+      ),
+    );
+  }
+  const row = el('div', 'actions');
+  row.append(
+    button('Keep the change', `Remove ${name} from ${set.source}`, actions.keepRemoval),
+    button('Cancel', 'Keep the record', actions.cancelRemoval),
+  );
+  parts.push(row);
+  return parts;
 }
 
 /**

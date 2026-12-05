@@ -3,7 +3,7 @@ import { loadedAt } from './load-start.js';
 import { performance } from 'node:perf_hooks';
 import * as vscode from 'vscode';
 import { StylesheetSaves } from './declare-variant.js';
-import { DataEditorProvider } from './data-provider.js';
+import { DataEditorProvider, saveActiveDataEditor } from './data-provider.js';
 import { registerEditStyles } from './edit-styles-command.js';
 import { registerOpenDataEditor } from './open-data-command.js';
 import { ExportOnSave } from './export-on-save.js';
@@ -95,6 +95,8 @@ export function activate(context: vscode.ExtensionContext): void {
       },
     ),
     vscode.workspace.registerTextDocumentContentProvider(SAVED_SCHEME, savedVersionProvider()),
+    // Ctrl+S in the data editor saves the data files it changed too (ADR 0114).
+    vscode.commands.registerCommand('stanza.saveData', saveActiveDataEditor),
   );
   const activation = {
     hostStart: performance.timeOrigin,
