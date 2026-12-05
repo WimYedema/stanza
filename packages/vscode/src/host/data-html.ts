@@ -36,6 +36,11 @@ ${CHROME_CSS}
     border: 1px solid var(--vscode-input-border, #3c3c3c); }
   #toolbar button.gaps[aria-pressed="true"] { background: var(--vscode-toolbar-activeBackground, rgba(99, 102, 103, 0.31)); }
   #toolbar .unsaved { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  #toolbar .group[data-group="list"] { padding-left: 0; border-left: 0; }
+  #toolbar .group[data-group="list"] button[aria-pressed="true"], #toolbar .group[data-group="inspector"] button[aria-pressed="true"] {
+    background: var(--vscode-toolbar-activeBackground, rgba(99, 102, 103, 0.31)); }
+  body.list-hidden .sets-view, body.list-hidden .types-view { grid-template-columns: minmax(0, 1fr); }
+  body.list-hidden .set-list, body.list-hidden .type-list { display: none; }
   #inspector .inspector-tabs { display: none; }
   #inspector .inspector-panels { padding: 10px 0 24px; }
   .muted, .inspector-empty { color: var(--vscode-descriptionForeground, #a9a9a9); }

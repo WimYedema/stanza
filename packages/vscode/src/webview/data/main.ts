@@ -57,11 +57,14 @@ const inspectorBody = element('inspector-body');
 interface Kept {
   readonly view: DataViewId;
   readonly inspector: InspectorState;
+  /** Whether the list of sets or types is shown beside what is selected. */
+  readonly list: boolean;
 }
 const stored = (api.getState() ?? {}) as Partial<Record<keyof Kept, unknown>>;
 let kept: Kept = {
   view: DATA_VIEWS.includes(stored.view as DataViewId) ? (stored.view as DataViewId) : 'sets',
   inspector: parseInspectorState(stored.inspector),
+  list: stored.list !== false,
 };
 const keep = (change: Partial<Kept>): void => {
   kept = { ...kept, ...change };
@@ -83,8 +86,37 @@ let fieldEffect: FieldEffectView | undefined;
 let previewRequest = 0;
 const showingAll = new Set<string>();
 
+// The inspector and the list beside what is selected can each be hidden, to give the records
+// the width of the editor; whether they are shown is kept.
+const inspector = createInspector({
+  root: element('inspector'),
+  top: element('top'),
+  initial: kept.inspector,
+  keep: (state) => {
+    keep({ inspector: state });
+  },
+});
+inspector.addTab('inspect', 'Inspector', inspectorBody, 'ⓘ');
+
+const listToggle = el('button', undefined, 'List');
+listToggle.type = 'button';
+listToggle.title = 'Show or hide the list of sets or types';
+function showList(): void {
+  document.body.classList.toggle('list-hidden', !kept.list);
+  listToggle.setAttribute('aria-pressed', String(kept.list));
+}
+listToggle.addEventListener('click', () => {
+  keep({ list: !kept.list });
+  showList();
+});
+showList();
+
 const topBar = createTopBar<DataViewId>(element('toolbar'), {
   view: kept.view,
+  end: [
+    { name: 'list', element: listToggle },
+    { name: 'inspector', element: inspector.toggle },
+  ],
   views: [
     { id: 'sets', title: 'Data sets' },
     { id: 'record-types', title: 'Record types' },
@@ -126,16 +158,6 @@ const topBar = createTopBar<DataViewId>(element('toolbar'), {
     send({ type: 'back-to-document' });
   },
 });
-
-const inspector = createInspector({
-  root: element('inspector'),
-  top: element('top'),
-  initial: { ...kept.inspector, open: true },
-  keep: (state) => {
-    keep({ inspector: state });
-  },
-});
-inspector.addTab('inspect', 'Inspector', inspectorBody, 'ⓘ');
 
 function showView(view: DataViewId): void {
   keep({ view });
@@ -215,6 +237,8 @@ const typesActions: TypesActions = {
   },
   selectField: (recordType, field) => {
     selectField(recordType, field);
+    // A field is edited in the inspector, so selecting one shows it.
+    inspector.show('inspect');
     draw();
   },
   moveField: (recordType, field, to) => {
@@ -223,6 +247,7 @@ const typesActions: TypesActions = {
   },
   addField: (recordType, name) => {
     selectField(recordType, name);
+    inspector.show('inspect');
     send({ type: 'add-field', recordType, name });
   },
   open: (source) => {

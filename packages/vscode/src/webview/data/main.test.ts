@@ -70,7 +70,16 @@ describe('the page of the data editor', () => {
     host({ type: 'model', model: MODEL });
     expect(document.getElementById('studio')?.hidden).toBe(false);
     button('#toolbar', 'Record types').click();
+    // The list and the inspector can be hidden, to give the records the width of the editor.
+    button('#toolbar', 'List').click();
+    expect(document.body.classList.contains('list-hidden')).toBe(true);
+    button('#toolbar', 'List').click();
+    expect(document.body.classList.contains('list-hidden')).toBe(false);
+    button('#toolbar', 'Inspector').click();
+    expect(button('#toolbar', 'Inspector').getAttribute('aria-pressed')).toBe('false');
     document.querySelector<HTMLElement>('tr[data-field="status"]')?.click();
+    // Selecting a field shows the inspector again, where the field is edited.
+    expect(button('#toolbar', 'Inspector').getAttribute('aria-pressed')).toBe('true');
     const label = document.querySelector<HTMLInputElement>('#side [data-control="Label"]');
     if (label === null) throw new Error('No label.');
     label.value = 'State';

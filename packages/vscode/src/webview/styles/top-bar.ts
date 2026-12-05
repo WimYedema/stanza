@@ -43,6 +43,8 @@ export interface TopBarOptions<V extends string = ViewId> {
   readonly onGaps?: () => void;
   /** Back to document was clicked. */
   readonly onBack?: () => void;
+  /** Buttons at the end of the bar, each in a group of its own that never folds. */
+  readonly end?: readonly { readonly name: string; readonly element: HTMLElement }[];
 }
 
 export interface TopBar<V extends string = ViewId> {
@@ -193,6 +195,11 @@ export function createTopBar<V extends string = ViewId>(
     gapsGroup,
     changesGroup,
     moreGroup,
+    ...(options.end ?? []).map(({ name, element }) => {
+      const made = group(name);
+      made.append(element);
+      return made;
+    }),
   );
 
   function choose(id: V): void {
