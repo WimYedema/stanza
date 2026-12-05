@@ -55,6 +55,7 @@ import {
   type Report,
 } from './yaml-decode.js';
 import { readPageTemplate } from './stylesheet-pages.js';
+import { readValueFormats } from './stylesheet-values.js';
 
 export interface StylesheetParseResult {
   readonly stylesheet: Stylesheet;
@@ -456,6 +457,7 @@ export function parseStylesheet(source: string): StylesheetParseResult {
       'table-of-contents',
       'captions',
       'diagrams',
+      'values',
     ],
     '',
     report,
@@ -487,10 +489,12 @@ export function parseStylesheet(source: string): StylesheetParseResult {
   };
   const captions = readCaptions(data, report);
   const diagrams = readDiagrams(data, report);
+  const values = readValueFormats(data, report);
   const withCaptions: Stylesheet = {
     ...stylesheet,
     ...(captions === undefined ? {} : { captions }),
     ...(diagrams === undefined ? {} : { diagrams }),
+    ...(values === undefined ? {} : { values }),
   };
 
   // The meaning of a stylesheet is only checked once it has been read without errors.

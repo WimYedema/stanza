@@ -18,7 +18,6 @@ The rest of the work on data, after the ADRs above. The note `data-model` sets t
 
 The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
 
-297. [S] - `values` in the stylesheet (ADR 0111): `format` reads `number` (decimal and group marks), `date` (a pattern of `D`, `DD`, `M`, `MM` and `YYYY`) and `yes-no`, with their defaults and diagnostics. After item 296.
 298. [M] - Views in the build (ADR 0111): `project` draws the views of a document from the sets it has read; `export-docx` and `css` draw a view as a table with its table style, and its caption numbered with the tables (ADRs 0102, 0103); a view with no record draws its header row. After item 297.
 299. [M] - Views in the editor (ADR 0111): the drawn table, read-only, with a link from each row (or from a key-value table) to its record's source; a note when no record matches; the view in the inspector as a form of its set, fields, filter and sort, with the fields and values of the record type to choose from. After item 298.
 300. [M] - Data files that Stanza owns (ADR 0112): `owned: true` in the catalogue; the normal form of an owned YAML, JSON or CSV file; `stanza format` writes it, with keys of Stanza's own and the numbers of a sequence, and `--check` reports `data-file-not-canonical`; no command ever writes a file that is not owned. After items 285 and 286.

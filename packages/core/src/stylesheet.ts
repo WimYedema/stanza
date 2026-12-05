@@ -1,4 +1,5 @@
 import { isStyleName, type StyleName } from './style-name.js';
+import type { ValueFormats } from './value-formats.js';
 
 /** A color: a literal `#RRGGBB` or the name of a color token. */
 export type ColorValue =
@@ -306,6 +307,8 @@ export interface Stylesheet {
   readonly captions?: CaptionNumbering;
   /** The colours of Mermaid diagrams by role (ADR 0104); absent means the defaults. */
   readonly diagrams?: DiagramStyle;
+  /** How views write numbers, dates and yes-no values (ADR 0111); absent means the defaults. */
+  readonly values?: ValueFormats;
 }
 
 /** The roles of the colours of a diagram (ADR 0104). */
