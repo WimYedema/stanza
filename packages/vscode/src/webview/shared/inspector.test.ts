@@ -18,6 +18,8 @@ let panel: HTMLElement;
 
 function make(initial: InspectorState = DEFAULT_INSPECTOR): void {
   root = document.createElement('aside');
+  // The document editor's page starts with it hidden until it is drawn.
+  root.hidden = true;
   top = document.createElement('div');
   document.body.append(top, root);
   kept = [];

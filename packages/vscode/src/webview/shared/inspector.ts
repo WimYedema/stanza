@@ -135,6 +135,8 @@ export function createInspector(options: InspectorOptions): Inspector {
     body.toggle('inspector-railed', railed);
     body.toggle('inspector-drawer', inDrawer);
     document.body.style.setProperty('--inspector-width', `${String(state.width)}px`);
+    // A page may start with the inspector hidden, until it is drawn; it is always there now.
+    root.hidden = false;
     rail.hidden = !railed;
     panel.hidden = !(docked || inDrawer);
     const closes = inDrawer ? 'Close the inspector' : 'Fold the inspector into its rail';
