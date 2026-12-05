@@ -15,6 +15,14 @@ export {
   type StylesheetEdit,
   type YamlValue,
 } from './edit-stylesheet.js';
+export {
+  editProjectData,
+  type DataChange,
+  type DataEdit,
+  type DataEditFailure,
+  type DataPart,
+  type DataValue,
+} from './edit-project-data.js';
 export { checkDocumentText, checkParsedDocument, type CheckResult } from './check.js';
 export { DOCUMENT_FORMAT_VERSION, FORMAT_VERSION } from './front-matter.js';
 export {
