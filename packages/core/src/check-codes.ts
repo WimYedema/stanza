@@ -218,6 +218,14 @@ const CODES = {
   'section-out-of-order': check('warning'),
   'section-content': check(),
   'file-name-mismatch': check('warning'),
+
+  // Checks of views (ADR 0111).
+  'invalid-view': check(),
+  'unknown-set': check(),
+  'unknown-view-field': check(),
+  'filter-field-type': check(),
+  'key-value-records': check(),
+  'view-of-invalid-set': check('warning'),
 } satisfies Record<string, CodeEntry>;
 
 export const DIAGNOSTIC_CODES: ReadonlyMap<string, CodeEntry> = new Map(Object.entries(CODES));

@@ -151,7 +151,7 @@ export async function loadData(
     if (documentType === undefined || record === undefined) return;
     const set = documentSet(name, documentType, record, documents);
     const source: SetSource = { kind: 'documents', type: typeName, paths: set.paths };
-    add(name, catalogued, source, PROJECT_FILE, record, set.records, false);
+    add(name, catalogued, source, PROJECT_FILE, set.type, set.records, false);
   };
 
   for (const entry of settings.data ?? []) {

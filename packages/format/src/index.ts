@@ -63,3 +63,4 @@ export { moveValuesToTokens, type UseTokensResult } from './use-tokens.js';
 export { COVER_PRESETS, applyCoverPreset, type CoverPreset } from './cover-presets.js';
 export { parseBaseline, serializeBaseline, type BaselineParseResult } from './baseline.js';
 export { readDocumentTypes } from './document-type-settings.js';
+export { readViewBlock } from './view-block.js';
