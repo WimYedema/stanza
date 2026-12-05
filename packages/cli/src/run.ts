@@ -11,6 +11,7 @@ import {
   formatDocuments,
   formatProject,
   hasErrors,
+  addDocument,
   adoptMarkdownDocument,
   applyMigration,
   applyProjectChecks,
@@ -88,6 +89,11 @@ Commands:
                        Add an ordinary Markdown file to the project as a new ${DOCUMENT_SUFFIX}
                        document, in the same way as import. The original is not changed. What
                        the dialect cannot hold is listed.
+  new document <title> [project] [--type <type>]
+                       Add a document to the project in documents/, named after its title,
+                       and add it to the list of documents. With --type, it is a document of
+                       that type: it gets the next number, the sections the type requires as
+                       headings, and the file name the type gives. Nothing is replaced.
   review inspect <file.docx> [project]
                        Read the comments of a reviewed DOCX that the project exported, and
                        list each one by document and heading, through the bookmarks of the
@@ -499,6 +505,46 @@ async function reviewPush(
 }
 
 /** `stanza import cover <file> [project] [--name <template>]` (ADR 0094). */
+/** `stanza new document <title> [project] [--type <type>]` (ADRs 0044, 0109). */
+async function newDocumentCommand(
+  io: Io,
+  positionals: readonly string[],
+  values: Readonly<Record<string, unknown>>,
+): Promise<number> {
+  const usage = (message: string): number => {
+    io.stderr(`stanza: ${message}\n\n${USAGE}`);
+    return 2;
+  };
+  const [what, title, folder = '.', ...more] = positionals;
+  if (what !== 'document' || title === undefined || title.trim() === '') {
+    return usage('new needs document and a title, as in: stanza new document "A title" [project].');
+  }
+  if (more.length > 0) return usage(`unexpected argument "${more.join(' ')}".`);
+  const other = Object.keys(values).filter((key) => key !== 'type');
+  if (other.length > 0) return usage('new document takes --type only.');
+  const type = typeof values['type'] === 'string' ? values['type'] : undefined;
+  const storage = (io.openStorage ?? nodeStorage)(resolve(io.cwd, folder));
+  const added = await addDocument(storage, {
+    title,
+    randomBytes: () => randomBytes(10),
+    ...(type !== undefined ? { type } : {}),
+  });
+  if (!added.ok) {
+    io.stdout(
+      added.reason === 'exists'
+        ? `Nothing was written: ${added.existing} exists already. Choose another title.\n`
+        : added.reason === 'unknown-type'
+          ? `Nothing was written: "${type ?? ''}" is no document type of the project${added.types.length === 0 ? ', which has none' : `; it has ${added.types.join(', ')}`}.\n`
+          : added.reason === 'project'
+            ? 'Nothing was written: the project cannot be read; run "stanza validate" to see why.\n'
+            : 'Nothing was written: a title is needed.\n',
+    );
+    return 1;
+  }
+  io.stdout(`Wrote ${added.document}${added.key !== undefined ? `, number ${added.key}` : ''}.\n`);
+  return 0;
+}
+
 async function importCoverCommand(
   io: Io,
   positionals: readonly string[],
@@ -656,6 +702,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         new: { type: 'boolean' },
         force: { type: 'boolean' },
         name: { type: 'string' },
+        type: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
       },
@@ -682,7 +729,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     command !== 'adopt' &&
     command !== 'migrate' &&
     command !== 'diagrams' &&
-    command !== 'review'
+    command !== 'review' &&
+    command !== 'new'
   ) {
     return usage(command === undefined ? 'no command given.' : `unknown command "${command}".`);
   }
@@ -691,6 +739,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     return usage('--new and --force apply to review push only.');
   }
   if (pushing) return reviewPush(io, positionals.slice(2), values);
+  if (command === 'new') return newDocumentCommand(io, positionals.slice(1), values);
+  if (values.type !== undefined) return usage('--type applies to new document only.');
   if (command === 'review') {
     const [action, file, folder = '.', ...more] = positionals.slice(1);
     if ((action !== 'inspect' && action !== 'pull') || file === undefined || !isWordFile(file)) {

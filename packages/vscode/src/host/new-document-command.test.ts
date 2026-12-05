@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { NEW_DOCUMENT_COMMAND, registerNewDocument } from './new-document-command.js';
@@ -12,6 +13,10 @@ const PROJECT = `stanza-format: 1
 title: 'Project'
 stylesheet: 'styles/default.yaml'
 `;
+const STYLESHEET = readFileSync(
+  new URL('../../../../fixtures/example-project/styles/default.yaml', import.meta.url),
+  'utf8',
+);
 const DOCUMENT = '/w/p/documents/one.stanza.md';
 const NEW_DOCUMENT = '/w/p/documents/meeting-notes.stanza.md';
 
@@ -80,5 +85,56 @@ describe('Stanza: New Document', () => {
     await run();
     expect(world.errors[0]).toContain('could not be written');
     expect(world.commands).toEqual([]);
+  });
+});
+
+describe('Stanza: New Document with document types (ADR 0109)', () => {
+  const TYPED = `${PROJECT}record-types:
+  adr:
+    key: number
+    fields:
+      number: { type: text, sequence: '0000', required: true }
+document-types:
+  adr:
+    record: adr
+    file-name: '{number}-{title}'
+    sections:
+      - { heading: 'Context' }
+`;
+
+  beforeEach(() => {
+    world.files.set('/w/p/stanza.yaml', TYPED);
+    world.files.set('/w/p/styles/default.yaml', STYLESHEET);
+  });
+
+  it('asks for the type, and makes a document of it', async () => {
+    await run();
+    expect(world.quickPicks[0]).toEqual([
+      expect.objectContaining({ label: 'adr' }),
+      expect.objectContaining({ label: 'No type' }),
+    ]);
+    const text = world.files.get('/w/p/documents/0001-meeting-notes.stanza.md') ?? '';
+    expect(text).toContain('type: "adr"\nnumber: "0001"\n');
+    expect(text).toContain('## Context');
+    expect(world.errors).toEqual([]);
+  });
+
+  it('makes a plain document when no type is picked', async () => {
+    world.quickPickIndex = 1;
+    await run();
+    expect(world.files.get(NEW_DOCUMENT)).toContain('# Meeting Notes');
+  });
+
+  it('does nothing when the pick is cancelled', async () => {
+    world.quickPickIndex = undefined;
+    await run();
+    expect(world.files.has(NEW_DOCUMENT)).toBe(false);
+    expect(world.inputOptions).toBeUndefined();
+  });
+
+  it('asks nothing in a project without document types', async () => {
+    world.files.set('/w/p/stanza.yaml', PROJECT);
+    await run();
+    expect(world.quickPicks).toEqual([]);
   });
 });

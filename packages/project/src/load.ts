@@ -1,6 +1,7 @@
 import {
   collectBlockIds,
   checkReferencePaths,
+  checkTypedDocument,
   indexProjectReferences,
   outlinePaths,
   projectIds,
@@ -270,6 +271,18 @@ export async function loadProject(
       projectIds: ids,
     });
     diagnostics.push(...inFile(path, checked.diagnostics));
+    // A document of a type is checked against it (ADR 0109).
+    diagnostics.push(
+      ...inFile(
+        path,
+        checkTypedDocument(
+          path,
+          checked.document,
+          settings.documentTypes ?? [],
+          settings.recordTypes ?? [],
+        ),
+      ),
+    );
     documents.push({
       path,
       document: checked.document,

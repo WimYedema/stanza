@@ -12,6 +12,8 @@ export interface DocumentMeta {
    * project root. Such a document is not reported as unlisted and is not built.
    */
   readonly reviews?: string;
+  /** The document type the document is of (ADR 0109), from the built-in field `type`. */
+  readonly type?: string;
   /** Project-specific entries with kebab-case keys. */
   readonly fields: Readonly<Record<string, MetaValue>>;
 }

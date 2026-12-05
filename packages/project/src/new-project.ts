@@ -1,4 +1,4 @@
-import { nodeIdFromRandomBytes, type Document, type NodeId } from '@stanza/core';
+import { nodeIdFromRandomBytes, titleSlug, type Document, type NodeId } from '@stanza/core';
 import { serializeDocument } from '@stanza/format';
 import { addAgentInstructions } from './agent-instructions.js';
 import { DEFAULT_STYLESHEET } from './default-stylesheet.js';
@@ -26,17 +26,7 @@ export type NewProjectResult =
 const STYLESHEET_PATH = 'styles/default.yaml';
 
 /** A file name from a title: lower case letters and digits, joined by hyphens. */
-export function slugOf(title: string): string {
-  const slug = title
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40)
-    .replace(/-+$/, '');
-  return slug === '' ? 'document' : slug;
-}
+export const slugOf = titleSlug;
 
 const yamlSingleQuoted = (text: string): string => `'${text.replaceAll("'", "''")}'`;
 

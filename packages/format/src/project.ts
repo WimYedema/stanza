@@ -32,6 +32,7 @@ import {
   type Report,
 } from './yaml-decode.js';
 import { readCatalogue, readRecordTypes } from './data-settings.js';
+import { readDocumentTypes } from './document-type-settings.js';
 
 export interface ProjectParseResult {
   readonly settings: ProjectSettings;
@@ -223,6 +224,7 @@ export function parseProject(source: string): ProjectParseResult {
       'review-protection',
       'record-types',
       'data',
+      'document-types',
       'checks',
     ],
     '',
@@ -240,6 +242,7 @@ export function parseProject(source: string): ProjectParseResult {
   const reviewProtection = readReviewProtection(data, report);
   const recordTypes = readRecordTypes(data, report);
   const catalogue = readCatalogue(data, report);
+  const documentTypes = readDocumentTypes(data, report);
   const checks = readChecks(data, report);
   const settings: ProjectSettings = {
     ...(title !== undefined ? { title } : {}),
@@ -251,6 +254,7 @@ export function parseProject(source: string): ProjectParseResult {
     ...(reviewProtection !== undefined ? { reviewProtection } : {}),
     ...(recordTypes !== undefined ? { recordTypes } : {}),
     ...(catalogue !== undefined ? { data: catalogue } : {}),
+    ...(documentTypes !== undefined ? { documentTypes } : {}),
     ...(checks !== undefined ? { checks } : {}),
   };
 

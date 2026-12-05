@@ -1,0 +1,315 @@
+import { describe, expect, it } from 'vitest';
+import type { Block, Document, DocumentMeta } from './document.js';
+import {
+  checkDocumentSections,
+  checkDocumentTypeName,
+  checkFileName,
+  documentSections,
+  documentSet,
+  newDocumentFileName,
+  nextDocumentKey,
+  titleSlug,
+  validateDocumentTypes,
+  type DocumentType,
+} from './document-types.js';
+import type { NodeId } from './ids.js';
+import type { RecordType } from './record-types.js';
+import { checkRecordSet } from './data-sets.js';
+
+const text = (value: string) => [{ type: 'text' as const, text: value, marks: [] }];
+const heading = (value: string, level: 1 | 2 | 3 = 2, id?: string): Block => ({
+  type: 'heading',
+  level,
+  content: text(value),
+  ...(id !== undefined ? { id: id as NodeId } : {}),
+});
+const paragraph = (value: string): Block => ({ type: 'paragraph', content: text(value) });
+const code = (id?: string): Block => ({
+  type: 'code',
+  text: 'x',
+  ...(id !== undefined ? { id: id as NodeId } : {}),
+});
+const doc = (blocks: Block[], meta: Partial<DocumentMeta> = {}): Document => ({
+  meta: { fields: {}, ...meta },
+  blocks,
+});
+
+const ADR_RECORD: RecordType = {
+  name: 'adr',
+  label: 'ADR',
+  key: 'number',
+  fields: [
+    {
+      name: 'number',
+      label: 'Number',
+      type: { kind: 'text' },
+      required: true,
+      sequence: '0000',
+    },
+    {
+      name: 'status',
+      label: 'Status',
+      type: { kind: 'choice', values: ['Proposed', 'Accepted'] },
+      required: true,
+    },
+  ],
+};
+
+const ADR: DocumentType = {
+  name: 'adr',
+  record: 'adr',
+  fileName: '{number}-{title}',
+  sections: [
+    { heading: 'Context', level: 2, required: true, content: [{ kind: 'text' }] },
+    { heading: 'Decision', level: 2, required: true },
+    { heading: 'Consequences', level: 2, required: true, content: [{ kind: 'text' }] },
+    { heading: 'Alternatives considered', level: 2, required: false },
+  ],
+};
+
+describe('validateDocumentTypes', () => {
+  it('accepts a type that names its record type and fields', () => {
+    expect(validateDocumentTypes([ADR], [ADR_RECORD])).toEqual([]);
+    expect(validateDocumentTypes([{ name: 'note', sections: [] }], [])).toEqual([]);
+  });
+
+  it('reports what does not hold together', () => {
+    const paths = validateDocumentTypes(
+      [
+        {
+          name: 'adr',
+          record: 'missing',
+          fileName: '{number}-{nope}',
+          sections: [
+            { heading: 'Context', level: 2, required: true },
+            { heading: 'Context', level: 2, required: true },
+            { heading: '', level: 9, required: true },
+            {
+              heading: 'Risks',
+              level: 2,
+              required: true,
+              content: [{ kind: 'typed-table', recordType: 'risk' }],
+            },
+          ],
+        },
+        { name: 'Bad Name', fileName: '../{title}', sections: [] },
+      ],
+      [],
+    ).map((d) => `${d.code}@${d.path ?? ''}`);
+    expect(paths).toEqual([
+      'invalid-document-type@document-types.adr.record',
+      'invalid-document-type@document-types.adr.file-name',
+      'invalid-document-type@document-types.adr.file-name',
+      'invalid-document-type@document-types.adr.sections[1]',
+      'invalid-document-type@document-types.adr.sections[2]',
+      'invalid-document-type@document-types.adr.sections[2].level',
+      'invalid-document-type@document-types.adr.sections[3].content',
+      'invalid-document-type@document-types.Bad Name',
+      'invalid-document-type@document-types.Bad Name.file-name',
+    ]);
+  });
+
+  it('refuses a record type whose fields every document has already', () => {
+    const record: RecordType = {
+      name: 'r',
+      label: 'R',
+      fields: [
+        { name: 'title', label: 'Title', type: { kind: 'text' }, required: false },
+        { name: 'owner', label: 'Owner', type: { kind: 'text' }, required: false },
+      ],
+    };
+    const messages = validateDocumentTypes(
+      [{ name: 'r', record: 'r', sections: [] }],
+      [record],
+      new Map([['owner', { type: 'string', required: false }]]),
+    ).map((d) => d.message);
+    expect(messages).toEqual([
+      expect.stringContaining('"title", which is a built-in field'),
+      expect.stringContaining('"owner", which metadata-fields declares'),
+    ]);
+  });
+});
+
+describe('documentSections', () => {
+  it('gives each heading the blocks under it, up to the next of its level or higher', () => {
+    const sections = documentSections(
+      doc([
+        paragraph('Lead.'),
+        heading('Context'),
+        paragraph('One.'),
+        heading('Detail', 3),
+        paragraph('Two.'),
+        heading('Decision'),
+        paragraph('Three.'),
+      ]),
+    );
+    expect(sections.map((s) => [s.text, s.blocks.length])).toEqual([
+      ['Context', 3],
+      ['Detail', 1],
+      ['Decision', 1],
+    ]);
+  });
+});
+
+describe('checkDocumentSections', () => {
+  const codes = (document: Document): string[] =>
+    checkDocumentSections(document, ADR).map((d) => d.code);
+
+  it('accepts a document with the sections in order, and sections of its own anywhere', () => {
+    const document = doc([
+      heading('ADR 0001: A title', 1),
+      paragraph('Status: Accepted.'),
+      heading('Context'),
+      paragraph('Why.'),
+      heading('Format'),
+      code(),
+      heading('Decision'),
+      code(),
+      heading('Consequences'),
+      paragraph('What follows.'),
+      heading('Order of work'),
+    ]);
+    expect(checkDocumentSections(document, ADR)).toEqual([]);
+  });
+
+  it('reports a required section that is missing, and not an optional one', () => {
+    const diagnostics = checkDocumentSections(
+      doc([heading('Context'), heading('Consequences')]),
+      ADR,
+    );
+    expect(diagnostics).toEqual([
+      expect.objectContaining({
+        code: 'missing-section',
+        severity: 'error',
+        message: 'A document of the type adr has the section "Decision".',
+      }),
+    ]);
+  });
+
+  it('matches the level of a heading as well as its text', () => {
+    expect(
+      codes(doc([heading('Context'), heading('Decision', 3), heading('Consequences')])),
+    ).toEqual(['missing-section']);
+  });
+
+  it('reports a section out of order as a warning, at its heading', () => {
+    const diagnostics = checkDocumentSections(
+      doc([
+        heading('Decision', 2, 'd000000001'),
+        heading('Context', 2, 'c000000001'),
+        heading('Consequences'),
+      ]),
+      ADR,
+    );
+    expect(diagnostics).toEqual([
+      expect.objectContaining({
+        code: 'section-out-of-order',
+        severity: 'warning',
+        nodeId: 'c000000001',
+      }),
+    ]);
+  });
+
+  it('checks the content of a section block by block, subsections included', () => {
+    const diagnostics = checkDocumentSections(
+      doc([
+        heading('Context'),
+        paragraph('Why.'),
+        code('k000000001'),
+        heading('More', 3),
+        code(),
+        heading('Decision'),
+        code(),
+        heading('Consequences'),
+      ]),
+      ADR,
+    );
+    expect(diagnostics.map((d) => [d.code, d.nodeId ?? d.path])).toEqual([
+      ['section-content', 'k000000001'],
+      ['section-content', 'blocks[4]'],
+    ]);
+    expect(diagnostics[0]?.message).toBe(
+      'The section "Context" holds paragraphs and lists, not a code block.',
+    );
+  });
+
+  it('takes tables of a record type only for that type', () => {
+    const type: DocumentType = {
+      name: 'plan',
+      sections: [
+        {
+          heading: 'Risks',
+          level: 2,
+          required: true,
+          content: [{ kind: 'typed-table', recordType: 'risk' }],
+        },
+      ],
+    };
+    const table = (recordType?: string): Block => ({
+      type: 'table',
+      header: [],
+      rows: [],
+      ...(recordType !== undefined ? { recordType } : {}),
+    });
+    const diagnostics = checkDocumentSections(
+      doc([heading('Risks'), table('risk'), table(), table('other')]),
+      type,
+    );
+    expect(diagnostics.map((d) => d.path)).toEqual(['blocks[2]', 'blocks[3]']);
+  });
+});
+
+describe('the type of a document', () => {
+  it('reports a type the project does not have', () => {
+    expect(checkDocumentTypeName(doc([], { type: 'adr' }), [ADR])).toEqual([]);
+    expect(checkDocumentTypeName(doc([]), [ADR])).toEqual([]);
+    expect(checkDocumentTypeName(doc([], { type: 'policy' }), [ADR])).toEqual([
+      expect.objectContaining({ code: 'unknown-document-type', path: 'type' }),
+    ]);
+  });
+});
+
+describe('the documents of a type', () => {
+  const adr = (number: string, status = 'Accepted'): Document =>
+    doc([], { type: 'adr', fields: { number, status } });
+
+  it('are a set of records of the type, keyed by the key field', () => {
+    const set = documentSet('adrs', ADR, ADR_RECORD, [
+      { path: 'documents/0001-a.stanza.md', document: adr('0001') },
+      { path: 'documents/note.stanza.md', document: doc([]) },
+      { path: 'documents/0002-b.stanza.md', document: adr('0001', 'Maybe') },
+    ]);
+    expect(set.paths).toEqual(['documents/0001-a.stanza.md', 'documents/0002-b.stanza.md']);
+    expect(checkRecordSet(set).diagnostics.map((d) => d.code)).toEqual([
+      'value-not-allowed',
+      'duplicate-key',
+    ]);
+  });
+
+  it('warn when the file name does not hold the number', () => {
+    expect(checkFileName('documents/0001-a.stanza.md', adr('0001'), ADR, ADR_RECORD)).toEqual([]);
+    expect(checkFileName('documents/a.stanza.md', adr('0001'), ADR, ADR_RECORD)).toEqual([
+      expect.objectContaining({ code: 'file-name-mismatch', severity: 'warning', path: 'number' }),
+    ]);
+    // A type that is not numbered has no file name to match.
+    const plain: RecordType = {
+      ...ADR_RECORD,
+      fields: [{ name: 'number', label: 'Number', type: { kind: 'text' }, required: true }],
+    };
+    expect(checkFileName('documents/a.stanza.md', adr('0001'), ADR, plain)).toEqual([]);
+  });
+
+  it('give a new document the next number and its file name', () => {
+    const key = nextDocumentKey(ADR_RECORD, [adr('0001'), adr('0107'), adr('draft'), doc([])]);
+    expect(key).toBe('0108');
+    expect(nextDocumentKey(ADR_RECORD, [])).toBe('0001');
+    expect(nextDocumentKey(undefined, [adr('0001')])).toBeUndefined();
+    expect(
+      newDocumentFileName(ADR, 'Records, keys & the catalogue', new Map([['number', '0108']])),
+    ).toBe('0108-records-keys-the-catalogue.stanza.md');
+    expect(newDocumentFileName({ name: 'note', sections: [] }, 'Café notes', new Map())).toBe(
+      'cafe-notes.stanza.md',
+    );
+    expect(titleSlug('  ')).toBe('document');
+  });
+});

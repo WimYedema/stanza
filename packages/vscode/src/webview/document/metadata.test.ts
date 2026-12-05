@@ -90,6 +90,14 @@ describe('document properties', () => {
     expect(apply).toHaveBeenLastCalledWith({ classification: 'Internal', fields: {} });
   });
 
+  it('keeps the type of a document when other fields change (ADR 0109)', () => {
+    const { root, apply } = open({ type: 'adr', fields: { number: '0001' } });
+    expect(property(root, 'type').textContent).toContain('Type');
+    edit(root, 'number', '0002');
+    button(root, 'Apply').click();
+    expect(apply).toHaveBeenLastCalledWith({ type: 'adr', fields: { number: '0002' } });
+  });
+
   it('stages text and ordered lists without inferring types or interpreting markup, then serializes deterministically', () => {
     const { root, apply, panel } = open({ fields: { code: 'old', tags: ['a', 'a', ''] } });
     edit(root, 'code', '0012\ntrue\n2026-01-01\n<img src=x>');

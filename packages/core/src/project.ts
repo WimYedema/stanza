@@ -2,6 +2,7 @@ import type { CheckLevel } from './checks.js';
 import type { Diagnostic } from './diagnostic.js';
 import type { DocumentMeta, MetaValue } from './document.js';
 import { validateCatalogue, type DataSetEntry } from './data-sets.js';
+import { validateDocumentTypes, type DocumentType } from './document-types.js';
 import { validateLinkSchemes, type LinkSchemes } from './link-schemes.js';
 import { isSafeRelativePath } from './paths.js';
 import { validateRecordTypes, type RecordType } from './record-types.js';
@@ -61,6 +62,8 @@ export interface ProjectSettings {
   readonly recordTypes?: readonly RecordType[];
   /** The catalogue, `data` (ADR 0108), in the order it is declared. */
   readonly data?: readonly DataSetEntry[];
+  /** The document types, `document-types` (ADR 0109), in the order they are declared. */
+  readonly documentTypes?: readonly DocumentType[];
   /** The levels the project sets for checks, `checks` (ADR 0110), by code. */
   readonly checks?: ReadonlyMap<string, CheckLevel>;
 }
@@ -73,6 +76,7 @@ export const HARDCODED_FIELD_NAMES: readonly string[] = [
   'classification',
   'reviews',
   'page-template',
+  'type',
 ];
 
 /** The metadata a document effectively has: its own values, then the project's defaults. */
@@ -101,7 +105,7 @@ function isEmpty(value: MetaValue): boolean {
 /** Checks a document's custom metadata fields against the declarations of the project. */
 export function validateMetadata(
   meta: DocumentMeta,
-  settings: Pick<ProjectSettings, 'fields'>,
+  settings: Pick<ProjectSettings, 'fields' | 'documentTypes' | 'recordTypes'>,
 ): readonly Diagnostic[] {
   const declared = settings.fields;
   if (declared === undefined) return [];
@@ -134,8 +138,16 @@ export function validateMetadata(
       );
     }
   }
+  // The fields of a document type's record are declared by the type (ADR 0109); the project
+  // checks their values with the other records of the type.
+  const documentType = settings.documentTypes?.find((type) => type.name === meta.type);
+  const recordFields = new Set(
+    settings.recordTypes
+      ?.find((type) => type.name === documentType?.record)
+      ?.fields.map((field) => field.name) ?? [],
+  );
   for (const name of Object.keys(meta.fields)) {
-    if (!declared.has(name) && !HARDCODED_FIELD_NAMES.includes(name)) {
+    if (!declared.has(name) && !HARDCODED_FIELD_NAMES.includes(name) && !recordFields.has(name)) {
       report(
         'warning',
         'undeclared-field',
@@ -153,7 +165,8 @@ export function validateProjectSettings(settings: ProjectSettings): readonly Dia
   const diagnostics: Diagnostic[] = [
     ...validateLinkSchemes(settings.linkSchemes ?? {}),
     ...validateRecordTypes(recordTypes),
-    ...validateCatalogue(settings.data ?? [], recordTypes),
+    ...validateCatalogue(settings.data ?? [], recordTypes, settings.documentTypes ?? []),
+    ...validateDocumentTypes(settings.documentTypes ?? [], recordTypes, settings.fields),
   ];
   if (!isSafeRelativePath(settings.stylesheet)) {
     diagnostics.push({
