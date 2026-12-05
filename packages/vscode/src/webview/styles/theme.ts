@@ -60,6 +60,8 @@ export function placeText(place: TokenPlace): string {
       return place.mark === undefined ? place.style : `${place.style} › ${titleOf(place.mark)}`;
     case 'table-style':
       return `${place.style} › ${partTitle(place.part)}`;
+    case 'break-style':
+      return `${place.style} › Rule`;
     case 'page-layout':
       return `Page layout ${place.template} › ${titleOf(place.area)}`;
     case 'diagrams':

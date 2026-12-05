@@ -289,7 +289,10 @@ export type WebviewMessage =
    */
   | {
       readonly type: 'edit-styles';
-      readonly style?: { readonly kind: 'paragraph-style' | 'table-style'; readonly name: string };
+      readonly style?: {
+        readonly kind: 'paragraph-style' | 'table-style' | 'break-style';
+        readonly name: string;
+      };
       readonly mark?: VariantMark;
       /** The text of the block the person came from, which the style's sample shows (ADR 0107). */
       readonly text?: string;
@@ -528,7 +531,9 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       if (style === undefined) return { type: 'edit-styles' };
       if (!isRecord(style)) return undefined;
       const { kind, name } = style;
-      if (kind !== 'paragraph-style' && kind !== 'table-style') return undefined;
+      if (kind !== 'paragraph-style' && kind !== 'table-style' && kind !== 'break-style') {
+        return undefined;
+      }
       if (typeof name !== 'string' || name.length === 0 || name.length > MAX_NAME_LENGTH) {
         return undefined;
       }

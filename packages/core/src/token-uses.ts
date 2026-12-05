@@ -12,7 +12,8 @@ import {
 
 /**
  * Where the stylesheet uses a colour or font token (ADR 0107, the Theme view): each style that
- * names it in a property of its own, a mark's variant, a part of a table style, the background of
+ * names it in a property of its own, a mark's variant, a part of a table style, the rule of a break
+ * style, the background of
  * a cover row or area, a header or footer area of a page layout, and the colours of diagrams. A
  * value a style inherits is not a use of its own: the base that sets it is listed.
  */
@@ -30,6 +31,8 @@ export type TokenPlace =
       readonly mark?: VariantMark;
     }
   | { readonly kind: 'table-style'; readonly style: StyleName; readonly part: TableTokenPart }
+  /** The rule a break style draws (ADR 0117). */
+  | { readonly kind: 'break-style'; readonly style: StyleName }
   | {
       readonly kind: 'page-layout';
       readonly template: StyleName;
@@ -96,6 +99,9 @@ export function tokenUses(stylesheet: Stylesheet): readonly TokenUse[] {
     color(style.border?.insideHorizontal?.color, part('borders'), 'inside-horizontal');
     color(style.border?.insideVertical?.color, part('borders'), 'inside-vertical');
   }
+  for (const [name, style] of stylesheet.breakStyles ?? []) {
+    color(style.rule?.color, { kind: 'break-style', style: name }, 'rule');
+  }
   const cover = (shape: Cover | undefined, place: TokenPlace): void => {
     if (shape === undefined || shape.kind === 'list') return;
     if (shape.kind === 'rows') {
@@ -130,7 +136,8 @@ export function stylesUsingToken(uses: readonly TokenUse[], kind: TokenKind, nam
     if (
       place.kind === 'paragraph-style' ||
       place.kind === 'character-style' ||
-      place.kind === 'table-style'
+      place.kind === 'table-style' ||
+      place.kind === 'break-style'
     ) {
       styles.add(`${place.kind}:${place.style}`);
     }

@@ -6,20 +6,27 @@ import type { Stylesheet } from '@stanza/core';
  */
 
 export type Family =
-  'paragraphs' | 'headings' | 'lists' | 'tables' | 'characters' | 'pages' | 'theme';
+  'paragraphs' | 'headings' | 'lists' | 'tables' | 'breaks' | 'characters' | 'pages' | 'theme';
 
 export const FAMILIES: readonly { readonly id: Family; readonly title: string }[] = [
   { id: 'paragraphs', title: 'Paragraphs' },
   { id: 'headings', title: 'Headings' },
   { id: 'lists', title: 'Lists' },
   { id: 'tables', title: 'Tables' },
+  { id: 'breaks', title: 'Breaks' },
   { id: 'characters', title: 'Character styles' },
   { id: 'pages', title: 'Page layout' },
   { id: 'theme', title: 'Theme' },
 ];
 
 export type EntryKind =
-  'paragraph-style' | 'character-style' | 'table-style' | 'page-part' | 'color' | 'font';
+  | 'paragraph-style'
+  | 'character-style'
+  | 'table-style'
+  | 'break-style'
+  | 'page-part'
+  | 'color'
+  | 'font';
 
 /**
  * One line of a tab: a style, a part of the page layout (the cover page or the body pages, ADR 0096)
@@ -74,6 +81,15 @@ export function entriesOf(stylesheet: Stylesheet): readonly Entry[] {
       basedOn: style.basedOn,
     });
   }
+  for (const [name, style] of stylesheet.breakStyles ?? []) {
+    entries.push({
+      family: 'breaks',
+      kind: 'break-style',
+      name,
+      label: style.label,
+      basedOn: style.basedOn,
+    });
+  }
   for (const [name, style] of stylesheet.characterStyles) {
     entries.push({
       family: 'characters',
@@ -108,6 +124,7 @@ export function describeEntry(
     case 'paragraph-style':
     case 'character-style':
     case 'table-style':
+    case 'break-style':
       if (entry.label !== undefined) lines.push(['Label', entry.label]);
       lines.push(['Based on', entry.basedOn ?? 'nothing']);
       break;

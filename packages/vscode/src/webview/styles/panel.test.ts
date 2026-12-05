@@ -412,6 +412,7 @@ describe('the link to Uses in project (ADR 0107)', () => {
       'paragraph-style': { 'heading-1': { blocks: 3, documents: 1, inherited: 0 }, body: none },
       'character-style': {},
       'table-style': {},
+      'break-style': {},
     });
     expect(link?.hidden).toBe(false);
     link?.click();
@@ -614,6 +615,53 @@ describe('what a style sets, inherits and leaves to nobody (ADR 0107)', () => {
   });
 });
 
+describe('a break style (ADR 0117)', () => {
+  const builtInBreak: Entry = {
+    family: 'breaks',
+    kind: 'break-style',
+    name: 'break',
+    label: undefined,
+    basedOn: undefined,
+  };
+  const path = (...keys: string[]): string[] => ['break-styles', 'break', ...keys];
+
+  beforeEach(() => {
+    panel.show(builtInBreak, stylesheet, { builtIn: true });
+  });
+
+  it('shows the built-in break, which draws ⁂, under Break styles', () => {
+    expect(root.hidden).toBe(false);
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe('Break styles › break');
+    expect(control('Text', 'input').value).toBe('⁂');
+    expect(rowOf('Text').hidden).toBe(false);
+    expect(rowOf('Rule').hidden).toBe(true);
+    expect(root.querySelectorAll('.mark-row')).toHaveLength(0);
+  });
+
+  it('offers the paragraph styles for the line it takes', () => {
+    const options = [...control('Paragraph style', 'select').options].map((each) => each.value);
+    expect(options).toEqual(expect.arrayContaining(['body', 'heading-1']));
+  });
+
+  it('takes the text off when a rule is set, as a break draws one or the other', () => {
+    const width = rowOf('Rule').querySelector('input');
+    if (width === null) throw new Error('No width.');
+    change(width, '0.5');
+    expect(send).toHaveBeenNthCalledWith(1, {
+      type: 'set',
+      path: path('rule'),
+      value: expect.objectContaining({ width: 0.5 }) as unknown,
+    });
+    expect(send).toHaveBeenNthCalledWith(2, { type: 'unset', path: path('text') });
+  });
+
+  it('sets a text alone when there is no rule', () => {
+    change(control('Text', 'input'), '* * *');
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenLastCalledWith({ type: 'set', path: path('text'), value: '* * *' });
+  });
+});
+
 describe('a built-in style', () => {
   it('says that the file does not have it yet, and offers no Delete', () => {
     panel.show(entry('body'), stylesheet, { builtIn: true });
@@ -636,6 +684,7 @@ describe('the uses in the project', () => {
       },
       'character-style': {},
       'table-style': {},
+      'break-style': {},
     });
     expect(uses()).toBe('3 blocks in 2 documents.');
     panel.show(entry('body'), stylesheet);

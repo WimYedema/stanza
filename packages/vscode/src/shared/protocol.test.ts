@@ -388,6 +388,9 @@ describe('edit-styles', () => {
         style: { kind: 'table-style', name: 'table' },
       }),
     ).toEqual({ type: 'edit-styles', style: { kind: 'table-style', name: 'table' } });
+    expect(
+      parseWebviewMessage({ type: 'edit-styles', style: { kind: 'break-style', name: 'scene' } }),
+    ).toEqual({ type: 'edit-styles', style: { kind: 'break-style', name: 'scene' } });
   });
 
   it('takes a mark of a paragraph style, for its cell in the marks grid (ADR 0107)', () => {

@@ -26,6 +26,10 @@ character-styles:
   status: { bold: true }
 table-styles:
   table: {}
+break-styles:
+  break: { text: '⁂' }
+  scene: { based-on: break }
+  stars: { text: '* * *' }
 page-templates:
   page:
     header:
@@ -43,6 +47,14 @@ describe('removalBlockers', () => {
   it('lets a style that nothing uses or refers to go', () => {
     expect(removalBlockers(stylesheet, 'paragraph', n('unused'), [])).toEqual([]);
     expect(removalBlockers(stylesheet, 'character', n('status'), [])).toEqual([]);
+    expect(removalBlockers(stylesheet, 'break', n('stars'), [])).toEqual([]);
+  });
+
+  it('treats break styles as other styles: the built-in break is not one every stylesheet needs (ADR 0117)', () => {
+    expect(removalBlockers(stylesheet, 'break', n('break'), [])).toEqual([
+      'The break style "scene" is based on it.',
+    ]);
+    expect(removalBlockers(stylesheet, 'break', n('scene'), [])).toEqual([]);
   });
 
   it('keeps a style that every stylesheet needs', () => {

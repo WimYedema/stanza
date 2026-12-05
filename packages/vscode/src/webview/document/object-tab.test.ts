@@ -170,6 +170,19 @@ describe('the Properties tab (ADR 0105)', () => {
     expect(headings()).not.toContain('Form');
   });
 
+  it('shows a selected break with what its style draws, and Edit style (item 316)', () => {
+    editor.destroy();
+    const element = document.createElement('div');
+    document.body.append(element);
+    const text = '---\nstanza-format: 1\ntitle: "Parts"\n---\n\nOne.\n\n***\n\nTwo.\n';
+    editor = createStanzaEditor({ element, stylesheet, document: parseDocument(text).document });
+    at(1);
+    expect(headings()).toContain('Appearance');
+    expect(root.textContent).toContain("The thin line is the editor's");
+    button('Edit style').click();
+    expect(host.editStyle).toHaveBeenCalledWith('break-style', 'break');
+  });
+
   it('turns a table into a form, and then shows its record type and key (ADR 0113)', () => {
     types = [
       {

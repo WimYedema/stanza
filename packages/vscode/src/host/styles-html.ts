@@ -127,6 +127,11 @@ ${CHROME_CSS}
   .sample-body > :last-child { margin-bottom: 0 !important; }
   .sample-body .picture { display: inline-block; width: 96px; height: 48px; line-height: 48px; text-align: center;
     background: #e9eef3; color: #57606a; font: 11px sans-serif; }
+  /* A break between two paragraphs, with the light line the document editor draws across it (ADR 0117). */
+  .sample-body .stanza-break { position: relative; isolation: isolate; }
+  .sample-body .stanza-break::before { position: relative; z-index: 1; }
+  .sample-body .break-line { position: absolute; left: 0; right: 0; top: 50%; z-index: 0;
+    border-top: 1px solid #c9d1da; pointer-events: none; }
   .samples-empty { color: #57606a; }
   /* The parts of a table style (ADR 0107): buttons under its sample, the chosen part outlined in it. */
   .table-parts { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px 198px; }

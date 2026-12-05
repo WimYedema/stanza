@@ -692,4 +692,16 @@ describe('the Styles view (ADR 0107)', () => {
       variants: {},
     });
   });
+
+  it('writes the built-in break on its first change, so that it keeps its ⁂ (ADR 0117)', async () => {
+    await ready();
+    fromWebview({ type: 'set', path: ['break-styles', 'break', 'label'], value: 'Scene' });
+    await settled(() => {
+      expect(world.text).toContain('break-styles:');
+    });
+    expect(parseStylesheet(world.text).stylesheet.breakStyles?.get('break' as never)).toEqual({
+      text: '⁂',
+      label: 'Scene',
+    });
+  });
 });

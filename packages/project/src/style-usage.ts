@@ -2,13 +2,16 @@ import {
   BODY_STYLE,
   CAPTION_STYLE,
   CODE_STYLE,
+  DEFAULT_BREAK_STYLE,
   FIGURE_STYLE,
   TABLE_OF_FIGURES_STYLE,
   LIST_STYLES,
   RESERVED_TABLE_STYLE,
   TOC_STANZA_KIND,
+  breakStyles,
   defaultHeadingStyle,
   readTocOptions,
+  resolveBreakStyle,
   resolveTableStyle,
   tocStyleName,
   type Block,
@@ -45,6 +48,8 @@ export interface StyleUsage {
   readonly paragraphStyles: ReadonlyMap<StyleName, readonly StyleUse[]>;
   readonly characterStyles: ReadonlyMap<StyleName, readonly StyleUse[]>;
   readonly tableStyles: ReadonlyMap<StyleName, readonly StyleUse[]>;
+  /** The break styles, with the built-in one when the file leaves it out (ADR 0117). */
+  readonly breakStyles: ReadonlyMap<StyleName, readonly StyleUse[]>;
 }
 
 /** The uses of one family of styles. A use also counts for every base of the style, as inherited. */
@@ -86,6 +91,7 @@ export function styleUsage(
   const paragraphs = new Uses(stylesheet.paragraphStyles);
   const characters = new Uses(stylesheet.characterStyles);
   const tables = new Uses(stylesheet.tableStyles);
+  const breaks = new Uses(breakStyles(stylesheet));
 
   for (const { path: file, document } of documents) {
     const place = (path: string, id: NodeId | undefined) => ({
@@ -186,6 +192,14 @@ export function styleUsage(
           paragraphs.add(block.style ?? FIGURE_STYLE, { kind, ...place(path, id) });
           caption(block.caption, path, id);
           break;
+        case 'break': {
+          // A break takes the line of its paragraph style, as a cell takes its cell style.
+          const style = block.style ?? DEFAULT_BREAK_STYLE;
+          breaks.add(style, { kind, ...place(path, id) });
+          const line = resolveBreakStyle(stylesheet, style)?.paragraphStyle ?? BODY_STYLE;
+          paragraphs.add(line, { kind: 'default', ...place(path, id) });
+          break;
+        }
         case 'stanza':
           if (block.kind === TOC_STANZA_KIND) {
             const { depth, of } = readTocOptions(block.text).options;
@@ -211,5 +225,6 @@ export function styleUsage(
     paragraphStyles: paragraphs.byStyle,
     characterStyles: characters.byStyle,
     tableStyles: tables.byStyle,
+    breakStyles: breaks.byStyle,
   };
 }

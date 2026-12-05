@@ -28,6 +28,8 @@ character-styles:
 table-styles:
   table: {}
   table-grid: { based-on: table, cell-style: table-text }
+break-styles:
+  scene: { paragraph-style: note, text: '* * *' }
 `).stylesheet;
 
 const text = (value: string, marks: Text['marks'] = []): Text => ({
@@ -49,7 +51,7 @@ const doc = (path: string, ...blocks: Block[]): LoadedDocument => ({
 
 /** The uses of a style as `kind path` and `via`, for short assertions. */
 const usesOf = (
-  family: 'paragraphStyles' | 'characterStyles' | 'tableStyles',
+  family: 'paragraphStyles' | 'characterStyles' | 'tableStyles' | 'breakStyles',
   documents: readonly LoadedDocument[],
   name: string,
 ): string[] =>
@@ -148,6 +150,18 @@ describe('styleUsage', () => {
     expect(usesOf('paragraphStyles', documents, 'table-text')).toEqual([
       'default a.stanza.md:blocks[1]',
     ]);
+  });
+
+  it('counts breaks, the built-in break too, and the paragraph style of their line (ADR 0117)', () => {
+    const documents = [
+      doc('a.stanza.md', paragraph('a'), { type: 'break' }, paragraph('b'), {
+        type: 'break',
+        style: 'scene',
+      } as Block),
+    ];
+    expect(usesOf('breakStyles', documents, 'break')).toEqual(['default a.stanza.md:blocks[1]']);
+    expect(usesOf('breakStyles', documents, 'scene')).toEqual(['direct a.stanza.md:blocks[3]']);
+    expect(usesOf('paragraphStyles', documents, 'note')).toEqual(['default a.stanza.md:blocks[3]']);
   });
 
   it('counts a table of contents as a default use of the styles of its levels', () => {

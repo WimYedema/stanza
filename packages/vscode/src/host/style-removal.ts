@@ -13,6 +13,7 @@ const FAMILY_MAPS = {
   paragraph: (sheet: Stylesheet) => sheet.paragraphStyles,
   character: (sheet: Stylesheet) => sheet.characterStyles,
   table: (sheet: Stylesheet) => sheet.tableStyles,
+  break: (sheet: Stylesheet) => sheet.breakStyles ?? new Map(),
 } as const;
 
 /** `a.stanza.md (2 blocks), b.stanza.md (1 block)`, for the uses that are not through a derived style. */

@@ -48,7 +48,11 @@ export interface ObjectTabHost {
   /** Declares a mark in a style, as the fix of a refusal does (ADR 0026). */
   declareVariant(style: StyleName, mark: VariantMark): void;
   /** Opens the style editor at a style (ADR 0055), at the cell of a mark when one is given (ADR 0107). */
-  editStyle(kind: 'paragraph-style' | 'table-style', name: StyleName, mark?: VariantMark): void;
+  editStyle(
+    kind: 'paragraph-style' | 'table-style' | 'break-style',
+    name: StyleName,
+    mark?: VariantMark,
+  ): void;
   /** Opens the data editor at a set or a record type (ADR 0114). */
   openData(target: { readonly set: string } | { readonly recordType: string }): void;
   /** Asks the host for another image for the selected figure. */
@@ -592,19 +596,8 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     ) {
       return undefined;
     }
-    if (family === 'break') {
-      // Break styles are declared in the stylesheet file; the style editor does not show them yet.
-      return section(
-        'Appearance',
-        el('p', undefined, describeBreak(sheet, style)),
-        el(
-          'p',
-          'inspector-hint',
-          "The thin line is the editor's: it shows where a break is, whatever its style draws. It is not in the DOCX.",
-        ),
-      );
-    }
-    const kind = family === 'table' ? 'table-style' : 'paragraph-style';
+    const kind =
+      family === 'table' ? 'table-style' : family === 'break' ? 'break-style' : 'paragraph-style';
     const actions = el('div', 'inspector-actions');
     actions.append(
       button(
@@ -615,6 +608,18 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         'Open the style editor at this style',
       ),
     );
+    if (family === 'break') {
+      return section(
+        'Appearance',
+        el('p', undefined, describeBreak(sheet, style)),
+        el(
+          'p',
+          'inspector-hint',
+          "The thin line is the editor's: it shows where a break is, whatever its style draws. It is not in the DOCX.",
+        ),
+        actions,
+      );
+    }
     return section(
       'Appearance',
       el('p', undefined, describeAppearance(sheet, family, style)),

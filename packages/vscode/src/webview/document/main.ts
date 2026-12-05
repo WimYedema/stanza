@@ -952,7 +952,7 @@ const STYLE_TEXT_LENGTH = 120;
  */
 function chosenStyle():
   | {
-      readonly kind: 'paragraph-style' | 'table-style';
+      readonly kind: 'paragraph-style' | 'table-style' | 'break-style';
       readonly name: string;
       readonly text?: string;
     }
@@ -963,8 +963,15 @@ function chosenStyle():
   for (let index = chosen < 0 ? path.length - 1 : chosen; index >= 0; index -= 1) {
     const level = path[index];
     if (level === undefined || level.style === undefined) continue;
-    if (level.family !== 'paragraph' && level.family !== 'table') continue;
-    const kind = level.family === 'table' ? 'table-style' : 'paragraph-style';
+    if (level.family !== 'paragraph' && level.family !== 'table' && level.family !== 'break') {
+      continue;
+    }
+    const kind =
+      level.family === 'table'
+        ? 'table-style'
+        : level.family === 'break'
+          ? 'break-style'
+          : 'paragraph-style';
     const text =
       kind === 'paragraph-style' && level.pos !== undefined
         ? editor.textAt(level.pos).replace(/\s+/g, ' ').trim().slice(0, STYLE_TEXT_LENGTH)

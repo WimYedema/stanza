@@ -65,6 +65,8 @@ describe('tokenUses (ADR 0107)', () => {
           return `${place.style}/${place.part}.${property}`;
         case 'page-layout':
           return `${place.template}/${place.area}.${property}`;
+        case 'break-style':
+          return `${place.style}/break.${property}`;
         default:
           return `diagrams.${property}`;
       }
@@ -97,6 +99,21 @@ describe('tokenUses (ADR 0107)', () => {
     expect(stylesUsingToken(uses, 'color', 'brand')).toBe(4);
     expect(stylesUsingToken(uses, 'color', 'rule')).toBe(2);
     expect(stylesUsingToken(uses, 'color', 'unused')).toBe(0);
+  });
+
+  it('finds the colour of the rule of a break style, and counts the style (ADR 0117)', () => {
+    const withBreaks = {
+      ...stylesheet,
+      breakStyles: new Map([[n('scene'), { rule: { widthPt: 0.5, color: rule } }]]),
+    };
+    const found = tokenUses(withBreaks);
+    expect(usesOfToken(found, 'color', 'rule').at(-2)).toEqual({
+      token: 'rule',
+      tokenKind: 'color',
+      place: { kind: 'break-style', style: 'scene' },
+      property: 'rule',
+    });
+    expect(stylesUsingToken(found, 'color', 'rule')).toBe(3);
   });
 
   it('finds the colours of diagrams', () => {

@@ -81,6 +81,7 @@ describe('the samples of the Styles view (ADR 0107)', () => {
       'figures 2',
       'contents 2',
       'tables 2',
+      'breaks 1',
       'characters 1',
     ]);
   });
@@ -186,7 +187,7 @@ describe('the samples of the Styles view (ADR 0107)', () => {
     samples.setFind('nothing');
     expect(root.textContent).toBe('No style matches “nothing”.');
     samples.setFind('');
-    expect(groups()).toHaveLength(7);
+    expect(groups()).toHaveLength(8);
   });
 
   it('opens the form for a new style in the group, based on its first style', () => {
@@ -259,6 +260,20 @@ describe('the parts of a table style in its sample (ADR 0107)', () => {
     expect(samples.selectedPart()).toBeUndefined();
     partButton('table', 'cell-text').click();
     expect(samples.selected()?.name).toBe('body');
+  });
+
+  it('draws a break between two paragraphs, with the line of the editor (ADR 0117)', () => {
+    const scene = sample('break-style:break');
+    expect(scene.querySelector('.about')?.textContent).toBe('built in');
+    const body = scene.querySelector('.sample-body');
+    expect([...(body?.children ?? [])].map((child) => child.className)).toEqual([
+      'stanza-p-body',
+      'stanza-break stanza-b-break',
+      'stanza-p-body',
+    ]);
+    expect(body?.querySelector('.stanza-break > .break-line')).not.toBeNull();
+    scene.click();
+    expect(samples.selected()).toMatchObject({ kind: 'break-style', name: 'break', builtIn: true });
   });
 
   it('draws a derived table in the cell style it inherits', () => {

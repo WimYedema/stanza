@@ -135,9 +135,14 @@ export type StylesWebviewMessage =
   /** Opens a document of the project at a top-level block. */
   | { readonly type: 'open-use'; readonly file: string; readonly block: number };
 
-export type StyleKind = 'paragraph-style' | 'character-style' | 'table-style';
+export type StyleKind = 'paragraph-style' | 'character-style' | 'table-style' | 'break-style';
 
-const STYLE_KINDS: readonly unknown[] = ['paragraph-style', 'character-style', 'table-style'];
+const STYLE_KINDS: readonly unknown[] = [
+  'paragraph-style',
+  'character-style',
+  'table-style',
+  'break-style',
+];
 
 const isStyleKind = (value: unknown): value is StyleKind => STYLE_KINDS.includes(value);
 
