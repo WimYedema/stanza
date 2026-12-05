@@ -15,12 +15,14 @@ import {
   type DataWebviewMessage,
   type FieldDraft,
   type NewSet,
+  type SectionDraft,
   type SourcePlace,
 } from '../shared/data-protocol.js';
 import { buildDataHtml } from './data-html.js';
 import { dataChangeCount, dataModel, placedViews, recordSets } from './data-model.js';
 import { fieldEffect, fieldSteps } from './field-change.js';
 import { lineEdit } from './line-diff.js';
+import { sectionEffect, sectionSteps } from './section-change.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import { normalized } from './review.js';
 import { SAVED_SCHEME, type OpenDocument } from './styles-provider.js';
@@ -378,9 +380,51 @@ class DataSession {
           );
         }
         return;
+      case 'preview-section':
+        if (this.accepted) await this.previewSection(message.request, message);
+        return;
+      case 'change-section':
+        if (this.accepted) await this.changeSection(message);
+        return;
       case undefined:
         return;
     }
+  }
+
+  private documentType(name: string) {
+    return this.project?.settings?.documentTypes?.find((each) => each.name === name);
+  }
+
+  /** Tells the page what a change of a section's rule would do, before it is kept (ADR 0114). */
+  private async previewSection(
+    request: number,
+    change: { documentType: string; index: number; draft?: SectionDraft },
+  ): Promise<void> {
+    const project = this.project;
+    const type = this.documentType(change.documentType);
+    if (project === undefined || type === undefined || change.index >= type.sections.length) {
+      return;
+    }
+    const effect = sectionEffect(this.text(), project.documents, type, change.index, change.draft);
+    await this.post({ type: 'section-effect', request, effect });
+  }
+
+  private async changeSection(change: {
+    documentType: string;
+    index: number;
+    draft?: SectionDraft;
+  }): Promise<void> {
+    const type = this.documentType(change.documentType);
+    if (type === undefined || change.index >= type.sections.length) {
+      await this.post({
+        type: 'edit-refused',
+        message: `There is no section ${String(change.index + 1)} of the document type "${change.documentType}".`,
+      });
+      return;
+    }
+    await this.edit(
+      editProjectDataSteps(this.text(), sectionSteps(type, change.index, change.draft)),
+    );
   }
 
   private recordType(name: string) {

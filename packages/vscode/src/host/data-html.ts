@@ -89,6 +89,23 @@ ${CHROME_CSS}
   .types-view { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
   .type-item { grid-template-columns: minmax(0, 1fr); }
   .type-detail h2 { margin: 12px 0 8px; font-size: 13px; }
+  .about-type { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+  .about-type dt { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .about-type dd { margin: 0; overflow-wrap: anywhere; }
+  /* The sections of a document type, with dashed lines where other sections are allowed. */
+  .sections { margin: 0; padding: 0; list-style: none; max-width: 48em; }
+  .sections .other-sections { height: 0; margin: 4px 0; border-top: 1px dashed var(--vscode-panel-border, #444444); }
+  .section-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%;
+    padding: 6px 8px; border: 1px solid transparent; border-radius: 4px; background: none; color: inherit;
+    font: inherit; text-align: left; cursor: pointer; }
+  .section-item .about { grid-column: 1; font-size: 12px; }
+  .section-item .badge { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .section-item:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
+  .section-item[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, #04395e);
+    color: var(--vscode-list-activeSelectionForeground, #ffffff); }
+  .section-item[aria-selected="true"] .about { color: inherit; }
+  .content-choices { display: flex; flex-direction: column; gap: 4px; }
+  .side .breaks { gap: 6px; }
   /* The inspector. */
   .side { padding: 0 14px; }
   .side .breadcrumb { margin: 0 0 8px; overflow-wrap: anywhere; }

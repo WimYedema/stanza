@@ -72,6 +72,7 @@ const MODEL: DataModel = {
 const spies = {
   selectRecordType: vi.fn(),
   selectDocumentType: vi.fn(),
+  selectSection: vi.fn(),
   selectSet: vi.fn(),
   selectField: vi.fn(),
   moveField: vi.fn(),

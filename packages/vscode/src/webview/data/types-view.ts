@@ -1,6 +1,8 @@
 import type {
   DataModel,
   RecordFieldType,
+  SectionContentView,
+  SectionView,
   ValueType,
   DocumentTypeView,
   FieldView,
@@ -13,13 +15,14 @@ import { button, link } from './sets-view.js';
 /**
  * The Record types and Document types views of the data editor (ADR 0114): the types listed, and
  * the selected one as a read-only picture. A field of a record type is selected here and edited in
- * the inspector; it is moved with Alt+↑ and Alt+↓ or by dragging. Editing a section is for the
- * view that builds on this one.
+ * the inspector; it is moved with Alt+↑ and Alt+↓ or by dragging. A section of a document type is
+ * selected here too, and its rule is edited in the inspector.
  */
 
 export interface TypesActions {
   readonly selectRecordType: (name: string) => void;
   readonly selectDocumentType: (name: string) => void;
+  readonly selectSection: (documentType: string, index: number) => void;
   readonly selectSet: (name: string) => void;
   readonly selectField: (recordType: string, field: string) => void;
   readonly moveField: (recordType: string, field: string, to: number) => void;
@@ -225,33 +228,128 @@ function recordTypeDetail(
   return root;
 }
 
-function documentTypeDetail(type: DocumentTypeView, actions: TypesActions): HTMLElement {
+/** What a section may hold, said shortly; anything without a rule. */
+export function contentText(content: readonly SectionContentView[] | undefined): string {
+  if (content === undefined) return 'anything';
+  return content
+    .map((each) =>
+      each.kind === 'typed-table'
+        ? `tables of ${each.recordType}`
+        : each.kind === 'form'
+          ? `forms of ${each.recordType}`
+          : each.kind === 'text'
+            ? 'paragraphs and lists'
+            : each.kind === 'code'
+              ? 'code blocks'
+              : `${each.kind}s`,
+    )
+    .join(', ');
+}
+
+/** The documents that break a section's rule and are shown, as the checks leave them. */
+export const shownBreaks = (section: SectionView): number =>
+  section.breaks.filter((each) => each.state === 'shown').length;
+
+/** A dashed line where sections the type does not name are allowed (ADR 0109). */
+function otherSections(): HTMLElement {
+  const line = el('li', 'other-sections');
+  line.setAttribute('aria-hidden', 'true');
+  line.title = 'Sections the type does not name are allowed here';
+  return line;
+}
+
+function sectionItem(
+  type: DocumentTypeView,
+  section: SectionView,
+  index: number,
+  selected: boolean,
+  actions: TypesActions,
+): HTMLElement {
+  const item = el('button', 'section-item');
+  item.type = 'button';
+  item.setAttribute('role', 'option');
+  item.setAttribute('aria-selected', String(selected));
+  item.dataset['section'] = String(index);
+  item.style.paddingLeft = `${String(8 + 16 * Math.max(0, section.level - 2))}px`;
+  const breaks = shownBreaks(section);
+  const about = [
+    `level ${String(section.level)}`,
+    section.required ? 'required' : 'optional',
+    `holds ${contentText(section.content)}`,
+  ].join(' · ');
+  item.append(el('b', 'heading', section.heading), el('span', 'muted about', about));
+  if (breaks > 0) {
+    const badge = el(
+      'span',
+      'badge problems',
+      `${String(breaks)} ${breaks === 1 ? 'document breaks' : 'documents break'} it`,
+    );
+    item.append(badge);
+  }
+  item.addEventListener('click', () => {
+    actions.selectSection(type.name, index);
+  });
+  return item;
+}
+
+function documentTypeDetail(
+  type: DocumentTypeView,
+  selectedSection: number | undefined,
+  actions: TypesActions,
+): HTMLElement {
   const root = el('section', 'type-detail');
   root.append(el('h2', undefined, type.name));
-  const about = el('p');
+  const about = el('dl', 'about-type');
+  const row = (term: string, ...parts: (HTMLElement | string)[]): void => {
+    const value = el('dd');
+    value.append(...parts);
+    about.append(el('dt', undefined, term), value);
+  };
   if (type.record !== undefined) {
     const record = type.record;
-    const link = el('button', 'link', record);
-    link.type = 'button';
-    link.addEventListener('click', () => {
-      actions.selectRecordType(record);
-    });
-    about.append('Record type: ', link);
-  } else about.append('No record type.');
-  root.append(about);
-  if (type.fileName !== undefined) root.append(el('p', undefined, `File name: ${type.fileName}`));
-  const list = el('ol');
-  for (const section of type.sections) {
-    list.append(
-      el(
-        'li',
-        undefined,
-        `${section.heading} · level ${String(section.level)}${section.required ? '' : ' · optional'}`,
-      ),
+    row(
+      'Record type',
+      link(record, `Open the record type ${record}`, () => {
+        actions.selectRecordType(record);
+      }),
+    );
+  } else row('Record type', el('span', 'muted', 'none'));
+  if (type.key !== undefined) {
+    row(
+      'Key',
+      type.sequence === undefined
+        ? type.key
+        : `${type.key}, sequence ${type.sequence}, next ${type.nextKey ?? '–'}`,
     );
   }
-  root.append(el('h2', undefined, 'Sections'));
-  root.append(type.sections.length === 0 ? el('p', 'muted', 'Any.') : list);
+  row(
+    'File name',
+    type.fileName ?? el('span', 'muted', '{title}'),
+    el('span', 'muted example', ` e.g. ${type.example}`),
+  );
+  row(
+    'Documents',
+    `${String(type.documents)} ${type.documents === 1 ? 'document has' : 'documents have'} the type`,
+  );
+  root.append(about, el('h2', undefined, 'Sections'));
+  if (type.sections.length === 0) {
+    root.append(el('p', 'muted', 'Any: the type names no sections.'));
+    return root;
+  }
+  const list = el('ol', 'sections');
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', `Sections of ${type.name}`);
+  list.append(otherSections());
+  type.sections.forEach((section, index) => {
+    const item = el('li');
+    item.setAttribute('role', 'presentation');
+    item.append(sectionItem(type, section, index, index === selectedSection, actions));
+    list.append(item, otherSections());
+  });
+  root.append(
+    list,
+    el('p', 'muted', 'Sections the type does not name are allowed at the dashed lines.'),
+  );
   return root;
 }
 
@@ -295,10 +393,21 @@ export function shownRecordType(
   return types.find((type) => type.name === selected) ?? types[0];
 }
 
+/** The document type the view shows: the one selected, or the first that Find leaves. */
+export function shownDocumentType(
+  model: DataModel,
+  find: string,
+  selected: string | undefined,
+): DocumentTypeView | undefined {
+  const types = visibleDocumentTypes(model, find);
+  return types.find((type) => type.name === selected) ?? types[0];
+}
+
 export function documentTypesView(
   model: DataModel,
   find: string,
   selected: string | undefined,
+  selectedSection: number | undefined,
   actions: TypesActions,
 ): HTMLElement {
   const types = visibleDocumentTypes(model, find);
@@ -321,6 +430,9 @@ export function documentTypesView(
   }
   if (types.length === 0) list.append(el('p', 'muted', 'No document type matches.'));
   const shown = types.find((type) => type.name === selected) ?? types[0];
-  root.append(list, shown === undefined ? el('div') : documentTypeDetail(shown, actions));
+  root.append(
+    list,
+    shown === undefined ? el('div') : documentTypeDetail(shown, selectedSection, actions),
+  );
   return root;
 }

@@ -6,9 +6,12 @@ import {
   type DataWebviewMessage,
   type FieldDraft,
   type FieldEffectView,
+  type SectionDraft,
+  type SectionEffectView,
 } from '../../shared/data-protocol.js';
 import { foldList } from './list-fold.js';
 import { fieldInspector, sameDraft, type FieldActions } from './field-inspector.js';
+import { sameSectionDraft, sectionInspector, type SectionActions } from './section-inspector.js';
 import { el } from '../shared/dom.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
 import { showRefused } from '../shared/views.js';
@@ -25,6 +28,7 @@ import {
 import {
   documentTypesView,
   recordTypesView,
+  shownDocumentType,
   shownRecordType,
   type TypesActions,
 } from './types-view.js';
@@ -85,6 +89,11 @@ let selectedField: string | undefined;
 let fieldDraft: { recordType: string; field: string; draft: FieldDraft | null } | undefined;
 let fieldEffect: FieldEffectView | undefined;
 let previewRequest = 0;
+let selectedSection: number | undefined;
+/** A change of the selected section's rule that is not kept yet, or null to remove the section. */
+let sectionDraft: { documentType: string; index: number; draft: SectionDraft | null } | undefined;
+let sectionEffect: SectionEffectView | undefined;
+let sectionRequest = 0;
 const showingAll = new Set<string>();
 
 // The inspector and the list beside what is selected each fold from their own header, to give
@@ -247,11 +256,113 @@ const typesActions: TypesActions = {
     send({ type: 'open-source', source });
   },
   selectDocumentType: (name) => {
-    selectedDocumentType = name;
+    selectSection(name, undefined);
+    showView('document-types');
+    draw();
+  },
+  selectSection: (documentType, index) => {
+    selectSection(documentType, index);
+    // A section's rule is edited in the inspector, so selecting one shows it.
+    inspector.show('inspect');
     draw();
   },
   selectSet: setsActions.selectSet,
 };
+
+function selectSection(documentType: string, index: number | undefined): void {
+  if (selectedDocumentType !== documentType || selectedSection !== index) sectionDraft = undefined;
+  selectedDocumentType = documentType;
+  selectedSection = index;
+}
+
+/** Asks the host what the draft of the section does; an answer to an older request is ignored. */
+function previewSection(): void {
+  sectionEffect = undefined;
+  if (sectionDraft === undefined) return;
+  sectionRequest += 1;
+  send({
+    type: 'preview-section',
+    request: sectionRequest,
+    documentType: sectionDraft.documentType,
+    index: sectionDraft.index,
+    ...(sectionDraft.draft !== null ? { draft: sectionDraft.draft } : {}),
+  });
+}
+
+const sectionActions: SectionActions = {
+  change: (draft) => {
+    const documentType = selectedDocumentType;
+    const index = selectedSection;
+    if (documentType === undefined || index === undefined || model === undefined) return;
+    const section = shownDocumentType(model, find, documentType)?.sections[index];
+    sectionDraft =
+      section !== undefined && sameSectionDraft(section, draft)
+        ? undefined
+        : { documentType, index, draft };
+    previewSection();
+    draw();
+  },
+  keep: () => {
+    if (sectionDraft === undefined) return;
+    const { documentType, index, draft } = sectionDraft;
+    send({ type: 'change-section', documentType, index, ...(draft !== null ? { draft } : {}) });
+    if (draft === null) selectedSection = undefined;
+    sectionDraft = undefined;
+    sectionEffect = undefined;
+    draw();
+  },
+  cancel: () => {
+    sectionDraft = undefined;
+    sectionEffect = undefined;
+    draw();
+  },
+  open: (source) => {
+    send({ type: 'open-source', source });
+  },
+};
+
+function drawDocumentTypes(current: DataModel): void {
+  const type = shownDocumentType(current, find, selectedDocumentType);
+  const index =
+    type !== undefined && type.name === selectedDocumentType && selectedSection !== undefined
+      ? selectedSection
+      : undefined;
+  const section = index === undefined ? undefined : type?.sections[index];
+  centre.replaceChildren(
+    withList(
+      documentTypesView(
+        current,
+        find,
+        type?.name,
+        section === undefined ? undefined : index,
+        typesActions,
+      ),
+      'Document types',
+    ),
+  );
+  if (type === undefined || index === undefined || section === undefined) {
+    side.replaceChildren(el('p', 'inspector-empty', 'Select a section to edit its rule here.'));
+    return;
+  }
+  const draft =
+    sectionDraft?.documentType === type.name && sectionDraft.index === index
+      ? sectionDraft.draft
+      : undefined;
+  const focused = (document.activeElement as HTMLElement | null)?.dataset['control'];
+  side.replaceChildren(
+    sectionInspector(
+      type,
+      index,
+      draft,
+      sectionEffect,
+      current.recordTypes.map((each) => each.name),
+      sectionActions,
+    ),
+  );
+  if (focused !== undefined) {
+    side.querySelector<HTMLElement>(`[data-control="${CSS.escape(focused)}"]`)?.focus();
+  }
+}
 
 function drawSets(current: DataModel): void {
   const sets = visibleSets(current, find, onlyProblems);
@@ -341,15 +452,7 @@ function draw(): void {
   if (model === undefined) return;
   if (kept.view === 'sets') drawSets(model);
   else if (kept.view === 'record-types') drawRecordTypes(model);
-  else {
-    centre.replaceChildren(
-      withList(
-        documentTypesView(model, find, selectedDocumentType, typesActions),
-        'Document types',
-      ),
-    );
-    side.replaceChildren(el('p', 'inspector-empty', 'A section is edited here.'));
-  }
+  else drawDocumentTypes(model);
 }
 
 window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
@@ -363,6 +466,12 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
       inspector.layout();
       // The data changed under the draft, so what it does is worked out again.
       if (fieldDraft !== undefined) preview();
+      if (sectionDraft !== undefined) {
+        const { documentType, index } = sectionDraft;
+        const type = model.documentTypes.find((each) => each.name === documentType);
+        if (type?.sections[index] === undefined) sectionDraft = undefined;
+        previewSection();
+      }
       draw();
       return;
     case 'refused':
@@ -395,6 +504,12 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
     case 'field-effect':
       if (message.request === previewRequest && fieldDraft !== undefined) {
         fieldEffect = message.effect;
+        draw();
+      }
+      return;
+    case 'section-effect':
+      if (message.request === sectionRequest && sectionDraft !== undefined) {
+        sectionEffect = message.effect;
         draw();
       }
       return;

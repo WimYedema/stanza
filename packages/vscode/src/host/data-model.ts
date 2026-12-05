@@ -1,9 +1,14 @@
 import {
   VIEW_STANZA_KIND,
   applyChecks,
+  checkDocumentSectionRules,
   fieldCounts,
   metadataRecordType,
+  newDocumentFileName,
+  nextDocumentKey,
+  recordField,
   type Block,
+  type DocumentType,
   type FileDiagnostic,
   type ListItemBlock,
   type PlacedView,
@@ -29,6 +34,7 @@ import type {
   RecordRowView,
   RecordTypeView,
   Referral,
+  SectionBreakView,
   SetGroup,
   SourcePlace,
   ViewUse,
@@ -381,12 +387,9 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
     };
   };
   const recordTypes: RecordTypeView[] = (settings.recordTypes ?? []).map(typeView);
-  const documentTypes: DocumentTypeView[] = (settings.documentTypes ?? []).map((type) => ({
-    name: type.name,
-    ...(type.record !== undefined ? { record: type.record } : {}),
-    ...(type.fileName !== undefined ? { fileName: type.fileName } : {}),
-    sections: type.sections.map(({ heading, level, required }) => ({ heading, level, required })),
-  }));
+  const documentTypes: DocumentTypeView[] = (settings.documentTypes ?? []).map((type) =>
+    documentTypeView(project, settings, type),
+  );
   const problems = sets.flatMap((set) => set.problems);
   return {
     sets,
@@ -400,6 +403,85 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
       shown: problems.filter((problem) => problem.state === 'shown').length,
       accepted: problems.filter((problem) => problem.state === 'accepted').length,
     },
+  };
+}
+
+/** The title of the example of a document type's file name. */
+export const EXAMPLE_TITLE = 'A new document';
+
+/**
+ * A document type as the editor shows it (ADR 0114): its record type, key and sequence with the
+ * next key, its file name with an example, and its sections, each with the documents of the type
+ * that break its rule and what the project's checks make of their problems.
+ */
+function documentTypeView(
+  project: LoadedProject,
+  settings: ProjectSettings,
+  type: DocumentType,
+): DocumentTypeView {
+  const record = settings.recordTypes?.find((each) => each.name === type.record);
+  const key = record?.key === undefined ? undefined : recordField(record, record.key);
+  const documents = project.documents.filter(({ document }) => document.meta.type === type.name);
+  const nextKey = nextDocumentKey(
+    record,
+    documents.map(({ document }) => document),
+  );
+  const example = newDocumentFileName(
+    type,
+    EXAMPLE_TITLE,
+    new Map(key !== undefined && nextKey !== undefined ? [[key.name, nextKey]] : []),
+  );
+
+  const found = documents.flatMap(({ path, document }) =>
+    checkDocumentSectionRules(document, type).map(({ rule, diagnostic }) => ({
+      rule,
+      diagnostic: { ...diagnostic, file: path } satisfies FileDiagnostic,
+    })),
+  );
+  const states = statesOf(
+    project,
+    found.map((each) => each.diagnostic),
+  );
+  const rank: Readonly<Record<ProblemState, number>> = { shown: 0, accepted: 1, suppressed: 2 };
+  const breaksOf = (rule: number): SectionBreakView[] => {
+    const byPath = new Map<string, { problems: FileDiagnostic[]; state: ProblemState }>();
+    found.forEach((each, index) => {
+      const state = states.get(index)?.state;
+      if (each.rule !== rule || state === undefined) return;
+      const path = each.diagnostic.file;
+      const before = byPath.get(path);
+      byPath.set(path, {
+        problems: [...(before?.problems ?? []), each.diagnostic],
+        state: before === undefined || rank[state] < rank[before.state] ? state : before.state,
+      });
+    });
+    return [...byPath].map(([path, { problems, state }]) => {
+      const nodeId = problems.find((problem) => problem.nodeId !== undefined)?.nodeId;
+      return {
+        path,
+        source: { path, ...(nodeId !== undefined ? { nodeId } : {}) },
+        problems: problems.map((problem) => problem.message),
+        state,
+      };
+    });
+  };
+
+  return {
+    name: type.name,
+    ...(type.record !== undefined ? { record: type.record } : {}),
+    ...(key !== undefined ? { key: key.name } : {}),
+    ...(key?.sequence !== undefined ? { sequence: key.sequence } : {}),
+    ...(nextKey !== undefined ? { nextKey } : {}),
+    ...(type.fileName !== undefined ? { fileName: type.fileName } : {}),
+    example,
+    documents: documents.length,
+    sections: type.sections.map((section, rule) => ({
+      heading: section.heading,
+      level: section.level,
+      required: section.required,
+      ...(section.content !== undefined ? { content: section.content } : {}),
+      breaks: breaksOf(rule),
+    })),
   };
 }
 

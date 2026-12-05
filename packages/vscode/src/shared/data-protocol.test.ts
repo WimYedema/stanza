@@ -103,6 +103,41 @@ describe('the messages of a field', () => {
     ).toBeUndefined();
   });
 
+  it('takes a change of a section with a valid draft, or without one to remove it', () => {
+    const draft = {
+      heading: 'Context',
+      level: 2,
+      required: true,
+      content: [{ kind: 'text' }, { kind: 'form', recordType: 'note' }],
+    };
+    expect(
+      parseDataWebviewMessage({
+        type: 'preview-section',
+        request: 4,
+        documentType: 'note',
+        index: 0,
+        draft,
+      }),
+    ).toEqual({ type: 'preview-section', request: 4, documentType: 'note', index: 0, draft });
+    expect(
+      parseDataWebviewMessage({ type: 'change-section', documentType: 'note', index: 1 }),
+    ).toEqual({ type: 'change-section', documentType: 'note', index: 1 });
+    const refused = [
+      { type: 'preview-section', documentType: 'note', index: 0 },
+      { type: 'change-section', documentType: 'note', index: -1 },
+      { type: 'change-section', documentType: 'note', index: 0, draft: { ...draft, level: 7 } },
+      { type: 'change-section', documentType: 'note', index: 0, draft: { ...draft, content: [] } },
+      {
+        type: 'change-section',
+        documentType: 'note',
+        index: 0,
+        draft: { ...draft, content: [{ kind: 'form' }] },
+      },
+      { type: 'change-section', documentType: 'note', index: 0, draft: { ...draft, heading: '' } },
+    ];
+    for (const message of refused) expect(parseDataWebviewMessage(message)).toBeUndefined();
+  });
+
   it('reads the type of a field, a list of one type at most deep', () => {
     expect(parseFieldType({ kind: 'date' })).toEqual({ kind: 'date', month: false });
     expect(parseFieldType({ kind: 'list', of: { kind: 'reference', to: 'owner' } })).toEqual({

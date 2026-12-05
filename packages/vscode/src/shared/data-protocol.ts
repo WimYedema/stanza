@@ -188,15 +188,62 @@ export interface FieldEffectView {
   readonly refused?: string;
 }
 
+/** What a section may hold, as `core` has it (ADR 0109). */
+export type SectionContentView =
+  | { readonly kind: 'text' | 'table' | 'code' | 'figure' }
+  | { readonly kind: 'typed-table' | 'form'; readonly recordType: string };
+
+/** A document of a type that breaks the rule of a section, with what the checks make of it. */
+export interface SectionBreakView {
+  readonly path: string;
+  /** Where the first problem is: the section's heading or a block in it, or the document. */
+  readonly source: SourcePlace;
+  readonly problems: readonly string[];
+  /** Shown when one of its problems is; else accepted by the baseline, or suppressed. */
+  readonly state: ProblemState;
+}
+
+export interface SectionView {
+  readonly heading: string;
+  readonly level: number;
+  readonly required: boolean;
+  /** What it may hold; anything without it. */
+  readonly content?: readonly SectionContentView[];
+  /** The documents of the type that break its rule. */
+  readonly breaks: readonly SectionBreakView[];
+}
+
 export interface DocumentTypeView {
   readonly name: string;
   readonly record?: string;
+  /** The key field of its record type, its sequence, and the key of a new document. */
+  readonly key?: string;
+  readonly sequence?: string;
+  readonly nextKey?: string;
   readonly fileName?: string;
-  readonly sections: readonly {
-    readonly heading: string;
-    readonly level: number;
-    readonly required: boolean;
-  }[];
+  /** The file of a new document, as an example of the file name. */
+  readonly example: string;
+  /** How many documents of the project have the type. */
+  readonly documents: number;
+  readonly sections: readonly SectionView[];
+}
+
+/** A section's rule as the inspector proposes it (ADR 0114). */
+export interface SectionDraft {
+  readonly heading: string;
+  readonly level: number;
+  readonly required: boolean;
+  readonly content?: readonly SectionContentView[];
+}
+
+/** What a change of a section's rule does to the documents of its type, before it is kept. */
+export interface SectionEffectView {
+  /** The documents that fit now and would no longer fit, with the problems they would have. */
+  readonly breaks: readonly { readonly path: string; readonly problems: readonly string[] }[];
+  /** The documents that do not fit now and would come to fit. */
+  readonly fits: readonly string[];
+  /** Why the change cannot be kept: it would make `stanza.yaml` invalid. */
+  readonly refused?: string;
 }
 
 export interface DataModel {
@@ -228,7 +275,12 @@ export type DataHostMessage =
   | { readonly type: 'origin'; readonly document?: string }
   | { readonly type: 'changes'; readonly count: number }
   | { readonly type: 'edit-refused'; readonly message: string }
-  | { readonly type: 'field-effect'; readonly request: number; readonly effect: FieldEffectView };
+  | { readonly type: 'field-effect'; readonly request: number; readonly effect: FieldEffectView }
+  | {
+      readonly type: 'section-effect';
+      readonly request: number;
+      readonly effect: SectionEffectView;
+    };
 
 /** A new entry of the catalogue (ADR 0108): a file or a table with a type, or documents. */
 export interface NewSet {
@@ -272,6 +324,21 @@ export type DataWebviewMessage =
       readonly recordType: string;
       readonly field: string;
       readonly to: number;
+    }
+  /** What changing a section's rule to the draft does; without a draft, removing it. */
+  | {
+      readonly type: 'preview-section';
+      readonly request: number;
+      readonly documentType: string;
+      readonly index: number;
+      readonly draft?: SectionDraft;
+    }
+  /** Keeps a change of a section's rule; without a draft, removes it. */
+  | {
+      readonly type: 'change-section';
+      readonly documentType: string;
+      readonly index: number;
+      readonly draft?: SectionDraft;
     };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -359,6 +426,47 @@ function parseFieldDraft(value: unknown): FieldDraft | undefined {
   };
 }
 
+const PLAIN_CONTENT: readonly string[] = ['text', 'table', 'code', 'figure'];
+
+function parseSectionContent(value: unknown): SectionContentView | undefined {
+  if (!isObject(value)) return undefined;
+  const kind = value['kind'];
+  if (typeof kind === 'string' && PLAIN_CONTENT.includes(kind)) {
+    return { kind: kind as 'text' | 'table' | 'code' | 'figure' };
+  }
+  const recordType = text(value['recordType']);
+  return (kind === 'typed-table' || kind === 'form') && recordType !== undefined
+    ? { kind, recordType }
+    : undefined;
+}
+
+function parseSectionDraft(value: unknown): SectionDraft | undefined {
+  if (!isObject(value)) return undefined;
+  const heading = text(value['heading']);
+  const level = value['level'];
+  if (heading === undefined || typeof level !== 'number' || !Number.isInteger(level)) {
+    return undefined;
+  }
+  if (level < 1 || level > 6) return undefined;
+  const raw = value['content'];
+  let content: SectionContentView[] | undefined;
+  if (raw !== undefined) {
+    if (!Array.isArray(raw) || raw.length === 0) return undefined;
+    content = [];
+    for (const item of raw) {
+      const read = parseSectionContent(item);
+      if (read === undefined) return undefined;
+      content.push(read);
+    }
+  }
+  return {
+    heading,
+    level,
+    required: value['required'] === true,
+    ...(content !== undefined ? { content } : {}),
+  };
+}
+
 /** A message of the webview, or undefined for anything that is not one. */
 export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | undefined {
   if (!isObject(raw)) return undefined;
@@ -411,6 +519,21 @@ export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | unde
       if (recordType === undefined || field === undefined) return undefined;
       return typeof to === 'number' && Number.isInteger(to) && to >= 0
         ? { type: 'move-field', recordType, field, to }
+        : undefined;
+    }
+    case 'preview-section':
+    case 'change-section': {
+      const documentType = text(raw['documentType']);
+      const index = raw['index'];
+      const draft = raw['draft'] === undefined ? undefined : parseSectionDraft(raw['draft']);
+      if (documentType === undefined || typeof index !== 'number') return undefined;
+      if (!Number.isInteger(index) || index < 0) return undefined;
+      if (raw['draft'] !== undefined && draft === undefined) return undefined;
+      const fields = { documentType, index, ...(draft !== undefined ? { draft } : {}) };
+      if (raw['type'] === 'change-section') return { type: 'change-section', ...fields };
+      const request = raw['request'];
+      return typeof request === 'number' && Number.isInteger(request)
+        ? { type: 'preview-section', request, ...fields }
         : undefined;
     }
     default:
