@@ -3,8 +3,14 @@ import type { Node as EditorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { NodeView } from '@tiptap/pm/view';
 import {
+  BODY_STYLE,
+  RESERVED_TABLE_STYLE,
   TABLE_OF_FIGURES_STYLE,
   TOC_STANZA_KIND,
+  VIEW_STANZA_KIND,
+  isStyleName,
+  resolveTableStyle,
+  type RecordSource,
   captionStyle,
   type CaptionKind,
   collectTocEntries,
@@ -15,7 +21,7 @@ import {
   type HeadingLevel,
   type Stylesheet,
 } from '@stanza/core';
-import { paragraphClass } from '@stanza/css';
+import { paragraphClass, tableClass } from '@stanza/css';
 import { styleOf } from './block-styles.js';
 import { captionText, editorNumbers, numberedCaptions } from './captions.js';
 import { STANZA_BLOCK_CLASS } from './schema.js';
@@ -29,6 +35,36 @@ import { STANZA_BLOCK_CLASS } from './schema.js';
 
 export const STANZA_BLOCK_LABEL_CLASS = 'stanza-block-label';
 export const STANZA_BLOCK_EMPTY_CLASS = 'stanza-block-empty';
+/** A row of a drawn view that opens its record's source with Ctrl or Cmd and a click. */
+export const VIEW_RECORD_CLASS = 'stanza-view-record';
+export const VIEW_PROBLEM_CLASS = 'stanza-view-problem';
+
+/** A row of the table a view draws: its cells, each as the lines of its text, and its record. */
+export interface DrawnViewRow {
+  readonly cells: readonly (readonly string[])[];
+  /** Where its record is, in a grid. */
+  readonly source?: RecordSource;
+}
+
+/**
+ * The table a view draws (ADR 0111), as the host of the editor reads, checks and draws it from the
+ * project's data: the editor only shows it.
+ */
+export interface DrawnView {
+  /** What the label says: the set it shows, as the view names it. */
+  readonly data?: string;
+  readonly layout: 'grid' | 'key-value';
+  /** The labels of a grid's header row; a key-value table has its labels in its first column. */
+  readonly header: readonly string[];
+  readonly rows: readonly DrawnViewRow[];
+  /** Where the one record of a key-value view is. */
+  readonly source?: RecordSource;
+  /** What is wrong with the view or its data, said under the table. */
+  readonly problems: readonly string[];
+}
+
+/** Reads, checks and draws the view with this YAML; the host of the editor gives it. */
+export type ViewDrawer = (text: string) => DrawnView;
 
 const HEADING_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6];
 
@@ -130,15 +166,125 @@ function drawCaptionList(
   }
 }
 
-function draw(root: HTMLElement, node: EditorNode, doc: EditorNode, stylesheet: Stylesheet): void {
+/** Opens the source of a record on Ctrl or Cmd and a click, as a link in the editor does. */
+function linkTo(
+  element: HTMLElement,
+  source: RecordSource | undefined,
+  open: ((source: RecordSource) => void) | undefined,
+): void {
+  if (source === undefined || open === undefined) return;
+  element.classList.add(VIEW_RECORD_CLASS);
+  element.title = `Ctrl+click to open the record in ${source.path}`;
+  element.addEventListener('mousedown', (event) => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    open(source);
+  });
+}
+
+/**
+ * A view (ADR 0111): the table it draws, read-only, with the table style of the block, and a note
+ * when no record matches or something is wrong. A row of a grid, or the table of a key-value view,
+ * opens the source of its record.
+ */
+function drawView(
+  root: HTMLElement,
+  node: EditorNode,
+  stylesheet: Stylesheet,
+  drawer: ViewDrawer | undefined,
+  open: ((source: RecordSource) => void) | undefined,
+): void {
+  const owner = root.ownerDocument;
+  const text = String(node.attrs['text']);
+  const drawn = drawer?.(text);
+  const label = owner.createElement('div');
+  label.className = STANZA_BLOCK_LABEL_CLASS;
+  const of = drawn?.data === undefined ? '' : ` of ${drawn.data}`;
+  label.textContent = `View${of}, read-only: edit the data at its source`;
+  root.replaceChildren(label);
+  if (drawn === undefined) {
+    const waiting = owner.createElement('div');
+    waiting.className = STANZA_BLOCK_EMPTY_CLASS;
+    waiting.textContent = 'The data of the project is not read yet.';
+    root.append(waiting);
+    return;
+  }
+  const declared: unknown = node.attrs['style'];
+  const style =
+    typeof declared === 'string' && isStyleName(declared) ? declared : RESERVED_TABLE_STYLE;
+  const cellStyle = resolveTableStyle(stylesheet, style)?.cellStyle ?? BODY_STYLE;
+  const table = owner.createElement('table');
+  table.className = tableClass(style);
+  const cell = (tag: 'th' | 'td', lines: readonly string[]): HTMLElement => {
+    const made = owner.createElement(tag);
+    for (const line of lines) {
+      const paragraph = owner.createElement('p');
+      paragraph.className = paragraphClass(cellStyle);
+      paragraph.textContent = line;
+      made.append(paragraph);
+    }
+    return made;
+  };
+  const body = owner.createElement('tbody');
+  if (drawn.layout === 'grid' && drawn.header.length > 0) {
+    const head = owner.createElement('tr');
+    head.append(...drawn.header.map((name) => cell('th', [name])));
+    body.append(head);
+  }
+  for (const row of drawn.rows) {
+    const line = owner.createElement('tr');
+    line.append(
+      ...row.cells.map((lines, index) =>
+        cell(drawn.layout === 'key-value' && index === 0 ? 'th' : 'td', lines),
+      ),
+    );
+    if (drawn.layout === 'grid') linkTo(line, row.source, open);
+    body.append(line);
+  }
+  table.append(body);
+  if (drawn.layout === 'key-value') linkTo(table, drawn.source, open);
+  if (drawn.header.length > 0 || drawn.rows.length > 0) root.append(table);
+  if (drawn.layout === 'grid' && drawn.rows.length === 0 && drawn.problems.length === 0) {
+    const empty = owner.createElement('div');
+    empty.className = STANZA_BLOCK_EMPTY_CLASS;
+    empty.textContent = 'No record matches; the table has its header row alone.';
+    root.append(empty);
+  }
+  for (const problem of drawn.problems) {
+    const note = owner.createElement('div');
+    note.className = VIEW_PROBLEM_CLASS;
+    note.textContent = problem;
+    root.append(note);
+  }
+}
+
+function draw(
+  root: HTMLElement,
+  node: EditorNode,
+  doc: EditorNode,
+  stylesheet: Stylesheet,
+  views: ViewOptions,
+): void {
   const kind = String(node.attrs['kind']);
   if (kind === TOC_STANZA_KIND) drawToc(root, node, doc, stylesheet);
-  else root.textContent = `Stanza block "${kind}"`;
+  else if (kind === VIEW_STANZA_KIND) {
+    drawView(root, node, stylesheet, views.drawer(), views.open);
+  } else root.textContent = `Stanza block "${kind}"`;
+}
+
+interface ViewOptions {
+  readonly drawer: () => ViewDrawer | undefined;
+  readonly open?: (source: RecordSource) => void;
 }
 
 export interface StanzaBlockViewOptions {
   /** The stylesheet in force, read whenever a block is drawn. */
   readonly stylesheet: () => Stylesheet;
+  /** Draws a view from the project's data (ADR 0111); none until the host has the data. */
+  readonly views: () => ViewDrawer | undefined;
+  /** Opens the source of a record that a view shows. */
+  readonly openRecord?: (source: RecordSource) => void;
 }
 
 export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
@@ -147,12 +293,18 @@ export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
     stylesheet: () => {
       throw new Error('StanzaBlockView needs a stylesheet.');
     },
+    views: () => undefined,
   }),
   addProseMirrorPlugins() {
     const { stylesheet } = this.options;
+    const views: ViewOptions = {
+      drawer: this.options.views,
+      ...(this.options.openRecord !== undefined ? { open: this.options.openRecord } : {}),
+    };
     // The blocks that are on the screen, which the headings and the stylesheet can change.
     const drawn = new Map<NodeView, { root: HTMLElement; node: () => EditorNode }>();
     let drawnWith: Stylesheet | undefined;
+    let drawnViews: ViewDrawer | undefined;
 
     return [
       new Plugin({
@@ -163,13 +315,13 @@ export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
               const root = view.dom.ownerDocument.createElement('div');
               root.className = STANZA_BLOCK_CLASS;
               let current = initial;
-              draw(root, current, view.state.doc, stylesheet());
+              draw(root, current, view.state.doc, stylesheet(), views);
               const nodeView: NodeView = {
                 dom: root,
                 update: (next) => {
                   if (next.type !== current.type) return false;
                   current = next;
-                  draw(root, current, view.state.doc, stylesheet());
+                  draw(root, current, view.state.doc, stylesheet(), views);
                   return true;
                 },
                 ignoreMutation: () => true,
@@ -185,10 +337,14 @@ export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
         view: () => ({
           update: (view, previous) => {
             const sheet = stylesheet();
-            if (view.state.doc === previous.doc && sheet === drawnWith) return;
+            const drawer = views.drawer();
+            if (view.state.doc === previous.doc && sheet === drawnWith && drawer === drawnViews) {
+              return;
+            }
             drawnWith = sheet;
+            drawnViews = drawer;
             for (const { root, node } of drawn.values()) {
-              draw(root, node(), view.state.doc, sheet);
+              draw(root, node(), view.state.doc, sheet, views);
             }
           },
         }),

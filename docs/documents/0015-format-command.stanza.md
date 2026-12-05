@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0015: The format command"
+title: "The format command"
+type: "adr"
+number: "0015"
+status: "Accepted"
 ---
 
 <!-- stanza: #vtds4kmw8z -->
-# ADR 0015: The format command
+# The format command
 
-Status: Accepted. Assigning IDs is an option of `format`: ADR 0020.
+Assigning IDs is an option of `format`: ADR 0020.
 
 <!-- stanza: #snx5cwamwn -->
 ## Context

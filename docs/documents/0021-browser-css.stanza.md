@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0021: Browser CSS from the stylesheet"
+title: "Browser CSS from the stylesheet"
+type: "adr"
+number: "0021"
+status: "Accepted"
 ---
 
 <!-- stanza: #x4xeq0ygq9 -->
-# ADR 0021: Browser CSS from the stylesheet
+# Browser CSS from the stylesheet
 
-Status: Accepted. In the editor the classes are written as decorations: ADR 0022.
+In the editor the classes are written as decorations: ADR 0022.
 
 <!-- stanza: #tp4at4w13c -->
 ## Context

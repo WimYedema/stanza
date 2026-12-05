@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0012: DOCX tables and page breaks in styles"
+title: "DOCX tables and page breaks in styles"
+type: "adr"
+number: "0012"
+status: "Accepted"
 ---
 
 <!-- stanza: #d0697mvrad -->
-# ADR 0012: DOCX tables and page breaks in styles
+# DOCX tables and page breaks in styles
 
-Status: Accepted. Tables in list items added by ADR 0013.
+Tables in list items added by ADR 0013.
 
 <!-- stanza: #pa11jp20yj -->
 ## Context

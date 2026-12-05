@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0027: Editor toolbar and keys"
+title: "Editor toolbar and keys"
+type: "adr"
+number: "0027"
+status: "Accepted"
 ---
 
 <!-- stanza: #ska8p6dh7v -->
-# ADR 0027: Editor toolbar and keys
-
-Status: Accepted
+# Editor toolbar and keys
 
 <!-- stanza: #ky5cznea3t -->
 ## Context

@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0010: DOCX lists"
+title: "DOCX lists"
+type: "adr"
+number: "0010"
+status: "Accepted"
 ---
 
 <!-- stanza: #4d6a9v2ahq -->
-# ADR 0010: DOCX lists
+# DOCX lists
 
-Status: Accepted. Blocks in list items extended by ADR 0013.
+Blocks in list items extended by ADR 0013.
 
 <!-- stanza: #xzwaqh6wqg -->
 ## Context

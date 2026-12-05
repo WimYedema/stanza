@@ -1,5 +1,7 @@
 import {
   CAPTION_STYLE,
+  captionKind,
+  writtenCaption,
   isDiagram,
   isNodeId,
   isRecordName,
@@ -156,14 +158,14 @@ function blockJson(block: Block): JSONContent {
  */
 function withCaptionJson(block: Block, positions: CaptionPositions): JSONContent[] {
   const own = blockJson(block);
-  if ((block.type !== 'figure' && block.type !== 'table') || block.caption === undefined) {
-    return [own];
-  }
-  const side = positions[block.type];
+  const kind = captionKind(block);
+  const written = writtenCaption(block);
+  if (kind === undefined || written === undefined) return [own];
+  const side = positions[kind];
   const caption: JSONContent = {
     type: 'caption',
     attrs: { side },
-    content: inlinesJson(block.caption),
+    content: inlinesJson(written),
   };
   return side === 'above' ? [caption, own] : [own, caption];
 }
@@ -492,8 +494,8 @@ export function fromEditorContent(root: EditorNode, meta: DocumentMeta): FromEdi
     if (block === undefined || owned.has(index)) return;
     const caption = captions.get(index);
     blocks.push(
-      caption !== undefined && (block.type === 'figure' || block.type === 'table')
-        ? { ...block, caption }
+      caption !== undefined && captionKind(block) !== undefined
+        ? ({ ...block, caption } as Block)
         : block,
     );
   });

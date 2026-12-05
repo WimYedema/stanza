@@ -234,7 +234,8 @@ export function readCatalogue(data: Data, report: Report): readonly DataSetEntry
     const path = join('data', name);
     const entry = asMap(value, path, report);
     if (entry === undefined) continue;
-    checkKeys(entry, ['source', 'documents', 'type', 'read', 'records'], path, report);
+    checkKeys(entry, ['source', 'documents', 'type', 'read', 'records', 'owned'], path, report);
+    const owned = readBoolean(entry, 'owned', path, report);
     const records = readString(entry, 'records', path, report);
     const source = readString(entry, 'source', path, report);
     const documents = readString(entry, 'documents', path, report);
@@ -258,6 +259,7 @@ export function readCatalogue(data: Data, report: Report): readonly DataSetEntry
       ...(type !== undefined ? { type } : {}),
       ...(read !== undefined ? { read } : {}),
       ...(records !== undefined ? { records } : {}),
+      ...(owned !== undefined ? { owned } : {}),
     });
   }
   return entries;

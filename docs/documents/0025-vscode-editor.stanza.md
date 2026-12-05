@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0025: The VS Code editor"
+title: "The VS Code editor"
+type: "adr"
+number: "0025"
+status: "Accepted"
 ---
 
 <!-- stanza: #90z73v329e -->
-# ADR 0025: The VS Code editor
+# The VS Code editor
 
-Status: Accepted. The cursor after a change from outside is replaced by ADR 0056. The behavior of undo and redo in VS Code is to be confirmed by trying it (see Undo and redo). Allowing a mark in a style, and saving the stylesheet with the document: ADR 0026.
+The cursor after a change from outside is replaced by ADR 0056. The behavior of undo and redo in VS Code is to be confirmed by trying it (see Undo and redo). Allowing a mark in a style, and saving the stylesheet with the document: ADR 0026.
 
 <!-- stanza: #zbbnyx1w3j -->
 ## Context

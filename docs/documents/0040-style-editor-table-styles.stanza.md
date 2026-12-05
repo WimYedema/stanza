@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0040: The style editor, table styles"
+title: "The style editor, table styles"
+type: "adr"
+number: "0040"
+status: "Accepted"
 ---
 
 <!-- stanza: #bb41ha6yc0 -->
-# ADR 0040: The style editor, table styles
-
-Status: Accepted
+# The style editor, table styles
 
 <!-- stanza: #9v58bg1det -->
 ## Context

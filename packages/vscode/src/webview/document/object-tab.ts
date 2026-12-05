@@ -16,6 +16,9 @@ import type {
 import { describeAppearance } from './appearance.js';
 import { el, option, redrawKeepingFocus } from '../shared/dom.js';
 import { styleGroups, styleValue } from './toolbar.js';
+import type { DataSetView } from '../../shared/protocol.js';
+import { viewForm } from './view-form.js';
+import { catalogued } from './views.js';
 
 /**
  * The Properties tab of the inspector (ADR 0105, which called it the Object tab): the node chosen in the path bar, by default the block
@@ -30,6 +33,8 @@ import { styleGroups, styleValue } from './toolbar.js';
 
 export interface ObjectTabHost {
   editor(): StanzaEditor | undefined;
+  /** The project's sets of data, for the form of a view (ADR 0111). */
+  dataSets(): readonly DataSetView[];
   stylesheet(): Stylesheet | undefined;
   /** Shows what a command answered. A refusal with a fix offers it (ADR 0026). */
   answered(command: EditorCommand, result: CommandResult): void;
@@ -119,6 +124,8 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
   let drawn: string | undefined;
   /** The stylesheet the tab was drawn with; another one draws it again. */
   let sheet: Stylesheet | undefined;
+  /** The sets of data the tab was drawn with; others draw it again. */
+  let sets: readonly DataSetView[] | undefined;
   let waiting: ReturnType<typeof setTimeout> | undefined;
 
   /** The chosen level is the block at the cursor, so that commands on the selection act on it. */
@@ -374,10 +381,39 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     );
   }
 
+  /** A view as a form of its set, layout, fields, filter and sort (ADR 0111). */
+  function viewSection(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
+    const pos = level.pos;
+    if (level.kind !== 'view' || level.view === undefined || pos === undefined) return undefined;
+    const parts = viewForm(level.view.text, {
+      sets: catalogued(host.dataSets()),
+      change: (text) => {
+        editor.selectAt(pos);
+        const command: EditorCommand = { type: 'set-view', text };
+        host.answered(command, editor.run(command));
+      },
+    });
+    return section(
+      'View',
+      el(
+        'p',
+        'muted',
+        'A table drawn from the data of the project; edit the records at their source.',
+      ),
+      ...parts,
+    );
+  }
+
   /** Add caption for a figure or table without one, Go to caption for one with it (ADR 0102). */
   function captionSection(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
     const pos = level.pos;
-    if ((level.kind !== 'figure' && level.kind !== 'table') || pos === undefined) return undefined;
+    if (
+      (level.kind !== 'figure' && level.kind !== 'table' && level.kind !== 'view') ||
+      pos === undefined
+    ) {
+      return undefined;
+    }
+    // A view draws a table, and its caption is a table's (ADR 0111).
     const kind = level.kind === 'figure' ? 'figure' : 'table';
     const actions = el('div', 'inspector-actions');
     actions.append(
@@ -459,8 +495,9 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       }
       return;
     }
-    if (host.stylesheet() !== sheet) {
+    if (host.stylesheet() !== sheet || host.dataSets() !== sets) {
       sheet = host.stylesheet();
+      sets = host.dataSets();
       drawn = undefined;
     }
     const path = editor.getSelectionPath();
@@ -505,6 +542,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         styleSection(editor, context, path, level),
         marksSection(editor, context, path, level),
         figureSection(editor, level),
+        viewSection(editor, level),
         captionSection(editor, level),
         ...identitySection(editor, level),
         appearanceSection(level),

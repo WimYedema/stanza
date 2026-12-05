@@ -1,12 +1,17 @@
 ---
 stanza-format: 1
-title: "ADR 0100: Cover presets"
+title: "Cover presets"
+type: "adr"
+items:
+  - "228"
+number: "0100"
+status: "Accepted"
 ---
 
 <!-- stanza: #z46dyrexmd -->
-# ADR 0100: Cover presets
+# Cover presets
 
-Status: Accepted. Backlog item 228, refining ADR 0091 and ADR 0096.
+Backlog item 228, refining ADR 0091 and ADR 0096.
 
 <!-- stanza: #7jsepbs37w -->
 ## Context

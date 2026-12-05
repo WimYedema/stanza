@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0055: One line for the state and the style, and Edit style at the style"
+title: "One line for the state and the style, and Edit style at the style"
+type: "adr"
+number: "0055"
+status: "Accepted"
 ---
 
 <!-- stanza: #4xcb77hggy -->
-# ADR 0055: One line for the state and the style, and Edit style at the style
+# One line for the state and the style, and Edit style at the style
 
-Status: Accepted. It replaces two points of ADR 0054: where the panel is, and that the style editor does not open at the style. The line is replaced by the path bar of ADR 0105; Edit style at the style stays.
+It replaces two points of ADR 0054: where the panel is, and that the style editor does not open at the style. The line is replaced by the path bar of ADR 0105; Edit style at the style stays.
 
 <!-- stanza: #kmj80scdp3 -->
 ## Context

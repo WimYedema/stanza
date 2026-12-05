@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0026: Style choice and allowing a mark in a style"
+title: "Style choice and allowing a mark in a style"
+type: "adr"
+number: "0026"
+status: "Accepted"
 ---
 
 <!-- stanza: #qstwsxfn71 -->
-# ADR 0026: Style choice and allowing a mark in a style
-
-Status: Accepted
+# Style choice and allowing a mark in a style
 
 <!-- stanza: #x9hndy2k98 -->
 ## Context

@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0088: Pushing a document for review"
+title: "Pushing a document for review"
+type: "adr"
+decided: "2026-11-24"
+items:
+  - "139"
+number: "0088"
+status: "Accepted"
 ---
 
 <!-- stanza: #bkxvqr9zgf -->
-# ADR 0088: Pushing a document for review
+# Pushing a document for review
 
-Status: Accepted. Backlog item 139. Builds on ADR 0084 (the stamp and `review pull`) and ADR 0085 (the protection by destination). Decided with the product owner on 2026-11-24.
+Builds on ADR 0084 (the stamp and `review pull`) and ADR 0085 (the protection by destination).
 
 <!-- stanza: #8haae6h5fd -->
 ## Context

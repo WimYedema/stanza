@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0018: Table of contents"
+title: "Table of contents"
+type: "adr"
+number: "0018"
+status: "Accepted"
 ---
 
 <!-- stanza: #qk83c53az6 -->
-# ADR 0018: Table of contents
-
-Status: Accepted
+# Table of contents
 
 <!-- stanza: #j9wh82x103 -->
 ## Context

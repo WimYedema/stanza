@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0092: Cover columns and areas"
+title: "Cover columns and areas"
+type: "adr"
+decided: "2026-11-25"
+items:
+  - "225"
+number: "0092"
+status: "Accepted"
 ---
 
 <!-- stanza: #ayjrawwzcs -->
-# ADR 0092: Cover columns and areas
+# Cover columns and areas
 
-Status: Accepted. Backlog item 225, refining ADR 0089. Decided with the product owner on 2026-11-25.
+Backlog item 225, refining ADR 0089.
 
 <!-- stanza: #h6rbgvggfs -->
 ## Context

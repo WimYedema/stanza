@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0003: Editor state and the domain model"
+title: "Editor state and the domain model"
+type: "adr"
+number: "0003"
+status: "Accepted"
 ---
 
 <!-- stanza: #22k4faa4fq -->
-# ADR 0003: Editor state and the domain model
+# Editor state and the domain model
 
-Status: Accepted. The `format` command: ADR 0015. The editor schema is checked against the vocabulary of `core`, not generated from it: ADR 0022. The VS Code host, with the buffer normalised for line endings and the history of VS Code for undo: ADR 0025.
+The `format` command: ADR 0015. The editor schema is checked against the vocabulary of `core`, not generated from it: ADR 0022. The VS Code host, with the buffer normalised for line endings and the history of VS Code for undo: ADR 0025.
 
 <!-- stanza: #sq0bbxkxey -->
 ## Context

@@ -1,12 +1,22 @@
 ---
 stanza-format: 1
-title: "ADR 0110: Check levels, a baseline and suppressions"
+title: "Check levels, a baseline and suppressions"
+type: "adr"
+decided: "2026-12-04"
+items:
+  - "145"
+  - "292"
+  - "293"
+  - "294"
+  - "295"
+number: "0110"
+status: "Accepted"
 ---
 
 <!-- stanza: #0zxe52tcf2 -->
-# ADR 0110: Check levels, a baseline and suppressions
+# Check levels, a baseline and suppressions
 
-Status: Accepted. Decided with the product owner on 2026-12-04. Backlog item 145, done 2026-12-04; items 292 to 295 built it, done 2026-12-04. Needed by the build of ADR 0109 (document types), and by the checks of the theme "Consistency and accuracy" (items 147, 149, 150).
+Backlog item 145, done 2026-12-04; items 292 to 295 built it, done 2026-12-04. Needed by the build of ADR 0109 (document types), and by the checks of the theme "Consistency and accuracy" (items 147, 149, 150).
 
 <!-- stanza: #6316ykrb4t -->
 ## Context

@@ -9,6 +9,7 @@ import {
   type DocumentMeta,
   type Stylesheet,
   type LinkSchemes,
+  type RecordSource,
 } from '@stanza/core';
 import { SCOPE_CLASS, compileStylesheetToCss } from '@stanza/css';
 import {
@@ -61,6 +62,9 @@ import {
   StanzaBlockView,
   STANZA_BLOCK_EMPTY_CLASS,
   STANZA_BLOCK_LABEL_CLASS,
+  VIEW_PROBLEM_CLASS,
+  VIEW_RECORD_CLASS,
+  type ViewDrawer,
 } from './stanza-block-view.js';
 import {
   changeEnd,
@@ -131,6 +135,22 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 .${SCOPE_CLASS} .${STANZA_BLOCK_EMPTY_CLASS} {
   color: #888888;
   font: italic 10pt sans-serif;
+}
+
+.${SCOPE_CLASS} .${STANZA_BLOCK_CLASS} table {
+  width: 100%;
+  border-collapse: collapse;
+  color: initial;
+}
+
+.${SCOPE_CLASS} .${VIEW_RECORD_CLASS}:hover {
+  outline: 1px solid #0066b8;
+}
+
+.${SCOPE_CLASS} .${VIEW_PROBLEM_CLASS} {
+  margin-top: 4pt;
+  color: #a1260d;
+  font: 10pt sans-serif;
 }
 
 .${SCOPE_CLASS} .${HEADING_NUMBER_CLASS} {
@@ -222,6 +242,10 @@ export interface StanzaEditorOptions {
    * undefined when nothing is offered any more (item 220). The editor takes the keys.
    */
   readonly onNumberSuggestions?: (suggestions: NumberSuggestions | undefined) => void;
+  /** Draws the views of the document from the project's data (ADR 0111). */
+  readonly drawView?: ViewDrawer;
+  /** Called when a row of a view is opened with Ctrl or Cmd and a click, with its record's source. */
+  readonly onOpenRecord?: (source: RecordSource) => void;
 }
 
 /** What a replacement of the content changed, as far as it was asked to find out (ADR 0062). */
@@ -235,6 +259,8 @@ export interface DocumentChange {
 export interface StanzaEditor {
   /** Refreshes link destinations and command/paste policy without changing source or selection. */
   setLinkSchemes(schemes: LinkSchemes): void;
+  /** Draws the views again with the project's data as it is now (ADR 0111). */
+  setViewDrawer(drawer: ViewDrawer | undefined): void;
   /** Read-only previews cannot run editing commands or change the document through input. */
   setEditable(editable: boolean): void;
   /** Inserts a reference to an offered figure or table, by its place in the list (item 220). */
@@ -383,6 +409,8 @@ export function stanzaExtensions(
   figureImages: () => ReadonlyMap<string, string> = () => new Map(),
   numberSuggestions?: (suggestions: NumberSuggestions | undefined) => void,
   diagramPanel: () => DiagramPanel | undefined = () => undefined,
+  views: () => ViewDrawer | undefined = () => undefined,
+  openRecord?: (source: RecordSource) => void,
 ): Extensions {
   return [
     ...schemaExtensions(schemes),
@@ -392,7 +420,11 @@ export function stanzaExtensions(
     ReviewHighlights,
     BlockIds.configure({ ...ids, notice }),
     ContextClasses.configure({ stylesheet }),
-    StanzaBlockView.configure({ stylesheet }),
+    StanzaBlockView.configure({
+      stylesheet,
+      views,
+      ...(openRecord !== undefined ? { openRecord } : {}),
+    }),
     FigureView.configure({ images: figureImages, panel: diagramPanel }),
     CaptionNumbers.configure({ stylesheet }),
     SelectionPath.configure({ stylesheet }),
@@ -413,6 +445,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
   let figureImages = options.figureImages ?? new Map<string, string>();
   let diagramPanel: DiagramPanel | undefined;
   let linkSchemes = options.linkSchemes ?? {};
+  let viewDrawer = options.drawView;
   let meta = options.document.meta;
   let editable = options.editable ?? true;
   let replacing = false;
@@ -442,6 +475,8 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         () => figureImages,
         options.onNumberSuggestions,
         () => diagramPanel,
+        () => viewDrawer,
+        options.onOpenRecord,
       ),
       Extension.create({
         name: 'stanzaEditingGate',
@@ -538,6 +573,10 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     setLinkSchemes(value) {
       linkSchemes = value;
       editor.view.dispatch(editor.state.tr.setMeta('link-schemes', true));
+    },
+    setViewDrawer(drawer) {
+      viewDrawer = drawer;
+      editor.view.dispatch(editor.state.tr.setMeta('views', true));
     },
     acceptNumberSuggestion: (index) => {
       const accepted = acceptNumberSuggestion(editor.view, stylesheet, index);

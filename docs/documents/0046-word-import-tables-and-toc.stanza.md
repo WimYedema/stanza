@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0046: Tables and the table of contents in the Word import"
+title: "Tables and the table of contents in the Word import"
+type: "adr"
+number: "0046"
+status: "Accepted"
 ---
 
 <!-- stanza: #9emrb0akht -->
-# ADR 0046: Tables and the table of contents in the Word import
-
-Status: Accepted
+# Tables and the table of contents in the Word import
 
 <!-- stanza: #qrsqr3y035 -->
 ## Context

@@ -31,6 +31,7 @@ describe('the example projects', () => {
       'corporate-report',
       'imported-report',
       'plain-memo',
+      'risk-register',
       'technical-note',
     ]);
   });

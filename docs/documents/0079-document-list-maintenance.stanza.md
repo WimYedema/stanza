@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0079: Document-list maintenance"
+title: "Document-list maintenance"
+type: "adr"
+number: "0079"
+status: "Accepted"
 ---
 
 <!-- stanza: #bvj4x4mhb0 -->
-# ADR 0079: Document-list maintenance
+# Document-list maintenance
 
-Status: Accepted. Refines ADR 0072.
+Refines ADR 0072.
 
 <!-- stanza: #dnvr7rpej1 -->
 ## Context

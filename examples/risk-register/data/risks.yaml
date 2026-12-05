@@ -1,0 +1,34 @@
+- number: R-001
+  title: The basement floods in heavy rain
+  owner: Ann Example
+  likelihood: medium
+  impact: high
+  cost: 25000
+  review: '2027-03-01'
+  insured: true
+  status: open
+  mitigation: Raise the threshold of the basement door and keep sandbags on site.
+- number: R-002
+  title: The main server fails
+  owner: Ben Sample
+  likelihood: low
+  impact: high
+  cost: 8000
+  review: '2027-01-15'
+  insured: false
+  status: open
+  mitigation: A second server takes over within an hour.
+- number: R-003
+  title: The supplier of the desks goes out of business
+  owner: Cleo Demo
+  likelihood: low
+  impact: low
+  cost: 1500
+  status: mitigated
+- number: R-004
+  title: Two of the three accountants leave in the same quarter
+  owner: Cleo Demo
+  likelihood: medium
+  impact: medium
+  review: '2027-02-01'
+  status: open

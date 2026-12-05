@@ -1,12 +1,19 @@
 ---
 stanza-format: 1
-title: "ADR 0084: Pulling review comments from Word"
+title: "Pulling review comments from Word"
+type: "adr"
+items:
+  - "140"
+  - "38"
+  - "39"
+number: "0084"
+status: "Accepted"
 ---
 
 <!-- stanza: #h5jsxcj3r1 -->
-# ADR 0084: Pulling review comments from Word
+# Pulling review comments from Word
 
-Status: Accepted. Backlog item 140. Builds on ADR 0009 (bookmarks), ADR 0068 and ADR 0073 (references), ADR 0072 (unlisted documents) and ADR 0047 (the import command). Takes over backlog items 38 and 39.
+Builds on ADR 0009 (bookmarks), ADR 0068 and ADR 0073 (references), ADR 0072 (unlisted documents) and ADR 0047 (the import command). Takes over backlog items 38 and 39.
 
 <!-- stanza: #3q8pmckn5t -->
 ## Context

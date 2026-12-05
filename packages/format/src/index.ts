@@ -24,7 +24,7 @@ export {
   migrateLegacyYaml,
   type LegacyRewrite,
 } from './legacy.js';
-export { blockStartLines, parseDocument, type ParseResult } from './parse.js';
+export { blockStartLines, parseCellMarkdown, parseDocument, type ParseResult } from './parse.js';
 export { parseProject, type ProjectParseResult } from './project.js';
 export {
   completeRecordTable,
@@ -49,6 +49,8 @@ export {
   type DataFileFormat,
   type DataFileOptions,
 } from './data-files.js';
+export { completeDataRecords, writeDataFile } from './data-file-write.js';
+export { decodeUtf8 } from './utf8.js';
 export {
   editDocumentList,
   type DocumentListChange,
@@ -63,3 +65,4 @@ export { moveValuesToTokens, type UseTokensResult } from './use-tokens.js';
 export { COVER_PRESETS, applyCoverPreset, type CoverPreset } from './cover-presets.js';
 export { parseBaseline, serializeBaseline, type BaselineParseResult } from './baseline.js';
 export { readDocumentTypes } from './document-type-settings.js';
+export { readViewBlock, writeViewBlock } from './view-block.js';

@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0106: Zoom in the status bar, and always the sheet"
+title: "Zoom in the status bar, and always the sheet"
+type: "adr"
+decided: "2026-12-02"
+items:
+  - "273"
+number: "0106"
+status: "Accepted"
 ---
 
 <!-- stanza: #v2xc6z67h5 -->
-# ADR 0106: Zoom in the status bar, and always the sheet
+# Zoom in the status bar, and always the sheet
 
-Status: Accepted. Backlog item 273, done 2026-12-02. Refines ADR 0028 and ADR 0105. Decided with the product owner on 2026-12-02.
+Backlog item 273, done 2026-12-02. Refines ADR 0028 and ADR 0105.
 
 <!-- stanza: #0smdtbzhym -->
 ## Context

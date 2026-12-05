@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0097: Cover background image"
+title: "Cover background image"
+type: "adr"
+decided: "2026-11-27"
+items:
+  - "227"
+number: "0097"
+status: "Accepted"
 ---
 
 <!-- stanza: #2g8j0pwz2n -->
-# ADR 0097: Cover background image
+# Cover background image
 
-Status: Accepted. Backlog item 227, refining ADR 0089 and ADR 0092. Decided with the product owner on 2026-11-27.
+Backlog item 227, refining ADR 0089 and ADR 0092.
 
 <!-- stanza: #x1cpwge9f6 -->
 ## Context

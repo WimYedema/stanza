@@ -4,14 +4,22 @@ import {
   fixReferencePaths,
   indexProjectReferences,
   isSafeRelativePath,
+  parseDataSource,
+  validateCatalogue,
+  type DataSetEntry,
   type Document,
   type RecordType,
 } from '@stanza/core';
 import {
+  completeDataRecords,
   completeRecordTables,
+  dataFileFormat,
+  decodeUtf8,
   parseDocument,
   parseProject,
   serializeDocument,
+  readDataFile,
+  writeDataFile,
   type ParseResult,
 } from '@stanza/format';
 import { inFile, type ProjectDiagnostic } from './diagnostics.js';
@@ -52,6 +60,8 @@ export interface FormatResult {
     readonly assigned: number;
     /** The keys and numbers written into rows of typed tables, or with `check` missing. */
     readonly keys: number;
+    /** True for a data file that Stanza owns (ADR 0112), rather than a document. */
+    readonly dataFile?: true;
   }[];
   /** The parse diagnostics of refused files, and files that could not be read. */
   readonly diagnostics: readonly ProjectDiagnostic[];
@@ -199,30 +209,119 @@ export async function formatDocuments(
   return { files, diagnostics };
 }
 
-/** Formats project documents, or the selected ones. The project file need not be in order. */
+/**
+ * Formats project documents, or the selected ones, and, when no document is selected, the data
+ * files that Stanza owns (ADR 0112). The project file need not be in order.
+ */
 export async function formatProject(
   storage: ProjectStorage,
   options: FormatOptions,
 ): Promise<FormatResult> {
-  return formatDocuments(storage, await findDocuments(storage), {
+  const settings = await projectSettings(storage);
+  const documents = await formatDocuments(storage, await findDocuments(storage), {
     ...options,
-    recordTypes: options.recordTypes ?? (await projectRecordTypes(storage)),
+    recordTypes: options.recordTypes ?? settings.recordTypes,
   });
+  if (options.files !== undefined) return documents;
+  const data = await formatDataFiles(storage, settings, options);
+  return {
+    files: [...documents.files, ...data.files],
+    diagnostics: [...documents.diagnostics, ...data.diagnostics],
+  };
+}
+
+interface FormatSettings {
+  readonly recordTypes: readonly RecordType[];
+  readonly data: readonly DataSetEntry[];
 }
 
 /**
- * The record types of the project, or none when `stanza.yaml` cannot be read or has errors:
- * formatting does not need the project file to be in order, so its tables are then left as they are.
+ * The record types and the catalogue of the project, or none when `stanza.yaml` cannot be read or
+ * has errors: formatting does not need the project file to be in order, so its tables and data
+ * files are then left as they are.
  */
-async function projectRecordTypes(storage: ProjectStorage): Promise<readonly RecordType[]> {
+async function projectSettings(storage: ProjectStorage): Promise<FormatSettings> {
   let text: string;
   try {
     text = await storage.readText(PROJECT_FILE);
   } catch {
-    return [];
+    return { recordTypes: [], data: [] };
   }
   const parsed = parseProject(text);
-  return parsed.diagnostics.some((d) => d.severity === 'error')
-    ? []
-    : (parsed.settings.recordTypes ?? []);
+  if (parsed.diagnostics.some((d) => d.severity === 'error')) return { recordTypes: [], data: [] };
+  const recordTypes = parsed.settings.recordTypes ?? [];
+  const data = parsed.settings.data ?? [];
+  // An owned set that the catalogue gets wrong is not written.
+  return validateCatalogue(data, recordTypes).some((d) => d.severity === 'error')
+    ? { recordTypes, data: [] }
+    : { recordTypes, data };
+}
+
+type FormattedFile = FormatResult['files'][number];
+
+/**
+ * Writes each data file that Stanza owns in its normal form (ADR 0112), with `generateId` its
+ * missing keys and the numbers of a sequence too. A file that cannot be read whole, such as one
+ * with a nested value, is refused and left as it is. A file that is not owned is never written.
+ */
+async function formatDataFiles(
+  storage: ProjectStorage,
+  settings: FormatSettings,
+  options: FormatOptions,
+): Promise<{ files: FormattedFile[]; diagnostics: ProjectDiagnostic[] }> {
+  const files: FormattedFile[] = [];
+  const diagnostics: ProjectDiagnostic[] = [];
+  for (const entry of settings.data) {
+    if (entry.owned !== true || entry.source === undefined || entry.type === undefined) continue;
+    const source = parseDataSource(entry.source);
+    const type = settings.recordTypes.find((each) => each.name === entry.type);
+    if (source?.kind !== 'file' || type === undefined) continue;
+    const format = dataFileFormat(source.path);
+    if (format === undefined) continue;
+    const { path } = source;
+    const refused = (): void => {
+      files.push({ path, status: 'refused', assigned: 0, keys: 0, dataFile: true });
+    };
+    let bytes: Uint8Array;
+    try {
+      bytes = await storage.readBytes(path);
+    } catch {
+      diagnostics.push({
+        file: path,
+        severity: 'error',
+        code: 'data-file-unreadable',
+        message: `The data file of the set "${entry.name}" cannot be read.`,
+      });
+      refused();
+      continue;
+    }
+    const read = readDataFile(bytes, { format, type });
+    if (read.diagnostics.length > 0) {
+      diagnostics.push(...inFile(path, read.diagnostics));
+      refused();
+      continue;
+    }
+    const completed =
+      options.generateId === undefined
+        ? { records: read.records, keys: 0 }
+        : completeDataRecords(read.records, type, options.generateId);
+    const output = writeDataFile(completed.records, { format, type });
+    const { keys } = completed;
+    if (output === decodeUtf8(bytes)) {
+      files.push({ path, status: 'unchanged', assigned: 0, keys, dataFile: true });
+      continue;
+    }
+    if (options.check) {
+      diagnostics.push({
+        file: path,
+        severity: 'error',
+        code: 'data-file-not-canonical',
+        message: `The data file of the set "${entry.name}" is owned by Stanza but not in its normal form; stanza format writes it.`,
+      });
+    } else {
+      await storage.writeText(path, output);
+    }
+    files.push({ path, status: 'changed', assigned: 0, keys, dataFile: true });
+  }
+  return { files, diagnostics };
 }

@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0020: Assigning missing IDs"
+title: "Assigning missing IDs"
+type: "adr"
+number: "0020"
+status: "Accepted"
 ---
 
 <!-- stanza: #qks9a50d8s -->
-# ADR 0020: Assigning missing IDs
-
-Status: Accepted
+# Assigning missing IDs
 
 <!-- stanza: #bypfh9gfyt -->
 ## Context

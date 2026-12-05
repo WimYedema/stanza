@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0024: IDs of new blocks in the editor"
+title: "IDs of new blocks in the editor"
+type: "adr"
+number: "0024"
+status: "Accepted"
 ---
 
 <!-- stanza: #9w43jhqn7c -->
-# ADR 0024: IDs of new blocks in the editor
-
-Status: Accepted
+# IDs of new blocks in the editor
 
 <!-- stanza: #097mnaqsqw -->
 ## Context

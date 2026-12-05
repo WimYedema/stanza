@@ -391,3 +391,82 @@ record-types:
     ]);
   });
 });
+
+describe('formatProject with data files that Stanza owns (ADR 0112)', () => {
+  const project = (owned: boolean) => `stanza-format: 1
+stylesheet: s.yaml
+record-types:
+  risk:
+    fields:
+      title: { type: text }
+      cost: { type: number }
+data:
+  risks: { source: 'data/risks.yaml', type: risk${owned ? ', owned: true' : ''} }
+  costs: { source: 'data/costs.csv', type: risk }
+`;
+  const RISKS = "- cost: '12'\n  title: Flood\n";
+  const COSTS = 'cost;title\n12;Flood\n';
+  const files = (owned: boolean) => ({
+    'stanza.yaml': project(owned),
+    'data/risks.yaml': RISKS,
+    'data/costs.csv': COSTS,
+  });
+
+  it('writes an owned file in its normal form, and never a file it does not own', async () => {
+    const storage = memoryStorage(files(true));
+    const result = await formatProject(storage, { check: false });
+    expect(result.diagnostics).toEqual([]);
+    expect(result.files).toEqual([
+      { path: 'data/risks.yaml', status: 'changed', assigned: 0, keys: 0, dataFile: true },
+    ]);
+    expect([...storage.texts.keys()]).toEqual(['data/risks.yaml']);
+    expect(storage.texts.get('data/risks.yaml')).toBe('- title: Flood\n  cost: 12\n');
+  });
+
+  it('gives each record a key with generateId', async () => {
+    const storage = memoryStorage(files(true));
+    const result = await formatProject(storage, { check: false, generateId: () => 'k7m2q9x4zb' });
+    expect(result.files[0]?.keys).toBe(1);
+    expect(storage.texts.get('data/risks.yaml')).toBe(
+      '- key: k7m2q9x4zb\n  title: Flood\n  cost: 12\n',
+    );
+  });
+
+  it('reports an owned file that is not in normal form with check, and writes nothing', async () => {
+    const storage = memoryStorage(files(true));
+    const result = await formatProject(storage, { check: true });
+    expect(result.diagnostics.map((d) => [d.file, d.code])).toEqual([
+      ['data/risks.yaml', 'data-file-not-canonical'],
+    ]);
+    expect(storage.texts.size).toBe(0);
+    const canonical = memoryStorage({
+      ...files(true),
+      'data/risks.yaml': '- title: Flood\n  cost: 12\n',
+    });
+    expect((await formatProject(canonical, { check: true })).files).toEqual([
+      { path: 'data/risks.yaml', status: 'unchanged', assigned: 0, keys: 0, dataFile: true },
+    ]);
+  });
+
+  it('leaves data files alone when they are not owned, or a document is selected', async () => {
+    const storage = memoryStorage(files(false));
+    expect((await formatProject(storage, { check: true })).files).toEqual([]);
+    const selected = memoryStorage({ ...files(true), 'a.stanza.md': `${FRONT}A.\n` });
+    const result = await formatProject(selected, { check: false, files: ['a.stanza.md'] });
+    expect(status(result)).toEqual(['a.stanza.md: unchanged']);
+    expect(selected.texts.size).toBe(0);
+  });
+
+  it('refuses an owned file that cannot be read whole, and leaves it as it is', async () => {
+    const storage = memoryStorage({
+      ...files(true),
+      'data/risks.yaml': '- title: Flood\n  cost: { amount: 12 }\n',
+    });
+    const result = await formatProject(storage, { check: false });
+    expect(status(result)).toEqual(['data/risks.yaml: refused']);
+    expect(result.diagnostics.map((d) => [d.file, d.code, d.line])).toEqual([
+      ['data/risks.yaml', 'nested-value', 2],
+    ]);
+    expect(storage.texts.size).toBe(0);
+  });
+});

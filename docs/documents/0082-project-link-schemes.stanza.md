@@ -1,12 +1,20 @@
 ---
 stanza-format: 1
-title: "ADR 0082: Project link schemes"
+title: "Project link schemes"
+type: "adr"
+number: "0082"
+status: "Accepted"
 ---
 
 <!-- stanza: #gbd0f47ftf -->
-# ADR 0082: Project link schemes
+# Project link schemes
 
-Status: Accepted. Refines ADRs 0007, 0023 and 0075.
+Refines ADRs 0007, 0023 and 0075.
+
+<!-- stanza: #245hghth63 -->
+## Context
+
+ADR 0075 makes links to web addresses. Teams link to the same systems again and again, such as an issue tracker, and write the full address each time, though only an ID differs.
 
 <!-- stanza: #y2b2amyxyb -->
 ## Decision

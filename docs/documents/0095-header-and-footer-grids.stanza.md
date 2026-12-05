@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0095: Header and footer grids"
+title: "Header and footer grids"
+type: "adr"
+decided: "2026-11-26"
+items:
+  - "216"
+number: "0095"
+status: "Accepted"
 ---
 
 <!-- stanza: #6rh2kq73n0 -->
-# ADR 0095: Header and footer grids
+# Header and footer grids
 
-Status: Accepted. Backlog item 216, refining ADR 0016 and ADR 0017. Decided with the product owner on 2026-11-26.
+Backlog item 216, refining ADR 0016 and ADR 0017.
 
 <!-- stanza: #an6qq6xbc1 -->
 ## Context

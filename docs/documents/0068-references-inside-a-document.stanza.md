@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0068: References inside a document"
+title: "References inside a document"
+type: "adr"
+number: "0068"
+status: "Accepted"
 ---
 
 <!-- stanza: #gheeqzgczt -->
-# ADR 0068: References inside a document
+# References inside a document
 
-Status: Accepted. Refines ADR 0001 and ADR 0009.
+Refines ADR 0001 and ADR 0009.
 
 <!-- stanza: #emxj2921g3 -->
 ## Context

@@ -1,12 +1,20 @@
 ---
 stanza-format: 1
-title: "ADR 0077: Reference location hints"
+title: "Reference location hints"
+type: "adr"
+number: "0077"
+status: "Accepted"
 ---
 
 <!-- stanza: #8hrhdtvdkq -->
-# ADR 0077: Reference location hints
+# Reference location hints
 
-Status: Accepted. Refines ADRs 0068 and 0073.
+Refines ADRs 0068 and 0073.
+
+<!-- stanza: #pqwv1pde7r -->
+## Context
+
+ADR 0068 lets a reference name a block in its document by ID, and ADR 0073 adds a path for a block in another document. What the path means when it no longer matches, and how links to a whole file behave, were left open.
 
 <!-- stanza: #4cfeq4xfqf -->
 ## Decision
@@ -19,6 +27,6 @@ Status: Accepted. Refines ADRs 0068 and 0073.
 - Ctrl/Cmd-click shows hover and modifier hints, acknowledges navigation immediately and uses the current project snapshot, not validation on every click. Flush pending edits first; refresh snapshots when project files change.
 
 <!-- stanza: #5020gx79a7 -->
-## Format
+## Consequences
 
 Document format stays at 1: the link mark already holds an href and both existing references and file links round-trip unchanged. No persisted shape changes or migration; regression tests cover old syntax and deterministic serialization. GitHub anchors are separate, deferred work.

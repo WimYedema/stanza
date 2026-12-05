@@ -45,6 +45,8 @@ export interface LoadedDataSet {
    */
   readonly file: string;
   readonly set: CheckedSet;
+  /** True when its records have errors of their own (ADR 0108), so a view of it may be wrong. */
+  readonly hasErrors: boolean;
 }
 
 /**
@@ -110,7 +112,8 @@ export async function loadData(
 }> {
   const types = new Map((settings.recordTypes ?? []).map((type) => [type.name, type]));
   const diagnostics: ProjectDiagnostic[] = [];
-  const sets: LoadedDataSet[] = [];
+  const sets: Omit<LoadedDataSet, 'hasErrors'>[] = [];
+  const invalid = new Set<string>();
   const byPath = new Map(documents.map((d) => [d.path, d.document]));
   const named = new Set<string>();
 
@@ -124,6 +127,7 @@ export async function loadData(
     writesKeys: boolean,
   ): void => {
     const checked = checkRecordSet({ name, type, records, writesKeys });
+    if (checked.diagnostics.some((d) => d.severity === 'error')) invalid.add(name);
     diagnostics.push(
       ...(source.kind === 'documents'
         ? inDocuments(name, source.paths, checked.diagnostics)
@@ -151,7 +155,7 @@ export async function loadData(
     if (documentType === undefined || record === undefined) return;
     const set = documentSet(name, documentType, record, documents);
     const source: SetSource = { kind: 'documents', type: typeName, paths: set.paths };
-    add(name, catalogued, source, PROJECT_FILE, record, set.records, false);
+    add(name, catalogued, source, PROJECT_FILE, set.type, set.records, false);
   };
 
   for (const entry of settings.data ?? []) {
@@ -244,7 +248,8 @@ export async function loadData(
       ...(entry.records !== undefined ? { records: entry.records } : {}),
     });
     diagnostics.push(...inFile(source.path, read.diagnostics));
-    add(entry.name, true, source, source.path, type, read.records, false);
+    // An owned file gets keys of Stanza's own, as a table does (ADR 0112).
+    add(entry.name, true, source, source.path, type, read.records, entry.owned === true);
   }
 
   // A typed table that the catalogue does not name is still a set of records of its type.
@@ -274,11 +279,15 @@ export async function loadData(
   const checked = sets.map((loaded) => loaded.set);
   for (const loaded of sets) {
     const found = checkReferences(checked, loaded.set);
+    if (found.some((d) => d.severity === 'error')) invalid.add(loaded.name);
     diagnostics.push(
       ...(loaded.source.kind === 'documents'
         ? inDocuments(loaded.name, loaded.source.paths, found)
         : inFile(loaded.file, found)),
     );
   }
-  return { sets, diagnostics };
+  return {
+    sets: sets.map((loaded) => ({ ...loaded, hasErrors: invalid.has(loaded.name) })),
+    diagnostics,
+  };
 }

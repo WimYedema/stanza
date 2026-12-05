@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0103: Lists of figures and tables"
+title: "Lists of figures and tables"
+type: "adr"
+decided: "2026-11-29"
+items:
+  - "164"
+number: "0103"
+status: "Accepted"
 ---
 
 <!-- stanza: #nvkpd4vm7z -->
-# ADR 0103: Lists of figures and tables
+# Lists of figures and tables
 
-Status: Accepted. Backlog item 164; refines ADRs 0018 and 0102. Decided with the product owner on 2026-11-29.
+Backlog item 164; refines ADRs 0018 and 0102.
 
 <!-- stanza: #fmxmvk1vbp -->
 ## Context

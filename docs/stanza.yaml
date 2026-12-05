@@ -1,3 +1,23 @@
 stanza-format: 1
 title: 'Stanza documentation'
 stylesheet: 'styles/default.yaml'
+record-types:
+  adr:
+    label: 'ADR'
+    key: number
+    fields:
+      number: { type: text, sequence: '0000', required: true }
+      status: { type: choice, values: [Proposed, Accepted, Superseded], required: true }
+      decided: { type: date }
+      items: { label: 'Backlog items', type: list, of: text }
+document-types:
+  adr:
+    record: adr
+    file-name: '{number}-{title}'
+    sections:
+      - { heading: 'Context', content: text }
+      - { heading: 'Decision' }
+      - { heading: 'Consequences', content: text }
+      - { heading: 'Alternatives considered', required: false, content: text }
+data:
+  adrs: { documents: adr }

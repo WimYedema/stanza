@@ -71,6 +71,7 @@ beforeEach(() => {
     stylesheet: () => editor.getStylesheet(),
     visible: () => visible,
     documentPanel: () => properties,
+    dataSets: () => [],
   });
 });
 afterEach(() => {

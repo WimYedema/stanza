@@ -142,6 +142,7 @@ const CODES = {
   'data-file-unreadable': reading(),
   'data-file-shape': reading(),
   'data-file-too-large': reading(),
+  'data-file-not-canonical': reading(),
 
   // The checks themselves (ADR 0110): never accepted or suppressed, so they cannot hide.
   'suppression-without-reason': reading('warning'),
@@ -218,6 +219,14 @@ const CODES = {
   'section-out-of-order': check('warning'),
   'section-content': check(),
   'file-name-mismatch': check('warning'),
+
+  // Checks of views (ADR 0111).
+  'invalid-view': check(),
+  'unknown-set': check(),
+  'unknown-view-field': check(),
+  'filter-field-type': check(),
+  'key-value-records': check(),
+  'view-of-invalid-set': check('warning'),
 } satisfies Record<string, CodeEntry>;
 
 export const DIAGNOSTIC_CODES: ReadonlyMap<string, CodeEntry> = new Map(Object.entries(CODES));

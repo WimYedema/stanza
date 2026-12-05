@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0089: Cover rows and images"
+title: "Cover rows and images"
+type: "adr"
+decided: "2026-11-25"
+items:
+  - "221"
+number: "0089"
+status: "Accepted"
 ---
 
 <!-- stanza: #2mwdtjbmtr -->
-# ADR 0089: Cover rows and images
+# Cover rows and images
 
-Status: Accepted. Backlog item 221, refining ADR 0019. The title block of ADR 0090 uses its entries and images; the image diagnostics were renamed there. ADR 0092 makes the rows a grid of one column. Decided with the product owner on 2026-11-25.
+Backlog item 221, refining ADR 0019. The title block of ADR 0090 uses its entries and images; the image diagnostics were renamed there. ADR 0092 makes the rows a grid of one column.
 
 <!-- stanza: #a6xwra81zp -->
 ## Context

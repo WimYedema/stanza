@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0074: Moving raw colors and fonts into tokens"
+title: "Moving raw colors and fonts into tokens"
+type: "adr"
+number: "0074"
+status: "Accepted"
 ---
 
 <!-- stanza: #qvkw478hbm -->
-# ADR 0074: Moving raw colors and fonts into tokens
+# Moving raw colors and fonts into tokens
 
-Status: Accepted. Completes ADR 0065, which left the automatic fix as not done.
+Completes ADR 0065, which left the automatic fix as not done.
 
 <!-- stanza: #7v00p3gpws -->
 ## Context

@@ -8,7 +8,7 @@ import {
   type Transaction,
 } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { captionStyle, type CaptionKind, type Stylesheet } from '@stanza/core';
+import { VIEW_STANZA_KIND, captionStyle, type CaptionKind, type Stylesheet } from '@stanza/core';
 import { numberSuggestionsAt } from './number-suggestions.js';
 
 /**
@@ -35,8 +35,14 @@ export function captionPositions(stylesheet: Stylesheet): CaptionPositions {
   };
 }
 
+/** The kind of caption a node can have; a view draws a table, so it has a table's (ADR 0111). */
 const kindOf = (node: EditorNode | undefined): CaptionKind | undefined =>
-  node?.type.name === 'figure' ? 'figure' : node?.type.name === 'table' ? 'table' : undefined;
+  node?.type.name === 'figure'
+    ? 'figure'
+    : node?.type.name === 'table' ||
+        (node?.type.name === 'stanzaBlock' && node.attrs['kind'] === VIEW_STANZA_KIND)
+      ? 'table'
+      : undefined;
 
 interface Owned {
   readonly kind: CaptionKind;

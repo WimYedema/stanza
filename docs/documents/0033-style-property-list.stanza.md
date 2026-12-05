@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0033: The list of style properties"
+title: "The list of style properties"
+type: "adr"
+number: "0033"
+status: "Accepted"
 ---
 
 <!-- stanza: #8ba5z3g815 -->
-# ADR 0033: The list of style properties
-
-Status: Accepted
+# The list of style properties
 
 <!-- stanza: #yzfmmk625r -->
 ## Context

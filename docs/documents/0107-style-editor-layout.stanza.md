@@ -1,12 +1,24 @@
 ---
 stanza-format: 1
-title: "ADR 0107: The style editor's layout"
+title: "The style editor's layout"
+type: "adr"
+decided: "2026-12-03"
+items:
+  - "259"
+  - "260"
+  - "261"
+  - "262"
+  - "263"
+  - "264"
+  - "265"
+number: "0107"
+status: "Accepted"
 ---
 
 <!-- stanza: #se9amamfd3 -->
-# ADR 0107: The style editor's layout
+# The style editor's layout
 
-Status: Accepted. Backlog item 259, done 2026-12-03; items 260 to 265 build it. From the mockup of item 246 (https://claude.ai/artifact/C7K7FUHkj3HMEVQLBCp8qr, page "Style editor"), read again against what changed in the document editor (ADRs 0105, 0106). Supersedes ADRs 0036 to 0041 where they differ, and refines ADRs 0026, 0050, 0053, 0066 and 0067. Decided with the product owner on 2026-12-03, with the views renamed: the mockup's Specimen is Styles, and Theme tokens is Theme.
+Backlog item 259, done 2026-12-03; items 260 to 265 build it. From the mockup of item 246 (https://claude.ai/artifact/C7K7FUHkj3HMEVQLBCp8qr, page "Style editor"), read again against what changed in the document editor (ADRs 0105, 0106). Supersedes ADRs 0036 to 0041 where they differ, and refines ADRs 0026, 0050, 0053, 0066 and 0067. Decided with the product owner on 2026-12-03, with the views renamed: the mockup's Specimen is Styles, and Theme tokens is Theme.
 
 <!-- stanza: #0hzjys5ypg -->
 ## Context

@@ -1,12 +1,20 @@
 ---
 stanza-format: 1
-title: "ADR 0078: Document startup"
+title: "Document startup"
+type: "adr"
+number: "0078"
+status: "Accepted"
 ---
 
 <!-- stanza: #r2bzrxzzrz -->
-# ADR 0078: Document startup
+# Document startup
 
-Status: Accepted. Refines ADRs 0025 and 0077.
+Refines ADRs 0025 and 0077.
+
+<!-- stanza: #db0xww78xx -->
+## Context
+
+ADR 0025 opens a document in the editor only once the project's IDs are known, so that new IDs are unique, and ADR 0077 resolves references against the whole project. In a large project that made opening a document slow, and each consumer loaded the project on its own.
 
 <!-- stanza: #qqm86y93va -->
 ## Decision
@@ -18,6 +26,6 @@ Status: Accepted. Refines ADRs 0025 and 0077.
 - Measure first painted content and editing readiness from webview startup; write durations to the local Phrase output channel only. No telemetry or persisted timing data. Regression tests assert load reuse, invalidation and readiness ordering; timings are measurements, not fixed hardware-independent promises.
 
 <!-- stanza: #t36dj8djvy -->
-## Format
+## Consequences
 
 No persisted format changes, migration or dependencies. The message protocol gains staged readiness and local startup timings.

@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0034: Labels of styles"
+title: "Labels of styles"
+type: "adr"
+number: "0034"
+status: "Accepted"
 ---
 
 <!-- stanza: #tp9dbs8x6q -->
-# ADR 0034: Labels of styles
-
-Status: Accepted
+# Labels of styles
 
 <!-- stanza: #exn78yg1qf -->
 ## Context

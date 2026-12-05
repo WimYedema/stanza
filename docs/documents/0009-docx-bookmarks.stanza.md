@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0009: DOCX bookmarks"
+title: "DOCX bookmarks"
+type: "adr"
+number: "0009"
+status: "Accepted"
 ---
 
 <!-- stanza: #1bnrzbqsk3 -->
-# ADR 0009: DOCX bookmarks
-
-Status: Accepted
+# DOCX bookmarks
 
 <!-- stanza: #xdn47kzbsw -->
 ## Context

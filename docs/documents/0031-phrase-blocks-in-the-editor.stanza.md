@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0031: Phrase blocks in the editor"
+title: "Phrase blocks in the editor"
+type: "adr"
+number: "0031"
+status: "Accepted"
 ---
 
 <!-- stanza: #yzghv44m78 -->
-# ADR 0031: Phrase blocks in the editor
-
-Status: Accepted
+# Phrase blocks in the editor
 
 <!-- stanza: #mn1e9qcmbe -->
 ## Context

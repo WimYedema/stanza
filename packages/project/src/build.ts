@@ -2,6 +2,7 @@ import { applyDefaults, isSafeRelativePath, type ReviewProtection } from '@stanz
 import { exportDocx } from '@stanza/export-docx';
 import { applyProjectChecks } from './checks.js';
 import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
+import { drawDocumentViews, viewData } from './views.js';
 import { DOCUMENT_SUFFIX } from './files.js';
 import { loadProject } from './load.js';
 import { referenceTargets } from './reference-links.js';
@@ -96,10 +97,15 @@ export async function buildProject(
     built.map((entry) => entry.path),
     options.revisions,
   );
+  const views = viewData(loaded.data);
   for (const { path, document } of built) {
     const source = stamps.get(path);
-    // The effective metadata has the project's defaults filled in.
-    const effective = { ...document, meta: applyDefaults(settings, document.meta) };
+    // The effective metadata has the project's defaults filled in, and the views are drawn as
+    // tables from the data that was read (ADR 0111).
+    const effective = {
+      ...drawDocumentViews(document, views, stylesheet.values),
+      meta: applyDefaults(settings, document.meta),
+    };
     const result = await exportDocx(effective, stylesheet, {
       timestamp: options.timestamp,
       images: new Map([...loaded.images, ...loaded.figureImages]),

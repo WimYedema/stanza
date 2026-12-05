@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0043: One-time import of a Word document"
+title: "One-time import of a Word document"
+type: "adr"
+number: "0043"
+status: "Accepted"
 ---
 
 <!-- stanza: #v389ewvbmn -->
-# ADR 0043: One-time import of a Word document
-
-Status: Accepted
+# One-time import of a Word document
 
 <!-- stanza: #5ackhd6nkz -->
 ## Context

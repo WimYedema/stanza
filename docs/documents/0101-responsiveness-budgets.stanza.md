@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0101: Responsiveness budgets"
+title: "Responsiveness budgets"
+type: "adr"
+decided: "2026-11-27"
+items:
+  - "191"
+number: "0101"
+status: "Accepted"
 ---
 
 <!-- stanza: #cp4jfdppt3 -->
-# ADR 0101: Responsiveness budgets
+# Responsiveness budgets
 
-Status: Accepted. Backlog item 191, refining ADR 0078. Decided with the product owner on 2026-11-27. The budgets are goals to check and calibrate, not a claim that they are met.
+Backlog item 191, refining ADR 0078. The budgets are goals to check and calibrate, not a claim that they are met.
 
 <!-- stanza: #w2jazjjgj4 -->
 ## Context

@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0067: Style editor, link to the token"
+title: "Style editor, link to the token"
+type: "adr"
+number: "0067"
+status: "Accepted"
 ---
 
 <!-- stanza: #hedyg5yvv8 -->
-# ADR 0067: Style editor, link to the token
+# Style editor, link to the token
 
-Status: Accepted. Refines ADR 0066.
+Refines ADR 0066.
 
 <!-- stanza: #z9b4mhv3yw -->
 ## Context

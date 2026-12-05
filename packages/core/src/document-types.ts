@@ -9,6 +9,7 @@ import {
   nextInSequence,
   recordField,
   sequenceNumber,
+  type RecordField,
   type RecordType,
 } from './record-types.js';
 import type { RawValue } from './record-values.js';
@@ -326,10 +327,48 @@ export function documentRecord(document: Document, record: RecordType): DataReco
   return { values };
 }
 
+/** The built-in fields of ADR 0007 that the records of a set of documents hold besides their own. */
+const BUILT_IN_FIELDS: readonly RecordField[] = [
+  { name: 'title', label: 'Title', type: { kind: 'text' }, required: false, builtIn: true },
+  {
+    name: 'authors',
+    label: 'Authors',
+    type: { kind: 'list', of: { kind: 'text' } },
+    required: false,
+    builtIn: true,
+  },
+  {
+    name: 'classification',
+    label: 'Classification',
+    type: { kind: 'text' },
+    required: false,
+    builtIn: true,
+  },
+];
+
+/** The record type of a set of documents: the type's own fields, then the built-in fields. */
+export function documentRecordType(record: RecordType): RecordType {
+  const own = new Set(record.fields.map((field) => field.name));
+  return {
+    ...record,
+    fields: [...record.fields, ...BUILT_IN_FIELDS.filter((field) => !own.has(field.name))],
+  };
+}
+
+/** The record of a document in a set of documents: its own fields and its built-in ones. */
+function documentSetRecord(document: Document, record: RecordType): DataRecord {
+  const values = new Map(documentRecord(document, record).values);
+  const { title, authors, classification } = document.meta;
+  if (title !== undefined) values.set('title', title);
+  if (authors !== undefined) values.set('authors', authors);
+  if (classification !== undefined) values.set('classification', classification);
+  return { values };
+}
+
 /**
  * The documents of a type as a set of the catalogue (ADR 0109): one record per document whose
- * `type` is the one named, in the order given. Their keys are those of the key field; a set of
- * documents never writes keys of its own.
+ * `type` is the one named, in the order given, with its built-in fields. Their keys are those of
+ * the key field; a set of documents never writes keys of its own.
  */
 export function documentSet(
   name: string,
@@ -340,8 +379,8 @@ export function documentSet(
   const typed = documents.filter(({ document }) => document.meta.type === type.name);
   return {
     name,
-    type: record,
-    records: typed.map(({ document }) => documentRecord(document, record)),
+    type: documentRecordType(record),
+    records: typed.map(({ document }) => documentSetRecord(document, record)),
     writesKeys: false,
     paths: typed.map(({ path }) => path),
   };

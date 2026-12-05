@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0056: The cursor after a change from outside"
+title: "The cursor after a change from outside"
+type: "adr"
+number: "0056"
+status: "Accepted"
 ---
 
 <!-- stanza: #afky4vegv0 -->
-# ADR 0056: The cursor after a change from outside
+# The cursor after a change from outside
 
-Status: Accepted. It replaces the sentence of ADR 0025 that puts the cursor back at the same block and the same number of characters into it.
+It replaces the sentence of ADR 0025 that puts the cursor back at the same block and the same number of characters into it.
 
 <!-- stanza: #466m9rgerm -->
 ## Context

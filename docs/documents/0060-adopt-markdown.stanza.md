@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0060: Adopting a Markdown file as a Phrase document"
+title: "Adopting a Markdown file as a Phrase document"
+type: "adr"
+number: "0060"
+status: "Accepted"
 ---
 
 <!-- stanza: #htygrqrgtn -->
-# ADR 0060: Adopting a Markdown file as a Phrase document
-
-Status: Accepted
+# Adopting a Markdown file as a Phrase document
 
 <!-- stanza: #yjmdvmh45z -->
 ## Context

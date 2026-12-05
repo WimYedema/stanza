@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0045: Reading a Word document for import"
+title: "Reading a Word document for import"
+type: "adr"
+number: "0045"
+status: "Accepted"
 ---
 
 <!-- stanza: #ng80kkaxzm -->
-# ADR 0045: Reading a Word document for import
-
-Status: Accepted
+# Reading a Word document for import
 
 <!-- stanza: #w3rtprxyrb -->
 ## Context

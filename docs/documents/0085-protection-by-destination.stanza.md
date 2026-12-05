@@ -1,12 +1,17 @@
 ---
 stanza-format: 1
-title: "ADR 0085: Protection by destination"
+title: "Protection by destination"
+type: "adr"
+items:
+  - "211"
+number: "0085"
+status: "Accepted"
 ---
 
 <!-- stanza: #qnxngkb5n5 -->
-# ADR 0085: Protection by destination
+# Protection by destination
 
-Status: Accepted. Refines ADR 0030. Backlog item 211.
+Refines ADR 0030.
 
 <!-- stanza: #7h7e3w985q -->
 ## Context

@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0091: The style editor, cover and title block"
+title: "The style editor, cover and title block"
+type: "adr"
+decided: "2026-11-25"
+items:
+  - "193"
+number: "0091"
+status: "Accepted"
 ---
 
 <!-- stanza: #eam0tr5as7 -->
-# ADR 0091: The style editor, cover and title block
+# The style editor, cover and title block
 
-Status: Accepted. Backlog item 193, refining ADR 0051. Decided with the product owner on 2026-11-25.
+Backlog item 193, refining ADR 0051.
 
 <!-- stanza: #t9mag09wqg -->
 ## Context

@@ -1,12 +1,21 @@
 ---
 stanza-format: 1
-title: "ADR 0112: Data files"
+title: "Data files"
+type: "adr"
+decided: "2026-12-04"
+items:
+  - "170"
+  - "284"
+  - "300"
+  - "301"
+number: "0112"
+status: "Accepted"
 ---
 
 <!-- stanza: #6sta90w8aj -->
-# ADR 0112: Data files
+# Data files
 
-Status: Accepted. Decided with the product owner on 2026-12-04. Backlog item 170, done 2026-12-04; items 284, 300 and 301 build it. From the note `data-model` and the spike of item 279 (`spike-findings`, "Record types and views"). Builds on ADR 0108 (the catalogue), ADR 0110 (checks) and ADR 0111 (views). Item 181 (data from a script) and item 209 (a revision history) use it.
+Backlog item 170, done 2026-12-04; items 284, 300 and 301 build it. From the note `data-model` and the spike of item 279 (`spike-findings`, "Record types and views"). Builds on ADR 0108 (the catalogue), ADR 0110 (checks) and ADR 0111 (views). Item 181 (data from a script) and item 209 (a revision history) use it.
 
 <!-- stanza: #va0r2tkt3v -->
 ## Context

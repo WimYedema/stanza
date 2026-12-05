@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0071: Typing @ to make a reference"
+title: "Typing @ to make a reference"
+type: "adr"
+number: "0071"
+status: "Accepted"
 ---
 
 <!-- stanza: #bg1cped35r -->
-# ADR 0071: Typing @ to make a reference
+# Typing @ to make a reference
 
-Status: Accepted. Builds on ADR 0069.
+Builds on ADR 0069.
 
 <!-- stanza: #xvbgd6zdpx -->
 ## Context

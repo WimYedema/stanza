@@ -37,6 +37,11 @@ export interface RecordField {
   readonly required: boolean;
   /** A sequence pattern on a `text` key field, such as `'0000'` or `'S-0'`. */
   readonly sequence?: string;
+  /**
+   * True for a built-in field of a document (ADR 0007), which a set of documents adds to its
+   * record type (ADR 0109). It is never declared, and a view shows it only when it names it.
+   */
+  readonly builtIn?: boolean;
 }
 
 export interface RecordType {

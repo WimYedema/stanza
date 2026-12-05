@@ -71,6 +71,11 @@ export interface Table extends BlockBase {
   readonly rows: readonly (readonly TableCell[])[];
   /** The text of its caption (ADR 0102), which gives it a number; only at the top level. */
   readonly caption?: readonly Inline[];
+  /**
+   * The first column is a header column, as in the table a key-value view draws (ADR 0111). Only
+   * a drawn table has it; a table in a file never does.
+   */
+  readonly headerColumn?: true;
 }
 
 /** What a table cell may hold (ADR 0048). Validation keeps list items to the same two kinds. */
@@ -92,6 +97,8 @@ export interface StanzaBlock extends BlockBase {
   readonly type: 'stanza';
   readonly kind: string;
   readonly text: string;
+  /** The caption of a view (ADR 0111), which numbers it with the tables; only at the top level. */
+  readonly caption?: readonly Inline[];
 }
 
 /** The share of the text width that a figure takes (ADR 0102). */

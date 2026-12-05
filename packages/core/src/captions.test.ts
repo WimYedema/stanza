@@ -59,6 +59,22 @@ describe('the numbers of captions (ADR 0102)', () => {
     expect(numbers.byId.has('cccccccccc' as NodeId)).toBe(false);
   });
 
+  it('count a captioned view as a table, since it draws one (ADR 0111)', () => {
+    const view = (id: string, caption: string): Block => ({
+      type: 'stanza',
+      id: id as NodeId,
+      kind: 'view',
+      text: 'data: risks\n',
+      caption: text(caption),
+    });
+    const numbers = numberCaptions(
+      documentOf(table('aaaaaaaaaa', 'One'), view('bbbbbbbbbb', 'Risks')),
+      sheet(),
+    );
+    expect(numbers.byIndex.map((n) => n?.text)).toEqual(['Table 1', 'Table 2']);
+    expect(codes(documentOf(view('bbbbbbbbbb', 'Risks')))).toEqual([]);
+  });
+
   it('take the label and the separator from the stylesheet', () => {
     const numbers = numberCaptions(documentOf(figure('aaaaaaaaaa', 'One')), {
       ...sheet(),

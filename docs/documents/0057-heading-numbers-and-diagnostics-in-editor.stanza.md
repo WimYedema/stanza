@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0057: Heading numbers and diagnostics in the editor"
+title: "Heading numbers and diagnostics in the editor"
+type: "adr"
+number: "0057"
+status: "Accepted"
 ---
 
 <!-- stanza: #av3fehgzwg -->
-# ADR 0057: Heading numbers and diagnostics in the editor
-
-Status: Accepted
+# Heading numbers and diagnostics in the editor
 
 <!-- stanza: #afv7y85p0y -->
 ## Context

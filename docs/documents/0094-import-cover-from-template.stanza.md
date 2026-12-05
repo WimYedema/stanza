@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0094: Importing a cover from a Word template"
+title: "Importing a cover from a Word template"
+type: "adr"
+decided: "2026-11-26"
+items:
+  - "223"
+number: "0094"
+status: "Accepted"
 ---
 
 <!-- stanza: #vrm3kwq3qc -->
-# ADR 0094: Importing a cover from a Word template
+# Importing a cover from a Word template
 
-Status: Accepted. Backlog item 223, after ADR 0089 to 0093. Decided with the product owner on 2026-11-26.
+Backlog item 223, after ADR 0089 to 0093.
 
 <!-- stanza: #t7rpkmk2vn -->
 ## Context

@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0069: Making a reference in the editor"
+title: "Making a reference in the editor"
+type: "adr"
+number: "0069"
+status: "Accepted"
 ---
 
 <!-- stanza: #ng7epnftdb -->
-# ADR 0069: Making a reference in the editor
+# Making a reference in the editor
 
-Status: Accepted. Builds on ADR 0068.
+Builds on ADR 0068.
 
 <!-- stanza: #d6d6bxzskq -->
 ## Context

@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0075: Making a link to a web address in the editor"
+title: "Making a link to a web address in the editor"
+type: "adr"
+number: "0075"
+status: "Accepted"
 ---
 
 <!-- stanza: #dx3c27p6c0 -->
-# ADR 0075: Making a link to a web address in the editor
+# Making a link to a web address in the editor
 
-Status: Accepted. Builds on ADR 0069 (links to blocks) and ADR 0026 (marks come from the style).
+Builds on ADR 0069 (links to blocks) and ADR 0026 (marks come from the style).
 
 <!-- stanza: #d2yv78d9z6 -->
 ## Context

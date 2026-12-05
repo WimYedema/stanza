@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0029: Toolbar groups, the block list and the heading depth rule"
+title: "Toolbar groups, the block list and the heading depth rule"
+type: "adr"
+number: "0029"
+status: "Accepted"
 ---
 
 <!-- stanza: #14yn4m5sjm -->
-# ADR 0029: Toolbar groups, the block list and the heading depth rule
-
-Status: Accepted
+# Toolbar groups, the block list and the heading depth rule
 
 <!-- stanza: #9cwhmnngnb -->
 ## Context

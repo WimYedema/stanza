@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0064: The documentation is a Phrase project"
+title: "The documentation is a Phrase project"
+type: "adr"
+number: "0064"
+status: "Accepted"
 ---
 
 <!-- stanza: #p5bfx0fz31 -->
-# ADR 0064: The documentation is a Phrase project
-
-Status: Accepted
+# The documentation is a Phrase project
 
 <!-- stanza: #sngadkz6de -->
 ## Context

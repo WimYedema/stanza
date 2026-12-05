@@ -1,0 +1,44 @@
+stanza-format: 1
+title: 'Risk register'
+stylesheet: 'styles/register.yaml'
+defaults:
+  classification: 'Internal'
+  authors:
+    - 'Project Office'
+
+# Records (ADR 0108) and where they are kept (ADR 0112): the risks in a YAML file that Stanza owns
+# and numbers, the owners in a CSV export of another tool that Stanza only reads, and the actions
+# in a table of the register itself. The register shows them in views (ADR 0111).
+record-types:
+  risk:
+    key: number
+    fields:
+      number: { label: 'No.', type: text, required: true, sequence: 'R-000' }
+      title: { label: 'Risk', type: text, required: true }
+      owner: { type: reference, to: owner }
+      likelihood: { type: choice, values: [low, medium, high], required: true }
+      impact: { type: choice, values: [low, medium, high], required: true }
+      cost: { label: 'Cost (EUR)', type: number }
+      review: { label: 'Next review', type: date }
+      insured: { type: yes-no }
+      status: { type: choice, values: [open, mitigated, closed], required: true }
+      mitigation: { type: rich-text }
+  owner:
+    key: name
+    fields:
+      name: { type: text, required: true }
+      team: { type: text }
+      budget: { label: 'Budget (EUR)', type: number }
+  action:
+    key: number
+    fields:
+      number: { label: 'No.', type: text, required: true, sequence: 'A-00' }
+      title: { label: 'Action', type: text, required: true }
+      risk: { type: reference, to: risk }
+      due: { type: date }
+      done: { type: yes-no }
+
+data:
+  risks: { source: 'data/risks.yaml', type: risk, owned: true }
+  owners: { source: 'data/owners.csv', type: owner, read: { delimiter: ';', decimal: ',' } }
+  actions: { source: 'documents/register.stanza.md#ac7k2m9x4b' }

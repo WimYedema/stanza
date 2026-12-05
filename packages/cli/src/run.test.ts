@@ -502,6 +502,31 @@ describe('stanza format', () => {
     expect(bytesOf(introduction).equals(before)).toBe(true);
   });
 
+  it('checks and writes a data file that Stanza owns (ADR 0112)', async () => {
+    const settings = join(work, 'project', 'stanza.yaml');
+    writeFileSync(
+      settings,
+      `${readFileSync(settings, 'utf8')}record-types:
+  risk:
+    fields:
+      title: { type: text }
+data:
+  risks: { source: 'risks.yaml', type: risk, owned: true }
+`,
+    );
+    writeFileSync(join(work, 'project', 'risks.yaml'), "- title: 'Flood'\n");
+    const checked = await stanza('format', 'project', '--check');
+    expect(checked.code).toBe(1);
+    expect(checked.out).toContain('risks.yaml: error data-file-not-canonical');
+    expect(checked.out).toContain('Checked 2 documents and 1 data file: 1 not canonical');
+    expect(checked.out).not.toContain('not canonical risks.yaml');
+
+    const written = await stanza('format', 'project');
+    expect(written.code).toBe(0);
+    expect(written.out).toContain('reformatted risks.yaml\n');
+    expect(readFileSync(join(work, 'project', 'risks.yaml'), 'utf8')).toBe('- title: Flood\n');
+  });
+
   it('rewrites a document that is not canonical, once', async () => {
     const canonical = bytesOf(introduction);
     crlf(introduction);

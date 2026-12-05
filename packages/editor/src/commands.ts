@@ -14,6 +14,7 @@ import {
   type StyleName,
   type Stylesheet,
   type VariantMark,
+  VIEW_STANZA_KIND,
 } from '@stanza/core';
 import { getMarkRange } from '@tiptap/core';
 import { toggleMark } from '@tiptap/pm/commands';
@@ -117,6 +118,11 @@ export type EditorCommand =
       readonly decorative?: boolean;
       readonly size?: FigureSize;
     }
+  /**
+   * Changes the YAML of the selected view (ADR 0111), as the inspector writes it from its form.
+   * The view keeps its ID, style and caption.
+   */
+  | { readonly type: 'set-view'; readonly text: string }
   | { readonly type: 'add-row'; readonly where: 'before' | 'after' }
   | { readonly type: 'add-column'; readonly where: 'before' | 'after' }
   | { readonly type: 'delete-row' }
@@ -594,6 +600,26 @@ export function selectedFigure(state: EditorState): { node: EditorNode; pos: num
     : undefined;
 }
 
+/** The view that is selected as a whole (ADR 0111), as the inspector selects it. */
+export function selectedView(state: EditorState): { node: EditorNode; pos: number } | undefined {
+  const { selection } = state;
+  return selection instanceof NodeSelection &&
+    selection.node.type.name === 'stanzaBlock' &&
+    selection.node.attrs['kind'] === VIEW_STANZA_KIND
+    ? { node: selection.node, pos: selection.from }
+    : undefined;
+}
+
+function planSetView(state: EditorState, text: string): Plan {
+  const selected = selectedView(state);
+  if (selected === undefined) return refuse('not-applicable', 'Select a view first.');
+  if (selected.node.attrs['text'] === text)
+    return refuse('not-applicable', 'The view is unchanged.');
+  const tr = state.tr.setNodeMarkup(selected.pos, undefined, { ...selected.node.attrs, text });
+  tr.setSelection(NodeSelection.create(tr.doc, selected.pos));
+  return done(tr);
+}
+
 interface FigureFields {
   readonly src: string;
   /** The source of a diagram, in place of `src` (ADR 0104). */
@@ -658,7 +684,7 @@ function planInsertFigure(
 
 /** The top-level figure or table that a caption would belong to, at the selection. */
 function captionTarget(state: EditorState): { node: EditorNode; pos: number } | undefined {
-  const figure = selectedFigure(state);
+  const figure = selectedFigure(state) ?? selectedView(state);
   if (figure !== undefined) return figure;
   const { $from } = state.selection;
   if ($from.depth === 0) return undefined;
@@ -670,7 +696,7 @@ function planInsertCaption(state: EditorState, stylesheet: Stylesheet): Plan {
   const paragraph = state.schema.nodes['paragraph'];
   const target = captionTarget(state);
   if (paragraph === undefined || target === undefined) {
-    return refuse('not-applicable', 'Select a figure, or put the cursor in a table.');
+    return refuse('not-applicable', 'Select a figure or a view, or put the cursor in a table.');
   }
   const caption = state.schema.nodes['caption'];
   if (caption === undefined) return refuse('not-applicable', NO_BLOCK);
@@ -684,7 +710,7 @@ function planInsertCaption(state: EditorState, stylesheet: Stylesheet): Plan {
     tr.setSelection(TextSelection.create(tr.doc, start + state.doc.child(existing).nodeSize - 1));
     return done(tr);
   }
-  // Where the stylesheet draws captions of this kind (ADR 0102).
+  // Where the stylesheet draws captions of this kind (ADR 0102); a view's are a table's (ADR 0111).
   const kind = target.node.type.name === 'figure' ? 'figure' : 'table';
   const side = positions[kind];
   const at = side === 'above' ? target.pos : target.pos + target.node.nodeSize;
@@ -868,6 +894,8 @@ function plan(
       return planInsertFigure(state, command);
     case 'set-figure':
       return planSetFigure(state, command);
+    case 'set-view':
+      return planSetView(state, command.text);
     case 'insert-caption':
       return planInsertCaption(state, stylesheet);
     default:

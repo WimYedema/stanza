@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0038: The style editor, groups by family"
+title: "The style editor, groups by family"
+type: "adr"
+number: "0038"
+status: "Accepted"
 ---
 
 <!-- stanza: #ps0mf8dpy9 -->
-# ADR 0038: The style editor, groups by family
-
-Status: Accepted
+# The style editor, groups by family
 
 <!-- stanza: #81nf1jd3rg -->
 ## Context

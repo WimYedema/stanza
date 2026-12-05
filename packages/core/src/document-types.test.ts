@@ -286,6 +286,29 @@ describe('the documents of a type', () => {
     ]);
   });
 
+  it('hold the built-in fields of each document besides their own', () => {
+    const set = documentSet('adrs', ADR, ADR_RECORD, [
+      {
+        path: 'documents/0001-a.stanza.md',
+        document: doc([], {
+          type: 'adr',
+          title: 'Views',
+          authors: ['Ann'],
+          fields: { number: '0001', status: 'Accepted' },
+        }),
+      },
+    ]);
+    expect(set.type.fields.filter((field) => field.builtIn).map((field) => field.name)).toEqual([
+      'title',
+      'authors',
+      'classification',
+    ]);
+    const checked = checkRecordSet(set);
+    expect(checked.diagnostics).toEqual([]);
+    expect(checked.set.records[0]?.values.get('title')).toBe('Views');
+    expect(checked.set.records[0]?.values.get('authors')).toEqual(['Ann']);
+  });
+
   it('warn when the file name does not hold the number', () => {
     expect(checkFileName('documents/0001-a.stanza.md', adr('0001'), ADR, ADR_RECORD)).toEqual([]);
     expect(checkFileName('documents/a.stanza.md', adr('0001'), ADR, ADR_RECORD)).toEqual([

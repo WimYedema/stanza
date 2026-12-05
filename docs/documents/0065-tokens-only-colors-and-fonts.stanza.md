@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0065: Colors and fonts only from tokens"
+title: "Colors and fonts only from tokens"
+type: "adr"
+number: "0065"
+status: "Accepted"
 ---
 
 <!-- stanza: #tawy9m1gv6 -->
-# ADR 0065: Colors and fonts only from tokens
+# Colors and fonts only from tokens
 
-Status: Accepted. Refines ADR 0006.
+Refines ADR 0006.
 
 <!-- stanza: #8svxgwj54x -->
 ## Context

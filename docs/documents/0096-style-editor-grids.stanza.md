@@ -1,12 +1,18 @@
 ---
 stanza-format: 1
-title: "ADR 0096: Editing grids in the style editor"
+title: "Editing grids in the style editor"
+type: "adr"
+decided: "2026-11-27"
+items:
+  - "230"
+number: "0096"
+status: "Accepted"
 ---
 
 <!-- stanza: #yt9yq3kv02 -->
-# ADR 0096: Editing grids in the style editor
+# Editing grids in the style editor
 
-Status: Accepted. Backlog item 230, refining ADR 0091, ADR 0092 and ADR 0095. Decided with the product owner on 2026-11-27.
+Backlog item 230, refining ADR 0091, ADR 0092 and ADR 0095.
 
 <!-- stanza: #bp1932v50r -->
 ## Context

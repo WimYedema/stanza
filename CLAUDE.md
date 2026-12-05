@@ -17,7 +17,7 @@ Stanza is a VS Code editor and toolchain for documents in a Markdown dialect, wi
 ## Documentation
 
 - Start at `docs/INDEX.md`: it names the ADRs per topic. Read the whole chain on a line; later ADRs refine earlier ones.
-- ADRs are Stanza documents, `docs/documents/NNNN-slug.stanza.md`, with a `Status:` line naming the backlog item and "Decided with the product owner on <date>" when that is so. After writing one, run `npm run docs:fix` and add it to `docs/INDEX.md`.
+- ADRs are Stanza documents of the type `adr` (`docs/stanza.yaml`, ADR 0109), `docs/documents/NNNN-slug.stanza.md`. Start one with `node packages/cli/dist/main.js new document "Title" docs --type adr`. The front matter holds `number`, `status`, `items` (the backlog items) and `decided` (the date it was decided with the product owner, when that is so); the line under the title says what else it builds on or refines. After writing one, run `npm run docs:fix` and add it to `docs/INDEX.md`; `docs:check` checks its sections.
 - `docs/BACKLOG.md` holds open items, `N. [size] - text`; search it rather than reading it whole. A new item takes the highest number in `BACKLOG.md` and `BACKLOG_DONE.md` plus one. A finished item moves to `docs/BACKLOG_DONE.md` as one line ending "Done YYYY-MM-DD".
 - The product owner sets priorities and decides ADRs; propose, then ask.
 - Prose: plain English, short sentences, no marketing words, as in the existing ADRs.

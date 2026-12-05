@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0049: Word import, line breaks that separate paragraphs"
+title: "Word import, line breaks that separate paragraphs"
+type: "adr"
+number: "0049"
+status: "Accepted"
 ---
 
 <!-- stanza: #1m9mbdkbg5 -->
-# ADR 0049: Word import, line breaks that separate paragraphs
-
-Status: Accepted
+# Word import, line breaks that separate paragraphs
 
 <!-- stanza: #f8hn9m8dkf -->
 ## Context

@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0004: Domain document model"
+title: "Domain document model"
+type: "adr"
+number: "0004"
+status: "Accepted"
 ---
 
 <!-- stanza: #n9h9qt3vxk -->
-# ADR 0004: Domain document model
+# Domain document model
 
-Status: Accepted. Normal form refined by ADR 0005. Table cells hold paragraphs and lists: ADR 0048.
+Normal form refined by ADR 0005. Table cells hold paragraphs and lists: ADR 0048.
 
 <!-- stanza: #qwx35yz0zq -->
 ## Context

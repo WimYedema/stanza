@@ -1,12 +1,13 @@
 ---
 stanza-format: 1
-title: "ADR 0011: Heading numbering"
+title: "Heading numbering"
+type: "adr"
+number: "0011"
+status: "Accepted"
 ---
 
 <!-- stanza: #t7z7c3mrxv -->
-# ADR 0011: Heading numbering
-
-Status: Accepted
+# Heading numbering
 
 <!-- stanza: #yfpqp6hv36 -->
 ## Context

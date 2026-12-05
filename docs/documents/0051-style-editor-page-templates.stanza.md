@@ -1,12 +1,15 @@
 ---
 stanza-format: 1
-title: "ADR 0051: The style editor, page templates"
+title: "The style editor, page templates"
+type: "adr"
+number: "0051"
+status: "Accepted"
 ---
 
 <!-- stanza: #egr380e0jd -->
-# ADR 0051: The style editor, page templates
+# The style editor, page templates
 
-Status: Accepted. The cover and the title block are edited in the panel since ADR 0091.
+The cover and the title block are edited in the panel since ADR 0091.
 
 <!-- stanza: #aat3agxr8f -->
 ## Context

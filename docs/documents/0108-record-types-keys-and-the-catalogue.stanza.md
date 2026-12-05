@@ -1,12 +1,23 @@
 ---
 stanza-format: 1
-title: "ADR 0108: Record types, keys and the catalogue"
+title: "Record types, keys and the catalogue"
+type: "adr"
+decided: "2026-12-04"
+items:
+  - "207"
+  - "282"
+  - "283"
+  - "284"
+  - "285"
+  - "286"
+number: "0108"
+status: "Accepted"
 ---
 
 <!-- stanza: #4y3ctb1hmy -->
-# ADR 0108: Record types, keys and the catalogue
+# Record types, keys and the catalogue
 
-Status: Accepted. Decided with the product owner on 2026-12-04. Backlog item 207, done 2026-12-04; items 282 to 286 build it. From the note `data-model` and the spike of item 279 (`spike-findings`, "Record types and views"). Extends ADR 0007. Views are item 280, document types item 148, data files item 170.
+Backlog item 207, done 2026-12-04; items 282 to 286 build it. From the note `data-model` and the spike of item 279 (`spike-findings`, "Record types and views"). Extends ADR 0007. Views are item 280, document types item 148, data files item 170.
 
 <!-- stanza: #wj9xcv6v22 -->
 ## Context
