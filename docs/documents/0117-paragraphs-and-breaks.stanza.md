@@ -2,10 +2,11 @@
 stanza-format: 1
 title: "Paragraphs and breaks"
 type: "adr"
+decided: "2026-12-05"
 items:
   - "315"
 number: "0117"
-status: "Proposed"
+status: "Accepted"
 ---
 
 <!-- stanza: #z0p0n13vra -->
@@ -39,7 +40,7 @@ The stylesheet gives it its look in a style of its own kind, `break`, as it give
 
 - **Enter** ends the paragraph and starts a new one, as today. A line of a poem is a paragraph.
 - **Enter in an empty paragraph** turns it into a break and puts the cursor in a new paragraph after it. So Enter twice at the end of a paragraph, or at the start of one, leaves a break between the two.
-- **Enter in an empty paragraph after a break** does nothing. The editor says why, in its live region: "One break separates two parts. The space it takes comes from its style." (principles 4 and 10).
+- **Enter in an empty paragraph after a break** does nothing. The editor says why in a short note at the cursor, which its live region also reads out: "One break separates two parts. The space it takes comes from its style." (principles 4 and 10). The note goes when the person types or moves the cursor.
 - **The exceptions keep the meaning people expect.** In a list, Enter in an empty item leaves the list. In a code block, Enter is a new line. In a table cell, Enter in an empty paragraph does nothing: a break has no meaning in a cell.
 - **An empty paragraph that the cursor leaves is dropped**, as the file would drop it, so the page always matches the file.
 - The block list of the top bar has Break among the block types, after Code block, for a person who does not use Enter twice.
@@ -47,7 +48,7 @@ The stylesheet gives it its look in a style of its own kind, `break`, as it give
 <!-- stanza: #5j7q555wtm -->
 ### The editor always shows a break
 
-Whatever its style draws, the editor marks a break with a thin line across the text column in the colour of the editor's marks, not of the stylesheet, so that a break is never invisible, and a break meant as space alone is still seen (principle 6). The line is not drawn content (ADR 0115): the break is typed in the document. Selected, the break gets the outline of a selected block and the tag `⁂ break` in the margin, or the name of its style. It is selected, copied and deleted as a block.
+Whatever its style draws, the editor marks a break with a thin, light, solid line across the text column in the colour of the editor's marks, not of the stylesheet, so that a break is never invisible, and a break meant as space alone is still seen (principle 6). The line is not drawn content (ADR 0115): the break is typed in the document. Selected, the break gets the outline of a selected block and the tag `⁂ break` in the margin, or the name of its style. It is selected, copied and deleted as a block.
 
 <!-- stanza: #qpdr8ygx9t -->
 ### Checks and the normal form
