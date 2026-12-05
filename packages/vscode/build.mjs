@@ -1,5 +1,5 @@
-// Builds the bundles of the extension: the code for the extension host, and the code for the two
-// webviews, the document editor and the style editor. The packages it uses must be built first
+// Builds the bundles of the extension: the code for the extension host, and the code for the three
+// webviews, the document editor, the style editor and the data editor. The packages it uses must be built first
 // (`tsc -b` at the root).
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -28,7 +28,11 @@ for (const name of readdirSync('dist', { withFileTypes: true })) {
   if (name.isFile() && name.name.startsWith('chunk-')) rmSync(join('dist', name.name));
 }
 await build({
-  entryPoints: { webview: 'src/webview/document/main.ts', styles: 'src/webview/styles/main.ts' },
+  entryPoints: {
+    webview: 'src/webview/document/main.ts',
+    styles: 'src/webview/styles/main.ts',
+    data: 'src/webview/data/main.ts',
+  },
   bundle: true,
   splitting: true,
   platform: 'browser',
@@ -56,5 +60,5 @@ if (version !== expected)
 copyFileSync(join(mermaid, 'dist', 'mermaid.min.js'), join('dist', 'mermaid.min.js'));
 
 console.log(
-  'built dist/extension.cjs, dist/webview.js and dist/styles.js; copied dist/mermaid.min.js',
+  'built dist/extension.cjs, dist/webview.js, dist/styles.js and dist/data.js; copied dist/mermaid.min.js',
 );

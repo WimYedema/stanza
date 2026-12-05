@@ -3,7 +3,9 @@ import { loadedAt } from './load-start.js';
 import { performance } from 'node:perf_hooks';
 import * as vscode from 'vscode';
 import { StylesheetSaves } from './declare-variant.js';
+import { DataEditorProvider } from './data-provider.js';
 import { registerEditStyles } from './edit-styles-command.js';
+import { registerOpenDataEditor } from './open-data-command.js';
 import { ExportOnSave } from './export-on-save.js';
 import { registerExportDocx } from './export-docx-command.js';
 import { registerAdoptMarkdown } from './adopt-markdown-command.js';
@@ -78,6 +80,15 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.window.registerCustomEditorProvider(
       StylesEditorProvider.viewType,
       new StylesEditorProvider(context, log, (uri, block) => editors.open(uri, block)),
+      {
+        webviewOptions: { retainContextWhenHidden: true },
+        supportsMultipleEditorsPerDocument: false,
+      },
+    ),
+    registerOpenDataEditor(),
+    vscode.window.registerCustomEditorProvider(
+      DataEditorProvider.viewType,
+      new DataEditorProvider(context, log, (uri, block) => editors.open(uri, block)),
       {
         webviewOptions: { retainContextWhenHidden: true },
         supportsMultipleEditorsPerDocument: false,

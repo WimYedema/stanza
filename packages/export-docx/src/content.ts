@@ -567,16 +567,26 @@ function tableCell(
 }
 
 /**
+ * A table as it is drawn. A form (ADR 0113) has its first field in the header row of the file, and
+ * is drawn as a key-value view is: every row a body row, the labels a header column.
+ */
+function drawnTable(table: TableBlock): TableBlock {
+  if (table.form === undefined) return table;
+  return { ...table, header: [], rows: [table.header, ...table.rows], headerColumn: true };
+}
+
+/**
  * Maps a table. The style's header-row text and background come from its first-row formatting;
  * header cells format their marks against a base that includes the header text properties. A
  * table in a list item is indented under the item's text, and narrowed to stay in the margin.
  */
 function buildTable(
-  table: TableBlock,
+  written: TableBlock,
   context: BuildContext,
   path: string,
   indentTwips = 0,
 ): Table {
+  const table = drawnTable(written);
   const styleName = table.style ?? RESERVED_TABLE_STYLE;
   const resolved = resolveTableStyle(context.stylesheet, styleName);
   const cellStyle = resolved?.cellStyle ?? BODY_STYLE;

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStanzaEditor, type CommandResult, type StanzaEditor } from '@stanza/editor';
-import type { StyleName } from '@stanza/core';
+import type { RecordType, StyleName } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
 import { buildToolbar, describeContext, type Toolbar } from './toolbar.js';
 
@@ -207,9 +207,10 @@ describe('the buttons', () => {
       'app',
       'more',
     ]);
-    const inserts = [...toolbar.querySelectorAll('[data-group="insert"] button')].map(
-      (b) => b.textContent,
-    );
+    const inserts = [...toolbar.querySelectorAll<HTMLElement>('[data-group="insert"] button')]
+      .filter((b) => !b.hidden)
+      .map((b) => b.textContent);
+    // The Form menu shows only in a project with record types.
     expect(inserts).toEqual(['Table', 'Figure', 'Diagram', 'Code block', 'Contents ▾']);
     const table = toolbar.querySelector<HTMLElement>('[data-group="table"]');
     editor.setPosition({ block: 1, offset: 2 });
@@ -218,6 +219,36 @@ describe('the buttons', () => {
     editor.setPosition({ block: 3, offset: 0 });
     shown.refresh();
     expect(table?.hidden).toBe(false);
+  });
+
+  it('insert a form of a record type of the project (ADR 0113)', () => {
+    const bar = document.createElement('div');
+    document.body.append(bar);
+    const supplier: RecordType = {
+      name: 'supplier',
+      label: 'Supplier',
+      fields: [{ name: 'name', label: 'Name', type: { kind: 'text' }, required: true }],
+    };
+    let types: readonly RecordType[] = [];
+    const built = buildToolbar(bar, {
+      editor: () => editor,
+      answered,
+      ...hostCalls,
+      recordTypes: () => types,
+    });
+    editor.setPosition({ block: 1, offset: 2 });
+    built.refresh();
+    const forms = bar.querySelector<HTMLButtonElement>('button[aria-label="Form"]');
+    expect(forms?.hidden).toBe(true);
+    types = [supplier];
+    built.refresh();
+    expect(forms?.hidden).toBe(false);
+    entry(menuOf(bar, 'Form'), 'Form of Supplier').click();
+    expect(answered).toHaveBeenCalledWith(
+      { type: 'insert-form', recordType: supplier },
+      { ok: true },
+    );
+    expect(editor.getSelectionPath().some((level) => level.form !== undefined)).toBe(true);
   });
 
   it('export the DOCX and open the style editor', () => {

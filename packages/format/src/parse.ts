@@ -419,14 +419,18 @@ function annotate(
   pending: { annotation: Annotation; token: Token },
 ): Block {
   const { token } = pending;
-  const { recordType, ...rest } = pending.annotation;
+  const { recordType, form, ...rest } = pending.annotation;
   const annotated = annotateBlock(state, block, { annotation: rest, token });
-  if (recordType === undefined) return annotated;
+  if (recordType === undefined && form === undefined) return annotated;
   if (annotated.type !== 'table') {
     report(state, 'warning', 'type-not-table', 'A record type applies to tables only.', token);
     return annotated;
   }
-  return { ...annotated, recordType };
+  return {
+    ...annotated,
+    ...(recordType !== undefined ? { recordType } : {}),
+    ...(form !== undefined ? { form } : {}),
+  };
 }
 
 function annotateBlock(

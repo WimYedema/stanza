@@ -631,6 +631,13 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseHostMessage({ ...ready, dataSets: [badValue] })).toBeUndefined();
   });
 
+  it('takes the record types of the project from the host, for forms (ADR 0113)', () => {
+    const message = { type: 'record-types', types: [RISKS.type] };
+    expect(parseHostMessage(message)).toEqual(message);
+    expect(parseHostMessage({ type: 'record-types', types: [{ name: 'x' }] })).toBeUndefined();
+    expect(parseHostMessage({ type: 'record-types' })).toBeUndefined();
+  });
+
   it('opens a record only inside the project', () => {
     const block = { type: 'open-record', path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a' };
     expect(parseWebviewMessage(block)).toEqual(block);

@@ -51,6 +51,17 @@ describe('formatAnnotation', () => {
     );
   });
 
+  it('reads and writes the record type of a form after the record type (ADR 0113)', () => {
+    const annotation = parseAnnotation(`<!-- stanza: form="supplier" #${ID} -->`, 1);
+    expect(annotation?.annotation).toEqual({ id: ID, form: 'supplier' });
+    expect(formatAnnotation(annotation?.annotation ?? {})).toBe(
+      `<!-- stanza: #${ID} form="supplier" -->`,
+    );
+    expect(parseAnnotation('<!-- stanza: form="Supplier" -->', 1)?.diagnostics).toEqual([
+      expect.objectContaining({ code: 'annotation-invalid-type' }),
+    ]);
+  });
+
   it('returns undefined when there is nothing to record', () => {
     expect(formatAnnotation({})).toBeUndefined();
   });

@@ -2,6 +2,7 @@ import {
   VARIANT_MARKS,
   markState,
   type Diagnostic,
+  type RecordType,
   type StyleName,
   type Stylesheet,
   type VariantMark,
@@ -17,7 +18,9 @@ import { describeAppearance } from './appearance.js';
 import { el, option, redrawKeepingFocus } from '../shared/dom.js';
 import { styleGroups, styleValue } from './toolbar.js';
 import type { DataSetView } from '../../shared/protocol.js';
+import { readViewBlock } from '@stanza/format';
 import { viewForm } from './view-form.js';
+import { documentDataSection, recordSection, type DataSectionsHost } from './data-sections.js';
 import { catalogued } from './views.js';
 
 /**
@@ -35,6 +38,8 @@ export interface ObjectTabHost {
   editor(): StanzaEditor | undefined;
   /** The project's sets of data, for the form of a view (ADR 0111). */
   dataSets(): readonly DataSetView[];
+  /** The record types of the project, for a form (ADR 0113). */
+  recordTypes(): readonly RecordType[];
   stylesheet(): Stylesheet | undefined;
   /** Shows what a command answered. A refusal with a fix offers it (ADR 0026). */
   answered(command: EditorCommand, result: CommandResult): void;
@@ -42,6 +47,8 @@ export interface ObjectTabHost {
   declareVariant(style: StyleName, mark: VariantMark): void;
   /** Opens the style editor at a style (ADR 0055), at the cell of a mark when one is given (ADR 0107). */
   editStyle(kind: 'paragraph-style' | 'table-style', name: StyleName, mark?: VariantMark): void;
+  /** Opens the data editor at a set or a record type (ADR 0114). */
+  openData(target: { readonly set: string } | { readonly recordType: string }): void;
   /** Asks the host for another image for the selected figure. */
   replaceImage(): void;
   /** Opens the source of the selected diagram under its drawing (item 268). */
@@ -126,6 +133,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
   let sheet: Stylesheet | undefined;
   /** The sets of data the tab was drawn with; others draw it again. */
   let sets: readonly DataSetView[] | undefined;
+  let types: readonly RecordType[] | undefined;
   let waiting: ReturnType<typeof setTimeout> | undefined;
 
   /** The chosen level is the block at the cursor, so that commands on the selection act on it. */
@@ -393,15 +401,139 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         host.answered(command, editor.run(command));
       },
     });
+    const set = readViewBlock(level.view.text).view?.data;
+    if (set === undefined) return section('View', ...parts);
+    const actions = el('div', 'inspector-actions');
+    actions.append(
+      button(
+        'Show data set',
+        () => {
+          host.openData({ set });
+        },
+        `Open the set ${set} in the data editor`,
+      ),
+    );
+    return section('View', ...parts, actions);
+  }
+
+  /** Opens the record type of a table or a form in the data editor (ADR 0114). */
+  function editRecordType(recordType: string): HTMLElement {
+    const actions = el('div', 'inspector-actions');
+    actions.append(
+      button(
+        'Edit record type',
+        () => {
+          host.openData({ recordType });
+        },
+        `Open the record type ${recordType} in the data editor`,
+      ),
+    );
+    return actions;
+  }
+
+  /** What the data sections are drawn from, and where they lead (item 310). */
+  const dataHost = (): DataSectionsHost => ({
+    recordTypes: host.recordTypes(),
+    dataSets: host.dataSets(),
+    openData: (target) => {
+      host.openData(target);
+    },
+  });
+
+  /** A table of records (ADR 0108): the record of the row at the cursor (item 310). */
+  function recordPart(
+    path: readonly PathLevel[],
+    level: PathLevel,
+    diagnostics: readonly Diagnostic[],
+  ): HTMLElement | undefined {
+    const parts = recordSection(path, level, diagnostics, dataHost());
+    return parts.length === 0 ? undefined : section('Record', ...parts);
+  }
+
+  /** The tables of records, forms and views of the document, with their problems (item 310). */
+  function documentData(editor: StanzaEditor): HTMLElement | undefined {
+    const problems = new Map<string, number>();
+    for (const { diagnostic } of editor.getDiagnosticPlaces()) {
+      if (diagnostic.nodeId !== undefined) {
+        problems.set(diagnostic.nodeId, (problems.get(diagnostic.nodeId) ?? 0) + 1);
+      }
+    }
+    return documentDataSection(editor.getDocument().document?.blocks ?? [], problems, dataHost());
+  }
+
+  /**
+   * A form (ADR 0113): its record type and its key. A table that is no form can be turned into
+   * one, when its first column names the fields of a record type.
+   */
+  function formSection(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
+    const pos = level.pos;
+    if (level.kind !== 'table' || pos === undefined) return undefined;
+    const types = host.recordTypes();
+    const { form } = level;
+    if (form !== undefined) {
+      const type = types.find((each) => each.name === form.recordType);
+      if (type === undefined) {
+        return section(
+          'Form',
+          row('Record type', form.recordType),
+          el('p', 'error', `${form.recordType} is no record type of the project.`),
+        );
+      }
+      const keyField =
+        type.key === undefined ? undefined : type.fields.find((field) => field.name === type.key);
+      const keyRow =
+        keyField === undefined
+          ? undefined
+          : form.rows.find((each) => each.label === keyField.label || each.label === keyField.name);
+      const key =
+        keyField !== undefined
+          ? row(
+              `Key (${keyField.label})`,
+              keyRow?.value === undefined || keyRow.value === '' ? '—' : keyRow.value,
+            )
+          : row('Key', level.id ?? 'none: the form needs an ID');
+      return section(
+        'Form',
+        el('p', 'muted', 'One record; the rows are the fields of its record type.'),
+        row('Record type', type.label),
+        key,
+        editRecordType(type.name),
+      );
+    }
+    if (types.length === 0) return undefined;
+    const choice = el('select');
+    choice.setAttribute('aria-label', 'Record type');
+    for (const type of types) choice.append(option(type.name, type.label));
+    const actions = el('div', 'inspector-actions');
+    actions.append(
+      choice,
+      button(
+        'Turn into a form',
+        () => {
+          const type = types.find((each) => each.name === choice.value);
+          if (type === undefined) return;
+          editor.selectAt(pos);
+          const command: EditorCommand = { type: 'turn-into-form', recordType: type };
+          host.answered(command, editor.run(command));
+        },
+        'Make this table one record: a row per field, the labels in the first column',
+      ),
+    );
     return section(
-      'View',
+      'Form',
       el(
         'p',
         'muted',
-        'A table drawn from the data of the project; edit the records at their source.',
+        'A table of two columns whose first column names the fields of a record type can be a form of it.',
       ),
-      ...parts,
+      actions,
     );
+  }
+
+  /** Where drawn content comes from and how to change it (ADR 0115), first for such a block. */
+  function sourceSection(level: PathLevel): HTMLElement | undefined {
+    if (level.source === undefined) return undefined;
+    return section('Source', el('p', 'drawn-value', level.source));
   }
 
   /** Add caption for a figure or table without one, Go to caption for one with it (ADR 0102). */
@@ -495,9 +627,10 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       }
       return;
     }
-    if (host.stylesheet() !== sheet || host.dataSets() !== sets) {
+    if (host.stylesheet() !== sheet || host.dataSets() !== sets || host.recordTypes() !== types) {
       sheet = host.stylesheet();
       sets = host.dataSets();
+      types = host.recordTypes();
       drawn = undefined;
     }
     const path = editor.getSelectionPath();
@@ -506,7 +639,9 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const context = editor.getContext();
     const diagnostics = level.pos === undefined ? [] : editor.getDiagnosticsAt(level.pos);
     const places = level.id === undefined ? [] : editor.referencesTo(level.id);
+    const data = level.kind === 'document' ? documentData(editor) : undefined;
     const key = JSON.stringify([
+      data?.textContent ?? '',
       path,
       context.marks,
       context.characterStyles,
@@ -521,7 +656,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       const heading = el('p', 'inspector-heading', level.label);
       if (level.kind === 'document') {
         // The same element each time, so that a draft of the properties is kept.
-        root.replaceChildren(heading, host.documentPanel());
+        root.replaceChildren(heading, host.documentPanel(), ...(data === undefined ? [] : [data]));
         return;
       }
       // The way back up to the document, which the path bar has far away (item 257).
@@ -541,8 +676,11 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       const sections = [
         styleSection(editor, context, path, level),
         marksSection(editor, context, path, level),
+        sourceSection(level),
         figureSection(editor, level),
         viewSection(editor, level),
+        formSection(editor, level),
+        recordPart(path, level, diagnostics),
         captionSection(editor, level),
         ...identitySection(editor, level),
         appearanceSection(level),

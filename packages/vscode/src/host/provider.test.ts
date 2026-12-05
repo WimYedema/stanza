@@ -1683,6 +1683,31 @@ data:
     });
   };
 
+  it('sends the record types of the project, for forms, and again when they change (ADR 0113)', async () => {
+    await start();
+    const typeNames = (): unknown => {
+      const sent = (world.posted as HostMessage[]).flatMap((message) =>
+        message.type === 'record-types'
+          ? [message.types]
+          : message.type === 'init' && message.recordTypes !== undefined
+            ? [message.recordTypes]
+            : [],
+      );
+      return sent.at(-1)?.map((type) => type.name);
+    };
+    expect(typeNames()).toEqual(['risk']);
+    world.files.set('/w/p/stanza.yaml', PROJECT);
+    const document = {
+      uri: new FakeUri('/w/p/stanza.yaml'),
+      fileName: '/w/p/stanza.yaml',
+      getText: () => PROJECT,
+    };
+    for (const listener of world.changeListeners) listener({ document });
+    await settled(() => {
+      expect(typeNames()).toEqual([]);
+    });
+  });
+
   it('reads a set again when its file changes on disk, and sends it', async () => {
     await start();
     world.files.set(RISKS, 'title\nFlood\nFire\n');

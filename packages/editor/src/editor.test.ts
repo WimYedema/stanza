@@ -258,13 +258,16 @@ describe('createStanzaEditor', () => {
     expect(classOf('span.stanza-c-marker')).toBe('stanza-c-marker');
   });
 
-  it('writes no inline style, and shows a table of contents as a labelled box with its entries', () => {
+  it('writes no inline style, and shows a table of contents as drawn content with its entries', () => {
     open();
     expect(element.querySelectorAll('[style]')).toHaveLength(0);
     const box = element.querySelector('.stanza-block');
-    expect(box?.querySelector('.stanza-block-label')?.textContent).toBe(
-      'Table of contents (down to level 2, page numbers added by Word)',
+    // Drawn content (ADR 0115): no label on the page; where it comes from is its title and name.
+    expect(box?.classList.contains('stanza-drawn')).toBe(true);
+    expect(box?.getAttribute('aria-label')).toBe(
+      'A table of contents, drawn from the headings down to level 2. Change a heading to change it. Word adds the page numbers.',
     );
+    expect(box?.getAttribute('title')).toBe(box?.getAttribute('aria-label'));
     expect(
       [...(box?.querySelectorAll('p') ?? [])].map((p) => [p.className, p.textContent]),
     ).toEqual([['stanza-p-toc-1', '1 Title']]);
@@ -301,12 +304,14 @@ describe('createStanzaEditor', () => {
     it('follows a new stylesheet', () => {
       const api = open(TOC(2));
       const label = (): string | null | undefined =>
-        element.querySelector('.stanza-block-label')?.textContent;
-      expect(label()).toContain('page numbers added by Word');
+        element.querySelector('.stanza-block')?.getAttribute('aria-label');
+      expect(label()).toContain('Word adds the page numbers.');
       expect(api.setStylesheet({ ...stylesheet, tableOfContents: { pageNumbers: false } })).toEqual(
         [],
       );
-      expect(label()).toBe('Table of contents (down to level 2)');
+      expect(label()).toBe(
+        'A table of contents, drawn from the headings down to level 2. Change a heading to change it.',
+      );
     });
 
     it('names any other kind of block as it is', () => {

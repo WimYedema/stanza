@@ -61,6 +61,16 @@
         "priority": "default"
       },
       {
+        "viewType": "stanza.data",
+        "displayName": "Stanza Data",
+        "selector": [
+          {
+            "filenamePattern": "stanza.yaml"
+          }
+        ],
+        "priority": "option"
+      },
+      {
         "viewType": "stanza.styles",
         "displayName": "Stanza Styles",
         "selector": [
@@ -88,6 +98,10 @@
       {
         "command": "stanza.editStyles",
         "title": "Stanza: Edit Styles"
+      },
+      {
+        "command": "stanza.openDataEditor",
+        "title": "Stanza: Open Data Editor"
       },
       {
         "command": "stanza.newProject",

@@ -98,9 +98,10 @@ describe('a view in the editor (ADR 0111)', () => {
     const api = open();
     expect(view()?.textContent).toContain('The data of the project is not read yet.');
     api.setViewDrawer(() => GRID);
-    expect(view()?.querySelector('.stanza-block-label')?.textContent).toBe(
-      'View of risks, read-only: edit the data at its source',
+    expect(view()?.getAttribute('aria-label')).toBe(
+      'A view of risks, drawn from its records. Edit a record at its source to change it.',
     );
+    expect(view()?.querySelector('.stanza-block-label')).toBeNull();
     expect(view()?.querySelector('table')?.className).toBe(tableClass(RESERVED_TABLE_STYLE));
     expect(rows()).toEqual([
       ['Risk', 'Cost'],
@@ -168,6 +169,10 @@ describe('a view in the editor (ADR 0111)', () => {
     expect(level?.kind).toBe('view');
     expect(level?.view).toEqual({ text: 'data: risks' });
     expect(level?.family).toBe('table');
+    // Where it comes from, for the Source of the inspector (ADR 0115).
+    expect(level?.source).toBe(
+      'A view of risks, drawn from its records. Edit a record at its source to change it.',
+    );
   });
 
   it('takes a new YAML text when selected, as one step', () => {

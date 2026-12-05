@@ -17,6 +17,7 @@ import {
 } from '@stanza/core';
 import type { FigureState } from './context.js';
 import { listStyleOf, styleOf, textStyle } from './block-styles.js';
+import { cellText, formOf } from './forms.js';
 import { captionIndex, captionOwners, editorNumbers } from './captions.js';
 
 /**
@@ -63,6 +64,46 @@ export interface PathLevel {
   readonly captioned?: boolean;
   /** For a view: the YAML of its block (ADR 0111). */
   readonly view?: { readonly text: string };
+  /** For a form: its record type, and the label and value of each row (ADR 0113). */
+  readonly form?: FormState;
+  /** For a table of records: the record type its annotation names (ADR 0108). */
+  readonly recordType?: string;
+  /** For a table of records: the text of the cells of its header row. */
+  readonly header?: readonly string[];
+  /** For a row: its place in its table, counted from 0 for the header row. */
+  readonly index?: number;
+  /** For a row of a table of records: the text of its cells, for its record (ADR 0114). */
+  readonly cells?: readonly string[];
+  /** For drawn content: where it comes from and how to change it, in one sentence (ADR 0115). */
+  readonly source?: string;
+}
+
+export interface FormState {
+  readonly recordType: string;
+  readonly rows: readonly { readonly label: string; readonly value: string }[];
+}
+
+/** The text of the cells of a row. */
+function rowCells(row: EditorNode | null): readonly string[] {
+  const cells: string[] = [];
+  row?.forEach((cell) => {
+    cells.push(cellText(cell));
+  });
+  return cells;
+}
+
+/** The record type and the rows of a form, or undefined for any other table. */
+function formState(node: EditorNode): FormState | undefined {
+  const recordType = formOf(node);
+  if (recordType === undefined) return undefined;
+  const rows: { label: string; value: string }[] = [];
+  node.forEach((row) => {
+    rows.push({
+      label: row.firstChild === null ? '' : cellText(row.firstChild),
+      value: row.childCount > 1 ? cellText(row.child(1)) : '',
+    });
+  });
+  return { recordType, rows };
 }
 
 /** Whether a node is a view (ADR 0111), which draws a table. */
@@ -278,18 +319,35 @@ function nodeLevels(
         levels.push({ kind: 'list-item', label: `Item ${String(index + 1)}`, pos, chosen: false });
         return;
       case 'table':
+        {
+          const form = formState(node);
+          const recordType: unknown = node.attrs['recordType'];
+          levels.push({
+            kind: 'table',
+            label: form === undefined ? numbered(node, numbers(), 'Table') : 'Form',
+            pos,
+            chosen: false,
+            ...details,
+            captioned: captioned(pos),
+            ...(form !== undefined ? { form } : {}),
+            ...(typeof recordType === 'string' && recordType !== ''
+              ? { recordType, header: rowCells(node.firstChild) }
+              : {}),
+          });
+        }
+        return;
+      case 'tableRow': {
+        const recordType: unknown = doc.resolve(pos).parent.attrs['recordType'];
         levels.push({
-          kind: 'table',
-          label: numbered(node, numbers(), 'Table'),
+          kind: 'row',
+          label: `Row ${String(index + 1)}`,
           pos,
           chosen: false,
-          ...details,
-          captioned: captioned(pos),
+          index,
+          ...(typeof recordType === 'string' && recordType !== '' ? { cells: rowCells(node) } : {}),
         });
         return;
-      case 'tableRow':
-        levels.push({ kind: 'row', label: `Row ${String(index + 1)}`, pos, chosen: false });
-        return;
+      }
       case 'tableCell':
       case 'tableHeader':
         levels.push({ kind: 'cell', label: `Cell ${String(index + 1)}`, pos, chosen: false });

@@ -397,13 +397,20 @@ export function createMetadataPanel(
     );
     custom.append(button('Open project metadata definition', host.openProject));
     const system = el('section');
+    // Generated values are drawn content (ADR 0115): in the wash, among the others.
+    const drawn = (text: string, title: string): HTMLElement => {
+      const value = el('p', 'drawn-value', text);
+      value.title = title;
+      return value;
+    };
     system.append(
-      el('h3', undefined, 'System and generated values (read-only)'),
-      el('p', undefined, 'stanza-format: 1 - required by Stanza'),
-      el(
-        'p',
-        undefined,
-        'Git/build version, date and revision: unavailable. Generation is not implemented yet (item 29).',
+      drawn(
+        'stanza-format: 1',
+        'Written by Stanza; it says which version of the format the file has.',
+      ),
+      drawn(
+        'Build version, date and revision: given by the build',
+        'Drawn from the build, which is not implemented yet (item 29).',
       ),
     );
     content.replaceChildren(form, system, problems, status, actions);

@@ -1,0 +1,264 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DataModel, DataSetView } from '../../shared/data-protocol.js';
+import {
+  FIRST_ROWS,
+  newSetForm,
+  recordInspector,
+  recordTable,
+  setInspector,
+  setList,
+  visibleSets,
+  type SetsActions,
+} from './sets-view.js';
+
+const RISKS: DataSetView = {
+  name: 'risks',
+  group: 'files',
+  catalogued: true,
+  source: 'data/risks.yaml',
+  type: 'risk',
+  typeFrom: 'catalogue',
+  key: 'number',
+  access: 'owned',
+  fields: [
+    { name: 'number', label: 'No.' },
+    { name: 'status', label: 'Status' },
+  ],
+  records: [
+    {
+      place: 1,
+      key: 'R-1',
+      values: { number: 'R-1', status: 'open' },
+      source: { path: 'data/risks.yaml', line: 1 },
+      problems: 0,
+    },
+    {
+      place: 2,
+      key: 'R-2',
+      values: { number: 'R-2' },
+      source: { path: 'data/risks.yaml', line: 4 },
+      problems: 1,
+    },
+  ],
+  problems: [
+    {
+      severity: 'error',
+      code: 'value-not-allowed',
+      message: 'Record 2 of "risks": Status "wilted" is not one of open, closed.',
+      state: 'shown',
+      place: 2,
+      source: { path: 'data/risks.yaml', line: 4 },
+      notAllowed: { field: 'status', value: 'wilted' },
+    },
+    {
+      severity: 'warning',
+      code: 'unknown-field',
+      message: 'Accepted one.',
+      state: 'accepted',
+      place: 1,
+      source: { path: 'data/risks.yaml', line: 1 },
+    },
+  ],
+  views: [{ document: 'register.stanza.md', nodeId: 'v1abcdefgh', layout: 'grid' }],
+  referredBy: [{ set: 'actions', field: 'risk', records: 3 }],
+};
+
+const ACTIONS: DataSetView = {
+  name: 'actions',
+  group: 'tables',
+  catalogued: true,
+  source: 'register.stanza.md#t1abcdefgh',
+  type: 'action',
+  typeFrom: 'annotation',
+  fields: RISKS.fields,
+  problems: [],
+  records: [],
+  views: [],
+  referredBy: [],
+};
+
+const MODEL: DataModel = {
+  sets: [RISKS, ACTIONS],
+  recordTypes: [
+    {
+      name: 'risk',
+      label: 'Risk',
+      fields: [],
+      records: 2,
+      sets: ['risks'],
+      referredBy: [],
+      forms: [],
+      views: [],
+      documentTypes: [],
+    },
+  ],
+  documentTypes: [],
+  documentTypeNames: ['adr'],
+  problemCount: { shown: 1, accepted: 1 },
+};
+
+let root: HTMLElement;
+const spies = {
+  selectSet: vi.fn(),
+  selectRow: vi.fn(),
+  showAll: vi.fn(),
+  open: vi.fn(),
+  openRecordType: vi.fn(),
+  addChoiceValue: vi.fn(),
+  newSet: vi.fn(),
+  addSet: vi.fn(),
+  cancelNewSet: vi.fn(),
+};
+const act: SetsActions = spies;
+
+beforeEach(() => {
+  root = document.createElement('div');
+  document.body.append(root);
+  for (const spy of Object.values(spies)) spy.mockClear();
+});
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+const buttons = (within: HTMLElement): HTMLButtonElement[] => [
+  ...within.querySelectorAll('button'),
+];
+const byText = (within: HTMLElement, text: string): HTMLButtonElement => {
+  const found = buttons(within).find((button) => button.textContent === text);
+  if (found === undefined) throw new Error(`No button "${text}".`);
+  return found;
+};
+
+describe('visibleSets', () => {
+  it('finds by the names of sets, types and fields, and leaves only sets with problems', () => {
+    expect(visibleSets(MODEL, '', false).map((set) => set.name)).toEqual(['risks', 'actions']);
+    expect(visibleSets(MODEL, 'ACTION', false).map((set) => set.name)).toEqual(['actions']);
+    expect(visibleSets(MODEL, 'status', false).map((set) => set.name)).toEqual([
+      'risks',
+      'actions',
+    ]);
+    expect(visibleSets(MODEL, '', true).map((set) => set.name)).toEqual(['risks']);
+  });
+});
+
+describe('setList', () => {
+  it('groups the sets by where they are, with their problems, and selects one', () => {
+    root.append(setList(MODEL.sets, 'risks', act));
+    expect([...root.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
+      'In documents',
+      'Data files',
+    ]);
+    const risks = root.querySelector<HTMLElement>('[data-set="risks"]');
+    expect(risks?.getAttribute('aria-selected')).toBe('true');
+    expect(risks?.querySelector('.badge')?.textContent).toBe('1 problem');
+    expect(risks?.querySelector('.about')?.textContent).toBe(
+      'data/risks.yaml · risk · 2 records · owned',
+    );
+    root.querySelector<HTMLElement>('[data-set="actions"]')?.click();
+    expect(spies.selectSet).toHaveBeenCalledWith('actions');
+    byText(root, '+ New data set').click();
+    expect(spies.newSet).toHaveBeenCalled();
+  });
+});
+
+describe('recordTable', () => {
+  it('shows the records read only, marks those with problems, and selects a row', () => {
+    root.append(recordTable(RISKS, 2, false, act));
+    const rows = [...root.querySelectorAll('tbody tr')];
+    expect(rows.map((row) => row.textContent)).toEqual(['1R-1open', '2R-2']);
+    expect(rows[1]?.classList.contains('has-problems')).toBe(true);
+    expect(rows[0]?.querySelectorAll('td')[1]?.title).toBe('R-1');
+    expect(rows[1]?.getAttribute('aria-selected')).toBe('true');
+    (rows[0] as HTMLElement).click();
+    expect(spies.selectRow).toHaveBeenCalledWith('risks', 1);
+    expect(root.querySelector('input, select, textarea')).toBeNull();
+  });
+
+  it('shows the first rows of a long set and a link to all', () => {
+    const records = Array.from({ length: FIRST_ROWS + 5 }, (_, index) => ({
+      place: index + 1,
+      values: {},
+      problems: 0,
+    }));
+    root.append(recordTable({ ...RISKS, records }, undefined, false, act));
+    expect(root.querySelectorAll('tbody tr')).toHaveLength(FIRST_ROWS);
+    byText(root, `Show all ${String(FIRST_ROWS + 5)} records`).click();
+    expect(spies.showAll).toHaveBeenCalledWith('risks');
+  });
+});
+
+describe('setInspector', () => {
+  it('shows the set, its type as a link, its problems with their ways out, views and referrals', () => {
+    root.append(setInspector(RISKS, act));
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe('Data sets › risks');
+    const terms = [...root.querySelectorAll('dt')].map((dt) => dt.textContent);
+    expect(terms).toEqual([
+      'Name',
+      'Source',
+      'Record type',
+      'Type named in',
+      'Key',
+      'Records',
+      'File',
+    ]);
+    byText(root, 'risk').click();
+    expect(spies.openRecordType).toHaveBeenCalledWith('risk');
+    byText(root, 'Open row').click();
+    expect(spies.open).toHaveBeenCalledWith({ path: 'data/risks.yaml', line: 4 });
+    byText(root, 'Allow "wilted"').click();
+    expect(spies.addChoiceValue).toHaveBeenCalledWith('risk', 'status', 'wilted');
+    expect(root.querySelector('.problem.accepted .code')?.textContent).toBe(
+      'unknown-field (accepted)',
+    );
+    byText(root, 'register.stanza.md (grid)').click();
+    expect(spies.open).toHaveBeenLastCalledWith({
+      path: 'register.stanza.md',
+      nodeId: 'v1abcdefgh',
+    });
+    byText(root, 'actions').click();
+    expect(spies.selectSet).toHaveBeenCalledWith('actions');
+  });
+});
+
+describe('recordInspector', () => {
+  it('shows the record with its breadcrumb, where it is written and its problems', () => {
+    const record = RISKS.records[1];
+    if (record === undefined) throw new Error('No record.');
+    root.append(recordInspector(RISKS, record, act));
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe('Data sets › risks › R-2');
+    expect([...root.querySelectorAll('dd')].map((dd) => dd.textContent)).toEqual(['R-2', '—']);
+    byText(root, 'data/risks.yaml, line 4').click();
+    expect(spies.open).toHaveBeenCalledWith({ path: 'data/risks.yaml', line: 4 });
+    expect(root.querySelectorAll('.problem')).toHaveLength(1);
+    byText(root, 'risks').click();
+    expect(spies.selectSet).toHaveBeenCalledWith('risks');
+  });
+});
+
+describe('newSetForm', () => {
+  it('adds a set with a source and a type, or the documents of a type', () => {
+    root.append(newSetForm(MODEL, act));
+    const inputs = [...root.querySelectorAll('input')];
+    const [kind, type, documents] = [...root.querySelectorAll('select')];
+    const form = root.querySelector('form');
+    if (inputs[0] === undefined || inputs[1] === undefined || form === null)
+      throw new Error('No form.');
+    inputs[0].value = 'more';
+    inputs[1].value = 'data/more.csv';
+    if (type !== undefined) type.value = 'risk';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(spies.addSet).toHaveBeenCalledWith({
+      name: 'more',
+      source: 'data/more.csv',
+      type: 'risk',
+    });
+    if (kind === undefined || documents === undefined) throw new Error('No selects.');
+    kind.value = 'documents';
+    kind.dispatchEvent(new Event('change'));
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(spies.addSet).toHaveBeenLastCalledWith({ name: 'more', documents: 'adr' });
+    byText(root, 'Cancel').click();
+    expect(spies.cancelNewSet).toHaveBeenCalled();
+  });
+});

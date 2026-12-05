@@ -14,7 +14,14 @@ import {
   type RecordType,
   type Table,
 } from '@stanza/core';
-import { dataFileFormat, headerMismatches, readDataFile, tableRecords } from '@stanza/format';
+import {
+  dataFileFormat,
+  formProblems,
+  formRecord,
+  headerMismatches,
+  readDataFile,
+  tableRecords,
+} from '@stanza/format';
 import { inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { PROJECT_FILE } from './files.js';
 import type { ProjectStorage } from './storage.js';
@@ -47,6 +54,42 @@ export interface LoadedDataSet {
   readonly set: CheckedSet;
   /** True when its records have errors of their own (ADR 0108), so a view of it may be wrong. */
   readonly hasErrors: boolean;
+  /**
+   * The problems of the set, in the files they are shown in: those of reading its table or file,
+   * then those of its records and their references, with the place of the record they are about.
+   */
+  readonly problems: readonly SetProblem[];
+}
+
+/** A problem of a set (ADR 0114), with the one-based place of its record when it is about one. */
+export interface SetProblem {
+  readonly diagnostic: ProjectDiagnostic;
+  readonly place?: number;
+}
+
+/** The place of the record a diagnostic of a set is about: the number after the set's name. */
+function placeIn(set: string, diagnostic: Diagnostic): number | undefined {
+  if (diagnostic.path?.startsWith(`${set}.`) !== true) return undefined;
+  const place = Number(diagnostic.path.slice(set.length + 1).split('.')[0]);
+  return Number.isInteger(place) && place > 0 ? place : undefined;
+}
+
+/** The problems of a set's records, each in the file it is shown in, with its place. */
+function located(
+  name: string,
+  source: SetSource,
+  file: string,
+  diagnostics: readonly Diagnostic[],
+): SetProblem[] {
+  const moved =
+    source.kind === 'documents'
+      ? inDocuments(name, source.paths, diagnostics)
+      : inFile(file, diagnostics);
+  return moved.map((diagnostic, index) => {
+    const raw = diagnostics[index];
+    const place = raw === undefined ? undefined : placeIn(name, raw);
+    return { diagnostic, ...(place !== undefined ? { place } : {}) };
+  });
 }
 
 /**
@@ -91,6 +134,22 @@ interface DocumentInput {
   readonly document: Document;
 }
 
+/**
+ * The records of a typed table, or the one record of a form (ADR 0113), with what is wrong with
+ * its header or its rows.
+ */
+function recordsOf(
+  table: Table,
+  type: RecordType,
+): { readonly records: readonly DataRecord[]; readonly problems: readonly Diagnostic[] } {
+  return table.form !== undefined
+    ? { records: [formRecord(table, type)], problems: formProblems(table, type) }
+    : { records: tableRecords(table, type), problems: headerMismatches(table, type) };
+}
+
+/** The record type a table names, as a table of records or as a form. */
+const typeOfTable = (table: Table): string | undefined => table.recordType ?? table.form;
+
 /** The tables of a document, with those in list items, in order. */
 function tablesOf(blocks: readonly (Block | ListItemBlock)[]): Table[] {
   return blocks.flatMap((block) =>
@@ -112,7 +171,8 @@ export async function loadData(
 }> {
   const types = new Map((settings.recordTypes ?? []).map((type) => [type.name, type]));
   const diagnostics: ProjectDiagnostic[] = [];
-  const sets: Omit<LoadedDataSet, 'hasErrors'>[] = [];
+  const sets: Omit<LoadedDataSet, 'hasErrors' | 'problems'>[] = [];
+  const problems = new Map<string, SetProblem[]>();
   const invalid = new Set<string>();
   const byPath = new Map(documents.map((d) => [d.path, d.document]));
   const named = new Set<string>();
@@ -125,14 +185,13 @@ export async function loadData(
     type: RecordType,
     records: readonly DataRecord[],
     writesKeys: boolean,
+    reading: readonly ProjectDiagnostic[] = [],
   ): void => {
     const checked = checkRecordSet({ name, type, records, writesKeys });
     if (checked.diagnostics.some((d) => d.severity === 'error')) invalid.add(name);
-    diagnostics.push(
-      ...(source.kind === 'documents'
-        ? inDocuments(name, source.paths, checked.diagnostics)
-        : inFile(file, checked.diagnostics)),
-    );
+    const found = located(name, source, file, checked.diagnostics);
+    diagnostics.push(...found.map((problem) => problem.diagnostic));
+    problems.set(name, [...reading.map((diagnostic) => ({ diagnostic })), ...found]);
     sets.push({ name, catalogued, source, file, set: checked.set });
   };
   const unknownType = (file: string, name: string, where: Partial<Diagnostic>): void => {
@@ -188,7 +247,7 @@ export async function loadData(
         continue;
       }
       named.add(`${source.document}#${source.id}`);
-      const typeName = table.recordType ?? entry.type;
+      const typeName = typeOfTable(table) ?? entry.type;
       if (typeName === undefined) {
         diagnostics.push({
           file: source.document,
@@ -201,27 +260,29 @@ export async function loadData(
       }
       if (
         entry.type !== undefined &&
-        table.recordType !== undefined &&
-        entry.type !== table.recordType
+        typeOfTable(table) !== undefined &&
+        entry.type !== typeOfTable(table)
       ) {
         diagnostics.push({
           file: PROJECT_FILE,
           severity: 'error',
           code: 'invalid-data-set',
-          message: `The set "${entry.name}" names the type ${entry.type}, but its table is of ${table.recordType}.`,
+          message: `The set "${entry.name}" names the type ${entry.type}, but its table is of ${typeOfTable(table) ?? ''}.`,
           path: `data.${entry.name}.type`,
         });
       }
       const type = types.get(typeName);
       // A type the catalogue names and that does not exist was reported with the settings.
       if (type === undefined) {
-        if (table.recordType !== undefined) {
+        if (typeOfTable(table) !== undefined) {
           unknownType(source.document, typeName, { nodeId: source.id });
         }
         continue;
       }
-      diagnostics.push(...inFile(source.document, headerMismatches(table, type)));
-      add(entry.name, true, source, source.document, type, tableRecords(table, type), true);
+      const read = recordsOf(table, type);
+      const reading = inFile(source.document, read.problems);
+      diagnostics.push(...reading);
+      add(entry.name, true, source, source.document, type, read.records, true, reading);
       continue;
     }
 
@@ -247,26 +308,30 @@ export async function loadData(
       ...(entry.read !== undefined ? { read: entry.read } : {}),
       ...(entry.records !== undefined ? { records: entry.records } : {}),
     });
-    diagnostics.push(...inFile(source.path, read.diagnostics));
+    const reading = inFile(source.path, read.diagnostics);
+    diagnostics.push(...reading);
     // An owned file gets keys of Stanza's own, as a table does (ADR 0112).
-    add(entry.name, true, source, source.path, type, read.records, entry.owned === true);
+    add(entry.name, true, source, source.path, type, read.records, entry.owned === true, reading);
   }
 
   // A typed table that the catalogue does not name is still a set of records of its type.
   for (const { path, document } of documents) {
     for (const table of tablesOf(document.blocks)) {
       // A table without an ID is reported by the checks of the document (ADR 0024).
-      if (table.recordType === undefined || table.id === undefined) continue;
+      const typeName = typeOfTable(table);
+      if (typeName === undefined || table.id === undefined) continue;
       const name = `${path}#${table.id}`;
       if (named.has(name)) continue;
-      const type = types.get(table.recordType);
+      const type = types.get(typeName);
       if (type === undefined) {
-        unknownType(path, table.recordType, { nodeId: table.id });
+        unknownType(path, typeName, { nodeId: table.id });
         continue;
       }
       const source: DataSource = { kind: 'table', document: path, id: table.id };
-      diagnostics.push(...inFile(path, headerMismatches(table, type)));
-      add(name, false, source, path, type, tableRecords(table, type), true);
+      const read = recordsOf(table, type);
+      const reading = inFile(path, read.problems);
+      diagnostics.push(...reading);
+      add(name, false, source, path, type, read.records, true, reading);
     }
   }
 
@@ -280,14 +345,16 @@ export async function loadData(
   for (const loaded of sets) {
     const found = checkReferences(checked, loaded.set);
     if (found.some((d) => d.severity === 'error')) invalid.add(loaded.name);
-    diagnostics.push(
-      ...(loaded.source.kind === 'documents'
-        ? inDocuments(loaded.name, loaded.source.paths, found)
-        : inFile(loaded.file, found)),
-    );
+    const references = located(loaded.name, loaded.source, loaded.file, found);
+    diagnostics.push(...references.map((problem) => problem.diagnostic));
+    problems.set(loaded.name, [...(problems.get(loaded.name) ?? []), ...references]);
   }
   return {
-    sets: sets.map((loaded) => ({ ...loaded, hasErrors: invalid.has(loaded.name) })),
+    sets: sets.map((loaded) => ({
+      ...loaded,
+      hasErrors: invalid.has(loaded.name),
+      problems: problems.get(loaded.name) ?? [],
+    })),
     diagnostics,
   };
 }

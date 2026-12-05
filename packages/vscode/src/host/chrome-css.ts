@@ -105,7 +105,7 @@ export const CHROME_CSS = `
   .bar-menu .menu-key { opacity: 0.8; }
   .bar-menu .menu-heading { padding: 4px 14px 2px; font-size: 11px; color: var(--vscode-descriptionForeground, #a9a9a9); }
   .bar-menu .menu-separator { height: 1px; margin: 4px 0; background: var(--vscode-menu-separatorBackground, #454545); }
-  /* The inspector (ADR 0105): docked on the right under the top bar, or a rail with a drawer. */
+  /* The inspector (ADRs 0105, 0116): docked on the right under the top bar, or a rail with a drawer. */
   body.inspector-docked .inspected > :not(#top):not(#inspector) { margin-right: var(--inspector-width, 320px); }
   body.inspector-railed .inspected > :not(#top):not(#inspector) { margin-right: 40px; }
   #inspector { position: fixed; top: var(--inspector-top, 60px); right: 0; bottom: 0; z-index: 2;
@@ -123,7 +123,12 @@ export const CHROME_CSS = `
   #inspector .inspector-rail button[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, #04395e); }
   #inspector .inspector-resize { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 1; }
   #inspector .inspector-resize:hover, #inspector .inspector-resize:focus-visible { background: var(--vscode-focusBorder, #007fd4); outline: 0; }
-  #inspector .inspector-tabs { display: flex; gap: 2px; padding: 6px 10px 0; border-bottom: 1px solid var(--vscode-panel-border, #2b2b2b); }
+  #inspector .inspector-head { display: flex; align-items: flex-end; border-bottom: 1px solid var(--vscode-panel-border, #2b2b2b); }
+  #inspector .inspector-tabs { flex: 1; display: flex; gap: 2px; padding: 6px 10px 0; }
+  #inspector .inspector-fold { flex: none; margin: 4px 6px 4px auto; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 4px;
+    background: transparent; color: var(--vscode-descriptionForeground, #a9a9a9); font: 16px sans-serif; cursor: pointer; }
+  #inspector .inspector-fold:hover { background: var(--vscode-toolbar-hoverBackground, rgba(90, 93, 94, 0.31));
+    color: var(--vscode-foreground, #ffffff); }
   #inspector .inspector-tabs button { padding: 6px 10px; border: 0; border-bottom: 2px solid transparent; background: transparent;
     color: var(--vscode-descriptionForeground, #a9a9a9); font: 500 12.5px var(--vscode-font-family, sans-serif); cursor: pointer; }
   #inspector .inspector-tabs button[aria-selected="true"] { color: var(--vscode-foreground, #ffffff); border-bottom-color: var(--vscode-focusBorder, #007fd4); }
@@ -133,6 +138,8 @@ export const CHROME_CSS = `
   #inspector .inspector-section h2 { margin: 0 0 6px; font: 600 11px var(--vscode-font-family, sans-serif); letter-spacing: 0.06em;
     text-transform: uppercase; color: var(--vscode-descriptionForeground, #a9a9a9); }
   #inspector .inspector-section p { margin: 0 0 6px; line-height: 1.5; overflow-wrap: anywhere; }
+  /* Drawn content (ADR 0115): the wash of the page, as a grey of the theme beside it. */
+  .drawn-value { padding: 2px 6px; border-radius: 3px; background: rgba(128, 128, 128, 0.18); }
   /* A row: its name in a column on the left, its value and what can be done beside it. */
   #inspector .inspector-row, #inspector .inspector-marks li { display: grid;
     grid-template-columns: minmax(0, 38%) minmax(0, 1fr) auto; gap: 2px 6px; align-items: center; padding: 2px 0; }

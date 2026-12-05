@@ -56,6 +56,8 @@ Read the ADR for the topic you work on; later ADRs refine earlier ones, so read 
 
 - 0022: schema and adapter (read first). 0023: commands and paste. 0026: style choice and variants. 0062: marks for changes from outside. 0063: opening at a line (Go to Line). 0069, 0070, 0071: making a reference (0070: by the text of headings only; 0071: typing @). 0073: references between documents. 0075: a link to a web address, the Link button.
 - 0031: stanza blocks. 0029: heading depth rule.
+- 0115: drawn content: what the editor draws and is not typed (a table of contents, a list, a view, computed references, form labels, generated properties) is in one light grey wash, which goes when it is clicked; where it comes from is said on hover and in a section Source of the inspector. Numbers from the style are formatting, not drawn content. Replaces the dashed boxes and labels of 0031, 0103 and 0111.
+- 0116: panels fold from their own header: the inspector folds with a » in its header into its rail, whose buttons open it again, in all three editors; the list of the data editor folds with a ‹ into a strip on the left. No button for a panel in the top bar. Refines 0105 and 0114.
 
 ## VS Code extension (`vscode`)
 

@@ -207,6 +207,25 @@ export function validateDocument(
     // are label and value.
     const columns = table.headerColumn === true ? 2 : table.header.length;
     if (columns === 0) report('error', 'table-no-columns', 'A table needs a header row.', path, id);
+    // A form is one record, a label and a value per row (ADR 0113).
+    if (table.form !== undefined && table.recordType !== undefined) {
+      report(
+        'error',
+        'form-and-type',
+        'A table is a form (form=) or a table of records (type=), not both.',
+        path,
+        id,
+      );
+    }
+    if (table.form !== undefined && columns !== 2) {
+      report(
+        'error',
+        'form-not-two-columns',
+        `A form has two columns, a label and a value; this one has ${String(columns)}.`,
+        path,
+        id,
+      );
+    }
     table.rows.forEach((row, index) => {
       if (row.length !== columns) {
         report(

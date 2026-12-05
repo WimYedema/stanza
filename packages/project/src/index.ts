@@ -86,7 +86,7 @@ export {
   updateBaseline,
   type ProjectChecks,
 } from './checks.js';
-export { loadData, type LoadedDataSet } from './data.js';
+export { loadData, type LoadedDataSet, type SetProblem, type SetSource } from './data.js';
 export {
   checkDocumentViews,
   drawDocumentViews,

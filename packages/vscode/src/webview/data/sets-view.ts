@@ -1,0 +1,438 @@
+import type {
+  DataModel,
+  DataSetView,
+  NewSet,
+  ProblemView,
+  RecordRowView,
+  SetGroup,
+  SourcePlace,
+} from '../../shared/data-protocol.js';
+import { el, option } from '../shared/dom.js';
+
+/**
+ * The Data sets view of the data editor (ADR 0114): the sets grouped by where they are, the
+ * records of the one selected beside them, read only, and in the inspector the set or the record
+ * selected. The data editor writes no document: a problem's way out opens where the record is.
+ */
+
+export const GROUPS: readonly { readonly id: SetGroup; readonly title: string }[] = [
+  { id: 'tables', title: 'In documents' },
+  { id: 'files', title: 'Data files' },
+  { id: 'documents', title: 'Documents of a type' },
+];
+
+/** How many rows of a set are shown until "Show all" is chosen. */
+export const FIRST_ROWS = 50;
+
+export interface SetsActions {
+  readonly selectSet: (name: string) => void;
+  readonly selectRow: (set: string, place: number) => void;
+  readonly showAll: (set: string) => void;
+  readonly open: (source: SourcePlace) => void;
+  readonly openRecordType: (name: string) => void;
+  readonly addChoiceValue: (recordType: string, field: string, value: string) => void;
+  readonly newSet: () => void;
+  readonly addSet: (set: NewSet) => void;
+  readonly cancelNewSet: () => void;
+}
+
+/** True when the set's name, its type or one of its fields holds the text of Find. */
+export function matchesFind(set: DataSetView, find: string): boolean {
+  const text = find.trim().toLowerCase();
+  if (text === '') return true;
+  return [set.name, set.type, ...set.fields.flatMap((field) => [field.name, field.label])].some(
+    (each) => each.toLowerCase().includes(text),
+  );
+}
+
+/** The count of a set's problems that are shown. */
+export const shownProblems = (set: DataSetView): number =>
+  set.problems.filter((problem) => problem.state === 'shown').length;
+
+/** The sets the list shows: those Find matches, and only those with problems when asked. */
+export function visibleSets(
+  model: DataModel,
+  find: string,
+  onlyProblems: boolean,
+): readonly DataSetView[] {
+  return model.sets.filter(
+    (set) => matchesFind(set, find) && (!onlyProblems || shownProblems(set) > 0),
+  );
+}
+
+export function link(text: string, title: string, run: () => void): HTMLButtonElement {
+  const button = el('button', 'link', text);
+  button.type = 'button';
+  button.title = title;
+  button.addEventListener('click', run);
+  return button;
+}
+
+export function button(text: string, title: string, run: () => void): HTMLButtonElement {
+  const made = el('button', undefined, text);
+  made.type = 'button';
+  made.title = title;
+  made.addEventListener('click', run);
+  return made;
+}
+
+const plural = (count: number, one: string, more = `${one}s`): string =>
+  `${String(count)} ${count === 1 ? one : more}`;
+
+function setItem(set: DataSetView, selected: boolean, actions: SetsActions): HTMLElement {
+  const item = el('button', 'set-item');
+  item.type = 'button';
+  item.setAttribute('role', 'option');
+  item.setAttribute('aria-selected', String(selected));
+  item.dataset['set'] = set.name;
+  item.append(el('span', 'name', set.name));
+  const problems = shownProblems(set);
+  item.append(
+    problems > 0
+      ? el('span', 'badge problems', plural(problems, 'problem'))
+      : el('span', 'badge', String(set.records.length)),
+  );
+  const about = [
+    set.type === '' ? 'no type' : set.type,
+    plural(set.records.length, 'record'),
+    ...(set.access === undefined ? [] : [set.access]),
+    ...(set.catalogued ? [] : ['not in the catalogue']),
+  ];
+  item.append(el('span', 'about', `${set.source} · ${about.join(' · ')}`));
+  item.addEventListener('click', () => {
+    actions.selectSet(set.name);
+  });
+  return item;
+}
+
+/** The list of sets, grouped by where they are, with "+ New data set" under it. */
+export function setList(
+  sets: readonly DataSetView[],
+  selected: string | undefined,
+  actions: SetsActions,
+): HTMLElement {
+  const list = el('div', 'set-list');
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-label', 'Data sets');
+  for (const group of GROUPS) {
+    const members = sets.filter((set) => set.group === group.id);
+    if (members.length === 0) continue;
+    const section = el('section', 'set-group');
+    section.append(el('h2', undefined, group.title));
+    section.append(...members.map((set) => setItem(set, set.name === selected, actions)));
+    list.append(section);
+  }
+  if (sets.length === 0) list.append(el('p', 'muted', 'No data set matches.'));
+  const add = button('+ New data set', 'Add a set to the catalogue in stanza.yaml', actions.newSet);
+  add.classList.add('add-set');
+  list.append(add);
+  return list;
+}
+
+/** The records of a set as a read-only table, the rows with problems marked. */
+export function recordTable(
+  set: DataSetView,
+  selectedRow: number | undefined,
+  all: boolean,
+  actions: SetsActions,
+): HTMLElement {
+  const root = el('section', 'records');
+  root.setAttribute('aria-label', `Records of ${set.name}`);
+  root.append(el('h2', undefined, `${set.name} · ${plural(set.records.length, 'record')}`));
+  if (set.records.length === 0) {
+    root.append(el('p', 'muted', 'The set has no records.'));
+    return root;
+  }
+  const table = el('table');
+  const head = el('tr');
+  head.append(
+    el('th', undefined, '#'),
+    ...set.fields.map((field) => el('th', undefined, field.label)),
+  );
+  const thead = el('thead');
+  thead.append(head);
+  const body = el('tbody');
+  const rows = all ? set.records : set.records.slice(0, FIRST_ROWS);
+  for (const record of rows) {
+    const row = el('tr');
+    row.dataset['place'] = String(record.place);
+    row.tabIndex = 0;
+    row.setAttribute('aria-selected', String(record.place === selectedRow));
+    if (record.problems > 0) {
+      row.classList.add('has-problems');
+      row.title = plural(record.problems, 'problem');
+    }
+    row.append(
+      el('td', undefined, String(record.place)),
+      ...set.fields.map((field) => {
+        const value = record.values[field.name] ?? '';
+        const cell = el('td', undefined, value);
+        // A long value is cut short in the table; the whole of it shows on hover.
+        if (value !== '') cell.title = value;
+        return cell;
+      }),
+    );
+    const select = (): void => {
+      actions.selectRow(set.name, record.place);
+    };
+    row.addEventListener('click', select);
+    row.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') select();
+    });
+    body.append(row);
+  }
+  table.append(thead, body);
+  root.append(table);
+  if (rows.length < set.records.length) {
+    const more = link(
+      `Show all ${String(set.records.length)} records`,
+      'Show every record of the set',
+      () => {
+        actions.showAll(set.name);
+      },
+    );
+    more.classList.add('all');
+    root.append(more);
+  }
+  return root;
+}
+
+export function definitions(
+  pairs: readonly (readonly [string, string | HTMLElement])[],
+): HTMLElement {
+  const list = el('dl');
+  for (const [term, value] of pairs) {
+    const dd = el('dd');
+    dd.append(value);
+    list.append(el('dt', undefined, term), dd);
+  }
+  return list;
+}
+
+const placeText = (source: SourcePlace): string =>
+  source.line !== undefined ? `${source.path}, line ${String(source.line)}` : source.path;
+
+function problemItem(set: DataSetView, problem: ProblemView, actions: SetsActions): HTMLElement {
+  const item = el('li', `problem ${problem.severity} ${problem.state}`);
+  const code = el(
+    'span',
+    'code',
+    problem.state === 'shown' ? problem.code : `${problem.code} (${problem.state})`,
+  );
+  item.append(code, el('span', 'message', problem.message));
+  const exits = el('div', 'exits');
+  // Each problem has a way out (UX principle 10): the record in its document, or the type.
+  if (problem.source !== undefined) {
+    const source = problem.source;
+    exits.append(
+      button(problem.place === undefined ? 'Open' : 'Open row', `Open ${placeText(source)}`, () => {
+        actions.open(source);
+      }),
+    );
+  }
+  if (problem.notAllowed !== undefined && set.type !== '') {
+    const { field, value } = problem.notAllowed;
+    exits.append(
+      button(`Allow "${value}"`, `Add "${value}" to the values of ${set.type}.${field}`, () => {
+        actions.addChoiceValue(set.type, field, value);
+      }),
+    );
+  }
+  if (exits.childElementCount > 0) item.append(exits);
+  return item;
+}
+
+const TYPE_FROM: Record<DataSetView['typeFrom'], string> = {
+  catalogue: 'the catalogue',
+  annotation: "the table's annotation",
+  'document-type': 'the document type',
+};
+
+/** The inspector of a set: what it is, its problems, the views that show it, who refers to it. */
+export function setInspector(set: DataSetView, actions: SetsActions): HTMLElement {
+  const root = el('div', 'set-inspector');
+  root.append(el('p', 'breadcrumb', `Data sets › ${set.name}`));
+  const type =
+    set.type === ''
+      ? el('span', 'muted', 'none')
+      : link(set.type, `Open the record type ${set.type}`, () => {
+          actions.openRecordType(set.type);
+        });
+  root.append(
+    definitions([
+      ['Name', set.name],
+      ['Source', set.source],
+      ['Record type', type],
+      ['Type named in', TYPE_FROM[set.typeFrom]],
+      ['Key', set.key ?? 'none'],
+      ['Records', String(set.records.length)],
+      ...(set.access === undefined
+        ? []
+        : [['File', set.access === 'owned' ? 'owned by Stanza' : 'read only'] as const]),
+    ]),
+  );
+
+  root.append(el('h2', undefined, 'Problems'));
+  if (set.problems.length === 0) root.append(el('p', 'muted', 'None.'));
+  else {
+    const list = el('ul');
+    list.append(...set.problems.map((problem) => problemItem(set, problem, actions)));
+    root.append(list);
+  }
+
+  root.append(el('h2', undefined, 'Shown in'));
+  if (set.views.length === 0) {
+    root.append(
+      el(
+        'p',
+        'muted',
+        set.catalogued ? 'No view shows it.' : 'A view shows only a set of the catalogue.',
+      ),
+    );
+  } else {
+    const list = el('ul');
+    for (const view of set.views) {
+      const source: SourcePlace = {
+        path: view.document,
+        ...(view.nodeId !== undefined ? { nodeId: view.nodeId } : {}),
+      };
+      const item = el('li');
+      item.append(
+        link(`${view.document} (${view.layout})`, `Open the view in ${view.document}`, () => {
+          actions.open(source);
+        }),
+      );
+      list.append(item);
+    }
+    root.append(list);
+  }
+
+  root.append(el('h2', undefined, 'Referred to by'));
+  if (set.referredBy.length === 0) root.append(el('p', 'muted', 'No records of other sets.'));
+  else {
+    const list = el('ul');
+    for (const referral of set.referredBy) {
+      const item = el('li');
+      item.append(
+        link(referral.set, `Show the set ${referral.set}`, () => {
+          actions.selectSet(referral.set);
+        }),
+        ` · ${referral.field} · ${plural(referral.records, 'record')}`,
+      );
+      list.append(item);
+    }
+    root.append(list);
+  }
+  return root;
+}
+
+/** The inspector of a record: its fields and where it is written, read only. */
+export function recordInspector(
+  set: DataSetView,
+  record: RecordRowView,
+  actions: SetsActions,
+): HTMLElement {
+  const root = el('div', 'record-inspector');
+  const crumb = el('p', 'breadcrumb');
+  crumb.append(
+    'Data sets › ',
+    link(set.name, `Back to the set ${set.name}`, () => {
+      actions.selectSet(set.name);
+    }),
+    ` › ${record.key ?? `record ${String(record.place)}`}`,
+  );
+  root.append(crumb);
+  root.append(
+    definitions(
+      set.fields.map((field) => [field.label, record.values[field.name] ?? '—'] as const),
+    ),
+  );
+  root.append(el('h2', undefined, 'Written in'));
+  if (record.source === undefined) root.append(el('p', 'muted', 'Unknown.'));
+  else {
+    const source = record.source;
+    root.append(
+      link(placeText(source), 'Open where the record is written', () => {
+        actions.open(source);
+      }),
+    );
+  }
+  const problems = set.problems.filter((problem) => problem.place === record.place);
+  if (problems.length > 0) {
+    root.append(el('h2', undefined, 'Problems'));
+    const list = el('ul');
+    list.append(...problems.map((problem) => problemItem(set, problem, actions)));
+    root.append(list);
+  }
+  return root;
+}
+
+/**
+ * The form of "+ New data set": a name, then a data file or a table with its record type, or the
+ * documents of a type. The entry is added to the catalogue as text (ADR 0108).
+ */
+export function newSetForm(model: DataModel, actions: SetsActions): HTMLElement {
+  const root = el('div', 'new-set');
+  root.append(el('p', 'breadcrumb', 'Data sets › New data set'));
+  const form = el('form');
+  const field = (term: string, control: HTMLElement): HTMLElement => {
+    const label = el('label');
+    label.append(el('span', undefined, term), control);
+    return label;
+  };
+  const name = el('input');
+  name.required = true;
+  name.placeholder = 'risks';
+  const kind = el('select');
+  kind.append(
+    option('source', 'A data file or a table'),
+    option('documents', 'Documents of a type'),
+  );
+  const source = el('input');
+  source.placeholder = 'data/risks.csv, or a document#table ID';
+  const type = el('select');
+  type.append(
+    option('', '(the table names it)'),
+    ...model.recordTypes.map((each) => option(each.name, each.label)),
+  );
+  const documents = el('select');
+  documents.append(...model.documentTypeNames.map((each) => option(each, each)));
+  const sourceField = field('Source', source);
+  const typeField = field('Record type', type);
+  const documentsField = field('Document type', documents);
+  const show = (): void => {
+    const byDocuments = kind.value === 'documents';
+    sourceField.hidden = byDocuments;
+    typeField.hidden = byDocuments;
+    documentsField.hidden = !byDocuments;
+  };
+  kind.addEventListener('change', show);
+  show();
+  const actionsRow = el('div', 'actions');
+  const add = el('button', 'primary', 'Add');
+  add.type = 'submit';
+  actionsRow.append(add, button('Cancel', 'Add no set', actions.cancelNewSet));
+  form.append(
+    field('Name', name),
+    field('Kind', kind),
+    sourceField,
+    typeField,
+    documentsField,
+    actionsRow,
+  );
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const set: NewSet =
+      kind.value === 'documents'
+        ? { name: name.value.trim(), documents: documents.value }
+        : {
+            name: name.value.trim(),
+            source: source.value.trim(),
+            ...(type.value !== '' ? { type: type.value } : {}),
+          };
+    if (set.name === '' || (set.source === '' && set.documents === undefined)) return;
+    actions.addSet(set);
+  });
+  root.append(form);
+  return root;
+}

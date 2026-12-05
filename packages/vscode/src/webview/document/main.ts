@@ -9,6 +9,7 @@ import {
   resolveDiagramTheme,
   type Diagnostic,
   type FieldDeclaration,
+  type RecordType,
   type StyleName,
   type Stylesheet,
 } from '@stanza/core';
@@ -327,6 +328,7 @@ const toolbar = buildToolbar(element('toolbar'), {
   editStyles: () => {
     editStylesAtCursor();
   },
+  recordTypes: () => recordTypes,
 });
 // A double click on a figure shows it in the inspector, and on a diagram opens its source; the
 // click before it has selected it. A double click in the source is the field's own.
@@ -395,12 +397,15 @@ const inspector = createInspector({
 });
 /** The project's sets of data, as the host last sent them, for the views (ADR 0111). */
 let dataSets: readonly DataSetView[] | undefined;
+/** The record types of the project, for its forms (ADR 0113). */
+let recordTypes: readonly RecordType[] = [];
 const drawViews = () =>
   dataSets === undefined ? undefined : viewDrawer(dataSets, () => editor?.getStylesheet());
 
 const objectTab = createObjectTab(objectPanel, {
   editor: () => editor,
   dataSets: () => dataSets ?? [],
+  recordTypes: () => recordTypes,
   stylesheet: () => editor?.getStylesheet(),
   answered,
   declareVariant: (style, mark) => {
@@ -415,6 +420,9 @@ const objectTab = createObjectTab(objectPanel, {
       ...(mark === undefined ? {} : { mark }),
       ...(text === undefined ? {} : { text }),
     });
+  },
+  openData: (target) => {
+    send({ type: 'open-data-editor', ...target });
   },
   replaceImage: () => {
     send({ type: 'pick-figure-image', purpose: 'replace' });
@@ -463,7 +471,6 @@ inspector.addTab('object', 'Properties', objectPanel, 'ⓘ');
 const reviewPanel = document.createElement('div');
 inspector.addTab('review', 'Review', reviewPanel, '✎');
 inspector.addTab('problems', 'Problems', problemsPanel, '⚠');
-toolbar.addGroup({ name: 'inspector', title: 'Inspector', element: inspector.toggle }, 'end');
 
 /**
  * Shows the properties of the document in the Properties tab (item 257), as when the document is
@@ -635,6 +642,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   }
   step('until the document arrived');
   if (message.dataSets !== undefined) dataSets = message.dataSets;
+  recordTypes = message.recordTypes ?? [];
   const sheet = parseStylesheet(message.stylesheetText);
   step('stylesheet');
   const errors = sheet.diagnostics.filter((d) => d.severity === 'error');
@@ -685,6 +693,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     ...(dataSets !== undefined
       ? { drawView: viewDrawer(dataSets, () => editor?.getStylesheet()) }
       : {}),
+    recordTypes,
     onOpenRecord: (source) => {
       send({ type: 'open-record', ...source });
     },
@@ -739,6 +748,12 @@ function handle(message: HostMessage): void {
       dataSets = message.sets;
       editor?.setViewDrawer(drawViews());
       objectTab.refresh();
+      return;
+    case 'record-types':
+      recordTypes = message.types;
+      editor?.setRecordTypes(recordTypes);
+      objectTab.refresh();
+      toolbar.refresh();
       return;
     case 'link-schemes':
       editor?.setLinkSchemes(message.schemes);

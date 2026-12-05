@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStanzaEditor, type PathLevel, type StanzaEditor } from '@stanza/editor';
+import type { RecordType } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
 import { describeAppearance } from './appearance.js';
 import { createObjectTab, referenceTo, type ObjectTab } from './object-tab.js';
@@ -48,6 +49,7 @@ let root: HTMLElement;
 let editor: StanzaEditor;
 let tab: ObjectTab;
 let visible = true;
+let types: readonly RecordType[] = [];
 const properties = document.createElement('section');
 const host = {
   answered: vi.fn(),
@@ -55,6 +57,7 @@ const host = {
   editStyle: vi.fn(),
   replaceImage: vi.fn(),
   editDiagram: vi.fn(),
+  openData: vi.fn(),
   copy: vi.fn(),
 };
 
@@ -64,6 +67,7 @@ beforeEach(() => {
   document.body.append(root, element);
   editor = createStanzaEditor({ element, stylesheet, document: parseDocument(TEXT).document });
   visible = true;
+  types = [];
   for (const fn of Object.values(host)) fn.mockClear();
   tab = createObjectTab(root, {
     ...host,
@@ -72,6 +76,7 @@ beforeEach(() => {
     visible: () => visible,
     documentPanel: () => properties,
     dataSets: () => [],
+    recordTypes: () => types,
   });
 });
 afterEach(() => {
@@ -161,6 +166,40 @@ describe('the Properties tab (ADR 0105)', () => {
     expect(root.querySelector('select')?.getAttribute('aria-label')).toBe('Table style');
     button('Edit style').click();
     expect(host.editStyle).toHaveBeenCalledWith('table-style', 'table');
+    // Without record types there is no form to turn the table into.
+    expect(headings()).not.toContain('Form');
+  });
+
+  it('turns a table into a form, and then shows its record type and key (ADR 0113)', () => {
+    types = [
+      {
+        name: 'pair',
+        label: 'Pair',
+        fields: [
+          { name: 'a', label: 'A', type: { kind: 'text' }, required: true },
+          { name: 'one', label: '1', type: { kind: 'text' }, required: false },
+        ],
+      },
+    ];
+    at(2, 0);
+    editor.choosePathLevel(level('table'));
+    tab.refresh();
+    expect(headings()).toContain('Form');
+    expect(root.querySelector('select[aria-label="Record type"]')?.textContent).toBe('Pair');
+    button('Turn into a form').click();
+    expect(host.answered).toHaveBeenCalledWith(
+      { type: 'turn-into-form', recordType: types[0] },
+      { ok: true },
+    );
+    editor.choosePathLevel(level('table'));
+    tab.refresh();
+    expect(root.querySelector('.inspector-heading')?.textContent).toBe('Form');
+    const rows = [...root.querySelectorAll('.inspector-row')].map((row) => row.textContent);
+    expect(rows).toContain('Record typePair');
+    // The type has no key field, so the key is the ID of the block.
+    expect(rows).toContain(`Key${level('table').id ?? 'none: the form needs an ID'}`);
+    button('Edit record type').click();
+    expect(host.openData).toHaveBeenCalledWith({ recordType: 'pair' });
   });
 
   it('edits the alt text, decorative and size of a figure, and replaces its image', () => {
@@ -240,6 +279,20 @@ describe('the Properties tab (ADR 0105)', () => {
       { ok: true },
     );
     expect(editor.getContext().characterStyles).toContain('marker');
+  });
+
+  it('says first where drawn content comes from (ADR 0115)', () => {
+    editor.setDocument(
+      parseDocument(TEXT.replace('# Design\n', '# Design\n\n```stanza-toc\ndepth: 1\n```\n'))
+        .document,
+    );
+    // The table of contents is the second block, right after the heading.
+    at(1);
+    expect(editor.getSelectionPath().at(-1)?.source).toBeDefined();
+    expect(headings()[0]).toBe('Source');
+    expect(root.querySelector('.drawn-value')?.textContent).toMatch(
+      /^A table of contents, drawn from the headings down to level 1\./,
+    );
   });
 
   it('has a way up to the document at the top, which shows its properties (item 257)', () => {

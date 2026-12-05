@@ -67,6 +67,11 @@ export interface Table extends BlockBase {
   readonly widths?: readonly number[];
   /** The record type of its rows, `type="…"` in its annotation (ADR 0108). */
   readonly recordType?: string;
+  /**
+   * The record type of a form, `form="…"` in its annotation (ADR 0113): the table is one record,
+   * a row per field with its label and its value, the first field in the header row.
+   */
+  readonly form?: string;
   readonly header: readonly TableCell[];
   readonly rows: readonly (readonly TableCell[])[];
   /** The text of its caption (ADR 0102), which gives it a number; only at the top level. */

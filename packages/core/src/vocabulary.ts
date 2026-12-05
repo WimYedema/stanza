@@ -15,7 +15,7 @@ export const BLOCK_ATTRIBUTES = {
   paragraph: ['id', 'style', 'suppress'],
   figure: ['id', 'style', 'suppress', 'src', 'mermaid', 'alt', 'decorative', 'size'],
   list: ['id', 'style', 'suppress', 'kind'],
-  table: ['id', 'style', 'suppress', 'widths', 'recordType'],
+  table: ['id', 'style', 'suppress', 'widths', 'recordType', 'form'],
   code: ['id', 'style', 'suppress', 'language'],
   stanza: ['id', 'style', 'suppress', 'kind', 'text'],
 } as const satisfies Record<BlockType, readonly string[]>;

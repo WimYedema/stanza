@@ -48,6 +48,7 @@ import { buildHtml } from './html.js';
 import { declareVariantInProject, parseFix, type StylesheetSaves } from './declare-variant.js';
 import { FIX_REFERENCE_PATH_COMMAND } from './quick-fix.js';
 import { EDIT_STYLES_COMMAND } from './edit-styles-command.js';
+import { OPEN_DATA_EDITOR_COMMAND } from './open-data-command.js';
 import { EXPORT_DOCX_COMMAND } from './export-docx-command.js';
 import { ZoomStatus, type ZoomShown, type ZoomTarget } from './zoom-status.js';
 import { lineEdit } from './line-diff.js';
@@ -354,6 +355,7 @@ class EditorSession {
   private schemesKey: string | undefined;
   /** The sets of data sent last, for the views (ADR 0111), to send them only when they change. */
   private dataKey: string | undefined;
+  private recordTypesKey: string | undefined;
   /** The images of the covers and title blocks sent last, to send them only when they change. */
   private imagesKey: string | undefined;
   /** The images of the figures sent last, to send them only when they change; the page starts with none. */
@@ -554,6 +556,14 @@ class EditorSession {
         return;
       case 'open-record':
         await this.openRecord(message);
+        return;
+      case 'open-data-editor':
+        // From a document editor: the data editor offers Back to document (ADR 0114).
+        await vscode.commands.executeCommand(OPEN_DATA_EDITOR_COMMAND, {
+          ...(message.set !== undefined ? { set: message.set } : {}),
+          ...(message.recordType !== undefined ? { recordType: message.recordType } : {}),
+          from: this.document.uri.toString(),
+        });
         return;
       case 'declare-variant':
         await this.declareVariant(message.style, message.mark);
@@ -947,6 +957,9 @@ class EditorSession {
     const fields = metadataFields(settings);
     this.fieldsKey = JSON.stringify(fields);
     this.schemesKey = JSON.stringify(settings.linkSchemes ?? {});
+    // The record types are in the settings, so they go with the document (ADR 0113).
+    const recordTypes = settings.recordTypes ?? [];
+    this.recordTypesKey = JSON.stringify(recordTypes);
     // The sets of data go with the document when the project is read, else with project-ready.
     const dataSets = cached === undefined ? undefined : plainDataSets(cached.data);
     this.dataKey = dataSets === undefined ? undefined : JSON.stringify(dataSets);
@@ -962,6 +975,7 @@ class EditorSession {
       ...(fields !== undefined ? { fields } : {}),
       ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
       ...(dataSets !== undefined ? { dataSets } : {}),
+      ...(recordTypes.length > 0 ? { recordTypes } : {}),
     });
     this.imagesKey = undefined;
     this.figureImagesKey = JSON.stringify({});
@@ -1298,6 +1312,12 @@ class EditorSession {
     if (schemesKey !== this.schemesKey) {
       this.schemesKey = schemesKey;
       await this.post({ type: 'link-schemes', schemes });
+    }
+    const recordTypes = loaded.settings.recordTypes ?? [];
+    const recordTypesKey = JSON.stringify(recordTypes);
+    if (recordTypesKey !== this.recordTypesKey) {
+      this.recordTypesKey = recordTypesKey;
+      await this.post({ type: 'record-types', types: recordTypes });
     }
     // The views of the document draw from the sets of data (ADR 0111).
     const sets = plainDataSets(loaded.data);

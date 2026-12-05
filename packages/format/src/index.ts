@@ -15,6 +15,16 @@ export {
   type StylesheetEdit,
   type YamlValue,
 } from './edit-stylesheet.js';
+export {
+  editProjectData,
+  editProjectDataSteps,
+  type DataChange,
+  type DataEdit,
+  type DataEditFailure,
+  type DataPart,
+  type DataStep,
+  type DataValue,
+} from './edit-project-data.js';
 export { checkDocumentText, checkParsedDocument, type CheckResult } from './check.js';
 export { DOCUMENT_FORMAT_VERSION, FORMAT_VERSION } from './front-matter.js';
 export {
@@ -50,6 +60,7 @@ export {
   type DataFileOptions,
 } from './data-files.js';
 export { completeDataRecords, writeDataFile } from './data-file-write.js';
+export { completeForm, formProblems, formRecord, formRows, type FormRow } from './forms.js';
 export { decodeUtf8 } from './utf8.js';
 export {
   editDocumentList,

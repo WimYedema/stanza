@@ -160,3 +160,40 @@ describe('the top bar of the style editor (ADR 0107)', () => {
     });
   });
 });
+
+describe('a top bar with views of its own', () => {
+  it('shows its views, its Find labels and its count, pressed while it filters', () => {
+    const own = document.createElement('div');
+    document.body.append(own);
+    const onGaps = vi.fn();
+    const custom = createTopBar<'a' | 'b'>(own, {
+      view: 'a',
+      views: [
+        { id: 'a', title: 'First' },
+        { id: 'b', title: 'Second' },
+      ],
+      findLabels: { a: 'Find a thing' },
+      countText: (count) => `${String(count)} problems`,
+      countTitle: 'Show only what has problems',
+      onView: vi.fn(),
+      onFind: vi.fn(),
+      onDiff: vi.fn(),
+      onGaps,
+    });
+    expect([...own.querySelectorAll('button.view')].map((tab) => tab.textContent)).toEqual([
+      'First',
+      'Second',
+    ]);
+    expect(own.querySelector('input')?.placeholder).toBe('Find a thing');
+    custom.setGaps(3);
+    const count = own.querySelector<HTMLButtonElement>('button.gaps');
+    expect(count?.textContent).toBe('3 problems');
+    expect(count?.title).toBe('Show only what has problems');
+    count?.click();
+    expect(onGaps).toHaveBeenCalled();
+    custom.setCountPressed(true);
+    expect(count?.getAttribute('aria-pressed')).toBe('true');
+    custom.setView('b');
+    expect(own.querySelector<HTMLElement>('[data-group="find"]')?.hidden).toBe(true);
+  });
+});
