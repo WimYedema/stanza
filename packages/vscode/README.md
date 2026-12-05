@@ -18,6 +18,8 @@ Already have content? Use **Stanza: Import Word Document** for a `.docx`, or **S
 
 To edit a stylesheet visually, right-click it and choose **Open With → Stanza Styles**, or run **Stanza: Edit Styles**.
 
+To see the data of a project (its data sets, their records and problems, the record types and the document types), right-click `stanza.yaml` and choose **Open With → Stanza Data**, or run **Stanza: Open Data Editor**.
+
 ## Commands
 
 | Command                            | Shortcut in the editor |
@@ -29,6 +31,7 @@ To edit a stylesheet visually, right-click it and choose **Open With → Stanza 
 | Stanza: Push for Review            |                        |
 | Stanza: Pull Review Comments       |                        |
 | Stanza: Edit Styles                |                        |
+| Stanza: Open Data Editor           |                        |
 | Stanza: Export DOCX                | top bar                |
 | Stanza: Zoom                       | status bar             |
 | Stanza: Zoom In / Zoom Out         |                        |

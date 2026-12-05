@@ -1,0 +1,180 @@
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { loadProject, type ProjectStorage } from '@stanza/project';
+import { dataChangeCount, dataModel } from './data-model.js';
+
+const EXAMPLE = fileURLToPath(new URL('../../../../examples/risk-register', import.meta.url));
+
+/** The example project on disk, with some files replaced or added in memory. */
+function storage(overrides: Readonly<Record<string, string>> = {}): ProjectStorage {
+  const read = async (path: string): Promise<string> =>
+    overrides[path] ?? (await readFile(join(EXAMPLE, path), 'utf8'));
+  return {
+    readText: read,
+    readBytes: async (path) => new TextEncoder().encode(await read(path)),
+    list: async (directory) => {
+      const entries = await readdir(join(EXAMPLE, directory), { withFileTypes: true });
+      const names = new Set(entries.map((entry) => entry.name));
+      const added = Object.keys(overrides)
+        .filter((path) => path.startsWith(directory === '' ? '' : `${directory}/`))
+        .map((path) => path.slice(directory === '' ? 0 : directory.length + 1))
+        .filter((rest) => !rest.includes('/') && !names.has(rest))
+        .map((name) => ({ name, directory: false }));
+      return [
+        ...entries
+          .filter((entry) => entry.name !== 'build')
+          .map((entry) => ({ name: entry.name, directory: entry.isDirectory() })),
+        ...added,
+      ];
+    },
+    writeFile: () => Promise.reject(new Error('read only')),
+    writeText: () => Promise.reject(new Error('read only')),
+  };
+}
+
+async function model(overrides: Readonly<Record<string, string>> = {}) {
+  const project = await loadProject(storage(overrides));
+  if (project.settings === undefined) throw new Error('The example has errors.');
+  return dataModel(project, project.settings);
+}
+
+describe('dataModel', () => {
+  it('lists the sets by where they are, with their source, type, access and records', async () => {
+    const { sets } = await model();
+    const risks = sets.find((set) => set.name === 'risks');
+    const owners = sets.find((set) => set.name === 'owners');
+    const actions = sets.find((set) => set.name === 'actions');
+    expect(risks).toMatchObject({
+      group: 'files',
+      source: 'data/risks.yaml',
+      type: 'risk',
+      typeFrom: 'catalogue',
+      key: 'number',
+      access: 'owned',
+      catalogued: true,
+    });
+    expect(owners).toMatchObject({ group: 'files', access: 'read-only' });
+    expect(actions).toMatchObject({ group: 'tables', typeFrom: 'annotation', type: 'action' });
+    expect(actions?.source).toBe('documents/register.stanza.md#ac7k2m9x4b');
+    expect(risks?.records[0]).toMatchObject({
+      place: 1,
+      key: 'R-001',
+      source: { path: 'data/risks.yaml', line: 1 },
+      problems: 0,
+    });
+    expect(risks?.records[0]?.values['title']).toBe('The basement floods in heavy rain');
+    expect(risks?.fields.map((field) => field.name)).toContain('mitigation');
+    expect(actions?.records[0]?.source).toEqual({
+      path: 'documents/register.stanza.md',
+      nodeId: 'ac7k2m9x4b',
+    });
+  });
+
+  it('gives the views that show a set and the sets that refer to it', async () => {
+    const { sets } = await model();
+    const risks = sets.find((set) => set.name === 'risks');
+    expect(risks?.views.map((view) => [view.document, view.layout])).toEqual([
+      ['documents/register.stanza.md', 'grid'],
+      ['documents/register.stanza.md', 'key-value'],
+      ['documents/register.stanza.md', 'grid'],
+    ]);
+    expect(risks?.referredBy).toEqual([{ set: 'actions', field: 'risk', records: 3 }]);
+    const owners = sets.find((set) => set.name === 'owners');
+    expect(owners?.referredBy.map((referral) => referral.set)).toEqual(['risks']);
+  });
+
+  it('lists the record types with their sets, and the document types', async () => {
+    const result = await model();
+    expect(result.recordTypes.map((type) => [type.name, type.sets])).toEqual([
+      ['risk', ['risks']],
+      ['owner', ['owners']],
+      ['action', ['actions']],
+    ]);
+    expect(result.recordTypes[0]?.fields[0]).toEqual({
+      name: 'number',
+      label: 'No.',
+      kind: 'text',
+      required: true,
+    });
+    expect(result.problemCount).toEqual({ shown: 0, accepted: 0 });
+  });
+
+  it('gives the problems of a set with their record, place and way out', async () => {
+    const text = await readFile(join(EXAMPLE, 'data/risks.yaml'), 'utf8');
+    const broken = text.replace('  status: open\n', '  status: wilted\n');
+    const { sets, problemCount } = await model({ 'data/risks.yaml': broken });
+    const risks = sets.find((set) => set.name === 'risks');
+    expect(risks?.problems).toHaveLength(1);
+    expect(risks?.problems[0]).toMatchObject({
+      severity: 'error',
+      code: 'value-not-allowed',
+      state: 'shown',
+      place: 1,
+      source: { path: 'data/risks.yaml', line: 1 },
+      notAllowed: { field: 'status', value: 'wilted' },
+    });
+    expect(risks?.records[0]?.problems).toBe(1);
+    expect(problemCount).toEqual({ shown: 1, accepted: 0 });
+  });
+
+  it('counts a problem the baseline accepts apart, and leaves out one a level turns off', async () => {
+    const text = await readFile(join(EXAMPLE, 'data/risks.yaml'), 'utf8');
+    const broken = text.replace('  status: open\n', '  status: wilted\n');
+    const accepted = await model({
+      'data/risks.yaml': broken,
+      'stanza-baseline.yaml': 'data/risks.yaml:\n  value-not-allowed: 1\n',
+    });
+    expect(accepted.problemCount).toEqual({ shown: 0, accepted: 1 });
+    expect(accepted.sets.find((set) => set.name === 'risks')?.problems[0]?.state).toBe('accepted');
+    const project = await readFile(join(EXAMPLE, 'stanza.yaml'), 'utf8');
+    const off = await model({
+      'data/risks.yaml': broken,
+      'stanza.yaml': `${project}\nchecks:\n  value-not-allowed: 'off'\n`,
+    });
+    expect(off.problemCount).toEqual({ shown: 0, accepted: 0 });
+    expect(off.sets.find((set) => set.name === 'risks')?.problems).toEqual([]);
+  });
+
+  it('shows a set of the catalogue that cannot be read, with the problem of the catalogue', async () => {
+    const project = await readFile(join(EXAMPLE, 'stanza.yaml'), 'utf8');
+    const { sets } = await model({
+      'stanza.yaml': project.replace(
+        "  actions: { source: 'documents/register.stanza.md#ac7k2m9x4b' }",
+        "  actions: { source: 'documents/register.stanza.md#zz0000zz00' }",
+      ),
+    });
+    const actions = sets.find((set) => set.name === 'actions');
+    expect(actions?.records).toEqual([]);
+    expect(actions?.problems.map((problem) => problem.code)).toEqual(['invalid-source']);
+    expect(actions?.problems[0]?.source).toEqual({ path: 'stanza.yaml' });
+  });
+});
+
+describe('dataChangeCount', () => {
+  const BASE = `stanza-format: 1
+stylesheet: house.yaml
+record-types:
+  risk:
+    fields:
+      title: { type: text }
+data:
+  risks: { source: 'risks.csv', type: risk }
+`;
+
+  it('counts nothing for the same text, and each part that differs', () => {
+    expect(dataChangeCount(BASE, BASE)).toBe(0);
+    expect(dataChangeCount(BASE, BASE.replace('{ type: text }', '{ type: number }'))).toBe(1);
+    expect(
+      dataChangeCount(
+        BASE,
+        `${BASE.replace('risks.csv', 'r.csv')}checks:\n  missing-section: warning\n`,
+      ),
+    ).toBe(2);
+  });
+
+  it('counts a change of a comment as one', () => {
+    expect(dataChangeCount(BASE, `# A note.\n${BASE}`)).toBe(1);
+  });
+});

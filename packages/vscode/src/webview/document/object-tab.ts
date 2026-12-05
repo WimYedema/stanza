@@ -18,6 +18,7 @@ import { describeAppearance } from './appearance.js';
 import { el, option, redrawKeepingFocus } from '../shared/dom.js';
 import { styleGroups, styleValue } from './toolbar.js';
 import type { DataSetView } from '../../shared/protocol.js';
+import { readViewBlock } from '@stanza/format';
 import { viewForm } from './view-form.js';
 import { catalogued } from './views.js';
 
@@ -45,6 +46,8 @@ export interface ObjectTabHost {
   declareVariant(style: StyleName, mark: VariantMark): void;
   /** Opens the style editor at a style (ADR 0055), at the cell of a mark when one is given (ADR 0107). */
   editStyle(kind: 'paragraph-style' | 'table-style', name: StyleName, mark?: VariantMark): void;
+  /** Opens the data editor at a set or a record type (ADR 0114). */
+  openData(target: { readonly set: string } | { readonly recordType: string }): void;
   /** Asks the host for another image for the selected figure. */
   replaceImage(): void;
   /** Opens the source of the selected diagram under its drawing (item 268). */
@@ -397,7 +400,46 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         host.answered(command, editor.run(command));
       },
     });
-    return section('View', ...parts);
+    const set = readViewBlock(level.view.text).view?.data;
+    if (set === undefined) return section('View', ...parts);
+    const actions = el('div', 'inspector-actions');
+    actions.append(
+      button(
+        'Show data set',
+        () => {
+          host.openData({ set });
+        },
+        `Open the set ${set} in the data editor`,
+      ),
+    );
+    return section('View', ...parts, actions);
+  }
+
+  /** Opens the record type of a table or a form in the data editor (ADR 0114). */
+  function editRecordType(recordType: string): HTMLElement {
+    const actions = el('div', 'inspector-actions');
+    actions.append(
+      button(
+        'Edit record type',
+        () => {
+          host.openData({ recordType });
+        },
+        `Open the record type ${recordType} in the data editor`,
+      ),
+    );
+    return actions;
+  }
+
+  /** A table of records (ADR 0108): its record type, which the data editor changes. */
+  function recordsSection(level: PathLevel): HTMLElement | undefined {
+    if (level.kind !== 'table' || level.form !== undefined || level.recordType === undefined) {
+      return undefined;
+    }
+    return section(
+      'Records',
+      row('Record type', level.recordType),
+      editRecordType(level.recordType),
+    );
   }
 
   /**
@@ -436,6 +478,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         el('p', 'muted', 'One record; the rows are the fields of its record type.'),
         row('Record type', type.label),
         key,
+        editRecordType(type.name),
       );
     }
     if (types.length === 0) return undefined;
@@ -616,6 +659,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         figureSection(editor, level),
         viewSection(editor, level),
         formSection(editor, level),
+        recordsSection(level),
         captionSection(editor, level),
         ...identitySection(editor, level),
         appearanceSection(level),

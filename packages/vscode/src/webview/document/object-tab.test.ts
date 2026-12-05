@@ -57,6 +57,7 @@ const host = {
   editStyle: vi.fn(),
   replaceImage: vi.fn(),
   editDiagram: vi.fn(),
+  openData: vi.fn(),
   copy: vi.fn(),
 };
 
@@ -197,6 +198,8 @@ describe('the Properties tab (ADR 0105)', () => {
     expect(rows).toContain('Record typePair');
     // The type has no key field, so the key is the ID of the block.
     expect(rows).toContain(`Key${level('table').id ?? 'none: the form needs an ID'}`);
+    button('Edit record type').click();
+    expect(host.openData).toHaveBeenCalledWith({ recordType: 'pair' });
   });
 
   it('edits the alt text, decorative and size of a figure, and replaces its image', () => {

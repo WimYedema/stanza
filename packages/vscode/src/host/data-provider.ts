@@ -1,0 +1,428 @@
+import { randomBytes } from 'node:crypto';
+import * as vscode from 'vscode';
+import { collectBlockIds } from '@stanza/core';
+import { editProjectData, type DataEdit } from '@stanza/format';
+import {
+  PROJECT_FILE,
+  loadProject,
+  type LoadedProject,
+  type ProjectStorage,
+} from '@stanza/project';
+import {
+  parseDataWebviewMessage,
+  type DataHostMessage,
+  type DataSelection,
+  type DataWebviewMessage,
+  type NewSet,
+  type SourcePlace,
+} from '../shared/data-protocol.js';
+import { buildDataHtml } from './data-html.js';
+import { dataChangeCount, dataModel } from './data-model.js';
+import { lineEdit } from './line-diff.js';
+import { findRoot, storageOf, uriInProject } from './project-files.js';
+import { normalized } from './review.js';
+import { SAVED_SCHEME, type OpenDocument } from './styles-provider.js';
+import { chunkUris } from './webview-chunks.js';
+
+/** The view type of the document editor, whose tab Back to document looks for. */
+const DOCUMENT_VIEW_TYPE = 'stanza.editor';
+const REQUEST_LIFETIME_MS = 10_000;
+
+const sessions = new Map<string, DataSession>();
+const selections = new Map<string, DataSelection>();
+const origins = new Map<string, { readonly uri: vscode.Uri | undefined }>();
+
+/** Keeps a request for the editor of a project file until it takes it up, or for a while. */
+function request<T>(map: Map<string, T>, uri: vscode.Uri, value: T): void {
+  const key = uri.toString();
+  map.set(key, value);
+  setTimeout(() => {
+    if (map.get(key) === value) map.delete(key);
+  }, REQUEST_LIFETIME_MS);
+  sessions.get(key)?.deliver();
+}
+
+/** Asks the data editor of a project file to show a set or a record type (ADR 0114). */
+export function requestDataSelection(uri: vscode.Uri, selection: DataSelection): void {
+  request(selections, uri, selection);
+}
+
+/** Tells the data editor which document editor it was opened from, for Back to document. */
+export function requestDataOrigin(uri: vscode.Uri, origin: vscode.Uri | undefined): void {
+  request(origins, uri, { uri: origin });
+}
+
+/** The top-level block of a document that holds a block, by its ID. */
+function topBlockOf(project: LoadedProject, path: string, nodeId: string): number | undefined {
+  const document = project.documents.find((each) => each.path === path)?.document;
+  if (document === undefined) return undefined;
+  const found = collectBlockIds(document).find((each) => each.id === nodeId);
+  const index = found === undefined ? undefined : /^blocks\[(\d+)\]/.exec(found.path)?.[1];
+  return index === undefined ? undefined : Number(index);
+}
+
+/** The value of a new set in the catalogue, as `stanza.yaml` writes it (ADR 0108). */
+const setValue = (set: NewSet): Record<string, string> => ({
+  ...(set.source !== undefined ? { source: set.source } : {}),
+  ...(set.documents !== undefined ? { documents: set.documents } : {}),
+  ...(set.type !== undefined ? { type: set.type } : {}),
+});
+
+/**
+ * The data editor (ADR 0114): a custom editor of the data part of `stanza.yaml`, bound to the text
+ * of the file. Every change is a text edit of the file that keeps its comments (ADR 0035), so it is
+ * saved, undone and shown in Diff as any edit. It is opened on purpose, never by default.
+ */
+export class DataEditorProvider implements vscode.CustomTextEditorProvider {
+  static readonly viewType = 'stanza.data';
+
+  constructor(
+    private readonly context: vscode.ExtensionContext,
+    private readonly log: vscode.OutputChannel,
+    private readonly openDocument: OpenDocument = () => Promise.resolve(),
+  ) {}
+
+  resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): void {
+    const session = new DataSession(this.context, this.log, document, panel, this.openDocument);
+    panel.onDidDispose(() => {
+      session.dispose();
+    });
+    session.start();
+  }
+}
+
+class DataSession {
+  private readonly disposables: vscode.Disposable[] = [];
+  private queue: Promise<void> = Promise.resolve();
+  /** The file has been shown to be the project file at its root, so it may be edited. */
+  private accepted = false;
+  private changes = 0;
+  private originUri: vscode.Uri | undefined;
+  /** The project as it was last loaded, to find where a record is. */
+  private project: LoadedProject | undefined;
+  /** A reload is waiting in the queue, so another is not needed. */
+  private reloading = false;
+
+  constructor(
+    private readonly context: vscode.ExtensionContext,
+    private readonly log: vscode.OutputChannel,
+    private readonly document: vscode.TextDocument,
+    private readonly panel: vscode.WebviewPanel,
+    private readonly openDocument: OpenDocument,
+  ) {}
+
+  start(): void {
+    const { webview } = this.panel;
+    const dist = vscode.Uri.joinPath(this.context.extensionUri, 'dist');
+    webview.options = { enableScripts: true, localResourceRoots: [dist] };
+    webview.html = buildDataHtml({
+      scriptUri: webview.asWebviewUri(vscode.Uri.joinPath(dist, 'data.js')).toString(),
+      nonce: randomBytes(16).toString('base64'),
+      cspSource: webview.cspSource,
+      preloadUris: chunkUris(webview, dist),
+    });
+    const reload = (): void => {
+      if (this.reloading) return;
+      this.reloading = true;
+      this.enqueue(async () => {
+        this.reloading = false;
+        await this.sendModel();
+      });
+    };
+    this.disposables.push(
+      webview.onDidReceiveMessage((raw: unknown) => {
+        this.enqueue(() => this.onMessage(parseDataWebviewMessage(raw)));
+      }),
+      vscode.workspace.onDidChangeTextDocument((event) => {
+        if (event.document.uri.toString() !== this.document.uri.toString()) return;
+        reload();
+        this.enqueue(() => this.sendChanges());
+      }),
+      vscode.workspace.onDidSaveTextDocument((saved) => {
+        if (saved.uri.toString() === this.document.uri.toString()) {
+          this.enqueue(() => this.sendChanges());
+        } else reload();
+      }),
+    );
+    // The data files of the catalogue change on disk, from other tools too (ADR 0112).
+    const files = vscode.workspace.createFileSystemWatcher('**/*.{csv,json,yaml,yml,md}');
+    this.disposables.push(
+      files,
+      files.onDidChange(reload),
+      files.onDidCreate(reload),
+      files.onDidDelete(reload),
+    );
+    const tabs = vscode.window.tabGroups as vscode.TabGroups | undefined;
+    if (tabs !== undefined) {
+      this.disposables.push(
+        tabs.onDidChangeTabs(() => {
+          this.enqueue(() => this.checkOrigin());
+        }),
+      );
+    }
+    sessions.set(this.document.uri.toString(), this);
+  }
+
+  dispose(): void {
+    if (sessions.get(this.document.uri.toString()) === this) {
+      sessions.delete(this.document.uri.toString());
+    }
+    for (const disposable of this.disposables) disposable.dispose();
+  }
+
+  /** Gives the page what was asked for it, once the editor has started. */
+  deliver(): void {
+    this.enqueue(() => this.sendRequests());
+  }
+
+  private enqueue(work: () => Promise<void>): void {
+    this.queue = this.queue.then(work).catch((error: unknown) => {
+      this.log.appendLine(error instanceof Error ? (error.stack ?? error.message) : String(error));
+    });
+  }
+
+  private async post(message: DataHostMessage): Promise<void> {
+    await this.panel.webview.postMessage(message);
+  }
+
+  private text(): string {
+    return normalized(this.document.getText());
+  }
+
+  private static documentEditorOpen(uri: vscode.Uri): boolean {
+    const tabs = vscode.window.tabGroups as vscode.TabGroups | undefined;
+    if (tabs === undefined) return true;
+    return tabs.all.some((group) =>
+      group.tabs.some(
+        (tab) =>
+          tab.input instanceof vscode.TabInputCustom &&
+          tab.input.viewType === DOCUMENT_VIEW_TYPE &&
+          tab.input.uri.toString() === uri.toString(),
+      ),
+    );
+  }
+
+  private async checkOrigin(): Promise<void> {
+    if (this.originUri === undefined || DataSession.documentEditorOpen(this.originUri)) return;
+    this.originUri = undefined;
+    await this.post({ type: 'origin' });
+  }
+
+  private async sendRequests(): Promise<void> {
+    if (!this.accepted) return;
+    const key = this.document.uri.toString();
+    const origin = origins.get(key);
+    if (origin !== undefined) {
+      origins.delete(key);
+      this.originUri = origin.uri;
+      const path = origin.uri?.path ?? '';
+      await this.post(
+        origin.uri === undefined
+          ? { type: 'origin' }
+          : { type: 'origin', document: path.slice(path.lastIndexOf('/') + 1) },
+      );
+    }
+    const selection = selections.get(key);
+    if (selection !== undefined) {
+      selections.delete(key);
+      await this.post({ type: 'select', selection });
+    }
+  }
+
+  /** The editor takes only the project file at the root of its project. */
+  private async sendInit(): Promise<void> {
+    const root = await findRoot(this.document.uri);
+    if (
+      root === undefined ||
+      uriInProject(root, PROJECT_FILE).toString() !== this.document.uri.toString()
+    ) {
+      await this.post({
+        type: 'refused',
+        title: 'This file is not the project file of a Stanza project',
+        reasons: [
+          { message: `The data editor opens the ${PROJECT_FILE} at the root of a project.` },
+        ],
+      });
+      return;
+    }
+    this.accepted = true;
+    await this.sendModel();
+    await this.sendRequests();
+    await this.sendChanges();
+  }
+
+  /**
+   * Reads the project with the text of the project file as it is in the editor, saved or not, and
+   * the other files as they are on disk, and sends what the editor shows.
+   */
+  private async sendModel(): Promise<void> {
+    if (!this.accepted) return;
+    const root = await findRoot(this.document.uri);
+    if (root === undefined) return;
+    const disk = storageOf(root);
+    const text = this.text();
+    const storage: ProjectStorage = {
+      readText: (path) => (path === PROJECT_FILE ? Promise.resolve(text) : disk.readText(path)),
+      readBytes: (path) => disk.readBytes(path),
+      list: (directory) => disk.list(directory),
+      writeFile: (path, content) => disk.writeFile(path, content),
+      writeText: (path, written) => disk.writeText(path, written),
+    };
+    const project = await loadProject(storage);
+    this.project = project;
+    if (project.settings === undefined) {
+      const errors = project.diagnostics.filter(
+        (diagnostic) => diagnostic.file === PROJECT_FILE && diagnostic.severity === 'error',
+      );
+      await this.post({
+        type: 'refused',
+        title: `${PROJECT_FILE} has errors`,
+        reasons: errors.slice(0, 10).map((error) => ({
+          message: error.path === undefined ? error.message : `${error.path}: ${error.message}`,
+        })),
+      });
+      return;
+    }
+    await this.post({ type: 'model', model: dataModel(project, project.settings) });
+  }
+
+  private async sendChanges(): Promise<void> {
+    if (!this.accepted) return;
+    let count = 0;
+    if (this.document.isDirty) {
+      try {
+        const saved = new TextDecoder().decode(
+          await vscode.workspace.fs.readFile(this.document.uri),
+        );
+        count = dataChangeCount(normalized(saved), this.text());
+      } catch {
+        count = 1;
+      }
+    }
+    if (count === this.changes) return;
+    this.changes = count;
+    await this.post({ type: 'changes', count });
+  }
+
+  private async onMessage(message: DataWebviewMessage | undefined): Promise<void> {
+    switch (message?.type) {
+      case 'ready':
+        await this.sendInit();
+        return;
+      case 'open-as-text':
+        await vscode.commands.executeCommand('workbench.action.reopenTextEditor');
+        return;
+      case 'diff':
+        if (this.accepted) await this.showDiff();
+        return;
+      case 'back-to-document':
+        await this.backToDocument();
+        return;
+      case 'open-source':
+        if (this.accepted) await this.openSource(message.source);
+        return;
+      case 'add-set':
+        if (this.accepted) {
+          await this.edit(
+            editProjectData(
+              this.text(),
+              { part: 'data-set', set: message.set.name },
+              { kind: 'add', value: setValue(message.set) },
+            ),
+          );
+        }
+        return;
+      case 'add-choice-value':
+        if (this.accepted) {
+          await this.edit(
+            editProjectData(
+              this.text(),
+              {
+                part: 'choice-value',
+                recordType: message.recordType,
+                field: message.field,
+                value: message.value,
+              },
+              { kind: 'add' },
+            ),
+          );
+        }
+        return;
+      case undefined:
+        return;
+    }
+  }
+
+  private async showDiff(): Promise<void> {
+    const saved = vscode.Uri.from({
+      scheme: SAVED_SCHEME,
+      path: this.document.uri.path,
+      query: this.document.uri.toString(),
+    });
+    await vscode.commands.executeCommand(
+      'vscode.diff',
+      saved,
+      this.document.uri,
+      `${PROJECT_FILE} (saved) ↔ changes`,
+    );
+  }
+
+  private async backToDocument(): Promise<void> {
+    if (this.originUri === undefined) return;
+    if (!DataSession.documentEditorOpen(this.originUri)) {
+      await this.checkOrigin();
+      return;
+    }
+    await vscode.commands.executeCommand('vscode.openWith', this.originUri, DOCUMENT_VIEW_TYPE);
+  }
+
+  /** Opens where a record or a problem is: a document at its block, or a file at its line. */
+  private async openSource(source: SourcePlace): Promise<void> {
+    const root = await findRoot(this.document.uri);
+    if (root === undefined) return;
+    const uri = uriInProject(root, source.path);
+    if (source.path.endsWith('.stanza.md')) {
+      const block =
+        source.nodeId === undefined || this.project === undefined
+          ? undefined
+          : topBlockOf(this.project, source.path, source.nodeId);
+      await this.openDocument(uri, block ?? 0);
+      return;
+    }
+    const line = Math.max(0, (source.line ?? 1) - 1);
+    try {
+      await vscode.window.showTextDocument(uri, {
+        selection: new vscode.Range(line, 0, line, 0),
+      });
+    } catch {
+      await vscode.window.showErrorMessage(`Stanza: could not open "${source.path}".`);
+    }
+  }
+
+  /** Applies an edit of the project file: only the lines that differ. A refusal is told to the page. */
+  private async edit(result: DataEdit): Promise<void> {
+    if (!result.ok) {
+      await this.post({ type: 'edit-refused', message: result.message });
+      return;
+    }
+    const change = lineEdit(this.text(), result.text);
+    if (change === undefined) return;
+    const workspaceEdit = new vscode.WorkspaceEdit();
+    workspaceEdit.replace(
+      this.document.uri,
+      new vscode.Range(
+        change.start.line,
+        change.start.character,
+        change.end.line,
+        change.end.character,
+      ),
+      change.text,
+    );
+    if (!(await vscode.workspace.applyEdit(workspaceEdit))) {
+      await this.post({
+        type: 'edit-refused',
+        message: `The edit of ${PROJECT_FILE} was not applied.`,
+      });
+    }
+  }
+}

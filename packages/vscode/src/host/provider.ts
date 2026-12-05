@@ -48,6 +48,7 @@ import { buildHtml } from './html.js';
 import { declareVariantInProject, parseFix, type StylesheetSaves } from './declare-variant.js';
 import { FIX_REFERENCE_PATH_COMMAND } from './quick-fix.js';
 import { EDIT_STYLES_COMMAND } from './edit-styles-command.js';
+import { OPEN_DATA_EDITOR_COMMAND } from './open-data-command.js';
 import { EXPORT_DOCX_COMMAND } from './export-docx-command.js';
 import { ZoomStatus, type ZoomShown, type ZoomTarget } from './zoom-status.js';
 import { lineEdit } from './line-diff.js';
@@ -555,6 +556,14 @@ class EditorSession {
         return;
       case 'open-record':
         await this.openRecord(message);
+        return;
+      case 'open-data-editor':
+        // From a document editor: the data editor offers Back to document (ADR 0114).
+        await vscode.commands.executeCommand(OPEN_DATA_EDITOR_COMMAND, {
+          ...(message.set !== undefined ? { set: message.set } : {}),
+          ...(message.recordType !== undefined ? { recordType: message.recordType } : {}),
+          from: this.document.uri.toString(),
+        });
         return;
       case 'declare-variant':
         await this.declareVariant(message.style, message.mark);

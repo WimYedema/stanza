@@ -276,6 +276,8 @@ export type WebviewMessage =
   | { readonly type: 'follow-reference'; readonly target: string }
   /** Opens where a record that a view shows is (ADR 0111). */
   | ({ readonly type: 'open-record' } & RecordSourceView)
+  /** Opens the data editor at a set or a record type (ADR 0114), with Back to document. */
+  | { readonly type: 'open-data-editor'; readonly set?: string; readonly recordType?: string }
   | { readonly type: 'format' }
   /** Updates the paths of the links to `href` that moved, as the quick fix of the check does. */
   | { readonly type: 'fix-reference-path'; readonly href: string }
@@ -492,6 +494,20 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       return mode === 'remembered' || mode === 'choose' || mode === 'new'
         ? { type: 'review-push', mode }
         : undefined;
+    }
+    case 'open-data-editor': {
+      const name = (key: string): string | undefined => {
+        const found = value[key];
+        return typeof found === 'string' && found.length > 0 && found.length <= MAX_NAME_LENGTH * 10
+          ? found
+          : undefined;
+      };
+      const set = name('set');
+      const recordType = name('recordType');
+      if ((set === undefined) === (recordType === undefined)) return undefined;
+      return set !== undefined
+        ? { type: 'open-data-editor', set }
+        : { type: 'open-data-editor', recordType: recordType ?? '' };
     }
     case 'open-record': {
       const source = parseRecordSource(value);

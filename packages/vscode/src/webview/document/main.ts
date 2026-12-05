@@ -421,6 +421,9 @@ const objectTab = createObjectTab(objectPanel, {
       ...(text === undefined ? {} : { text }),
     });
   },
+  openData: (target) => {
+    send({ type: 'open-data-editor', ...target });
+  },
   replaceImage: () => {
     send({ type: 'pick-figure-image', purpose: 'replace' });
   },

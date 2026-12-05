@@ -26,9 +26,17 @@ const FIND_LABEL: Partial<Record<ViewId, string>> = {
 type Fold = 'find' | 'diff' | 'views';
 const FOLD_ORDER: readonly Fold[] = ['find', 'diff', 'views'];
 
-export interface TopBarOptions {
-  readonly view: ViewId;
-  readonly onView: (view: ViewId) => void;
+export interface TopBarOptions<V extends string = ViewId> {
+  readonly view: V;
+  readonly onView: (view: V) => void;
+  /** The views, as tabs; those of the style editor by default. */
+  readonly views?: readonly { readonly id: V; readonly title: string }[];
+  /** What Find looks for in each view; a view without one has no Find. */
+  readonly findLabels?: Partial<Record<V, string>>;
+  /** The text of the count beside Find; undeclared marks by default. */
+  readonly countText?: (count: number) => string;
+  /** The tooltip of the count. */
+  readonly countTitle?: string;
   readonly onFind: (text: string) => void;
   readonly onDiff: () => void;
   /** The count of undeclared marks was clicked: the marks grid with Only gaps. */
@@ -37,12 +45,14 @@ export interface TopBarOptions {
   readonly onBack?: () => void;
 }
 
-export interface TopBar {
-  setView(view: ViewId): void;
+export interface TopBar<V extends string = ViewId> {
+  setView(view: V): void;
   /** The count of changes against the saved file; none hides the line and Diff. */
   setChanges(count: number): void;
   /** The count of undeclared marks (ADR 0107); none hides it. It never folds. */
   setGaps(count: number): void;
+  /** Shows the count as pressed, while what it filters is shown. */
+  setCountPressed(pressed: boolean): void;
   /**
    * The document editor the style editor was opened from, by its file name, for Back to document;
    * none hides it. It never folds.
@@ -55,7 +65,15 @@ export interface TopBar {
 const changesText = (count: number): string =>
   `${String(count)} unsaved ${count === 1 ? 'change' : 'changes'}`;
 
-export function createTopBar(container: HTMLElement, options: TopBarOptions): TopBar {
+export function createTopBar<V extends string = ViewId>(
+  container: HTMLElement,
+  options: TopBarOptions<V>,
+): TopBar<V> {
+  const views = options.views ?? (VIEWS as unknown as readonly { id: V; title: string }[]);
+  const findLabels = options.findLabels ?? (FIND_LABEL as Partial<Record<V, string>>);
+  const countText =
+    options.countText ??
+    ((count: number) => `${String(count)} undeclared ${count === 1 ? 'mark' : 'marks'}`);
   let view = options.view;
   let changes = 0;
   let gaps = 0;
@@ -82,7 +100,7 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
   const tabs = group('views');
   tabs.setAttribute('role', 'tablist');
   tabs.setAttribute('aria-label', 'Views');
-  const tabButtons = VIEWS.map(({ id, title }) => {
+  const tabButtons = views.map(({ id, title }) => {
     const tab = el('button', 'view', title);
     tab.type = 'button';
     tab.setAttribute('role', 'tab');
@@ -92,8 +110,8 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
     tab.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
       event.preventDefault();
-      const at = VIEWS.findIndex((each) => each.id === id);
-      const next = VIEWS[(at + (event.key === 'ArrowRight' ? 1 : VIEWS.length - 1)) % VIEWS.length];
+      const at = views.findIndex((each) => each.id === id);
+      const next = views[(at + (event.key === 'ArrowRight' ? 1 : views.length - 1)) % views.length];
       if (next === undefined) return;
       choose(next.id);
       tabButtons.find((button) => button.dataset['view'] === next.id)?.focus();
@@ -105,9 +123,9 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
   const viewList = group('view-list');
   const select = el('select');
   select.setAttribute('aria-label', 'View');
-  select.append(...VIEWS.map(({ id, title }) => option(id, title)));
+  select.append(...views.map(({ id, title }) => option(id, title)));
   select.addEventListener('change', () => {
-    choose(select.value as ViewId);
+    choose(select.value as V);
   });
   viewList.append(select);
 
@@ -153,7 +171,8 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
   const gapsGroup = group('gaps');
   const gapsButton = el('button', 'gaps');
   gapsButton.type = 'button';
-  gapsButton.title = 'Show the marks that no style of a chain declares or leaves off';
+  gapsButton.title =
+    options.countTitle ?? 'Show the marks that no style of a chain declares or leaves off';
   gapsButton.addEventListener('click', () => {
     options.onGaps?.();
   });
@@ -176,7 +195,7 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
     moreGroup,
   );
 
-  function choose(id: ViewId): void {
+  function choose(id: V): void {
     if (id === view) return;
     view = id;
     show();
@@ -197,7 +216,7 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
     tabs.hidden = folded.has('views');
     viewList.hidden = !folded.has('views');
 
-    const label = FIND_LABEL[view];
+    const label = findLabels[view];
     findGroup.hidden = label === undefined;
     find.placeholder = label ?? '';
     find.setAttribute('aria-label', label ?? 'Find');
@@ -207,7 +226,7 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
     findButton.hidden = !findFolded;
 
     gapsGroup.hidden = gaps === 0;
-    gapsButton.textContent = `${String(gaps)} undeclared ${gaps === 1 ? 'mark' : 'marks'}`;
+    gapsButton.textContent = countText(gaps);
 
     status.textContent = changes === 0 ? '' : changesText(changes);
     changesGroup.hidden = changes === 0;
@@ -249,6 +268,9 @@ export function createTopBar(container: HTMLElement, options: TopBarOptions): To
       if (document === origin) return;
       origin = document;
       fit();
+    },
+    setCountPressed(pressed) {
+      gapsButton.setAttribute('aria-pressed', String(pressed));
     },
     setGaps(count) {
       if (count === gaps) return;

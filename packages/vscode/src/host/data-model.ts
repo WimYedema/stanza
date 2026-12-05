@@ -1,0 +1,354 @@
+import {
+  VIEW_STANZA_KIND,
+  applyChecks,
+  type Block,
+  type FileDiagnostic,
+  type ListItemBlock,
+  type ProjectSettings,
+  type RecordField,
+} from '@stanza/core';
+import { parseProject, readViewBlock } from '@stanza/format';
+import {
+  PROJECT_FILE,
+  type LoadedDataSet,
+  type LoadedProject,
+  type SetProblem,
+} from '@stanza/project';
+import type {
+  DataModel,
+  DataSetView,
+  DocumentTypeView,
+  ProblemState,
+  ProblemView,
+  RecordRowView,
+  RecordTypeView,
+  Referral,
+  SetGroup,
+  SourcePlace,
+  ViewUse,
+} from '../shared/data-protocol.js';
+
+/**
+ * What the data editor shows (ADR 0114), from the project as it was loaded: the sets of the
+ * catalogue and the typed tables it does not name, with their records, their problems as the
+ * project's checks leave them, the views that show them and the sets that refer to them; the
+ * record types and the document types. Nothing here reads a file.
+ */
+
+/** The views of the documents, at the top level and in list items, by the set they show. */
+function viewUses(project: LoadedProject): ReadonlyMap<string, ViewUse[]> {
+  const uses = new Map<string, ViewUse[]>();
+  const walk = (path: string, blocks: readonly (Block | ListItemBlock)[]): void => {
+    for (const block of blocks) {
+      if (block.type === 'list') {
+        for (const item of block.items) walk(path, item.blocks);
+        continue;
+      }
+      if (block.type !== 'stanza' || block.kind !== VIEW_STANZA_KIND) continue;
+      const view = readViewBlock(block.text).view;
+      if (view === undefined) continue;
+      uses.set(view.data, [
+        ...(uses.get(view.data) ?? []),
+        {
+          document: path,
+          ...(block.id !== undefined ? { nodeId: block.id } : {}),
+          layout: view.layout,
+        },
+      ]);
+    }
+  };
+  for (const { path, document } of project.documents) walk(path, document.blocks);
+  return uses;
+}
+
+const valueText = (value: string | readonly string[]): string =>
+  typeof value === 'string' ? value : value.join(', ');
+
+function groupOf(loaded: LoadedDataSet): SetGroup {
+  return loaded.source.kind === 'table'
+    ? 'tables'
+    : loaded.source.kind === 'file'
+      ? 'files'
+      : 'documents';
+}
+
+function sourceText(loaded: LoadedDataSet): string {
+  const { source } = loaded;
+  if (source.kind === 'table') return `${source.document}#${source.id}`;
+  if (source.kind === 'file') return source.path;
+  return `documents of the type ${source.type}`;
+}
+
+function recordSource(loaded: LoadedDataSet, place: number): SourcePlace | undefined {
+  const { source } = loaded;
+  const record = loaded.set.records[place - 1];
+  if (source.kind === 'table') {
+    return { path: source.document, nodeId: record?.record.nodeId ?? source.id };
+  }
+  if (source.kind === 'documents') {
+    const path = source.paths[place - 1];
+    return path === undefined ? undefined : { path };
+  }
+  const line = record?.record.line;
+  return { path: source.path, ...(line !== undefined ? { line } : {}) };
+}
+
+const problemSource = (diagnostic: FileDiagnostic): SourcePlace => ({
+  path: diagnostic.file,
+  ...(diagnostic.nodeId !== undefined ? { nodeId: diagnostic.nodeId } : {}),
+  ...(diagnostic.line !== undefined ? { line: diagnostic.line } : {}),
+});
+
+/** The field a problem of a record is about: the last part of its path. */
+function fieldOf(loaded: LoadedDataSet, problem: SetProblem): string | undefined {
+  const path = problem.diagnostic.path;
+  if (path === undefined) return undefined;
+  const prefix = `${loaded.name}.${String(problem.place ?? '')}.`;
+  if (path.startsWith(prefix)) return path.slice(prefix.length);
+  return loaded.source.kind === 'documents' ? path : undefined;
+}
+
+/** A value of a choice that is not allowed, which the type can be given (ADR 0114). */
+function notAllowed(
+  loaded: LoadedDataSet,
+  problem: SetProblem,
+): ProblemView['notAllowed'] | undefined {
+  if (problem.diagnostic.code !== 'value-not-allowed' || problem.place === undefined) {
+    return undefined;
+  }
+  const field = fieldOf(loaded, problem);
+  const raw =
+    field === undefined
+      ? undefined
+      : loaded.set.records[problem.place - 1]?.record.values.get(field);
+  return field !== undefined && typeof raw === 'string' && raw.trim() !== ''
+    ? { field, value: raw.trim() }
+    : undefined;
+}
+
+type Indexed = FileDiagnostic & { readonly index: number };
+
+/**
+ * The state of each problem after the project's levels, its baseline and its suppressions, by its
+ * index; a problem a level turns off has none.
+ */
+function statesOf(
+  project: LoadedProject,
+  diagnostics: readonly FileDiagnostic[],
+): ReadonlyMap<number, { state: ProblemState; severity: ProblemView['severity'] }> {
+  const indexed: Indexed[] = diagnostics.map((diagnostic, index) => ({ ...diagnostic, index }));
+  const result = applyChecks(indexed, project.checks.options);
+  const states = new Map<number, { state: ProblemState; severity: ProblemView['severity'] }>();
+  const mark = (list: readonly FileDiagnostic[], state: ProblemState): void => {
+    for (const each of list) {
+      const index = (each as Partial<Indexed>).index;
+      if (index !== undefined) states.set(index, { state, severity: each.severity });
+    }
+  };
+  mark(result.shown, 'shown');
+  mark(result.accepted, 'accepted');
+  mark(result.suppressed, 'suppressed');
+  return states;
+}
+
+/** How many records of other sets refer to a record of this one, by set and field. */
+function referrals(loaded: LoadedDataSet, all: readonly LoadedDataSet[]): Referral[] {
+  const keys = new Set(loaded.set.records.flatMap((record) => record.key ?? []));
+  const found: Referral[] = [];
+  for (const other of all) {
+    for (const field of other.set.type.fields) {
+      const value = field.type.kind === 'list' ? field.type.of : field.type;
+      if (value.kind !== 'reference' || value.to !== loaded.set.type.name) continue;
+      const records = other.set.records.filter((record) => {
+        const held = record.values.get(field.name);
+        const list = held === undefined ? [] : typeof held === 'string' ? [held] : held;
+        return list.some((key) => keys.has(key));
+      }).length;
+      if (records > 0) found.push({ set: other.name, field: field.name, records });
+    }
+  }
+  return found;
+}
+
+const fieldColumn = (field: RecordField) => ({ name: field.name, label: field.label });
+
+function typeFrom(loaded: LoadedDataSet, settings: ProjectSettings): DataSetView['typeFrom'] {
+  if (loaded.source.kind === 'documents') return 'document-type';
+  if (loaded.source.kind === 'file') return 'catalogue';
+  const entry = settings.data?.find((each) => each.name === loaded.name);
+  return entry?.type !== undefined ? 'catalogue' : 'annotation';
+}
+
+/**
+ * The data editor's model of a project. `project.settings` must be there: without them the
+ * project file has errors, and the editor says so instead.
+ */
+export function dataModel(project: LoadedProject, settings: ProjectSettings): DataModel {
+  const views = viewUses(project);
+
+  // The problems of every set, and those of the catalogue that keep a set from being read.
+  const perSet = project.data.map((loaded) => ({ loaded, problems: loaded.problems }));
+  const loadedNames = new Set(project.data.map((loaded) => loaded.name));
+  const unread = (settings.data ?? [])
+    .filter((entry) => !loadedNames.has(entry.name))
+    .map((entry) => ({
+      entry,
+      problems: project.checks.found
+        .filter(
+          (diagnostic) =>
+            diagnostic.file === PROJECT_FILE &&
+            (diagnostic.path === `data.${entry.name}` ||
+              diagnostic.path?.startsWith(`data.${entry.name}.`) === true),
+        )
+        .map((diagnostic): SetProblem => ({ diagnostic })),
+    }));
+  const all = [...perSet.flatMap((each) => each.problems), ...unread.flatMap((u) => u.problems)];
+  const states = statesOf(
+    project,
+    all.map((problem) => problem.diagnostic),
+  );
+  let index = 0;
+  const problemViews = (problems: readonly SetProblem[], loaded?: LoadedDataSet): ProblemView[] =>
+    problems.flatMap((problem) => {
+      const state = states.get(index);
+      index += 1;
+      if (state === undefined) return [];
+      const extra = loaded === undefined ? undefined : notAllowed(loaded, problem);
+      return [
+        {
+          severity: state.severity,
+          code: problem.diagnostic.code,
+          message: problem.diagnostic.message,
+          state: state.state,
+          ...(problem.place !== undefined ? { place: problem.place } : {}),
+          source: problemSource(problem.diagnostic),
+          ...(extra !== undefined ? { notAllowed: extra } : {}),
+        },
+      ];
+    });
+
+  const sets: DataSetView[] = perSet.map(({ loaded, problems }) => {
+    const shown = problemViews(problems, loaded);
+    const perRecord = new Map<number, number>();
+    for (const problem of shown) {
+      if (problem.place !== undefined && problem.state === 'shown') {
+        perRecord.set(problem.place, (perRecord.get(problem.place) ?? 0) + 1);
+      }
+    }
+    const records: RecordRowView[] = loaded.set.records.map((record) => {
+      const source = recordSource(loaded, record.place);
+      return {
+        place: record.place,
+        ...(record.key !== undefined ? { key: record.key } : {}),
+        values: Object.fromEntries(
+          [...record.values].map(([name, value]) => [name, valueText(value)]),
+        ),
+        ...(source !== undefined ? { source } : {}),
+        problems: perRecord.get(record.place) ?? 0,
+      };
+    });
+    const entry = settings.data?.find((each) => each.name === loaded.name);
+    const access =
+      loaded.source.kind !== 'file' ? undefined : entry?.owned === true ? 'owned' : 'read-only';
+    return {
+      name: loaded.name,
+      group: groupOf(loaded),
+      catalogued: loaded.catalogued,
+      source: sourceText(loaded),
+      type: loaded.set.type.name,
+      typeFrom: typeFrom(loaded, settings),
+      ...(loaded.set.type.key !== undefined ? { key: loaded.set.type.key } : {}),
+      ...(access !== undefined ? { access } : {}),
+      fields: loaded.set.type.fields.map(fieldColumn),
+      records,
+      problems: shown,
+      views: loaded.catalogued ? (views.get(loaded.name) ?? []) : [],
+      referredBy: referrals(loaded, project.data),
+    } satisfies DataSetView;
+  });
+  for (const { entry, problems } of unread) {
+    const type = settings.recordTypes?.find((each) => each.name === entry.type);
+    sets.push({
+      name: entry.name,
+      group:
+        entry.documents !== undefined
+          ? 'documents'
+          : entry.source?.includes('#') === true
+            ? 'tables'
+            : 'files',
+      catalogued: true,
+      source: entry.source ?? `documents of the type ${entry.documents ?? ''}`,
+      type: entry.type ?? '',
+      typeFrom: entry.documents !== undefined ? 'document-type' : 'catalogue',
+      ...(type?.key !== undefined ? { key: type.key } : {}),
+      fields: type?.fields.map(fieldColumn) ?? [],
+      records: [],
+      problems: problemViews(problems),
+      views: views.get(entry.name) ?? [],
+      referredBy: [],
+    });
+  }
+
+  const recordTypes: RecordTypeView[] = (settings.recordTypes ?? []).map((type) => ({
+    name: type.name,
+    label: type.label,
+    ...(type.key !== undefined ? { key: type.key } : {}),
+    fields: type.fields.map((field) => ({
+      name: field.name,
+      label: field.label,
+      kind: field.type.kind,
+      required: field.required,
+    })),
+    sets: sets.filter((set) => set.type === type.name).map((set) => set.name),
+  }));
+  const documentTypes: DocumentTypeView[] = (settings.documentTypes ?? []).map((type) => ({
+    name: type.name,
+    ...(type.record !== undefined ? { record: type.record } : {}),
+    ...(type.fileName !== undefined ? { fileName: type.fileName } : {}),
+    sections: type.sections.map(({ heading, level, required }) => ({ heading, level, required })),
+  }));
+  const problems = sets.flatMap((set) => set.problems);
+  return {
+    sets,
+    recordTypes,
+    documentTypes,
+    documentTypeNames: documentTypes.map((type) => type.name),
+    problemCount: {
+      shown: problems.filter((problem) => problem.state === 'shown').length,
+      accepted: problems.filter((problem) => problem.state === 'accepted').length,
+    },
+  };
+}
+
+/**
+ * How many parts of the data differ between the saved project file and the text being edited: a
+ * record type, a document type, a set or a level of a check that was added, changed or removed,
+ * and any other setting of the file that changed.
+ */
+export function dataChangeCount(saved: string, current: string): number {
+  if (saved === current) return 0;
+  const before = parseProject(saved).settings;
+  const after = parseProject(current).settings;
+  const named = (list: readonly { readonly name: string }[] | undefined) =>
+    new Map((list ?? []).map((each) => [each.name, JSON.stringify(each)]));
+  const differ = (a: ReadonlyMap<string, string>, b: ReadonlyMap<string, string>): number =>
+    [...new Set([...a.keys(), ...b.keys()])].filter((key) => a.get(key) !== b.get(key)).length;
+  const checks = (settings: ProjectSettings) => new Map<string, string>(settings.checks ?? []);
+  const rest = (settings: ProjectSettings) =>
+    JSON.stringify({
+      ...settings,
+      recordTypes: undefined,
+      documentTypes: undefined,
+      data: undefined,
+      checks: undefined,
+      fields: settings.fields === undefined ? undefined : [...settings.fields],
+    });
+  const count =
+    differ(named(before.recordTypes), named(after.recordTypes)) +
+    differ(named(before.documentTypes), named(after.documentTypes)) +
+    differ(named(before.data), named(after.data)) +
+    differ(checks(before), checks(after)) +
+    (rest(before) === rest(after) ? 0 : 1);
+  // A change of comments or layout alone is still a change of the file.
+  return Math.max(1, count);
+}

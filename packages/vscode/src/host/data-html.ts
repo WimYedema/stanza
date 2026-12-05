@@ -1,0 +1,117 @@
+import { CHROME_CSS } from './chrome-css.js';
+import { contentPolicy, preloadLinks, type HtmlInput } from './html.js';
+
+/**
+ * The page of the data editor (ADR 0114), with the same policy and chrome as the style editor: a
+ * top bar with the views, the view in the centre, and the inspector on the right. Nothing in it is
+ * a page of a document, so all of it takes the colours of the VS Code theme.
+ */
+export function buildDataHtml({
+  scriptUri,
+  nonce,
+  cspSource,
+  preloadUris = [],
+}: HtmlInput): string {
+  const policy = contentPolicy(nonce, cspSource);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${policy}">
+${preloadLinks(preloadUris, nonce)}
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stanza data</title>
+<style nonce="${nonce}">
+${CHROME_CSS}
+  html, body { background: var(--vscode-editor-background, #1e1e1e); color: var(--vscode-foreground, #cccccc);
+    font: 13px var(--vscode-font-family, sans-serif); }
+  #toolbar .group[data-group="views"], #toolbar .group[data-group="view-list"],
+  #toolbar .group[data-group="find"], #toolbar .group[data-group="more"] { padding-left: 0; border-left: 0; }
+  #toolbar button.view { height: 30px; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+    color: var(--vscode-descriptionForeground, #a9a9a9); font-weight: 500; }
+  #toolbar button.view[aria-selected="true"] { color: var(--vscode-foreground, #ffffff);
+    border-bottom-color: var(--vscode-focusBorder, #007fd4); }
+  #toolbar input[type="search"] { box-sizing: border-box; height: 26px; width: 200px; padding: 0 6px; border-radius: 2px;
+    font: inherit; background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, #3c3c3c); }
+  #toolbar button.gaps[aria-pressed="true"] { background: var(--vscode-toolbar-activeBackground, rgba(99, 102, 103, 0.31)); }
+  #toolbar .unsaved { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  #inspector .inspector-tabs { display: none; }
+  #inspector .inspector-panels { padding: 10px 0 24px; }
+  .muted, .inspector-empty { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  #inspector .inspector-empty { margin: 12px 14px; }
+  #centre { box-sizing: border-box; min-height: calc(100vh - 44px); padding: 12px 16px 48px; }
+  /* Data sets: the list of sets beside the records of the one selected. */
+  .sets-view { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .set-group > h2, .type-list > h2 { margin: 12px 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .set-item, .type-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%;
+    padding: 6px 8px; border: 1px solid transparent; border-radius: 4px; background: none; color: inherit;
+    font: inherit; text-align: left; cursor: pointer; }
+  .set-item:hover, .type-item:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
+  .set-item[aria-selected="true"], .type-item[aria-selected="true"] {
+    background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
+  .set-item .name { font-weight: 600; overflow-wrap: anywhere; }
+  .set-item .about { grid-column: 1 / span 2; font-size: 12px; color: var(--vscode-descriptionForeground, #a9a9a9); overflow-wrap: anywhere; }
+  .set-item[aria-selected="true"] .about { color: inherit; }
+  .badge { padding: 0 6px; border-radius: 8px; font-size: 11px; background: var(--vscode-badge-background, #4d4d4d);
+    color: var(--vscode-badge-foreground, #ffffff); }
+  .badge.problems { background: var(--vscode-editorWarning-foreground, #cca700); color: #1e1e1e; }
+  .add-set { margin: 12px 0 0; }
+  .records { overflow-x: auto; }
+  .records > h2 { margin: 12px 0 8px; font-size: 13px; }
+  .records table { border-collapse: collapse; width: 100%; }
+  .records th, .records td { padding: 4px 8px; border-bottom: 1px solid var(--vscode-panel-border, #2b2b2b);
+    text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .records th { font-weight: 600; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .records tbody tr { cursor: pointer; }
+  .records tbody tr:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
+  .records tbody tr[aria-selected="true"] { background: var(--vscode-list-inactiveSelectionBackground, #37373d); }
+  .records tr.has-problems td:first-child { box-shadow: inset 3px 0 var(--vscode-editorWarning-foreground, #cca700); }
+  .records .all { margin: 8px 0; }
+  .link { padding: 0; border: 0; background: none; color: var(--vscode-textLink-foreground, #3794ff); font: inherit;
+    text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+  .link:hover { text-decoration: underline; }
+  /* Record types and document types: the list beside the type selected, read only. */
+  .types-view { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .type-item { grid-template-columns: minmax(0, 1fr); }
+  .type-detail h2 { margin: 12px 0 8px; font-size: 13px; }
+  /* The inspector. */
+  .side { padding: 0 14px; }
+  .side .breadcrumb { margin: 0 0 8px; overflow-wrap: anywhere; }
+  .side h2 { margin: 14px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .side dl { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); gap: 4px 8px; margin: 0; }
+  .side dt { color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .side dd { margin: 0; overflow-wrap: anywhere; }
+  .side ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .problem { display: flex; flex-direction: column; gap: 4px; }
+  .problem .message { overflow-wrap: anywhere; }
+  .problem.error .code { color: var(--vscode-errorForeground, #f48771); }
+  .problem.warning .code { color: var(--vscode-editorWarning-foreground, #cca700); }
+  .problem.accepted { opacity: 0.7; }
+  .problem .exits { display: flex; flex-wrap: wrap; gap: 6px; }
+  .side form { display: flex; flex-direction: column; gap: 8px; }
+  .side label { display: flex; flex-direction: column; gap: 2px; }
+  .side input, .side select { box-sizing: border-box; height: 26px; padding: 0 6px; font: inherit;
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 2px; }
+  .side .actions { display: flex; gap: 6px; }
+  #refused { padding: 24px; }
+</style>
+</head>
+<body>
+<div id="studio" class="inspected" hidden>
+  <div id="top"><div id="toolbar" role="toolbar" aria-label="Data editor"></div></div>
+  <div id="problems" class="message-bar warning" role="status" hidden></div>
+  <main id="centre"></main>
+  <aside id="inspector">
+    <div id="inspector-body"><div id="side" class="side"></div></div>
+  </aside>
+</div>
+<div id="refused" hidden></div>
+<script type="module" nonce="${nonce}" src="${scriptUri}"></script>
+</body>
+</html>
+`;
+}

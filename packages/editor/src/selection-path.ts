@@ -66,6 +66,8 @@ export interface PathLevel {
   readonly view?: { readonly text: string };
   /** For a form: its record type, and the label and value of each row (ADR 0113). */
   readonly form?: FormState;
+  /** For a table of records: the record type its annotation names (ADR 0108). */
+  readonly recordType?: string;
   /** For drawn content: where it comes from and how to change it, in one sentence (ADR 0115). */
   readonly source?: string;
 }
@@ -304,6 +306,7 @@ function nodeLevels(
       case 'table':
         {
           const form = formState(node);
+          const recordType: unknown = node.attrs['recordType'];
           levels.push({
             kind: 'table',
             label: form === undefined ? numbered(node, numbers(), 'Table') : 'Form',
@@ -312,6 +315,7 @@ function nodeLevels(
             ...details,
             captioned: captioned(pos),
             ...(form !== undefined ? { form } : {}),
+            ...(typeof recordType === 'string' && recordType !== '' ? { recordType } : {}),
           });
         }
         return;
