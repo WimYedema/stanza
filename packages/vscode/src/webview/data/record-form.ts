@@ -1,3 +1,4 @@
+import { isEmptyValue, readFieldValue } from '@stanza/core';
 import type {
   DataModel,
   FieldValue,
@@ -9,9 +10,11 @@ import { el, option } from '../shared/dom.js';
 
 /**
  * The form of a record of a data file that Stanza owns (ADR 0112, ADR 0114): the fields of its
- * record type in their order, each edited as its type has it. A change is sent as soon as a field
- * is left or picked, and the host writes the file in its normal form. A value that does not fit
- * stays in its field, so the person can see it and fix it.
+ * record type in their order, each edited as its type has it. It is the same kind of thing as a form
+ * in a document (ADR 0113), so it works as that does: a choice is picked from a list, yes or no is
+ * a check box, and an empty required field or a value that does not read as its type is marked,
+ * with the reason on hover. A change is sent as soon as a field is left or picked, and the host
+ * writes the file in its normal form and saves it.
  */
 
 /** Sets a field of the record; an empty value removes it. */
@@ -113,8 +116,16 @@ function control(
   switch (type.kind) {
     case 'choice':
       return picker(field.name, current, type.values, set);
-    case 'yes-no':
-      return picker(field.name, current, ['yes', 'no'], set);
+    case 'yes-no': {
+      const box = el('input');
+      box.type = 'checkbox';
+      box.dataset['control'] = field.name;
+      box.checked = current === 'yes' || current === 'true';
+      box.addEventListener('change', () => {
+        set(box.checked ? 'yes' : 'no');
+      });
+      return box;
+    }
     case 'reference':
       return picker(field.name, current, keysOf(model, type.to), set);
     case 'date':
@@ -139,6 +150,25 @@ function control(
   }
 }
 
+/**
+ * What is wrong with the value of a field, as a form in a document says it: an empty required
+ * field, or a value that does not read as its type; undefined when it fits.
+ */
+export function fieldProblem(
+  field: FieldView,
+  value: FieldValue | undefined,
+): { readonly kind: 'required' | 'invalid'; readonly message: string } | undefined {
+  if (value === undefined || isEmptyValue(value)) {
+    return field.required
+      ? { kind: 'required', message: `${field.label} is required.` }
+      : undefined;
+  }
+  const read = readFieldValue(field.type, value);
+  return read.ok
+    ? undefined
+    : { kind: 'invalid', message: `${field.label} ${read.problem.message}` };
+}
+
 /** The fields of the record, in the order of its type, each with its control. */
 export function recordForm(
   model: DataModel,
@@ -148,11 +178,19 @@ export function recordForm(
 ): HTMLElement {
   const form = el('div', 'field-form record-form');
   for (const field of type.fields) {
-    const label = el('label');
+    const value = record.written?.[field.name];
+    const problem = fieldProblem(field, value);
+    const label = el('label', problem === undefined ? undefined : `form-${problem.kind}`);
     const term = el('span', undefined, field.label);
     if (field.required) term.append(el('span', 'muted', ' (required)'));
     if (field.name === type.key) term.append(el('span', 'muted', ' (key)'));
-    label.append(term, control(model, field, record.written?.[field.name], edit));
+    const input = control(model, field, value, edit);
+    if (problem !== undefined) {
+      label.title = problem.message;
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-description', problem.message);
+    }
+    label.append(term, input);
     form.append(label);
   }
   return form;

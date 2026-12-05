@@ -38,8 +38,13 @@ export interface SetsActions {
   readonly cancelNewSet: () => void;
   /** Adds a record with the next key at the end of an owned data file. */
   readonly addRecord: (set: string) => void;
-  /** Removes a record of an owned data file. */
+  /**
+   * Proposes to remove a record of an owned data file: shown with what it does, as a change of a
+   * type is, until it is kept or cancelled.
+   */
   readonly removeRecord: (set: string, place: number) => void;
+  readonly keepRemoval: () => void;
+  readonly cancelRemoval: () => void;
 }
 
 /** True when the set's name, its type or one of its fields holds the text of Find. */
@@ -148,7 +153,7 @@ export function recordTable(
   if (set.access === 'owned') {
     const add = button(
       set.nextKey === undefined ? '+ New record' : `+ New record ${set.nextKey}`,
-      `Add a record at the end of ${set.source}${set.nextKey === undefined ? '' : ` with the key ${set.nextKey}`}`,
+      `Add a record at the end of ${set.source}${set.nextKey === undefined ? '' : ` with the key ${set.nextKey}`}; the file is saved at once`,
       () => {
         actions.addRecord(set.name);
       },
@@ -345,13 +350,15 @@ export function setInspector(set: DataSetView, actions: SetsActions): HTMLElemen
 
 /**
  * The inspector of a record: its fields and where it is written. The fields are read only, unless
- * `form` is given, which edits a record of an owned data file.
+ * `form` is given, which edits a record of an owned data file; `removing` is true while its removal
+ * waits to be kept.
  */
 export function recordInspector(
   set: DataSetView,
   record: RecordRowView,
   actions: SetsActions,
   form?: HTMLElement,
+  removing = false,
 ): HTMLElement {
   const root = el('div', 'record-inspector');
   const crumb = el('p', 'breadcrumb');
@@ -363,10 +370,20 @@ export function recordInspector(
     ` › ${record.key ?? `record ${String(record.place)}`}`,
   );
   root.append(crumb);
-  if (form !== undefined) {
+  const name = record.key ?? `Record ${String(record.place)}`;
+  if (form !== undefined && removing) {
     root.append(
+      el('p', undefined, `${name} is removed from ${set.source} when the change is kept.`),
+    );
+  } else if (form !== undefined) {
+    // Unlike a change of stanza.yaml, which waits to be saved, a record is saved at once.
+    root.append(
+      el(
+        'p',
+        'saved-at-once',
+        `Each change is saved to ${set.source} at once, in its normal form. Undo it in that file.`,
+      ),
       form,
-      el('p', 'muted', `A change is written to ${set.source} in its normal form, and saved.`),
     );
   } else {
     root.append(
@@ -392,68 +409,77 @@ export function recordInspector(
     list.append(...problems.map((problem) => problemItem(set, problem, actions)));
     root.append(list);
   }
-  if (form !== undefined) root.append(removal(set, record, actions));
+  if (form !== undefined) root.append(...removal(set, record, removing, actions));
   return root;
 }
 
 /**
- * "Remove record", which asks first and names the records that refer to it: once it is removed,
- * they refer to a key that is not there, and show that as a problem.
+ * Removing a record, as removing a field or a section is: "Remove record" proposes it, and the
+ * inspector shows what it does, the records that would then refer to a key that is not there,
+ * with Keep the change and Cancel.
  */
-function removal(set: DataSetView, record: RecordRowView, actions: SetsActions): HTMLElement {
-  const root = el('div', 'removal');
+function removal(
+  set: DataSetView,
+  record: RecordRowView,
+  removing: boolean,
+  actions: SetsActions,
+): HTMLElement[] {
   const name = record.key ?? `record ${String(record.place)}`;
-  const ask = (): void => {
-    const box = el('div', 'confirm');
-    box.setAttribute('role', 'group');
-    box.setAttribute('aria-label', `Remove ${name}`);
-    box.append(el('p', undefined, `Remove ${name} from ${set.source}?`));
-    const referring = record.referredBy ?? [];
-    if (referring.length > 0) {
-      box.append(
-        el(
-          'p',
-          'error',
-          `${plural(referring.length, 'record refers', 'records refer')} to it, and would then refer to a key that is not there:`,
-        ),
-      );
-      const list = el('ul');
-      for (const each of referring) {
-        const item = el('li');
-        const text = `${each.set} · ${each.key ?? `record ${String(each.place)}`} · ${each.field}`;
-        const source = each.source;
-        item.append(
-          source === undefined
-            ? text
-            : link(text, 'Open the record where it is written', () => {
-                actions.open(source);
-              }),
-        );
-        list.append(item);
-      }
-      box.append(list);
-    }
+  if (!removing) {
     const row = el('div', 'actions');
-    const remove = button('Remove', `Remove ${name} from ${set.source}`, () => {
-      actions.removeRecord(set.name, record.place);
-    });
     row.append(
-      remove,
-      button('Cancel', 'Keep the record', () => {
-        root.replaceChildren(start());
+      button('Remove record', `Remove ${name}, after showing what it does`, () => {
+        actions.removeRecord(set.name, record.place);
       }),
     );
-    box.append(row);
-    root.replaceChildren(box);
-    remove.focus();
-  };
-  const start = (): HTMLElement => {
-    const row = el('div', 'actions');
-    row.append(button('Remove record', `Remove ${name}, after asking`, ask));
-    return row;
-  };
-  root.append(start());
-  return root;
+    return [row];
+  }
+  const parts: HTMLElement[] = [el('h2', undefined, 'What this change does')];
+  const referring = record.referredBy ?? [];
+  if (referring.length === 0) {
+    parts.push(el('p', 'muted', 'No record refers to it.'));
+  } else {
+    const item = el('li');
+    item.append(
+      el(
+        'b',
+        undefined,
+        `${plural(referring.length, 'record')} would refer to a key that is not there`,
+      ),
+    );
+    const list = el('ul', 'records-broken');
+    for (const each of referring) {
+      const line = el('li');
+      const text = `${each.set} · ${each.key ?? `record ${String(each.place)}`} · ${each.field}`;
+      const source = each.source;
+      line.append(
+        source === undefined
+          ? text
+          : link(text, 'Open the record where it is written', () => {
+              actions.open(source);
+            }),
+      );
+      list.append(line);
+    }
+    item.append(list);
+    const effect = el('ul', 'effect');
+    effect.append(item);
+    parts.push(
+      effect,
+      el(
+        'p',
+        'muted',
+        'Records that no longer fit show as problems once it is kept, until they are changed or the baseline accepts them.',
+      ),
+    );
+  }
+  const row = el('div', 'actions');
+  row.append(
+    button('Keep the change', `Remove ${name} from ${set.source} and save it`, actions.keepRemoval),
+    button('Cancel', 'Keep the record', actions.cancelRemoval),
+  );
+  parts.push(row);
+  return parts;
 }
 
 /**

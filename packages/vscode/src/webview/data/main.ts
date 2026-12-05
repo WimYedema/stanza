@@ -82,6 +82,8 @@ let find = '';
 let onlyProblems = false;
 let selectedSet: string | undefined;
 let selectedRow: number | undefined;
+/** The record whose removal waits to be kept. */
+let removingRow: { set: string; place: number } | undefined;
 let selectedRecordType: string | undefined;
 let selectedDocumentType: string | undefined;
 let addingSet = false;
@@ -170,12 +172,14 @@ function showView(view: DataViewId): void {
 const setsActions: SetsActions = {
   selectSet: (name) => {
     showView('sets');
+    removingRow = undefined;
     selectedSet = name;
     selectedRow = undefined;
     addingSet = false;
     draw();
   },
   selectRow: (set, place) => {
+    if (removingRow?.set !== set || removingRow.place !== place) removingRow = undefined;
     selectedSet = set;
     selectedRow = place;
     addingSet = false;
@@ -214,8 +218,18 @@ const setsActions: SetsActions = {
     send({ type: 'add-record', set });
   },
   removeRecord: (set, place) => {
-    send({ type: 'remove-record', set, place });
+    removingRow = { set, place };
+    draw();
+  },
+  keepRemoval: () => {
+    if (removingRow === undefined) return;
+    send({ type: 'remove-record', ...removingRow });
+    removingRow = undefined;
     selectedRow = undefined;
+    draw();
+  },
+  cancelRemoval: () => {
+    removingRow = undefined;
     draw();
   },
 };
@@ -424,7 +438,8 @@ function drawSets(current: DataModel): void {
             send({ type: 'edit-record', set: set.name, place: record.place, field, value });
           });
     const focused = (document.activeElement as HTMLElement | null)?.dataset['control'];
-    side.replaceChildren(recordInspector(set, record, setsActions, form));
+    const removing = removingRow?.set === set.name && removingRow.place === record.place;
+    side.replaceChildren(recordInspector(set, record, setsActions, form, removing));
     if (focused !== undefined) {
       side.querySelector<HTMLElement>(`[data-control="${CSS.escape(focused)}"]`)?.focus();
     }

@@ -111,6 +111,8 @@ const spies = {
   cancelNewSet: vi.fn(),
   addRecord: vi.fn(),
   removeRecord: vi.fn(),
+  keepRemoval: vi.fn(),
+  cancelRemoval: vi.fn(),
 };
 const act: SetsActions = spies;
 

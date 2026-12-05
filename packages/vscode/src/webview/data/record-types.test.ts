@@ -144,7 +144,7 @@ describe('recordTypesView', () => {
 
   it('adds a field with a name the type does not have, and shows what uses the type', () => {
     root.append(recordTypesView(MODEL, '', 'risk', undefined, act));
-    byText('+ Add a field').click();
+    byText('+ New field').click();
     expect(spies.addField).toHaveBeenCalledWith('risk', 'field');
     expect([...root.querySelectorAll('.used-by li')].map((li) => li.textContent)).toEqual([
       'Set risks',

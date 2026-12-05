@@ -217,11 +217,14 @@ function recordTypeDetail(
   wrap.append(table);
   root.append(wrap);
   if (editable) {
-    const add = button('+ Add a field', 'Add a text field at the end and select it', () => {
+    const add = button('+ New field', 'Add a text field at the end and select it', () => {
       actions.addField(type.name, newFieldName(type));
     });
     add.classList.add('add-field');
-    root.append(add);
+    root.append(
+      add,
+      el('p', 'muted', 'Alt+↑ and Alt+↓, or dragging, move the selected field at once.'),
+    );
   } else {
     root.append(
       el('p', 'muted', 'The fields of every document, metadata-fields, are edited in stanza.yaml.'),
@@ -314,7 +317,11 @@ function sectionItem(
     );
     item.append(badge);
   }
-  if (moved) item.title = 'Moved here; keep or cancel the move in the inspector';
+  if (moved) {
+    // Not by colour alone: the moved section says so until the move is kept or cancelled.
+    item.append(el('span', 'badge moved', 'moved, not kept'));
+    item.title = 'Moved here; keep or cancel the move in the inspector';
+  }
   item.addEventListener('click', () => {
     actions.selectSection(type.name, index);
   });
@@ -381,7 +388,7 @@ function documentTypeDetail(
     `${String(type.documents)} ${type.documents === 1 ? 'document has' : 'documents have'} the type`,
   );
   root.append(about, el('h2', undefined, 'Sections'));
-  const add = button('+ Add a section', 'Add an optional section at the end and select it', () => {
+  const add = button('+ New section', 'Add an optional section at the end and select it', () => {
     actions.addSection(type.name, newSectionHeading(type));
   });
   add.classList.add('add-field');
@@ -417,7 +424,7 @@ function documentTypeDetail(
     el(
       'p',
       'muted',
-      'Sections the type does not name are allowed at the dashed lines. Alt+↑ and Alt+↓ move the selected section.',
+      'Sections the type does not name are allowed at the dashed lines. Alt+↑ and Alt+↓, or dragging, move the selected section; a move can put documents out of order, so it is shown with what it does before it is kept.',
     ),
   );
   return root;

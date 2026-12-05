@@ -100,10 +100,15 @@ ${CHROME_CSS}
     font: inherit; text-align: left; cursor: pointer; }
   .section-item .about { grid-column: 1; font-size: 12px; }
   .section-item .badge { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .section-item .badge + .badge { grid-column: 3; }
   .section-item:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
-  .section-item[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, #04395e);
-    color: var(--vscode-list-activeSelectionForeground, #ffffff); }
-  .section-item[aria-selected="true"] .about { color: inherit; }
+  /* Selected in the centre as a field row or a record row is, not as an item of the list. */
+  .section-item[aria-selected="true"] { background: var(--vscode-list-inactiveSelectionBackground, #37373d); }
+  .section-item:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
+  /* A change that is not kept yet. */
+  .section-item.moved { border: 1px dashed var(--vscode-focusBorder, #007fd4); }
+  .badge.moved { background: transparent; color: var(--vscode-focusBorder, #007fd4);
+    border: 1px solid var(--vscode-focusBorder, #007fd4); }
   .content-choices { display: flex; flex-direction: column; gap: 4px; }
   .side .breaks { gap: 6px; }
   /* The inspector. */
@@ -131,8 +136,11 @@ ${CHROME_CSS}
     background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
     border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 2px; }
   .records .add-record { margin: 0 0 8px; }
-  .removal .confirm { margin: 12px 0; padding: 8px 10px; border: 1px solid var(--vscode-panel-border, #444444); border-radius: 4px; }
-  .removal .confirm p { margin: 0 0 6px; }
+  /* A record's field marked as a form in a document marks it: required and empty, or not read. */
+  .record-form label.form-required { box-shadow: inset 3px 0 0 var(--vscode-editorWarning-foreground, #cca700); padding-left: 8px; }
+  .record-form label.form-invalid { box-shadow: inset 3px 0 0 var(--vscode-errorForeground, #f14c4c); padding-left: 8px; }
+  .side .saved-at-once { margin: 0 0 10px; padding: 6px 8px; border-left: 3px solid var(--vscode-focusBorder, #007fd4);
+    background: var(--vscode-textBlockQuote-background, rgba(127, 127, 127, 0.1)); }
   .fields tbody tr:focus { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
   .fields td.count { color: var(--vscode-descriptionForeground, #a9a9a9); white-space: nowrap; }
   .add-field { margin: 8px 0 0; }

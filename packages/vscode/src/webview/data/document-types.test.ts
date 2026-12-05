@@ -202,6 +202,8 @@ describe('documentTypesView', () => {
       'Outcome',
     ]);
     expect(items()[0]?.classList.contains('moved')).toBe(true);
+    expect(items()[0]?.querySelector('.badge.moved')?.textContent).toBe('moved, not kept');
+    expect(items()[1]?.querySelector('.badge.moved')).toBeNull();
     expect(items()[0]?.getAttribute('aria-selected')).toBe('true');
     key(items()[0], 'ArrowDown');
     expect(spies.moveSection).toHaveBeenLastCalledWith('note', 1, 1);
@@ -218,7 +220,7 @@ describe('documentTypesView', () => {
 
   it('adds a section with a heading the type does not have', () => {
     root.append(documentTypesView(MODEL, '', 'memo', undefined, act));
-    byText('+ Add a section').click();
+    byText('+ New section').click();
     expect(spies.addSection).toHaveBeenCalledWith('memo', 'New section');
     const named = { ...NOTE, sections: [{ ...section(0), heading: 'New section' }] };
     expect(newSectionHeading(named)).toBe('New section 2');

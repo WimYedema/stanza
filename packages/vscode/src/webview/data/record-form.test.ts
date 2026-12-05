@@ -6,7 +6,7 @@ import type {
   FieldView,
   RecordTypeView,
 } from '../../shared/data-protocol.js';
-import { keysOf, recordForm } from './record-form.js';
+import { fieldProblem, keysOf, recordForm } from './record-form.js';
 import { recordInspector, recordTable, type SetsActions } from './sets-view.js';
 
 const field = (name: string, type: FieldView['type'], required = false): FieldView => ({
@@ -112,6 +112,8 @@ const spies = {
   cancelNewSet: vi.fn(),
   addRecord: vi.fn(),
   removeRecord: vi.fn(),
+  keepRemoval: vi.fn(),
+  cancelRemoval: vi.fn(),
 };
 const act: SetsActions = spies;
 const edit = vi.fn();
@@ -158,18 +160,34 @@ describe('recordForm', () => {
     expect(control('tags').value).toBe('a, b');
   });
 
-  it('picks a choice, yes or no, and a key of the referred type, keeping a value that does not fit', () => {
+  it('picks a choice and a key of the referred type, and yes or no with a check box, as a form in a document does', () => {
     root.append(recordForm(MODEL, RISK, RECORD, edit));
     const options = (name: string): string[] =>
       [...control(name).querySelectorAll('option')].map((each) => each.textContent);
     expect(options('status')).toEqual(['—', 'open', 'closed', 'wilted (not allowed)']);
     expect(control('status').value).toBe('wilted');
-    expect(options('insured')).toEqual(['—', 'yes', 'no']);
     expect(options('owner')).toEqual(['—', 'Ann', 'Ben']);
     change('status', 'open');
     expect(edit).toHaveBeenLastCalledWith('status', 'open');
-    change('insured', '');
-    expect(edit).toHaveBeenLastCalledWith('insured', '');
+    const insured = control('insured');
+    expect(insured.type).toBe('checkbox');
+    expect(insured.checked).toBe(true);
+    insured.click();
+    expect(edit).toHaveBeenLastCalledWith('insured', 'no');
+  });
+
+  it('marks an empty required field and a value that does not read, with the reason', () => {
+    const record = { ...RECORD, written: { number: '', status: 'open', review: '2027-13' } };
+    root.append(recordForm(MODEL, RISK, record, edit));
+    const label = (name: string) => control(name).closest('label');
+    expect(label('number')?.className).toBe('form-required');
+    expect(label('number')?.title).toBe('Number is required.');
+    expect(label('status')?.className).toBe('');
+    expect(label('review')?.className).toBe('form-invalid');
+    expect(control('review').getAttribute('aria-invalid')).toBe('true');
+    expect(label('review')?.title).toMatch(/^Review /);
+    expect(fieldProblem(field('cost', { kind: 'number' }), 'many')?.kind).toBe('invalid');
+    expect(fieldProblem(field('cost', { kind: 'number' }), '12')).toBeUndefined();
   });
 
   it('sends a list as its items: checked choices, or text split at commas', () => {
@@ -202,7 +220,7 @@ describe('records of an owned file in the Data sets view', () => {
     expect(root.querySelector('.add-record')).not.toBeNull();
   });
 
-  it('removes a record after asking, naming the records that refer to it', () => {
+  it('removes a record as a change to keep, naming the records that refer to it', () => {
     const referred = {
       ...RECORD,
       referredBy: [
@@ -215,26 +233,37 @@ describe('records of an owned file in the Data sets view', () => {
         },
       ],
     };
-    root.append(recordInspector(RISKS, referred, act, recordForm(MODEL, RISK, referred, edit)));
+    const form = () => recordForm(MODEL, RISK, referred, edit);
+    root.append(recordInspector(RISKS, referred, act, form()));
     const buttonOf = (text: string): HTMLButtonElement => {
       const found = [...root.querySelectorAll('button')].find((b) => b.textContent === text);
       if (found === undefined) throw new Error(`No button "${text}".`);
       return found;
     };
     buttonOf('Remove record').click();
-    expect(spies.removeRecord).not.toHaveBeenCalled();
-    const confirm = root.querySelector('.confirm');
-    expect(confirm?.querySelector('p')?.textContent).toBe('Remove R-001 from data/risks.yaml?');
-    expect(confirm?.querySelector('.error')?.textContent).toBe(
-      '1 record refers to it, and would then refer to a key that is not there:',
+    expect(spies.removeRecord).toHaveBeenCalledWith('risks', 1);
+
+    // While the removal waits, the inspector shows what it does, as for a field or a section.
+    root.replaceChildren(recordInspector(RISKS, referred, act, form(), true));
+    expect(root.querySelector('.record-form')).toBeNull();
+    expect(root.textContent).toContain(
+      'R-001 is removed from data/risks.yaml when the change is kept.',
+    );
+    expect([...root.querySelectorAll('h2')].map((h) => h.textContent)).toContain(
+      'What this change does',
+    );
+    expect(root.querySelector('.effect b')?.textContent).toBe(
+      '1 record would refer to a key that is not there',
     );
     buttonOf('actions · A-02 · risk').click();
     expect(spies.open).toHaveBeenCalledWith({ path: 'register.stanza.md', nodeId: 'r2abcdefgh' });
+    buttonOf('Keep the change').click();
+    expect(spies.keepRemoval).toHaveBeenCalled();
     buttonOf('Cancel').click();
-    expect(root.querySelector('.confirm')).toBeNull();
-    buttonOf('Remove record').click();
-    buttonOf('Remove').click();
-    expect(spies.removeRecord).toHaveBeenCalledWith('risks', 1);
+    expect(spies.cancelRemoval).toHaveBeenCalled();
+
+    root.replaceChildren(recordInspector(RISKS, RECORD, act, form(), true));
+    expect(root.textContent).toContain('No record refers to it.');
   });
 
   it('offers no removal for a record that is not in an owned file', () => {
@@ -246,8 +275,10 @@ describe('records of an owned file in the Data sets view', () => {
     root.append(recordInspector(RISKS, RECORD, act, recordForm(MODEL, RISK, RECORD, edit)));
     expect(root.querySelector('dl')).toBeNull();
     expect(root.querySelector('.record-form')).not.toBeNull();
-    expect(root.textContent).toContain(
-      'A change is written to data/risks.yaml in its normal form, and saved.',
+    // Said first, since a record is saved at once where stanza.yaml waits to be saved.
+    expect(root.querySelector('.saved-at-once')?.textContent).toBe(
+      'Each change is saved to data/risks.yaml at once, in its normal form. Undo it in that file.',
     );
+    expect(root.querySelector('.saved-at-once + .record-form')).not.toBeNull();
   });
 });
