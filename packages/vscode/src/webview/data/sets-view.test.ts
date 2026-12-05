@@ -168,6 +168,7 @@ describe('recordTable', () => {
     const rows = [...root.querySelectorAll('tbody tr')];
     expect(rows.map((row) => row.textContent)).toEqual(['1R-1open', '2R-2']);
     expect(rows[1]?.classList.contains('has-problems')).toBe(true);
+    expect(rows[0]?.querySelectorAll('td')[1]?.title).toBe('R-1');
     expect(rows[1]?.getAttribute('aria-selected')).toBe('true');
     (rows[0] as HTMLElement).click();
     expect(spies.selectRow).toHaveBeenCalledWith('risks', 1);

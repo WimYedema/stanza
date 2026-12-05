@@ -97,7 +97,7 @@ function fieldRow(
   row.append(
     el('td', undefined, field.name === type.key ? `${field.name} (key)` : field.name),
     el('td', undefined, field.label),
-    el('td', undefined, typeText(field.type)),
+    Object.assign(el('td', undefined, typeText(field.type)), { title: typeText(field.type) }),
     el('td', undefined, field.required ? 'yes' : ''),
     el('td', 'count', `${String(field.filled)} of ${String(type.records)}`),
   );

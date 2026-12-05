@@ -164,7 +164,13 @@ export function recordTable(
     }
     row.append(
       el('td', undefined, String(record.place)),
-      ...set.fields.map((field) => el('td', undefined, record.values[field.name] ?? '')),
+      ...set.fields.map((field) => {
+        const value = record.values[field.name] ?? '';
+        const cell = el('td', undefined, value);
+        // A long value is cut short in the table; the whole of it shows on hover.
+        if (value !== '') cell.title = value;
+        return cell;
+      }),
     );
     const select = (): void => {
       actions.selectRow(set.name, record.place);

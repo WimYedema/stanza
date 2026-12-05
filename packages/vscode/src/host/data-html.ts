@@ -62,7 +62,8 @@ ${CHROME_CSS}
   .records > h2 { margin: 12px 0 8px; font-size: 13px; }
   .records table { border-collapse: collapse; width: 100%; }
   .records th, .records td { padding: 4px 8px; border-bottom: 1px solid var(--vscode-panel-border, #2b2b2b);
-    text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    text-align: left; vertical-align: top; white-space: nowrap; }
+  .records td { max-width: 24em; overflow: hidden; text-overflow: ellipsis; }
   .records th { font-weight: 600; color: var(--vscode-descriptionForeground, #a9a9a9); }
   .records tbody tr { cursor: pointer; }
   .records tbody tr:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
