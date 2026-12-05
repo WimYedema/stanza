@@ -304,9 +304,12 @@ export class StanzaEditorProvider
 
 type Shown = 'nothing' | 'editor' | 'refused';
 
-/** The files that the project is made of, which can change without being saved. */
+/**
+ * The files that the project is made of, which can change without being saved: documents, the
+ * project file and stylesheets, and data files (ADR 0112), whose views are drawn again.
+ */
 const isProjectFile = (fileName: string): boolean =>
-  fileName.endsWith('.stanza.md') || fileName.endsWith('.yaml') || fileName.endsWith('.yml');
+  /\.(?:stanza\.md|ya?ml|csv|json)$/.test(fileName);
 
 const metadataFields = (settings: ProjectSettings): readonly MetadataField[] | undefined =>
   settings.fields === undefined
@@ -1212,7 +1215,7 @@ class EditorSession {
     if (this.watched === root.toString()) return;
     this.watched = root.toString();
     const watcher = vscode.workspace.createFileSystemWatcher(
-      new vscode.RelativePattern(root, '**/*.{yaml,yml,stanza.md,png,jpg,jpeg,svg}'),
+      new vscode.RelativePattern(root, '**/*.{yaml,yml,stanza.md,csv,json,png,jpg,jpeg,svg}'),
     );
     this.disposables.push(
       watcher,

@@ -1650,3 +1650,59 @@ describe('the zoom in the status bar (ADR 0106)', () => {
     expect(zoomPosted()).toEqual([]);
   });
 });
+
+describe('the data of views (ADRs 0111, 0112)', () => {
+  const WITH_DATA = `${PROJECT}record-types:
+  risk:
+    fields:
+      title: { type: text }
+data:
+  risks: { source: 'data/risks.csv', type: risk }
+`;
+  const RISKS = '/w/p/data/risks.csv';
+  /** The titles of the records of the set, as the host sent them last. */
+  const titles = (): unknown[] | undefined => {
+    const sent = (world.posted as HostMessage[]).flatMap((message) =>
+      message.type === 'data-sets'
+        ? [message.sets]
+        : (message.type === 'init' || message.type === 'project-ready') &&
+            message.dataSets !== undefined
+          ? [message.dataSets]
+          : [],
+    );
+    return sent
+      .at(-1)
+      ?.find((set) => set.name === 'risks')
+      ?.records.map((record) => record.values['title']);
+  };
+  const start = async (): Promise<void> => {
+    open(CANONICAL, '\n', files({ '/w/p/stanza.yaml': WITH_DATA, [RISKS]: 'title\nFlood\n' }));
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(titles()).toEqual(['Flood']);
+    });
+  };
+
+  it('reads a set again when its file changes on disk, and sends it', async () => {
+    await start();
+    world.files.set(RISKS, 'title\nFlood\nFire\n');
+    for (const watcher of world.fileWatchers) {
+      const { pattern } = watcher.pattern as { pattern?: string };
+      if (pattern?.includes('csv') !== true) continue;
+      for (const listener of watcher.change) listener(new FakeUri(RISKS));
+    }
+    await settled(() => {
+      expect(titles()).toEqual(['Flood', 'Fire']);
+    });
+  });
+
+  it('reads a set again when the buffer of its file changes', async () => {
+    await start();
+    world.files.set(RISKS, 'title\nDrought\n');
+    const document = { uri: { toString: () => 'risks' }, fileName: RISKS };
+    for (const listener of world.changeListeners) listener({ document } as never);
+    await settled(() => {
+      expect(titles()).toEqual(['Drought']);
+    });
+  });
+});
