@@ -77,3 +77,4 @@ export { COVER_PRESETS, applyCoverPreset, type CoverPreset } from './cover-prese
 export { parseBaseline, serializeBaseline, type BaselineParseResult } from './baseline.js';
 export { readDocumentTypes } from './document-type-settings.js';
 export { readViewBlock, writeViewBlock } from './view-block.js';
+export { completeRecordSections, sectionRecords } from './record-sections.js';

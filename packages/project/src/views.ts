@@ -182,6 +182,13 @@ export function plainDataSets(data: readonly LoadedDataSet[]): readonly PlainDat
           const path = source.paths[record.place - 1];
           return path === undefined ? undefined : { path };
         }
+        if (source.kind === 'sections') {
+          const path = source.paths[record.place - 1];
+          const nodeId = record.record.nodeId;
+          return path === undefined
+            ? undefined
+            : { path, ...(nodeId !== undefined ? { nodeId } : {}) };
+        }
         return {
           path: source.path,
           ...(record.record.line !== undefined ? { line: record.record.line } : {}),

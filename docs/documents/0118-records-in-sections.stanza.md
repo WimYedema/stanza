@@ -5,6 +5,7 @@ type: "adr"
 decided: "2026-12-06"
 items:
   - "317"
+  - "318"
   - "158"
 number: "0118"
 status: "Accepted"
@@ -13,7 +14,7 @@ status: "Accepted"
 <!-- stanza: #eg7809hpzg -->
 # Records in sections
 
-Backlog item 317, from the discussion of item 158 with the product owner on 2026-12-06; item 158 is its first use. Builds on ADR 0108 (record types, keys and the catalogue), ADR 0109 (document types) and ADR 0111 (views), next to ADR 0113 (forms). The product owner accepted it on 2026-12-06 with the four proposals of its open points: names in the field list, groups, empty fields left out, and a key-value table in DOCX. ADR 0108 left records with long text to "a data file, a file per record, or a structured Markdown form"; this ADR decides that form.
+Backlog item 317, done 2026-12-06, with item 318 for the editor; from the discussion of item 158 with the product owner on 2026-12-06; item 158 is its first use. Builds on ADR 0108 (record types, keys and the catalogue), ADR 0109 (document types) and ADR 0111 (views), next to ADR 0113 (forms). The product owner accepted it on 2026-12-06 with the four proposals of its open points: names in the field list, groups, empty fields left out, and a key-value table in DOCX. ADR 0108 left records with long text to "a data file, a file per record, or a structured Markdown form"; this ADR decides that form.
 
 <!-- stanza: #7yzjt287q0 -->
 ## Context

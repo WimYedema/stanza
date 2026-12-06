@@ -110,7 +110,10 @@ export function recordSets(project: LoadedProject, settings: ProjectSettings): R
       name: loaded.name,
       type: loaded.set.type,
       records: loaded.set.records.map((record) => record.record),
-      writesKeys: loaded.source.kind === 'table' || entry?.owned === true,
+      writesKeys:
+        loaded.source.kind === 'table' ||
+        loaded.source.kind === 'sections' ||
+        entry?.owned === true,
     };
   });
 }
@@ -154,6 +157,8 @@ function sourceText(loaded: LoadedDataSet): string {
   const { source } = loaded;
   if (source.kind === 'table') return `${source.document}#${source.id}`;
   if (source.kind === 'file') return source.path;
+  if (source.kind === 'sections')
+    return `sections of documents of the type ${source.types.join(', ')}`;
   return `documents of the type ${source.type}`;
 }
 
@@ -166,6 +171,11 @@ export function recordSource(loaded: LoadedDataSet, place: number): SourcePlace 
   if (source.kind === 'documents') {
     const path = source.paths[place - 1];
     return path === undefined ? undefined : { path };
+  }
+  if (source.kind === 'sections') {
+    const path = source.paths[place - 1];
+    const nodeId = record?.record.nodeId;
+    return path === undefined ? undefined : { path, ...(nodeId !== undefined ? { nodeId } : {}) };
   }
   const line = record?.record.line;
   return { path: source.path, ...(line !== undefined ? { line } : {}) };
@@ -283,7 +293,9 @@ function recordReferrals(
 const fieldColumn = (field: RecordField) => ({ name: field.name, label: field.label });
 
 function typeFrom(loaded: LoadedDataSet, settings: ProjectSettings): DataSetView['typeFrom'] {
-  if (loaded.source.kind === 'documents') return 'document-type';
+  if (loaded.source.kind === 'documents' || loaded.source.kind === 'sections') {
+    return 'document-type';
+  }
   if (loaded.source.kind === 'file') return 'catalogue';
   const entry = settings.data?.find((each) => each.name === loaded.name);
   return entry?.type !== undefined ? 'catalogue' : 'annotation';

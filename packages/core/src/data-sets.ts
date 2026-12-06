@@ -32,6 +32,8 @@ export interface DataSetEntry {
   readonly source?: string;
   /** The documents of a document type (ADR 0109), whose records come from their front matter. */
   readonly documents?: string;
+  /** The document types whose sections are records (ADR 0118), gathered in one set. */
+  readonly sections?: readonly string[];
   /** The record type; a file needs one, a table takes its type from its annotation. */
   readonly type?: string;
   readonly read?: Partial<CsvReadOptions>;
@@ -90,7 +92,11 @@ function ownedProblems(
 export function validateCatalogue(
   entries: readonly DataSetEntry[],
   types: readonly RecordType[],
-  documentTypes: readonly { readonly name: string; readonly record?: string }[] = [],
+  documentTypes: readonly {
+    readonly name: string;
+    readonly record?: string;
+    readonly records?: { readonly type: string };
+  }[] = [],
 ): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const typeNames = new Set(types.map((type) => type.name));
@@ -104,9 +110,50 @@ export function validateCatalogue(
         path: at,
       });
     }
+    if (entry.sections !== undefined) {
+      const other = (['source', 'documents', 'type', 'read', 'records', 'owned'] as const).filter(
+        (key) => entry[key] !== undefined,
+      );
+      if (other.length > 0) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'invalid-data-set',
+          message: `A set of sections takes its records and their type from the documents; leave out ${other.join(', ')}.`,
+          path: at,
+        });
+      }
+      const recordTypes = new Set<string>();
+      for (const name of entry.sections) {
+        const documentType = documentTypes.find((type) => type.name === name);
+        if (documentType === undefined) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'unknown-document-type',
+            message: `"${name}" is no document type.`,
+            path: `${at}.sections`,
+          });
+        } else if (documentType.records === undefined) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'invalid-data-set',
+            message: `The document type ${name} has no records in its sections.`,
+            path: `${at}.sections`,
+          });
+        } else recordTypes.add(documentType.records.type);
+      }
+      if (recordTypes.size > 1) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'invalid-data-set',
+          message: `The records of one set are of one record type; these document types have ${[...recordTypes].join(', ')}.`,
+          path: `${at}.sections`,
+        });
+      }
+      continue;
+    }
     if (entry.documents !== undefined) {
       const documentType = documentTypes.find((type) => type.name === entry.documents);
-      const other = (['source', 'type', 'read', 'records', 'owned'] as const).filter(
+      const other = (['source', 'sections', 'type', 'read', 'records', 'owned'] as const).filter(
         (key) => entry[key] !== undefined,
       );
       if (other.length > 0) {

@@ -2,6 +2,7 @@ import { applyDefaults, isSafeRelativePath, type ReviewProtection } from '@stanz
 import { exportDocx } from '@stanza/export-docx';
 import { applyProjectChecks } from './checks.js';
 import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
+import { drawDocumentRecords } from './record-drawing.js';
 import { drawDocumentViews, viewData } from './views.js';
 import { DOCUMENT_SUFFIX } from './files.js';
 import { loadProject } from './load.js';
@@ -103,7 +104,13 @@ export async function buildProject(
     // The effective metadata has the project's defaults filled in, and the views are drawn as
     // tables from the data that was read (ADR 0111).
     const effective = {
-      ...drawDocumentViews(document, views, stylesheet.values),
+      ...drawDocumentRecords(
+        drawDocumentViews(document, views, stylesheet.values),
+        settings.documentTypes ?? [],
+        settings.recordTypes ?? [],
+        stylesheet.values,
+        views.reference,
+      ),
       meta: applyDefaults(settings, document.meta),
     };
     const result = await exportDocx(effective, stylesheet, {
