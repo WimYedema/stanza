@@ -15,6 +15,7 @@ Read the ADR for the topic you work on; later ADRs refine earlier ones, so read 
 - 0112: data files: CSV, JSON and YAML as sets of the catalogue, read when the project is loaded or built and never written unless `owned: true`, then in a normal form that `stanza format` writes.
 - 0113: forms: a two-column table with `form="<record type>"` in its annotation, one row per field (the first in the header row), the key the block's ID unless the type names a key field; drawn with a header column, edited with fixed labels.
 - 0114: the data editor: a custom editor for the data part of `stanza.yaml` with the views Data sets, Record types and Document types, the centre showing and the inspector editing, records of owned files edited there, what a change of a type does shown before it is kept, and views defined in the document editor's Object tab.
+- 0118 (proposed): records in sections: in a document of a type with `records`, each section at a level is a record, its heading the title, a list of `name: value` fields first and the rest its rich-text body; the records of documents of some types as a set of the catalogue (`sections`).
 - 0082: project link-scheme templates, offline URL resolution, editor and DOCX destinations.
 - 0081: plain metadata values as semantic inline references, document format 2 and staged implementation.
 - 0102: figures (an annotated image paragraph, alt text, full or half width), captions of figures and tables, their numbers per document, and references with computed text in the atom notation of 0081.
