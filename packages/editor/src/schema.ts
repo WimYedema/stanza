@@ -181,6 +181,8 @@ const StanzaBlock = Node.create({
     suppress,
     kind: fromHtml(KIND_ATTRIBUTE),
     text: fromHtml(TEXT_ATTRIBUTE),
+    // The rows of a view as written in the file (ADR 0120), kept as they are until it is saved.
+    written: { default: null, rendered: false },
   }),
   parseHTML: () => [{ tag: `div[${KIND_ATTRIBUTE}]` }],
   renderHTML: ({ node, HTMLAttributes }) => [

@@ -25,6 +25,7 @@ import { registerStanzaTree } from './stanza-tree.js';
 import { ProjectDiagnostics } from './project-diagnostics.js';
 import { StanzaEditorProvider } from './provider.js';
 import { registerDeclareVariant } from './quick-fix.js';
+import { registerWriteViews } from './write-views.js';
 import { SAVED_SCHEME, StylesEditorProvider, savedVersionProvider } from './styles-provider.js';
 import { activationLine, clockNow, timingFile } from './startup-times.js';
 import { registerZoomCommands } from './zoom-status.js';
@@ -47,6 +48,7 @@ export function activate(context: vscode.ExtensionContext): void {
     registerExportDocx(exporter),
     registerPushReview(context.workspaceState),
     ...registerDeclareVariant(diagnostics, saves),
+    ...registerWriteViews(diagnostics),
     vscode.window.registerCustomEditorProvider(
       StanzaEditorProvider.viewType,
       editors,

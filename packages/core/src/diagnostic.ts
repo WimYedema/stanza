@@ -29,7 +29,11 @@ export type DocumentListFix = {
   readonly document: string;
 };
 
-export type Fix = DeclareVariantFix | UseTokensFix | ReferencePathFix | DocumentListFix;
+/** Writes the rows of the views of a document under them again (ADR 0120). */
+export type WriteViewsFix = { readonly kind: 'write-views' };
+
+export type Fix =
+  DeclareVariantFix | UseTokensFix | ReferencePathFix | DocumentListFix | WriteViewsFix;
 
 export interface Diagnostic {
   readonly severity: Severity;

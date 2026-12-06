@@ -86,7 +86,18 @@ function serializeBlock(block: Block, alternateMarker: boolean): string[] {
   return [
     ...annotationLine(block),
     ...serializeBlockContent(block, alternateMarker),
+    ...writtenLines(block),
     ...captionLines(block),
+  ];
+}
+
+/** The rows of a view, written under it as a table marked `written` (ADR 0120). */
+function writtenLines(block: Block): string[] {
+  if (block.type !== 'stanza' || block.written === undefined) return [];
+  return [
+    '',
+    formatAnnotation({ written: true }) ?? '',
+    ...serializeBlockContent(block.written, false),
   ];
 }
 

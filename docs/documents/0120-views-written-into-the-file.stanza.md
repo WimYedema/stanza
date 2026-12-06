@@ -13,7 +13,7 @@ status: "Accepted"
 <!-- stanza: #8tvtgdawk9 -->
 # Views written into the file
 
-Backlog item 320 builds it; from the discussion of item 319 with the product owner on 2026-12-06. Refines ADR 0111 (views), whose decision that the result of a view is never written into the file it reverses. Next to ADR 0104, which keeps the pictures of diagrams in the repository, and ADR 0118, which made the backlog readable as its file. The product owner accepted it on 2026-12-06 with the four proposals of its open points: always written, the definition kept as the fence of ADR 0111, references and keys as links, and out of date a warning of `stanza validate` and a failure of `stanza format --check`.
+Backlog item 320, done 2026-12-06; from the discussion of item 319 with the product owner on 2026-12-06. Refines ADR 0111 (views), whose decision that the result of a view is never written into the file it reverses. Next to ADR 0104, which keeps the pictures of diagrams in the repository, and ADR 0118, which made the backlog readable as its file. The product owner accepted it on 2026-12-06 with the four proposals of its open points: always written, the definition kept as the fence of ADR 0111, references and keys as links, and out of date a warning of `stanza validate` and a failure of `stanza format --check`.
 
 <!-- stanza: #ytrxwd3ad3 -->
 ## Context

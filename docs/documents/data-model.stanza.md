@@ -34,7 +34,7 @@ Decided with the product owner on 2026-12-04. Each is described in the section n
 - A data editor shows the catalogue and the record types. Views are defined in the document editor (Editors).
 - A collection of long or many-field records lives in a data file (YAML or JSON), in a file per record, or in a structured Markdown form; a pipe table is for short records, since a long or wide one is not readable on GitHub either (Where the values live).
 - Existing documents are brought in line with a document type when it is made: the ADRs get the fields of their type. Sections that a type does not name are allowed (Document types).
-- A view's result is not written into the file (Views).
+- A view's rows are written into the file under its definition, as what the view gave when the file was last formatted or saved; the definition stays the truth (Views, ADR 0120).
 - A table's record type is named in the annotation before it (The catalogue).
 - A document says its type in a front matter field (Document types).
 - A number in sequence is a field in the front matter, and the file name carries it too (Keys).
@@ -147,7 +147,7 @@ A view is how a document shows records. It is not part of the data: the same set
 
 The two plain views are a **grid** for several records and **key-value** for one. A form is shown as key-value, and a collection as a grid. The labels and values on a cover or a title block (ADRs 0089, 0090) are already a key-value view of the document's metadata.
 
-A view's result is not written into the file. The file holds the definition of the view, and the table is drawn when the document is shown or built. So the data has one place, and Git diffs show only real changes. On GitHub the definition shows, not the table; weftwork draws views through the library.
+The file holds the definition of the view, and under it the rows it gave when the file was last formatted or saved, as a table marked `written` (ADR 0120, which reverses ADR 0111 on this). The data still has one place: the written rows are never a source, the editor and the build draw each view from the data, and `stanza format` writes the rows again when the data changes. On GitHub the definition shows and the rows under it; weftwork draws views through the library.
 
 The first views can:
 

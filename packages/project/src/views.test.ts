@@ -1,6 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { buildProject } from './build.js';
+import { formatProject } from './format.js';
 import { loadProject } from './load.js';
 import { plainDataSets } from './views.js';
 import { exampleProject, memoryStorage } from './memory-storage.testing.js';
@@ -218,5 +219,80 @@ describe('sets of data for the editor (ADR 0111)', () => {
       ]),
     );
     expect(JSON.parse(JSON.stringify(risks))).toEqual(risks);
+  });
+});
+
+describe('views written into the file (ADR 0120)', () => {
+  const OPEN = view(
+    'a1b2c3d4e5',
+    'data: risks\nfields: [name, status]\nfilter: { status: open }\n',
+  );
+  const WRITTEN = [
+    '<!-- stanza: written -->',
+    '| Risk | Status |',
+    '| --- | --- |',
+    '| [Flood](risks.stanza.md#rk7c2m9x4a) | open |',
+    '| [Drought](risks.stanza.md#rk7c2m9x4a) | open |',
+  ].join('\n');
+  const outOfDate = async (document: string) =>
+    (await loadProject(project(document))).diagnostics
+      .filter((d) => d.code === 'view-out-of-date')
+      .map((d) => `${d.severity} ${String(d.nodeId)} ${String(d.fix?.kind)}`);
+
+  it('are written by format under the view, the keys linked to where their records are', async () => {
+    expect(await outOfDate(report(OPEN))).toEqual(['warning a1b2c3d4e5 write-views']);
+    const storage = project(report(OPEN));
+    const result = await formatProject(storage, { check: false });
+    expect(result.files.find((f) => f.path === 'documents/report.stanza.md')?.status).toBe(
+      'changed',
+    );
+    const written = storage.texts.get('documents/report.stanza.md');
+    expect(written).toBe(report(OPEN, WRITTEN));
+    expect(await outOfDate(written ?? '')).toEqual([]);
+    const again = await formatProject(project(written ?? ''), { check: true });
+    expect(again.files.find((f) => f.path === 'documents/report.stanza.md')?.status).toBe(
+      'unchanged',
+    );
+  });
+
+  it('are written again when they were changed by hand, and checked as out of date', async () => {
+    const edited = report(OPEN, WRITTEN.replace('| open |\n', '| closed |\n'));
+    expect(await outOfDate(edited)).toEqual(['warning a1b2c3d4e5 write-views']);
+    const checked = await formatProject(project(edited), { check: true });
+    expect(checked.files.find((f) => f.path === 'documents/report.stanza.md')?.status).toBe(
+      'changed',
+    );
+    const storage = project(edited);
+    await formatProject(storage, { check: false });
+    expect(storage.texts.get('documents/report.stanza.md')).toBe(report(OPEN, WRITTEN));
+  });
+
+  it('are kept as they were by a view that cannot be drawn', async () => {
+    const unknown = report(view('a1b2c3d4e5', 'data: hazards\n'), WRITTEN);
+    expect(await outOfDate(unknown)).toEqual([]);
+    const storage = project(unknown);
+    await formatProject(storage, { check: false });
+    expect(storage.texts.get('documents/report.stanza.md')).toBeUndefined();
+  });
+
+  it('write a key-value view with its first row in the header row', async () => {
+    const one = view(
+      'k3y4v5a6b7',
+      'data: risks\nlayout: key-value\nkey: Fire\nfields: [name, status]\n',
+    );
+    const storage = project(report(one));
+    await formatProject(storage, { check: false });
+    expect(storage.texts.get('documents/report.stanza.md')).toContain(
+      '<!-- stanza: written -->\n| Risk | [Fire](risks.stanza.md#rk7c2m9x4a) |\n| --- | --- |\n| Status | mitigated |\n',
+    );
+  });
+
+  it('do not change what the build draws', async () => {
+    const { tables } = await built(report(OPEN, WRITTEN.replace('Flood', 'Typed over')));
+    expect(tables[0]?.rows).toEqual([
+      ['Risk', 'Status'],
+      ['Flood', 'open'],
+      ['Drought', 'open'],
+    ]);
   });
 });

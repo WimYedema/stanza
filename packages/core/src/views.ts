@@ -406,6 +406,17 @@ export interface ViewCell {
   readonly text: string;
   /** True for a value of a `rich-text` field, whose text is Markdown. */
   readonly rich: boolean;
+  /**
+   * The text in parts, where some part names a record: a reference, or the key of the row's own
+   * record. Joined, the parts are the text. Written views link those parts (ADR 0120).
+   */
+  readonly parts?: readonly ViewCellPart[];
+}
+
+/** A part of the text of a cell, and the record it names, if any. */
+export interface ViewCellPart {
+  readonly text: string;
+  readonly record?: { readonly type: string; readonly key: string };
 }
 
 export interface ViewRow {
@@ -445,22 +456,41 @@ function columns(view: ViewDefinition, type: RecordType, options: DrawOptions): 
     view.fields ?? type.fields.filter((field) => field.builtIn !== true).map((f) => f.name);
   return names.flatMap((name): Column[] => {
     const field: RecordField | undefined = recordField(type, name);
+    // The key of the row's own record names it.
+    const own = (record: CheckedRecord, text: string): ViewCell =>
+      record.key === undefined || text === ''
+        ? { text, rich: false }
+        : { text, rich: false, parts: [{ text, record: { type: type.name, key: record.key } }] };
     if (field === undefined) {
       if (name !== KEY_FIELD_NAME) return [];
-      return [{ label: 'Key', cell: (record) => ({ text: record.key ?? '', rich: false }) }];
+      return [{ label: 'Key', cell: (record) => own(record, record.key ?? '') }];
     }
     const rich =
       field.type.kind === 'rich-text' ||
       (field.type.kind === 'list' && field.type.of.kind === 'rich-text');
+    const { type: fieldType } = field;
+    const to =
+      fieldType.kind === 'reference'
+        ? fieldType.to
+        : fieldType.kind === 'list' && fieldType.of.kind === 'reference'
+          ? fieldType.of.to
+          : undefined;
     return [
       {
         label: field.label,
         cell: (record) => {
           const value = record.values.get(field.name);
-          return {
-            text: isEmpty(value) ? '' : formatValue(field.type, value, formats, options.reference),
-            rich,
-          };
+          if (isEmpty(value)) return { text: '', rich };
+          const text = formatValue(fieldType, value, formats, options.reference);
+          if (field.name === type.key) return own(record, text);
+          if (to === undefined) return { text, rich };
+          // A reference, or a list of them: each value names a record of the type it refers to.
+          const keys = typeof value === 'string' ? [value] : value;
+          const parts = keys.flatMap((key, index): ViewCellPart[] => [
+            ...(index > 0 ? [{ text: ', ' }] : []),
+            { text: options.reference?.(to, key) ?? key, record: { type: to, key } },
+          ]);
+          return { text, rich, parts };
         },
       },
     ];

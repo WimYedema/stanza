@@ -1805,3 +1805,12 @@ Dogfood: the backlog and the ADR index of this repository as typed records. The 
 - done: 2026-12-06
 
 Records in sections in the editor (ADR 0118, after item 317): the list of fields of a record edited as a form (item 102), with fixed names, a control per type, required empty fields marked and an empty field offered to be filled in; Insert record, which adds a heading with the list of fields of the type and the next number of its sequence; the list drawn as a key-value table in the browser CSS, as the build draws it. In the editor a line shows the label of its field and hides the name it is written with, which cannot be typed over, and lines are added only from the fields that the record at the cursor offers.
+
+<!-- stanza: #qr0hdjbd5p -->
+## Views written into the file
+
+- number: 320
+- size: M
+- done: 2026-12-06
+
+Views written into the file (ADR 0120; product owner, 2026-12-06): the rows of a view as a table marked `written` right after its `stanza-view` block, read into the view and never a table of the document; references and the keys of records as links to where the records are; written by `stanza format` and by the editor on save; `view-out-of-date` (warning, with a fix) and `written-table-alone` (error); a document with a table out of date is not in normal form, so `stanza format --check` fails; the build still draws each view from the data. The examples with views have their tables. A view with an error, or of a set with errors, keeps the rows written last. A key-value view writes its first row in the header row, as a form does. The editor keeps the rows as they are while editing; the host writes them on save from the project as last read, and the quick fix of `view-out-of-date` writes them at once.

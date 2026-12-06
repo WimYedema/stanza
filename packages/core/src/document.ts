@@ -104,6 +104,11 @@ export interface StanzaBlock extends BlockBase {
   readonly text: string;
   /** The caption of a view (ADR 0111), which numbers it with the tables; only at the top level. */
   readonly caption?: readonly Inline[];
+  /**
+   * The rows of a view as written into the file under it (ADR 0120): what the view gave when it
+   * was last written, never a table of the document and never a source of data.
+   */
+  readonly written?: Table;
 }
 
 /** The share of the text width that a figure takes (ADR 0102). */

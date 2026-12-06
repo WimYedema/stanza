@@ -8,6 +8,7 @@ export type {
   Fix,
   Severity,
   UseTokensFix,
+  WriteViewsFix,
 } from './diagnostic.js';
 export type {
   Block,
@@ -480,6 +481,7 @@ export {
   type PlainViewData,
   type RecordSource,
   type ViewCell,
+  type ViewCellPart,
   type ViewContext,
   type ViewDefinition,
   type ViewFilter,

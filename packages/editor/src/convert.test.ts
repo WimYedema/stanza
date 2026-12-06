@@ -162,6 +162,32 @@ describe('fromEditorContent', () => {
     ]);
   });
 
+  it('keeps the rows written under a view, and its caption (ADR 0120)', () => {
+    const text = [
+      '---',
+      'stanza-format: 1',
+      'title: "T"',
+      '---',
+      '',
+      '<!-- stanza: #v4k8p2m7qa -->',
+      '```stanza-view',
+      'data: risks',
+      '```',
+      '',
+      '<!-- stanza: written -->',
+      '| Risk | Owner |',
+      '| --- | --- |',
+      '| Flood | [Ann](people.stanza.md#p000000001) |',
+      '',
+      '<!-- stanza: .caption -->',
+      'The risks',
+      '',
+    ].join('\n');
+    const parsed = parseDocument(text);
+    expect(parsed.diagnostics).toEqual([]);
+    expect(serializeDocument(viaEditor(parsed.document))).toBe(text);
+  });
+
   it('keeps an empty list item, an empty code block and a stanza block as they are', () => {
     const node = docOf([
       { type: 'bulletList', content: [{ type: 'listItem', content: [] }] },

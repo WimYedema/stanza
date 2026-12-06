@@ -28,14 +28,6 @@ The rest of the work on data, after the ADRs above. The note `data-model` sets t
 
 The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
 
-<!-- stanza: #qr0hdjbd5p -->
-### Views written into the file
-
-- number: 320
-- size: M
-
-Views written into the file (ADR 0120; product owner, 2026-12-06): the rows of a view as a table marked `written` right after its `stanza-view` block, read into the view and never a table of the document; references and the keys of records as links to where the records are; written by `stanza format` and by the editor on save; `view-out-of-date` (warning, with a fix) and `written-table-alone` (error); a document with a table out of date is not in normal form, so `stanza format --check` fails; the build still draws each view from the data. The examples and fixtures with views get their tables.
-
 <!-- stanza: #j6zw6dbnnk -->
 ### The ADR index as typed records
 

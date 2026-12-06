@@ -11,6 +11,7 @@ import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { findRoot } from './project-files.js';
 import { normalized } from './review.js';
 import { FIX_DOCUMENT_LIST_COMMAND } from './document-list-commands.js';
+import { WRITE_VIEWS_COMMAND } from './write-views.js';
 
 export const DECLARE_VARIANT_COMMAND = 'stanza.declareVariant';
 export const USE_TOKENS_COMMAND = 'stanza.useTokens';
@@ -29,6 +30,14 @@ class FixActions implements vscode.CodeActionProvider {
     for (const diagnostic of context.diagnostics) {
       const fix = this.diagnostics.fixOf(document.uri, diagnostic);
       if (fix === undefined) continue;
+      if (fix.kind === 'write-views') {
+        const title = 'Write the rows of the views again';
+        const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
+        action.diagnostics = [diagnostic];
+        action.command = { command: WRITE_VIEWS_COMMAND, title, arguments: [document.uri] };
+        actions.push(action);
+        continue;
+      }
       if (fix.kind === 'document-list') {
         const title =
           fix.action === 'append'

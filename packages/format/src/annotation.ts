@@ -25,6 +25,8 @@ export interface Annotation {
   readonly alt?: string;
   /** Checks suppressed on the block, with their reasons (ADR 0110). */
   readonly suppress?: readonly BlockSuppression[];
+  /** The table is the written rows of the view before it (ADR 0120). */
+  readonly written?: true;
 }
 
 export interface ParsedAnnotation {
@@ -57,6 +59,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
   let decorative: true | undefined;
   let alt: string | undefined;
   let suppress: readonly BlockSuppression[] | undefined;
+  let written: true | undefined;
 
   for (const [token] of body.matchAll(TOKEN)) {
     if (token.startsWith('#')) {
@@ -110,6 +113,8 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
         if (read.suppress.length > 0) suppress = read.suppress;
       } else if (pair?.[1] !== undefined) {
         report('warning', 'annotation-unknown-key', `Unknown annotation key "${pair[1]}".`);
+      } else if (token === 'written') {
+        written = true;
       } else {
         report('warning', 'annotation-unexpected-token', `Unexpected token "${token}".`);
       }
@@ -126,6 +131,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
     ...(decorative !== undefined ? { decorative } : {}),
     ...(alt !== undefined ? { alt } : {}),
     ...(suppress !== undefined ? { suppress } : {}),
+    ...(written !== undefined ? { written } : {}),
   };
   return { annotation, diagnostics };
 }
@@ -133,6 +139,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
 /** The annotation comment for a block, or undefined when there is nothing to record. */
 export function formatAnnotation(annotation: Annotation): string | undefined {
   const parts: string[] = [];
+  if (annotation.written !== undefined) parts.push('written');
   if (annotation.id !== undefined) parts.push(`#${annotation.id}`);
   if (annotation.style !== undefined) parts.push(`.${annotation.style}`);
   if (annotation.recordType !== undefined) parts.push(`type="${annotation.recordType}"`);

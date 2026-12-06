@@ -89,9 +89,11 @@ export {
 export { loadData, type LoadedDataSet, type SetProblem, type SetSource } from './data.js';
 export {
   checkDocumentViews,
+  checkWrittenViews,
   drawDocumentViews,
   plainDataSets,
   viewData,
+  writeDocumentViews,
   type ViewData,
 } from './views.js';
 export { styleUsage, type StyleUse, type StyleUsage, type UseKind } from './style-usage.js';
