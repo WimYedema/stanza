@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { validateDocument } from './document-validation.js';
 import type { Block, Document, Inline, Mark, Paragraph } from './document.js';
 import { isNodeId, type NodeId } from './ids.js';
-import { findBroken, findIncoming, indexReferences, resolveReference } from './references.js';
+import {
+  findBroken,
+  findIncoming,
+  indexReferences,
+  parseRowTarget,
+  resolveReference,
+  rowTarget,
+} from './references.js';
 import { n, plainStyle, sheet } from './stylesheet.testing.js';
 import { plainCell } from './table-cell.js';
 
@@ -43,6 +50,21 @@ describe('indexReferences', () => {
     },
   );
   const index = indexReferences(document);
+
+  it('resolves a reference to a row to its table, and only to a table (ADR 0121)', () => {
+    expect(rowTarget(B, 'TB3')).toBe('bbbbbbbbbb/TB3');
+    expect(rowTarget(B, 'Data store/2')).toBe('bbbbbbbbbb/Data%20store%2F2');
+    expect(parseRowTarget('bbbbbbbbbb/Data%20store%2F2')).toEqual({
+      table: B,
+      key: 'Data store/2',
+    });
+    expect(parseRowTarget('bbbbbbbbbb')).toBeUndefined();
+    expect(parseRowTarget('bbbbbbbbbb/')).toBeUndefined();
+    expect(parseRowTarget('bbbbbbbbbb/%E0%A4%A')).toBeUndefined();
+    expect(parseRowTarget('my-title/x')).toBeUndefined();
+    expect(resolveReference(index, 'bbbbbbbbbb/TB3')?.id).toBe(B);
+    expect(resolveReference(index, 'aaaaaaaaaa/TB3')).toBeUndefined();
+  });
 
   it('lists the blocks that have an ID as targets, with their kind and path', () => {
     expect([...index.targets.values()]).toEqual([
@@ -130,6 +152,16 @@ describe('broken references in the validation', () => {
         }),
       ),
     ).toEqual([]);
+  });
+
+  it('reports a reference to a row of a block that is no table (ADR 0121)', () => {
+    const found = validateDocument(
+      documentOf(heading(A, run('H')), paragraph(run('row', to(`${A}/TB3`)))),
+      stylesheet,
+    ).filter((d) => d.code === 'broken-reference');
+    expect(found.map((d) => d.message)).toEqual([
+      'The reference "row" points at a row of aaaaaaaaaa, which is not a table in this document.',
+    ]);
   });
 
   it('reports a reference to a block that was deleted, with the block that holds it', () => {

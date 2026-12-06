@@ -1,3 +1,4 @@
+import { checkRowReferences, tableRows } from './row-references.js';
 import {
   collectBlockIds,
   checkReferencePaths,
@@ -302,6 +303,8 @@ export async function loadProject(
   }
   const data = await loadData(storage, settings, documents);
   diagnostics.push(...data.diagnostics);
+  // A reference to a row names a key of a table of a record type (ADR 0121).
+  diagnostics.push(...checkRowReferences(documents, references, tableRows(data.sets)));
   // The views of the documents are checked against the sets just read (ADR 0111).
   const views = viewData(data.sets);
   for (const { path, document } of documents) {

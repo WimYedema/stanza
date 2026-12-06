@@ -1,3 +1,4 @@
+import { referredRows, tableRows } from './row-references.js';
 import { applyDefaults, indexProjectReferences, indexReferences } from '@stanza/core';
 import { exportDocx } from '@stanza/export-docx';
 import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
@@ -114,6 +115,7 @@ export async function documentBytes(
     ...(source !== undefined ? { source } : {}),
     protection: options.protection ?? settings.reviewProtection ?? 'comments',
     otherTargets: referenceTargets(loaded.documents)(documentPath),
+    referredRows: referredRows(loaded.documents, tableRows(loaded.data)),
     ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
   });
   // The exporter checks the document again, so its findings repeat those of loading.

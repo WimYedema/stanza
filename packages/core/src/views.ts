@@ -586,6 +586,8 @@ export interface RecordSource {
   readonly path: string;
   /** The block it is in: the table of a record of a table. */
   readonly nodeId?: string;
+  /** The key of a record of a table of a record type, which names its row (ADR 0121). */
+  readonly row?: string;
   /** The line of a record of a data file, counted from 1. */
   readonly line?: number;
 }

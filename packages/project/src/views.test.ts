@@ -215,7 +215,7 @@ describe('sets of data for the editor (ADR 0111)', () => {
       ['Flood', 'Fire', 'Drought'].map((key, index) => [
         key,
         index === 1 ? 'mitigated' : 'open',
-        { path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a' },
+        { path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a', row: key },
       ]),
     );
     expect(JSON.parse(JSON.stringify(risks))).toEqual(risks);
@@ -231,8 +231,8 @@ describe('views written into the file (ADR 0120)', () => {
     '<!-- stanza: written -->',
     '| Risk | Status |',
     '| --- | --- |',
-    '| [Flood](risks.stanza.md#rk7c2m9x4a) | open |',
-    '| [Drought](risks.stanza.md#rk7c2m9x4a) | open |',
+    '| [Flood](risks.stanza.md#rk7c2m9x4a/Flood) | open |',
+    '| [Drought](risks.stanza.md#rk7c2m9x4a/Drought) | open |',
   ].join('\n');
   const outOfDate = async (document: string) =>
     (await loadProject(project(document))).diagnostics
@@ -283,7 +283,7 @@ describe('views written into the file (ADR 0120)', () => {
     const storage = project(report(one));
     await formatProject(storage, { check: false });
     expect(storage.texts.get('documents/report.stanza.md')).toContain(
-      '<!-- stanza: written -->\n| Risk | [Fire](risks.stanza.md#rk7c2m9x4a) |\n| --- | --- |\n| Status | mitigated |\n',
+      '<!-- stanza: written -->\n| Risk | [Fire](risks.stanza.md#rk7c2m9x4a/Fire) |\n| --- | --- |\n| Status | mitigated |\n',
     );
   });
 

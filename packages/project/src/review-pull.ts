@@ -1,3 +1,4 @@
+import { referredRows, tableRows } from './row-references.js';
 import {
   applyDefaults,
   contentHash,
@@ -340,6 +341,7 @@ async function builtParagraphs(
     {
       timestamp: DEFAULT_BUILD_DATE,
       otherTargets: referenceTargets(loaded.documents)(path),
+      referredRows: referredRows(loaded.documents, tableRows(loaded.data)),
       ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
     },
   );

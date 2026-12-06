@@ -6,6 +6,7 @@ import {
   plainDataSet,
   referenceTexts,
   relativeReferenceFile,
+  rowTarget,
   type Block,
   type CheckedSet,
   type CheckedRecord,
@@ -42,7 +43,11 @@ export interface ViewData {
 /** Where a record of a set is: the table of a record of a table, its document, or its line. */
 function sourceOf(loaded: LoadedDataSet, record: CheckedRecord): RecordSource | undefined {
   const { source } = loaded;
-  if (source.kind === 'table') return { path: source.document, nodeId: source.id };
+  if (source.kind === 'table') {
+    // A row of a table is a target of its own; a form is its block (ADR 0121).
+    const row = record.record.row !== undefined ? record.key : undefined;
+    return { path: source.document, nodeId: source.id, ...(row !== undefined ? { row } : {}) };
+  }
   if (source.kind === 'documents') {
     const path = source.paths[record.place - 1];
     return path === undefined ? undefined : { path };
@@ -203,7 +208,10 @@ function drawBlocks<T extends Block | ListItemBlock>(
  */
 function hrefOf(path: string, source: RecordSource | undefined): string | undefined {
   if (source === undefined || source.line !== undefined) return undefined;
-  const id = source.nodeId === undefined ? '' : `#${source.nodeId}`;
+  const id =
+    source.nodeId === undefined
+      ? ''
+      : `#${source.row === undefined ? source.nodeId : rowTarget(source.nodeId, source.row)}`;
   if (source.path === path) return id === '' ? undefined : id;
   return `${relativeReferenceFile(path, source.path)}${id}`;
 }

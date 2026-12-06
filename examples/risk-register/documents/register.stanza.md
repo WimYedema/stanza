@@ -108,6 +108,8 @@ The actions are kept in this table. Its rows are records of the type `action`, a
 | A-02 | Test the takeover by the second server | R-002 | 2027-01-31 | yes |
 | A-03 | Write down the closing of the books | R-004 | 2027-03-31 | no |
 
+Action [A-02](#ac7k2m9x4b/A-02) is done: the second server took over in the test. A reference to a row names the table and the key of the row.
+
 The actions still to do, by due date:
 
 <!-- stanza: #vw8h3j6n2p -->

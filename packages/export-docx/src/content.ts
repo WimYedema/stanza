@@ -18,6 +18,7 @@ import {
   isNodeId,
   resolveParagraphStyle,
   parseReferenceLink,
+  parseRowTarget,
   resolveLink,
   type LinkSchemes,
   resolveBreakStyle,
@@ -62,7 +63,7 @@ import {
   WidthType,
   type ParagraphChild,
 } from 'docx';
-import { bookmarkName } from './bookmark-name.js';
+import { bookmarkName, rowBookmarkName } from './bookmark-name.js';
 import { LIST_IDENTIFIERS, entryField } from './fields.js';
 import { MAX_LIST_LEVEL, type ListNumbering } from './list-numbering.js';
 import type { PageGeometry } from './page.js';
@@ -94,6 +95,11 @@ export interface BuildContext {
   readonly diagnostics: Diagnostic[];
   /** The blocks of the other documents of the project that a reference may point at. */
   readonly otherTargets: ReadonlyMap<string, ReferenceFile>;
+  /**
+   * The rows of the tables of record types that a reference points at, by the table's ID: the key
+   * of each row by its index (ADR 0121). Each gets a bookmark on its first cell.
+   */
+  readonly referredRows: ReadonlyMap<string, ReadonlyMap<number, string>>;
 }
 
 /** Where a block of another document is: the DOCX file of its document, relative to this one. */
@@ -161,11 +167,15 @@ function inlineChildren(
         }),
     );
     if (link === undefined) children.push(...runs);
-    else if (target !== undefined && isNodeId(target)) {
-      const other = context.otherTargets.get(target);
+    else if (target !== undefined && (isNodeId(target) || parseRowTarget(target) !== undefined)) {
+      // A row is a bookmark of its own, in the document of its table (ADR 0121).
+      const row = parseRowTarget(target);
+      const anchor =
+        row === undefined ? bookmarkName(target as NodeId) : rowBookmarkName(row.table, row.key);
+      const other = context.otherTargets.get(row?.table ?? target);
       if (other === undefined) {
         // The validation has seen that the block is there, and every block with an ID has a bookmark.
-        children.push(new InternalHyperlink({ anchor: bookmarkName(target), children: runs }));
+        children.push(new InternalHyperlink({ anchor, children: runs }));
       } else {
         if (!other.built) {
           const text = content.slice(index, end).map(inlineText).join('');
@@ -175,9 +185,7 @@ function inlineChildren(
             message: `The reference "${text}" points at a document that is not built, so its link has no file to go to.`,
           });
         }
-        children.push(
-          new ExternalHyperlink({ link: `${other.href}#${bookmarkName(target)}`, children: runs }),
-        );
+        children.push(new ExternalHyperlink({ link: `${other.href}#${anchor}`, children: runs }));
       }
     } else if (reference !== undefined && reference.file !== '') {
       const file = context.otherTargets.get(link.href);
@@ -222,8 +230,13 @@ function paragraphOf(
 
 /** The first ID is the outermost bookmark. */
 function inBookmarks(ids: readonly NodeId[], children: ParagraphChild[]): ParagraphChild[] {
-  return ids.reduceRight<ParagraphChild[]>(
-    (inner, id) => [new Bookmark({ id: bookmarkName(id), children: inner })],
+  return inNamedBookmarks(ids.map(bookmarkName), children);
+}
+
+/** The first name is the outermost bookmark. */
+function inNamedBookmarks(names: readonly string[], children: ParagraphChild[]): ParagraphChild[] {
+  return names.reduceRight<ParagraphChild[]>(
+    (inner, name) => [new Bookmark({ id: name, children: inner })],
     children,
   );
 }
@@ -556,7 +569,7 @@ function percent(weight: number, total: number): `${number}%` {
 function tableCell(
   cell: TableCellBlock,
   style: StyleName,
-  ids: readonly NodeId[],
+  bookmarks: readonly string[],
   width: `${number}%` | undefined,
   context: BuildContext,
   path: string,
@@ -569,15 +582,17 @@ function tableCell(
         (child): child is Paragraph => child instanceof Paragraph,
       );
     }
-    const children = inBookmarks(
-      index === 0 ? ids : [],
+    const children = inNamedBookmarks(
+      index === 0 ? bookmarks : [],
       inlineChildren(block.content, style, context, runContext),
     );
     return [new Paragraph({ style: wordStyleId(style), children })];
   });
   // Word needs a paragraph in every cell.
   if (paragraphs.length === 0) {
-    paragraphs.push(new Paragraph({ style: wordStyleId(style), children: inBookmarks(ids, []) }));
+    paragraphs.push(
+      new Paragraph({ style: wordStyleId(style), children: inNamedBookmarks(bookmarks, []) }),
+    );
   }
   return new TableCell({
     ...(width !== undefined ? { width: { size: width, type: WidthType.PERCENTAGE } } : {}),
@@ -632,7 +647,7 @@ function buildTable(
       tableCell(
         cell,
         cellStyle,
-        column === 0 ? idsOf(table) : [],
+        column === 0 ? idsOf(table).map(bookmarkName) : [],
         width(column),
         context,
         `${path}.header[${String(column)}]`,
@@ -640,7 +655,16 @@ function buildTable(
       ),
     ),
   });
-  // A table without a header row carries its IDs in its first cell.
+  // A table without a header row carries its IDs in its first cell; a row that a reference
+  // points at carries its own bookmark there (ADR 0121).
+  const referred = table.id === undefined ? undefined : context.referredRows.get(table.id);
+  const rowBookmarks = (rowIndex: number): string[] => {
+    const own = rowIndex === 0 && table.header.length === 0 ? idsOf(table).map(bookmarkName) : [];
+    const key = table.form === undefined ? referred?.get(rowIndex) : undefined;
+    return key === undefined || table.id === undefined
+      ? own
+      : [...own, rowBookmarkName(table.id, key)];
+  };
   const rows = table.rows.map(
     (row, rowIndex) =>
       new TableRow({
@@ -649,7 +673,7 @@ function buildTable(
           tableCell(
             cell,
             cellStyle,
-            column === 0 && rowIndex === 0 && table.header.length === 0 ? idsOf(table) : [],
+            column === 0 ? rowBookmarks(rowIndex) : [],
             width(column),
             context,
             `${path}.rows[${String(rowIndex)}][${String(column)}]`,

@@ -72,6 +72,7 @@ sort: [number]
 | [0113](0113-forms.stanza.md) | core, format, editor | Forms: a two-column table with \`form="\<record type>"\`, one row per field. |  |
 | [0118](0118-records-in-sections.stanza.md) | core, format, project, editor | Records in sections: each section at a level of a document of a type with \`records\` is a record. |  |
 | [0120](0120-views-written-into-the-file.stanza.md) | core, format, project, editor, vscode | Views written into the file: the rows of a view as a table marked \`written\`, kept up to date by \`stanza format\` and on save. | [Views](0111-views.stanza.md) |
+| [0121](0121-references-to-rows-of-tables.stanza.md) | core, format, export-docx, editor, project | A reference to a row of a typed table names the table and the key of the row (\`#\<table ID>/\<key>\`); paragraphs in cells get no IDs. | [References inside a document](0068-references-inside-a-document.stanza.md), [References between documents](0073-references-between-documents.stanza.md), [Views written into the file](0120-views-written-into-the-file.stanza.md) |
 
 <!-- stanza: #v9etm4erq9 -->
 ## Stylesheet and pages

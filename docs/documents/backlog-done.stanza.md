@@ -1824,3 +1824,12 @@ Views written into the file (ADR 0120; product owner, 2026-12-06): the rows of a
 - done: 2026-12-06
 
 The ADR index from fields on the ADRs (ADR 0119; product owner, 2026-12-06): the record type `adr` gains `topic`, `packages`, `summary` and `refines`; the 118 ADRs are migrated once from `docs/INDEX.md` and the lines under their titles; `docs/documents/adr-index.stanza.md` takes the place of `INDEX.md`, with a section of proposed ADRs and a view of the ADRs per topic; CLAUDE.md and the other documents that name `INDEX.md` follow. The rest of item 158. After item 320. Built: the four fields on the record type `adr`, the 119 ADRs migrated (summaries from the lines of the old index, `refines` from the lines under the titles and the chains of the index), and `adr-index` with a view per topic; `docs/INDEX.md` is gone.
+
+<!-- stanza: #09chd7rsnf -->
+## References to table rows and to paragraphs in table cells
+
+- number: 175
+- size: M
+- done: 2026-12-06
+
+References to table rows and to paragraphs in table cells (for example the boundaries TB1 to TB8 of the threat model): IDs on blocks inside cells and rows, which annotations do not allow now (they are read only before top-level blocks). The key of a row is a column (note `data-model`), so a reference to a row can name its key; IDs on paragraphs in cells are still a dialect decision. Dialect decision first. Added with item 116. Built (ADR 0121): a reference to a row of a typed table is `#<table ID>/<key>`; the project checks the key (`broken-reference`); the DOCX gives each row that is referred to a bookmark on its first cell; written views link to the row; Ctrl-click opens the table. Paragraphs in cells get no IDs. The editor's part is item 322.

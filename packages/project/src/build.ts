@@ -1,3 +1,4 @@
+import { referredRows, tableRows } from './row-references.js';
 import { applyDefaults, isSafeRelativePath, type ReviewProtection } from '@stanza/core';
 import { exportDocx } from '@stanza/export-docx';
 import { applyProjectChecks } from './checks.js';
@@ -99,6 +100,8 @@ export async function buildProject(
     options.revisions,
   );
   const views = viewData(loaded.data);
+  // The rows that references point at get bookmarks (ADR 0121).
+  const rows = referredRows(loaded.documents, tableRows(loaded.data));
   for (const { path, document } of built) {
     const source = stamps.get(path);
     // The effective metadata has the project's defaults filled in, and the views are drawn as
@@ -119,6 +122,7 @@ export async function buildProject(
       diagrams: loaded.diagramPictures,
       documentPath: path,
       otherTargets: targetsFor(path),
+      referredRows: rows,
       ...(source !== undefined ? { source } : {}),
       protection: options.protection ?? settings.reviewProtection ?? 'comments',
       ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),

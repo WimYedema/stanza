@@ -13,6 +13,7 @@ import {
   withBuiltInStyles,
   parseReferenceLink,
   referenceFile,
+  parseRowTarget,
   resolveProjectReference,
   resolveLink,
   type Block,
@@ -159,7 +160,9 @@ export class StanzaEditorProvider
     const external = /^[a-z][a-z0-9+.-]*:/i.test(target);
     if (
       (!external && link === undefined) ||
-      (link?.target !== undefined && !isNodeId(link.target))
+      (link?.target !== undefined &&
+        !isNodeId(link.target) &&
+        parseRowTarget(link.target) === undefined)
     ) {
       await vscode.window.showErrorMessage(
         'Stanza: use an immutable block ID, not a heading title fragment, for a reference.',
@@ -206,9 +209,12 @@ export class StanzaEditorProvider
       );
       return;
     }
-    if (link.target !== undefined && isNodeId(link.target) && index.duplicates.has(link.target)) {
+    // A reference to a row goes to its table (ADR 0121).
+    const id =
+      link.target === undefined ? undefined : (parseRowTarget(link.target)?.table ?? link.target);
+    if (id !== undefined && isNodeId(id) && index.duplicates.has(id)) {
       await vscode.window.showErrorMessage(
-        `Stanza: reference #${link.target} is ambiguous because its ID is duplicated.`,
+        `Stanza: reference #${link.target ?? ''} is ambiguous because its ID is duplicated.`,
       );
       return;
     }
@@ -218,9 +224,9 @@ export class StanzaEditorProvider
       ({ path }) => path === (link.target === undefined ? hinted : resolved?.file),
     );
     const block =
-      destination === undefined || link.target === undefined || !isNodeId(link.target)
+      destination === undefined || id === undefined || !isNodeId(id)
         ? undefined
-        : topLevelBlock(destination.document, link.target);
+        : topLevelBlock(destination.document, id);
     if (destination === undefined || (link.target !== undefined && block === undefined)) {
       await vscode.window.showErrorMessage(
         link.target === undefined

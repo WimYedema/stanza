@@ -101,7 +101,7 @@ export function cellValue(field: RecordField, cell: TableCell): RawValue {
  */
 export function tableRecords(table: Table, type: RecordType): readonly DataRecord[] {
   const columns = matchColumns(table.header.map(cellText), type);
-  return table.rows.map((row) => {
+  return table.rows.map((row, rowIndex) => {
     const values = new Map<string, RawValue>();
     let key: string | undefined;
     row.forEach((cell, index) => {
@@ -116,6 +116,7 @@ export function tableRecords(table: Table, type: RecordType): readonly DataRecor
       values,
       ...(key !== undefined && key !== '' ? { key } : {}),
       ...(table.id !== undefined ? { nodeId: table.id } : {}),
+      row: rowIndex,
     };
   });
 }

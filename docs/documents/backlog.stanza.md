@@ -28,13 +28,14 @@ The rest of the work on data, after the ADRs above. The note `data-model` sets t
 
 The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
 
-<!-- stanza: #09chd7rsnf -->
-### References to table rows and to paragraphs in table cells
+<!-- stanza: #xndmyw2bhc -->
+### References to rows in the editor
 
-- number: 175
-- size: M
+- number: 322
+- size: S
+- depends-on: 175
 
-References to table rows and to paragraphs in table cells (for example the boundaries TB1 to TB8 of the threat model): IDs on blocks inside cells and rows, which annotations do not allow now (they are read only before top-level blocks). The key of a row is a column (note `data-model`), so a reference to a row can name its key; IDs on paragraphs in cells are still a dialect decision. Dialect decision first. Added with item 116.
+References to rows in the editor (ADR 0121): making a reference (ADRs 0069, 0071) offers the rows of the typed tables of the document by their key and the first text field of their type, and following a reference to a row goes to the row, not to its table. The webview has the sets of data (with the key of each row), so the list can be built there; going to a row needs a reveal of a cell, which the host has only for top-level blocks now. Split from item 175 on 2026-12-06.
 
 <!-- stanza: #kpw5jtjg5q -->
 ### Cell styles chosen by the content of the cell
@@ -117,6 +118,14 @@ Tables, merge repeated values: `merge-repeats` on a column merges adjacent equal
 - size: M
 
 Tables, merged cells: `colspan` and `rowspan`, probably as a marker on the cell in the `stanza-table` body. ADR first.
+
+<!-- stanza: #88sfbb6kgh -->
+### What a reference shows: a field of the record it names
+
+- number: 321
+- size: M
+
+What a reference shows: a field of the record it names, in place of its title. One mechanism for every place a reference is drawn: a reference field in a view (the column Refines of `adr-index` shows the titles of the ADRs, where their numbers would make the chains easier to follow; ADR 0119), a reference in the body text (item 176: the number or the title of the target) and a metadata value (ADR 0081). Possible forms: a field path in a view (`refines.number`), a default per record type (`shows: number`), or both. The rows written into the file (ADR 0120) follow it. ADR first. Asked for by the product owner on 2026-12-06, after item 319.
 
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review

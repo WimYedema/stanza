@@ -257,6 +257,8 @@ export interface DataRecord {
   /** Where the record is: its line in the file, or the ID of its table's row. */
   readonly line?: number;
   readonly nodeId?: NodeId;
+  /** The index of its row in its table, counted from 0, for a record of a table (ADR 0121). */
+  readonly row?: number;
 }
 
 /** A set of the catalogue, read, with its record type. */

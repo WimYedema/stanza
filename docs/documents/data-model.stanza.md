@@ -25,7 +25,7 @@ Decided with the product owner on 2026-12-04. Each is described in the section n
 - A field can be rich text, also in a grid (The model).
 - Values are stored in one canonical form; the view formats them. Looks belong to the view and the stylesheet, not to the type (The model).
 - Every record has a key: a key field of the type, which can be numbered in sequence, or a key that Stanza assigns. A reference by place to a record of a read-only file is warned about (Keys).
-- The key of a row of a table is a column (Keys).
+- The key of a row of a table is a column (Keys). A reference to a row names its table and its key, `#<table ID>/<key>` (ADR 0121).
 - The project has a catalogue: one place that names each set of data, its source and its record type (The catalogue).
 - A document type can require sections. A section's rule says which heading is there, the kind of content and typed content; counts and limits wait (Document types).
 - The model and the view are separate. Views start simple: select and order columns, filter by a choice field, sort. This reverses item 207, which kept filters out of Stanza (Views).
@@ -198,5 +198,5 @@ Then items to build each, as for the style editor.
 - Record types and the catalogue: 207. Views: 280. The data editor: 281. Typed backlog: 158.
 - Forms: 100, 101, 102, 103. Cell styles by value: 99.
 - Data files: 170, 181. Revision history from Git: 209.
-- Tables: 204, 206, 208, 236. References to rows: 175.
+- Tables: 204, 206, 208, 236. References to rows: 175 (ADR 0121), 322.
 - Document types and checks: 148, 149. TODO records: 196.
