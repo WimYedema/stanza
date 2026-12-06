@@ -20,6 +20,8 @@ import {
   FORM_LABEL_CLASS,
   FORM_VALUE_CLASS,
   LIST_CLASS,
+  RECORD_FIELDS_CLASS,
+  RECORD_LABEL_CLASS,
   SCOPE_CLASS,
   breakClass,
   characterClass,
@@ -28,6 +30,9 @@ import {
   paragraphClass,
   tableClass,
 } from './class-names.js';
+
+/** The width of the label column of a list of fields drawn as a key-value table (ADR 0118). */
+const RECORD_LABEL_WIDTH = '30%';
 
 export interface CssOptions {
   /** The class of the editor root that every rule is scoped to. Defaults to `stanza-document`. */
@@ -265,6 +270,51 @@ class Compiler {
     };
     band(style.bandedRows?.odd, 'even', 'odd');
     band(style.bandedRows?.even, 'odd', 'even');
+
+    // The list of fields of a record in a section (ADR 0118) is drawn as a key-value table: a row
+    // per item, the label of its field in a header column and the value beside it.
+    const fields = `${table}.${RECORD_FIELDS_CLASS}`;
+    const padding = pt(style.cellPaddingPt ?? 0);
+    const list: Declarations = new Map([['list-style', 'none']]);
+    if (outerBorder !== undefined) list.set('border', outerBorder);
+    rules.push(this.rule([fields], list));
+    rules.push(
+      this.rule(
+        [`${fields} > li`],
+        new Map([
+          ['margin-left', '0'],
+          ['padding-left', '0'],
+          ['text-indent', '0'],
+        ]),
+      ),
+    );
+    if (horizontal !== undefined) {
+      rules.push(this.rule([`${fields} > li + li`], new Map([['border-top', horizontal]])));
+    }
+    rules.push(
+      this.rule(
+        [`${fields} > li > p`],
+        new Map([
+          ['position', 'relative'],
+          ['padding', padding],
+          ['padding-left', `calc(${RECORD_LABEL_WIDTH} + ${padding})`],
+          ['text-indent', '0'],
+        ]),
+      ),
+    );
+    const label: Declarations = new Map([
+      ['position', 'absolute'],
+      ['top', '0'],
+      ['bottom', '0'],
+      ['left', '0'],
+      ['width', RECORD_LABEL_WIDTH],
+      ['box-sizing', 'border-box'],
+      ['padding', padding],
+      ['overflow', 'hidden'],
+      ...header,
+    ]);
+    if (vertical !== undefined) label.set('border-right', vertical);
+    rules.push(this.rule([`${fields} .${RECORD_LABEL_CLASS}`], label));
     return rules;
   }
 

@@ -38,6 +38,7 @@ import { introducedViolations, textStyle } from './block-styles.js';
 import { afterBlockAndCaption, captionIndex, captionPositions } from './captions.js';
 import { BREAK_REPEATED_MESSAGE } from './breaks.js';
 import { FORM_STRUCTURE, cellText, formOf, matchFields } from './forms.js';
+import { insertRecord, type EditorRecords } from './record-sections.js';
 import { cellPlace, markActive, selectedBlocks, tableDepth, type Located } from './selection.js';
 
 /**
@@ -137,7 +138,12 @@ export type EditorCommand =
   /** A form of a record type, a row per field with its label (ADR 0113). */
   | { readonly type: 'insert-form'; readonly recordType: RecordType }
   /** The table at the cursor as a form, its labels the fields of the record type (ADR 0113). */
-  | { readonly type: 'turn-into-form'; readonly recordType: RecordType };
+  | { readonly type: 'turn-into-form'; readonly recordType: RecordType }
+  /**
+   * A record in a section (ADR 0118): a heading of the records' level with the list of fields of
+   * its type and the next number of its sequence, after the record at the cursor.
+   */
+  | { readonly type: 'insert-record'; readonly records: EditorRecords };
 
 export type RefusalReason =
   /** A mark that the style of the text does not allow. */
@@ -1045,6 +1051,10 @@ function plan(
       return planInsertForm(state, command.recordType);
     case 'turn-into-form':
       return planTurnIntoForm(state, command.recordType);
+    case 'insert-record': {
+      const made = insertRecord(state, command.records);
+      return typeof made === 'string' ? refuse('not-applicable', made) : done(made);
+    }
     case 'insert-figure':
     case 'insert-diagram':
       return planInsertFigure(state, command);

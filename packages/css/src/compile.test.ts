@@ -314,6 +314,47 @@ describe('compileStylesheetToCss', () => {
     ).toEqual(['font-weight: 700;']);
   });
 
+  it('draws the list of fields of a record as a key-value table of the style (ADR 0118)', () => {
+    const text = css(
+      sheet(
+        'tokens:\n  colors:\n    rule: "#BFBFBF"\n    surface: "#F2F2F2"',
+        '  body: {}\n',
+        `  table:
+    border:
+      outer: { width: 0.75, color: rule }
+      inside-horizontal: { width: 0.5, color: rule }
+      inside-vertical: { width: 0.5, color: rule }
+    header-row:
+      bold: true
+      background: surface
+    cell-padding: 4
+`,
+      ),
+    );
+    const fields = '.stanza-document .stanza-t-table.stanza-record-fields';
+    expect(rule(text, fields)).toEqual(['list-style: none;', 'border: 0.75pt solid #BFBFBF;']);
+    expect(rule(text, `${fields} > li + li`)).toEqual(['border-top: 0.5pt solid #BFBFBF;']);
+    expect(rule(text, `${fields} > li > p`)).toEqual([
+      'position: relative;',
+      'padding: 4pt;',
+      'padding-left: calc(30% + 4pt);',
+      'text-indent: 0;',
+    ]);
+    expect(rule(text, `${fields} .stanza-record-label`)).toEqual([
+      'position: absolute;',
+      'top: 0;',
+      'bottom: 0;',
+      'left: 0;',
+      'width: 30%;',
+      'box-sizing: border-box;',
+      'padding: 4pt;',
+      'overflow: hidden;',
+      'font-weight: 700;',
+      'background-color: #F2F2F2;',
+      'border-right: 0.5pt solid #BFBFBF;',
+    ]);
+  });
+
   it('writes banded rows by their place among the body rows, not counting the header row', () => {
     const text = css(
       sheet(

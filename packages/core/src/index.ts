@@ -422,6 +422,7 @@ export {
   documentRecordType,
   documentSections,
   documentSet,
+  fieldLine,
   fieldLines,
   newDocumentFileName,
   nextDocumentKey,

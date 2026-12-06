@@ -14,7 +14,7 @@ status: "Accepted"
 <!-- stanza: #eg7809hpzg -->
 # Records in sections
 
-Backlog item 317, done 2026-12-06, with item 318 for the editor; from the discussion of item 158 with the product owner on 2026-12-06; item 158 is its first use. Builds on ADR 0108 (record types, keys and the catalogue), ADR 0109 (document types) and ADR 0111 (views), next to ADR 0113 (forms). The product owner accepted it on 2026-12-06 with the four proposals of its open points: names in the field list, groups, empty fields left out, and a key-value table in DOCX. ADR 0108 left records with long text to "a data file, a file per record, or a structured Markdown form"; this ADR decides that form.
+Backlog items 317 and 318 (the editor), done 2026-12-06; from the discussion of item 158 with the product owner on 2026-12-06; item 158 is its first use. Builds on ADR 0108 (record types, keys and the catalogue), ADR 0109 (document types) and ADR 0111 (views), next to ADR 0113 (forms). The product owner accepted it on 2026-12-06 with the four proposals of its open points: names in the field list, groups, empty fields left out, and a key-value table in DOCX. ADR 0108 left records with long text to "a data file, a file per record, or a structured Markdown form"; this ADR decides that form.
 
 <!-- stanza: #7yzjt287q0 -->
 ## Context
@@ -116,7 +116,7 @@ The field list is drawn as a form is (ADR 0113): the key-value layout of a view,
 <!-- stanza: #q9qvf6b10e -->
 ### In the editor
 
-- The field list edits as a form (item 102): the names are fixed, each value is edited as its type has it, a required empty field is marked, and a field with no value is offered to be filled in.
+- The field list edits as a form (item 102): the names are fixed, each value is edited as its type has it, a required empty field is marked, and a field with no value is offered to be filled in. A line shows the label of its field in a header column and hides the name it is written with; the name cannot be typed over, and Enter in a value adds no line. The fields a record does not have are offered under its list while the cursor is in it, so that the other records stay quiet.
 - **Insert record** adds a heading, with the field list of the type and the next number of its sequence, after the record at the cursor.
 - The data editor (ADR 0114) lists the set like any other, and opens the document at a record's heading.
 

@@ -1796,3 +1796,12 @@ Records in sections (ADR 0118; product owner, 2026-12-06): in a document of a ty
 - done: 2026-12-06
 
 Dogfood: the backlog and the ADR index of this repository as typed records. The items of the backlog are records (key, size, theme, status, depends-on) with the open and the done list as generated views, and `INDEX.md` is generated from topic and package fields in the front matter of the ADRs, so that nobody keeps it by hand. The first real test of record types and generators, in this repository. Depends on items 207, 148 and 280, which are done, and on item 317 (ADR 0118), which gives the form of the backlog: records in sections. The ADR index is item 319.
+
+<!-- stanza: #9qqgs05xqn -->
+## Records in sections in the editor
+
+- number: 318
+- size: M
+- done: 2026-12-06
+
+Records in sections in the editor (ADR 0118, after item 317): the list of fields of a record edited as a form (item 102), with fixed names, a control per type, required empty fields marked and an empty field offered to be filled in; Insert record, which adds a heading with the list of fields of the type and the next number of its sequence; the list drawn as a key-value table in the browser CSS, as the build draws it. In the editor a line shows the label of its field and hides the name it is written with, which cannot be typed over, and lines are added only from the fields that the record at the cursor offers.

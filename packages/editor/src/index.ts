@@ -33,6 +33,7 @@ export {
   FORM_INVALID_CLASS,
   FORM_REQUIRED_CLASS,
 } from './forms.js';
+export { RECORD_NAME_CLASS, RECORD_OFFER_CLASS, type EditorRecords } from './record-sections.js';
 export { normalizePastedHtml } from './paste-html.js';
 export { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
 export { schemaExtensions } from './schema.js';

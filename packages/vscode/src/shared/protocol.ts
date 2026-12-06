@@ -67,6 +67,22 @@ export interface DataSetView {
   }[];
 }
 
+/**
+ * The records in the sections of the documents of a type (ADR 0118), as the editor needs them: the
+ * rule of the type, its headings that are no records, and the keys of the set they are in.
+ */
+export interface RecordsView {
+  readonly documentType: string;
+  readonly recordType: string;
+  readonly level: number;
+  readonly body?: string;
+  readonly group?: { readonly level: number; readonly field: string };
+  /** The headings at the level of the records that are sections of the type, not records. */
+  readonly named: readonly string[];
+  /** The keys of the records of the set, as the project was last read, for the next number. */
+  readonly keys: readonly string[];
+}
+
 /** Why the editor will not take a file, with the line (starting at 1) when there is one. */
 export interface Reason {
   readonly message: string;
@@ -151,8 +167,11 @@ export type HostMessage =
       readonly dataSets?: readonly DataSetView[];
       /** The record types of the project, for its forms (ADR 0113). */
       readonly recordTypes?: readonly RecordTypeView[];
+      /** The document types with records in their sections (ADR 0118). */
+      readonly records?: readonly RecordsView[];
     }
   | { readonly type: 'record-types'; readonly types: readonly RecordTypeView[] }
+  | { readonly type: 'records'; readonly records: readonly RecordsView[] }
   | { readonly type: 'link-schemes'; readonly schemes: Readonly<Record<string, string>> }
   | { readonly type: 'metadata-fields'; readonly fields?: readonly MetadataField[] }
   | {
@@ -870,6 +889,8 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       }
       const recordTypes = parseRecordTypes(value['recordTypes']);
       if (value['recordTypes'] !== undefined && recordTypes === undefined) return undefined;
+      const records = parseRecords(value['records']);
+      if (value['records'] !== undefined && records === undefined) return undefined;
       return {
         type: 'init',
         documentText,
@@ -881,7 +902,12 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         ...(linkSchemes !== undefined ? { linkSchemes } : {}),
         ...(dataSets !== undefined ? { dataSets: dataSets as DataSetView[] } : {}),
         ...(recordTypes !== undefined ? { recordTypes } : {}),
+        ...(records !== undefined ? { records } : {}),
       };
+    }
+    case 'records': {
+      const records = parseRecords(value['records']);
+      return records === undefined ? undefined : { type: 'records', records };
     }
     case 'record-types': {
       const types = parseRecordTypes(value['types']);
@@ -1102,6 +1128,28 @@ const isRecordTypeView = (type: unknown): boolean =>
 /** The record types of the project, or undefined when the value is not a list of them. */
 const parseRecordTypes = (value: unknown): RecordTypeView[] | undefined =>
   Array.isArray(value) && value.every(isRecordTypeView) ? (value as RecordTypeView[]) : undefined;
+
+const isLevel = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 6;
+
+function isRecordsView(value: unknown): value is RecordsView {
+  if (!isRecord(value)) return false;
+  const { documentType, recordType, level, body, group, named, keys } = value;
+  return (
+    typeof documentType === 'string' &&
+    typeof recordType === 'string' &&
+    isLevel(level) &&
+    (body === undefined || typeof body === 'string') &&
+    (group === undefined ||
+      (isRecord(group) && isLevel(group['level']) && typeof group['field'] === 'string')) &&
+    isStringList(named) &&
+    isStringList(keys)
+  );
+}
+
+/** The document types with records in their sections, or undefined when the value is not that. */
+const parseRecords = (value: unknown): RecordsView[] | undefined =>
+  Array.isArray(value) && value.every(isRecordsView) ? value : undefined;
 
 function isDataSetView(value: unknown): boolean {
   if (!isRecord(value)) return false;

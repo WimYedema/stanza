@@ -37,14 +37,6 @@ The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, 
 
 `docs/INDEX.md` generated from the ADRs: a topic, the packages and a one-line summary in the front matter of each ADR, and the index a generated view of the ADRs by topic, so that nobody keeps it by hand. The rest of item 158, after the backlog became records in sections.
 
-<!-- stanza: #9qqgs05xqn -->
-### Records in sections in the editor
-
-- number: 318
-- size: M
-
-Records in sections in the editor (ADR 0118, after item 317): the list of fields of a record edited as a form (item 102), with fixed names, a control per type, required empty fields marked and an empty field offered to be filled in; Insert record, which adds a heading with the list of fields of the type and the next number of its sequence; the list drawn as a key-value table in the browser CSS, as the build draws it. Until then the list is edited as the list it is in the file.
-
 <!-- stanza: #09chd7rsnf -->
 ### References to table rows and to paragraphs in table cells
 

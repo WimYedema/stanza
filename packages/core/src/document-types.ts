@@ -322,15 +322,20 @@ export type FieldLine =
 
 const FIELD_LINE = /^([a-z][a-z0-9]*(?:-[a-z0-9]+)*):(?:\s+(.*))?$/;
 
+/** One line of a list of fields (ADR 0118): `name: value`, or why it is not one. */
+export function fieldLine(text: string): FieldLine {
+  const match = FIELD_LINE.exec(text.trim());
+  if (match === null || text.includes('\n')) return { ok: false, text: text.trim() };
+  return { ok: true, name: match[1] ?? '', value: (match[2] ?? '').trim() };
+}
+
 /** The lines of a list of fields (ADR 0118): each item one paragraph of `name: value`. */
 export function fieldLines(list: List): readonly FieldLine[] {
   return list.items.map((item): FieldLine => {
     const [only, ...rest] = item.blocks;
     const text = only?.type === 'paragraph' ? only.content.map(inlineText).join('') : '';
-    const match =
-      rest.length === 0 && only?.type === 'paragraph' ? FIELD_LINE.exec(text.trim()) : null;
-    if (match === null || text.includes('\n')) return { ok: false, text: text.trim() };
-    return { ok: true, name: match[1] ?? '', value: (match[2] ?? '').trim() };
+    if (rest.length > 0 || only?.type !== 'paragraph') return { ok: false, text: text.trim() };
+    return fieldLine(text);
   });
 }
 

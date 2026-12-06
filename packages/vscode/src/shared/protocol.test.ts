@@ -641,6 +641,27 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseHostMessage({ type: 'record-types' })).toBeUndefined();
   });
 
+  it('takes the records in the sections of document types from the host (ADR 0118)', () => {
+    const backlog = {
+      documentType: 'backlog',
+      recordType: 'backlog-item',
+      level: 3,
+      body: 'text',
+      group: { level: 2, field: 'theme' },
+      named: [],
+      keys: ['1', '2'],
+    };
+    const message = { type: 'records', records: [backlog] };
+    expect(parseHostMessage(message)).toEqual(message);
+    expect(
+      parseHostMessage({ type: 'records', records: [{ ...backlog, level: 7 }] }),
+    ).toBeUndefined();
+    expect(
+      parseHostMessage({ type: 'records', records: [{ ...backlog, group: { level: 2 } }] }),
+    ).toBeUndefined();
+    expect(parseHostMessage({ type: 'records' })).toBeUndefined();
+  });
+
   it('opens a record only inside the project', () => {
     const block = { type: 'open-record', path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a' };
     expect(parseWebviewMessage(block)).toEqual(block);

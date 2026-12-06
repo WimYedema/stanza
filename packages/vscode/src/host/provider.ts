@@ -45,6 +45,7 @@ import {
   type ZoomRequestView,
 } from '../shared/protocol.js';
 import { buildHtml } from './html.js';
+import { recordsViews } from './records-views.js';
 import { declareVariantInProject, parseFix, type StylesheetSaves } from './declare-variant.js';
 import { FIX_REFERENCE_PATH_COMMAND } from './quick-fix.js';
 import { EDIT_STYLES_COMMAND } from './edit-styles-command.js';
@@ -356,6 +357,8 @@ class EditorSession {
   /** The sets of data sent last, for the views (ADR 0111), to send them only when they change. */
   private dataKey: string | undefined;
   private recordTypesKey: string | undefined;
+  /** The records in sections sent last (ADR 0118), to send them only when they change. */
+  private recordsKey: string | undefined;
   /** The images of the covers and title blocks sent last, to send them only when they change. */
   private imagesKey: string | undefined;
   /** The images of the figures sent last, to send them only when they change; the page starts with none. */
@@ -960,6 +963,8 @@ class EditorSession {
     // The record types are in the settings, so they go with the document (ADR 0113).
     const recordTypes = settings.recordTypes ?? [];
     this.recordTypesKey = JSON.stringify(recordTypes);
+    const records = recordsViews(settings.documentTypes, cached?.data);
+    this.recordsKey = JSON.stringify(records);
     // The sets of data go with the document when the project is read, else with project-ready.
     const dataSets = cached === undefined ? undefined : plainDataSets(cached.data);
     this.dataKey = dataSets === undefined ? undefined : JSON.stringify(dataSets);
@@ -976,6 +981,7 @@ class EditorSession {
       ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
       ...(dataSets !== undefined ? { dataSets } : {}),
       ...(recordTypes.length > 0 ? { recordTypes } : {}),
+      ...(records.length > 0 ? { records } : {}),
     });
     this.imagesKey = undefined;
     this.figureImagesKey = JSON.stringify({});
@@ -1017,6 +1023,7 @@ class EditorSession {
       this.dataKey = JSON.stringify(sets);
       await this.post({ type: 'project-ready', usedIds: ids, dataSets: sets });
     }
+    await this.postRecords(loaded);
     await this.postFigureImages(loaded, root);
     await this.postDiagnostics(loaded, root, true);
     await this.postReviewThreads(loaded, root, true);
@@ -1262,6 +1269,15 @@ class EditorSession {
   }
 
   /** Sends the images of the figures of this document when they differ from those sent last. */
+  /** Sends the records in sections of the document types when they changed (ADR 0118). */
+  private async postRecords(loaded: LoadedProject): Promise<void> {
+    const records = recordsViews(loaded.settings?.documentTypes, loaded.data);
+    const key = JSON.stringify(records);
+    if (key === this.recordsKey) return;
+    this.recordsKey = key;
+    await this.post({ type: 'records', records });
+  }
+
   private async postFigureImages(loaded: LoadedProject, root: vscode.Uri): Promise<void> {
     const own = posix.relative(root.path, this.document.uri.path);
     const document = loaded.documents.find((entry) => entry.path === own)?.document;
@@ -1319,6 +1335,7 @@ class EditorSession {
       this.recordTypesKey = recordTypesKey;
       await this.post({ type: 'record-types', types: recordTypes });
     }
+    await this.postRecords(loaded);
     // The views of the document draw from the sets of data (ADR 0111).
     const sets = plainDataSets(loaded.data);
     const dataKey = JSON.stringify(sets);
