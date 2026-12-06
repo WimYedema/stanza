@@ -12,6 +12,7 @@ Read the ADR for the topic you work on; later ADRs refine earlier ones, so read 
 - 0108: record types in `stanza.yaml` (`record-types`), the types of fields and their canonical stored forms, keys (a key field, numbered in sequence, or a key Stanza writes), the catalogue of sets of data (`data`), and tables typed in their annotation (`type=`). Read the note `data-model` first.
 - 0109: document types (`document-types`), each naming the record type of its metadata: the field `type` in the front matter, metadata fields, required sections with rules on their content, numbered documents and their file names, and the documents of a type as a set of the catalogue.
 - 0111: views: a `stanza-view` block with YAML (`data`, `layout` grid or key-value, `fields`, `filter` on choice fields, `sort`), drawn as a table when shown or built and never written into the file, read-only with links to the source; `values` in the stylesheet for numbers, dates and yes/no.
+- 0120: views written into the file: the rows of a view as a table marked `written` right after its block, written by `stanza format` and on save, out of date a warning (`view-out-of-date`) and a failure of `format --check`; the build still draws from the data. Reverses that part of 0111.
 - 0112: data files: CSV, JSON and YAML as sets of the catalogue, read when the project is loaded or built and never written unless `owned: true`, then in a normal form that `stanza format` writes.
 - 0113: forms: a two-column table with `form="<record type>"` in its annotation, one row per field (the first in the header row), the key the block's ID unless the type names a key field; drawn with a header column, edited with fixed labels.
 - 0114: the data editor: a custom editor for the data part of `stanza.yaml` with the views Data sets, Record types and Document types, the centre showing and the inspector editing, records of owned files edited there, what a change of a type does shown before it is kept, and views defined in the document editor's Object tab.
@@ -51,6 +52,7 @@ Read the ADR for the topic you work on; later ADRs refine earlier ones, so read 
 - 0078: shared project snapshots, staged document startup and local startup timings.
 - 0101: responsiveness budgets (p95 for action feedback, warm and cold open), first open in a new window measured in parts, the reference setup and corpus, and benchmarks kept apart from the unit tests.
 - 0079: document-list initialization and maintenance, outline moves and quick fixes.
+- 0119: the ADR index made from fields on the ADRs (`topic`, `packages`, `summary`, `refines`), as a Stanza document with a view of the ADRs per topic, in place of this file; the first use of 0120.
 - 0083: the rename from Phrase to Stanza, the `legacy-format` diagnostic and `stanza migrate`. In older ADRs, Phrase means Stanza.
 
 ## Editor (`editor`)

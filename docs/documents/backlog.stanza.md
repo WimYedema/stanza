@@ -28,14 +28,22 @@ The rest of the work on data, after the ADRs above. The note `data-model` sets t
 
 The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
 
+<!-- stanza: #qr0hdjbd5p -->
+### Views written into the file
+
+- number: 320
+- size: M
+
+Views written into the file (ADR 0120; product owner, 2026-12-06): the rows of a view as a table marked `written` right after its `stanza-view` block, read into the view and never a table of the document; references and the keys of records as links to where the records are; written by `stanza format` and by the editor on save; `view-out-of-date` (warning, with a fix) and `written-table-alone` (error); a document with a table out of date is not in normal form, so `stanza format --check` fails; the build still draws each view from the data. The examples and fixtures with views get their tables.
+
 <!-- stanza: #j6zw6dbnnk -->
 ### The ADR index as typed records
 
 - number: 319
 - size: M
-- depends-on: 158
+- depends-on: 158, 320
 
-`docs/INDEX.md` generated from the ADRs: a topic, the packages and a one-line summary in the front matter of each ADR, and the index a generated view of the ADRs by topic, so that nobody keeps it by hand. The rest of item 158, after the backlog became records in sections.
+The ADR index from fields on the ADRs (ADR 0119; product owner, 2026-12-06): the record type `adr` gains `topic`, `packages`, `summary` and `refines`; the 118 ADRs are migrated once from `docs/INDEX.md` and the lines under their titles; `docs/documents/adr-index.stanza.md` takes the place of `INDEX.md`, with a section of proposed ADRs and a view of the ADRs per topic; CLAUDE.md and the other documents that name `INDEX.md` follow. The rest of item 158. After item 320.
 
 <!-- stanza: #09chd7rsnf -->
 ### References to table rows and to paragraphs in table cells
