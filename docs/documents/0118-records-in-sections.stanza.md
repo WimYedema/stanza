@@ -2,17 +2,18 @@
 stanza-format: 1
 title: "Records in sections"
 type: "adr"
+decided: "2026-12-06"
 items:
   - "317"
   - "158"
 number: "0118"
-status: "Proposed"
+status: "Accepted"
 ---
 
 <!-- stanza: #eg7809hpzg -->
 # Records in sections
 
-Backlog item 317, from the discussion of item 158 with the product owner on 2026-12-06; item 158 is its first use. Builds on ADR 0108 (record types, keys and the catalogue), ADR 0109 (document types) and ADR 0111 (views), next to ADR 0113 (forms). ADR 0108 left records with long text to "a data file, a file per record, or a structured Markdown form"; this ADR decides that form.
+Backlog item 317, from the discussion of item 158 with the product owner on 2026-12-06; item 158 is its first use. Builds on ADR 0108 (record types, keys and the catalogue), ADR 0109 (document types) and ADR 0111 (views), next to ADR 0113 (forms). The product owner accepted it on 2026-12-06 with the four proposals of its open points: names in the field list, groups, empty fields left out, and a key-value table in DOCX. ADR 0108 left records with long text to "a data file, a file per record, or a structured Markdown form"; this ADR decides that form.
 
 <!-- stanza: #7yzjt287q0 -->
 ## Context
@@ -165,16 +166,6 @@ Item 158 uses this for the backlog: `BACKLOG.md` becomes `documents/backlog.stan
 - **A `stanza-record` block with YAML** per record. GitHub shows YAML, and the text is again Markdown inside YAML.
 - **A form under each heading** (ADR 0113). A table of two columns per record: longer in the file than a list, with an empty-looking header row on GitHub.
 - **The views written into the file.** Decided against in ADR 0111.
-
-<!-- stanza: #g8njv8yhap -->
-## Open points
-
-For the product owner to decide before this ADR is accepted:
-
-1. **Names or labels in the field list.** Proposed: names (`depends-on: 207`), as in front matter, so that the file can be searched for a field; the drawn form shows the labels. A form (ADR 0113) writes labels.
-1. **`group`.** Proposed: in, so that the backlog's themes stay headings and are not repeated in every item. Without it, `theme` is a field in each record, and its heading is prose that nothing checks.
-1. **Empty fields left out.** Proposed: left out, unlike a form, which writes every row.
-1. **The field list in DOCX.** Proposed: a key-value table, as a form. The other way is a line of small text under the heading, such as "Size S · Depends on 207, 148".
 
 <!-- stanza: #jvaav2t069 -->
 ## Not covered
