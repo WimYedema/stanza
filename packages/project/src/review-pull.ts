@@ -185,6 +185,8 @@ function blockText(block: Block): string {
         .join(' ');
     case 'figure':
       return [block.alt, plain(block.caption ?? [])].join(' ').trim();
+    case 'break':
+      return '';
     default:
       return block.text;
   }

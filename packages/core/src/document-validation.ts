@@ -31,6 +31,7 @@ import { findBroken, indexReferences } from './references.js';
 import type { StyleName } from './style-name.js';
 import {
   resolveParagraphStyle,
+  breakStyles,
   resolveTableStyle,
   type ResolvedParagraphStyle,
 } from './style-resolution.js';
@@ -434,7 +435,9 @@ export function validateDocument(
       const known =
         block.type === 'table' || (block.type === 'stanza' && block.kind === VIEW_STANZA_KIND)
           ? stylesheet.tableStyles.has(block.style)
-          : stylesheet.paragraphStyles.has(block.style);
+          : block.type === 'break'
+            ? breakStyles(stylesheet).has(block.style)
+            : stylesheet.paragraphStyles.has(block.style);
       if (known) style = block.style;
       else {
         report(
@@ -489,6 +492,8 @@ export function validateDocument(
       case 'code':
         checkNotNumbered(style ?? CODE_STYLE, path, block.id);
         break;
+      case 'break':
+        break;
       case 'stanza':
         if (!KNOWN_STANZA_KINDS.includes(block.kind)) {
           report(
@@ -506,9 +511,47 @@ export function validateDocument(
     }
   };
 
+  /**
+   * A break separates two parts (ADR 0117): one is enough, and it has a part on each side, so it is
+   * not first or last, or next to a heading, which already separates.
+   */
+  const checkBreaks = (blocks: readonly Block[], path: (index: number) => string): void => {
+    blocks.forEach((block, index) => {
+      if (block.type !== 'break') return;
+      const before = blocks[index - 1];
+      const after = blocks[index + 1];
+      if (before?.type === 'break') {
+        report(
+          'warning',
+          'break-repeated',
+          'One break separates two parts; this one repeats the break before it. The space a break takes comes from its style.',
+          path(index),
+          block.id,
+        );
+      } else if (
+        before === undefined ||
+        after === undefined ||
+        before.type === 'heading' ||
+        after.type === 'heading'
+      ) {
+        report(
+          'warning',
+          'break-at-edge',
+          'A break separates two parts, and this one has no part on one side of it; remove it.',
+          path(index),
+          block.id,
+        );
+      }
+    });
+  };
+
   const checkList = (block: List, path: string, style: StyleName | undefined): void => {
     const listStyle = style ?? LIST_STYLES[block.kind];
     block.items.forEach((item, itemIndex) => {
+      checkBreaks(
+        item.blocks,
+        (index) => `${path}.items[${String(itemIndex)}].blocks[${String(index)}]`,
+      );
       item.blocks.forEach((child: ListItemBlock, index) => {
         checkBlock(child, `${path}.items[${String(itemIndex)}].blocks[${String(index)}]`, {
           listStyle,
@@ -520,6 +563,7 @@ export function validateDocument(
   document.blocks.forEach((block, index) => {
     checkBlock(block, `blocks[${String(index)}]`, {});
   });
+  checkBreaks(document.blocks, (index) => `blocks[${String(index)}]`);
   // A reference to a block that is not there is an error, never plain text (ADR 0068, 0073).
   const scope = options.projectIds === undefined ? 'this document' : 'this project';
   const index = indexReferences(document);

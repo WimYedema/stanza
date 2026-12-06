@@ -146,9 +146,17 @@ interface FigureBase extends BlockBase {
   readonly caption?: readonly Inline[];
 }
 
+/**
+ * A break between two parts of a text, such as scenes or stanzas (ADR 0117). It has no content;
+ * its look comes from its break style. Written as a thematic break, `***`. Not in a table cell.
+ */
+export interface Break extends BlockBase {
+  readonly type: 'break';
+}
+
 export type Block = Heading | Figure | ListItemBlock;
 
-export type ListItemBlock = Paragraph | List | Table | CodeBlock | StanzaBlock;
+export type ListItemBlock = Paragraph | List | Table | CodeBlock | StanzaBlock | Break;
 
 export type Inline = Text | NumberReference;
 

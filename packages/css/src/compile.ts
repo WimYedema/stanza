@@ -1,4 +1,7 @@
 import {
+  BODY_STYLE,
+  breakStyles,
+  resolveBreakStyle,
   resolveCharacterStyle,
   resolveParagraphStyle,
   resolveTableStyle,
@@ -13,10 +16,12 @@ import {
   type TextProps,
 } from '@stanza/core';
 import {
+  BREAK_CLASS,
   FORM_LABEL_CLASS,
   FORM_VALUE_CLASS,
   LIST_CLASS,
   SCOPE_CLASS,
+  breakClass,
   characterClass,
   listItemClass,
   markClass,
@@ -263,6 +268,53 @@ class Compiler {
     return rules;
   }
 
+  /**
+   * A break (ADR 0117): the empty line of its paragraph style, with that style's space before and
+   * after, and its text centred in it, or its rule across the middle.
+   */
+  private breakRules(name: StyleName): string[] {
+    const style = resolveBreakStyle(this.stylesheet, name);
+    const line = resolveParagraphStyle(this.stylesheet, style?.paragraphStyle ?? BODY_STYLE);
+    if (style === undefined || line === undefined) return [];
+    const selector = `.${breakClass(name)}`;
+    const declarations = this.blockReset(false);
+    this.text(line.text, declarations);
+    this.paragraph(line.paragraph, declarations, false);
+    declarations.set('height', '1lh');
+    const rules = [this.rule([selector], declarations)];
+    const color = style.rule === undefined ? undefined : this.color(style.rule.color);
+    if (style.rule !== undefined && color !== undefined) {
+      const gradient = `linear-gradient(${color}, ${color}) center / 100% ${pt(style.rule.widthPt)} no-repeat`;
+      rules.push(
+        this.rule(
+          [`${selector}::before`],
+          new Map([
+            ['content', '""'],
+            ['display', 'block'],
+            ['height', '100%'],
+            ['background', gradient],
+          ]),
+        ),
+      );
+    } else if (style.text !== undefined) {
+      // On the paper, so that a line drawn behind it by the editor stops at the text.
+      rules.push(
+        this.rule(
+          [`${selector}::before`],
+          new Map([
+            ['content', cssString(style.text)],
+            ['display', 'block'],
+            ['width', 'fit-content'],
+            ['margin', '0 auto'],
+            ['padding', '0 0.5em'],
+            ['background-color', PAPER.get('background-color') ?? '#FFFFFF'],
+          ]),
+        ),
+      );
+    }
+    return rules;
+  }
+
   compile(): string {
     const root = [...PAPER].map(([name, value]) => `  ${name}: ${value};`).join('\n');
     const rules: string[] = [
@@ -274,12 +326,24 @@ class Compiler {
           ['padding', '0'],
         ]),
       ),
+      // A browser draws an `hr` as an inset line; a break draws only what its style says.
+      this.rule(
+        [`.${BREAK_CLASS}`],
+        new Map([
+          ['display', 'block'],
+          ['border', '0'],
+          ['padding', '0'],
+          ['color', 'inherit'],
+          ['overflow', 'visible'],
+        ]),
+      ),
     ];
     for (const name of this.stylesheet.paragraphStyles.keys())
       rules.push(...this.paragraphRules(name));
     for (const name of this.stylesheet.characterStyles.keys())
       rules.push(...this.characterRule(name));
     for (const name of this.stylesheet.tableStyles.keys()) rules.push(...this.tableRules(name));
+    for (const name of breakStyles(this.stylesheet).keys()) rules.push(...this.breakRules(name));
     return `${rules.join('\n\n')}\n`;
   }
 }

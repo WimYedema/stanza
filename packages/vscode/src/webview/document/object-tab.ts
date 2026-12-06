@@ -1,6 +1,8 @@
 import {
+  BODY_STYLE,
   VARIANT_MARKS,
   markState,
+  resolveBreakStyle,
   type Diagnostic,
   type RecordType,
   type StyleName,
@@ -46,7 +48,11 @@ export interface ObjectTabHost {
   /** Declares a mark in a style, as the fix of a refusal does (ADR 0026). */
   declareVariant(style: StyleName, mark: VariantMark): void;
   /** Opens the style editor at a style (ADR 0055), at the cell of a mark when one is given (ADR 0107). */
-  editStyle(kind: 'paragraph-style' | 'table-style', name: StyleName, mark?: VariantMark): void;
+  editStyle(
+    kind: 'paragraph-style' | 'table-style' | 'break-style',
+    name: StyleName,
+    mark?: VariantMark,
+  ): void;
   /** Opens the data editor at a set or a record type (ADR 0114). */
   openData(target: { readonly set: string } | { readonly recordType: string }): void;
   /** Asks the host for another image for the selected figure. */
@@ -152,8 +158,11 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         ? 'Character style'
         : level.family === 'table'
           ? 'Table style'
-          : 'Style';
+          : level.family === 'break'
+            ? 'Break style'
+            : 'Style';
     const choosable =
+      (level.kind === 'block' && level.family === 'break' && context.break !== undefined) ||
       (level.kind === 'block' && atCursor(path, level) && context.block !== 'table-cell') ||
       (level.kind === 'table' && context.inTable);
     if (!choosable) return section('Style', row(label, level.style));
@@ -587,7 +596,8 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     ) {
       return undefined;
     }
-    const kind = family === 'table' ? 'table-style' : 'paragraph-style';
+    const kind =
+      family === 'table' ? 'table-style' : family === 'break' ? 'break-style' : 'paragraph-style';
     const actions = el('div', 'inspector-actions');
     actions.append(
       button(
@@ -598,6 +608,18 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         'Open the style editor at this style',
       ),
     );
+    if (family === 'break') {
+      return section(
+        'Appearance',
+        el('p', undefined, describeBreak(sheet, style)),
+        el(
+          'p',
+          'inspector-hint',
+          "The thin line is the editor's: it shows where a break is, whatever its style draws. It is not in the DOCX.",
+        ),
+        actions,
+      );
+    }
     return section(
       'Appearance',
       el('p', undefined, describeAppearance(sheet, family, style)),
@@ -697,4 +719,14 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       waiting = setTimeout(draw, DRAW_DELAY_MS);
     },
   };
+}
+
+/** What a break style draws (ADR 0117), in a sentence. */
+export function describeBreak(sheet: Stylesheet, name: StyleName): string {
+  const style = resolveBreakStyle(sheet, name);
+  const line = `an empty line of ${style?.paragraphStyle ?? BODY_STYLE}`;
+  if (style?.text !== undefined)
+    return `Separates two parts with ${style.text}, centred in ${line}.`;
+  if (style?.rule !== undefined) return `Separates two parts with a rule across ${line}.`;
+  return `Separates two parts with ${line}, and draws nothing in it.`;
 }

@@ -16,7 +16,12 @@ import { isVariantMark } from '../shared/protocol.js';
 
 export const EDIT_STYLES_COMMAND = 'stanza.editStyles';
 
-const KINDS: readonly unknown[] = ['paragraph-style', 'character-style', 'table-style'];
+const KINDS: readonly unknown[] = [
+  'paragraph-style',
+  'character-style',
+  'table-style',
+  'break-style',
+];
 
 /** The style to select, from the argument of the command, or nothing for anything else. */
 function selectionOf(value: unknown): StyleSelection | undefined {

@@ -176,15 +176,15 @@ describe('stanza validate', () => {
   it('prints the problems of a document with file and line, and exits with 1', async () => {
     writeFileSync(
       join(work, 'project', 'documents', 'bad.stanza.md'),
-      '---\nstanza-format: 1\ndocument-number: "N"\n---\n\n---\n\n<!-- stanza: .missing -->\nText\n',
+      '---\nstanza-format: 1\ndocument-number: "N"\n---\n\n<div>x</div>\n\n<!-- stanza: .missing -->\nText\n',
     );
     const result = await stanza('validate', 'project');
     expect(result.code).toBe(1);
-    expect(result.out).toContain('documents/bad.stanza.md:6: error thematic-break-unsupported: ');
+    expect(result.out).toContain('documents/bad.stanza.md:6: warning html-unsupported: ');
     expect(result.out).toMatch(
       /documents\/bad\.stanza\.md: error unknown-style: .* \[blocks\[0\]\]/,
     );
-    expect(result.out).toContain('Checked 3 documents: 2 errors, 0 warnings.');
+    expect(result.out).toContain('Checked 3 documents: 1 error, 1 warning.');
   });
 
   it('exits with 2 when the project cannot be read', async () => {
@@ -753,7 +753,7 @@ describe('stanza import', () => {
 });
 
 describe('stanza adopt', () => {
-  const MARKDOWN = '# Meeting notes\n\nSome *text*.\n\n> quoted\n\n---\n';
+  const MARKDOWN = '# Meeting notes\n\nSome *text*.\n\n> quoted\n\n<div>x</div>\n';
   const writeMarkdown = (name = 'Meeting notes.md', text = MARKDOWN): void => {
     writeFileSync(join(work, name), text);
   };
@@ -773,7 +773,7 @@ describe('stanza adopt', () => {
     expect(result.out).toContain(
       'Adopted Meeting notes.md as documents/meeting-notes.stanza.md (1 ID assigned).',
     );
-    expect(result.out).toContain('warning: Thematic breaks (horizontal rules) were left out.');
+    expect(result.out).toContain('warning: Raw HTML blocks, comments included, were left out.');
     expect(result.out).toContain('info: Block quotes were written as ordinary blocks.');
     const text = readFileSync(documentsOf('meeting-notes.stanza.md'), 'utf8');
     expect(text).toContain('# Meeting notes');

@@ -219,6 +219,7 @@ const KIND_NAMES: Readonly<Record<Block['type'], string>> = {
   figure: 'a figure',
   heading: 'a heading',
   stanza: 'a Stanza block',
+  break: 'a break',
 };
 
 /** A problem of a document's sections, with the rule of its type it is about. */

@@ -193,7 +193,6 @@ describe('blocks', () => {
 
 describe('unsupported constructs are reported, not dropped silently', () => {
   it.each([
-    ['a thematic break', 'Text\n\n---\n\nMore', ['thematic-break-unsupported']],
     ['a block quote', '> quoted', ['blockquote-unsupported']],
     ['an HTML block', '<div>x</div>', ['html-unsupported']],
     ['an ordinary comment', '<!-- note -->', ['html-unsupported']],
@@ -221,7 +220,7 @@ describe('unsupported constructs are reported, not dropped silently', () => {
   });
 
   it('reports the source line', () => {
-    const result = parseDocument('---\nstanza-format: 1\n---\n\nText\n\n---\n');
+    const result = parseDocument('---\nstanza-format: 1\n---\n\nText\n\n<div>x</div>\n');
     expect(result.diagnostics).toEqual([expect.objectContaining({ line: 7 })]);
   });
 });

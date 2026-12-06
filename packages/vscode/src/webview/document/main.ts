@@ -1,4 +1,4 @@
-import { createStanzaEditor, type StanzaEditor } from '@stanza/editor';
+import { BREAK_REPEATED_NOTICE, createStanzaEditor, type StanzaEditor } from '@stanza/editor';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
 import {
   DEFAULT_PAGE_TEMPLATE_NAME,
@@ -187,7 +187,7 @@ function setReady(value: boolean): void {
   metadata.update({ editable: ready });
 }
 
-const { say, answered, declared } = createNotices(
+const { say, tell, answered, declared } = createNotices(
   notices,
   send,
   (command) => editor?.run(command),
@@ -683,6 +683,8 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     onNotice: (notice) => {
       // A refused key is answered as a refused button is: a mark left off or not offered gets its note.
       if (notice.answer !== undefined) answered(notice.answer.command, notice.answer.result);
+      // A third Enter is told at the cursor (ADR 0117).
+      else if (notice.code === BREAK_REPEATED_NOTICE) tell(notice.message);
       else say(`${notice.code}: ${notice.message}`);
     },
     onReferenceTrigger: () => {
@@ -950,7 +952,7 @@ const STYLE_TEXT_LENGTH = 120;
  */
 function chosenStyle():
   | {
-      readonly kind: 'paragraph-style' | 'table-style';
+      readonly kind: 'paragraph-style' | 'table-style' | 'break-style';
       readonly name: string;
       readonly text?: string;
     }
@@ -961,8 +963,15 @@ function chosenStyle():
   for (let index = chosen < 0 ? path.length - 1 : chosen; index >= 0; index -= 1) {
     const level = path[index];
     if (level === undefined || level.style === undefined) continue;
-    if (level.family !== 'paragraph' && level.family !== 'table') continue;
-    const kind = level.family === 'table' ? 'table-style' : 'paragraph-style';
+    if (level.family !== 'paragraph' && level.family !== 'table' && level.family !== 'break') {
+      continue;
+    }
+    const kind =
+      level.family === 'table'
+        ? 'table-style'
+        : level.family === 'break'
+          ? 'break-style'
+          : 'paragraph-style';
     const text =
       kind === 'paragraph-style' && level.pos !== undefined
         ? editor.textAt(level.pos).replace(/\s+/g, ' ').trim().slice(0, STYLE_TEXT_LENGTH)

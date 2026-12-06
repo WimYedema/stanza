@@ -10,6 +10,7 @@ import {
   VARIANT_MARKS,
   type BandedRows,
   type Border,
+  type BreakStyle,
   type CaptionKind,
   type CaptionNumbering,
   type CaptionStyle,
@@ -305,6 +306,23 @@ function readTableStyle(map: Data, path: string, report: Report): TableStyle {
   return style;
 }
 
+/** A style of a break (ADR 0117): the line it takes, and a text or a rule drawn in it. */
+function readBreakStyle(map: Data, path: string, report: Report): BreakStyle {
+  checkKeys(map, propertyKeys('break-style'), path, report);
+  const style: Mutable<BreakStyle> = {};
+  const basedOn = readName(map, 'based-on', path, report);
+  if (basedOn !== undefined) style.basedOn = basedOn;
+  const label = readString(map, 'label', path, report);
+  if (label !== undefined) style.label = label;
+  const paragraphStyle = readName(map, 'paragraph-style', path, report);
+  if (paragraphStyle !== undefined) style.paragraphStyle = paragraphStyle;
+  const text = readString(map, 'text', path, report);
+  if (text !== undefined) style.text = text;
+  const rule = readBorder(map, 'rule', path, report);
+  if (rule !== undefined) style.rule = rule;
+  return style;
+}
+
 function readTableOfContents(data: Data, report: Report): TableOfContentsOptions {
   const path = 'table-of-contents';
   if (data[path] === undefined) return DEFAULT_TABLE_OF_CONTENTS;
@@ -453,6 +471,7 @@ export function parseStylesheet(source: string): StylesheetParseResult {
       'paragraph-styles',
       'character-styles',
       'table-styles',
+      'break-styles',
       'page-templates',
       'table-of-contents',
       'captions',
@@ -487,11 +506,16 @@ export function parseStylesheet(source: string): StylesheetParseResult {
     ),
     tableOfContents: readTableOfContents(data, report),
   };
+  const breakStyles =
+    data['break-styles'] === undefined
+      ? undefined
+      : readSection(data, 'break-styles', (m, p) => readBreakStyle(m, p, report), report);
   const captions = readCaptions(data, report);
   const diagrams = readDiagrams(data, report);
   const values = readValueFormats(data, report);
   const withCaptions: Stylesheet = {
     ...stylesheet,
+    ...(breakStyles === undefined ? {} : { breakStyles }),
     ...(captions === undefined ? {} : { captions }),
     ...(diagrams === undefined ? {} : { diagrams }),
     ...(values === undefined ? {} : { values }),

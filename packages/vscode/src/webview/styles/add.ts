@@ -1,4 +1,4 @@
-import { isStyleName, type Stylesheet } from '@stanza/core';
+import { breakStyles, isStyleName, type StyleName, type Stylesheet } from '@stanza/core';
 import type { StyleKind, StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { el, option } from '../shared/dom.js';
 
@@ -12,14 +12,22 @@ const WORD_OF: Record<StyleKind, string> = {
   'paragraph-style': 'paragraph',
   'character-style': 'character',
   'table-style': 'table',
+  'break-style': 'break',
 };
 
-export const stylesOf = (stylesheet: Stylesheet, kind: StyleKind) =>
-  kind === 'paragraph-style'
-    ? stylesheet.paragraphStyles
-    : kind === 'character-style'
-      ? stylesheet.characterStyles
-      : stylesheet.tableStyles;
+/** The styles of a kind; the break styles with the built-in one, which a new one can be based on. */
+export function stylesOf(stylesheet: Stylesheet, kind: StyleKind): ReadonlyMap<StyleName, unknown> {
+  switch (kind) {
+    case 'paragraph-style':
+      return stylesheet.paragraphStyles;
+    case 'character-style':
+      return stylesheet.characterStyles;
+    case 'table-style':
+      return stylesheet.tableStyles;
+    case 'break-style':
+      return breakStyles(stylesheet);
+  }
+}
 
 export interface AddFormOptions {
   readonly send: (message: StylesWebviewMessage) => void;

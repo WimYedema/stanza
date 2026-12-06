@@ -33,6 +33,15 @@ export const characterClass = (name: StyleName): string => `stanza-c-${name}`;
 export const tableClass = (name: StyleName): string => `stanza-t-${name}`;
 
 /**
+ * A break (ADR 0117), which also has the class of its break style. The style draws its text or its
+ * rule in `::before`, so that `::after` stays free for the tag of a selected block in the editor.
+ */
+export const BREAK_CLASS = 'stanza-break';
+
+/** A break in a break style. */
+export const breakClass = (name: StyleName): string => `stanza-b-${name}`;
+
+/**
  * The label cell of a form (ADR 0113), drawn as a header cell, though only the first one is in the
  * header row of the table.
  */

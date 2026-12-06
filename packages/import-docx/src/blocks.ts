@@ -41,6 +41,17 @@ export function convertBody(body: XmlElement, ctx: ImportContext): Block[] {
   let lastHeading: HeadingLevel | undefined;
   let carried:
     { parts: Inline[][]; extras: Paragraph[]; properties: XmlElement | undefined } | undefined;
+  // Empty paragraphs since the last content (ADR 0117): between two paragraphs of the body they
+  // become one break; anywhere else they are left out.
+  let gap: string[] = [];
+  const closeGap = (breakHere: boolean): void => {
+    if (gap.length === 0) return;
+    if (breakHere) writer.push({ type: 'break' });
+    for (const place of gap) {
+      ctx.report.add(breakHere ? 'empty-paragraph-break' : 'empty-paragraph', place);
+    }
+    gap = [];
+  };
 
   const section = (properties: XmlElement, isBreak: boolean): void => {
     if (isBreak) ctx.report.add('section-break', ctx.place());
@@ -69,13 +80,20 @@ export function convertBody(body: XmlElement, ctx: ImportContext): Block[] {
       .map((part) => normalizeInlines(part))
       .filter((part) => part.length > 0);
     const [content, ...rest] = contents;
+    const numbering = numberingOf(properties, styleId);
     if (content === undefined) {
+      if (extras.length === 0 && !inToc && heading === undefined && numbering === undefined) {
+        gap.push(ctx.place());
+        return;
+      }
+      closeGap(false);
       if (extras.length === 0 && !inToc) ctx.report.add('empty-paragraph', ctx.place());
       for (const extra of extras) writer.push(extra);
       return;
     }
+    const body = heading === undefined && numbering === undefined;
+    closeGap(body && writer.blocks[writer.blocks.length - 1]?.type === 'paragraph');
     const word = ctx.styles.nameOf(styleId);
-    const numbering = numberingOf(properties, styleId);
     if (heading !== undefined) {
       ctx.report.useStyle(word, `heading-${String(heading)}`);
       const text = textOf(content);
@@ -156,6 +174,7 @@ export function convertBody(body: XmlElement, ctx: ImportContext): Block[] {
           break;
         case 'tbl':
           flushCarried();
+          closeGap(false);
           for (const block of importTable(node, ctx)) writer.push(block);
           break;
         case 'sdt': {
@@ -182,5 +201,6 @@ export function convertBody(body: XmlElement, ctx: ImportContext): Block[] {
 
   visit(body);
   flushCarried();
+  closeGap(false);
   return writer.blocks;
 }

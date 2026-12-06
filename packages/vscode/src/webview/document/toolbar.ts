@@ -151,6 +151,14 @@ const INSERT_GROUP: GroupSpec = {
       command: { type: 'toggle-code-block' },
       pressed: (context) => context.block === 'code-block',
     },
+    {
+      // A break between two parts (ADR 0117), which Enter twice also makes.
+      text: '⁂ Break',
+      label: 'Break',
+      command: { type: 'insert-break' },
+      key: 'Enter twice',
+      pressed: (context) => context.break !== undefined,
+    },
   ],
 };
 
@@ -242,6 +250,19 @@ const KIND_STYLES: ReadonlySet<string> = new Set(RESERVED_PARAGRAPH_STYLES);
  * paragraph styles, or for a table cell the table styles (ADR 0029).
  */
 export function styleGroups(context: EditorContext): readonly StyleGroup[] {
+  // A selected break takes a break style (ADR 0117).
+  if (context.break !== undefined) {
+    return [
+      {
+        label: 'Break style',
+        choices: context.available.break.map((name) => ({
+          value: `break:${name}`,
+          label: `⁂ ${context.labels.break.get(name) ?? name}`,
+          command: { type: 'set-style', style: name } as const,
+        })),
+      },
+    ];
+  }
   if (context.block === undefined) return [];
   if (context.block === 'table-cell') {
     return [
@@ -281,6 +302,7 @@ export function styleGroups(context: EditorContext): readonly StyleGroup[] {
 
 /** The value of the list for the block: its own style, or else what its kind stands for. */
 export function styleValue(context: EditorContext): string {
+  if (context.break !== undefined) return `break:${context.break.style}`;
   if (context.block === 'table-cell') return context.style ?? '';
   const kindStyle =
     context.block === 'heading' && context.level !== undefined
@@ -354,6 +376,10 @@ const BLOCK_LABELS = {
 /** The state at the cursor as a line of text: the block, its style, and the marks that are on. */
 export function describeContext(context: EditorContext): string {
   const { figure } = context;
+  if (context.break !== undefined) {
+    const style = context.break.style;
+    return `Break | style: ${context.labels.break.get(style) ?? style}`;
+  }
   if (figure !== undefined) {
     const size = figure.size === 'half' ? 'half width' : 'full width';
     const alt = figure.decorative ? 'decorative' : `alt text: ${figure.alt}`;

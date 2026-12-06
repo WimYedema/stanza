@@ -2,6 +2,7 @@ import {
   BODY_STYLE,
   CAPTION_STYLE,
   CODE_STYLE,
+  DEFAULT_BREAK_STYLE,
   FIGURE_STYLE,
   LIST_STYLES,
   RESERVED_TABLE_STYLE,
@@ -19,8 +20,10 @@ import {
   parseReferenceLink,
   resolveLink,
   type LinkSchemes,
+  resolveBreakStyle,
   resolveTableStyle,
   type Block,
+  type Break,
   type CodeBlock,
   type CaptionKind,
   type CaptionNumber,
@@ -435,6 +438,19 @@ function codeBlock(block: CodeBlock, context: BuildContext, item?: ItemPosition)
     : inItem(style, idsOf(block), runs, item, context);
 }
 
+/**
+ * A break (ADR 0117): an empty paragraph in its break style, which gives its line and its rule,
+ * with the style's text in it, such as ⁂.
+ */
+function breakParagraph(block: Break, context: BuildContext, item?: ItemPosition): Paragraph {
+  const style = block.style ?? DEFAULT_BREAK_STYLE;
+  const text = resolveBreakStyle(context.stylesheet, style)?.text;
+  const runs = text === undefined ? [] : [new TextRun({ children: textChildren(text) })];
+  return item === undefined
+    ? paragraphOf(style, idsOf(block), runs)
+    : inItem(style, idsOf(block), runs, item, context);
+}
+
 function unsupported(block: Block | ListItemBlock, path: string, context: BuildContext): void {
   context.diagnostics.push({
     severity: 'error',
@@ -503,6 +519,9 @@ function buildList(
           break;
         case 'code':
           paragraphs.push(codeBlock(block, context, here));
+          break;
+        case 'break':
+          paragraphs.push(breakParagraph(block, context, here));
           break;
         case 'table':
           paragraphs.push(
@@ -694,6 +713,9 @@ export function buildBlocks(blocks: readonly Block[], context: BuildContext): Ch
         break;
       case 'code':
         paragraphs.push(codeBlock(block, context));
+        break;
+      case 'break':
+        paragraphs.push(breakParagraph(block, context));
         break;
       case 'list':
         paragraphs.push(...buildList(block, 0, undefined, path, context));

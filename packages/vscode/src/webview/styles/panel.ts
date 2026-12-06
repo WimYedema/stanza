@@ -5,8 +5,10 @@ import {
   isReservedStyle,
   propertiesAt,
   propertyState,
+  breakStyles,
   resolveTableStyle,
   type Border,
+  type BreakStyle,
   type PropertyPlace,
   type PropertyState,
   type PropertyType,
@@ -50,12 +52,13 @@ import { TABLE_PARTS, partTitle, type TablePart } from './table-parts.js';
  * so the focus stays where it is when the file comes back (ADR 0037).
  */
 
-type StyleKind = 'paragraph-style' | 'character-style' | 'table-style';
+type StyleKind = 'paragraph-style' | 'character-style' | 'table-style' | 'break-style';
 
 const FAMILY_OF: Record<StyleKind, StyleFamily> = {
   'paragraph-style': 'paragraph',
   'character-style': 'character',
   'table-style': 'table',
+  'break-style': 'break',
 };
 
 /** The first level of the breadcrumb. */
@@ -63,6 +66,7 @@ const FAMILY_TITLE: Record<StyleKind, string> = {
   'paragraph-style': 'Paragraph styles',
   'character-style': 'Character styles',
   'table-style': 'Table styles',
+  'break-style': 'Break styles',
 };
 
 export interface PanelOptions {
@@ -92,7 +96,7 @@ export interface ShowContext {
 
 export interface Panel {
   /**
-   * Shows a paragraph, character or table style, or hides the panel for anything else, and says
+   * Shows a paragraph, character, table or break style, or hides the panel for anything else, and says
    * whether it is shown. The same style is updated in place.
    */
   show(entry: Entry | undefined, stylesheet: Stylesheet, context?: ShowContext): boolean;
@@ -114,6 +118,14 @@ interface Spec {
   readonly type: PropertyType;
   /** What one style declares, without its bases. */
   readonly read: (style: never) => unknown;
+  /**
+   * A property that cannot be set with this one: setting this one takes it off the style, as a
+   * break draws a text or a rule, not both (ADR 0117).
+   */
+  readonly excludes?: {
+    readonly path: readonly string[];
+    readonly read: (style: never) => unknown;
+  };
 }
 
 /** A spec with what was built for one style. */
@@ -172,6 +184,27 @@ export function specsOf(kind: StyleKind, family: Family): readonly Spec[] {
       }
     }
     return specs;
+  }
+  if (kind === 'break-style') {
+    const text: Spec['excludes'] = { path: ['text'], read: (s: BreakStyle) => s.text };
+    const rule: Spec['excludes'] = { path: ['rule'], read: (s: BreakStyle) => s.rule };
+    return [
+      {
+        title: titleOf('paragraph-style'),
+        group: 'Break',
+        path: ['paragraph-style'],
+        type: typeAt('break-style', 'paragraph-style'),
+        read: (s: BreakStyle) => s.paragraphStyle,
+      },
+      {
+        ...text,
+        title: 'Text',
+        group: 'Break',
+        type: typeAt('break-style', 'text'),
+        excludes: rule,
+      },
+      { ...rule, title: 'Rule', group: 'Break', type: BORDER, excludes: text },
+    ];
   }
   type Table = Stylesheet['tableStyles'] extends ReadonlyMap<StyleName, infer T> ? T : never;
   const table = (
@@ -347,6 +380,7 @@ export function createPanel({
     if (current === undefined) return new Map();
     const sheet = current.stylesheet;
     if (current.kind === 'table-style') return sheet.tableStyles;
+    if (current.kind === 'break-style') return breakStyles(sheet);
     return current.kind === 'character-style' ? sheet.characterStyles : sheet.paragraphStyles;
   };
   const style = () => (current === undefined ? undefined : named().get(current.name));
@@ -390,7 +424,18 @@ export function createPanel({
   function buildSpec(spec: Spec): Built {
     const at = stylePath(...spec.path);
     const id = spec.path.join('.');
-    const commit = change(at);
+    const setValue = change(at);
+    const { excludes } = spec;
+    const commit: Commit =
+      excludes === undefined
+        ? setValue
+        : (value) => {
+            setValue(value);
+            const own = style();
+            if (value !== null && own !== undefined && excludes.read(own as never) !== undefined) {
+              change(stylePath(...excludes.path))(null);
+            }
+          };
     const state = (): PropertyState =>
       current === undefined
         ? { own: undefined, inherited: undefined }
@@ -795,7 +840,8 @@ export function createPanel({
       if (
         entry?.kind !== 'paragraph-style' &&
         entry?.kind !== 'character-style' &&
-        entry?.kind !== 'table-style'
+        entry?.kind !== 'table-style' &&
+        entry?.kind !== 'break-style'
       ) {
         current = undefined;
         builtKey = undefined;

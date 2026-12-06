@@ -128,6 +128,8 @@ function itemBlockJson(block: ListItemBlock): JSONContent {
         type: 'stanzaBlock',
         attrs: attributes(block, { kind: block.kind, text: block.text }),
       };
+    case 'break':
+      return { type: 'break', attrs: attributes(block) };
   }
 }
 
@@ -430,6 +432,8 @@ class Reader {
         const text = this.optionalString(node, 'text', path) ?? '';
         return { type: 'stanza', ...this.base(node, path), kind, text };
       }
+      case 'break':
+        return { type: 'break', ...this.base(node, path) };
       default:
         this.problem(`"${node.type.name}" is not allowed here.`, path);
         return undefined;

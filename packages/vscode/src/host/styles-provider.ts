@@ -2,6 +2,9 @@ import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { chunkUris } from './webview-chunks.js';
 import {
+  BUILT_IN_BREAK_STYLE,
+  DEFAULT_BREAK_STYLE,
+  breakStyles,
   isStyleName,
   withBuiltInStyles,
   type StyleFamily,
@@ -27,6 +30,7 @@ import {
   useText,
   type LoadedDocument,
   type StyleUse,
+  type StyleUsage,
 } from '@stanza/project';
 import {
   parseStylesWebviewMessage,
@@ -48,6 +52,7 @@ const FAMILY: Record<StyleKind, StyleFamily> = {
   'paragraph-style': 'paragraph',
   'character-style': 'character',
   'table-style': 'table',
+  'break-style': 'break',
 };
 
 /** A style to select in the style editor of a stylesheet (ADR 0054). */
@@ -155,7 +160,18 @@ export function useCounts(
  */
 export function withBuiltInWritten(text: string, path: readonly string[]): string {
   const [section, name] = path;
-  if (section !== 'paragraph-styles' || name === undefined || path.length < 3) return text;
+  if (name === undefined || path.length < 3) return text;
+  if (section === 'break-styles') {
+    // The built-in break (ADR 0117), which the file has once anything of it changes.
+    if (name !== DEFAULT_BREAK_STYLE) return text;
+    if (parseStylesheet(text).stylesheet.breakStyles?.has(DEFAULT_BREAK_STYLE) === true)
+      return text;
+    const written = setProperty(text, ['break-styles', name], {
+      text: BUILT_IN_BREAK_STYLE.text ?? '',
+    });
+    return written.ok ? written.text : text;
+  }
+  if (section !== 'paragraph-styles') return text;
   const parsed = parseStylesheet(text);
   if (!isStyleName(name) || parsed.stylesheet.paragraphStyles.has(name)) return text;
   const builtIn = withBuiltInStyles(parsed.stylesheet).paragraphStyles.get(name);
@@ -207,12 +223,36 @@ export function requestStyleSelection(uri: vscode.Uri, selection: StyleSelection
   sessions.get(key)?.deliverSelection();
 }
 
-const stylesOf = (sheet: Stylesheet, kind: StyleKind) =>
-  kind === 'paragraph-style'
-    ? sheet.paragraphStyles
-    : kind === 'character-style'
-      ? sheet.characterStyles
-      : sheet.tableStyles;
+/** The styles of a kind; the break styles with the built-in one, which a new style can be based on. */
+function stylesOf(sheet: Stylesheet, kind: StyleKind): ReadonlyMap<StyleName, unknown> {
+  switch (kind) {
+    case 'paragraph-style':
+      return sheet.paragraphStyles;
+    case 'character-style':
+      return sheet.characterStyles;
+    case 'table-style':
+      return sheet.tableStyles;
+    case 'break-style':
+      return breakStyles(sheet);
+  }
+}
+
+/** The uses of the styles of a family. */
+function usesOfFamily(
+  usage: StyleUsage,
+  family: StyleFamily,
+): ReadonlyMap<StyleName, readonly StyleUse[]> {
+  switch (family) {
+    case 'paragraph':
+      return usage.paragraphStyles;
+    case 'character':
+      return usage.characterStyles;
+    case 'table':
+      return usage.tableStyles;
+    case 'break':
+      return usage.breakStyles;
+  }
+}
 
 /**
  * Opens the stylesheet of a project in the style editor, bound to the text of the file (ADR 0036).
@@ -417,6 +457,7 @@ class StylesSession {
         'paragraph-style': useCounts(usage.paragraphStyles),
         'character-style': useCounts(usage.characterStyles),
         'table-style': useCounts(usage.tableStyles),
+        'break-style': useCounts(usage.breakStyles),
       },
     });
     if (this.usesShown !== undefined) await this.sendUses(this.usesShown.kind, this.usesShown.name);
@@ -431,12 +472,7 @@ class StylesSession {
     if (root === undefined) return;
     const loaded = await loadProject(storageOf(root));
     const usage = styleUsage(loaded.documents, withBuiltInStyles(current.sheet));
-    const map =
-      kind === 'paragraph-style'
-        ? usage.paragraphStyles
-        : kind === 'character-style'
-          ? usage.characterStyles
-          : usage.tableStyles;
+    const map = usesOfFamily(usage, FAMILY[kind]);
     await this.post({
       type: 'uses',
       kind,
@@ -618,13 +654,7 @@ class StylesSession {
       return 'The project has errors, so the documents that use the style cannot be known.';
     }
     const usage = styleUsage(loaded.documents, sheet);
-    const map =
-      family === 'paragraph'
-        ? usage.paragraphStyles
-        : family === 'character'
-          ? usage.characterStyles
-          : usage.tableStyles;
-    return map.get(name) ?? [];
+    return usesOfFamily(usage, family).get(name) ?? [];
   }
 
   /** Deletes a style that nothing uses or refers to, after the person says yes (ADR 0053). */

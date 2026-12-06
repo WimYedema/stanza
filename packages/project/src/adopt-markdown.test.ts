@@ -95,13 +95,13 @@ describe('adoptMarkdownDocument', () => {
 
   it('is described in lines like the Word import', async () => {
     const storage = await project();
-    const result = await adoptMarkdownDocument(storage, '# T\n\n> q\n\n---\n', {
+    const result = await adoptMarkdownDocument(storage, '# T\n\n> q\n\n<div>x</div>\n', {
       name: 'a',
       randomBytes: counting(20),
     });
     if (!result.ok) throw new Error(result.message);
     expect(describeImport(result.report)).toEqual([
-      'warning: Thematic breaks (horizontal rules) were left out. Where: line 5.',
+      'warning: Raw HTML blocks, comments included, were left out. Where: line 5.',
       'info: Block quotes were written as ordinary blocks. Where: line 3.',
     ]);
   });

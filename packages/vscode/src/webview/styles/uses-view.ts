@@ -32,6 +32,7 @@ const FAMILY: Record<StyleKind, string> = {
   'paragraph-style': 'paragraph style',
   'character-style': 'character style',
   'table-style': 'table style',
+  'break-style': 'break style',
 };
 
 /** The kind of a use in a few words. */

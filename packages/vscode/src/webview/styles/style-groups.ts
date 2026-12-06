@@ -1,4 +1,4 @@
-import { withBuiltInStyles, type StyleName, type Stylesheet } from '@stanza/core';
+import { breakStyles, withBuiltInStyles, type StyleName, type Stylesheet } from '@stanza/core';
 import type { StyleKind } from '../../shared/styles-protocol.js';
 
 /**
@@ -6,7 +6,7 @@ import type { StyleKind } from '../../shared/styles-protocol.js';
  * any other style is in the group of the first reserved style in its chain of bases, else in Text.
  */
 export type SampleGroup =
-  'headings' | 'text' | 'lists' | 'figures' | 'contents' | 'tables' | 'characters';
+  'headings' | 'text' | 'lists' | 'figures' | 'contents' | 'tables' | 'breaks' | 'characters';
 
 export const SAMPLE_GROUPS: readonly {
   readonly id: SampleGroup;
@@ -19,6 +19,7 @@ export const SAMPLE_GROUPS: readonly {
   { id: 'figures', title: 'Figures and captions', kind: 'paragraph-style' },
   { id: 'contents', title: 'Contents', kind: 'paragraph-style' },
   { id: 'tables', title: 'Tables', kind: 'table-style' },
+  { id: 'breaks', title: 'Breaks', kind: 'break-style' },
   { id: 'characters', title: 'Character styles', kind: 'character-style' },
 ];
 
@@ -60,8 +61,8 @@ export interface Sample {
 }
 
 /**
- * Every paragraph, table and character style once, in the order of the file, with the built-in
- * styles that the file leaves out after the paragraph styles.
+ * Every paragraph, table, break and character style once, in the order of the file, with the
+ * built-in styles that the file leaves out after those of their kind.
  */
 export function samplesOf(stylesheet: Stylesheet): readonly Sample[] {
   const paragraphs = withBuiltInStyles(stylesheet).paragraphStyles;
@@ -84,6 +85,17 @@ export function samplesOf(stylesheet: Stylesheet): readonly Sample[] {
       basedOn: style.basedOn,
       builtIn: false,
       group: 'tables',
+    });
+  }
+  // The built-in break is listed when the file leaves it out (ADR 0117).
+  for (const [name, style] of breakStyles(stylesheet)) {
+    samples.push({
+      kind: 'break-style',
+      name,
+      label: style.label,
+      basedOn: style.basedOn,
+      builtIn: stylesheet.breakStyles?.has(name) !== true,
+      group: 'breaks',
     });
   }
   for (const [name, style] of stylesheet.characterStyles) {

@@ -17,6 +17,7 @@ export type {
   CodeMark,
   Document,
   DocumentMeta,
+  Break,
   EmphasisMark,
   NumberReference,
   Figure,
@@ -42,7 +43,7 @@ export type {
 } from './document.js';
 export { inlineText, isDiagram } from './document.js';
 export { documentInlines, hasNumberReference } from './inlines.js';
-export { normalizeDocument, normalizeInlines } from './normalize.js';
+export { normalizeDocument, normalizeInlines, tidyBreaks } from './normalize.js';
 export {
   SOURCE_PART_NAMESPACE,
   SOURCE_STAMP_PROPERTIES,
@@ -255,8 +256,10 @@ export {
   type RecordSet,
 } from './data-sets.js';
 export {
+  BUILT_IN_BREAK_STYLE,
   BUILT_IN_PAGE_TEMPLATE,
   COVER_ALIGNMENTS,
+  DEFAULT_BREAK_STYLE,
   EMPTY_AREA,
   DEFAULT_PAGE_TEMPLATE_NAME,
   DEFAULT_CAPTIONS,
@@ -272,6 +275,7 @@ export {
   type Alignment,
   type BandedRows,
   type Border,
+  type BreakStyle,
   type CharacterStyle,
   type ColorValue,
   type Cover,
@@ -310,9 +314,11 @@ export {
   type VariantMark,
 } from './stylesheet.js';
 export {
+  breakStyles,
   inheritanceChain,
   markAllowed,
   propertyState,
+  resolveBreakStyle,
   resolveCharacterStyle,
   resolveParagraphStyle,
   resolveTableStyle,
@@ -320,6 +326,7 @@ export {
   styleLineage,
   type InheritanceChain,
   type PropertyState,
+  type ResolvedBreakStyle,
   type ResolvedParagraphStyle,
   type ResolvedTableStyle,
 } from './style-resolution.js';

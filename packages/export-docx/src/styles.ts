@@ -1,12 +1,22 @@
-import type {
-  CharacterStyle,
-  Diagnostic,
-  ParagraphStyle,
-  StyleName,
-  Stylesheet,
+import {
+  BODY_STYLE,
+  DEFAULT_BREAK_STYLE,
+  breakStyles,
+  type Block,
+  resolveBreakStyle,
+  type CharacterStyle,
+  type Diagnostic,
+  type ParagraphStyle,
+  type StyleName,
+  type Stylesheet,
 } from '@stanza/core';
-import type { ICharacterStyleOptions, IParagraphStyleOptions } from 'docx';
-import { paragraphProps, runProps } from './docx-props.js';
+import {
+  AlignmentType,
+  BorderStyle,
+  type ICharacterStyleOptions,
+  type IParagraphStyleOptions,
+} from 'docx';
+import { colorHex, paragraphProps, runProps } from './docx-props.js';
 import { wordStyleId, wordStyleName } from './style-ids.js';
 
 /** Word style IDs are shared by every kind of style, so two stylesheet names must not map to one. */
@@ -21,6 +31,7 @@ export function checkStyleIds(stylesheet: Stylesheet): readonly Diagnostic[] {
     ['paragraph-styles', stylesheet.paragraphStyles],
     ['character-styles', stylesheet.characterStyles],
     ['table-styles', stylesheet.tableStyles],
+    ['break-styles', breakStyles(stylesheet)],
   ];
   for (const [section, styles] of sections) {
     for (const [name, style] of styles) {
@@ -83,15 +94,61 @@ function characterStyleOptions(name: StyleName, style: CharacterStyle, sheet: St
   return options;
 }
 
-/** Every declared paragraph and character style, with its own properties and its base. */
-export function declaredStyles(stylesheet: Stylesheet): {
+/**
+ * A break style as a Word paragraph style (ADR 0117): based on the paragraph style whose line it
+ * takes, kept with the next paragraph so that a page does not start with it, and centred for a
+ * text or with a bottom border for a rule. Its bases are applied here, as Word has no break styles.
+ */
+function breakStyleOptions(name: StyleName, sheet: Stylesheet): IParagraphStyleOptions[] {
+  const style = resolveBreakStyle(sheet, name);
+  if (style === undefined) return [];
+  const color = style.rule === undefined ? undefined : colorHex(sheet.tokens, style.rule.color);
+  const rule =
+    style.rule === undefined || color === undefined
+      ? undefined
+      : {
+          bottom: {
+            style: BorderStyle.SINGLE,
+            size: Math.max(2, Math.round(style.rule.widthPt * 8)),
+            space: 0,
+            color,
+          },
+        };
+  return [
+    {
+      id: wordStyleId(name),
+      name: wordStyleName(name, style.label),
+      basedOn: wordStyleId(style.paragraphStyle ?? BODY_STYLE),
+      paragraph: {
+        keepNext: true,
+        ...(style.text !== undefined ? { alignment: AlignmentType.CENTER } : {}),
+        ...(rule !== undefined ? { border: rule } : {}),
+      },
+    },
+  ];
+}
+
+/**
+ * Every declared paragraph and character style, with its own properties and its base, and the
+ * break styles: those declared, and the built-in one when a document uses it.
+ */
+export function declaredStyles(
+  stylesheet: Stylesheet,
+  breaks: ReadonlySet<StyleName> = new Set(),
+): {
   readonly paragraphStyles: readonly IParagraphStyleOptions[];
   readonly characterStyles: readonly ICharacterStyleOptions[];
 } {
+  const breakNames = [...breakStyles(stylesheet).keys()].filter(
+    (name) => stylesheet.breakStyles?.has(name) === true || breaks.has(name),
+  );
   return {
-    paragraphStyles: [...stylesheet.paragraphStyles].map(([name, style]) =>
-      paragraphStyleOptions(name, style, stylesheet),
-    ),
+    paragraphStyles: [
+      ...[...stylesheet.paragraphStyles].map(([name, style]) =>
+        paragraphStyleOptions(name, style, stylesheet),
+      ),
+      ...breakNames.flatMap((name) => breakStyleOptions(name, stylesheet)),
+    ],
     characterStyles: [...stylesheet.characterStyles].map(([name, style]) =>
       characterStyleOptions(name, style, stylesheet),
     ),
@@ -107,4 +164,15 @@ export function pageBreakStyles(stylesheet: Stylesheet): ReadonlyMap<string, boo
         : [[wordStyleId(name), style.paragraph.pageBreakBefore] as const],
     ),
   );
+}
+
+/** The break styles that the breaks of a document have, at the top level and in list items. */
+export function usedBreakStyles(blocks: readonly Block[]): ReadonlySet<StyleName> {
+  const used = new Set<StyleName>();
+  const visit = (block: Block): void => {
+    if (block.type === 'break') used.add(block.style ?? DEFAULT_BREAK_STYLE);
+    if (block.type === 'list') for (const item of block.items) item.blocks.forEach(visit);
+  };
+  blocks.forEach(visit);
+  return used;
 }

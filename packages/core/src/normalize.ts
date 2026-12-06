@@ -200,6 +200,7 @@ function normalizeListItemBlock(block: ListItemBlock): ListItemBlock {
     case 'table':
       return normalizeTable(block);
     case 'code':
+    case 'break':
       return block;
     case 'stanza':
       return withCaption(block);
@@ -230,5 +231,35 @@ export function normalizeDocument(document: Document): Document {
   return {
     ...document,
     blocks: document.blocks.map(normalizeBlock).filter((block) => !isEmptyParagraph(block)),
+  };
+}
+
+/**
+ * The breaks that `stanza format` keeps (ADR 0117): one of two in a row, and none at the start or
+ * end of the blocks, or next to a heading. The editor does not tidy while a person types, since a
+ * break at the end is where the next part starts; the checks report what this removes.
+ */
+export function tidyBreaks(document: Document): Document {
+  return { ...document, blocks: tidyBlockBreaks(document.blocks) };
+}
+
+function tidyBlockBreaks<T extends Block>(blocks: readonly T[]): T[] {
+  const kept: T[] = [];
+  for (const block of blocks.map(tidyNestedBreaks)) {
+    const previous = kept[kept.length - 1];
+    if (block.type === 'break' && (previous === undefined || previous.type === 'break')) continue;
+    if (block.type === 'heading' && previous?.type === 'break') kept.pop();
+    if (block.type === 'break' && previous?.type === 'heading') continue;
+    kept.push(block);
+  }
+  if (kept[kept.length - 1]?.type === 'break') kept.pop();
+  return kept;
+}
+
+function tidyNestedBreaks<T extends Block>(block: T): T {
+  if (block.type !== 'list') return block;
+  return {
+    ...block,
+    items: block.items.map((item) => ({ blocks: tidyBlockBreaks(item.blocks) })),
   };
 }

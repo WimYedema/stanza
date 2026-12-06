@@ -225,6 +225,11 @@ const theme = createThemePanel({
         showPart('samples');
         samples.select('table-style', place.style, true, place.part);
         return;
+      case 'break-style':
+        showView('styles');
+        showPart('samples');
+        samples.select('break-style', place.style, true);
+        return;
       case 'page-layout':
         part = place.area === 'cover' ? 'cover' : 'body';
         pages.choose(place.template);
@@ -267,9 +272,11 @@ const entryOf = (sample: Sample): Entry => ({
   family:
     sample.kind === 'table-style'
       ? 'tables'
-      : sample.kind === 'character-style'
-        ? 'characters'
-        : paragraphFamily(sample.name),
+      : sample.kind === 'break-style'
+        ? 'breaks'
+        : sample.kind === 'character-style'
+          ? 'characters'
+          : paragraphFamily(sample.name),
   kind: sample.kind,
   name: sample.name,
   label: sample.label,

@@ -4,7 +4,13 @@ import { COVER_END_RESERVE_PT, coverAreaHeightPt, coverAreaWidthPt, placeAreas }
 import { FIGURE_STYLE } from './figure.js';
 import { MIN_TEXT_AREA_PT, PAGE_SIZES, PAGE_SIZE_NAMES } from './page-template.js';
 import { isSafeRelativePath } from './project.js';
-import { inheritanceChain, resolveParagraphStyle, resolveTableStyle } from './style-resolution.js';
+import {
+  breakStyles,
+  inheritanceChain,
+  resolveBreakStyle,
+  resolveParagraphStyle,
+  resolveTableStyle,
+} from './style-resolution.js';
 import type { StyleName } from './style-name.js';
 import {
   PARAGRAPH_PROPERTIES,
@@ -233,6 +239,7 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
   checkInheritance(stylesheet.paragraphStyles, 'paragraph-styles');
   checkInheritance(stylesheet.characterStyles, 'character-styles');
   checkInheritance(stylesheet.tableStyles, 'table-styles');
+  checkInheritance(breakStyles(stylesheet), 'break-styles');
 
   // Labels are compared ignoring case, as Word compares the names of styles, across all kinds.
   const labelOwners = new Map<string, string>();
@@ -243,6 +250,7 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
     ['paragraph-styles', stylesheet.paragraphStyles],
     ['character-styles', stylesheet.characterStyles],
     ['table-styles', stylesheet.tableStyles],
+    ['break-styles', stylesheet.breakStyles ?? new Map()],
   ];
   for (const [section, styles] of labelled) {
     for (const [name, { label }] of styles) {
@@ -561,6 +569,31 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
         'unknown-cell-style',
         `The cell style "${style.cellStyle}" is not a paragraph style.`,
         `${path}.cell-style`,
+      );
+    }
+  }
+
+  for (const [name, style] of stylesheet.breakStyles ?? []) {
+    const path = `break-styles.${name}`;
+    checkBorder(style.rule, `${path}.rule`);
+    if (
+      style.paragraphStyle !== undefined &&
+      !stylesheet.paragraphStyles.has(style.paragraphStyle)
+    ) {
+      error(
+        'unknown-break-paragraph-style',
+        `The paragraph style "${style.paragraphStyle}" does not exist.`,
+        `${path}.paragraph-style`,
+      );
+    }
+  }
+  for (const name of stylesheet.breakStyles?.keys() ?? []) {
+    const style = resolveBreakStyle(stylesheet, name);
+    if (style?.text !== undefined && style.rule !== undefined) {
+      error(
+        'break-text-and-rule',
+        'A break draws a text or a rule, not both.',
+        `break-styles.${name}`,
       );
     }
   }

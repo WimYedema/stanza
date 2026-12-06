@@ -31,7 +31,7 @@ import { finishPackage } from './package.js';
 import { RunStyles } from './run-styles.js';
 import { finishedStamp, stampProperties } from './stamp.js';
 import { wordStyleId } from './style-ids.js';
-import { checkStyleIds, declaredStyles, pageBreakStyles } from './styles.js';
+import { checkStyleIds, declaredStyles, pageBreakStyles, usedBreakStyles } from './styles.js';
 import { tableStylesXml } from './table-styles.js';
 
 export interface ExportOptions {
@@ -134,12 +134,15 @@ export async function exportDocx(
   if (!hasErrors(diagnostics)) diagnostics.push(...checkStyleIds(stylesheet));
   if (hasErrors(diagnostics)) return { bytes: undefined, diagnostics };
 
-  const declared = declaredStyles(stylesheet);
+  const breaks = usedBreakStyles(document.blocks);
+  const declared = declaredStyles(stylesheet, breaks);
   const ids = new Set(
     [
       ...stylesheet.paragraphStyles.keys(),
       ...stylesheet.characterStyles.keys(),
       ...stylesheet.tableStyles.keys(),
+      ...(stylesheet.breakStyles?.keys() ?? []),
+      ...breaks,
     ].map(wordStyleId),
   );
   const selected = document.meta.fields[PAGE_TEMPLATE_FIELD];
