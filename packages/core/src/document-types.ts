@@ -222,13 +222,31 @@ const KIND_NAMES: Readonly<Record<Block['type'], string>> = {
   break: 'a break',
 };
 
+/** A problem of a document's sections, with the rule of its type it is about. */
+export interface SectionProblem {
+  /** The index of the rule in the type's sections. */
+  readonly rule: number;
+  readonly diagnostic: Diagnostic;
+}
+
 /**
  * The checks of a document against its type (ADR 0109): the sections it requires, their order and
  * their content. Sections that the type does not name are allowed anywhere, and what comes before
  * the first section is not checked.
  */
 export function checkDocumentSections(document: Document, type: DocumentType): Diagnostic[] {
-  const diagnostics: Diagnostic[] = [];
+  return checkDocumentSectionRules(document, type).map((problem) => problem.diagnostic);
+}
+
+/**
+ * The checks of {@link checkDocumentSections}, each with the rule it is about: a section that is
+ * missing, comes too early or holds what its rule does not allow (ADR 0114).
+ */
+export function checkDocumentSectionRules(
+  document: Document,
+  type: DocumentType,
+): SectionProblem[] {
+  const diagnostics: SectionProblem[] = [];
   const sections = documentSections(document);
   const found = type.sections.map((rule) =>
     sections.find((s) => s.heading.level === rule.level && s.text === rule.heading),
@@ -248,9 +266,12 @@ export function checkDocumentSections(document: Document, type: DocumentType): D
   type.sections.forEach((rule, index) => {
     if (found[index] === undefined && rule.required) {
       diagnostics.push({
-        severity: 'error',
-        code: 'missing-section',
-        message: `A document of the type ${type.name} has the section "${rule.heading}"${rule.level === 2 ? '' : ` at level ${String(rule.level)}`}.`,
+        rule: index,
+        diagnostic: {
+          severity: 'error',
+          code: 'missing-section',
+          message: `A document of the type ${type.name} has the section "${rule.heading}"${rule.level === 2 ? '' : ` at level ${String(rule.level)}`}.`,
+        },
       });
     }
   });
@@ -268,10 +289,13 @@ export function checkDocumentSections(document: Document, type: DocumentType): D
     if (rule < highest) {
       const after = type.sections[highest]?.heading ?? '';
       diagnostics.push({
-        severity: 'warning',
-        code: 'section-out-of-order',
-        message: `The section "${section.text}" comes before "${after}" in a document of the type ${type.name}.`,
-        ...where(section),
+        rule,
+        diagnostic: {
+          severity: 'warning',
+          code: 'section-out-of-order',
+          message: `The section "${section.text}" comes before "${after}" in a document of the type ${type.name}.`,
+          ...where(section),
+        },
       });
     } else highest = rule;
   }
@@ -282,10 +306,13 @@ export function checkDocumentSections(document: Document, type: DocumentType): D
     section.blocks.forEach((block, offset) => {
       if (allowed(block, rule.content ?? [])) return;
       diagnostics.push({
-        severity: 'error',
-        code: 'section-content',
-        message: `The section "${rule.heading}" holds ${describeContent(rule.content ?? [])}, not ${KIND_NAMES[block.type]}.`,
-        ...where(section, block, section.index + 1 + offset),
+        rule: ruleIndex,
+        diagnostic: {
+          severity: 'error',
+          code: 'section-content',
+          message: `The section "${rule.heading}" holds ${describeContent(rule.content ?? [])}, not ${KIND_NAMES[block.type]}.`,
+          ...where(section, block, section.index + 1 + offset),
+        },
       });
     });
   });

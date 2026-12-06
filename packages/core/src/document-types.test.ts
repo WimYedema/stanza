@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Block, Document, DocumentMeta } from './document.js';
 import {
+  checkDocumentSectionRules,
   checkDocumentSections,
   checkDocumentTypeName,
   checkFileName,
@@ -231,6 +232,20 @@ describe('checkDocumentSections', () => {
     expect(diagnostics[0]?.message).toBe(
       'The section "Context" holds paragraphs and lists, not a code block.',
     );
+  });
+
+  it('names the rule each problem is about', () => {
+    const problems = checkDocumentSectionRules(
+      doc([heading('Decision'), code(), heading('Context'), code(), heading('Consequences')]),
+      ADR,
+    );
+    expect(problems.map(({ rule, diagnostic }) => [rule, diagnostic.code])).toEqual([
+      [0, 'section-out-of-order'],
+      [0, 'section-content'],
+    ]);
+    expect(
+      checkDocumentSectionRules(doc([heading('Context')]), ADR).map(({ rule }) => rule),
+    ).toEqual([1, 2]);
   });
 
   it('takes tables of a record type only for that type', () => {

@@ -31,11 +31,30 @@ export interface ProblemView {
   readonly notAllowed?: { readonly field: string; readonly value: string };
 }
 
+/** A value of a field as the inspector edits it: text, or the items of a list. */
+export type FieldValue = string | readonly string[];
+
+/** A record that refers to another by its key. */
+export interface RecordReferral {
+  readonly set: string;
+  readonly place: number;
+  readonly key?: string;
+  readonly field: string;
+  readonly source?: SourcePlace;
+}
+
 export interface RecordRowView {
   readonly place: number;
   readonly key?: string;
   /** The values that fit their field, as text; a list is joined with ", ". */
   readonly values: Readonly<Record<string, string>>;
+  /**
+   * For a record of an owned data file (ADR 0112), the values as they are written, fitting or not,
+   * for the inspector to edit: yes and no as `yes` and `no`, a list as its items.
+   */
+  readonly written?: Readonly<Record<string, FieldValue>>;
+  /** For a record of an owned data file: the records of the project that refer to its key. */
+  readonly referredBy?: readonly RecordReferral[];
   readonly source?: SourcePlace;
   /** The count of its problems that are shown. */
   readonly problems: number;
@@ -75,6 +94,8 @@ export interface DataSetView {
   readonly key?: string;
   /** For a data file: owned by Stanza, or read only (ADR 0112). */
   readonly access?: 'owned' | 'read-only';
+  /** For an owned file whose key field has a sequence: the key a new record gets. */
+  readonly nextKey?: string;
   readonly fields: readonly FieldColumn[];
   readonly records: readonly RecordRowView[];
   readonly problems: readonly ProblemView[];
@@ -188,15 +209,71 @@ export interface FieldEffectView {
   readonly refused?: string;
 }
 
+/** What a section may hold, as `core` has it (ADR 0109). */
+export type SectionContentView =
+  | { readonly kind: 'text' | 'table' | 'code' | 'figure' }
+  | { readonly kind: 'typed-table' | 'form'; readonly recordType: string };
+
+/** A document of a type that breaks the rule of a section, with what the checks make of it. */
+export interface SectionBreakView {
+  readonly path: string;
+  /** Where the first problem is: the section's heading or a block in it, or the document. */
+  readonly source: SourcePlace;
+  readonly problems: readonly string[];
+  /** Shown when one of its problems is; else accepted by the baseline, or suppressed. */
+  readonly state: ProblemState;
+}
+
+export interface SectionView {
+  readonly heading: string;
+  readonly level: number;
+  readonly required: boolean;
+  /** What it may hold; anything without it. */
+  readonly content?: readonly SectionContentView[];
+  /** The documents of the type that break its rule. */
+  readonly breaks: readonly SectionBreakView[];
+}
+
 export interface DocumentTypeView {
   readonly name: string;
   readonly record?: string;
+  /** The key field of its record type, its sequence, and the key of a new document. */
+  readonly key?: string;
+  readonly sequence?: string;
+  readonly nextKey?: string;
   readonly fileName?: string;
-  readonly sections: readonly {
-    readonly heading: string;
-    readonly level: number;
-    readonly required: boolean;
-  }[];
+  /** The file of a new document, as an example of the file name. */
+  readonly example: string;
+  /** How many documents of the project have the type. */
+  readonly documents: number;
+  readonly sections: readonly SectionView[];
+}
+
+/** A section's rule as the inspector proposes it (ADR 0114). */
+export interface SectionDraft {
+  readonly heading: string;
+  readonly level: number;
+  readonly required: boolean;
+  readonly content?: readonly SectionContentView[];
+}
+
+/**
+ * A change of a section of a document type, shown with what it does before it is kept: its rule
+ * set to a draft, the section removed, or moved to another place in the type's order.
+ */
+export type SectionChange =
+  | { readonly kind: 'set'; readonly draft: SectionDraft }
+  | { readonly kind: 'remove' }
+  | { readonly kind: 'move'; readonly to: number };
+
+/** What a change of a section's rule does to the documents of its type, before it is kept. */
+export interface SectionEffectView {
+  /** The documents that fit now and would no longer fit, with the problems they would have. */
+  readonly breaks: readonly { readonly path: string; readonly problems: readonly string[] }[];
+  /** The documents that do not fit now and would come to fit. */
+  readonly fits: readonly string[];
+  /** Why the change cannot be kept: it would make `stanza.yaml` invalid. */
+  readonly refused?: string;
 }
 
 export interface DataModel {
@@ -228,7 +305,14 @@ export type DataHostMessage =
   | { readonly type: 'origin'; readonly document?: string }
   | { readonly type: 'changes'; readonly count: number }
   | { readonly type: 'edit-refused'; readonly message: string }
-  | { readonly type: 'field-effect'; readonly request: number; readonly effect: FieldEffectView };
+  | { readonly type: 'field-effect'; readonly request: number; readonly effect: FieldEffectView }
+  /** A record was added to an owned file at this place, to be selected. */
+  | { readonly type: 'record-added'; readonly set: string; readonly place: number }
+  | {
+      readonly type: 'section-effect';
+      readonly request: number;
+      readonly effect: SectionEffectView;
+    };
 
 /** A new entry of the catalogue (ADR 0108): a file or a table with a type, or documents. */
 export interface NewSet {
@@ -272,7 +356,36 @@ export type DataWebviewMessage =
       readonly recordType: string;
       readonly field: string;
       readonly to: number;
-    };
+    }
+  /** Sets a field of a record of an owned data file; an empty value removes it. */
+  | {
+      readonly type: 'edit-record';
+      readonly set: string;
+      readonly place: number;
+      readonly field: string;
+      readonly value: FieldValue;
+    }
+  /** Adds a record with the next key at the end of an owned data file. */
+  | { readonly type: 'add-record'; readonly set: string }
+  /** Removes a record of an owned data file. */
+  | { readonly type: 'remove-record'; readonly set: string; readonly place: number }
+  /** What a change of the section at `index` does. */
+  | {
+      readonly type: 'preview-section';
+      readonly request: number;
+      readonly documentType: string;
+      readonly index: number;
+      readonly change: SectionChange;
+    }
+  /** Keeps a change of the section at `index`. */
+  | {
+      readonly type: 'change-section';
+      readonly documentType: string;
+      readonly index: number;
+      readonly change: SectionChange;
+    }
+  /** Adds an optional section with this heading at the end of the type's sections. */
+  | { readonly type: 'add-section'; readonly documentType: string; readonly heading: string };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -359,6 +472,67 @@ function parseFieldDraft(value: unknown): FieldDraft | undefined {
   };
 }
 
+const PLAIN_CONTENT: readonly string[] = ['text', 'table', 'code', 'figure'];
+
+function parseSectionContent(value: unknown): SectionContentView | undefined {
+  if (!isObject(value)) return undefined;
+  const kind = value['kind'];
+  if (typeof kind === 'string' && PLAIN_CONTENT.includes(kind)) {
+    return { kind: kind as 'text' | 'table' | 'code' | 'figure' };
+  }
+  const recordType = text(value['recordType']);
+  return (kind === 'typed-table' || kind === 'form') && recordType !== undefined
+    ? { kind, recordType }
+    : undefined;
+}
+
+function parseSectionDraft(value: unknown): SectionDraft | undefined {
+  if (!isObject(value)) return undefined;
+  const heading = text(value['heading']);
+  const level = value['level'];
+  if (heading === undefined || typeof level !== 'number' || !Number.isInteger(level)) {
+    return undefined;
+  }
+  if (level < 1 || level > 6) return undefined;
+  const raw = value['content'];
+  let content: SectionContentView[] | undefined;
+  if (raw !== undefined) {
+    if (!Array.isArray(raw) || raw.length === 0) return undefined;
+    content = [];
+    for (const item of raw) {
+      const read = parseSectionContent(item);
+      if (read === undefined) return undefined;
+      content.push(read);
+    }
+  }
+  return {
+    heading,
+    level,
+    required: value['required'] === true,
+    ...(content !== undefined ? { content } : {}),
+  };
+}
+
+function parseSectionChange(value: unknown): SectionChange | undefined {
+  if (!isObject(value)) return undefined;
+  switch (value['kind']) {
+    case 'set': {
+      const draft = parseSectionDraft(value['draft']);
+      return draft === undefined ? undefined : { kind: 'set', draft };
+    }
+    case 'remove':
+      return { kind: 'remove' };
+    case 'move': {
+      const to = value['to'];
+      return typeof to === 'number' && Number.isInteger(to) && to >= 0
+        ? { kind: 'move', to }
+        : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
 /** A message of the webview, or undefined for anything that is not one. */
 export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | undefined {
   if (!isObject(raw)) return undefined;
@@ -412,6 +586,49 @@ export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | unde
       return typeof to === 'number' && Number.isInteger(to) && to >= 0
         ? { type: 'move-field', recordType, field, to }
         : undefined;
+    }
+    case 'edit-record': {
+      const set = text(raw['set']);
+      const field = text(raw['field']);
+      const place = raw['place'];
+      const value = raw['value'];
+      const parsed = typeof value === 'string' ? value : strings(value);
+      if (set === undefined || field === undefined || parsed === undefined) return undefined;
+      return typeof place === 'number' && Number.isInteger(place) && place > 0
+        ? { type: 'edit-record', set, place, field, value: parsed }
+        : undefined;
+    }
+    case 'add-record': {
+      const set = text(raw['set']);
+      return set === undefined ? undefined : { type: 'add-record', set };
+    }
+    case 'remove-record': {
+      const set = text(raw['set']);
+      const place = raw['place'];
+      return set !== undefined && typeof place === 'number' && Number.isInteger(place) && place > 0
+        ? { type: 'remove-record', set, place }
+        : undefined;
+    }
+    case 'preview-section':
+    case 'change-section': {
+      const documentType = text(raw['documentType']);
+      const index = raw['index'];
+      const change = parseSectionChange(raw['change']);
+      if (documentType === undefined || typeof index !== 'number') return undefined;
+      if (!Number.isInteger(index) || index < 0 || change === undefined) return undefined;
+      const fields = { documentType, index, change };
+      if (raw['type'] === 'change-section') return { type: 'change-section', ...fields };
+      const request = raw['request'];
+      return typeof request === 'number' && Number.isInteger(request)
+        ? { type: 'preview-section', request, ...fields }
+        : undefined;
+    }
+    case 'add-section': {
+      const documentType = text(raw['documentType']);
+      const heading = text(raw['heading']);
+      return documentType === undefined || heading === undefined
+        ? undefined
+        : { type: 'add-section', documentType, heading };
     }
     default:
       return undefined;

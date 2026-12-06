@@ -4,7 +4,22 @@ import { buildDataHtml } from '../../host/data-html.js';
 import type { DataHostMessage, DataModel, DataWebviewMessage } from '../../shared/data-protocol.js';
 
 const MODEL: DataModel = {
-  sets: [],
+  sets: [
+    {
+      name: 'risks',
+      group: 'files',
+      catalogued: true,
+      source: 'data/risks.yaml',
+      type: 'risk',
+      typeFrom: 'catalogue',
+      access: 'owned',
+      fields: [{ name: 'status', label: 'Status' }],
+      records: [{ place: 1, values: {}, written: { status: 'open' }, problems: 0 }],
+      problems: [],
+      views: [],
+      referredBy: [],
+    },
+  ],
   recordTypes: [
     {
       name: 'risk',
@@ -27,8 +42,15 @@ const MODEL: DataModel = {
       documentTypes: [],
     },
   ],
-  documentTypes: [],
-  documentTypeNames: [],
+  documentTypes: [
+    {
+      name: 'note',
+      example: 'a-new-document.stanza.md',
+      documents: 0,
+      sections: [{ heading: 'Context', level: 2, required: true, breaks: [] }],
+    },
+  ],
+  documentTypeNames: ['note'],
   problemCount: { shown: 0, accepted: 0 },
 };
 
@@ -107,6 +129,52 @@ describe('the page of the data editor', () => {
       recordType: 'risk',
       field: 'status',
       draft,
+    });
+
+    // A section of a document type is selected in the centre and its rule edited on the right.
+    button('#toolbar', 'Document types').click();
+    expect(document.querySelector('#side')?.textContent).toBe(
+      'Select a section to edit its rule here.',
+    );
+    document.querySelector<HTMLElement>('.section-item')?.click();
+    document.querySelector<HTMLInputElement>('#side [data-control="Required"]')?.click();
+    const section = { heading: 'Context', level: 2, required: false };
+    expect(sent.at(-1)).toEqual({
+      type: 'preview-section',
+      request: 1,
+      documentType: 'note',
+      index: 0,
+      change: { kind: 'set', draft: section },
+    });
+    // An answer to an older request is ignored.
+    host({ type: 'section-effect', request: 0, effect: { breaks: [], fits: [] } });
+    expect(button('#side', 'Keep the change').disabled).toBe(true);
+    host({ type: 'section-effect', request: 1, effect: { breaks: [], fits: [] } });
+    button('#side', 'Keep the change').click();
+    expect(sent.at(-1)).toEqual({
+      type: 'change-section',
+      documentType: 'note',
+      index: 0,
+      change: { kind: 'set', draft: section },
+    });
+
+    // A record of an owned file is added, selected, and edited in the inspector.
+    button('#toolbar', 'Data sets').click();
+    document.querySelector<HTMLElement>('.set-item')?.click();
+    button('#centre', '+ New record').click();
+    expect(sent.at(-1)).toEqual({ type: 'add-record', set: 'risks' });
+    host({ type: 'record-added', set: 'risks', place: 1 });
+    const status = document.querySelector<HTMLSelectElement>('#side [data-control="status"]');
+    if (status === null) throw new Error('No status.');
+    expect(status.value).toBe('open');
+    status.value = 'closed';
+    status.dispatchEvent(new Event('change'));
+    expect(sent.at(-1)).toEqual({
+      type: 'edit-record',
+      set: 'risks',
+      place: 1,
+      field: 'status',
+      value: 'closed',
     });
   });
 });

@@ -412,6 +412,7 @@ export {
 } from './checks.js';
 export {
   DOCUMENT_TYPE_FIELD,
+  checkDocumentSectionRules,
   checkDocumentSections,
   checkDocumentTypeName,
   checkFileName,
@@ -427,6 +428,7 @@ export {
   type DocumentSection,
   type DocumentType,
   type SectionContent,
+  type SectionProblem,
   type SectionRule,
   type TypedDocument,
 } from './document-types.js';

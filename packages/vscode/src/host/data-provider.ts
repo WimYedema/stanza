@@ -1,7 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
-import { collectBlockIds } from '@stanza/core';
-import { editProjectData, editProjectDataSteps, type DataEdit } from '@stanza/format';
+import { collectBlockIds, nodeIdFromRandomBytes, parseDataSource } from '@stanza/core';
+import {
+  dataFileFormat,
+  editProjectData,
+  editProjectDataSteps,
+  type DataEdit,
+} from '@stanza/format';
 import {
   PROJECT_FILE,
   loadProject,
@@ -15,12 +20,22 @@ import {
   type DataWebviewMessage,
   type FieldDraft,
   type NewSet,
+  type SectionChange,
   type SourcePlace,
 } from '../shared/data-protocol.js';
 import { buildDataHtml } from './data-html.js';
 import { dataChangeCount, dataModel, placedViews, recordSets } from './data-model.js';
 import { fieldEffect, fieldSteps } from './field-change.js';
 import { lineEdit } from './line-diff.js';
+import {
+  addRecord,
+  editRecordValue,
+  recordChangeCount,
+  removeRecord,
+  type OwnedFile,
+  type RecordEdit,
+} from './record-edit.js';
+import { sectionEffect, sectionSteps } from './section-change.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import { normalized } from './review.js';
 import { SAVED_SCHEME, type OpenDocument } from './styles-provider.js';
@@ -42,6 +57,19 @@ function request<T>(map: Map<string, T>, uri: vscode.Uri, value: T): void {
     if (map.get(key) === value) map.delete(key);
   }, REQUEST_LIFETIME_MS);
   sessions.get(key)?.deliver();
+}
+
+/**
+ * Saves the data editor in front: its project file, as VS Code saves it, and the data files it
+ * changed (ADR 0114). Bound to Ctrl+S in the data editor, since VS Code may not save a project
+ * file that has no changes of its own.
+ */
+export async function saveActiveDataEditor(): Promise<void> {
+  await vscode.commands.executeCommand('workbench.action.files.save');
+  const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+  if (input instanceof vscode.TabInputCustom && input.viewType === DataEditorProvider.viewType) {
+    await sessions.get(input.uri.toString())?.saveDataFiles();
+  }
 }
 
 /** Asks the data editor of a project file to show a set or a record type (ADR 0114). */
@@ -104,6 +132,11 @@ class DataSession {
   private project: LoadedProject | undefined;
   /** A reload is waiting in the queue, so another is not needed. */
   private reloading = false;
+  /**
+   * The data files this editor changed, by URI, with what is needed to count their changes. They
+   * wait to be saved, and are saved with the project file.
+   */
+  private readonly changedFiles = new Map<string, OwnedFile>();
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -136,14 +169,21 @@ class DataSession {
         this.enqueue(() => this.onMessage(parseDataWebviewMessage(raw)));
       }),
       vscode.workspace.onDidChangeTextDocument((event) => {
-        if (event.document.uri.toString() !== this.document.uri.toString()) return;
+        const changed = event.document.uri.toString();
+        if (changed !== this.document.uri.toString() && !this.changedFiles.has(changed)) return;
         reload();
         this.enqueue(() => this.sendChanges());
       }),
       vscode.workspace.onDidSaveTextDocument((saved) => {
         if (saved.uri.toString() === this.document.uri.toString()) {
+          // The data files changed here are saved with the project file, as a stylesheet changed
+          // from a document is saved with the document.
+          this.enqueue(() => this.saveDataFiles());
           this.enqueue(() => this.sendChanges());
-        } else reload();
+        } else {
+          reload();
+          if (this.changedFiles.has(saved.uri.toString())) this.enqueue(() => this.sendChanges());
+        }
       }),
     );
     // The data files of the catalogue change on disk, from other tools too (ADR 0112).
@@ -163,6 +203,23 @@ class DataSession {
       );
     }
     sessions.set(this.document.uri.toString(), this);
+  }
+
+  /** The data files this editor changed that are not saved yet. */
+  private unsavedDataFiles(): { document: vscode.TextDocument; file: OwnedFile }[] {
+    return vscode.workspace.textDocuments.flatMap((document) => {
+      const file = this.changedFiles.get(document.uri.toString());
+      return file !== undefined && document.isDirty ? [{ document, file }] : [];
+    });
+  }
+
+  /** Saves the data files this editor changed. */
+  async saveDataFiles(): Promise<void> {
+    for (const { document, file } of this.unsavedDataFiles()) {
+      if (!(await document.save())) {
+        await this.post({ type: 'edit-refused', message: `${file.path} was not saved.` });
+      }
+    }
   }
 
   dispose(): void {
@@ -263,9 +320,21 @@ class DataSession {
     if (root === undefined) return;
     const disk = storageOf(root);
     const text = this.text();
+    // A data file with changes that are not saved is read as it is open, as the project file is.
+    const unsaved = new Map(
+      this.unsavedDataFiles().map(({ document, file }) => [file.path, document.getText()]),
+    );
     const storage: ProjectStorage = {
-      readText: (path) => (path === PROJECT_FILE ? Promise.resolve(text) : disk.readText(path)),
-      readBytes: (path) => disk.readBytes(path),
+      readText: (path) =>
+        path === PROJECT_FILE
+          ? Promise.resolve(text)
+          : unsaved.has(path)
+            ? Promise.resolve(unsaved.get(path) ?? '')
+            : disk.readText(path),
+      readBytes: (path) =>
+        unsaved.has(path)
+          ? Promise.resolve(new TextEncoder().encode(unsaved.get(path)))
+          : disk.readBytes(path),
       list: (directory) => disk.list(directory),
       writeFile: (path, content) => disk.writeFile(path, content),
       writeText: (path, written) => disk.writeText(path, written),
@@ -299,6 +368,14 @@ class DataSession {
         count = dataChangeCount(normalized(saved), this.text());
       } catch {
         count = 1;
+      }
+    }
+    for (const { document, file } of this.unsavedDataFiles()) {
+      try {
+        const saved = new TextDecoder().decode(await vscode.workspace.fs.readFile(document.uri));
+        count += recordChangeCount(normalized(saved), normalized(document.getText()), file);
+      } catch {
+        count += 1;
       }
     }
     if (count === this.changes) return;
@@ -378,9 +455,159 @@ class DataSession {
           );
         }
         return;
+      case 'edit-record':
+        if (this.accepted) {
+          await this.editOwnedFile(message.set, (text, file) =>
+            editRecordValue(text, file, message.place, message.field, message.value),
+          );
+        }
+        return;
+      case 'add-record':
+        if (this.accepted) {
+          const added = await this.editOwnedFile(message.set, (text, file) =>
+            addRecord(text, file, () => nodeIdFromRandomBytes(randomBytes(10))),
+          );
+          if (added !== undefined) {
+            await this.post({ type: 'record-added', set: message.set, place: added });
+          }
+        }
+        return;
+      case 'remove-record':
+        if (this.accepted) {
+          await this.editOwnedFile(message.set, (text, file) =>
+            removeRecord(text, file, message.place),
+          );
+        }
+        return;
+      case 'add-section':
+        if (this.accepted) {
+          const type = this.documentType(message.documentType);
+          await this.edit(
+            editProjectData(
+              this.text(),
+              {
+                part: 'section',
+                documentType: message.documentType,
+                index: type?.sections.length ?? 0,
+              },
+              // Optional, so a new section breaks no document.
+              { kind: 'add', value: { heading: message.heading, required: false } },
+            ),
+          );
+        }
+        return;
+      case 'preview-section':
+        if (this.accepted) await this.previewSection(message.request, message);
+        return;
+      case 'change-section':
+        if (this.accepted) await this.changeSection(message);
+        return;
       case undefined:
         return;
     }
+  }
+
+  /** The data file of a set that Stanza owns (ADR 0112), or why there is none to write. */
+  private ownedFile(set: string): OwnedFile | string {
+    const settings = this.project?.settings;
+    const entry = settings?.data?.find((each) => each.name === set);
+    const source = entry?.source === undefined ? undefined : parseDataSource(entry.source);
+    if (entry?.owned !== true || source?.kind !== 'file') {
+      return `The set "${set}" is not in a data file that Stanza owns, so the data editor does not write it.`;
+    }
+    const type = settings?.recordTypes?.find((each) => each.name === entry.type);
+    const format = dataFileFormat(source.path);
+    if (type === undefined || format === undefined) {
+      return `The set "${set}" has no record type or no data file format that Stanza reads.`;
+    }
+    return { path: source.path, format, type };
+  }
+
+  /**
+   * Edits an owned data file through VS Code, so that the edit can be undone in the file. It is not
+   * saved: it waits, as an edit of the project file does, and is saved with it. Gives the place of
+   * the record edited.
+   */
+  private async editOwnedFile(
+    set: string,
+    change: (text: string, file: OwnedFile) => RecordEdit,
+  ): Promise<number | undefined> {
+    const root = await findRoot(this.document.uri);
+    const file = this.ownedFile(set);
+    if (typeof file === 'string' || root === undefined) {
+      if (typeof file === 'string') await this.post({ type: 'edit-refused', message: file });
+      return undefined;
+    }
+    const uri = uriInProject(root, file.path);
+    let document: vscode.TextDocument;
+    try {
+      document = await vscode.workspace.openTextDocument(uri);
+    } catch {
+      await this.post({ type: 'edit-refused', message: `${file.path} cannot be opened.` });
+      return undefined;
+    }
+    const text = normalized(document.getText());
+    const result = change(text, file);
+    if (!result.ok) {
+      await this.post({ type: 'edit-refused', message: result.message });
+      return undefined;
+    }
+    const edit = lineEdit(text, result.text);
+    if (edit !== undefined) {
+      const workspaceEdit = new vscode.WorkspaceEdit();
+      workspaceEdit.replace(
+        uri,
+        new vscode.Range(edit.start.line, edit.start.character, edit.end.line, edit.end.character),
+        edit.text,
+      );
+      // It waits to be saved with the project file, and counts among the changes until then.
+      // Known before the edit is applied, since VS Code tells of the change while applying it.
+      this.changedFiles.set(uri.toString(), file);
+      if (!(await vscode.workspace.applyEdit(workspaceEdit))) {
+        await this.post({
+          type: 'edit-refused',
+          message: `The edit of ${file.path} was not applied.`,
+        });
+        return undefined;
+      }
+    }
+    return result.place;
+  }
+
+  private documentType(name: string) {
+    return this.project?.settings?.documentTypes?.find((each) => each.name === name);
+  }
+
+  /** Tells the page what a change of a section's rule would do, before it is kept (ADR 0114). */
+  private async previewSection(
+    request: number,
+    change: { documentType: string; index: number; change: SectionChange },
+  ): Promise<void> {
+    const project = this.project;
+    const type = this.documentType(change.documentType);
+    if (project === undefined || type === undefined || change.index >= type.sections.length) {
+      return;
+    }
+    const effect = sectionEffect(this.text(), project.documents, type, change.index, change.change);
+    await this.post({ type: 'section-effect', request, effect });
+  }
+
+  private async changeSection(change: {
+    documentType: string;
+    index: number;
+    change: SectionChange;
+  }): Promise<void> {
+    const type = this.documentType(change.documentType);
+    if (type === undefined || change.index >= type.sections.length) {
+      await this.post({
+        type: 'edit-refused',
+        message: `There is no section ${String(change.index + 1)} of the document type "${change.documentType}".`,
+      });
+      return;
+    }
+    await this.edit(
+      editProjectDataSteps(this.text(), sectionSteps(type, change.index, change.change)),
+    );
   }
 
   private recordType(name: string) {
@@ -425,17 +652,28 @@ class DataSession {
     );
   }
 
+  /** Diff of the project file, and of the data files changed here when there are any. */
   private async showDiff(): Promise<void> {
-    const saved = vscode.Uri.from({
-      scheme: SAVED_SCHEME,
-      path: this.document.uri.path,
-      query: this.document.uri.toString(),
-    });
+    const savedOf = (uri: vscode.Uri): vscode.Uri =>
+      vscode.Uri.from({ scheme: SAVED_SCHEME, path: uri.path, query: uri.toString() });
+    const data = this.unsavedDataFiles();
+    if (data.length === 0) {
+      await vscode.commands.executeCommand(
+        'vscode.diff',
+        savedOf(this.document.uri),
+        this.document.uri,
+        `${PROJECT_FILE} (saved) ↔ changes`,
+      );
+      return;
+    }
+    const files = [
+      ...(this.document.isDirty ? [this.document.uri] : []),
+      ...data.map(({ document }) => document.uri),
+    ];
     await vscode.commands.executeCommand(
-      'vscode.diff',
-      saved,
-      this.document.uri,
-      `${PROJECT_FILE} (saved) ↔ changes`,
+      'vscode.changes',
+      'Data (saved) ↔ changes',
+      files.map((uri) => [uri, savedOf(uri), uri]),
     );
   }
 

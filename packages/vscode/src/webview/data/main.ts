@@ -6,9 +6,13 @@ import {
   type DataWebviewMessage,
   type FieldDraft,
   type FieldEffectView,
+  type SectionChange,
+  type SectionEffectView,
 } from '../../shared/data-protocol.js';
 import { foldList } from './list-fold.js';
+import { recordForm } from './record-form.js';
 import { fieldInspector, sameDraft, type FieldActions } from './field-inspector.js';
+import { sameSectionDraft, sectionInspector, type SectionActions } from './section-inspector.js';
 import { el } from '../shared/dom.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
 import { showRefused } from '../shared/views.js';
@@ -25,6 +29,7 @@ import {
 import {
   documentTypesView,
   recordTypesView,
+  shownDocumentType,
   shownRecordType,
   type TypesActions,
 } from './types-view.js';
@@ -77,6 +82,8 @@ let find = '';
 let onlyProblems = false;
 let selectedSet: string | undefined;
 let selectedRow: number | undefined;
+/** The record whose removal waits to be kept. */
+let removingRow: { set: string; place: number } | undefined;
 let selectedRecordType: string | undefined;
 let selectedDocumentType: string | undefined;
 let addingSet = false;
@@ -85,6 +92,11 @@ let selectedField: string | undefined;
 let fieldDraft: { recordType: string; field: string; draft: FieldDraft | null } | undefined;
 let fieldEffect: FieldEffectView | undefined;
 let previewRequest = 0;
+let selectedSection: number | undefined;
+/** A change of the selected section's rule that is not kept yet, or null to remove the section. */
+let sectionDraft: { documentType: string; index: number; change: SectionChange } | undefined;
+let sectionEffect: SectionEffectView | undefined;
+let sectionRequest = 0;
 const showingAll = new Set<string>();
 
 // The inspector and the list beside what is selected each fold from their own header, to give
@@ -160,12 +172,14 @@ function showView(view: DataViewId): void {
 const setsActions: SetsActions = {
   selectSet: (name) => {
     showView('sets');
+    removingRow = undefined;
     selectedSet = name;
     selectedRow = undefined;
     addingSet = false;
     draw();
   },
   selectRow: (set, place) => {
+    if (removingRow?.set !== set || removingRow.place !== place) removingRow = undefined;
     selectedSet = set;
     selectedRow = place;
     addingSet = false;
@@ -198,6 +212,24 @@ const setsActions: SetsActions = {
   },
   cancelNewSet: () => {
     addingSet = false;
+    draw();
+  },
+  addRecord: (set) => {
+    send({ type: 'add-record', set });
+  },
+  removeRecord: (set, place) => {
+    removingRow = { set, place };
+    draw();
+  },
+  keepRemoval: () => {
+    if (removingRow === undefined) return;
+    send({ type: 'remove-record', ...removingRow });
+    removingRow = undefined;
+    selectedRow = undefined;
+    draw();
+  },
+  cancelRemoval: () => {
+    removingRow = undefined;
     draw();
   },
 };
@@ -247,11 +279,138 @@ const typesActions: TypesActions = {
     send({ type: 'open-source', source });
   },
   selectDocumentType: (name) => {
-    selectedDocumentType = name;
+    selectSection(name, undefined);
+    showView('document-types');
     draw();
+  },
+  selectSection: (documentType, index) => {
+    selectSection(documentType, index);
+    // A section's rule is edited in the inspector, so selecting one shows it.
+    inspector.show('inspect');
+    draw();
+  },
+  moveSection: (documentType, index, to) => {
+    // A move is a change like any other: shown in the centre and the inspector until it is kept.
+    selectSection(documentType, index);
+    inspector.show('inspect');
+    sectionDraft = to === index ? undefined : { documentType, index, change: { kind: 'move', to } };
+    previewSection();
+    draw();
+    centre.querySelector<HTMLElement>('.section-item[aria-selected="true"]')?.focus();
+  },
+  addSection: (documentType, heading) => {
+    const type = model?.documentTypes.find((each) => each.name === documentType);
+    // The new section is the last; it is selected once the type comes back with it.
+    selectSection(documentType, type?.sections.length ?? 0);
+    inspector.show('inspect');
+    send({ type: 'add-section', documentType, heading });
   },
   selectSet: setsActions.selectSet,
 };
+
+function selectSection(documentType: string, index: number | undefined): void {
+  if (selectedDocumentType !== documentType || selectedSection !== index) sectionDraft = undefined;
+  selectedDocumentType = documentType;
+  selectedSection = index;
+}
+
+/** Asks the host what the draft of the section does; an answer to an older request is ignored. */
+function previewSection(): void {
+  sectionEffect = undefined;
+  if (sectionDraft === undefined) return;
+  sectionRequest += 1;
+  send({
+    type: 'preview-section',
+    request: sectionRequest,
+    documentType: sectionDraft.documentType,
+    index: sectionDraft.index,
+    change: sectionDraft.change,
+  });
+}
+
+const sectionActions: SectionActions = {
+  change: (draft) => {
+    const documentType = selectedDocumentType;
+    const index = selectedSection;
+    if (documentType === undefined || index === undefined || model === undefined) return;
+    const section = shownDocumentType(model, find, documentType)?.sections[index];
+    sectionDraft =
+      section !== undefined && sameSectionDraft(section, draft)
+        ? undefined
+        : {
+            documentType,
+            index,
+            change: draft === null ? { kind: 'remove' } : { kind: 'set', draft },
+          };
+    previewSection();
+    draw();
+  },
+  keep: () => {
+    if (sectionDraft === undefined) return;
+    const { documentType, index, change } = sectionDraft;
+    send({ type: 'change-section', documentType, index, change });
+    // The section stays selected where it goes; a removed one is no longer there.
+    if (change.kind === 'remove') selectedSection = undefined;
+    if (change.kind === 'move') selectedSection = change.to;
+    sectionDraft = undefined;
+    sectionEffect = undefined;
+    draw();
+  },
+  cancel: () => {
+    sectionDraft = undefined;
+    sectionEffect = undefined;
+    draw();
+  },
+  open: (source) => {
+    send({ type: 'open-source', source });
+  },
+};
+
+function drawDocumentTypes(current: DataModel): void {
+  const type = shownDocumentType(current, find, selectedDocumentType);
+  const index =
+    type !== undefined && type.name === selectedDocumentType && selectedSection !== undefined
+      ? selectedSection
+      : undefined;
+  const section = index === undefined ? undefined : type?.sections[index];
+  const pending =
+    sectionDraft?.documentType === type?.name && sectionDraft?.index === index
+      ? sectionDraft?.change
+      : undefined;
+  const move =
+    pending?.kind === 'move' && index !== undefined ? { index, to: pending.to } : undefined;
+  centre.replaceChildren(
+    withList(
+      documentTypesView(
+        current,
+        find,
+        type?.name,
+        section === undefined ? undefined : index,
+        typesActions,
+        move,
+      ),
+      'Document types',
+    ),
+  );
+  if (type === undefined || index === undefined || section === undefined) {
+    side.replaceChildren(el('p', 'inspector-empty', 'Select a section to edit its rule here.'));
+    return;
+  }
+  const focused = (document.activeElement as HTMLElement | null)?.dataset['control'];
+  side.replaceChildren(
+    sectionInspector(
+      type,
+      index,
+      pending,
+      sectionEffect,
+      current.recordTypes.map((each) => each.name),
+      sectionActions,
+    ),
+  );
+  if (focused !== undefined) {
+    side.querySelector<HTMLElement>(`[data-control="${CSS.escape(focused)}"]`)?.focus();
+  }
+}
 
 function drawSets(current: DataModel): void {
   const sets = visibleSets(current, find, onlyProblems);
@@ -270,7 +429,20 @@ function drawSets(current: DataModel): void {
       : set.records.find((each) => each.place === selectedRow);
   if (addingSet) side.replaceChildren(newSetForm(current, setsActions));
   else if (set !== undefined && record !== undefined) {
-    side.replaceChildren(recordInspector(set, record, setsActions));
+    // A record of an owned file is edited here; the focus stays in the field it was in.
+    const type = current.recordTypes.find((each) => each.name === set.type);
+    const form =
+      set.access !== 'owned' || type === undefined
+        ? undefined
+        : recordForm(current, type, record, (field, value) => {
+            send({ type: 'edit-record', set: set.name, place: record.place, field, value });
+          });
+    const focused = (document.activeElement as HTMLElement | null)?.dataset['control'];
+    const removing = removingRow?.set === set.name && removingRow.place === record.place;
+    side.replaceChildren(recordInspector(set, record, setsActions, form, removing));
+    if (focused !== undefined) {
+      side.querySelector<HTMLElement>(`[data-control="${CSS.escape(focused)}"]`)?.focus();
+    }
   } else if (set !== undefined) side.replaceChildren(setInspector(set, setsActions));
   else side.replaceChildren(el('p', 'inspector-empty', 'Select a set to see it here.'));
 }
@@ -341,15 +513,7 @@ function draw(): void {
   if (model === undefined) return;
   if (kept.view === 'sets') drawSets(model);
   else if (kept.view === 'record-types') drawRecordTypes(model);
-  else {
-    centre.replaceChildren(
-      withList(
-        documentTypesView(model, find, selectedDocumentType, typesActions),
-        'Document types',
-      ),
-    );
-    side.replaceChildren(el('p', 'inspector-empty', 'A section is edited here.'));
-  }
+  else drawDocumentTypes(model);
 }
 
 window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
@@ -363,6 +527,12 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
       inspector.layout();
       // The data changed under the draft, so what it does is worked out again.
       if (fieldDraft !== undefined) preview();
+      if (sectionDraft !== undefined) {
+        const { documentType, index } = sectionDraft;
+        const type = model.documentTypes.find((each) => each.name === documentType);
+        if (type?.sections[index] === undefined) sectionDraft = undefined;
+        previewSection();
+      }
       draw();
       return;
     case 'refused':
@@ -395,6 +565,21 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
     case 'field-effect':
       if (message.request === previewRequest && fieldDraft !== undefined) {
         fieldEffect = message.effect;
+        draw();
+      }
+      return;
+    case 'record-added':
+      showView('sets');
+      selectedSet = message.set;
+      selectedRow = message.place;
+      addingSet = false;
+      // A new record is filled in the inspector.
+      inspector.show('inspect');
+      draw();
+      return;
+    case 'section-effect':
+      if (message.request === sectionRequest && sectionDraft !== undefined) {
+        sectionEffect = message.effect;
         draw();
       }
       return;
