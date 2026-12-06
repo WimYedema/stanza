@@ -5,7 +5,14 @@ type: "adr"
 items:
   - "228"
 number: "0100"
+packages:
+  - "vscode"
+refines:
+  - "0091"
+  - "0096"
 status: "Accepted"
+summary: "Style editor: cover presets to start from."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #z46dyrexmd -->

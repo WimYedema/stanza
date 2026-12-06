@@ -6,13 +6,17 @@ decided: "2026-12-06"
 items:
   - "319"
 number: "0119"
+packages:
+  - "project"
 status: "Accepted"
+summary: "The ADR index made from fields on the ADRs, as a Stanza document of views."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #sme626j0t1 -->
 # The ADR index from the ADRs
 
-Backlog item 319, the rest of item 158. Builds on ADR 0108 (record types), ADR 0109 (document types, and the ADRs of this repository as documents of the type `adr`), ADR 0111 (views) and ADR 0120 (views written into the file), which it is the first use of. Next to ADR 0118, which made the backlog records in sections. The product owner accepted it on 2026-12-06 with the four proposals of its open points: the index a document in `docs/documents/` in place of `docs/INDEX.md`, `packages` and `refines` as fields, and a section of proposed ADRs first.
+Backlog item 319, the rest of item 158, done 2026-12-06. Builds on ADR 0108 (record types), ADR 0109 (document types, and the ADRs of this repository as documents of the type `adr`), ADR 0111 (views) and ADR 0120 (views written into the file), which it is the first use of. Next to ADR 0118, which made the backlog records in sections. The product owner accepted it on 2026-12-06 with the four proposals of its open points: the index a document in `docs/documents/` in place of `docs/INDEX.md`, `packages` and `refines` as fields, and a section of proposed ADRs first.
 
 <!-- stanza: #gnqzsbx5vt -->
 ## Context

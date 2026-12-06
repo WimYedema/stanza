@@ -3,7 +3,11 @@ stanza-format: 1
 title: "Showing what changed from outside"
 type: "adr"
 number: "0062"
+packages:
+  - "editor"
 status: "Accepted"
+summary: "Marks for changes from outside."
+topic: "Editor"
 ---
 
 <!-- stanza: #axfsag3vc0 -->

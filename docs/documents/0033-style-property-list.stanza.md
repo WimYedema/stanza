@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The list of style properties"
 type: "adr"
 number: "0033"
+packages:
+  - "core"
 status: "Accepted"
+summary: "The list of style properties."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #8ba5z3g815 -->

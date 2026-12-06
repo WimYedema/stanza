@@ -6,7 +6,7 @@
 - `docs/documents/architecture.stanza.md` defines the proposed technical boundaries, domain model, storage, rendering, publication, testing, and initial vertical slices.
 - `docs/BACKLOG.md` lists the prioritized work items with relative sizes.
 - `docs/documents/spike-findings.stanza.md` records what the DOCX round-trip and TOC spikes showed (the throwaway tooling is in Git history only).
-- `docs/INDEX.md` lists the ADRs by topic and package.
+- `docs/documents/adr-index.stanza.md` lists the ADRs by topic and package.
 - `docs/` is a Stanza project: the vision, the architecture, the spike findings and the ADRs are Stanza documents in `docs/documents/` (ADR 0064).
 
 ## Development

@@ -9,7 +9,11 @@ items:
   - "300"
   - "301"
 number: "0112"
+packages:
+  - "project"
 status: "Accepted"
+summary: "Data files: CSV, JSON and YAML as sets of the catalogue, written only when owned."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #6sta90w8aj -->

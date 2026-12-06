@@ -12,4 +12,4 @@ Domain: types, validation, resolution and numbering. Pure functions; no I/O, no 
 - Checks (ADR 0110): `check-codes.ts` (every diagnostic code, with its kind, a problem of reading or a check, and its default level), `checks.ts` (`applyChecks`: the project's levels, suppressions on blocks and the baseline applied to the diagnostics of a project, with stale entries and suppressions that suppress nothing; `documentSuppressions`: those in the annotations of a document; `baselineOf`: the baseline `--update-baseline` writes). A code that is not listed is a problem of reading, which is never changed, accepted or suppressed.
 - `link-schemes.ts`: typed project URL templates, offline resolution and actionable link diagnostics (ADR 0082). Short destinations remain in content.
 
-ADRs: see `docs/INDEX.md` (format and domain, stylesheet and pages).
+ADRs: see `docs/documents/adr-index.stanza.md` (format and domain, stylesheet and pages).

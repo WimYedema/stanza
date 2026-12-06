@@ -3,7 +3,15 @@ stanza-format: 1
 title: "Document startup"
 type: "adr"
 number: "0078"
+packages:
+  - "project"
+  - "vscode"
+refines:
+  - "0025"
+  - "0077"
 status: "Accepted"
+summary: "Shared project snapshots, staged startup of a document and local startup timings."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #r2bzrxzzrz -->

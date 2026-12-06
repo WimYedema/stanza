@@ -10,4 +10,4 @@ Tiptap/ProseMirror adapter. Imports `core` and `css`; no VS Code. Content holds 
 - `setMetadata` receives host-accepted properties without replacing body nodes, moving the selection or emitting a change. The host owns persistence and undo/redo (ADR 0080); subsequent body edits keep the new metadata.
 - `linkSchemes` / `setLinkSchemes` configure commands, paste and rendered destinations. Updating schemes preserves content and selection; clipboard HTML carries the authored destination in `data-stanza-href` (ADR 0082).
 
-ADRs: `docs/INDEX.md` (editor).
+ADRs: `docs/documents/adr-index.stanza.md` (editor).

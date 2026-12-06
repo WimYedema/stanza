@@ -364,7 +364,7 @@ The delivery order is the backlog, `docs/documents/backlog.stanza.md`. The earli
 
 Architecture decision records live in `docs/documents/`, as `NNNN-name.stanza.md`.
 
-The accepted ADRs are listed by topic and package in `docs/INDEX.md`.
+The accepted ADRs are listed by topic and package in the document `adr-index`, written from fields on the ADRs (ADR 0119).
 
 Still to capture:
 

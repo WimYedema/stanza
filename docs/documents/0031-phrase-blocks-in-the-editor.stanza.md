@@ -3,7 +3,11 @@ stanza-format: 1
 title: "Phrase blocks in the editor"
 type: "adr"
 number: "0031"
+packages:
+  - "editor"
 status: "Accepted"
+summary: "Stanza blocks in the editor."
+topic: "Editor"
 ---
 
 <!-- stanza: #yzghv44m78 -->

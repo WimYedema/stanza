@@ -28,15 +28,6 @@ The rest of the work on data, after the ADRs above. The note `data-model` sets t
 
 The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
 
-<!-- stanza: #j6zw6dbnnk -->
-### The ADR index as typed records
-
-- number: 319
-- size: M
-- depends-on: 158, 320
-
-The ADR index from fields on the ADRs (ADR 0119; product owner, 2026-12-06): the record type `adr` gains `topic`, `packages`, `summary` and `refines`; the 118 ADRs are migrated once from `docs/INDEX.md` and the lines under their titles; `docs/documents/adr-index.stanza.md` takes the place of `INDEX.md`, with a section of proposed ADRs and a view of the ADRs per topic; CLAUDE.md and the other documents that name `INDEX.md` follow. The rest of item 158. After item 320.
-
 <!-- stanza: #09chd7rsnf -->
 ### References to table rows and to paragraphs in table cells
 

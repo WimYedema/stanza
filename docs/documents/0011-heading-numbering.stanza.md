@@ -3,7 +3,13 @@ stanza-format: 1
 title: "Heading numbering"
 type: "adr"
 number: "0011"
+packages:
+  - "core"
+  - "export-docx"
+  - "css"
 status: "Accepted"
+summary: "Heading numbering."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #t7z7c3mrxv -->

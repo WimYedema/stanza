@@ -6,7 +6,13 @@ decided: "2026-12-05"
 items:
   - "309"
 number: "0115"
+packages:
+  - "editor"
+  - "css"
+  - "vscode"
 status: "Accepted"
+summary: "Drawn content in one light grey wash, with where it comes from on hover and in the inspector."
+topic: "Editor"
 ---
 
 <!-- stanza: #7epv8vwqmz -->

@@ -3,7 +3,14 @@ stanza-format: 1
 title: "Editor commands and paste"
 type: "adr"
 number: "0023"
+packages:
+  - "editor"
+refines:
+  - "0006"
+  - "0022"
 status: "Accepted"
+summary: "Editor commands and paste."
+topic: "Editor"
 ---
 
 <!-- stanza: #hafy1k8mjt -->

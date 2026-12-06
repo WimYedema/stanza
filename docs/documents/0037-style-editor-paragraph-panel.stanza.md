@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The style editor, paragraph panel"
 type: "adr"
 number: "0037"
+packages:
+  - "vscode"
 status: "Accepted"
+summary: "Style editor: the paragraph panel."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #pwsy4g3wwc -->

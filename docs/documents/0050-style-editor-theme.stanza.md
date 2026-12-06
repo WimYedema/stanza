@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The style editor, theme"
 type: "adr"
 number: "0050"
+packages:
+  - "vscode"
 status: "Accepted"
+summary: "Style editor: the theme."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #3atpgyx49m -->

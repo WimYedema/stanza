@@ -3,7 +3,14 @@ stanza-format: 1
 title: "Document-list maintenance"
 type: "adr"
 number: "0079"
+packages:
+  - "project"
+  - "vscode"
+refines:
+  - "0072"
 status: "Accepted"
+summary: "Starting and keeping the list of documents, outline moves and quick fixes."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #bvj4x4mhb0 -->

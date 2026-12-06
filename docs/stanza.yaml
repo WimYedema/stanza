@@ -10,6 +10,23 @@ record-types:
       status: { type: choice, values: [Proposed, Accepted, Superseded], required: true }
       decided: { type: date }
       items: { label: 'Backlog items', type: list, of: reference, to: backlog-item }
+      topic:
+        type: choice
+        values:
+          - Format and domain
+          - Stylesheet and pages
+          - DOCX export
+          - Word import
+          - Project and CLI
+          - Editor
+          - VS Code extension
+        required: true
+      packages:
+        type: list
+        of: choice
+        values: [core, format, css, export-docx, import-docx, project, cli, editor, vscode]
+      summary: { type: text, required: true }
+      refines: { type: list, of: reference, to: adr }
   backlog-item:
     label: 'Backlog item'
     key: number

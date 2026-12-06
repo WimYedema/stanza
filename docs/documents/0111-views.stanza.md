@@ -10,7 +10,14 @@ items:
   - "298"
   - "299"
 number: "0111"
+packages:
+  - "core"
+  - "format"
+  - "project"
+  - "editor"
 status: "Accepted"
+summary: "Views: a `stanza-view` block with YAML, drawn as a table, and `values` in the stylesheet."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #hrpktbn5g6 -->

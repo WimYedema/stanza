@@ -3,7 +3,13 @@ stanza-format: 1
 title: "Style editor, link to the token"
 type: "adr"
 number: "0067"
+packages:
+  - "vscode"
+refines:
+  - "0066"
 status: "Accepted"
+summary: "Style editor: a link to the token."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #hedyg5yvv8 -->

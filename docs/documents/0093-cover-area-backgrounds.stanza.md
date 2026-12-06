@@ -6,7 +6,15 @@ decided: "2026-11-25"
 items:
   - "226"
 number: "0093"
+packages:
+  - "core"
+  - "export-docx"
+refines:
+  - "0089"
+  - "0092"
 status: "Accepted"
+summary: "Background colors of the rows and areas of the cover."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #00f8dp20km -->

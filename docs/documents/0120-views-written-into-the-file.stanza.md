@@ -7,7 +7,17 @@ items:
   - "320"
   - "319"
 number: "0120"
+packages:
+  - "core"
+  - "format"
+  - "project"
+  - "editor"
+  - "vscode"
+refines:
+  - "0111"
 status: "Accepted"
+summary: "Views written into the file: the rows of a view as a table marked `written`, kept up to date by `stanza format` and on save."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #8tvtgdawk9 -->

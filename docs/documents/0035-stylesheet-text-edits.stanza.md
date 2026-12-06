@@ -3,7 +3,13 @@ stanza-format: 1
 title: "Edits of the text of a stylesheet"
 type: "adr"
 number: "0035"
+packages:
+  - "format"
+refines:
+  - "0026"
 status: "Accepted"
+summary: "Edits of the text of a stylesheet that keep its comments."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #0w7zcqragj -->

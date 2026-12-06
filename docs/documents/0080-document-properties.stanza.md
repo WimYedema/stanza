@@ -5,7 +5,14 @@ type: "adr"
 items:
   - "257"
 number: "0080"
+packages:
+  - "vscode"
+refines:
+  - "0007"
+  - "0025"
 status: "Accepted"
+summary: "Document properties: explicit, inherited, missing and system metadata, staged buffer edits and stale-draft checks."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #x0v78t4a55 -->

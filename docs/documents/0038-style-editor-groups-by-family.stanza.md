@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The style editor, groups by family"
 type: "adr"
 number: "0038"
+packages:
+  - "vscode"
 status: "Accepted"
+summary: "Style editor: groups by family."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #ps0mf8dpy9 -->

@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The style editor, character styles"
 type: "adr"
 number: "0039"
+packages:
+  - "vscode"
 status: "Accepted"
+summary: "Style editor: character styles."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #2v74dmkv4k -->

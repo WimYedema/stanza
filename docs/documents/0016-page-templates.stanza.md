@@ -3,7 +3,16 @@ stanza-format: 1
 title: "Page templates"
 type: "adr"
 number: "0016"
+packages:
+  - "core"
+  - "export-docx"
+refines:
+  - "0006"
+  - "0007"
+  - "0013"
 status: "Accepted"
+summary: "Page templates."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #h13dk4nqnh -->

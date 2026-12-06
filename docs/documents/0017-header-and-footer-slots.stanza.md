@@ -3,7 +3,14 @@ stanza-format: 1
 title: "Header and footer slots"
 type: "adr"
 number: "0017"
+packages:
+  - "core"
+  - "export-docx"
+refines:
+  - "0016"
 status: "Accepted"
+summary: "Header and footer slots of a page template."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #gv49drcrkj -->

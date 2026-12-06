@@ -3,7 +3,16 @@ stanza-format: 1
 title: "Project link schemes"
 type: "adr"
 number: "0082"
+packages:
+  - "core"
+  - "project"
+refines:
+  - "0007"
+  - "0023"
+  - "0075"
 status: "Accepted"
+summary: "Link schemes of a project: templates, URLs resolved offline, destinations in the editor and in DOCX."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #gbd0f47ftf -->

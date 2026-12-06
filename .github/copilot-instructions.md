@@ -1,6 +1,6 @@
 # Copilot constraints
 
-Rationale lives in `docs/documents/architecture.stanza.md`, `docs/documents/product-vision.stanza.md` and the ADRs (`docs/documents/NNNN-*.stanza.md`). Find the right ADR through `docs/INDEX.md`. Do not rediscover decisions; do not load whole directories.
+Rationale lives in `docs/documents/architecture.stanza.md`, `docs/documents/product-vision.stanza.md` and the ADRs (`docs/documents/NNNN-*.stanza.md`). Find the right ADR through `docs/documents/adr-index.stanza.md`. Do not rediscover decisions; do not load whole directories.
 
 ## Product invariants
 
@@ -43,7 +43,7 @@ Rationale lives in `docs/documents/architecture.stanza.md`, `docs/documents/prod
 ## Git and docs
 
 - Deterministic file order and formatting; do not rewrite unrelated files on save or migration. Never auto-resolve conflict markers. Keep generated outputs out of Git.
-- Accepted ADRs are not rewritten: add a new ADR that refers to the old one. New ADRs stay under about 2 KB and get a line in `docs/INDEX.md`. When an item is done, move its section to the end of `docs/documents/backlog-done.stanza.md`, as a `##` section with `- done: YYYY-MM-DD`.
+- Accepted ADRs are not rewritten: add a new ADR that refers to the old one. New ADRs stay under about 2 KB and get the fields `topic`, `packages`, `summary` and `refines`; `npm run docs:fix` writes them into `docs/documents/adr-index.stanza.md`. When an item is done, move its section to the end of `docs/documents/backlog-done.stanza.md`, as a `##` section with `- done: YYYY-MM-DD`.
 - The files in `docs/documents/` are Stanza documents (ADR 0064): keep the `<!-- stanza: #id -->` lines and never change an ID, write no direct formatting, and run `npm run docs:fix` (canonical form, IDs for new headings) and `npm run docs:check` after editing. A new ADR is a new `NNNN-name.stanza.md` there with front matter (`stanza-format: 1` and a `title`).
 
 ## Working efficiently

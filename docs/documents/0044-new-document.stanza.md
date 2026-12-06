@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Adding a document to a project"
 type: "adr"
 number: "0044"
+packages:
+  - "project"
+  - "cli"
 status: "Accepted"
+summary: "Adding a new document to a project."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #yp9ymy7tpq -->

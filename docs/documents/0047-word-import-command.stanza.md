@@ -3,7 +3,13 @@ stanza-format: 1
 title: "Importing a Word document into a project"
 type: "adr"
 number: "0047"
+packages:
+  - "import-docx"
+  - "project"
+  - "cli"
 status: "Accepted"
+summary: "The command that imports a Word document into a project."
+topic: "Word import"
 ---
 
 <!-- stanza: #85bywzx0w8 -->

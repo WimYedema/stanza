@@ -3,7 +3,13 @@ stanza-format: 1
 title: "References go by the text of headings only"
 type: "adr"
 number: "0070"
+packages:
+  - "editor"
+refines:
+  - "0069"
 status: "Accepted"
+summary: "References go by the text of headings only."
+topic: "Editor"
 ---
 
 <!-- stanza: #j09rcb7r5h -->

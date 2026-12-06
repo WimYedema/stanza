@@ -3,7 +3,11 @@ stanza-format: 1
 title: "Making a reference in the editor"
 type: "adr"
 number: "0069"
+packages:
+  - "editor"
 status: "Accepted"
+summary: "Making a reference in the editor."
+topic: "Editor"
 ---
 
 <!-- stanza: #ng7epnftdb -->

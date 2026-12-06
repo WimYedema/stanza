@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Toolbar groups, the block list and the heading depth rule"
 type: "adr"
 number: "0029"
+packages:
+  - "editor"
+  - "vscode"
 status: "Accepted"
+summary: "Toolbar groups, the block list and the heading depth rule."
+topic: "Editor"
 ---
 
 <!-- stanza: #14yn4m5sjm -->

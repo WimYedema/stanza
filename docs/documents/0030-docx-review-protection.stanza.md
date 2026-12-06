@@ -3,7 +3,11 @@ stanza-format: 1
 title: "DOCX review protection"
 type: "adr"
 number: "0030"
+packages:
+  - "export-docx"
 status: "Accepted"
+summary: "Review protection of a DOCX."
+topic: "DOCX export"
 ---
 
 <!-- stanza: #bwaax9zdem -->

@@ -3,7 +3,11 @@ stanza-format: 1
 title: "Page layout in the editor, spike findings"
 type: "adr"
 number: "0058"
+packages:
+  - "vscode"
 status: "Proposed"
+summary: "Document view: findings on page layout in the editor (open)."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #esvdn7cfpc -->

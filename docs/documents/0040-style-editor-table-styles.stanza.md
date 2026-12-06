@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The style editor, table styles"
 type: "adr"
 number: "0040"
+packages:
+  - "vscode"
 status: "Accepted"
+summary: "Style editor: table styles."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #bb41ha6yc0 -->

@@ -3,7 +3,13 @@ stanza-format: 1
 title: "One line for the state and the style, and Edit style at the style"
 type: "adr"
 number: "0055"
+packages:
+  - "vscode"
+refines:
+  - "0054"
 status: "Accepted"
+summary: "Document view: one line for the state and the style, and Edit style at the style."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #4xcb77hggy -->

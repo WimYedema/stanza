@@ -3,7 +3,11 @@ stanza-format: 1
 title: "One-time import of a Word document"
 type: "adr"
 number: "0043"
+packages:
+  - "import-docx"
 status: "Accepted"
+summary: "The scope of the one-time import of a Word document."
+topic: "Word import"
 ---
 
 <!-- stanza: #v389ewvbmn -->

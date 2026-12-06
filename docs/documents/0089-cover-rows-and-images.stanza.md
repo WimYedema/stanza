@@ -6,7 +6,14 @@ decided: "2026-11-25"
 items:
   - "221"
 number: "0089"
+packages:
+  - "core"
+  - "export-docx"
+refines:
+  - "0019"
 status: "Accepted"
+summary: "The cover divided into rows, with images and cover margins."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #2mwdtjbmtr -->

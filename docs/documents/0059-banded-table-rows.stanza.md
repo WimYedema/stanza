@@ -3,7 +3,13 @@ stanza-format: 1
 title: "Banded table rows"
 type: "adr"
 number: "0059"
+packages:
+  - "core"
+  - "export-docx"
+  - "css"
 status: "Accepted"
+summary: "Banded table rows."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #x1wm1e56yz -->

@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Editor toolbar and keys"
 type: "adr"
 number: "0027"
+packages:
+  - "editor"
+  - "vscode"
 status: "Accepted"
+summary: "Document view: the editor toolbar and keys."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #ska8p6dh7v -->

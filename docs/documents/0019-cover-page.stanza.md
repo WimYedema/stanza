@@ -3,7 +3,15 @@ stanza-format: 1
 title: "Cover page"
 type: "adr"
 number: "0019"
+packages:
+  - "core"
+  - "export-docx"
+refines:
+  - "0016"
+  - "0017"
 status: "Accepted"
+summary: "The cover page."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #2dajqw744r -->

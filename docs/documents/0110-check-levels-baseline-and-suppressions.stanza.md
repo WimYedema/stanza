@@ -10,7 +10,13 @@ items:
   - "294"
   - "295"
 number: "0110"
+packages:
+  - "core"
+  - "project"
+  - "cli"
 status: "Accepted"
+summary: "Check levels, problems of reading, the baseline and suppressions with a reason."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #0zxe52tcf2 -->

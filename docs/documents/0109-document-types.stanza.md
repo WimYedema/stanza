@@ -11,7 +11,12 @@ items:
   - "290"
   - "291"
 number: "0109"
+packages:
+  - "core"
+  - "project"
 status: "Accepted"
+summary: "Document types: the record type of the metadata, required sections, numbered documents and their file names."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #09djdnjcww -->

@@ -4,6 +4,8 @@ title: "Host environment and dependency policy"
 type: "adr"
 number: "0002"
 status: "Accepted"
+summary: "The host environment and the policy for dependencies."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #6jps6cyntz -->

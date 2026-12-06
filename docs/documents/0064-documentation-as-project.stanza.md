@@ -4,6 +4,8 @@ title: "The documentation is a Phrase project"
 type: "adr"
 number: "0064"
 status: "Accepted"
+summary: "The documentation as a Stanza project."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #p5bfx0fz31 -->

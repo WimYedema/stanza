@@ -3,7 +3,14 @@ stanza-format: 1
 title: "Editor schema and adapter"
 type: "adr"
 number: "0022"
+packages:
+  - "editor"
+refines:
+  - "0003"
+  - "0021"
 status: "Accepted"
+summary: "The schema of the editor and its adapter to the document model (read first)."
+topic: "Editor"
 ---
 
 <!-- stanza: #qfk5y4c7he -->

@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The style editor, shell"
 type: "adr"
 number: "0036"
+packages:
+  - "vscode"
 status: "Accepted"
+summary: "Style editor: the shell."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #cfntk5mj9z -->

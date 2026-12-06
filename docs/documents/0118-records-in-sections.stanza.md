@@ -8,7 +8,14 @@ items:
   - "318"
   - "158"
 number: "0118"
+packages:
+  - "core"
+  - "format"
+  - "project"
+  - "editor"
 status: "Accepted"
+summary: "Records in sections: each section at a level of a document of a type with `records` is a record."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #eg7809hpzg -->

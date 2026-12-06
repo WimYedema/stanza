@@ -6,7 +6,15 @@ decided: "2026-11-27"
 items:
   - "230"
 number: "0096"
+packages:
+  - "vscode"
+refines:
+  - "0091"
+  - "0092"
+  - "0095"
 status: "Accepted"
+summary: "Style editor: grids of the cover, header and footer, and the Page layout tab."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #yt9yq3kv02 -->

@@ -1814,3 +1814,13 @@ Records in sections in the editor (ADR 0118, after item 317): the list of fields
 - done: 2026-12-06
 
 Views written into the file (ADR 0120; product owner, 2026-12-06): the rows of a view as a table marked `written` right after its `stanza-view` block, read into the view and never a table of the document; references and the keys of records as links to where the records are; written by `stanza format` and by the editor on save; `view-out-of-date` (warning, with a fix) and `written-table-alone` (error); a document with a table out of date is not in normal form, so `stanza format --check` fails; the build still draws each view from the data. The examples with views have their tables. A view with an error, or of a set with errors, keeps the rows written last. A key-value view writes its first row in the header row, as a form does. The editor keeps the rows as they are while editing; the host writes them on save from the project as last read, and the quick fix of `view-out-of-date` writes them at once.
+
+<!-- stanza: #j6zw6dbnnk -->
+## The ADR index as typed records
+
+- number: 319
+- size: M
+- depends-on: 158, 320
+- done: 2026-12-06
+
+The ADR index from fields on the ADRs (ADR 0119; product owner, 2026-12-06): the record type `adr` gains `topic`, `packages`, `summary` and `refines`; the 118 ADRs are migrated once from `docs/INDEX.md` and the lines under their titles; `docs/documents/adr-index.stanza.md` takes the place of `INDEX.md`, with a section of proposed ADRs and a view of the ADRs per topic; CLAUDE.md and the other documents that name `INDEX.md` follow. The rest of item 158. After item 320. Built: the four fields on the record type `adr`, the 119 ADRs migrated (summaries from the lines of the old index, `refines` from the lines under the titles and the chains of the index), and `adr-index` with a view per topic; `docs/INDEX.md` is gone.

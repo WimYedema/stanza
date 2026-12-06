@@ -6,7 +6,14 @@ decided: "2026-11-27"
 items:
   - "191"
 number: "0101"
+packages:
+  - "project"
+  - "vscode"
+refines:
+  - "0078"
 status: "Accepted"
+summary: "Responsiveness budgets, the reference setup and corpus, and benchmarks apart from the unit tests."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #cp4jfdppt3 -->

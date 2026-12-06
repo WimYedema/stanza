@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Native Markdown dialect"
 type: "adr"
 number: "0001"
+packages:
+  - "core"
+  - "format"
 status: "Accepted"
+summary: "The Markdown dialect: what is written and how (read first)."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #pbjez8qnge -->

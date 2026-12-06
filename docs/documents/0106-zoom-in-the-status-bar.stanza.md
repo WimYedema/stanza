@@ -6,7 +6,14 @@ decided: "2026-12-02"
 items:
   - "273"
 number: "0106"
+packages:
+  - "vscode"
+refines:
+  - "0028"
+  - "0105"
 status: "Accepted"
+summary: "Document view: zoom in the status bar with Fit width, and always the sheet."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #v2xc6z67h5 -->

@@ -3,7 +3,11 @@ stanza-format: 1
 title: "Reading a Word document for import"
 type: "adr"
 number: "0045"
+packages:
+  - "import-docx"
 status: "Accepted"
+summary: "Reading a Word document for import."
+topic: "Word import"
 ---
 
 <!-- stanza: #ng80kkaxzm -->

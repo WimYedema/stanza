@@ -11,7 +11,15 @@ items:
   - "285"
   - "286"
 number: "0108"
+packages:
+  - "core"
+  - "format"
+  - "project"
+refines:
+  - "0007"
 status: "Accepted"
+summary: "Record types in `stanza.yaml`, the types of fields, keys, the catalogue of sets of data, and typed tables (read the note `data-model` first)."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #4y3ctb1hmy -->

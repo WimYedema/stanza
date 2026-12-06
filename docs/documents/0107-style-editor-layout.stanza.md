@@ -12,7 +12,23 @@ items:
   - "264"
   - "265"
 number: "0107"
+packages:
+  - "vscode"
+refines:
+  - "0026"
+  - "0036"
+  - "0037"
+  - "0038"
+  - "0039"
+  - "0040"
+  - "0041"
+  - "0050"
+  - "0053"
+  - "0066"
+  - "0067"
 status: "Accepted"
+summary: "The layout of the style editor: its views, the samples of every style, the marks grid and one inspector (read first for the style editor)."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #se9amamfd3 -->

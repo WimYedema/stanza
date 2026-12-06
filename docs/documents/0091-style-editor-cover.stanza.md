@@ -6,7 +6,13 @@ decided: "2026-11-25"
 items:
   - "193"
 number: "0091"
+packages:
+  - "vscode"
+refines:
+  - "0051"
 status: "Accepted"
+summary: "Style editor: the cover and the title block (the whole block written again, `setBlock`)."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #eam0tr5as7 -->

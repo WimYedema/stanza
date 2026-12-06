@@ -3,7 +3,12 @@ stanza-format: 1
 title: "References between documents"
 type: "adr"
 number: "0073"
+packages:
+  - "editor"
+  - "project"
 status: "Accepted"
+summary: "References between documents."
+topic: "Editor"
 ---
 
 <!-- stanza: #jmssbz0b24 -->

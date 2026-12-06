@@ -3,7 +3,14 @@ stanza-format: 1
 title: "Code blocks and tables in list items"
 type: "adr"
 number: "0013"
+packages:
+  - "export-docx"
+refines:
+  - "0010"
+  - "0012"
 status: "Accepted"
+summary: "Code blocks and tables in list items, in DOCX."
+topic: "DOCX export"
 ---
 
 <!-- stanza: #v79mg75zsh -->

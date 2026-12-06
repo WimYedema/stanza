@@ -3,7 +3,16 @@ stanza-format: 1
 title: "References inside a document"
 type: "adr"
 number: "0068"
+packages:
+  - "core"
+  - "format"
+  - "export-docx"
+refines:
+  - "0001"
+  - "0009"
 status: "Accepted"
+summary: "References inside a document."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #gheeqzgczt -->

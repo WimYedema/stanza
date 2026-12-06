@@ -10,7 +10,7 @@ VS Code extension with two custom editors (document, style editor), bundled by `
   - `shared/`: what both use. `inspector.ts`, `menu.ts`, `sheet.ts` (the sheet with its cover, header and footer), `views.ts` (the page for a file that is not shown), `dom.ts`, `style-properties.ts` (how a property reads to people; where it comes from is `propertyState` in `core`).
 - The styles both pages share (the top bar, menus and inspector) are in `src/host/chrome-css.ts` (item 275).
 
-Design decisions per feature: link resolution ADR 0077 and 0082, startup ADR 0078 and 0101 (timings in `startup-times.ts` and `load-start.ts`), document list ADR 0079, document properties ADR 0080. See `docs/INDEX.md`. Open items: GitHub block-ID anchors (backlog item 189), checking remote link targets (item 151), generated version and revision metadata (item 29).
+Design decisions per feature: link resolution ADR 0077 and 0082, startup ADR 0078 and 0101 (timings in `startup-times.ts` and `load-start.ts`), document list ADR 0079, document properties ADR 0080. See `docs/documents/adr-index.stanza.md`. Open items: GitHub block-ID anchors (backlog item 189), checking remote link targets (item 151), generated version and revision metadata (item 29).
 
 ## Measuring responsiveness
 

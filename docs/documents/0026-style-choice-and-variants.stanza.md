@@ -3,7 +3,16 @@ stanza-format: 1
 title: "Style choice and allowing a mark in a style"
 type: "adr"
 number: "0026"
+packages:
+  - "editor"
+  - "vscode"
+refines:
+  - "0006"
+  - "0023"
+  - "0025"
 status: "Accepted"
+summary: "Style choice, variants and allowing a mark in a style."
+topic: "Editor"
 ---
 
 <!-- stanza: #qstwsxfn71 -->

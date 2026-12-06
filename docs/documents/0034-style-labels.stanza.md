@@ -3,7 +3,11 @@ stanza-format: 1
 title: "Labels of styles"
 type: "adr"
 number: "0034"
+packages:
+  - "core"
 status: "Accepted"
+summary: "Labels of styles."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #tp9dbs8x6q -->

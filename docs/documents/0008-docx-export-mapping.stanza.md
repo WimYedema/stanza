@@ -3,7 +3,11 @@ stanza-format: 1
 title: "DOCX export mapping"
 type: "adr"
 number: "0008"
+packages:
+  - "export-docx"
 status: "Accepted"
+summary: "How the document model maps to DOCX (read first)."
+topic: "DOCX export"
 ---
 
 <!-- stanza: #68jaj6yfhm -->

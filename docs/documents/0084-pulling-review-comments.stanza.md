@@ -7,7 +7,13 @@ items:
   - "38"
   - "39"
 number: "0084"
+packages:
+  - "import-docx"
+  - "project"
+  - "cli"
 status: "Accepted"
+summary: "Pulling review comments from a reviewed DOCX into a review document (`review pull`)."
+topic: "Word import"
 ---
 
 <!-- stanza: #h5jsxcj3r1 -->

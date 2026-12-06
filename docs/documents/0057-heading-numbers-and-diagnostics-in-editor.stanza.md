@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Heading numbers and diagnostics in the editor"
 type: "adr"
 number: "0057"
+packages:
+  - "editor"
+  - "vscode"
 status: "Accepted"
+summary: "Document view: heading numbers and diagnostics."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #av3fehgzwg -->

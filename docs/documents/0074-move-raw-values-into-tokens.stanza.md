@@ -3,7 +3,15 @@ stanza-format: 1
 title: "Moving raw colors and fonts into tokens"
 type: "adr"
 number: "0074"
+packages:
+  - "format"
+  - "cli"
+  - "vscode"
+refines:
+  - "0065"
 status: "Accepted"
+summary: "Moving raw colors and fonts into tokens (`format --fix-stylesheet`, a quick fix)."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #qvkw478hbm -->
