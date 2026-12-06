@@ -144,8 +144,18 @@ describe('records in sections (ADR 0118)', () => {
     ]);
   });
 
-  it('reports a duplicate number across the two documents', async () => {
+  it('reports a duplicate number across the two documents, in words of the record', async () => {
     const twice = done.replace('- number: 207', '- number: 158');
+    const loaded = await loadProject(project({ 'backlog-done.stanza.md': twice }));
+    expect(loaded.diagnostics.find((d) => d.code === 'duplicate-key')?.message).toBe(
+      'Another record, in backlog-done.stanza.md, has the key "158" as well.',
+    );
+    const size = await loadProject(
+      project({ 'backlog.stanza.md': open.replace('- size: S', '- size: XXL') }),
+    );
+    expect(size.diagnostics.find((d) => d.code === 'value-not-allowed')?.message).toBe(
+      'Size "XXL" is not one of XS, S, M, L, XL.',
+    );
     expect(await problems({ 'backlog-done.stanza.md': twice })).toContain(
       'backlog.stanza.md: duplicate-key at hd00000003',
     );

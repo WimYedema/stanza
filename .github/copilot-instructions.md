@@ -22,7 +22,7 @@ Rationale lives in `docs/documents/architecture.stanza.md`, `docs/documents/prod
 
 ## Scope
 
-- Work only on items in `docs/BACKLOG.md`, top down. Never reorder (ask); suggest missing items instead of doing them; stop and escalate when an item outgrows its size.
+- Work only on items in `docs/documents/backlog.stanza.md`, top down. Never reorder (ask); suggest missing items instead of doing them; stop and escalate when an item outgrows its size.
 - Smallest change that keeps the invariants: no speculative extensibility, plugin systems, feature flags or compatibility layers. Check whether a concept belongs in the domain, a use case or an adapter first.
 - Stop and report when a request contradicts an invariant.
 
@@ -43,7 +43,7 @@ Rationale lives in `docs/documents/architecture.stanza.md`, `docs/documents/prod
 ## Git and docs
 
 - Deterministic file order and formatting; do not rewrite unrelated files on save or migration. Never auto-resolve conflict markers. Keep generated outputs out of Git.
-- Accepted ADRs are not rewritten: add a new ADR that refers to the old one. New ADRs stay under about 2 KB and get a line in `docs/INDEX.md`. When an item is done, move it to `docs/BACKLOG_DONE.md` as one line.
+- Accepted ADRs are not rewritten: add a new ADR that refers to the old one. New ADRs stay under about 2 KB and get a line in `docs/INDEX.md`. When an item is done, move its section to the end of `docs/documents/backlog-done.stanza.md`, as a `##` section with `- done: YYYY-MM-DD`.
 - The files in `docs/documents/` are Stanza documents (ADR 0064): keep the `<!-- stanza: #id -->` lines and never change an ID, write no direct formatting, and run `npm run docs:fix` (canonical form, IDs for new headings) and `npm run docs:check` after editing. A new ADR is a new `NNNN-name.stanza.md` there with front matter (`stanza-format: 1` and a `title`).
 
 ## Working efficiently

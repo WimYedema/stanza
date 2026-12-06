@@ -152,7 +152,20 @@ function inSections(
     const file = place === undefined ? undefined : paths[place - 1];
     if (file === undefined) return { ...diagnostic, file: PROJECT_FILE };
     const { path, ...rest } = diagnostic;
-    return { ...rest, file, ...(rest.nodeId === undefined && path !== undefined ? { path } : {}) };
+    // At its heading, a record needs no "Record 2 of "backlog": " to say which it is.
+    const message = rest.message
+      .replace(/^Record \d+ of "[^"]*": /, '')
+      .replace(
+        /^Record \d+ of "[^"]*" has the key "([^"]*)" of record (\d+)\.$/,
+        (_, key: string, earlier: string) =>
+          `Another record, in ${paths[Number(earlier) - 1] ?? 'the set'}, has the key "${key}" as well.`,
+      );
+    return {
+      ...rest,
+      message,
+      file,
+      ...(rest.nodeId === undefined && path !== undefined ? { path } : {}),
+    };
   });
 }
 
