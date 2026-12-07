@@ -1,5 +1,6 @@
 import { captionOf, numberCaptions } from './captions.js';
 import { inlineText, type Document, type HeadingLevel, type Inline } from './document.js';
+import { numberHeadings } from './heading-numbering.js';
 import type { NodeId } from './ids.js';
 import { rowTarget } from './references.js';
 import type { Stylesheet } from './stylesheet.js';
@@ -23,7 +24,10 @@ export interface ReferenceSuggestion {
    * selected; for a figure or table, its number and caption: "Figure 2: The pump house".
    */
   readonly text: string;
-  /** The number of a figure or table, "Figure 2", which a reference to it shows. */
+  /**
+   * The number of a figure or table, "Figure 2", which a reference to it shows; or of a heading
+   * whose style numbers it, "2.3", as the editor shows it before the heading (item 326).
+   */
   readonly number?: string;
   /** Absent when nothing was looked for, or when nothing matched and all headings are given. */
   readonly match?: SuggestionMatch;
@@ -50,12 +54,27 @@ function matchOf(text: string, query: string): SuggestionMatch | undefined {
   return query.split(' ').every((word) => whole.includes(word)) ? 'words' : undefined;
 }
 
+/** The better of two matches, or the one there is. */
+function better(
+  a: SuggestionMatch | undefined,
+  b: SuggestionMatch | undefined,
+): SuggestionMatch | undefined {
+  if (a === undefined) return b;
+  if (b === undefined) return a;
+  return MATCH_ORDER.indexOf(a) <= MATCH_ORDER.indexOf(b) ? a : b;
+}
+
+/** A whole stylesheet, which can number headings, and not only its captions. */
+const numbersHeadings = (stylesheet: Pick<Stylesheet, 'captions'>): stylesheet is Stylesheet =>
+  'paragraphStyles' in stylesheet;
+
 /**
  * The top-level headings that have an ID, as targets for a reference. With something to look for,
  * only the headings that match it are given, the best match first and in document order within
  * the same kind of match; when none matches, all headings are, in document order, so that a person
- * can still choose one. It goes by the text of the headings alone and knows nothing of how a
- * document names them. Pure and deterministic, with no network and no model.
+ * can still choose one. It goes by the text of the headings, and by the number of a numbered
+ * heading when it is given the whole stylesheet ("2.3" finds "2.3 Design", item 326), and knows
+ * nothing else of how a document names them. Pure and deterministic, with no network and no model.
  */
 export function suggestReferences(
   document: Document,
@@ -65,10 +84,14 @@ export function suggestReferences(
   const wanted = normalized(query);
   const all: ReferenceSuggestion[] = [];
   const numbers = numberCaptions(document, stylesheet).byIndex;
+  const headingNumbers = numbersHeadings(stylesheet)
+    ? numberHeadings(document, stylesheet).labels
+    : [];
   let under = 0;
   for (const [index, block] of document.blocks.entries()) {
     if (block.type === 'heading') under = block.level;
     const number = numbers[index];
+    const headingNumber = headingNumbers[index];
     const captioned = captionOf(block);
     const caption = captioned === undefined ? undefined : plainText(captioned).trim();
     if (block.id === undefined || (block.type !== 'heading' && number === undefined)) continue;
@@ -76,13 +99,20 @@ export function suggestReferences(
       block.type === 'heading'
         ? plainText(block.content).trim()
         : `${number?.text ?? ''}: ${caption ?? ''}`;
-    const match = wanted === '' ? undefined : matchOf(text, wanted);
+    const match =
+      wanted === ''
+        ? undefined
+        : better(
+            matchOf(text, wanted),
+            headingNumber === undefined ? undefined : matchOf(`${headingNumber} ${text}`, wanted),
+          );
+    const shownNumber = number?.text ?? headingNumber;
     all.push({
       id: block.id,
       kind: block.type === 'heading' ? 'heading' : block.type === 'figure' ? 'figure' : 'table',
       level: block.type === 'heading' ? block.level : (Math.min(6, under + 1) as HeadingLevel),
       text,
-      ...(number !== undefined ? { number: number.text } : {}),
+      ...(shownNumber !== undefined ? { number: shownNumber } : {}),
       ...(match !== undefined ? { match } : {}),
     });
   }

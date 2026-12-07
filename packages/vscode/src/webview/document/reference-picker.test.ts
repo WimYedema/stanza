@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Document, RowCandidate } from '@stanza/core';
 import type { CommandResult, EditorCommand, StanzaEditor } from '@stanza/editor';
-import { parseDocument } from '@stanza/format';
+import { parseDocument, parseStylesheet } from '@stanza/format';
 import { createReferencePicker, type ReferencePicker } from './reference-picker.js';
 
 const TEXT = `---
@@ -34,6 +34,7 @@ let root: HTMLElement;
 let picker: ReferencePicker;
 let selected = '';
 let document_: Document | undefined = parsed;
+let stylesheet_: object = {};
 const run = vi.fn<(command: EditorCommand) => CommandResult>(() => ({ ok: true }));
 const focus = vi.fn<() => void>();
 const answered = vi.fn<(command: EditorCommand, result: CommandResult) => void>();
@@ -41,7 +42,7 @@ const answered = vi.fn<(command: EditorCommand, result: CommandResult) => void>(
 const editor = {
   getDocument: () => ({ document: document_, diagnostics: [] }),
   getSelectedText: () => selected,
-  getStylesheet: () => ({}),
+  getStylesheet: () => stylesheet_,
   run,
   focus,
 } as unknown as StanzaEditor;
@@ -52,6 +53,7 @@ beforeEach(() => {
   document.body.append(root);
   selected = '';
   document_ = parsed;
+  stylesheet_ = {};
   run.mockClear();
   focus.mockClear();
   answered.mockClear();
@@ -125,6 +127,40 @@ describe('looking for a heading', () => {
     input().value = 'pipeline';
     input().dispatchEvent(new Event('input'));
     expect(items()).toEqual(['T6 \u2014 Pipeline changes']);
+  });
+
+  it('shows the numbers of numbered headings, finds them by number, and keeps them out of the reference (item 326)', () => {
+    stylesheet_ = parseStylesheet(
+      'stanza-format: 1\nparagraph-styles:\n  body: {}\n  heading-1:\n    numbered: true\n  heading-2:\n    based-on: heading-1\n' +
+        [
+          'heading-3',
+          'heading-4',
+          'heading-5',
+          'heading-6',
+          'code',
+          'list-bulleted',
+          'list-numbered',
+        ]
+          .map((name) => `  ${name}: {}\n`)
+          .join('') +
+        'table-styles:\n  table: {}\n',
+    ).stylesheet;
+    picker.open();
+    expect(items()).toEqual([
+      '1 Threat Model',
+      '1.1 S1 — Unauthorised sign-in',
+      '1.2 I5 — Secrets exposed in documents',
+      '1.3 T6 — Pipeline changes',
+    ]);
+    input().value = '1.2';
+    input().dispatchEvent(new Event('input'));
+    expect(items()).toEqual(['1.2 I5 — Secrets exposed in documents']);
+    key('Enter');
+    expect(run).toHaveBeenCalledWith({
+      type: 'set-reference',
+      id: 'cccccccccc',
+      text: 'I5 — Secrets exposed in documents',
+    });
   });
 
   it('moves with the arrows, round the ends', () => {
