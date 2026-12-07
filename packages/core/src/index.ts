@@ -387,6 +387,7 @@ export {
   diagramPicturePath,
   diagramSourceProblems,
   mermaidConfig,
+  mermaidElementId,
   parseDiagramPictureName,
   readSvgSize,
   resolveDiagramTheme,

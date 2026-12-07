@@ -1853,3 +1853,16 @@ The picker stays usable when there are many records to refer to (product owner, 
 - This item offers the rows of the open document only, as the headings are now. Records of other documents and of data files come later, with the same rules; a record type may then say that its records are not offered (for example `referable: false`).
 
 Built: `referenceGroups` in `core` gives the list in groups, from the rows that `referableRows` in `format` reads from the document in the editor; a match inside a key ("02" in "A-02") counts after the matches in titles. The headings, figures and tables stay one group with all its entries, as before; only the groups of rows are cut to five. A document without tables of record types shows the list as before, with no group names. Ctrl-click on a reference to a row puts the cursor in the first cell of the row (`revealRow`, and `row` in the message `reveal`).
+
+<!-- stanza: #c04916qkbn -->
+## Diagram pictures drawn without Mermaid's CSS
+
+- number: 323
+- size: S
+- done: 2026-12-07
+
+Diagram pictures drawn without Mermaid's CSS (GitHub issue 36, ADR 0104): a diagram from an adopted Markdown file was stored with its clusters and edge labels filled black, a serif font and text outside its boxes, which is how Mermaid's SVG looks without its own CSS. Re-inserting the diagram drew it correctly.
+
+Found: Mermaid draws under the ID it is given, the ID of its SVG, and selects all its CSS by it (`#<id> .cluster rect`). Both the editor and `stanza diagrams` gave it the block ID, and a CSS ID selector cannot start with a digit, as a block ID can, so the browser dropped the CSS. Re-inserting gave a new ID that started with a letter. It was not the editor's double drawing: `stanza diagrams` drew the same picture under an ID that starts with a digit.
+
+Built: both draw under `diagram-<id>` (`mermaidElementId` in `core`). The prefix is in the hash of a picture, so every stored picture is out of date once and drawn again, the wrong ones among them; the picture of the example `technical-note` is drawn again.

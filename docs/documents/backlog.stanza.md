@@ -123,14 +123,6 @@ What a reference shows: a field of the record it names, in place of its title. O
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
 
-<!-- stanza: #c04916qkbn -->
-### Diagram pictures drawn in the editor without Mermaid's CSS
-
-- number: 323
-- size: S
-
-Diagram pictures drawn in the editor without Mermaid's CSS (GitHub issue 36, ADR 0104): a diagram from an adopted Markdown file was stored with its clusters and edge labels filled black, a serif font and text outside its boxes, which is how Mermaid's SVG looks without its own CSS. The source in the file was correct, and `stanza diagrams` draws the same source correctly; re-inserting the diagram gives it a new ID and so a new drawing, which was correct too. The wrong picture keeps its ID and hash, so it is never drawn again. Find why the page's drawer (`diagram-drawer.ts`, which draws twice and puts the CSS of the first drawing in the page for the second) stored a drawing without that CSS, reproduce it with the diagram of the issue, and refuse to store a drawing that has no CSS. Check also whether the drawer should wait for the fonts of the page before it draws.
-
 <!-- stanza: #g0aj61df40 -->
 ### Colours set in a diagram
 

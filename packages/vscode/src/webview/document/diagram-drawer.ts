@@ -1,4 +1,4 @@
-import { readSvgSize, sizedSvg } from '@stanza/core';
+import { mermaidElementId, readSvgSize, sizedSvg } from '@stanza/core';
 
 /**
  * Mermaid in the page of the editor (ADR 0104, item 268). The page loads the copy of Mermaid that
@@ -121,9 +121,10 @@ export function createDiagramDrawer(scriptUrl: string, nonce: string | undefined
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) };
     }
+    const elementId = mermaidElementId(id);
     try {
       mermaid.initialize(config);
-      const svg = await render(mermaid, id, source);
+      const svg = await render(mermaid, elementId, source);
       const size = readSvgSize(svg);
       return size === undefined
         ? { error: 'Mermaid drew an SVG without a size.' }
@@ -134,7 +135,7 @@ export function createDiagramDrawer(scriptUrl: string, nonce: string | undefined
       return { error: message, ...(line !== undefined ? { line } : {}) };
     } finally {
       // Mermaid can leave the element it drew in behind when the source is wrong.
-      document.getElementById(`d${id}`)?.remove();
+      document.getElementById(`d${elementId}`)?.remove();
     }
   }
 

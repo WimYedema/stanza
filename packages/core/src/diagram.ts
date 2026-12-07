@@ -107,12 +107,30 @@ export function mermaidConfig(theme: DiagramTheme): Readonly<Record<string, unkn
   };
 }
 
+/** What the element ID that Mermaid draws a diagram under starts with. */
+const ELEMENT_PREFIX = 'diagram-';
+
 /**
- * The hash of what a picture is drawn from (ADR 0104): the source, the Mermaid version, and the
- * configuration with the theme. The stored picture is current when its name holds this hash.
+ * The ID that Mermaid draws a diagram under, which is the ID of its SVG. Mermaid's CSS selects
+ * everything by it (`#<id> .cluster rect`), and an ID selector cannot start with a digit, as a
+ * block ID can: the CSS was then dropped and the picture drawn without it (item 323). So the ID
+ * starts with a letter.
+ */
+export const mermaidElementId = (id: string): string => `${ELEMENT_PREFIX}${id}`;
+
+/**
+ * The hash of what a picture is drawn from (ADR 0104): the source, the Mermaid version, the
+ * configuration with the theme, and the element ID it is drawn under. The stored picture is current
+ * when its name holds this hash. The prefix of the element ID is in it since item 323, so that the
+ * pictures drawn without their CSS are drawn again.
  */
 export function diagramHash(source: string, theme: DiagramTheme): string {
-  const input = JSON.stringify({ mermaid: MERMAID_VERSION, config: mermaidConfig(theme), source });
+  const input = JSON.stringify({
+    mermaid: MERMAID_VERSION,
+    element: ELEMENT_PREFIX,
+    config: mermaidConfig(theme),
+    source,
+  });
   return sha256Hex(utf8(input)).slice(0, HASH_LENGTH);
 }
 

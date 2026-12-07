@@ -76,6 +76,7 @@ The `figure` block of ADR 0102 gets a second kind of content: the Mermaid source
 
 - **Each diagram has two files,** `assets/diagrams/<id>-<hash>.svg` and `assets/diagrams/<id>-<hash>.png`, under the project's root. They are committed with the document.
 - **The hash covers what the picture is drawn from:** the source, the Mermaid version that Stanza ships, and the theme as resolved values (font family, font size, colours) and the drawing options. It is the first 12 hexadecimal characters of a SHA-256 of a fixed text form of those. A check can then tell from the file name alone whether the picture is current, without a browser.
+- **Mermaid draws under the element ID `diagram-<id>`,** not the block ID itself (item 323). Mermaid's CSS selects by that ID, and a CSS ID selector cannot start with a digit, as a block ID can; such a diagram was drawn without its CSS. The prefix is in the hash, so the pictures drawn before it are out of date and drawn again.
 - **The ID is in the name** so that an older picture of the same diagram can be found: to use while the new one is not drawn, and to remove.
 - **Drawing writes both files and removes the diagram's other files** in `assets/diagrams/`. A diagram that is deleted leaves its files; `stanza diagrams` (item 269) removes files that belong to no diagram in the project, and `--check` reports them.
 - **The PNG is drawn at three times the SVG's size,** 288 pixels per inch at its own size, so it is sharp enough (ADR 0102 asks for 150) at any size it is printed.

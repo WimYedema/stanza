@@ -5,6 +5,7 @@ import {
   diagramPicturePath,
   diagramSourceProblems,
   mermaidConfig,
+  mermaidElementId,
   parseDiagramPictureName,
   readSvgSize,
   resolveDiagramTheme,
@@ -72,6 +73,11 @@ describe('the hash of a diagram', () => {
       withDiagrams({ colors: { line: { kind: 'token', name: 'band' } } }),
     );
     expect(diagramHash(SOURCE, other)).not.toBe(diagramHash(SOURCE, theme));
+  });
+
+  it('is drawn under an element ID that starts with a letter, also for an ID that does not (item 323)', () => {
+    expect(mermaidElementId('7c7tfjqmkj')).toBe('diagram-7c7tfjqmkj');
+    expect(mermaidElementId('7c7tfjqmkj')).toMatch(/^[A-Za-z]/);
   });
 
   it('names the stored files, which can be read back', () => {
