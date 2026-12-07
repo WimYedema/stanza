@@ -3,7 +3,11 @@ stanza-format: 1
 title: "Word import, line breaks that separate paragraphs"
 type: "adr"
 number: "0049"
+packages:
+  - "import-docx"
 status: "Accepted"
+summary: "Line breaks that separate paragraphs, in the Word import."
+topic: "Word import"
 ---
 
 <!-- stanza: #1m9mbdkbg5 -->

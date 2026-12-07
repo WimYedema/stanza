@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The style editor, collapsible groups"
 type: "adr"
 number: "0041"
+packages:
+  - "vscode"
 status: "Accepted"
+summary: "Style editor: collapsible groups."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #q3ffpeb216 -->

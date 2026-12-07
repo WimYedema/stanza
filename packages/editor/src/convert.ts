@@ -126,12 +126,22 @@ function itemBlockJson(block: ListItemBlock): JSONContent {
     case 'stanza':
       return {
         type: 'stanzaBlock',
-        attrs: attributes(block, { kind: block.kind, text: block.text }),
+        attrs: attributes(block, {
+          kind: block.kind,
+          text: block.text,
+          ...(block.written !== undefined ? { written: block.written } : {}),
+        }),
       };
     case 'break':
       return { type: 'break', attrs: attributes(block) };
   }
 }
+
+/** The written rows of a view as the editor keeps them: the table the file had (ADR 0120). */
+const isWrittenTable = (value: unknown): value is Table =>
+  typeof value === 'object' &&
+  value !== null &&
+  (value as { readonly type?: unknown }).type === 'table';
 
 function figureJson(figure: Figure): JSONContent {
   return {
@@ -430,7 +440,14 @@ class Reader {
       case 'stanzaBlock': {
         const kind = this.optionalString(node, 'kind', path) ?? '';
         const text = this.optionalString(node, 'text', path) ?? '';
-        return { type: 'stanza', ...this.base(node, path), kind, text };
+        const written: unknown = node.attrs['written'];
+        return {
+          type: 'stanza',
+          ...this.base(node, path),
+          kind,
+          text,
+          ...(isWrittenTable(written) ? { written } : {}),
+        };
       }
       case 'break':
         return { type: 'break', ...this.base(node, path) };

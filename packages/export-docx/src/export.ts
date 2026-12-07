@@ -46,6 +46,12 @@ export interface ExportOptions {
    */
   readonly otherTargets?: ReadonlyMap<string, ReferenceFile>;
   /**
+   * The rows of the tables of record types that a reference of the project points at, by the
+   * table's ID: the key of each row by its index (ADR 0121). Each gets a bookmark; without it no
+   * row has one.
+   */
+  readonly referredRows?: ReadonlyMap<string, ReadonlyMap<number, string>>;
+  /**
    * The source of the document and its revision, stamped into the package so that a pull of review
    * comments finds the reviewed version (ADR 0084). Without it the package has no stamp.
    */
@@ -170,6 +176,7 @@ export async function exportDocx(
     listed: listedKinds(document, stylesheet),
     diagnostics,
     otherTargets,
+    referredRows: options.referredRows ?? new Map(),
     linkSchemes: options.linkSchemes ?? {},
   };
   // The title block comes first in the body, before its content and its table of contents.

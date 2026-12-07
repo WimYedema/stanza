@@ -3,7 +3,15 @@ stanza-format: 1
 title: "IDs of new blocks in the editor"
 type: "adr"
 number: "0024"
+packages:
+  - "format"
+  - "editor"
+refines:
+  - "0001"
+  - "0022"
 status: "Accepted"
+summary: "IDs of new blocks in the editor."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #9w43jhqn7c -->

@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The paper look in the editor"
 type: "adr"
 number: "0028"
+packages:
+  - "vscode"
 status: "Accepted"
+summary: "Document view: the paper look."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #djwrnt21kb -->

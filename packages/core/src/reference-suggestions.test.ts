@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Block, Document } from './document.js';
 import { isNodeId, type NodeId } from './ids.js';
-import { suggestReferences } from './reference-suggestions.js';
+import { referenceGroups, suggestReferences, type RowCandidate } from './reference-suggestions.js';
 
 function id(value: string): NodeId {
   if (!isNodeId(value)) throw new Error(`invalid test ID ${value}`);
@@ -95,5 +95,86 @@ describe('suggestReferences', () => {
     const found = suggestReferences(document, 'nothing like this');
     expect(found).toHaveLength(6);
     expect(found.every((s) => s.match === undefined)).toBe(true);
+  });
+});
+
+describe('referenceGroups (item 322)', () => {
+  const T = id('tttttttttt');
+  const R = id('rrrrrrrrrr');
+  const action = (key: string, title: string): RowCandidate => ({
+    table: T,
+    key,
+    title,
+    type: 'action',
+    label: 'Action',
+  });
+  const risk = (key: string, title: string): RowCandidate => ({
+    table: R,
+    key,
+    title,
+    type: 'risk',
+    label: 'Risk',
+  });
+  const rows = [
+    action('A-01', 'Raise the threshold'),
+    action('A-02', 'Test the second server'),
+    ...['A-03', 'A-04', 'A-05', 'A-06', 'A-07'].map((key) => action(key, `Action ${key}`)),
+    risk('R-001', 'The basement floods'),
+  ];
+  const summary = (query: string) =>
+    referenceGroups(document, rows, query, {}, 3).map((group) => [
+      group.label,
+      group.suggestions.map((suggestion) =>
+        'key' in suggestion ? suggestion.key : suggestion.text,
+      ),
+      group.more,
+    ]);
+
+  it('gives the headings first, then a group per record type, each with a few rows', () => {
+    const groups = summary('');
+    expect(groups.map(([label]) => label)).toEqual([
+      'Headings, figures and tables',
+      'Action',
+      'Risk',
+    ]);
+    expect(groups[1]).toEqual(['Action', ['A-01', 'A-02', 'A-03'], 4]);
+    expect(groups[2]).toEqual(['Risk', ['R-001'], 0]);
+  });
+
+  it('puts an exact key first, before the headings, with its target', () => {
+    const [first] = referenceGroups(document, rows, 'a-02');
+    expect(first?.kind).toBe('rows');
+    expect(first?.suggestions[0]).toMatchObject({
+      key: 'A-02',
+      target: 'tttttttttt/A-02',
+      match: 'key',
+    });
+  });
+
+  it('then the start of keys, then titles, and drops the groups that do not match', () => {
+    expect(summary('A-0')).toEqual([['Action', ['A-01', 'A-02', 'A-03'], 4]]);
+    expect(summary('basement')).toEqual([['Risk', ['R-001'], 0]]);
+    expect(summary('pipeline')).toEqual([
+      ['Headings, figures and tables', ['T6 — Unauthorised pipeline changes after I5 leaks'], 0],
+    ]);
+  });
+
+  it('looks only among the rows of one type when the search names it before a colon', () => {
+    expect(summary('actions: 02')).toEqual([['Action', ['A-02'], 0]]);
+    expect(summary('Risk:')).toEqual([['Risk', ['R-001'], 0]]);
+    // A name that is no record type is only text to look for.
+    expect(summary('nothing: 02').map(([label]) => label)).toEqual([
+      'Headings, figures and tables',
+      'Action',
+      'Risk',
+    ]);
+  });
+
+  it('gives everything when nothing matches, so that a person can still choose', () => {
+    expect(summary('zzz').map(([label]) => label)).toEqual([
+      'Headings, figures and tables',
+      'Action',
+      'Risk',
+    ]);
   });
 });

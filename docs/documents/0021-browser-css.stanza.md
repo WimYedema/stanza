@@ -3,7 +3,13 @@ stanza-format: 1
 title: "Browser CSS from the stylesheet"
 type: "adr"
 number: "0021"
+packages:
+  - "css"
+refines:
+  - "0006"
 status: "Accepted"
+summary: "Browser CSS from the stylesheet."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #x4xeq0ygq9 -->

@@ -6,7 +6,13 @@ import {
   type HeadingLevel,
   type RecordType,
 } from '@stanza/core';
-import type { CommandResult, EditorCommand, EditorContext, StanzaEditor } from '@stanza/editor';
+import type {
+  CommandResult,
+  EditorCommand,
+  EditorContext,
+  EditorRecords,
+  StanzaEditor,
+} from '@stanza/editor';
 import { createMenuButton, type MenuEntry, type MenuSection } from '../shared/menu.js';
 
 /**
@@ -349,6 +355,8 @@ export interface ToolbarHost {
   moreEntries?(): readonly MenuSection[];
   /** The record types of the project, each of which can be inserted as a form (ADR 0113). */
   recordTypes?(): readonly RecordType[];
+  /** The records in the sections of the document, when its type has them (ADR 0118). */
+  records?(): EditorRecords | undefined;
 }
 
 export interface Toolbar {
@@ -665,7 +673,28 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   const forms = createMenuButton('Form ▾', 'Form', () => [{ entries: formEntries() }]);
   forms.button.hidden = true;
   insert.element.append(forms.button);
-  const insertEntries = insert.entries;
+  // A record in a section, in a document whose type has records (ADR 0118).
+  const recordSpecs = (): ButtonSpec[] => {
+    const records = host.records?.();
+    return records === undefined
+      ? []
+      : [
+          {
+            text: 'Record',
+            label: `Insert record of ${records.recordType.label}`,
+            command: { type: 'insert-record', records },
+          },
+        ];
+  };
+  const record = makeButton({ text: 'Record', label: 'Insert record' });
+  // The button's own spec has no command: the records are those of the document now.
+  record.addEventListener('click', () => {
+    const [spec] = recordSpecs();
+    if (spec !== undefined) runSpec(spec);
+  });
+  record.hidden = true;
+  insert.element.append(record);
+  const insertEntries = (): MenuEntry[] => [...insert.entries(), ...recordSpecs().map(entry)];
   const insertAll: BuiltGroup = {
     ...insert,
     entries: () => [...insertEntries(), ...CONTENTS.map(entry), ...formSpecs().map(entry)],
@@ -770,7 +799,16 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     if (editor === undefined) return;
     const formed = formSpecs().length > 0;
     forms.button.hidden = !formed;
-    const now = barGroups.map((group) => (applies(group) ? '1' : '0')).join('') + String(formed);
+    const [recordSpec] = recordSpecs();
+    record.hidden = recordSpec === undefined;
+    if (recordSpec !== undefined) {
+      record.setAttribute('aria-label', recordSpec.label);
+      record.title = recordSpec.label;
+    }
+    const now =
+      barGroups.map((group) => (applies(group) ? '1' : '0')).join('') +
+      String(formed) +
+      String(recordSpec !== undefined);
     if (now !== applying) {
       applying = now;
       fit();

@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Editor state and the domain model"
 type: "adr"
 number: "0003"
+packages:
+  - "core"
+  - "editor"
 status: "Accepted"
+summary: "Editor state versus the domain model."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #22k4faa4fq -->

@@ -6,7 +6,17 @@ decided: "2026-12-05"
 items:
   - "315"
 number: "0117"
+packages:
+  - "core"
+  - "format"
+  - "editor"
+refines:
+  - "0004"
+  - "0005"
+  - "0022"
 status: "Accepted"
+summary: "Paragraphs and breaks: Enter in an empty paragraph makes a break; no empty paragraphs."
+topic: "Editor"
 ---
 
 <!-- stanza: #z0p0n13vra -->

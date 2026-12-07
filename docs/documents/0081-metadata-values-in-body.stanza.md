@@ -3,7 +3,18 @@ stanza-format: 1
 title: "Metadata values in body text"
 type: "adr"
 number: "0081"
+packages:
+  - "core"
+  - "format"
+refines:
+  - "0001"
+  - "0004"
+  - "0005"
+  - "0017"
+  - "0019"
 status: "Accepted"
+summary: "Plain metadata values as inline references, document format 2, implemented in stages."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #3ztevj0twt -->

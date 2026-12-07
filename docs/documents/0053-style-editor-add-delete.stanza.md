@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The style editor, adding and deleting styles"
 type: "adr"
 number: "0053"
+packages:
+  - "vscode"
 status: "Accepted"
+summary: "Style editor: adding and deleting styles."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #03atn2m417 -->

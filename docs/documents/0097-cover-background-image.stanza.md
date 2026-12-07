@@ -6,7 +6,15 @@ decided: "2026-11-27"
 items:
   - "227"
 number: "0097"
+packages:
+  - "core"
+  - "export-docx"
+refines:
+  - "0089"
+  - "0092"
 status: "Accepted"
+summary: "A background image behind the whole cover page."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #2g8j0pwz2n -->

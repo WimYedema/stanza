@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Project file and metadata declarations"
 type: "adr"
 number: "0007"
+packages:
+  - "core"
+  - "project"
 status: "Accepted"
+summary: "The project file and the declarations of metadata."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #1st1pm8t33 -->

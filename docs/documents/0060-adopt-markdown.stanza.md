@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Adopting a Markdown file as a Phrase document"
 type: "adr"
 number: "0060"
+packages:
+  - "import-docx"
+  - "project"
 status: "Accepted"
+summary: "Adopting a Markdown file, with the same pipeline as the import."
+topic: "Word import"
 ---
 
 <!-- stanza: #htygrqrgtn -->

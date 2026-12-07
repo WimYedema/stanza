@@ -8,6 +8,7 @@ export type {
   Fix,
   Severity,
   UseTokensFix,
+  WriteViewsFix,
 } from './diagnostic.js';
 export type {
   Block,
@@ -102,7 +103,10 @@ export {
   findBroken,
   findIncoming,
   indexReferences,
+  parseRowTarget,
   resolveReference,
+  rowTarget,
+  type RowTarget,
   type Reference,
   type ReferenceIndex,
   type ReferenceTarget,
@@ -127,8 +131,14 @@ export {
   type ReferenceLink,
 } from './reference-links.js';
 export {
+  ROWS_PER_GROUP,
+  referenceGroups,
   suggestReferences,
+  type ReferenceGroup,
   type ReferenceSuggestion,
+  type RowCandidate,
+  type RowMatch,
+  type RowSuggestion,
   type SuggestionMatch,
 } from './reference-suggestions.js';
 export {
@@ -412,6 +422,7 @@ export {
 } from './checks.js';
 export {
   DOCUMENT_TYPE_FIELD,
+  RECORD_TITLE_FIELD,
   checkDocumentSectionRules,
   checkDocumentSections,
   checkDocumentTypeName,
@@ -421,12 +432,18 @@ export {
   documentRecordType,
   documentSections,
   documentSet,
+  fieldLine,
+  fieldLines,
   newDocumentFileName,
   nextDocumentKey,
+  recordSections,
   titleSlug,
   validateDocumentTypes,
   type DocumentSection,
   type DocumentType,
+  type FieldLine,
+  type RecordSection,
+  type RecordsRule,
   type SectionContent,
   type SectionProblem,
   type SectionRule,
@@ -473,6 +490,7 @@ export {
   type PlainViewData,
   type RecordSource,
   type ViewCell,
+  type ViewCellPart,
   type ViewContext,
   type ViewDefinition,
   type ViewFilter,

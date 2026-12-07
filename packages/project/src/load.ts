@@ -1,3 +1,4 @@
+import { checkRowReferences, tableRows } from './row-references.js';
 import {
   collectBlockIds,
   checkReferencePaths,
@@ -26,7 +27,7 @@ import {
 } from '@stanza/format';
 import { loadCoverImages } from './cover-images.js';
 import { loadData, type LoadedDataSet } from './data.js';
-import { checkDocumentViews, viewData } from './views.js';
+import { checkDocumentViews, checkWrittenViews, viewData } from './views.js';
 import { loadDiagramPictures } from './diagram-pictures.js';
 import { loadFigureImages } from './figure-images.js';
 import { applyProjectChecks, checkOptions, readBaseline, type ProjectChecks } from './checks.js';
@@ -302,10 +303,14 @@ export async function loadProject(
   }
   const data = await loadData(storage, settings, documents);
   diagnostics.push(...data.diagnostics);
+  // A reference to a row names a key of a table of a record type (ADR 0121).
+  diagnostics.push(...checkRowReferences(documents, references, tableRows(data.sets)));
   // The views of the documents are checked against the sets just read (ADR 0111).
   const views = viewData(data.sets);
   for (const { path, document } of documents) {
     diagnostics.push(...inFile(path, checkDocumentViews(document, views, stylesheet.values)));
+    // Their written rows are what they give now (ADR 0120).
+    diagnostics.push(...inFile(path, checkWrittenViews(document, path, views, stylesheet.values)));
   }
   const outline =
     settings.documents ?? paths.map((path): OutlineEntry => ({ kind: 'document', path }));

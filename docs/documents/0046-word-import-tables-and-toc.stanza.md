@@ -3,7 +3,11 @@ stanza-format: 1
 title: "Tables and the table of contents in the Word import"
 type: "adr"
 number: "0046"
+packages:
+  - "import-docx"
 status: "Accepted"
+summary: "Tables and the table of contents in the Word import."
+topic: "Word import"
 ---
 
 <!-- stanza: #9emrb0akht -->

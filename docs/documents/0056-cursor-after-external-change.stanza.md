@@ -3,7 +3,13 @@ stanza-format: 1
 title: "The cursor after a change from outside"
 type: "adr"
 number: "0056"
+packages:
+  - "vscode"
+refines:
+  - "0025"
 status: "Accepted"
+summary: "The cursor after a change from outside."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #afky4vegv0 -->

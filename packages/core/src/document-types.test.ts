@@ -7,8 +7,10 @@ import {
   checkFileName,
   documentSections,
   documentSet,
+  fieldLines,
   newDocumentFileName,
   nextDocumentKey,
+  recordSections,
   titleSlug,
   validateDocumentTypes,
   type DocumentType,
@@ -110,6 +112,47 @@ describe('validateDocumentTypes', () => {
     ]);
   });
 
+  it('checks the records of a type (ADR 0118)', () => {
+    const item: RecordType = {
+      name: 'item',
+      label: 'Item',
+      fields: [
+        { name: 'title', label: 'Title', type: { kind: 'text' }, required: true },
+        { name: 'theme', label: 'Theme', type: { kind: 'text' }, required: false },
+        { name: 'text', label: 'Text', type: { kind: 'rich-text' }, required: false },
+        {
+          name: 'tags',
+          label: 'Tags',
+          type: { kind: 'list', of: { kind: 'text' } },
+          required: false,
+        },
+      ],
+    };
+    const untitled: RecordType = { name: 'untitled', label: 'Untitled', fields: [] };
+    const check = (records: DocumentType['records']) =>
+      validateDocumentTypes(
+        [{ name: 'list', sections: [], ...(records ? { records } : {}) }],
+        [item, untitled],
+      ).map((d) => `${d.code}@${d.path ?? ''}`);
+    expect(
+      check({ type: 'item', level: 3, body: 'text', group: { level: 2, field: 'theme' } }),
+    ).toEqual([]);
+    expect(check({ type: 'gone', level: 2 })).toEqual([
+      'unknown-records-type@document-types.list.records.type',
+    ]);
+    expect(check({ type: 'untitled', level: 7 })).toEqual([
+      'invalid-document-type@document-types.list.records.level',
+      'unknown-records-type@document-types.list.records.type',
+    ]);
+    expect(
+      check({ type: 'item', level: 2, body: 'theme', group: { level: 2, field: 'tags' } }),
+    ).toEqual([
+      'unknown-records-type@document-types.list.records.body',
+      'invalid-document-type@document-types.list.records.group.level',
+      'unknown-records-type@document-types.list.records.group.field',
+    ]);
+  });
+
   it('refuses a record type whose fields every document has already', () => {
     const record: RecordType = {
       name: 'r',
@@ -128,6 +171,58 @@ describe('validateDocumentTypes', () => {
       expect.stringContaining('"title", which is a built-in field'),
       expect.stringContaining('"owner", which metadata-fields declares'),
     ]);
+  });
+});
+
+describe('recordSections and fieldLines (ADR 0118)', () => {
+  const list = (...lines: string[]): Block => ({
+    type: 'list',
+    kind: 'bulleted',
+    items: lines.map((line) => ({ blocks: [{ type: 'paragraph', content: text(line) }] })),
+  });
+  const type: DocumentType = {
+    name: 'backlog',
+    sections: [{ heading: 'About', level: 3, required: false }],
+    records: { type: 'item', level: 3, body: 'text', group: { level: 2, field: 'theme' } },
+  };
+
+  it('finds each heading of the level as a record, with its group, fields and body', () => {
+    const document = doc([
+      heading('Backlog', 1),
+      paragraph('Lead.'),
+      heading('About', 3),
+      heading('Data', 2),
+      heading('First', 3),
+      list('size: S', 'depends-on: 1, 2'),
+      paragraph('Body.'),
+      heading('Second', 3),
+      paragraph('No fields.'),
+    ]);
+    const found = recordSections(document, type);
+    expect(
+      found.map((s) => [s.text, s.group, s.fields !== undefined, s.body.length, s.bodyIndex]),
+    ).toEqual([
+      ['First', 'Data', true, 1, 6],
+      ['Second', 'Data', false, 1, 8],
+    ]);
+    const [first] = found;
+    expect(first?.fields === undefined ? [] : fieldLines(first.fields)).toEqual([
+      { ok: true, name: 'size', value: 'S' },
+      { ok: true, name: 'depends-on', value: '1, 2' },
+    ]);
+  });
+
+  it('reads a line that is no field as not ok, and an empty value as empty', () => {
+    const lines = list('just text', 'Size: S', 'done:');
+    expect(lines.type === 'list' ? fieldLines(lines) : []).toEqual([
+      { ok: false, text: 'just text' },
+      { ok: false, text: 'Size: S' },
+      { ok: true, name: 'done', value: '' },
+    ]);
+  });
+
+  it('has no records for a type without them', () => {
+    expect(recordSections(doc([heading('A', 3)]), { name: 'x', sections: [] })).toEqual([]);
   });
 });
 

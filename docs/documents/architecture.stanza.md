@@ -357,14 +357,14 @@ Because documents may be confidential:
 <!-- stanza: #pncdj8y56v -->
 ## 16. Delivery order
 
-The delivery order is `docs/BACKLOG.md`. The earlier vertical-slice plan is superseded by it: pipeline and CLI first, then collections and references, then the editor and review. Advanced history UI and paginated preview follow only after those validate the core proposition.
+The delivery order is the backlog, `docs/documents/backlog.stanza.md`. The earlier vertical-slice plan is superseded by it: pipeline and CLI first, then collections and references, then the editor and review. Advanced history UI and paginated preview follow only after those validate the core proposition.
 
 <!-- stanza: #85y3csq0sx -->
 ## 17. Decisions to capture as ADRs
 
 Architecture decision records live in `docs/documents/`, as `NNNN-name.stanza.md`.
 
-The accepted ADRs are listed by topic and package in `docs/INDEX.md`.
+The accepted ADRs are listed by topic and package in the document `adr-index`, written from fields on the ADRs (ADR 0119).
 
 Still to capture:
 

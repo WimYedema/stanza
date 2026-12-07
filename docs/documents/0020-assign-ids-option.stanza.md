@@ -3,7 +3,15 @@ stanza-format: 1
 title: "Assigning missing IDs"
 type: "adr"
 number: "0020"
+packages:
+  - "format"
+  - "project"
+  - "cli"
+refines:
+  - "0015"
 status: "Accepted"
+summary: "Assigning missing IDs, an option of `format`."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #qks9a50d8s -->

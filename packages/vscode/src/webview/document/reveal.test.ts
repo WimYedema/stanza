@@ -44,3 +44,35 @@ describe('revealBlock', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 });
+
+describe('revealBlock with a row (ADR 0121)', () => {
+  it('puts the cursor in the row and scrolls to it', () => {
+    const setPosition = vi.fn();
+    const scrollTo = vi.fn();
+    const revealRow = vi.fn(() => sized({ top: 300 }));
+    revealBlock(
+      { setPosition, blockElement: () => sized({ top: 100 }), revealRow },
+      4,
+      sized({ height: 80 }),
+      { scrollY: 0, scrollTo },
+      2,
+    );
+    expect(revealRow).toHaveBeenCalledWith(4, 2);
+    expect(setPosition).not.toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenCalledWith({ top: 208 });
+  });
+
+  it('gives the block when the row is not there', () => {
+    const setPosition = vi.fn();
+    const scrollTo = vi.fn();
+    revealBlock(
+      { setPosition, blockElement: () => sized({ top: 100 }), revealRow: () => undefined },
+      4,
+      sized({ height: 80 }),
+      { scrollY: 0, scrollTo },
+      9,
+    );
+    expect(setPosition).toHaveBeenCalledWith({ block: 4, offset: 0 });
+    expect(scrollTo).toHaveBeenCalledWith({ top: 8 });
+  });
+});

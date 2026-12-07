@@ -3,7 +3,14 @@ stanza-format: 1
 title: "Project package and command line"
 type: "adr"
 number: "0014"
+packages:
+  - "project"
+  - "cli"
+refines:
+  - "0002"
 status: "Accepted"
+summary: "The project package and the command line."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #yxgc7hf117 -->

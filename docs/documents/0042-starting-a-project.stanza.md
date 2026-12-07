@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Starting a project"
 type: "adr"
 number: "0042"
+packages:
+  - "project"
+  - "cli"
 status: "Accepted"
+summary: "Starting a new project."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #0fzb7p72k4 -->

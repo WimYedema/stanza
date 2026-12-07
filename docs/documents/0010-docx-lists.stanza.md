@@ -3,7 +3,11 @@ stanza-format: 1
 title: "DOCX lists"
 type: "adr"
 number: "0010"
+packages:
+  - "export-docx"
 status: "Accepted"
+summary: "Lists in DOCX."
+topic: "DOCX export"
 ---
 
 <!-- stanza: #4d6a9v2ahq -->

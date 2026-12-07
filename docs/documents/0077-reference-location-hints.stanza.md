@@ -3,7 +3,15 @@ stanza-format: 1
 title: "Reference location hints"
 type: "adr"
 number: "0077"
+packages:
+  - "project"
+  - "vscode"
+refines:
+  - "0068"
+  - "0073"
 status: "Accepted"
+summary: "Hints of the file of a reference, diagnostics of stale paths with fixes, and Ctrl/Cmd-click."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #8hrhdtvdkq -->

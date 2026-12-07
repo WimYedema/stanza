@@ -6,7 +6,16 @@ decided: "2026-11-29"
 items:
   - "164"
 number: "0103"
+packages:
+  - "core"
+  - "format"
+  - "export-docx"
+refines:
+  - "0018"
+  - "0102"
 status: "Accepted"
+summary: "Lists of figures and of tables (`stanza-toc` with `of`)."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #nvkpd4vm7z -->

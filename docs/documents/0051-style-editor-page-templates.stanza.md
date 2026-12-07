@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The style editor, page templates"
 type: "adr"
 number: "0051"
+packages:
+  - "vscode"
 status: "Accepted"
+summary: "Style editor: page templates."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #egr380e0jd -->

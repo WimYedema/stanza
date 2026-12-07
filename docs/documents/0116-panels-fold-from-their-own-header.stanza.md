@@ -6,7 +6,14 @@ decided: "2026-12-05"
 items:
   - "311"
 number: "0116"
+packages:
+  - "vscode"
+refines:
+  - "0105"
+  - "0114"
 status: "Accepted"
+summary: "Panels fold from their own header, in all three editors."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #bx9jxwashr -->

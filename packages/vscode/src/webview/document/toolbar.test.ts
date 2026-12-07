@@ -3,7 +3,12 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createStanzaEditor, type CommandResult, type StanzaEditor } from '@stanza/editor';
+import {
+  createStanzaEditor,
+  type CommandResult,
+  type EditorRecords,
+  type StanzaEditor,
+} from '@stanza/editor';
 import type { RecordType, StyleName } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
 import { buildToolbar, describeContext, type Toolbar } from './toolbar.js';
@@ -249,6 +254,43 @@ describe('the buttons', () => {
       { ok: true },
     );
     expect(editor.getSelectionPath().some((level) => level.form !== undefined)).toBe(true);
+  });
+
+  it('insert a record in a document whose type has records (ADR 0118)', () => {
+    const bar = document.createElement('div');
+    document.body.append(bar);
+    const item: RecordType = {
+      name: 'item',
+      label: 'Item',
+      key: 'number',
+      fields: [
+        { name: 'number', label: 'Number', type: { kind: 'text' }, required: true, sequence: '0' },
+        { name: 'title', label: 'Title', type: { kind: 'text' }, required: true },
+      ],
+    };
+    const records: EditorRecords = {
+      rule: { type: 'item', level: 2 },
+      recordType: item,
+      keys: ['4'],
+    };
+    let typed = false;
+    const built = buildToolbar(bar, {
+      editor: () => editor,
+      answered,
+      ...hostCalls,
+      records: () => (typed ? records : undefined),
+    });
+    editor.setPosition({ block: 1, offset: 2 });
+    built.refresh();
+    const record = (): HTMLButtonElement | null =>
+      bar.querySelector<HTMLButtonElement>('[data-group="insert"] button[title^="Insert record"]');
+    expect(record()?.hidden).toBe(true);
+    typed = true;
+    built.refresh();
+    expect(record()?.hidden).toBe(false);
+    expect(record()?.title).toBe('Insert record of Item');
+    record()?.click();
+    expect(answered).toHaveBeenCalledWith({ type: 'insert-record', records }, { ok: true });
   });
 
   it('export the DOCX and open the style editor', () => {

@@ -3,7 +3,17 @@ stanza-format: 1
 title: "Agent editing workflow"
 type: "adr"
 number: "0076"
+packages:
+  - "project"
+  - "cli"
+refines:
+  - "0014"
+  - "0015"
+  - "0020"
+  - "0061"
 status: "Accepted"
+summary: "The agent editing workflow: checks and formatting of selected files, bounded diagnostics."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #b8j3esxvnx -->

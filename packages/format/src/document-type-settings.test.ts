@@ -74,7 +74,7 @@ describe('document-types in stanza.yaml (ADR 0109)', () => {
         ].join('\n')}\n`,
       ),
     ).toEqual([
-      'unknown-property@document-types.adr.records',
+      'invalid-type@document-types.adr.records',
       'missing-property@document-types.adr.sections[0]',
       'invalid-value@document-types.adr.sections[1].content',
       'invalid-value@document-types.adr.sections[2].content',

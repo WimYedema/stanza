@@ -1,5 +1,5 @@
 import { BREAK_REPEATED_NOTICE, createStanzaEditor, type StanzaEditor } from '@stanza/editor';
-import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
+import { parseDocument, parseStylesheet, referableRows, serializeDocument } from '@stanza/format';
 import {
   DEFAULT_PAGE_TEMPLATE_NAME,
   diagramImageKey,
@@ -23,6 +23,7 @@ import {
   type InlineFix,
   type MetadataField,
   type Reason,
+  type RecordsView,
   type StartupStep,
   type WebviewMessage,
 } from '../../shared/protocol.js';
@@ -48,6 +49,7 @@ import { createInspector, parseInspectorState, type InspectorState } from '../sh
 import { createObjectTab } from './object-tab.js';
 import { viewDrawer } from './views.js';
 import { buildToolbar } from './toolbar.js';
+import { editorRecords } from './records.js';
 import { createZoom, parseViewState, type ViewState } from './view.js';
 import { showRefused } from '../shared/views.js';
 
@@ -213,6 +215,8 @@ const navigation = installReferenceNavigation(
 const references = createReferencePicker(element('references'), {
   editor: () => editor,
   answered,
+  // The rows of its tables of record types, from the document as it is in the editor (item 322).
+  rows: (document) => referableRows(document, recordTypes),
 });
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
 // Typing "Figure " or "Table " offers references to the numbered blocks (item 220).
@@ -329,6 +333,7 @@ const toolbar = buildToolbar(element('toolbar'), {
     editStylesAtCursor();
   },
   recordTypes: () => recordTypes,
+  records: () => currentRecords(),
 });
 // A double click on a figure shows it in the inspector, and on a diagram opens its source; the
 // click before it has selected it. A double click in the source is the field's own.
@@ -399,6 +404,15 @@ const inspector = createInspector({
 let dataSets: readonly DataSetView[] | undefined;
 /** The record types of the project, for its forms (ADR 0113). */
 let recordTypes: readonly RecordType[] = [];
+/** The document types with records in their sections, and the type of this document (ADR 0118). */
+let recordsViews: readonly RecordsView[] = [];
+let documentType: string | undefined;
+const currentRecords = () => editorRecords(recordsViews, recordTypes, documentType);
+/** Draws the records again, after their rule, their record type or the document's type changed. */
+const refreshRecords = (): void => {
+  editor?.setRecords(currentRecords());
+  toolbar.refresh();
+};
 const drawViews = () =>
   dataSets === undefined ? undefined : viewDrawer(dataSets, () => editor?.getStylesheet());
 
@@ -643,6 +657,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   step('until the document arrived');
   if (message.dataSets !== undefined) dataSets = message.dataSets;
   recordTypes = message.recordTypes ?? [];
+  recordsViews = message.records ?? [];
   const sheet = parseStylesheet(message.stylesheetText);
   step('stylesheet');
   const errors = sheet.diagnostics.filter((d) => d.severity === 'error');
@@ -656,6 +671,8 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     refuse('This file cannot be edited visually', parsed.diagnostics.map(reasonOf), false);
     return;
   }
+  documentType = parsed.document.meta.type;
+  const records = currentRecords();
   diagramSource.close(false);
   previews.clear();
   editor?.destroy();
@@ -696,6 +713,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       ? { drawView: viewDrawer(dataSets, () => editor?.getStylesheet()) }
       : {}),
     recordTypes,
+    ...(records !== undefined ? { records } : {}),
     onOpenRecord: (source) => {
       send({ type: 'open-record', ...source });
     },
@@ -754,8 +772,13 @@ function handle(message: HostMessage): void {
     case 'record-types':
       recordTypes = message.types;
       editor?.setRecordTypes(recordTypes);
+      editor?.setRecords(currentRecords());
       objectTab.refresh();
       toolbar.refresh();
+      return;
+    case 'records':
+      recordsViews = message.records;
+      refreshRecords();
       return;
     case 'link-schemes':
       editor?.setLinkSchemes(message.schemes);
@@ -792,6 +815,10 @@ function handle(message: HostMessage): void {
       lastText = serializeDocument(parsed.document);
       pages.update({ document: parsed.document });
       metadata.update({ meta: parsed.document.meta }, true);
+      if (parsed.document.meta.type !== documentType) {
+        documentType = parsed.document.meta.type;
+        refreshRecords();
+      }
       return;
     }
     case 'metadata-fields':
@@ -811,6 +838,10 @@ function handle(message: HostMessage): void {
           return;
         }
         editor.setMetadata(parsed.document.meta);
+        if (parsed.document.meta.type !== documentType) {
+          documentType = parsed.document.meta.type;
+          refreshRecords();
+        }
         pathBar.refresh();
         lastText = message.text;
         pages.update({ document: parsed.document });
@@ -861,7 +892,7 @@ function handle(message: HostMessage): void {
     case 'reveal':
       // The host counts the blocks of the document, where a block and its caption are one.
       if (editor !== undefined) {
-        revealBlock(editor, editor.editorBlock(message.block), element('top'));
+        revealBlock(editor, editor.editorBlock(message.block), element('top'), window, message.row);
       }
       return;
     case 'make-reference':

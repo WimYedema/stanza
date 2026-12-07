@@ -3,7 +3,14 @@ stanza-format: 1
 title: "Markdown dialect and normal form, implementation details"
 type: "adr"
 number: "0005"
+packages:
+  - "format"
+refines:
+  - "0001"
+  - "0004"
 status: "Accepted"
+summary: "Details of the dialect and its normal form."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #c01r4nnwhp -->

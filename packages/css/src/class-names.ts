@@ -50,5 +50,14 @@ export const FORM_LABEL_CLASS = 'stanza-form-label';
 /** The value cell of a form, drawn as a body cell, though the first one is in the header row. */
 export const FORM_VALUE_CLASS = 'stanza-form-value';
 
+/**
+ * The list of fields of a record in a section (ADR 0118), drawn as a key-value table in the table
+ * style that a table without one has, as the build draws it.
+ */
+export const RECORD_FIELDS_CLASS = 'stanza-record-fields';
+
+/** The label of a field in a list of fields, drawn as the header cell of its row. */
+export const RECORD_LABEL_CLASS = 'stanza-record-label';
+
 /** A run with a mark. Marks are nested in the canonical mark order. */
 export const markClass = (mark: VariantMark): string => `stanza-m-${mark}`;

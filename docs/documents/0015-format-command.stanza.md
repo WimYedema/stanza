@@ -3,7 +3,16 @@ stanza-format: 1
 title: "The format command"
 type: "adr"
 number: "0015"
+packages:
+  - "project"
+  - "cli"
+  - "format"
+refines:
+  - "0003"
+  - "0014"
 status: "Accepted"
+summary: "The format command."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #vtds4kmw8z -->

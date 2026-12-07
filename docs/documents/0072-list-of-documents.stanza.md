@@ -3,7 +3,14 @@ stanza-format: 1
 title: "The list of documents of a project"
 type: "adr"
 number: "0072"
+packages:
+  - "project"
+refines:
+  - "0007"
+  - "0014"
 status: "Accepted"
+summary: "The list of documents of a project (order, groups)."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #720813cnew -->

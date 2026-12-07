@@ -13,7 +13,12 @@ items:
   - "299"
   - "281"
 number: "0114"
+packages:
+  - "vscode"
+  - "project"
 status: "Accepted"
+summary: "The data editor: a custom editor for the data part of `stanza.yaml`."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #5nx2g6a0zs -->

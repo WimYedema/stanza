@@ -22,4 +22,4 @@ Another tool, such as weftwork, reads a project's data through the library, with
 
 The records are read-only here: a file that the catalogue does not own is never written (ADR 0112).
 
-ADRs: `docs/INDEX.md` (project and CLI).
+ADRs: `docs/documents/adr-index.stanza.md` (project and CLI).

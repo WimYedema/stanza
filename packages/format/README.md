@@ -13,4 +13,4 @@ Text adapter: the Markdown dialect and the YAML files, to and from `core` types.
 - `legacy.ts` (ADR 0083): the `legacy-format` diagnostic for files with `phrase-format`, and the text rewrites of `stanza migrate`. The only place that knows the old names.
 - `fixtures.test.ts` round-trips `fixtures/format/*.stanza.md`; add a fixture there for a new dialect feature.
 
-ADRs: `docs/INDEX.md` (format and domain, stylesheet and pages).
+ADRs: `docs/documents/adr-index.stanza.md` (format and domain, stylesheet and pages).

@@ -3,7 +3,16 @@ stanza-format: 1
 title: "Rename to Stanza"
 type: "adr"
 number: "0083"
+refines:
+  - "0001"
+  - "0007"
+  - "0009"
+  - "0017"
+  - "0025"
+  - "0061"
 status: "Accepted"
+summary: "The rename from Phrase to Stanza, the `legacy-format` diagnostic and `stanza migrate`; in older ADRs, Phrase means Stanza."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #7tyjjkje5t -->

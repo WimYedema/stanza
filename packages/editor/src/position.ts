@@ -58,3 +58,30 @@ export function moveTo(state: EditorState, position: EditorPosition): Transactio
   const near = node.isLeaf ? start : target;
   return state.tr.setSelection(Selection.near(doc.resolve(near), 1)).scrollIntoView();
 }
+
+/**
+ * Where a row of the table at a top-level block of the editor starts, and a transaction that puts
+ * the cursor in its first cell (ADR 0121). The row counts the rows of the table's body, as the
+ * document does, so the header row is passed over. Undefined when the block is no table or has no
+ * such row.
+ */
+export function moveToRow(
+  state: EditorState,
+  block: number,
+  row: number,
+): { readonly pos: number; readonly tr: Transaction } | undefined {
+  const { doc } = state;
+  if (block < 0 || block >= doc.childCount || row < 0) return undefined;
+  let start = 0;
+  for (let child = 0; child < block; child += 1) start += doc.child(child).nodeSize;
+  const table = doc.child(block);
+  if (table.type.name !== 'table') return undefined;
+  const header = table.firstChild?.firstChild?.type.name === 'tableHeader' ? 1 : 0;
+  const index = row + header;
+  if (index >= table.childCount) return undefined;
+  let pos = start + 1;
+  for (let child = 0; child < index; child += 1) pos += table.child(child).nodeSize;
+  // Into the row, then into its first cell.
+  const tr = state.tr.setSelection(Selection.near(doc.resolve(pos + 2), 1)).scrollIntoView();
+  return { pos, tr };
+}

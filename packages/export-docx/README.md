@@ -6,4 +6,4 @@
 - Tests inspect the XML structurally (`export.test.ts`).
 - Pass the project's `linkSchemes` in export options to resolve short scheme links to HTTP(S) relationships (ADR 0082). Unknown schemes or missing IDs block export; the input snapshot is not rewritten.
 
-ADRs: `docs/INDEX.md` (DOCX export).
+ADRs: `docs/documents/adr-index.stanza.md` (DOCX export).

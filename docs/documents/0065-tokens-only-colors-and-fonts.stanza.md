@@ -3,7 +3,13 @@ stanza-format: 1
 title: "Colors and fonts only from tokens"
 type: "adr"
 number: "0065"
+packages:
+  - "core"
+refines:
+  - "0006"
 status: "Accepted"
+summary: "Colors and fonts only from tokens."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #tawy9m1gv6 -->

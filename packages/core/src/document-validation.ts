@@ -27,7 +27,7 @@ import { numberHeadings } from './heading-numbering.js';
 import { isNodeId, type NodeId } from './ids.js';
 import { coverOverflows } from './cover-fit.js';
 import { PAGE_TEMPLATE_FIELD, resolvePageTemplate } from './page-template.js';
-import { findBroken, indexReferences } from './references.js';
+import { findBroken, indexReferences, parseRowTarget } from './references.js';
 import type { StyleName } from './style-name.js';
 import {
   resolveParagraphStyle,
@@ -568,7 +568,10 @@ export function validateDocument(
   const scope = options.projectIds === undefined ? 'this document' : 'this project';
   const index = indexReferences(document);
   for (const broken of findBroken(index)) {
-    if (options.projectIds?.has(broken.target) === true && broken.computed !== true) continue;
+    // A row is named by its table (ADR 0121); its key is checked with the data of the project.
+    const row = parseRowTarget(broken.target);
+    const id = row?.table ?? broken.target;
+    if (options.projectIds?.has(id) === true && broken.computed !== true) continue;
     if (broken.computed === true && options.projectIds?.has(broken.target) === true) {
       // Numbers are per document, as each document is its own DOCX (ADR 0102; item 178).
       report(
@@ -583,9 +586,11 @@ export function validateDocument(
     report(
       'error',
       'broken-reference',
-      isNodeId(broken.target)
-        ? `The reference "${broken.text}" points at the block ${broken.target}, which is not in ${scope}.`
-        : `The link "${broken.text}" goes to "#${broken.target}", which is not the ID of a block.`,
+      row !== undefined
+        ? `The reference "${broken.text}" points at a row of ${row.table}, which is not a table in ${scope}.`
+        : isNodeId(broken.target)
+          ? `The reference "${broken.text}" points at the block ${broken.target}, which is not in ${scope}.`
+          : `The link "${broken.text}" goes to "#${broken.target}", which is not the ID of a block.`,
       broken.path,
       broken.blockId,
     );

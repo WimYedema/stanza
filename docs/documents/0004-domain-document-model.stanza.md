@@ -3,7 +3,11 @@ stanza-format: 1
 title: "Domain document model"
 type: "adr"
 number: "0004"
+packages:
+  - "core"
 status: "Accepted"
+summary: "The document model."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #n9h9qt3vxk -->

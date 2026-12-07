@@ -3,7 +3,14 @@ stanza-format: 1
 title: "The VS Code editor"
 type: "adr"
 number: "0025"
+packages:
+  - "vscode"
+refines:
+  - "0002"
+  - "0003"
 status: "Accepted"
+summary: "The custom editor in VS Code (read first)."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #90z73v329e -->

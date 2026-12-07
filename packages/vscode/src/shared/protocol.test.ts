@@ -361,6 +361,13 @@ describe('the reveal message', () => {
     for (const block of [-1, 1.5, '2', undefined, Number.NaN]) {
       expect(parseHostMessage({ type: 'reveal', block })).toBeUndefined();
     }
+    // And a row of the table there (ADR 0121).
+    expect(parseHostMessage({ type: 'reveal', block: 3, row: 0 })).toEqual({
+      type: 'reveal',
+      block: 3,
+      row: 0,
+    });
+    expect(parseHostMessage({ type: 'reveal', block: 3, row: -1 })).toBeUndefined();
   });
 });
 
@@ -639,6 +646,27 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseHostMessage(message)).toEqual(message);
     expect(parseHostMessage({ type: 'record-types', types: [{ name: 'x' }] })).toBeUndefined();
     expect(parseHostMessage({ type: 'record-types' })).toBeUndefined();
+  });
+
+  it('takes the records in the sections of document types from the host (ADR 0118)', () => {
+    const backlog = {
+      documentType: 'backlog',
+      recordType: 'backlog-item',
+      level: 3,
+      body: 'text',
+      group: { level: 2, field: 'theme' },
+      named: [],
+      keys: ['1', '2'],
+    };
+    const message = { type: 'records', records: [backlog] };
+    expect(parseHostMessage(message)).toEqual(message);
+    expect(
+      parseHostMessage({ type: 'records', records: [{ ...backlog, level: 7 }] }),
+    ).toBeUndefined();
+    expect(
+      parseHostMessage({ type: 'records', records: [{ ...backlog, group: { level: 2 } }] }),
+    ).toBeUndefined();
+    expect(parseHostMessage({ type: 'records' })).toBeUndefined();
   });
 
   it('opens a record only inside the project', () => {

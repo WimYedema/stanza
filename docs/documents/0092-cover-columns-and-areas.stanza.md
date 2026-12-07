@@ -6,7 +6,14 @@ decided: "2026-11-25"
 items:
   - "225"
 number: "0092"
+packages:
+  - "core"
+  - "export-docx"
+refines:
+  - "0089"
 status: "Accepted"
+summary: "Columns and named areas of the cover (a cover grid)."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #ayjrawwzcs -->

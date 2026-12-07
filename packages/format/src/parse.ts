@@ -149,6 +149,10 @@ export function blockStartLines(source: string): number[] {
   let caption = false;
   // Whether the block before can take a caption, and has none yet (ADR 0102).
   let captionable = false;
+  // Whether the annotation before marks the written rows of a view, and the block before is a
+  // view without them (ADR 0120).
+  let written = false;
+  let view = false;
   const tokens = markdown.parse(text.split('\n').slice(lineCount).join('\n'), {});
   for (const [index, token] of tokens.entries()) {
     if (token.level !== 0 || token.nesting === -1 || token.map === null) continue;
@@ -158,10 +162,16 @@ export function blockStartLines(source: string): number[] {
       if (parsed !== undefined) {
         annotated = line;
         caption = parsed.annotation.style === CAPTION_STYLE;
+        written = parsed.annotation.written === true;
       }
     } else if (token.type !== 'hr' && token.type !== 'blockquote_open') {
-      // The caption of a figure or table belongs to it, as `parseDocument` reads it.
+      const table =
+        token.type === 'table_open' ||
+        (token.type === 'fence' && token.info.trim().startsWith('stanza-table'));
+      // The caption of a figure or table belongs to it, as `parseDocument` reads it, and so do
+      // the written rows of a view.
       if (caption && captionable && token.type === 'paragraph_open') captionable = false;
+      else if (written && view && table) view = false;
       else {
         starts.push(annotated ?? line);
         captionable =
@@ -171,9 +181,11 @@ export function blockStartLines(source: string): number[] {
               fenceLanguage(token) === `stanza-${VIEW_STANZA_KIND}` ||
               fenceLanguage(token) === MERMAID_LANGUAGE)) ||
           (token.type === 'paragraph_open' && loneImage(tokens[index + 1]) !== undefined);
+        view = token.type === 'fence' && fenceLanguage(token) === `stanza-${VIEW_STANZA_KIND}`;
       }
       annotated = undefined;
       caption = false;
+      written = false;
     }
   }
   return starts;
@@ -195,6 +207,31 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
   let pending: { annotation: Annotation; token: Token } | undefined;
 
   const emit = (block: Block): void => {
+    // A table marked `written` is the rows of the view before it (ADR 0120), not a block.
+    if (pending?.annotation.written === true) {
+      const { token } = pending;
+      pending = undefined;
+      const view = blocks.at(-1);
+      if (
+        block.type === 'table' &&
+        view?.type === 'stanza' &&
+        view.kind === VIEW_STANZA_KIND &&
+        view.written === undefined &&
+        view.caption === undefined
+      ) {
+        blocks[blocks.length - 1] = { ...view, written: block };
+        return;
+      }
+      report(
+        state,
+        'error',
+        'written-table-alone',
+        'A table marked "written" holds the rows of a view, right after its stanza-view block.',
+        token,
+      );
+      blocks.push(block);
+      return;
+    }
     const annotated = pending === undefined ? block : annotate(state, block, pending);
     // At the top level, a paragraph of the style `caption` after a figure, a table or a view is
     // its caption (ADRs 0102, 0111).

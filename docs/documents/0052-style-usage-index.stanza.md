@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The style usage index"
 type: "adr"
 number: "0052"
+packages:
+  - "project"
 status: "Accepted"
+summary: "The style usage index."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #zb4xmyn90v -->

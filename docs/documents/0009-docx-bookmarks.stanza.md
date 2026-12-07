@@ -3,7 +3,11 @@ stanza-format: 1
 title: "DOCX bookmarks"
 type: "adr"
 number: "0009"
+packages:
+  - "export-docx"
 status: "Accepted"
+summary: "Bookmarks in DOCX, for the IDs of blocks."
+topic: "DOCX export"
 ---
 
 <!-- stanza: #1bnrzbqsk3 -->

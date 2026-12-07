@@ -3,7 +3,11 @@ stanza-format: 1
 title: "Making a link to a web address in the editor"
 type: "adr"
 number: "0075"
+packages:
+  - "editor"
 status: "Accepted"
+summary: "A link to a web address, the Link button."
+topic: "Editor"
 ---
 
 <!-- stanza: #dx3c27p6c0 -->

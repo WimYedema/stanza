@@ -20,6 +20,7 @@ import {
   formRecord,
   headerMismatches,
   readDataFile,
+  sectionRecords,
   tableRecords,
 } from '@stanza/format';
 import { inFile, type ProjectDiagnostic } from './diagnostics.js';
@@ -35,7 +36,13 @@ import type { ProjectStorage } from './storage.js';
 /** Where the records of a set are: a table, a data file, or the documents of a type (ADR 0109). */
 export type SetSource =
   | DataSource
-  | { readonly kind: 'documents'; readonly type: string; readonly paths: readonly string[] };
+  | { readonly kind: 'documents'; readonly type: string; readonly paths: readonly string[] }
+  /** The sections of documents of some types (ADR 0118), with the document of each record. */
+  | {
+      readonly kind: 'sections';
+      readonly types: readonly string[];
+      readonly paths: readonly string[];
+    };
 
 export interface LoadedDataSet {
   /**
@@ -84,7 +91,9 @@ function located(
   const moved =
     source.kind === 'documents'
       ? inDocuments(name, source.paths, diagnostics)
-      : inFile(file, diagnostics);
+      : source.kind === 'sections'
+        ? inSections(name, source.paths, diagnostics)
+        : inFile(file, diagnostics);
   return moved.map((diagnostic, index) => {
     const raw = diagnostics[index];
     const place = raw === undefined ? undefined : placeIn(name, raw);
@@ -126,6 +135,37 @@ function inDocuments(
       ...(diagnostic.fix !== undefined ? { fix: diagnostic.fix } : {}),
     };
     return moved;
+  });
+}
+
+/**
+ * The diagnostics of a set of sections, each moved to the document of its record, at the record's
+ * heading, which the diagnostic names by its ID (ADR 0118).
+ */
+function inSections(
+  name: string,
+  paths: readonly string[],
+  diagnostics: readonly Diagnostic[],
+): ProjectDiagnostic[] {
+  return diagnostics.map((diagnostic) => {
+    const place = placeIn(name, diagnostic);
+    const file = place === undefined ? undefined : paths[place - 1];
+    if (file === undefined) return { ...diagnostic, file: PROJECT_FILE };
+    const { path, ...rest } = diagnostic;
+    // At its heading, a record needs no "Record 2 of "backlog": " to say which it is.
+    const message = rest.message
+      .replace(/^Record \d+ of "[^"]*": /, '')
+      .replace(
+        /^Record \d+ of "[^"]*" has the key "([^"]*)" of record (\d+)\.$/,
+        (_, key: string, earlier: string) =>
+          `Another record, in ${paths[Number(earlier) - 1] ?? 'the set'}, has the key "${key}" as well.`,
+      );
+    return {
+      ...rest,
+      message,
+      file,
+      ...(rest.nodeId === undefined && path !== undefined ? { path } : {}),
+    };
   });
 }
 
@@ -217,7 +257,38 @@ export async function loadData(
     add(name, catalogued, source, PROJECT_FILE, set.type, set.records, false);
   };
 
+  // The records in the sections of documents of some types are a set (ADR 0118).
+  const sectionTypes = new Set<string>();
+  const addSections = (name: string, catalogued: boolean, typeNames: readonly string[]): void => {
+    const records: DataRecord[] = [];
+    const paths: string[] = [];
+    const reading: ProjectDiagnostic[] = [];
+    let recordType: RecordType | undefined;
+    for (const { path, document } of documents) {
+      const documentType = documentTypes.find((type) => type.name === document.meta.type);
+      if (documentType === undefined || !typeNames.includes(documentType.name)) continue;
+      const rule = documentType.records;
+      const type = rule === undefined ? undefined : types.get(rule.type);
+      // A type without records, or of an unknown record type, was reported with the settings.
+      if (type === undefined || (recordType !== undefined && recordType !== type)) continue;
+      recordType = type;
+      const read = sectionRecords(document, documentType, type);
+      records.push(...read.records);
+      paths.push(...read.records.map(() => path));
+      reading.push(...inFile(path, read.problems));
+    }
+    if (recordType === undefined) return;
+    diagnostics.push(...reading);
+    const source: SetSource = { kind: 'sections', types: typeNames, paths };
+    add(name, catalogued, source, PROJECT_FILE, recordType, records, true, reading);
+  };
+
   for (const entry of settings.data ?? []) {
+    if (entry.sections !== undefined) {
+      for (const type of entry.sections) sectionTypes.add(type);
+      addSections(entry.name, true, entry.sections);
+      continue;
+    }
     if (entry.documents !== undefined) {
       namedTypes.add(entry.documents);
       addDocuments(entry.name, true, entry.documents);
@@ -338,6 +409,9 @@ export async function loadData(
   for (const documentType of documentTypes) {
     if (!namedTypes.has(documentType.name)) {
       addDocuments(`documents:${documentType.name}`, false, documentType.name);
+    }
+    if (documentType.records !== undefined && !sectionTypes.has(documentType.name)) {
+      addSections(`sections:${documentType.name}`, false, [documentType.name]);
     }
   }
 

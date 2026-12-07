@@ -13,6 +13,7 @@ import {
   withBuiltInStyles,
   parseReferenceLink,
   referenceFile,
+  parseRowTarget,
   resolveProjectReference,
   resolveLink,
   type Block,
@@ -34,6 +35,7 @@ import {
   type LineChange,
   type LoadedProject,
   type ReviewThread,
+  tableRows,
 } from '@stanza/project';
 import {
   MAX_TEXT_LENGTH,
@@ -45,6 +47,7 @@ import {
   type ZoomRequestView,
 } from '../shared/protocol.js';
 import { buildHtml } from './html.js';
+import { recordsViews } from './records-views.js';
 import { declareVariantInProject, parseFix, type StylesheetSaves } from './declare-variant.js';
 import { FIX_REFERENCE_PATH_COMMAND } from './quick-fix.js';
 import { EDIT_STYLES_COMMAND } from './edit-styles-command.js';
@@ -96,7 +99,7 @@ export class StanzaEditorProvider
   /** The open editors by document, to tell one of them to scroll. */
   private readonly sessions = new Map<string, EditorSession>();
   /** Blocks to scroll to in documents whose editor is about to open. */
-  private readonly waiting = new Map<string, number>();
+  private readonly waiting = new Map<string, Place>();
   /** Who waits for the next editor of a document to be editable, by its URI (ADR 0101). */
   private readonly openWaiters = new Map<string, (durations: OpenDurations) => void>();
 
@@ -123,7 +126,7 @@ export class StanzaEditorProvider
 
   /** Scrolls the editor of a document to a top-level block, if that document has one open. */
   reveal(uri: vscode.Uri, block: number): void {
-    this.sessions.get(uri.toString())?.reveal(block);
+    this.sessions.get(uri.toString())?.reveal({ block });
   }
 
   /** Opens the list of headings for a reference in the editor of a document, if it has one open. */
@@ -143,12 +146,13 @@ export class StanzaEditorProvider
    * Shows a document in the Stanza editor, in front, and scrolls to a block when one is given. The
    * editor may not be open yet, so the block is kept until it is.
    */
-  async open(uri: vscode.Uri, block?: number): Promise<void> {
+  async open(uri: vscode.Uri, block?: number, row?: number): Promise<void> {
     const key = uri.toString();
     if (block !== undefined) {
+      const place: Place = { block, ...(row !== undefined ? { row } : {}) };
       const session = this.sessions.get(key);
-      if (session === undefined) this.waiting.set(key, block);
-      else session.reveal(block);
+      if (session === undefined) this.waiting.set(key, place);
+      else session.reveal(place);
     }
     await vscode.commands.executeCommand('vscode.openWith', uri, StanzaEditorProvider.viewType);
   }
@@ -158,7 +162,9 @@ export class StanzaEditorProvider
     const external = /^[a-z][a-z0-9+.-]*:/i.test(target);
     if (
       (!external && link === undefined) ||
-      (link?.target !== undefined && !isNodeId(link.target))
+      (link?.target !== undefined &&
+        !isNodeId(link.target) &&
+        parseRowTarget(link.target) === undefined)
     ) {
       await vscode.window.showErrorMessage(
         'Stanza: use an immutable block ID, not a heading title fragment, for a reference.',
@@ -205,9 +211,12 @@ export class StanzaEditorProvider
       );
       return;
     }
-    if (link.target !== undefined && isNodeId(link.target) && index.duplicates.has(link.target)) {
+    // A reference to a row goes to its table (ADR 0121).
+    const rowLink = link.target === undefined ? undefined : parseRowTarget(link.target);
+    const id = rowLink?.table ?? link.target;
+    if (id !== undefined && isNodeId(id) && index.duplicates.has(id)) {
       await vscode.window.showErrorMessage(
-        `Stanza: reference #${link.target} is ambiguous because its ID is duplicated.`,
+        `Stanza: reference #${link.target ?? ''} is ambiguous because its ID is duplicated.`,
       );
       return;
     }
@@ -217,9 +226,9 @@ export class StanzaEditorProvider
       ({ path }) => path === (link.target === undefined ? hinted : resolved?.file),
     );
     const block =
-      destination === undefined || link.target === undefined || !isNodeId(link.target)
+      destination === undefined || id === undefined || !isNodeId(id)
         ? undefined
-        : topLevelBlock(destination.document, link.target);
+        : topLevelBlock(destination.document, id);
     if (destination === undefined || (link.target !== undefined && block === undefined)) {
       await vscode.window.showErrorMessage(
         link.target === undefined
@@ -228,7 +237,12 @@ export class StanzaEditorProvider
       );
       return;
     }
-    await this.open(uriInProject(root, destination.path), block);
+    // A row of a table of a record type is revealed in its table (ADR 0121).
+    const row =
+      rowLink === undefined
+        ? undefined
+        : tableRows(loaded.data).get(rowLink.table)?.get(rowLink.key);
+    await this.open(uriInProject(root, destination.path), block, row);
   }
 
   /** Who waits for any editor to be editable (ADR 0101). */
@@ -280,10 +294,10 @@ export class StanzaEditorProvider
       this.record !== undefined,
     );
     this.sessions.set(key, session);
-    const block = this.waiting.get(key);
-    if (block !== undefined) {
+    const place = this.waiting.get(key);
+    if (place !== undefined) {
       this.waiting.delete(key);
-      session.reveal(block);
+      session.reveal(place);
     }
     const track = (): void => {
       if (panel.active) this.active = session;
@@ -330,6 +344,12 @@ function containsId(block: Block | ListItemBlock, id: NodeId): boolean {
   return false;
 }
 
+/** A top-level block of a document, and a row of the body of the table there (ADR 0121). */
+interface Place {
+  readonly block: number;
+  readonly row?: number;
+}
+
 function topLevelBlock(document: Document, id: NodeId): number | undefined {
   const index = document.blocks.findIndex((block) => containsId(block, id));
   return index < 0 ? undefined : index;
@@ -343,7 +363,7 @@ class EditorSession {
   private fromWebview: string | undefined;
   private shown: Shown = 'nothing';
   /** A block to scroll to once the editor is shown. */
-  private revealing: number | undefined;
+  private revealing: Place | undefined;
   /** The last change of the document was an undo or a redo. */
   private undoing = false;
   private root: vscode.Uri | undefined;
@@ -356,6 +376,8 @@ class EditorSession {
   /** The sets of data sent last, for the views (ADR 0111), to send them only when they change. */
   private dataKey: string | undefined;
   private recordTypesKey: string | undefined;
+  /** The records in sections sent last (ADR 0118), to send them only when they change. */
+  private recordsKey: string | undefined;
   /** The images of the covers and title blocks sent last, to send them only when they change. */
   private imagesKey: string | undefined;
   /** The images of the figures sent last, to send them only when they change; the page starts with none. */
@@ -438,10 +460,10 @@ class EditorSession {
   }
 
   /** Asks the webview to scroll to a block, or does so as soon as the editor is shown. */
-  reveal(block: number): void {
+  reveal(place: Place): void {
     this.enqueue(async () => {
-      if (this.shown === 'editor') await this.post({ type: 'reveal', block });
-      else if (this.shown === 'nothing') this.revealing = block;
+      if (this.shown === 'editor') await this.post({ type: 'reveal', ...place });
+      else if (this.shown === 'nothing') this.revealing = place;
     });
   }
 
@@ -960,6 +982,8 @@ class EditorSession {
     // The record types are in the settings, so they go with the document (ADR 0113).
     const recordTypes = settings.recordTypes ?? [];
     this.recordTypesKey = JSON.stringify(recordTypes);
+    const records = recordsViews(settings.documentTypes, cached?.data);
+    this.recordsKey = JSON.stringify(records);
     // The sets of data go with the document when the project is read, else with project-ready.
     const dataSets = cached === undefined ? undefined : plainDataSets(cached.data);
     this.dataKey = dataSets === undefined ? undefined : JSON.stringify(dataSets);
@@ -976,6 +1000,7 @@ class EditorSession {
       ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
       ...(dataSets !== undefined ? { dataSets } : {}),
       ...(recordTypes.length > 0 ? { recordTypes } : {}),
+      ...(records.length > 0 ? { records } : {}),
     });
     this.imagesKey = undefined;
     this.figureImagesKey = JSON.stringify({});
@@ -1017,12 +1042,13 @@ class EditorSession {
       this.dataKey = JSON.stringify(sets);
       await this.post({ type: 'project-ready', usedIds: ids, dataSets: sets });
     }
+    await this.postRecords(loaded);
     await this.postFigureImages(loaded, root);
     await this.postDiagnostics(loaded, root, true);
     await this.postReviewThreads(loaded, root, true);
     await this.postRound(loaded, true);
     if (this.revealing !== undefined) {
-      await this.post({ type: 'reveal', block: this.revealing });
+      await this.post({ type: 'reveal', ...this.revealing });
       this.revealing = undefined;
     }
   }
@@ -1262,6 +1288,15 @@ class EditorSession {
   }
 
   /** Sends the images of the figures of this document when they differ from those sent last. */
+  /** Sends the records in sections of the document types when they changed (ADR 0118). */
+  private async postRecords(loaded: LoadedProject): Promise<void> {
+    const records = recordsViews(loaded.settings?.documentTypes, loaded.data);
+    const key = JSON.stringify(records);
+    if (key === this.recordsKey) return;
+    this.recordsKey = key;
+    await this.post({ type: 'records', records });
+  }
+
   private async postFigureImages(loaded: LoadedProject, root: vscode.Uri): Promise<void> {
     const own = posix.relative(root.path, this.document.uri.path);
     const document = loaded.documents.find((entry) => entry.path === own)?.document;
@@ -1319,6 +1354,7 @@ class EditorSession {
       this.recordTypesKey = recordTypesKey;
       await this.post({ type: 'record-types', types: recordTypes });
     }
+    await this.postRecords(loaded);
     // The views of the document draw from the sets of data (ADR 0111).
     const sets = plainDataSets(loaded.data);
     const dataKey = JSON.stringify(sets);

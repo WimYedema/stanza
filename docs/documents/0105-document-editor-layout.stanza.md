@@ -14,7 +14,18 @@ items:
   - "258"
   - "268"
 number: "0105"
+packages:
+  - "vscode"
+  - "editor"
+refines:
+  - "0027"
+  - "0054"
+  - "0055"
+  - "0080"
+  - "0086"
 status: "Accepted"
+summary: "The layout of the document editor: top bar, path bar, inspector, review markers (read first for the editor around the page)."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #6yc1np5fsf -->

@@ -5,7 +5,13 @@ type: "adr"
 items:
   - "211"
 number: "0085"
+packages:
+  - "export-docx"
+refines:
+  - "0030"
 status: "Accepted"
+summary: "The setting `review-protection` (`comments` or `none`), since Word for the web cannot comment on a protected file."
+topic: "DOCX export"
 ---
 
 <!-- stanza: #qnxngkb5n5 -->

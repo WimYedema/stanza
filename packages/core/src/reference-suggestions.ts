@@ -1,6 +1,7 @@
 import { captionOf, numberCaptions } from './captions.js';
 import { inlineText, type Document, type HeadingLevel, type Inline } from './document.js';
 import type { NodeId } from './ids.js';
+import { rowTarget } from './references.js';
 import type { Stylesheet } from './stylesheet.js';
 
 /** How a heading matched what was looked for, from the strongest to the weakest. */
@@ -91,4 +92,165 @@ export function suggestReferences(
     suggestion.match === undefined ? MATCH_ORDER.length : MATCH_ORDER.indexOf(suggestion.match);
   // `sort` is stable, so headings with the same kind of match stay in document order.
   return matched.sort((a, b) => rank(a) - rank(b));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rows of tables, and the list in groups (ADR 0121, item 322)
+
+/** A row of a table of a record type that a reference can point at (ADR 0121). */
+export interface RowCandidate {
+  readonly table: NodeId;
+  readonly key: string;
+  /** The first text field of its type that is not the key; empty when it has none. */
+  readonly title: string;
+  /** The name of its record type, and its label, which names its group. */
+  readonly type: string;
+  readonly label: string;
+}
+
+/** How a row matched: its whole key, the start of its key, its title as a heading does, or part of its key. */
+export type RowMatch = 'key' | 'key-prefix' | 'key-contains' | SuggestionMatch;
+
+export interface RowSuggestion extends RowCandidate {
+  /** What the reference goes to: `<table ID>/<key>`. */
+  readonly target: string;
+  readonly match?: RowMatch;
+}
+
+export type ReferenceGroup =
+  | {
+      readonly kind: 'blocks';
+      readonly label: string;
+      readonly suggestions: readonly ReferenceSuggestion[];
+      readonly more: 0;
+    }
+  | {
+      readonly kind: 'rows';
+      /** The label of the record type. */
+      readonly label: string;
+      readonly type: string;
+      readonly suggestions: readonly RowSuggestion[];
+      /** How many more rows match than are shown. */
+      readonly more: number;
+    };
+
+/** The rows a group shows, when there are more: the rest is reached by typing. */
+export const ROWS_PER_GROUP = 5;
+
+const RANK: Readonly<Record<RowMatch, number>> = {
+  key: 0,
+  title: 1,
+  'key-prefix': 2,
+  prefix: 3,
+  contains: 4,
+  'key-contains': 5,
+  words: 6,
+};
+const UNMATCHED = 7;
+
+function rowMatch(row: RowCandidate, query: string): RowMatch | undefined {
+  const key = normalized(row.key);
+  if (key === query) return 'key';
+  if (key.startsWith(query)) return 'key-prefix';
+  const title = row.title === '' ? undefined : matchOf(row.title, query);
+  if (title !== undefined && title !== 'words') return title;
+  return key.includes(query) ? 'key-contains' : title;
+}
+
+/**
+ * The text before a colon narrows the list to the rows of one record type, named by its label or
+ * its name, with an "s" or not: "action: 02". Undefined when it names none.
+ */
+function narrowing(
+  rows: readonly RowCandidate[],
+  query: string,
+): { readonly type: string; readonly query: string } | undefined {
+  const colon = query.indexOf(':');
+  if (colon < 0) return undefined;
+  const name = normalized(query.slice(0, colon));
+  const named = (text: string): boolean => {
+    const own = normalized(text);
+    return name === own || name === `${own}s`;
+  };
+  const row = rows.find((candidate) => named(candidate.label) || named(candidate.type));
+  return row === undefined ? undefined : { type: row.type, query: query.slice(colon + 1) };
+}
+
+/**
+ * The list of "Make reference" (item 322): the headings, figures and tables of the document as
+ * one group, as `suggestReferences` gives them, then a group per record type with the rows of its
+ * tables. Search first: what is looked for, often the selected text, puts an exact key first, then
+ * the start of keys, then matches in titles; groups without a match go, and the group with the
+ * best match comes first. A row group shows `perGroup` rows and counts the rest. When nothing
+ * matches, everything is given, so that a person can still choose. "action: 02" looks only among
+ * the rows of the type Action. Pure and deterministic.
+ */
+export function referenceGroups(
+  document: Document,
+  rows: readonly RowCandidate[],
+  query: string,
+  stylesheet: Pick<Stylesheet, 'captions'> = {},
+  perGroup = ROWS_PER_GROUP,
+): readonly ReferenceGroup[] {
+  const narrowed = narrowing(rows, query);
+  const wanted = normalized(narrowed?.query ?? query);
+  const candidates =
+    narrowed === undefined ? rows : rows.filter((row) => row.type === narrowed.type);
+
+  const byType = new Map<string, RowSuggestion[]>();
+  for (const row of candidates) {
+    const match = wanted === '' ? undefined : rowMatch(row, wanted);
+    const list = byType.get(row.type) ?? [];
+    list.push({
+      ...row,
+      target: rowTarget(row.table, row.key),
+      ...(match !== undefined ? { match } : {}),
+    });
+    byType.set(row.type, list);
+  }
+  const blocks = narrowed === undefined ? suggestReferences(document, query, stylesheet) : [];
+  const blocksMatch = blocks.some((suggestion) => suggestion.match !== undefined);
+  const rowsMatch = [...byType.values()].some((list) =>
+    list.some((row) => row.match !== undefined),
+  );
+  const looking = wanted !== '' && (blocksMatch || rowsMatch);
+
+  const groups: { readonly group: ReferenceGroup; readonly best: number }[] = [];
+  if (blocks.length > 0 && (!looking || blocksMatch)) {
+    const best = Math.min(
+      ...blocks.map((suggestion) =>
+        suggestion.match === undefined ? UNMATCHED : RANK[suggestion.match],
+      ),
+    );
+    groups.push({
+      group: {
+        kind: 'blocks',
+        label: 'Headings, figures and tables',
+        suggestions: blocks,
+        more: 0,
+      },
+      best,
+    });
+  }
+  for (const [type, list] of byType) {
+    const rank = (row: RowSuggestion): number =>
+      row.match === undefined ? UNMATCHED : RANK[row.match];
+    // `sort` is stable, so rows with the same kind of match stay in document order.
+    const found = looking
+      ? list.filter((row) => row.match !== undefined).sort((a, b) => rank(a) - rank(b))
+      : list;
+    if (found.length === 0) continue;
+    groups.push({
+      group: {
+        kind: 'rows',
+        label: found[0]?.label ?? type,
+        type,
+        suggestions: found.slice(0, perGroup),
+        more: Math.max(0, found.length - perGroup),
+      },
+      best: Math.min(...found.map(rank)),
+    });
+  }
+  // Also stable: with nothing looked for, the document's blocks come first, then the types.
+  return groups.sort((a, b) => a.best - b.best).map(({ group }) => group);
 }

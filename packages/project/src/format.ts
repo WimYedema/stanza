@@ -9,10 +9,13 @@ import {
   validateCatalogue,
   type DataSetEntry,
   type Document,
+  type DocumentType,
   type RecordType,
+  type ValueFormats,
 } from '@stanza/core';
 import {
   completeDataRecords,
+  completeRecordSections,
   completeRecordTables,
   dataFileFormat,
   decodeUtf8,
@@ -25,7 +28,9 @@ import {
 } from '@stanza/format';
 import { inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { DOCUMENT_SUFFIX, PROJECT_FILE, findDocuments, readText } from './files.js';
+import { loadProject } from './load.js';
 import type { ProjectStorage } from './storage.js';
+import { hasView, viewData, writeDocumentViews, type ViewData } from './views.js';
 
 export interface FormatOptions {
   /** Report what would change and write nothing. */
@@ -43,6 +48,13 @@ export interface FormatOptions {
    * header and, with `generateId`, keys and the numbers of a sequence in their rows.
    */
   readonly recordTypes?: readonly RecordType[];
+  /** The document types of the project; those with records get their lists of fields in order. */
+  readonly documentTypes?: readonly DocumentType[];
+  /**
+   * The data of the project, from which the rows of each view are written under it (ADR 0120).
+   * Without it, the rows written last are kept.
+   */
+  readonly views?: { readonly data: ViewData; readonly formats?: ValueFormats };
 }
 
 export type FormatStatus =
@@ -200,6 +212,16 @@ export async function formatDocuments(
       });
       document = completed.document;
       keys = completed.keys;
+      // The lists of fields of records in sections, in the order of their type (ADR 0118).
+      const documentType = options.documentTypes?.find((t) => t.name === document.meta.type);
+      const rule = documentType?.records;
+      const recordType = options.recordTypes.find((type) => type.name === rule?.type);
+      if (documentType !== undefined && recordType !== undefined) {
+        document = completeRecordSections(document, documentType, recordType);
+      }
+    }
+    if (options.views !== undefined) {
+      document = writeDocumentViews(document, path, options.views.data, options.views.formats);
     }
     const output = serializeDocument(document);
     if (output === text) {
@@ -221,20 +243,57 @@ export async function formatProject(
   options: FormatOptions,
 ): Promise<FormatResult> {
   const settings = await projectSettings(storage);
-  const documents = await formatDocuments(storage, await findDocuments(storage), {
-    ...options,
-    recordTypes: options.recordTypes ?? settings.recordTypes,
-  });
-  if (options.files !== undefined) return documents;
-  const data = await formatDataFiles(storage, settings, options);
+  const paths = await findDocuments(storage);
+  const format = async (views: FormatOptions['views'], first = true): Promise<FormatResult> => {
+    // The second time only the rows of the views are written: no IDs, no reference paths.
+    const { generateId, fixReferences, ...rest } = options;
+    return formatDocuments(storage, paths, {
+      ...rest,
+      ...(first && generateId !== undefined ? { generateId } : {}),
+      ...(first && fixReferences !== undefined ? { fixReferences } : {}),
+      recordTypes: options.recordTypes ?? settings.recordTypes,
+      documentTypes: options.documentTypes ?? settings.documentTypes,
+      ...(views !== undefined ? { views } : {}),
+    });
+  };
+  let documents = await format(options.views);
+  const data =
+    options.files === undefined
+      ? await formatDataFiles(storage, settings, options)
+      : { files: [], diagnostics: [] };
+  // The rows of the views are written last, from the data as the steps before left it: the keys
+  // of a sequence, the records of owned data files (ADR 0120).
+  const views = options.views === undefined ? await projectViews(storage) : undefined;
+  if (views !== undefined) {
+    const again = await format(views, false);
+    documents = {
+      files: documents.files.map((file) => {
+        const second = again.files.find((each) => each.path === file.path);
+        return second?.status === 'changed' ? { ...file, status: 'changed' } : file;
+      }),
+      diagnostics: documents.diagnostics,
+    };
+  }
   return {
     files: [...documents.files, ...data.files],
     diagnostics: [...documents.diagnostics, ...data.diagnostics],
   };
 }
 
+/**
+ * The data of the project for its views, as it is read now (ADR 0120), or undefined when no
+ * document has a view.
+ */
+async function projectViews(storage: ProjectStorage): Promise<FormatOptions['views']> {
+  const loaded = await loadProject(storage);
+  if (!loaded.documents.some(({ document }) => hasView(document.blocks))) return undefined;
+  const values = loaded.stylesheet?.values;
+  return { data: viewData(loaded.data), ...(values !== undefined ? { formats: values } : {}) };
+}
+
 interface FormatSettings {
   readonly recordTypes: readonly RecordType[];
+  readonly documentTypes: readonly DocumentType[];
   readonly data: readonly DataSetEntry[];
 }
 
@@ -248,16 +307,19 @@ async function projectSettings(storage: ProjectStorage): Promise<FormatSettings>
   try {
     text = await storage.readText(PROJECT_FILE);
   } catch {
-    return { recordTypes: [], data: [] };
+    return { recordTypes: [], documentTypes: [], data: [] };
   }
   const parsed = parseProject(text);
-  if (parsed.diagnostics.some((d) => d.severity === 'error')) return { recordTypes: [], data: [] };
+  if (parsed.diagnostics.some((d) => d.severity === 'error')) {
+    return { recordTypes: [], documentTypes: [], data: [] };
+  }
   const recordTypes = parsed.settings.recordTypes ?? [];
+  const documentTypes = parsed.settings.documentTypes ?? [];
   const data = parsed.settings.data ?? [];
   // An owned set that the catalogue gets wrong is not written.
   return validateCatalogue(data, recordTypes).some((d) => d.severity === 'error')
-    ? { recordTypes, data: [] }
-    : { recordTypes, data };
+    ? { recordTypes, documentTypes, data: [] }
+    : { recordTypes, documentTypes, data };
 }
 
 type FormattedFile = FormatResult['files'][number];

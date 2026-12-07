@@ -1,6 +1,7 @@
 import {
   VARIANT_MARKS,
   isNodeId,
+  parseRowTarget,
   parseReferenceLink,
   breakStyles,
   isStyleName,
@@ -38,6 +39,7 @@ import { introducedViolations, textStyle } from './block-styles.js';
 import { afterBlockAndCaption, captionIndex, captionPositions } from './captions.js';
 import { BREAK_REPEATED_MESSAGE } from './breaks.js';
 import { FORM_STRUCTURE, cellText, formOf, matchFields } from './forms.js';
+import { insertRecord, type EditorRecords } from './record-sections.js';
 import { cellPlace, markActive, selectedBlocks, tableDepth, type Located } from './selection.js';
 
 /**
@@ -50,8 +52,9 @@ export type EditorCommand =
   | { readonly type: 'toggle-mark'; readonly mark: 'strong' | 'emphasis' | 'code' }
   | { readonly type: 'set-link'; readonly href: string }
   /**
-   * A reference to a block (ADR 0068, 0069): the selected text becomes a link to `#id` and keeps its
-   * text; with nothing selected, `text` is inserted as the link.
+   * A reference to a block (ADR 0068, 0069), or to a row of a table as `<table ID>/<key>` (ADR
+   * 0121): the selected text becomes a link to `#id` and keeps its text; with nothing selected,
+   * `text` is inserted as the link.
    */
   | {
       readonly type: 'set-reference';
@@ -137,7 +140,12 @@ export type EditorCommand =
   /** A form of a record type, a row per field with its label (ADR 0113). */
   | { readonly type: 'insert-form'; readonly recordType: RecordType }
   /** The table at the cursor as a form, its labels the fields of the record type (ADR 0113). */
-  | { readonly type: 'turn-into-form'; readonly recordType: RecordType };
+  | { readonly type: 'turn-into-form'; readonly recordType: RecordType }
+  /**
+   * A record in a section (ADR 0118): a heading of the records' level with the list of fields of
+   * its type and the next number of its sequence, after the record at the cursor.
+   */
+  | { readonly type: 'insert-record'; readonly records: EditorRecords };
 
 export type RefusalReason =
   /** A mark that the style of the text does not allow. */
@@ -316,7 +324,10 @@ function planReference(
   text: string,
   replaces: string | undefined,
 ): Plan {
-  if (!isNodeId(id)) return refuse('invalid-argument', 'A reference needs the ID of a block.');
+  // A row of a table of a record type is `<table ID>/<key>` (ADR 0121).
+  if (!isNodeId(id) && parseRowTarget(id) === undefined) {
+    return refuse('invalid-argument', 'A reference needs the ID of a block, or a row of a table.');
+  }
   if (!state.selection.empty) return planLink(state, `#${id}`);
   const type = state.schema.marks['link'];
   const { parent } = state.selection.$from;
@@ -1045,6 +1056,10 @@ function plan(
       return planInsertForm(state, command.recordType);
     case 'turn-into-form':
       return planTurnIntoForm(state, command.recordType);
+    case 'insert-record': {
+      const made = insertRecord(state, command.records);
+      return typeof made === 'string' ? refuse('not-applicable', made) : done(made);
+    }
     case 'insert-figure':
     case 'insert-diagram':
       return planInsertFigure(state, command);

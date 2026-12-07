@@ -6,7 +6,13 @@ decided: "2026-11-26"
 items:
   - "223"
 number: "0094"
+packages:
+  - "import-docx"
+  - "project"
+  - "cli"
 status: "Accepted"
+summary: "Importing the cover of a Word template (`stanza import cover`), and its header and footer."
+topic: "Word import"
 ---
 
 <!-- stanza: #vrm3kwq3qc -->

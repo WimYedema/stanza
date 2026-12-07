@@ -3,7 +3,13 @@ stanza-format: 1
 title: "Style editor, token pickers"
 type: "adr"
 number: "0066"
+packages:
+  - "vscode"
+refines:
+  - "0037"
 status: "Accepted"
+summary: "Style editor: token pickers."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #es35tjnynr -->

@@ -25,6 +25,13 @@ filter: { status: open }
 sort: [-impact, -likelihood, number]
 ```
 
+<!-- stanza: written -->
+| No. | Risk | Owner | Likelihood | Impact | Next review |
+| --- | --- | --- | --- | --- | --- |
+| R-001 | The basement floods in heavy rain | Ann Example | medium | high | 1/3/2027 |
+| R-002 | The main server fails | Ben Sample | low | high | 15/1/2027 |
+| R-004 | Two of the three accountants leave in the same quarter | Cleo Demo | medium | medium | 1/2/2027 |
+
 <!-- stanza: .caption -->
 The open risks
 
@@ -41,6 +48,17 @@ fields: [title, owner, likelihood, impact, cost, insured, review, mitigation]
 key: 'R-001'
 ```
 
+<!-- stanza: written -->
+| Risk | The basement floods in heavy rain |
+| --- | --- |
+| Owner | Ann Example |
+| Likelihood | medium |
+| Impact | high |
+| Cost (EUR) | 25,000 |
+| Insured | Yes |
+| Next review | 1/3/2027 |
+| Mitigation | Raise the threshold of the basement door and keep sandbags on site. |
+
 <!-- stanza: .caption -->
 Risk R-001
 
@@ -55,6 +73,11 @@ filter: { status: [mitigated, closed] }
 sort: [number]
 ```
 
+<!-- stanza: written -->
+| No. | Risk | Status |
+| --- | --- | --- |
+| R-003 | The supplier of the desks goes out of business | mitigated |
+
 <!-- stanza: #rnfm58tge4 -->
 # Owners
 
@@ -65,6 +88,13 @@ The budgets come from the CSV file, written there as `12000,50`; the view writes
 data: owners
 sort: [name]
 ```
+
+<!-- stanza: written -->
+| Name | Team | Budget (EUR) |
+| --- | --- | --- |
+| Ann Example | Facilities | 12,000.50 |
+| Ben Sample | IT | 8,000 |
+| Cleo Demo | Finance |  |
 
 <!-- stanza: #s8mph444c1 -->
 # Actions
@@ -78,6 +108,8 @@ The actions are kept in this table. Its rows are records of the type `action`, a
 | A-02 | Test the takeover by the second server | R-002 | 2027-01-31 | yes |
 | A-03 | Write down the closing of the books | R-004 | 2027-03-31 | no |
 
+Action [A-02](#ac7k2m9x4b/A-02) is done: the second server took over in the test. A reference to a row names the table and the key of the row.
+
 The actions still to do, by due date:
 
 <!-- stanza: #vw8h3j6n2p -->
@@ -87,3 +119,9 @@ fields: [due, title, risk]
 filter: { done: false }
 sort: [due]
 ```
+
+<!-- stanza: written -->
+| Due | Action | Risk |
+| --- | --- | --- |
+| 15/2/2027 | Raise the threshold of the basement door | The basement floods in heavy rain |
+| 31/3/2027 | Write down the closing of the books | Two of the three accountants leave in the same quarter |

@@ -12,7 +12,13 @@ import {
   type RecordSource,
   type RecordType,
 } from '@stanza/core';
-import { FORM_LABEL_CLASS, SCOPE_CLASS, compileStylesheetToCss } from '@stanza/css';
+import {
+  FORM_LABEL_CLASS,
+  RECORD_FIELDS_CLASS,
+  RECORD_LABEL_CLASS,
+  SCOPE_CLASS,
+  compileStylesheetToCss,
+} from '@stanza/css';
 import {
   Annotations,
   DIAGNOSTIC_CLASS,
@@ -57,6 +63,13 @@ import {
   Forms,
   RECORD_TYPES_META,
 } from './forms.js';
+import {
+  RECORDS_META,
+  RECORD_NAME_CLASS,
+  RECORD_OFFER_CLASS,
+  RecordSections,
+  type EditorRecords,
+} from './record-sections.js';
 import { FIGURE_CSS, FigureView, type DiagramPanel } from './figure-view.js';
 import { NUMBER_REF_CSS, NumberRefView } from './number-ref-view.js';
 import {
@@ -83,6 +96,7 @@ import {
   changeEnd,
   editorPosition,
   moveTo,
+  moveToRow,
   moveToPosition,
   type EditorPosition,
 } from './position.js';
@@ -176,6 +190,38 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 .${SCOPE_CLASS} .${FORM_CLASS}:not(.${FORM_ACTIVE_CLASS}) td.${FORM_LABEL_CLASS}.${DRAWN_CLASS},
 .${SCOPE_CLASS} .${FORM_CLASS}:not(.${FORM_ACTIVE_CLASS}) th.${FORM_LABEL_CLASS}.${DRAWN_CLASS} {
   background-color: ${DRAWN_WASH};
+}
+
+.${SCOPE_CLASS} .${RECORD_FIELDS_CLASS}:not(.${FORM_ACTIVE_CLASS}) .${RECORD_LABEL_CLASS}.${DRAWN_CLASS} {
+  background-color: ${DRAWN_WASH};
+}
+
+.${SCOPE_CLASS} .${RECORD_LABEL_CLASS} {
+  cursor: default;
+  user-select: none;
+}
+
+/* The name of a field is written in the file and hidden behind its label (ADR 0118). */
+.${SCOPE_CLASS} .${RECORD_NAME_CLASS} {
+  display: none;
+}
+
+.${SCOPE_CLASS} .${RECORD_OFFER_CLASS} {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+  font: 9pt sans-serif;
+}
+
+.${SCOPE_CLASS} .${RECORD_OFFER_CLASS} button {
+  font: inherit;
+  padding: 1px 6px;
+  border: 1px solid #c8c8c8;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #3b3b3b;
+  cursor: pointer;
 }
 
 .${SCOPE_CLASS} .${FORM_CHOSEN_CLASS} > p {
@@ -289,6 +335,8 @@ export interface StanzaEditorOptions {
   readonly onOpenRecord?: (source: RecordSource) => void;
   /** The record types of the project, for its forms (ADR 0113). */
   readonly recordTypes?: readonly RecordType[];
+  /** The records in the sections of the document, when its type has them (ADR 0118). */
+  readonly records?: EditorRecords;
 }
 
 /** What a replacement of the content changed, as far as it was asked to find out (ADR 0062). */
@@ -306,6 +354,8 @@ export interface StanzaEditor {
   setViewDrawer(drawer: ViewDrawer | undefined): void;
   /** Draws the forms again with the record types of the project as they are now (ADR 0113). */
   setRecordTypes(types: readonly RecordType[]): void;
+  /** Draws the records in the sections again, for the document's type as it is now (ADR 0118). */
+  setRecords(records: EditorRecords | undefined): void;
   /** Read-only previews cannot run editing commands or change the document through input. */
   setEditable(editable: boolean): void;
   /** Inserts a reference to an offered figure or table, by its place in the list (item 220). */
@@ -413,6 +463,12 @@ export interface StanzaEditor {
   /** The element drawn for a top-level block, to scroll to it. */
   blockElement(block: number): HTMLElement | undefined;
   /**
+   * Puts the cursor in the first cell of a row of the table's body at a top-level block of the
+   * editor, and gives the element drawn for the row, to scroll to it (ADR 0121). Undefined, and
+   * nothing moves, when there is no such row.
+   */
+  revealRow(block: number, row: number): HTMLElement | undefined;
+  /**
    * The top-level block of the editor for a top-level block of the document, which counts a
    * figure or table and its caption as one (ADR 0102); the editor draws them as two.
    */
@@ -459,6 +515,7 @@ export function stanzaExtensions(
   openRecord?: (source: RecordSource) => void,
   recordTypes: () => readonly RecordType[] = () => [],
   replacing: () => boolean = () => false,
+  records: () => EditorRecords | undefined = () => undefined,
 ): Extensions {
   return [
     ...schemaExtensions(schemes),
@@ -475,6 +532,7 @@ export function stanzaExtensions(
     }),
     FigureView.configure({ images: figureImages, panel: diagramPanel }),
     Forms.configure({ recordTypes, replacing }),
+    RecordSections.configure({ records, stylesheet, replacing }),
     CaptionNumbers.configure({ stylesheet }),
     SelectionPath.configure({ stylesheet }),
     NumberRefView.configure({ stylesheet }),
@@ -497,6 +555,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
   let linkSchemes = options.linkSchemes ?? {};
   let viewDrawer = options.drawView;
   let recordTypes = options.recordTypes ?? [];
+  let records = options.records;
   let meta = options.document.meta;
   let editable = options.editable ?? true;
   let replacing = false;
@@ -530,6 +589,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         options.onOpenRecord,
         () => recordTypes,
         () => replacing,
+        () => records,
       ),
       Extension.create({
         name: 'stanzaEditingGate',
@@ -634,6 +694,10 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     setRecordTypes(types) {
       recordTypes = types;
       editor.view.dispatch(editor.state.tr.setMeta(RECORD_TYPES_META, true));
+    },
+    setRecords(value) {
+      records = value;
+      editor.view.dispatch(editor.state.tr.setMeta(RECORDS_META, true));
     },
     acceptNumberSuggestion: (index) => {
       const accepted = acceptNumberSuggestion(editor.view, stylesheet, index);
@@ -763,6 +827,13 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       editor.view.dispatch(moveTo(editor.state, position));
     },
     editorBlock: (block) => editorIndex(editor.state.doc, block) ?? block,
+    revealRow(block, row) {
+      const moved = moveToRow(editor.state, block, row);
+      if (moved === undefined) return undefined;
+      editor.view.dispatch(moved.tr);
+      const dom = editor.view.nodeDOM(moved.pos);
+      return dom instanceof HTMLElement ? dom : undefined;
+    },
     blockElement(block) {
       const { doc } = editor.state;
       if (block < 0 || block >= doc.childCount) return undefined;

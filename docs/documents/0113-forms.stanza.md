@@ -8,7 +8,13 @@ items:
   - "101"
   - "102"
 number: "0113"
+packages:
+  - "core"
+  - "format"
+  - "editor"
 status: "Accepted"
+summary: "Forms: a two-column table with `form=\"<record type>\"`, one row per field."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #sg4wvqfnfc -->

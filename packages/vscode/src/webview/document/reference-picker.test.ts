@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Document } from '@stanza/core';
+import type { Document, RowCandidate } from '@stanza/core';
 import type { CommandResult, EditorCommand, StanzaEditor } from '@stanza/editor';
 import { parseDocument } from '@stanza/format';
 import { createReferencePicker, type ReferencePicker } from './reference-picker.js';
@@ -278,5 +278,64 @@ describe('a numbered figure or table (ADR 0102)', () => {
       label: 'figure',
       replaces: '@',
     });
+  });
+});
+
+describe('rows of tables of record types (item 322)', () => {
+  const action = (key: string, title: string): RowCandidate => ({
+    table: 'tttttttttt' as RowCandidate['table'],
+    key,
+    title,
+    type: 'action',
+    label: 'Action',
+  });
+  const ROWS = [
+    action('A-01', 'Raise the threshold'),
+    action('A-02', 'Test the second server'),
+    ...['A-03', 'A-04', 'A-05', 'A-06', 'A-07'].map((key) => action(key, '')),
+  ];
+  let rowPicker: ReferencePicker;
+  beforeEach(() => {
+    rowPicker = createReferencePicker(root, { editor: () => editor, answered, rows: () => ROWS });
+  });
+  const options = (): string[] =>
+    [...root.querySelectorAll('[role="option"]')].map((item) => item.textContent);
+
+  it('lists the headings and then the rows, a few, in named groups', () => {
+    rowPicker.open();
+    expect(items()).toEqual([
+      'Headings, figures and tables',
+      'Threat Model',
+      'S1 — Unauthorised sign-in',
+      'I5 — Secrets exposed in documents',
+      'T6 — Pipeline changes',
+      'Action',
+      'A-01 · Raise the threshold',
+      'A-02 · Test the second server',
+      'A-03',
+      'A-04',
+      'A-05',
+      '2 more rows: type to narrow',
+    ]);
+    expect(options()).toHaveLength(9);
+  });
+
+  it('puts the row with the selected key first, and makes a reference to it with Enter', () => {
+    selected = 'A-02';
+    rowPicker.open();
+    expect(options()[0]).toBe('A-02 · Test the second server');
+    key('Enter');
+    expect(run).toHaveBeenCalledWith({
+      type: 'set-reference',
+      id: 'tttttttttt/A-02',
+      text: 'A-02',
+    });
+  });
+
+  it('looks among the actions only, by their name before a colon', () => {
+    rowPicker.open();
+    input().value = 'action: 07';
+    input().dispatchEvent(new Event('input'));
+    expect(options()).toEqual(['A-07']);
   });
 });

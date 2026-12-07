@@ -399,6 +399,15 @@ describe('marks', () => {
       expect(made.next.doc.textContent).toBe('See xI5 for this');
     });
 
+    it('makes a reference to a row of a table, by its table and its key (ADR 0121)', () => {
+      const doc = build(paragraph('See  for this'));
+      const target = `${id}/A-02`;
+      const made = run(select(doc, ' for', 0), { type: 'set-reference', id: target, text: 'A-02' });
+      expect(made.result).toEqual({ ok: true });
+      expect(made.next.doc.textContent).toBe('See A-02 for this');
+      expect(linkOf(made.next, 'A-02')).toEqual({ href: `#${target}` });
+    });
+
     it('works in a table cell and in a heading', () => {
       const doc = build(heading('A title', 2), {
         type: 'table',

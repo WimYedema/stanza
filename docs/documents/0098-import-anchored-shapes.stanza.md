@@ -6,7 +6,13 @@ decided: "2026-11-27"
 items:
   - "229"
 number: "0098"
+packages:
+  - "import-docx"
+refines:
+  - "0094"
 status: "Accepted"
+summary: "Importing shapes anchored to the page of a cover: text boxes, rectangles and pictures."
+topic: "Word import"
 ---
 
 <!-- stanza: #zb48zk64hq -->

@@ -6,7 +6,15 @@ decided: "2026-11-26"
 items:
   - "216"
 number: "0095"
+packages:
+  - "core"
+  - "export-docx"
+refines:
+  - "0016"
+  - "0017"
 status: "Accepted"
+summary: "A header or footer as a grid, with a distance from the edge."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #6rh2kq73n0 -->

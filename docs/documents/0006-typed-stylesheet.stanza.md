@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Typed stylesheet"
 type: "adr"
 number: "0006"
+packages:
+  - "core"
+  - "format"
 status: "Accepted"
+summary: "The typed stylesheet (read first)."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #sqx3frwc5b -->

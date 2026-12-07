@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Opening a document at a line"
 type: "adr"
 number: "0063"
+packages:
+  - "editor"
+  - "vscode"
 status: "Accepted"
+summary: "Opening a document at a line (Go to Line)."
+topic: "Editor"
 ---
 
 <!-- stanza: #677xgmyhaw -->

@@ -6,7 +6,12 @@ decided: "2026-11-24"
 items:
   - "139"
 number: "0088"
+packages:
+  - "project"
+  - "cli"
 status: "Accepted"
+summary: "Pushing a document for review (`stanza review push`)."
+topic: "Word import"
 ---
 
 <!-- stanza: #bkxvqr9zgf -->

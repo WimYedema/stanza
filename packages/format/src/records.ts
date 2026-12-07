@@ -1,6 +1,11 @@
 import {
   KEY_FIELD_NAME,
+  checkRecordSet,
   inlineText,
+  type Block,
+  type Document,
+  type ListItemBlock,
+  type RowCandidate,
   type DataRecord,
   type Diagnostic,
   type Inline,
@@ -101,7 +106,7 @@ export function cellValue(field: RecordField, cell: TableCell): RawValue {
  */
 export function tableRecords(table: Table, type: RecordType): readonly DataRecord[] {
   const columns = matchColumns(table.header.map(cellText), type);
-  return table.rows.map((row) => {
+  return table.rows.map((row, rowIndex) => {
     const values = new Map<string, RawValue>();
     let key: string | undefined;
     row.forEach((cell, index) => {
@@ -116,6 +121,7 @@ export function tableRecords(table: Table, type: RecordType): readonly DataRecor
       values,
       ...(key !== undefined && key !== '' ? { key } : {}),
       ...(table.id !== undefined ? { nodeId: table.id } : {}),
+      row: rowIndex,
     };
   });
 }
@@ -124,3 +130,51 @@ export type RecordsResult = {
   readonly records: readonly DataRecord[];
   readonly diagnostics: readonly Diagnostic[];
 };
+
+/** The tables of some blocks, with those in list items, in order. */
+function tablesIn(blocks: readonly (Block | ListItemBlock)[]): Table[] {
+  return blocks.flatMap((block) =>
+    block.type === 'table'
+      ? [block]
+      : block.type === 'list'
+        ? block.items.flatMap((item) => tablesIn(item.blocks))
+        : [],
+  );
+}
+
+/**
+ * The rows of the tables of record types in a document, which a reference can point at (ADR
+ * 0121): each with its key as the project reads it, and the first text field of its type that is
+ * not the key as its title. A form is no table of rows, and a row without a key is no target.
+ */
+export function referableRows(
+  document: Document,
+  types: readonly RecordType[],
+): readonly RowCandidate[] {
+  const rows: RowCandidate[] = [];
+  for (const table of tablesIn(document.blocks)) {
+    const type = types.find((candidate) => candidate.name === table.recordType);
+    if (type === undefined || table.id === undefined || table.form !== undefined) continue;
+    const { set } = checkRecordSet({
+      name: table.id,
+      type,
+      records: tableRecords(table, type),
+      writesKeys: true,
+    });
+    const titleField = type.fields.find(
+      (field) => field.name !== type.key && field.type.kind === 'text',
+    );
+    for (const record of set.records) {
+      if (record.key === undefined) continue;
+      const title = titleField === undefined ? undefined : record.values.get(titleField.name);
+      rows.push({
+        table: table.id,
+        key: record.key,
+        title: typeof title === 'string' ? title : '',
+        type: type.name,
+        label: type.label,
+      });
+    }
+  }
+  return rows;
+}

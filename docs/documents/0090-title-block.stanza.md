@@ -6,7 +6,14 @@ decided: "2026-11-25"
 items:
   - "232"
 number: "0090"
+packages:
+  - "core"
+  - "export-docx"
+refines:
+  - "0089"
 status: "Accepted"
+summary: "A title block at the top of the first body page."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #je7hkrnk0b -->

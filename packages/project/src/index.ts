@@ -87,11 +87,14 @@ export {
   type ProjectChecks,
 } from './checks.js';
 export { loadData, type LoadedDataSet, type SetProblem, type SetSource } from './data.js';
+export { checkRowReferences, referredRows, tableRows, type TableRows } from './row-references.js';
 export {
   checkDocumentViews,
+  checkWrittenViews,
   drawDocumentViews,
   plainDataSets,
   viewData,
+  writeDocumentViews,
   type ViewData,
 } from './views.js';
 export { styleUsage, type StyleUse, type StyleUsage, type UseKind } from './style-usage.js';

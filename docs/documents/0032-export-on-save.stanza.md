@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Export on save"
 type: "adr"
 number: "0032"
+packages:
+  - "vscode"
+  - "project"
 status: "Accepted"
+summary: "Export on save."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #fcwt21bppz -->

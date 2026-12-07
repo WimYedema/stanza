@@ -3,7 +3,15 @@ stanza-format: 1
 title: "Tables with paragraphs and lists in cells"
 type: "adr"
 number: "0048"
+packages:
+  - "core"
+  - "format"
+refines:
+  - "0001"
+  - "0004"
 status: "Accepted"
+summary: "Tables with paragraphs and lists in cells (`stanza-table`)."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #62dst0d28r -->

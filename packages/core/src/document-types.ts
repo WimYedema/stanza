@@ -1,6 +1,6 @@
 import type { DataRecord, RecordSet } from './data-sets.js';
 import type { Diagnostic } from './diagnostic.js';
-import { inlineText, type Block, type Document, type Heading } from './document.js';
+import { inlineText, type Block, type Document, type Heading, type List } from './document.js';
 import { isSafeRelativePath } from './paths.js';
 import { HARDCODED_FIELD_NAMES, type FieldDeclaration } from './project.js';
 import {
@@ -37,10 +37,30 @@ export interface SectionRule {
   readonly content?: readonly SectionContent[];
 }
 
+/**
+ * The sections of a document type that are records (ADR 0118): every heading of a level, with a
+ * list of fields first and a body of rich text.
+ */
+export interface RecordsRule {
+  /** The record type of the records. */
+  readonly type: string;
+  /** The level of the records' headings. */
+  readonly level: number;
+  /** The `rich-text` field that holds the body, if the records have one. */
+  readonly body?: string;
+  /** The heading one level up gives a field its value. */
+  readonly group?: { readonly level: number; readonly field: string };
+}
+
+/** The field of a record type that holds the heading of a record in a section (ADR 0118). */
+export const RECORD_TITLE_FIELD = 'title';
+
 export interface DocumentType {
   readonly name: string;
   /** The record type of the document's metadata, if it has fields of its own. */
   readonly record?: string;
+  /** The sections that are records of a record type (ADR 0118). */
+  readonly records?: RecordsRule;
   /** The name of a new document's file, with `{field}` and `{title}`; `.stanza.md` is added. */
   readonly fileName?: string;
   readonly sections: readonly SectionRule[];
@@ -54,6 +74,76 @@ const PLACEHOLDER = /\{([^{}]*)\}/g;
 
 // ---------------------------------------------------------------------------------------------
 // The types themselves
+
+/**
+ * What is wrong with the `records` of a document type (ADR 0118): a record type that does not
+ * exist or has no text field `title`, a body that is no `rich-text` field of it, a level out of
+ * range, a group that is not above the records or names no plain field.
+ */
+function recordsRuleProblems(
+  rule: RecordsRule,
+  records: ReadonlyMap<string, RecordType>,
+  at: string,
+): Diagnostic[] {
+  const path = `${at}.records`;
+  const problems: Diagnostic[] = [];
+  const report = (code: string, message: string, where = path): void => {
+    problems.push({ severity: 'error', code, message, path: where });
+  };
+  const level = (value: number): boolean => Number.isInteger(value) && value >= 1 && value <= 6;
+  if (!level(rule.level)) {
+    report(
+      'invalid-document-type',
+      'The level of records is a whole number from 1 to 6.',
+      `${path}.level`,
+    );
+  }
+  const record = records.get(rule.type);
+  if (record === undefined) {
+    report('unknown-records-type', `"${rule.type}" is no record type.`, `${path}.type`);
+    return problems;
+  }
+  const title = recordField(record, RECORD_TITLE_FIELD);
+  if (title?.type.kind !== 'text') {
+    report(
+      'unknown-records-type',
+      `The record type ${record.name} needs a text field "${RECORD_TITLE_FIELD}", which the heading of a record holds.`,
+      `${path}.type`,
+    );
+  }
+  if (rule.body !== undefined && recordField(record, rule.body)?.type.kind !== 'rich-text') {
+    report(
+      'unknown-records-type',
+      `"${rule.body}" is no rich-text field of ${record.name}.`,
+      `${path}.body`,
+    );
+  }
+  if (rule.group !== undefined) {
+    const { group } = rule;
+    if (!level(group.level) || group.level >= rule.level) {
+      report(
+        'invalid-document-type',
+        'The level of a group is above the level of the records.',
+        `${path}.group.level`,
+      );
+    }
+    const field = recordField(record, group.field);
+    if (field === undefined || field.type.kind === 'rich-text' || field.type.kind === 'list') {
+      report(
+        'unknown-records-type',
+        `The field of a group, "${group.field}", is a field of ${record.name} that holds one plain value.`,
+        `${path}.group.field`,
+      );
+    } else if (field.name === RECORD_TITLE_FIELD || field.name === rule.body) {
+      report(
+        'invalid-document-type',
+        'The field of a group is neither the title nor the body.',
+        `${path}.group.field`,
+      );
+    }
+  }
+  return problems;
+}
 
 /**
  * Checks the document types of a project against its record types and its `metadata-fields`.
@@ -111,6 +201,9 @@ export function validateDocumentTypes(
         );
       }
     }
+
+    if (type.records !== undefined)
+      diagnostics.push(...recordsRuleProblems(type.records, records, at));
 
     const headings = new Set<string>();
     type.sections.forEach((section, index) => {
@@ -172,6 +265,78 @@ export function documentSections(document: Document): readonly DocumentSection[]
     });
   });
   return sections;
+}
+
+/** A section that is a record (ADR 0118), with its parts. */
+export interface RecordSection extends DocumentSection {
+  /** The text of the group heading above it, when the type has groups and there is one. */
+  readonly group?: string;
+  /** The list of fields: the first block, when it is a bullet list. */
+  readonly fields?: List;
+  /** The blocks after the list of fields, which are the body. */
+  readonly body: readonly Block[];
+  /** The index of the first block of the body among the document's blocks. */
+  readonly bodyIndex: number;
+}
+
+/**
+ * The sections of a document that are records of its type (ADR 0118): each heading of the level
+ * of `records` that is no section the type names, with the group heading above it.
+ */
+export function recordSections(document: Document, type: DocumentType): readonly RecordSection[] {
+  const rule = type.records;
+  if (rule === undefined) return [];
+  const named = new Set(
+    type.sections.filter((s) => s.level === rule.level).map((section) => section.heading),
+  );
+  const sections = documentSections(document);
+  return sections.flatMap((section): RecordSection[] => {
+    if (section.heading.level !== rule.level || named.has(section.text)) return [];
+    let group: string | undefined;
+    if (rule.group !== undefined) {
+      const groupLevel = rule.group.level;
+      const above = [...sections]
+        .reverse()
+        .find((each) => each.index < section.index && each.heading.level <= groupLevel);
+      if (above?.heading.level === groupLevel) group = above.text;
+    }
+    const [first] = section.blocks;
+    const fields = first?.type === 'list' && first.kind === 'bulleted' ? first : undefined;
+    const skip = fields === undefined ? 0 : 1;
+    return [
+      {
+        ...section,
+        ...(group !== undefined ? { group } : {}),
+        ...(fields !== undefined ? { fields } : {}),
+        body: section.blocks.slice(skip),
+        bodyIndex: section.index + 1 + skip,
+      },
+    ];
+  });
+}
+
+/** A line of a list of fields: `name: value`, or why it is not one. */
+export type FieldLine =
+  | { readonly ok: true; readonly name: string; readonly value: string }
+  | { readonly ok: false; readonly text: string };
+
+const FIELD_LINE = /^([a-z][a-z0-9]*(?:-[a-z0-9]+)*):(?:\s+(.*))?$/;
+
+/** One line of a list of fields (ADR 0118): `name: value`, or why it is not one. */
+export function fieldLine(text: string): FieldLine {
+  const match = FIELD_LINE.exec(text.trim());
+  if (match === null || text.includes('\n')) return { ok: false, text: text.trim() };
+  return { ok: true, name: match[1] ?? '', value: (match[2] ?? '').trim() };
+}
+
+/** The lines of a list of fields (ADR 0118): each item one paragraph of `name: value`. */
+export function fieldLines(list: List): readonly FieldLine[] {
+  return list.items.map((item): FieldLine => {
+    const [only, ...rest] = item.blocks;
+    const text = only?.type === 'paragraph' ? only.content.map(inlineText).join('') : '';
+    if (rest.length > 0 || only?.type !== 'paragraph') return { ok: false, text: text.trim() };
+    return fieldLine(text);
+  });
 }
 
 /** Whether a block is allowed by the content of a section; headings of subsections always are. */

@@ -3,7 +3,12 @@ stanza-format: 1
 title: "Agent instructions for a project"
 type: "adr"
 number: "0061"
+packages:
+  - "project"
+  - "cli"
 status: "Accepted"
+summary: "`AGENTS.md` for coding agents."
+topic: "Project and CLI"
 ---
 
 <!-- stanza: #xgycezsb1a -->

@@ -8,7 +8,19 @@ items:
   - "164"
   - "220"
 number: "0102"
+packages:
+  - "core"
+  - "format"
+  - "export-docx"
+  - "editor"
+refines:
+  - "0001"
+  - "0004"
+  - "0068"
+  - "0081"
 status: "Accepted"
+summary: "Figures, captions of figures and tables, their numbers, and references to them."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #zwxfvcxwda -->

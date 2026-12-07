@@ -3,7 +3,11 @@ stanza-format: 1
 title: "Typing @ to make a reference"
 type: "adr"
 number: "0071"
+packages:
+  - "editor"
 status: "Accepted"
+summary: "Typing @ to make a reference."
+topic: "Editor"
 ---
 
 <!-- stanza: #bg1cped35r -->

@@ -9,7 +9,16 @@ items:
   - "268"
   - "269"
 number: "0104"
+packages:
+  - "format"
+  - "project"
+  - "export-docx"
+  - "editor"
+refines:
+  - "0102"
 status: "Accepted"
+summary: "Mermaid diagrams as figures, drawn to SVG and PNG in `assets/diagrams/`."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #w4ebgds5sc -->

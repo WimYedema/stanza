@@ -3,7 +3,16 @@ stanza-format: 1
 title: "Table of contents"
 type: "adr"
 number: "0018"
+packages:
+  - "core"
+  - "format"
+  - "export-docx"
+refines:
+  - "0001"
+  - "0006"
 status: "Accepted"
+summary: "The `stanza-toc` block, a table of contents."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #qk83c53az6 -->

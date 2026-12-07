@@ -64,6 +64,37 @@ describe('the caption of a view (ADRs 0102, 0111)', () => {
   });
 });
 
+describe('the written rows of a view (ADR 0120)', () => {
+  const VIEW = '<!-- stanza: #v4k8p2m7qa .table-grid -->\n```stanza-view\ndata: risks\n```';
+  const WRITTEN =
+    '<!-- stanza: written -->\n| Title | Owner |\n| --- | --- |\n| Flood | [Ann](people.stanza.md#p000000001) |';
+  const CAPTION = '<!-- stanza: .caption -->\nThe open risks';
+  const text = (...blocks: string[]) =>
+    `---\nstanza-format: 1\ntitle: "A"\n---\n\n${blocks.join('\n\n')}\n`;
+
+  it('are the table marked written right after the view, before its caption', () => {
+    const source = text(VIEW, WRITTEN, CAPTION, 'After.');
+    const parsed = parseDocument(source);
+    expect(parsed.diagnostics).toEqual([]);
+    const [view, after] = parsed.document.blocks;
+    expect(parsed.document.blocks).toHaveLength(2);
+    expect(view?.type === 'stanza' ? view.written?.rows.length : undefined).toBe(1);
+    expect(view?.type === 'stanza' ? view.caption : undefined).toBeDefined();
+    expect(after?.type).toBe('paragraph');
+    expect(serializeDocument(parsed.document)).toBe(source);
+    // The written rows and the caption belong to the view's block.
+    expect(blockStartLines(source)).toEqual([6, 19]);
+  });
+
+  it('are an error anywhere else, and the table stays a table', () => {
+    const parsed = parseDocument(text('Before.', WRITTEN));
+    expect(parsed.diagnostics.map((d) => d.code)).toEqual(['written-table-alone']);
+    expect(parsed.document.blocks.map((block) => block.type)).toEqual(['paragraph', 'table']);
+    const twice = parseDocument(text(VIEW, WRITTEN, WRITTEN));
+    expect(twice.diagnostics.map((d) => d.code)).toEqual(['written-table-alone']);
+  });
+});
+
 describe('writing the body of a stanza-view block (ADR 0111)', () => {
   it('writes a view in a fixed order, which reads back as the same view', () => {
     const view = {

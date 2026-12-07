@@ -4,6 +4,8 @@ export {
   FORM_VALUE_CLASS,
   LIST_CLASS,
   PAGE_SELECTION_COLOUR,
+  RECORD_FIELDS_CLASS,
+  RECORD_LABEL_CLASS,
   SCOPE_CLASS,
   breakClass,
   characterClass,

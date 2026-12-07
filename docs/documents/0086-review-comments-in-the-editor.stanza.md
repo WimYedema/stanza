@@ -5,7 +5,11 @@ type: "adr"
 items:
   - "141"
 number: "0086"
+packages:
+  - "vscode"
 status: "Accepted"
+summary: "Review comments in the editor: placing threads and resolving them."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #myxk325ss5 -->

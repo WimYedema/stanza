@@ -5,7 +5,15 @@ type: "adr"
 items:
   - "231"
 number: "0099"
+packages:
+  - "core"
+  - "project"
+refines:
+  - "0089"
+  - "0092"
 status: "Accepted"
+summary: "A warning when the text of a document is too long for an area of the cover."
+topic: "Stylesheet and pages"
 ---
 
 <!-- stanza: #kynbvvwwpb -->

@@ -10,13 +10,20 @@ items:
   - "298"
   - "299"
 number: "0111"
+packages:
+  - "core"
+  - "format"
+  - "project"
+  - "editor"
 status: "Accepted"
+summary: "Views: a `stanza-view` block with YAML, drawn as a table, and `values` in the stylesheet."
+topic: "Format and domain"
 ---
 
 <!-- stanza: #hrpktbn5g6 -->
 # Views
 
-Backlog item 280, done 2026-12-04; items 296 to 299 build it. From the note `data-model` and the spike of item 279 (`spike-findings`, "Record types and views"). Builds on ADR 0108 (record types and the catalogue) and ADR 0109 (the documents of a type as a set). Reverses the stance of the old item 207 that filters belong in the pipeline that writes a file.
+Backlog item 280, done 2026-12-04; items 296 to 299 build it. From the note `data-model` and the spike of item 279 (`spike-findings`, "Record types and views"). Builds on ADR 0108 (record types and the catalogue) and ADR 0109 (the documents of a type as a set). Reverses the stance of the old item 207 that filters belong in the pipeline that writes a file. ADR 0120 reverses its decision that the result of a view is never written into the file.
 
 <!-- stanza: #spz2zm2yk4 -->
 ## Context

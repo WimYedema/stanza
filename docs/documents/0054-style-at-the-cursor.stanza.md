@@ -3,7 +3,11 @@ stanza-format: 1
 title: "The style at the cursor, in the document editor"
 type: "adr"
 number: "0054"
+packages:
+  - "vscode"
 status: "Accepted"
+summary: "Document view: the style at the cursor, as cards."
+topic: "VS Code extension"
 ---
 
 <!-- stanza: #rc0abz27vh -->

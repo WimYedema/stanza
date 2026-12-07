@@ -1,4 +1,4 @@
-import type { DocumentType, SectionContent, SectionRule } from '@stanza/core';
+import type { DocumentType, RecordsRule, SectionContent, SectionRule } from '@stanza/core';
 import {
   asMap,
   checkKeys,
@@ -90,9 +90,45 @@ function readSection(value: unknown, path: string, report: Report): SectionRule 
   };
 }
 
+/** `records` of a document type (ADR 0118): the record type, the level, the body and a group. */
+function readRecords(value: unknown, path: string, report: Report): RecordsRule | undefined {
+  const map = asMap(value, path, report);
+  if (map === undefined) return undefined;
+  checkKeys(map, ['type', 'level', 'body', 'group'], path, report);
+  const type = readString(map, 'type', path, report);
+  const level = readNumber(map, 'level', path, report);
+  const body = readString(map, 'body', path, report);
+  if (type === undefined) report('missing-property', 'Records need a "type".', path);
+  if (map['level'] === undefined) report('missing-property', 'Records need a "level".', path);
+  let group: RecordsRule['group'];
+  if (map['group'] !== undefined) {
+    const at = join(path, 'group');
+    const groupMap = asMap(map['group'], at, report);
+    if (groupMap !== undefined) {
+      checkKeys(groupMap, ['level', 'field'], at, report);
+      const groupLevel = readNumber(groupMap, 'level', at, report);
+      const field = readString(groupMap, 'field', at, report);
+      if (groupLevel === undefined || field === undefined) {
+        report('missing-property', 'A group needs a "level" and a "field".', at);
+      } else group = { level: groupLevel, field };
+    }
+  }
+  if (type === undefined || level === undefined) return undefined;
+  return {
+    type,
+    level,
+    ...(body !== undefined ? { body } : {}),
+    ...(group !== undefined ? { group } : {}),
+  };
+}
+
 function readDocumentType(name: string, map: Data, path: string, report: Report): DocumentType {
-  checkKeys(map, ['record', 'file-name', 'sections'], path, report);
+  checkKeys(map, ['record', 'records', 'file-name', 'sections'], path, report);
   const record = readString(map, 'record', path, report);
+  const records =
+    map['records'] === undefined
+      ? undefined
+      : readRecords(map['records'], join(path, 'records'), report);
   const fileName = readString(map, 'file-name', path, report);
   const sections: SectionRule[] = [];
   const raw = map['sections'];
@@ -110,6 +146,7 @@ function readDocumentType(name: string, map: Data, path: string, report: Report)
   return {
     name,
     ...(record !== undefined ? { record } : {}),
+    ...(records !== undefined ? { records } : {}),
     ...(fileName !== undefined ? { fileName } : {}),
     sections,
   };

@@ -85,6 +85,26 @@ describe('validateCatalogue', () => {
   const check = (...entries: Parameters<typeof validateCatalogue>[0]) =>
     validateCatalogue(entries, [risk, region]).map((d) => [d.code, d.path]);
 
+  it('takes the record sections of document types, of one record type (ADR 0118)', () => {
+    const types = [
+      { name: 'risks-a', records: { type: 'risk' } },
+      { name: 'risks-b', records: { type: 'risk' } },
+      { name: 'regions', records: { type: 'region' } },
+      { name: 'plain' },
+    ];
+    const sections = (...names: string[]) =>
+      validateCatalogue([{ name: 'set', sections: names }], [risk, region], types).map((d) => [
+        d.code,
+        d.path,
+      ]);
+    expect(sections('risks-a', 'risks-b')).toEqual([]);
+    expect(sections('risks-a', 'regions')).toEqual([['invalid-data-set', 'data.set.sections']]);
+    expect(sections('plain', 'gone')).toEqual([
+      ['invalid-data-set', 'data.set.sections'],
+      ['unknown-document-type', 'data.set.sections'],
+    ]);
+  });
+
   it('accepts files with a type and tables without one', () => {
     expect(
       check(

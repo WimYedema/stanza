@@ -1,7 +1,12 @@
 import type { Document } from './document.js';
 import { collectBlockIds } from './document-ids.js';
 import { isNodeId, type NodeId } from './ids.js';
-import { indexReferences, type Reference, type ReferenceTarget } from './references.js';
+import {
+  indexReferences,
+  parseRowTarget,
+  type Reference,
+  type ReferenceTarget,
+} from './references.js';
 import type { Diagnostic } from './diagnostic.js';
 import {
   mapDocumentLinks,
@@ -62,7 +67,11 @@ export function resolveProjectReference(
   index: ProjectReferenceIndex,
   target: string,
 ): ProjectTarget | undefined {
-  return isNodeId(target) && !index.duplicates.has(target) ? index.targets.get(target) : undefined;
+  const row = parseRowTarget(target);
+  const id = row?.table ?? target;
+  const found = isNodeId(id) && !index.duplicates.has(id) ? index.targets.get(id) : undefined;
+  // A reference to a row resolves to its table (ADR 0121).
+  return row !== undefined && found?.kind !== 'table' ? undefined : found;
 }
 
 export function checkReferencePaths(

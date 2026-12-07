@@ -5,10 +5,14 @@ import {
   plainCell,
   plainDataSet,
   referenceTexts,
+  relativeReferenceFile,
+  rowTarget,
   type Block,
   type CheckedSet,
+  type CheckedRecord,
   type Diagnostic,
   type Document,
+  type Inline,
   type ListItemBlock,
   type PlainDataSet,
   type RecordSource,
@@ -21,7 +25,7 @@ import {
   type ViewDefinition,
   type ViewTable,
 } from '@stanza/core';
-import { parseCellMarkdown, readViewBlock } from '@stanza/format';
+import { parseCellMarkdown, readViewBlock, serializeDocument } from '@stanza/format';
 import type { LoadedDataSet } from './data.js';
 
 /** What the views of a project draw from: its sets of data, read and checked (ADR 0111). */
@@ -32,19 +36,62 @@ export interface ViewData {
   readonly invalidSets: ReadonlySet<string>;
   /** The text of a reference, from all the sets of the project. */
   readonly reference: ReferenceText;
+  /** Where the record of a type with a key is, for the links of written views (ADR 0120). */
+  readonly place?: (type: string, key: string) => RecordSource | undefined;
+}
+
+/** Where a record of a set is: the table of a record of a table, its document, or its line. */
+function sourceOf(loaded: LoadedDataSet, record: CheckedRecord): RecordSource | undefined {
+  const { source } = loaded;
+  if (source.kind === 'table') {
+    // A row of a table is a target of its own; a form is its block (ADR 0121).
+    const row = record.record.row !== undefined ? record.key : undefined;
+    return { path: source.document, nodeId: source.id, ...(row !== undefined ? { row } : {}) };
+  }
+  if (source.kind === 'documents') {
+    const path = source.paths[record.place - 1];
+    return path === undefined ? undefined : { path };
+  }
+  if (source.kind === 'sections') {
+    const path = source.paths[record.place - 1];
+    const nodeId = record.record.nodeId;
+    return path === undefined ? undefined : { path, ...(nodeId !== undefined ? { nodeId } : {}) };
+  }
+  return {
+    path: source.path,
+    ...(record.record.line !== undefined ? { line: record.record.line } : {}),
+  };
 }
 
 export function viewData(data: readonly LoadedDataSet[]): ViewData {
   const catalogued = data.filter((loaded) => loaded.catalogued);
+  // The first set that has a record of a type and key is where it is.
+  const places = new Map<string, RecordSource>();
+  for (const loaded of data) {
+    for (const record of loaded.set.records) {
+      if (record.key === undefined) continue;
+      const name = `${loaded.set.type.name}\n${record.key}`;
+      const source = places.has(name) ? undefined : sourceOf(loaded, record);
+      if (source !== undefined) places.set(name, source);
+    }
+  }
   return {
     sets: new Map(catalogued.map((loaded) => [loaded.name, loaded.set])),
     invalidSets: new Set(catalogued.filter((l) => l.hasErrors).map((l) => l.name)),
     reference: referenceTexts(data.map((loaded) => loaded.set)),
+    place: (type, key) => places.get(`${type}\n${key}`),
   };
 }
 
 const isView = (block: Block): block is StanzaBlock =>
   block.type === 'stanza' && block.kind === VIEW_STANZA_KIND;
+
+/** Whether blocks hold a view, at the top level or in a list item. */
+export const hasView = (blocks: readonly (Block | ListItemBlock)[]): boolean =>
+  blocks.some(
+    (block) =>
+      isView(block) || (block.type === 'list' && block.items.some((item) => hasView(item.blocks))),
+  );
 
 /** The views of a document with their paths, at the top level and in list items. */
 function viewsOf(
@@ -152,6 +199,142 @@ function drawBlocks<T extends Block | ListItemBlock>(
   });
 }
 
+// ---------------------------------------------------------------------------------------------
+// The rows of a view written into the file (ADR 0120)
+
+/**
+ * The link from a document to where a record is: `#id` in the same document, the relative path of
+ * another document, with `#id` when the record is a block of it. A record of a data file has none.
+ */
+function hrefOf(path: string, source: RecordSource | undefined): string | undefined {
+  if (source === undefined || source.line !== undefined) return undefined;
+  const id =
+    source.nodeId === undefined
+      ? ''
+      : `#${source.row === undefined ? source.nodeId : rowTarget(source.nodeId, source.row)}`;
+  if (source.path === path) return id === '' ? undefined : id;
+  return `${relativeReferenceFile(path, source.path)}${id}`;
+}
+
+/** A cell of a written view: rich text as its blocks, a part that names a record as a link. */
+function writtenCell(cell: ViewCell, path: string, data: ViewData): TableCell {
+  if (cell.rich) return { blocks: parseCellMarkdown(cell.text) };
+  const parts = cell.parts ?? [{ text: cell.text }];
+  const inlines = parts.flatMap((part): Inline[] => {
+    if (part.text === '') return [];
+    const href =
+      part.record === undefined
+        ? undefined
+        : hrefOf(path, data.place?.(part.record.type, part.record.key));
+    return [
+      { type: 'text', text: part.text, marks: href === undefined ? [] : [{ type: 'link', href }] },
+    ];
+  });
+  return plainCell(inlines);
+}
+
+/**
+ * The table a view writes under itself in the document at a path. A key-value table has its first
+ * row in the header row, as a form does (ADR 0113), since a pipe table has one.
+ */
+function writtenTable(table: ViewTable, path: string, data: ViewData): Table {
+  const rows = table.rows.map((row) => row.cells.map((cell) => writtenCell(cell, path, data)));
+  if (table.layout === 'key-value') {
+    const [first = [], ...rest] = rows;
+    return { type: 'table', header: first, rows: rest, headerColumn: true };
+  }
+  return {
+    type: 'table',
+    header: table.header.map((label) => plainCell([{ type: 'text', text: label, marks: [] }])),
+    rows,
+  };
+}
+
+/** A view with the rows it gives now written under it; one that cannot be drawn keeps its own. */
+function withWritten(
+  block: StanzaBlock,
+  path: string,
+  data: ViewData,
+  formats: ValueFormats | undefined,
+): StanzaBlock {
+  const { view, table, diagnostics } = drawn(block, data, formats);
+  // A view with an error, or of a set with errors, keeps the rows written last.
+  if (
+    view === undefined ||
+    table === undefined ||
+    data.invalidSets.has(view.data) ||
+    diagnostics.some((diagnostic) => diagnostic.severity === 'error')
+  ) {
+    return block;
+  }
+  return { ...block, written: writtenTable(table, path, data) };
+}
+
+function writeBlocks<T extends Block | ListItemBlock>(
+  blocks: readonly T[],
+  path: string,
+  data: ViewData,
+  formats: ValueFormats | undefined,
+): T[] {
+  return blocks.map((block): T => {
+    if (isView(block)) return withWritten(block, path, data, formats) as T;
+    if (block.type !== 'list') return block;
+    return {
+      ...block,
+      items: block.items.map((item) => ({
+        blocks: writeBlocks(item.blocks, path, data, formats),
+      })),
+    };
+  });
+}
+
+/**
+ * The document at a path with the rows of each view written under it (ADR 0120), as `stanza
+ * format` and the editor write them. A view that cannot be drawn keeps the rows written last.
+ */
+export function writeDocumentViews(
+  document: Document,
+  path: string,
+  data: ViewData,
+  formats?: ValueFormats,
+): Document {
+  if (viewsOf(document.blocks, 'blocks').length === 0) return document;
+  return { ...document, blocks: writeBlocks(document.blocks, path, data, formats) };
+}
+
+/** The text of a written table, to compare two of them. */
+const writtenText = (table: Table | undefined): string =>
+  table === undefined ? '' : serializeDocument({ meta: { fields: {} }, blocks: [table] });
+
+/**
+ * The views of a document whose written rows are not what they give now, or are missing, as
+ * `view-out-of-date` warnings with the fix that writes them (ADR 0120).
+ */
+export function checkWrittenViews(
+  document: Document,
+  path: string,
+  data: ViewData,
+  formats?: ValueFormats,
+): readonly Diagnostic[] {
+  return viewsOf(document.blocks, 'blocks').flatMap(({ block, path: at }): Diagnostic[] => {
+    const now = withWritten(block, path, data, formats).written;
+    if (writtenText(now) === writtenText(block.written)) return [];
+    return [
+      {
+        severity: 'warning',
+        code: 'view-out-of-date',
+        message:
+          block.written === undefined
+            ? 'The rows of this view are not written under it; stanza format writes them.'
+            : 'The rows written under this view are not what it gives from the data now; stanza format writes them again.',
+        path: at,
+        ...(block.id !== undefined ? { nodeId: block.id } : {}),
+        fix: { kind: 'write-views' },
+      },
+    ];
+  });
+}
+
 /**
  * The document with each view drawn as the table it gives (ADR 0111), from the data the project
  * read when it was loaded. The result is for the build only; it is never written to the file.
@@ -175,18 +358,7 @@ export function plainDataSets(data: readonly LoadedDataSet[]): readonly PlainDat
     plainDataSet(loaded.set, {
       catalogued: loaded.catalogued,
       hasErrors: loaded.hasErrors,
-      source: (record): RecordSource | undefined => {
-        const { source } = loaded;
-        if (source.kind === 'table') return { path: source.document, nodeId: source.id };
-        if (source.kind === 'documents') {
-          const path = source.paths[record.place - 1];
-          return path === undefined ? undefined : { path };
-        }
-        return {
-          path: source.path,
-          ...(record.record.line !== undefined ? { line: record.record.line } : {}),
-        };
-      },
+      source: (record) => sourceOf(loaded, record),
     }),
   );
 }

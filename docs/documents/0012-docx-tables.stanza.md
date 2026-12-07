@@ -3,7 +3,11 @@ stanza-format: 1
 title: "DOCX tables and page breaks in styles"
 type: "adr"
 number: "0012"
+packages:
+  - "export-docx"
 status: "Accepted"
+summary: "Tables in DOCX, and page breaks in styles."
+topic: "DOCX export"
 ---
 
 <!-- stanza: #d0697mvrad -->

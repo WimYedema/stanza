@@ -129,12 +129,44 @@ export function indexReferences(document: Document): ReferenceIndex {
   return { targets, references };
 }
 
-/** The block that a reference points at, or undefined when there is none. */
+/** A row of a table of a record type, as a reference names it (ADR 0121). */
+export interface RowTarget {
+  readonly table: NodeId;
+  readonly key: string;
+}
+
+/** The target of a reference to a row: the ID of its table, `/`, and its key as in a URL fragment. */
+export const rowTarget = (table: string, key: string): string =>
+  `${table}/${encodeURIComponent(key)}`;
+
+/** The table and the key of a reference to a row, or undefined when the target is not one. */
+export function parseRowTarget(target: string): RowTarget | undefined {
+  const slash = target.indexOf('/');
+  if (slash < 0) return undefined;
+  const table = target.slice(0, slash);
+  if (!isNodeId(table)) return undefined;
+  try {
+    const key = decodeURIComponent(target.slice(slash + 1));
+    return key === '' ? undefined : { table, key };
+  } catch (error) {
+    if (error instanceof URIError) return undefined;
+    throw error;
+  }
+}
+
+/**
+ * The block that a reference points at, or undefined when there is none. A reference to a row
+ * resolves to its table, when that is a table; whether the table has the row is a check of the
+ * project, which knows the keys of its rows (ADR 0121).
+ */
 export function resolveReference(
   index: ReferenceIndex,
   target: string,
 ): ReferenceTarget | undefined {
-  return isNodeId(target) ? index.targets.get(target) : undefined;
+  const row = parseRowTarget(target);
+  const id = row?.table ?? target;
+  const found = isNodeId(id) ? index.targets.get(id) : undefined;
+  return row !== undefined && found?.kind !== 'table' ? undefined : found;
 }
 
 /** The references that point at a block, in document order. */

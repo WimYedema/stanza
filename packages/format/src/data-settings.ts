@@ -11,6 +11,7 @@ import {
   asMap,
   checkKeys,
   describe,
+  isNonEmptyStringList,
   join,
   readBoolean,
   readString,
@@ -224,6 +225,19 @@ function readCsvOptions(
 }
 
 /** `data`, the catalogue: each set by its name, in the order of the file. */
+/** `sections` of a set (ADR 0118): one document type, or a list of them. */
+function readSections(value: unknown, path: string, report: Report): readonly string[] | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value === 'string' && value !== '') return [value];
+  if (isNonEmptyStringList(value)) return value;
+  report(
+    'invalid-type',
+    `Expected a document type or a list of them, found ${describe(value)}.`,
+    path,
+  );
+  return undefined;
+}
+
 export function readCatalogue(data: Data, report: Report): readonly DataSetEntry[] | undefined {
   const raw = data['data'];
   if (raw === undefined) return undefined;
@@ -234,15 +248,25 @@ export function readCatalogue(data: Data, report: Report): readonly DataSetEntry
     const path = join('data', name);
     const entry = asMap(value, path, report);
     if (entry === undefined) continue;
-    checkKeys(entry, ['source', 'documents', 'type', 'read', 'records', 'owned'], path, report);
+    checkKeys(
+      entry,
+      ['source', 'documents', 'sections', 'type', 'read', 'records', 'owned'],
+      path,
+      report,
+    );
+    const sections = readSections(entry['sections'], join(path, 'sections'), report);
     const owned = readBoolean(entry, 'owned', path, report);
     const records = readString(entry, 'records', path, report);
     const source = readString(entry, 'source', path, report);
     const documents = readString(entry, 'documents', path, report);
-    if (entry['source'] === undefined && entry['documents'] === undefined) {
+    if (
+      entry['source'] === undefined &&
+      entry['documents'] === undefined &&
+      entry['sections'] === undefined
+    ) {
       report(
         'missing-property',
-        'A set needs its "source", or "documents" with a document type.',
+        'A set needs its "source", "documents" with a document type, or "sections" with document types.',
         path,
       );
     }
@@ -251,11 +275,12 @@ export function readCatalogue(data: Data, report: Report): readonly DataSetEntry
       entry['read'] === undefined ? undefined : asMap(entry['read'], join(path, 'read'), report);
     const read =
       readMap === undefined ? undefined : readCsvOptions(readMap, join(path, 'read'), report);
-    if (source === undefined && documents === undefined) continue;
+    if (source === undefined && documents === undefined && sections === undefined) continue;
     entries.push({
       name,
       ...(source !== undefined ? { source } : {}),
       ...(documents !== undefined ? { documents } : {}),
+      ...(sections !== undefined ? { sections } : {}),
       ...(type !== undefined ? { type } : {}),
       ...(read !== undefined ? { read } : {}),
       ...(records !== undefined ? { records } : {}),
