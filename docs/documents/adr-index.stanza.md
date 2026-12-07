@@ -33,7 +33,6 @@ sort: [number]
 | Number | Topic | Summary |
 | --- | --- | --- |
 | [0058](0058-page-break-guides.stanza.md) | VS Code extension | Document view: findings on page layout in the editor (open). |
-| [0122](0122-colours-set-in-a-diagram.stanza.md) | Format and domain | A diagram may set its own colours with \`classDef\`, \`style\` and \`linkStyle\`; the theme, fonts and options still come from the stylesheet. |
 
 <!-- stanza: #dfbbe0fmp8 -->
 ## Format and domain

@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Colours set in a diagram"
 type: "adr"
+decided: "2026-12-07"
 items:
   - "324"
 number: "0122"
@@ -10,7 +11,7 @@ packages:
   - "project"
 refines:
   - "0104"
-status: "Proposed"
+status: "Accepted"
 summary: "A diagram may set its own colours with `classDef`, `style` and `linkStyle`; the theme, fonts and options still come from the stylesheet."
 topic: "Format and domain"
 ---
@@ -18,7 +19,7 @@ topic: "Format and domain"
 <!-- stanza: #1c9shcy08f -->
 # Colours set in a diagram
 
-Backlog item 324, from GitHub issue 35. Refines ADR 0104, which made `style`, `classDef` and `linkStyle` the warning `diagram-direct-style`. The product owner asked on 2026-12-07 to allow custom colours in diagrams, since that is where more than the standard palette is often needed.
+Backlog item 324, from GitHub issue 35. Refines ADR 0104, which made `style`, `classDef` and `linkStyle` the warning `diagram-direct-style`. The product owner asked on 2026-12-07 to allow custom colours in diagrams, since that is where more than the standard palette is often needed, and accepted it the same day with the proposals of its two open points: colour values in the diagram, no token names, and diagrams only.
 
 <!-- stanza: #6z3pdds4qx -->
 ## Context
@@ -35,13 +36,9 @@ The body text, headings, tables and image figures do not have this need: an imag
 - **A diagram may set its own colours.** `classDef`, `style` and `linkStyle` lines are allowed, with the colour values Mermaid accepts (hex, `rgb()`, CSS names). The warning `diagram-direct-style` goes away.
 - **The rest of the look still comes from the stylesheet.** The font, the font size, the theme and the five colour roles of ADR 0104 stay as they are, so a node without a class looks like the rest of the document. A `%%{init: …}%%` directive or `config` in the diagram's front matter stays the error `diagram-config`: they set the font, the theme and the layout, not the colour of a node.
 - **Nothing else changes.** The source is already in the hash of the picture (ADR 0104), so a changed colour redraws as any change does. GitHub draws the same colours, since they are ordinary Mermaid.
+- **Hex values, not token names.** A colour in a diagram is a value, as Mermaid writes it; Stanza does not look up a token name there. A token name would let a change of the theme recolour the diagram, but GitHub would draw an unknown colour. Token names can come later, if a stylesheet needs to share diagram colours across documents.
+- **Diagrams only.** An image figure has its colours in its picture, so there is nothing to allow there. A later figure that is drawn from source (a chart, for example) gets the same rule when it comes.
 - **The instructions for agents** (`agent-instructions.ts`) say that a diagram may set colours with `classDef` and `style` when it needs to tell kinds of node apart, and still may not set a theme or configuration.
-
-<!-- stanza: #azz2naapjy -->
-## Open points
-
-1. **Token names in a diagram.** A diagram could also name a colour token, `classDef auth fill:accent-light`, which Stanza puts in as its value before drawing, so that a change of the theme changes the diagram. GitHub would then draw an unknown colour. Proposal: not now; hex values only, and token names later if a stylesheet wants to share diagram colours across documents.
-1. **Figures other than diagrams.** An image figure has its colours in its picture, so there is nothing to allow there. Proposal: this ADR is about diagrams only; a later figure that is drawn from source (a chart, for example) gets the same rule when it comes.
 
 <!-- stanza: #ghh5s7a11f -->
 ## Consequences
