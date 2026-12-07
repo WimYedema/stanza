@@ -108,16 +108,12 @@ describe('what a diagram may not set', () => {
     expect(codes('---\ntitle: Orders\n---\nflowchart LR')).toEqual([]);
   });
 
-  it('warns about colours set in the diagram', () => {
+  it('let the diagram set its own colours (ADR 0122)', () => {
     expect(
       codes(
-        'flowchart LR\n  A --> B\n  style A fill:#f9f\n  classDef x fill:#fff\n  linkStyle 0 x',
+        'flowchart LR\n  A --> B\n  style A fill:#f9f\n  classDef x fill:#fff\n  linkStyle 0 stroke:#f00',
       ),
-    ).toEqual([
-      'warning:diagram-direct-style:3',
-      'warning:diagram-direct-style:4',
-      'warning:diagram-direct-style:5',
-    ]);
+    ).toEqual([]);
   });
 
   it('are reported by the document check, with the alt text', () => {

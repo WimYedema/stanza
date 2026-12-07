@@ -167,7 +167,6 @@ const CODES = {
   'figure-low-resolution': check('warning'),
   'figure-too-tall': check('warning'),
   'diagram-config': check(),
-  'diagram-direct-style': check('warning'),
   'diagram-out-of-date': check('warning'),
   'table-widths-mismatch': check(),
   'toc-empty': check('warning'),

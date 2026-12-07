@@ -123,14 +123,6 @@ What a reference shows: a field of the record it names, in place of its title. O
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
 
-<!-- stanza: #g0aj61df40 -->
-### Colours set in a diagram
-
-- number: 324
-- size: S
-
-Colours set in a diagram (ADR 0122, GitHub issue 35): `classDef`, `style` and `linkStyle` no longer give the warning `diagram-direct-style`; `%%{init}%%` and `config` stay the error `diagram-config`. Update the instructions for agents and the tests in `diagram.test.ts`. Depends on the product owner accepting ADR 0122.
-
 <!-- stanza: #3yzetj6rww -->
 ### The link at the cursor in the Object tab
 
