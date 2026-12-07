@@ -96,6 +96,7 @@ import {
   changeEnd,
   editorPosition,
   moveTo,
+  moveToRow,
   moveToPosition,
   type EditorPosition,
 } from './position.js';
@@ -462,6 +463,12 @@ export interface StanzaEditor {
   /** The element drawn for a top-level block, to scroll to it. */
   blockElement(block: number): HTMLElement | undefined;
   /**
+   * Puts the cursor in the first cell of a row of the table's body at a top-level block of the
+   * editor, and gives the element drawn for the row, to scroll to it (ADR 0121). Undefined, and
+   * nothing moves, when there is no such row.
+   */
+  revealRow(block: number, row: number): HTMLElement | undefined;
+  /**
    * The top-level block of the editor for a top-level block of the document, which counts a
    * figure or table and its caption as one (ADR 0102); the editor draws them as two.
    */
@@ -820,6 +827,13 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       editor.view.dispatch(moveTo(editor.state, position));
     },
     editorBlock: (block) => editorIndex(editor.state.doc, block) ?? block,
+    revealRow(block, row) {
+      const moved = moveToRow(editor.state, block, row);
+      if (moved === undefined) return undefined;
+      editor.view.dispatch(moved.tr);
+      const dom = editor.view.nodeDOM(moved.pos);
+      return dom instanceof HTMLElement ? dom : undefined;
+    },
     blockElement(block) {
       const { doc } = editor.state;
       if (block < 0 || block >= doc.childCount) return undefined;

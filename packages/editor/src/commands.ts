@@ -1,6 +1,7 @@
 import {
   VARIANT_MARKS,
   isNodeId,
+  parseRowTarget,
   parseReferenceLink,
   breakStyles,
   isStyleName,
@@ -51,8 +52,9 @@ export type EditorCommand =
   | { readonly type: 'toggle-mark'; readonly mark: 'strong' | 'emphasis' | 'code' }
   | { readonly type: 'set-link'; readonly href: string }
   /**
-   * A reference to a block (ADR 0068, 0069): the selected text becomes a link to `#id` and keeps its
-   * text; with nothing selected, `text` is inserted as the link.
+   * A reference to a block (ADR 0068, 0069), or to a row of a table as `<table ID>/<key>` (ADR
+   * 0121): the selected text becomes a link to `#id` and keeps its text; with nothing selected,
+   * `text` is inserted as the link.
    */
   | {
       readonly type: 'set-reference';
@@ -322,7 +324,10 @@ function planReference(
   text: string,
   replaces: string | undefined,
 ): Plan {
-  if (!isNodeId(id)) return refuse('invalid-argument', 'A reference needs the ID of a block.');
+  // A row of a table of a record type is `<table ID>/<key>` (ADR 0121).
+  if (!isNodeId(id) && parseRowTarget(id) === undefined) {
+    return refuse('invalid-argument', 'A reference needs the ID of a block, or a row of a table.');
+  }
   if (!state.selection.empty) return planLink(state, `#${id}`);
   const type = state.schema.marks['link'];
   const { parent } = state.selection.$from;

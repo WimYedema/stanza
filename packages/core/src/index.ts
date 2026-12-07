@@ -131,8 +131,14 @@ export {
   type ReferenceLink,
 } from './reference-links.js';
 export {
+  ROWS_PER_GROUP,
+  referenceGroups,
   suggestReferences,
+  type ReferenceGroup,
   type ReferenceSuggestion,
+  type RowCandidate,
+  type RowMatch,
+  type RowSuggestion,
   type SuggestionMatch,
 } from './reference-suggestions.js';
 export {

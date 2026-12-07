@@ -1,7 +1,7 @@
 import type { RecordType, Table } from '@stanza/core';
 import { describe, expect, it } from 'vitest';
 import { parseDocument } from './parse.js';
-import { matchColumns, splitList, tableRecords } from './records.js';
+import { matchColumns, referableRows, splitList, tableRecords } from './records.js';
 
 export const risk: RecordType = {
   name: 'risk',
@@ -68,6 +68,54 @@ describe('tableRecords', () => {
         title: 'Flood',
         tags: ['water', 'site, north'],
         mitigation: 'Raise the **wall**.\n\nThen wait.',
+      },
+    ]);
+  });
+});
+
+describe('referableRows (ADR 0121)', () => {
+  const action: RecordType = {
+    name: 'action',
+    label: 'Action',
+    key: 'number',
+    fields: [
+      { name: 'number', label: 'No.', type: { kind: 'text' }, required: true },
+      { name: 'title', label: 'Action', type: { kind: 'text' }, required: true },
+    ],
+  };
+
+  it('gives the rows of the tables of record types with their keys and titles, and no forms', () => {
+    const { document } = parseDocument(
+      [
+        '---',
+        'stanza-format: 1',
+        '---',
+        '',
+        '<!-- stanza: #ac7k2m9x4b type="action" -->',
+        '| No. | Action |',
+        '| --- | --- |',
+        '| A-01 | Raise the threshold |',
+        '|  | No key |',
+        '',
+        '<!-- stanza: #fm7k2m9x4b form="action" -->',
+        '| No. | A-09 |',
+        '| --- | --- |',
+        '| Action | A form |',
+        '',
+        '<!-- stanza: #pl7k2m9x4b -->',
+        '| No. | Action |',
+        '| --- | --- |',
+        '| A-05 | Plain |',
+        '',
+      ].join('\n'),
+    );
+    expect(referableRows(document, [action])).toEqual([
+      {
+        table: 'ac7k2m9x4b',
+        key: 'A-01',
+        title: 'Raise the threshold',
+        type: 'action',
+        label: 'Action',
       },
     ]);
   });

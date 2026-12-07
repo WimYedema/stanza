@@ -1,4 +1,11 @@
-import { suggestReferences, type Document, type ReferenceSuggestion } from '@stanza/core';
+import {
+  referenceGroups,
+  type Document,
+  type ReferenceGroup,
+  type ReferenceSuggestion,
+  type RowCandidate,
+  type RowSuggestion,
+} from '@stanza/core';
 import type { CommandResult, EditorCommand, StanzaEditor } from '@stanza/editor';
 
 /**
@@ -6,6 +13,11 @@ import type { CommandResult, EditorCommand, StanzaEditor } from '@stanza/editor'
  * selected text first, to pick one and turn the selection into a reference to it. With nothing
  * selected the reference is inserted at the cursor. It is built from the document in the editor,
  * saved or not, so it needs nothing from the extension host.
+ *
+ * The rows of the tables of record types are offered too (ADR 0121, item 322), a group per record
+ * type, by their key and title. Search first: the selected text is the first search, and an exact
+ * key comes first; a group shows a few rows and says how many more there are; "action: 02" looks
+ * only among the actions.
  */
 
 export interface ReferencePickerHost {
@@ -13,6 +25,8 @@ export interface ReferencePickerHost {
   editor(): StanzaEditor | undefined;
   /** Shows what a command answered. A refusal with a fix offers it (ADR 0026). */
   answered(command: EditorCommand, result: CommandResult): void;
+  /** The rows of the document's tables of record types that a reference can point at. */
+  rows?(document: Document): readonly RowCandidate[];
 }
 
 export interface ReferencePicker {
@@ -26,6 +40,14 @@ export interface ReferencePicker {
 }
 
 const INDENT_PX = 12;
+
+type Entry =
+  | { readonly kind: 'block'; readonly suggestion: ReferenceSuggestion }
+  | { readonly kind: 'row'; readonly suggestion: RowSuggestion };
+
+/** How a row is listed: its key, and its title when it has one. */
+const rowText = (row: RowSuggestion): string =>
+  row.title === '' ? row.key : `${row.key} · ${row.title}`;
 
 export function createReferencePicker(
   root: HTMLElement,
@@ -47,9 +69,10 @@ export function createReferencePicker(
   root.replaceChildren(input, hint, list);
 
   let headings: Document | undefined;
+  let rows: readonly RowCandidate[] = [];
   let selected = '';
   let replaces: string | undefined;
-  let shown: readonly ReferenceSuggestion[] = [];
+  let shown: readonly Entry[] = [];
   let active = 0;
 
   function close(refocus: boolean): void {
@@ -58,31 +81,37 @@ export function createReferencePicker(
     if (refocus) host.editor()?.focus();
   }
 
-  function pick(suggestion: ReferenceSuggestion): void {
+  function commandOf(entry: Entry): EditorCommand {
+    const replacing = replaces !== undefined ? { replaces } : {};
+    if (entry.kind === 'row') {
+      // A row is named by its key, which is what is inserted when nothing is selected.
+      const { target, key } = entry.suggestion;
+      return { type: 'set-reference', id: target, text: key, ...replacing };
+    }
+    const { suggestion } = entry;
+    // A figure or table gets a reference whose text Stanza computes, "Figure 3" (ADR 0102).
+    return suggestion.kind === 'heading'
+      ? { type: 'set-reference', id: suggestion.id, text: suggestion.text, ...replacing }
+      : {
+          type: 'insert-number-reference',
+          target: suggestion.id,
+          label: suggestion.kind,
+          ...replacing,
+        };
+  }
+
+  function pick(entry: Entry): void {
     const editor = host.editor();
     close(false);
     if (editor === undefined) return;
-    // A figure or table gets a reference whose text Stanza computes, "Figure 3" (ADR 0102).
-    const command: EditorCommand =
-      suggestion.kind === 'heading'
-        ? {
-            type: 'set-reference',
-            id: suggestion.id,
-            text: suggestion.text,
-            ...(replaces !== undefined ? { replaces } : {}),
-          }
-        : {
-            type: 'insert-number-reference',
-            target: suggestion.id,
-            label: suggestion.kind,
-            ...(replaces !== undefined ? { replaces } : {}),
-          };
+    const command = commandOf(entry);
     host.answered(command, editor.run(command));
     editor.focus();
   }
 
   function markActive(): void {
-    [...list.children].forEach((item, index) => {
+    const options = [...list.querySelectorAll('[role="option"]')];
+    options.forEach((item, index) => {
       item.setAttribute('aria-selected', String(index === active));
       if (index === active) {
         input.setAttribute('aria-activedescendant', item.id);
@@ -91,38 +120,76 @@ export function createReferencePicker(
     });
   }
 
+  function groupsNow(): readonly ReferenceGroup[] {
+    if (headings === undefined) return [];
+    return referenceGroups(headings, rows, input.value, host.editor()?.getStylesheet());
+  }
+
+  function option(entry: Entry, index: number): HTMLElement {
+    const item = document.createElement('li');
+    item.id = `reference-${String(index)}`;
+    item.setAttribute('role', 'option');
+    const text = entry.kind === 'row' ? rowText(entry.suggestion) : entry.suggestion.text;
+    item.textContent = text;
+    item.title = text;
+    const level = entry.kind === 'row' ? 1 : entry.suggestion.level;
+    item.style.paddingLeft = `${String((level - 1) * INDENT_PX + 8)}px`;
+    // The list must not take the focus from the field.
+    item.addEventListener('mousedown', (event) => {
+      event.preventDefault();
+    });
+    item.addEventListener('click', () => {
+      pick(entry);
+    });
+    return item;
+  }
+
+  function note(className: string, text: string): HTMLElement {
+    const item = document.createElement('li');
+    item.setAttribute('role', 'presentation');
+    item.className = className;
+    item.textContent = text;
+    return item;
+  }
+
   function draw(): void {
-    shown =
-      headings === undefined
-        ? []
-        : suggestReferences(headings, input.value, host.editor()?.getStylesheet());
+    const groups = groupsNow();
+    const entries: Entry[] = [];
+    const items: HTMLElement[] = [];
+    // Groups are named only when there are rows to set apart from the headings.
+    const named = groups.some((group) => group.kind === 'rows');
+    for (const group of groups) {
+      if (named) items.push(note('group', group.label));
+      for (const suggestion of group.suggestions) {
+        const entry: Entry =
+          group.kind === 'rows'
+            ? { kind: 'row', suggestion: suggestion as RowSuggestion }
+            : { kind: 'block', suggestion: suggestion as ReferenceSuggestion };
+        items.push(option(entry, entries.length));
+        entries.push(entry);
+      }
+      if (group.kind === 'rows' && group.more > 0) {
+        const more = group.more === 1 ? '1 more row' : `${String(group.more)} more rows`;
+        items.push(note('more', `${more}: type to narrow`));
+      }
+    }
+    shown = entries;
     active = 0;
     const looking = input.value.trim() !== '';
-    const none = looking && shown.length > 0 && shown.every((s) => s.match === undefined);
+    const none =
+      looking && shown.length > 0 && shown.every((entry) => entry.suggestion.match === undefined);
     if (headings === undefined) hint.textContent = 'The document cannot be read now.';
+    // When nothing matches everything is listed, so an empty list means there is nothing at all.
     else if (shown.length === 0) hint.textContent = 'This document has no headings to refer to.';
-    else if (none) hint.textContent = 'No heading matches. All headings are listed.';
-    else if (selected === '')
+    else if (none) {
+      hint.textContent =
+        rows.length > 0
+          ? 'Nothing matches. Everything is listed.'
+          : 'No heading matches. All headings are listed.';
+    } else if (selected === '')
       hint.textContent = 'Nothing is selected: the reference is inserted at the cursor.';
     else hint.textContent = 'The selected text stays as it is.';
-    list.replaceChildren(
-      ...shown.map((suggestion, index) => {
-        const item = document.createElement('li');
-        item.id = `reference-${String(index)}`;
-        item.setAttribute('role', 'option');
-        item.textContent = suggestion.text;
-        item.title = suggestion.text;
-        item.style.paddingLeft = `${String((suggestion.level - 1) * INDENT_PX + 8)}px`;
-        // The list must not take the focus from the field.
-        item.addEventListener('mousedown', (event) => {
-          event.preventDefault();
-        });
-        item.addEventListener('click', () => {
-          pick(suggestion);
-        });
-        return item;
-      }),
-    );
+    list.replaceChildren(...items);
     markActive();
   }
 
@@ -151,8 +218,9 @@ export function createReferencePicker(
       const editor = host.editor();
       if (editor === undefined) return;
       headings = editor.getDocument().document;
+      rows = headings === undefined ? [] : (host.rows?.(headings) ?? []);
       if (options?.replaces !== undefined) {
-        if (headings === undefined || suggestReferences(headings, '').length === 0) return;
+        if (headings === undefined || referenceGroups(headings, rows, '').length === 0) return;
       }
       replaces = options?.replaces;
       selected = editor.getSelectedText().replace(/\s+/g, ' ').trim();

@@ -1832,4 +1832,24 @@ The ADR index from fields on the ADRs (ADR 0119; product owner, 2026-12-06): the
 - size: M
 - done: 2026-12-06
 
-References to table rows and to paragraphs in table cells (for example the boundaries TB1 to TB8 of the threat model): IDs on blocks inside cells and rows, which annotations do not allow now (they are read only before top-level blocks). The key of a row is a column (note `data-model`), so a reference to a row can name its key; IDs on paragraphs in cells are still a dialect decision. Dialect decision first. Added with item 116. Built (ADR 0121): a reference to a row of a typed table is `#<table ID>/<key>`; the project checks the key (`broken-reference`); the DOCX gives each row that is referred to a bookmark on its first cell; written views link to the row; Ctrl-click opens the table. Paragraphs in cells get no IDs. The editor's part is item 322.
+References to table rows and to paragraphs in table cells (for example the boundaries TB1 to TB8 of the threat model): IDs on blocks inside cells and rows, which annotations do not allow now (they are read only before top-level blocks). The key of a row is a column (note `data-model`), so a reference to a row can name its key; IDs on paragraphs in cells are still a dialect decision. Dialect decision first. Added with item 116. Built (ADR 0121): a reference to a row of a typed table is `#<table ID>/<key>`; the project checks the key (`broken-reference`); the DOCX gives each row that is referred to a bookmark on its first cell; written views link to the row; Ctrl-click opens the table (item 322 takes it to the row). Paragraphs in cells get no IDs. The editor's part is item 322.
+
+<!-- stanza: #xndmyw2bhc -->
+## References to rows in the editor
+
+- number: 322
+- size: S
+- depends-on: 175
+- done: 2026-12-06
+
+References to rows in the editor (ADR 0121): making a reference (ADRs 0069, 0071) offers the rows of the typed tables of the document by their key and the first text field of their type, and following a reference to a row goes to the row, not to its table. The webview has the sets of data (with the key of each row), so the list can be built there; going to a row needs a reveal of a cell, which the host has only for top-level blocks now. Split from item 175 on 2026-12-06.
+
+The picker stays usable when there are many records to refer to (product owner, 2026-12-06):
+
+- Search first. The selected text is the first search, since it is often the key ("TB3"): an exact key is first and chosen, so Enter makes the reference; then keys that start with the text, then matches in titles.
+- Groups by source: headings, figures and tables, then a group per set of records under the label of its record type. Each group shows a few entries and a line such as "12 more actions: type to narrow".
+- A set's name narrows to that set: "action: 02", "risk: flood".
+- A record shows as its key and the first text field of its type: "A-02 · Test the takeover by the second server".
+- This item offers the rows of the open document only, as the headings are now. Records of other documents and of data files come later, with the same rules; a record type may then say that its records are not offered (for example `referable: false`).
+
+Built: `referenceGroups` in `core` gives the list in groups, from the rows that `referableRows` in `format` reads from the document in the editor; a match inside a key ("02" in "A-02") counts after the matches in titles. The headings, figures and tables stay one group with all its entries, as before; only the groups of rows are cut to five. A document without tables of record types shows the list as before, with no group names. Ctrl-click on a reference to a row puts the cursor in the first cell of the row (`revealRow`, and `row` in the message `reveal`).

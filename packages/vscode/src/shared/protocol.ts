@@ -215,7 +215,8 @@ export type HostMessage =
   | { readonly type: 'defaults'; readonly defaults: Defaults }
   | { readonly type: 'used-ids'; readonly ids: readonly string[] }
   /** Scroll to a top-level block of the document and put the cursor at its start. */
-  | { readonly type: 'reveal'; readonly block: number }
+  /** Scrolls to a top-level block, or to a row of the body of the table there (ADR 0121). */
+  | { readonly type: 'reveal'; readonly block: number; readonly row?: number }
   /** Time each measured action this many times, without sending the changes (ADR 0101). */
   | { readonly type: 'measure-actions'; readonly runs: number }
   /** Open the list of headings for a reference, as the toolbar button does (ADR 0069). */
@@ -980,9 +981,11 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     }
     case 'reveal': {
       const block = value['block'];
-      return typeof block === 'number' && Number.isInteger(block) && block >= 0
-        ? { type: 'reveal', block }
-        : undefined;
+      const row = value['row'];
+      const counts = (n: unknown): n is number =>
+        typeof n === 'number' && Number.isInteger(n) && n >= 0;
+      if (!counts(block) || (row !== undefined && !counts(row))) return undefined;
+      return { type: 'reveal', block, ...(row !== undefined ? { row } : {}) };
     }
     case 'make-reference':
       return { type: 'make-reference' };

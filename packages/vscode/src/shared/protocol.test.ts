@@ -361,6 +361,13 @@ describe('the reveal message', () => {
     for (const block of [-1, 1.5, '2', undefined, Number.NaN]) {
       expect(parseHostMessage({ type: 'reveal', block })).toBeUndefined();
     }
+    // And a row of the table there (ADR 0121).
+    expect(parseHostMessage({ type: 'reveal', block: 3, row: 0 })).toEqual({
+      type: 'reveal',
+      block: 3,
+      row: 0,
+    });
+    expect(parseHostMessage({ type: 'reveal', block: 3, row: -1 })).toBeUndefined();
   });
 });
 

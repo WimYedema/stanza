@@ -50,6 +50,7 @@ export {
   tableRecords,
   type Column,
   type RecordsResult,
+  referableRows,
 } from './records.js';
 export {
   MAX_DATA_FILE_BYTES,

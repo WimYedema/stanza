@@ -28,23 +28,6 @@ The rest of the work on data, after the ADRs above. The note `data-model` sets t
 
 The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
 
-<!-- stanza: #xndmyw2bhc -->
-### References to rows in the editor
-
-- number: 322
-- size: S
-- depends-on: 175
-
-References to rows in the editor (ADR 0121): making a reference (ADRs 0069, 0071) offers the rows of the typed tables of the document by their key and the first text field of their type, and following a reference to a row goes to the row, not to its table. The webview has the sets of data (with the key of each row), so the list can be built there; going to a row needs a reveal of a cell, which the host has only for top-level blocks now. Split from item 175 on 2026-12-06.
-
-The picker stays usable when there are many records to refer to (product owner, 2026-12-06):
-
-- Search first. The selected text is the first search, since it is often the key ("TB3"): an exact key is first and chosen, so Enter makes the reference; then keys that start with the text, then matches in titles.
-- Groups by source: headings, figures and tables, then a group per set of records under the label of its record type. Each group shows a few entries and a line such as "12 more actions: type to narrow".
-- A set's name narrows to that set: "action: 02", "risk: flood".
-- A record shows as its key and the first text field of its type: "A-02 · Test the takeover by the second server".
-- This item offers the rows of the open document only, as the headings are now. Records of other documents and of data files come later, with the same rules; a record type may then say that its records are not offered (for example `referable: false`).
-
 <!-- stanza: #kpw5jtjg5q -->
 ### Cell styles chosen by the content of the cell
 

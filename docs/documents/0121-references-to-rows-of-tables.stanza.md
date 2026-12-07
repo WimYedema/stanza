@@ -25,7 +25,7 @@ topic: "Format and domain"
 <!-- stanza: #jcaqftgr7c -->
 # References to rows of tables
 
-Backlog item 175, done 2026-12-06; the part in the editor is item 322. The product owner accepted it on 2026-12-06 with the four proposals of its open points: the destination `#<table ID>/<key>`, no targets in plain tables, no IDs on paragraphs in cells, and bookmarks only on rows that are referred to. Refines ADR 0068 (references inside a document), ADR 0073 (references between documents) and ADR 0120 (the links that a written view gives its rows). Builds on ADR 0108 (record types and keys) and ADR 0009 (bookmarks).
+Backlog item 175, done 2026-12-06; the part in the editor is item 322, done 2026-12-06. The product owner accepted it on 2026-12-06 with the four proposals of its open points: the destination `#<table ID>/<key>`, no targets in plain tables, no IDs on paragraphs in cells, and bookmarks only on rows that are referred to. Refines ADR 0068 (references inside a document), ADR 0073 (references between documents) and ADR 0120 (the links that a written view gives its rows). Builds on ADR 0108 (record types and keys) and ADR 0009 (bookmarks).
 
 <!-- stanza: #qjgyyhrxf9 -->
 ## Context

@@ -35,6 +35,7 @@ import {
   type LineChange,
   type LoadedProject,
   type ReviewThread,
+  tableRows,
 } from '@stanza/project';
 import {
   MAX_TEXT_LENGTH,
@@ -98,7 +99,7 @@ export class StanzaEditorProvider
   /** The open editors by document, to tell one of them to scroll. */
   private readonly sessions = new Map<string, EditorSession>();
   /** Blocks to scroll to in documents whose editor is about to open. */
-  private readonly waiting = new Map<string, number>();
+  private readonly waiting = new Map<string, Place>();
   /** Who waits for the next editor of a document to be editable, by its URI (ADR 0101). */
   private readonly openWaiters = new Map<string, (durations: OpenDurations) => void>();
 
@@ -125,7 +126,7 @@ export class StanzaEditorProvider
 
   /** Scrolls the editor of a document to a top-level block, if that document has one open. */
   reveal(uri: vscode.Uri, block: number): void {
-    this.sessions.get(uri.toString())?.reveal(block);
+    this.sessions.get(uri.toString())?.reveal({ block });
   }
 
   /** Opens the list of headings for a reference in the editor of a document, if it has one open. */
@@ -145,12 +146,13 @@ export class StanzaEditorProvider
    * Shows a document in the Stanza editor, in front, and scrolls to a block when one is given. The
    * editor may not be open yet, so the block is kept until it is.
    */
-  async open(uri: vscode.Uri, block?: number): Promise<void> {
+  async open(uri: vscode.Uri, block?: number, row?: number): Promise<void> {
     const key = uri.toString();
     if (block !== undefined) {
+      const place: Place = { block, ...(row !== undefined ? { row } : {}) };
       const session = this.sessions.get(key);
-      if (session === undefined) this.waiting.set(key, block);
-      else session.reveal(block);
+      if (session === undefined) this.waiting.set(key, place);
+      else session.reveal(place);
     }
     await vscode.commands.executeCommand('vscode.openWith', uri, StanzaEditorProvider.viewType);
   }
@@ -210,8 +212,8 @@ export class StanzaEditorProvider
       return;
     }
     // A reference to a row goes to its table (ADR 0121).
-    const id =
-      link.target === undefined ? undefined : (parseRowTarget(link.target)?.table ?? link.target);
+    const rowLink = link.target === undefined ? undefined : parseRowTarget(link.target);
+    const id = rowLink?.table ?? link.target;
     if (id !== undefined && isNodeId(id) && index.duplicates.has(id)) {
       await vscode.window.showErrorMessage(
         `Stanza: reference #${link.target ?? ''} is ambiguous because its ID is duplicated.`,
@@ -235,7 +237,12 @@ export class StanzaEditorProvider
       );
       return;
     }
-    await this.open(uriInProject(root, destination.path), block);
+    // A row of a table of a record type is revealed in its table (ADR 0121).
+    const row =
+      rowLink === undefined
+        ? undefined
+        : tableRows(loaded.data).get(rowLink.table)?.get(rowLink.key);
+    await this.open(uriInProject(root, destination.path), block, row);
   }
 
   /** Who waits for any editor to be editable (ADR 0101). */
@@ -287,10 +294,10 @@ export class StanzaEditorProvider
       this.record !== undefined,
     );
     this.sessions.set(key, session);
-    const block = this.waiting.get(key);
-    if (block !== undefined) {
+    const place = this.waiting.get(key);
+    if (place !== undefined) {
       this.waiting.delete(key);
-      session.reveal(block);
+      session.reveal(place);
     }
     const track = (): void => {
       if (panel.active) this.active = session;
@@ -337,6 +344,12 @@ function containsId(block: Block | ListItemBlock, id: NodeId): boolean {
   return false;
 }
 
+/** A top-level block of a document, and a row of the body of the table there (ADR 0121). */
+interface Place {
+  readonly block: number;
+  readonly row?: number;
+}
+
 function topLevelBlock(document: Document, id: NodeId): number | undefined {
   const index = document.blocks.findIndex((block) => containsId(block, id));
   return index < 0 ? undefined : index;
@@ -350,7 +363,7 @@ class EditorSession {
   private fromWebview: string | undefined;
   private shown: Shown = 'nothing';
   /** A block to scroll to once the editor is shown. */
-  private revealing: number | undefined;
+  private revealing: Place | undefined;
   /** The last change of the document was an undo or a redo. */
   private undoing = false;
   private root: vscode.Uri | undefined;
@@ -447,10 +460,10 @@ class EditorSession {
   }
 
   /** Asks the webview to scroll to a block, or does so as soon as the editor is shown. */
-  reveal(block: number): void {
+  reveal(place: Place): void {
     this.enqueue(async () => {
-      if (this.shown === 'editor') await this.post({ type: 'reveal', block });
-      else if (this.shown === 'nothing') this.revealing = block;
+      if (this.shown === 'editor') await this.post({ type: 'reveal', ...place });
+      else if (this.shown === 'nothing') this.revealing = place;
     });
   }
 
@@ -1035,7 +1048,7 @@ class EditorSession {
     await this.postReviewThreads(loaded, root, true);
     await this.postRound(loaded, true);
     if (this.revealing !== undefined) {
-      await this.post({ type: 'reveal', block: this.revealing });
+      await this.post({ type: 'reveal', ...this.revealing });
       this.revealing = undefined;
     }
   }

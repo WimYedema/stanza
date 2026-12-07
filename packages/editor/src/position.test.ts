@@ -1,7 +1,7 @@
 import { getSchema } from '@tiptap/core';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
 import { describe, expect, it } from 'vitest';
-import { changeEnd, editorPosition, moveTo, moveToPosition } from './position.js';
+import { changeEnd, editorPosition, moveTo, moveToPosition, moveToRow } from './position.js';
 import { schemaExtensions } from './schema.js';
 
 const schema = getSchema(schemaExtensions());
@@ -135,5 +135,30 @@ describe('the end of a change', () => {
   it('keeps a place that is beyond the document inside it', () => {
     const state = at(paragraphs('Hi'), 1);
     expect(state.apply(moveToPosition(state, 999)).selection.head).toBe(3);
+  });
+});
+
+describe('moving to a row of a table (ADR 0121)', () => {
+  const cell = (type: string, value: string) => ({ type, content: [paragraph(text(value))] });
+  const TABLE = doc(paragraph(text('Before')), {
+    type: 'table',
+    content: [
+      { type: 'tableRow', content: [cell('tableHeader', 'No.'), cell('tableHeader', 'Action')] },
+      { type: 'tableRow', content: [cell('tableCell', 'A-01'), cell('tableCell', 'Raise')] },
+      { type: 'tableRow', content: [cell('tableCell', 'A-02'), cell('tableCell', 'Test')] },
+    ],
+  });
+  const state = stateAt(1, TABLE);
+
+  it('puts the cursor in the first cell of a row of the body, past the header row', () => {
+    const moved = moveToRow(state, 1, 1);
+    expect(moved?.tr.selection.from).toBe(posOf('A-02', TABLE));
+    expect(TABLE.nodeAt(moved?.pos ?? 0)?.type.name).toBe('tableRow');
+  });
+
+  it('gives nothing for a row that is not there, or a block that is no table', () => {
+    expect(moveToRow(state, 1, 2)).toBeUndefined();
+    expect(moveToRow(state, 0, 0)).toBeUndefined();
+    expect(moveToRow(state, 5, 0)).toBeUndefined();
   });
 });

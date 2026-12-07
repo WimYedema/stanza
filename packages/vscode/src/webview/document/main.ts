@@ -1,5 +1,5 @@
 import { BREAK_REPEATED_NOTICE, createStanzaEditor, type StanzaEditor } from '@stanza/editor';
-import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
+import { parseDocument, parseStylesheet, referableRows, serializeDocument } from '@stanza/format';
 import {
   DEFAULT_PAGE_TEMPLATE_NAME,
   diagramImageKey,
@@ -215,6 +215,8 @@ const navigation = installReferenceNavigation(
 const references = createReferencePicker(element('references'), {
   editor: () => editor,
   answered,
+  // The rows of its tables of record types, from the document as it is in the editor (item 322).
+  rows: (document) => referableRows(document, recordTypes),
 });
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
 // Typing "Figure " or "Table " offers references to the numbered blocks (item 220).
@@ -890,7 +892,7 @@ function handle(message: HostMessage): void {
     case 'reveal':
       // The host counts the blocks of the document, where a block and its caption are one.
       if (editor !== undefined) {
-        revealBlock(editor, editor.editorBlock(message.block), element('top'));
+        revealBlock(editor, editor.editorBlock(message.block), element('top'), window, message.row);
       }
       return;
     case 'make-reference':
