@@ -123,22 +123,6 @@ What a reference shows: a field of the record it names, in place of its title. O
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
 
-<!-- stanza: #3yzetj6rww -->
-### The link at the cursor in the Object tab
-
-- number: 325
-- size: S
-
-The link at the cursor in the Object tab (GitHub issue 37, ADR 0105): with the cursor in a link, the inspector does not show the link. Show its destination (for a reference, the title of what it points to), with a way to change and to remove it, as the link dialog does.
-
-<!-- stanza: #c9vkq62nby -->
-### Heading numbers in the reference picker
-
-- number: 326
-- size: S
-
-Heading numbers in the reference picker (GitHub issue 38, items 220 and 322): the picker lists headings by their text only. Show the number of a heading whose style numbers it ("2.3 Design"), as the editor shows it on the page, and match a typed number as well as the text. Shares the numbers with item 248.
-
 <!-- stanza: #ya3e3t50sy -->
 ### Promote and demote a heading with its sections, and a list item with its nested items
 
