@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Block, Document } from './document.js';
 import { isNodeId, type NodeId } from './ids.js';
 import { referenceGroups, suggestReferences, type RowCandidate } from './reference-suggestions.js';
+import { plainStyle, sheet } from './stylesheet.testing.js';
 
 function id(value: string): NodeId {
   if (!isNodeId(value)) throw new Error(`invalid test ID ${value}`);
@@ -95,6 +96,50 @@ describe('suggestReferences', () => {
     const found = suggestReferences(document, 'nothing like this');
     expect(found).toHaveLength(6);
     expect(found.every((s) => s.match === undefined)).toBe(true);
+  });
+});
+
+describe('the numbers of headings (item 326)', () => {
+  const numbered = sheet({
+    paragraph: {
+      'heading-1': { ...plainStyle, paragraph: { numbered: true } },
+      'heading-2': { ...plainStyle, paragraph: { numbered: true } },
+    },
+  });
+  const outline: Document = {
+    meta: { fields: {} },
+    blocks: [
+      heading('aaaaaaaaaa', 'Context', 1),
+      heading('bbbbbbbbbb', 'Design', 1),
+      heading('cccccccccc', 'Storage'),
+      heading('dddddddddd', 'Design of the cache'),
+    ],
+  };
+
+  it('gives a numbered heading its number, as the editor shows it', () => {
+    expect(suggestReferences(outline, '', numbered).map((s) => s.number)).toEqual([
+      '1',
+      '2',
+      '2.1',
+      '2.2',
+    ]);
+  });
+
+  it('finds a heading by its number', () => {
+    expect(suggestReferences(outline, '2.2', numbered).map((s) => s.id)).toEqual(['dddddddddd']);
+    expect(suggestReferences(outline, '2.1 stor', numbered)[0]?.id).toBe('cccccccccc');
+  });
+
+  it('still finds a heading by its title first', () => {
+    const found = suggestReferences(outline, 'Design', numbered);
+    expect(found.map((s) => [s.id, s.match])).toEqual([
+      ['bbbbbbbbbb', 'title'],
+      ['dddddddddd', 'prefix'],
+    ]);
+  });
+
+  it('gives no number without the whole stylesheet', () => {
+    expect(suggestReferences(outline, '').every((s) => s.number === undefined)).toBe(true);
   });
 });
 

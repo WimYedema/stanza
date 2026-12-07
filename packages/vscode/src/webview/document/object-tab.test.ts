@@ -57,6 +57,7 @@ const host = {
   editStyle: vi.fn(),
   replaceImage: vi.fn(),
   editDiagram: vi.fn(),
+  followLink: vi.fn(),
   openData: vi.fn(),
   copy: vi.fn(),
 };
@@ -155,6 +156,48 @@ describe('the Properties tab (ADR 0105)', () => {
     );
     (root.querySelector('.inspector-links button') as HTMLButtonElement).click();
     expect(editor.getPosition().block).toBe(1);
+  });
+
+  it('shows the link at the cursor, where it goes with the number of its heading (item 325)', () => {
+    at(1, 16);
+    expect(headings()).toContain('Link');
+    expect(root.textContent).toContain('The heading 1 Design');
+    const field = root.querySelector<HTMLInputElement>('.inspector-field input');
+    expect(field?.value).toBe('#k7m2q9x4zb');
+    button('Follow').click();
+    expect(host.followLink).toHaveBeenCalledWith('#k7m2q9x4zb');
+  });
+
+  it('changes where the link goes, and says why an address is refused (item 325)', () => {
+    at(1, 16);
+    const field = root.querySelector<HTMLInputElement>('.inspector-field input');
+    if (field === null) throw new Error('No field.');
+    field.value = 'ftp://x';
+    field.dispatchEvent(new Event('change'));
+    expect(root.querySelector('.inspector-hint')?.textContent).not.toBe('');
+    expect(editor.getLinkHref()).toBe('#k7m2q9x4zb');
+    field.value = 'https://example.com';
+    field.dispatchEvent(new Event('change'));
+    expect(editor.getLinkHref()).toBe('https://example.com');
+    tab.refresh();
+    expect(root.textContent).toContain('A web page');
+    // A web page is opened from the text, not followed in the editor.
+    expect([...root.querySelectorAll('button')].map((b) => b.textContent)).not.toContain('Follow');
+  });
+
+  it('removes the link and keeps its text (item 325)', () => {
+    at(1, 16);
+    button('Remove link').click();
+    expect(editor.getLinkHref()).toBeUndefined();
+    tab.refresh();
+    expect(headings()).not.toContain('Link');
+    expect(editor.getDocument().document?.blocks[1]).toMatchObject({ type: 'paragraph' });
+    expect(root.ownerDocument.body.textContent).toContain('the design');
+  });
+
+  it('has no Link section outside a link (item 325)', () => {
+    at(1, 2);
+    expect(headings()).not.toContain('Link');
   });
 
   it('shows a table chosen in the path bar, with its table style and look', () => {

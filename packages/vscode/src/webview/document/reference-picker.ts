@@ -49,6 +49,15 @@ type Entry =
 const rowText = (row: RowSuggestion): string =>
   row.title === '' ? row.key : `${row.key} · ${row.title}`;
 
+/**
+ * How a heading, figure or table is listed. A numbered heading shows its number first, "2.3
+ * Design", as the page does (item 326); a figure or table has it in its text already.
+ */
+const blockText = (suggestion: ReferenceSuggestion): string =>
+  suggestion.kind === 'heading' && suggestion.number !== undefined
+    ? `${suggestion.number} ${suggestion.text}`
+    : suggestion.text;
+
 export function createReferencePicker(
   root: HTMLElement,
   host: ReferencePickerHost,
@@ -129,7 +138,7 @@ export function createReferencePicker(
     const item = document.createElement('li');
     item.id = `reference-${String(index)}`;
     item.setAttribute('role', 'option');
-    const text = entry.kind === 'row' ? rowText(entry.suggestion) : entry.suggestion.text;
+    const text = entry.kind === 'row' ? rowText(entry.suggestion) : blockText(entry.suggestion);
     item.textContent = text;
     item.title = text;
     const level = entry.kind === 'row' ? 1 : entry.suggestion.level;

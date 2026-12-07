@@ -1877,3 +1877,25 @@ Built: both draw under `diagram-<id>` (`mermaidElementId` in `core`). The prefix
 Colours set in a diagram (ADR 0122, GitHub issue 35): `classDef`, `style` and `linkStyle` no longer give the warning `diagram-direct-style`; `%%{init}%%` and `config` stay the error `diagram-config`.
 
 Built: the check `diagram-direct-style` is removed from `diagramSourceProblems` and the list of check codes; the instructions for agents say a diagram may set its colours with `classDef` and `style`, as hex values. ADR 0104 points to ADR 0122 where it named the warning.
+
+<!-- stanza: #3yzetj6rww -->
+## The link at the cursor in the Object tab
+
+- number: 325
+- size: S
+- done: 2026-12-07
+
+The link at the cursor in the Object tab (GitHub issue 37, ADR 0105): with the cursor in a link, the inspector did not show the link.
+
+Built: with the cursor in a link, or the link chosen in the path bar, the Properties tab has a Link section. It says where the link goes in words: for a reference in the document, the heading with its number ("The heading 2.3 Design"), or the figure or table with its number and caption; for other links, a block in another document, the row of a table, a web page, a mail address or an item of a link scheme. A field holds the address, and Enter or leaving the field changes where the whole link goes, with the commands of the Link button (ADR 0075): an address it refuses is explained under the field, and an empty field takes the link off. Remove link takes it off and keeps the text; Follow goes to a reference or a link of a project scheme as Ctrl+click does, and is not offered for a web page or mail address.
+
+<!-- stanza: #c9vkq62nby -->
+## Heading numbers in the reference picker
+
+- number: 326
+- size: S
+- done: 2026-12-07
+
+Heading numbers in the reference picker (GitHub issue 38, items 220 and 322): the picker listed headings by their text only.
+
+Built: `suggestReferences` gives a heading whose style numbers it its number ("2.3"), counted as the editor counts it, when it is given the whole stylesheet; the picker lists the heading as "2.3 Design". A typed number finds the heading ("2.3", or "2.3 des"), and a match on the title alone still ranks as a title match. The text of the reference stays the title of the heading, without the number. Item 248 (references that show the number of a heading) can take the numbers from the same place.

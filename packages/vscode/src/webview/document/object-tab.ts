@@ -2,7 +2,10 @@ import {
   BODY_STYLE,
   VARIANT_MARKS,
   markState,
+  parseReferenceLink,
   resolveBreakStyle,
+  suggestReferences,
+  type Document,
   type Diagnostic,
   type RecordType,
   type StyleName,
@@ -34,6 +37,8 @@ import { catalogued } from './views.js';
  * applied from its list of marks and a caption is added here, not in the top bar (item 272), as
  * considered changes rather than ones made every few sentences. The document itself, the first
  * level of the path bar, shows its properties (item 257), in place of the panel above the page.
+ * With the cursor in a link, a Link section shows where it goes, to change, remove or follow it
+ * (item 325).
  */
 
 export interface ObjectTabHost {
@@ -59,6 +64,8 @@ export interface ObjectTabHost {
   replaceImage(): void;
   /** Opens the source of the selected diagram under its drawing (item 268). */
   editDiagram(): void;
+  /** Follows a reference or a link of a project scheme, as Ctrl+click does (ADR 0063). */
+  followLink(href: string): void;
   /** Puts a reference on the clipboard, as text and as a link. */
   copy(text: string, html: string): void;
   /** Whether the tab can be seen; it is not drawn while it cannot. */
@@ -132,6 +139,48 @@ function row(term: string, value: string | HTMLElement): HTMLElement {
   );
   return node;
 }
+
+/**
+ * Where a link goes, in words (item 325): for a reference in the document, the heading, figure or
+ * table it points at, with its number, as the reference picker lists it.
+ */
+export function describeLink(
+  href: string,
+  document: Document | undefined,
+  stylesheet: Stylesheet | undefined,
+): string {
+  const reference = parseReferenceLink(href);
+  if (reference !== undefined) {
+    const { target } = reference;
+    if (reference.file !== '') {
+      let file = reference.file;
+      try {
+        file = decodeURIComponent(file);
+      } catch {
+        // Shown as it is written.
+      }
+      return target === undefined ? `The document ${file}` : `A block in the document ${file}`;
+    }
+    if (target === undefined || target === '') return 'This document';
+    const slash = target.indexOf('/');
+    if (slash >= 0) return `The row ${target.slice(slash + 1)} of a table in this document`;
+    const found =
+      document === undefined
+        ? undefined
+        : suggestReferences(document, '', stylesheet ?? {}).find((each) => each.id === target);
+    if (found === undefined) return `Nothing in this document has the ID ${target}.`;
+    if (found.kind !== 'heading') return found.text;
+    return `The heading ${found.number === undefined ? '' : `${found.number} `}${found.text}`;
+  }
+  if (/^https?:/i.test(href)) return 'A web page';
+  if (/^mailto:/i.test(href)) return 'A mail address';
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href)?.[1];
+  return scheme === undefined ? 'An address' : `An item of the link scheme ${scheme}`;
+}
+
+/** Whether a link can be followed in the editor, as Ctrl+click follows it: not a web page or mail. */
+const followable = (href: string): boolean =>
+  parseReferenceLink(href) !== undefined || !/^(https?|mailto):/i.test(href);
 
 export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectTab {
   let drawn: string | undefined;
@@ -310,6 +359,78 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         : section(`Referred to by ${String(places.length)}`, referred),
     );
     return result;
+  }
+
+  /**
+   * The link at the cursor (item 325): where it goes, in a field that changes it, with Remove link
+   * and, for a reference, Follow. The commands are those of the Link button (ADR 0075).
+   */
+  function linkSection(
+    editor: StanzaEditor,
+    path: readonly PathLevel[],
+    level: PathLevel,
+    href: string | undefined,
+  ): HTMLElement | undefined {
+    if (href === undefined) return undefined;
+    const onLink = level.kind === 'mark' && level.label === 'link';
+    if (!onLink && !(level.kind !== 'mark' && atCursor(path, level))) return undefined;
+    const input = el('input');
+    input.type = 'text';
+    input.value = href;
+    input.placeholder = 'https://…, mailto:…, #id, document.stanza.md#id or scheme://id';
+    const hint = el('p', 'inspector-hint');
+    hint.setAttribute('role', 'status');
+    const apply = (): void => {
+      const value = input.value.trim();
+      if (value === href) return;
+      const command: EditorCommand =
+        value === '' ? { type: 'remove-link' } : { type: 'set-link', href: value };
+      const result = editor.run(command);
+      if (!result.ok && result.reason === 'invalid-argument') {
+        hint.textContent = result.message;
+        return;
+      }
+      host.answered(command, result);
+    };
+    input.addEventListener('change', apply);
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        apply();
+      }
+    });
+    const field = el('label', 'inspector-field');
+    field.append(el('span', 'term', 'Goes to'), input);
+    const actions = el('div', 'inspector-actions');
+    if (followable(href)) {
+      actions.append(
+        button(
+          'Follow',
+          () => {
+            host.followLink(href);
+          },
+          `Go to ${href}, as Ctrl+click does`,
+        ),
+      );
+    }
+    actions.append(
+      button(
+        'Remove link',
+        () => {
+          const command: EditorCommand = { type: 'remove-link' };
+          host.answered(command, editor.run(command));
+        },
+        'Take the link off; the text stays',
+      ),
+    );
+    const sheet = host.stylesheet();
+    return section(
+      'Link',
+      el('p', undefined, describeLink(href, editor.getDocument().document, sheet)),
+      field,
+      actions,
+      hint,
+    );
   }
 
   function figureSection(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
@@ -662,7 +783,14 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const diagnostics = level.pos === undefined ? [] : editor.getDiagnosticsAt(level.pos);
     const places = level.id === undefined ? [] : editor.referencesTo(level.id);
     const data = level.kind === 'document' ? documentData(editor) : undefined;
+    const href = editor.getLinkHref();
+    const linkTarget =
+      href === undefined
+        ? undefined
+        : describeLink(href, editor.getDocument().document, host.stylesheet());
     const key = JSON.stringify([
+      href,
+      linkTarget,
       data?.textContent ?? '',
       path,
       context.marks,
@@ -697,6 +825,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       });
       const sections = [
         styleSection(editor, context, path, level),
+        linkSection(editor, path, level, href),
         marksSection(editor, context, path, level),
         sourceSection(level),
         figureSection(editor, level),

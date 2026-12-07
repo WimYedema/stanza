@@ -99,7 +99,8 @@ describe('a reference with computed text (ADR 0102)', () => {
       `---\nstanza-format: 2\n---\n\n<!-- stanza: #a1b2c3d4e5 -->\n# Plant\n\n${FIGURE}\n`,
     );
     expect(suggestReferences(document, '', stylesheet)).toEqual([
-      { id: 'a1b2c3d4e5', kind: 'heading', level: 1, text: 'Plant' },
+      // The stylesheet numbers its headings, so the heading has its number too (item 326).
+      { id: 'a1b2c3d4e5', kind: 'heading', level: 1, text: 'Plant', number: '1' },
       {
         id: 'k7m2q9x4zb',
         kind: 'figure',

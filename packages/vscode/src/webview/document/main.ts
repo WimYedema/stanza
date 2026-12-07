@@ -442,6 +442,11 @@ const objectTab = createObjectTab(objectPanel, {
     send({ type: 'pick-figure-image', purpose: 'replace' });
   },
   editDiagram,
+  followLink: (target) => {
+    // As Ctrl+click on the link does (ADR 0063).
+    flush();
+    send({ type: 'follow-reference', target });
+  },
   copy: (text, html) => {
     const done = (): void => {
       say(`Copied ${text}`);
