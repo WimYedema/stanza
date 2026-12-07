@@ -123,6 +123,54 @@ What a reference shows: a field of the record it names, in place of its title. O
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
 
+<!-- stanza: #c04916qkbn -->
+### Diagram pictures drawn in the editor without Mermaid's CSS
+
+- number: 323
+- size: S
+
+Diagram pictures drawn in the editor without Mermaid's CSS (GitHub issue 36, ADR 0104): a diagram from an adopted Markdown file was stored with its clusters and edge labels filled black, a serif font and text outside its boxes, which is how Mermaid's SVG looks without its own CSS. The source in the file was correct, and `stanza diagrams` draws the same source correctly; re-inserting the diagram gives it a new ID and so a new drawing, which was correct too. The wrong picture keeps its ID and hash, so it is never drawn again. Find why the page's drawer (`diagram-drawer.ts`, which draws twice and puts the CSS of the first drawing in the page for the second) stored a drawing without that CSS, reproduce it with the diagram of the issue, and refuse to store a drawing that has no CSS. Check also whether the drawer should wait for the fonts of the page before it draws.
+
+<!-- stanza: #g0aj61df40 -->
+### Colours set in a diagram
+
+- number: 324
+- size: S
+
+Colours set in a diagram (ADR 0122, GitHub issue 35): `classDef`, `style` and `linkStyle` no longer give the warning `diagram-direct-style`; `%%{init}%%` and `config` stay the error `diagram-config`. Update the instructions for agents and the tests in `diagram.test.ts`. Depends on the product owner accepting ADR 0122.
+
+<!-- stanza: #3yzetj6rww -->
+### The link at the cursor in the Object tab
+
+- number: 325
+- size: S
+
+The link at the cursor in the Object tab (GitHub issue 37, ADR 0105): with the cursor in a link, the inspector does not show the link. Show its destination (for a reference, the title of what it points to), with a way to change and to remove it, as the link dialog does.
+
+<!-- stanza: #c9vkq62nby -->
+### Heading numbers in the reference picker
+
+- number: 326
+- size: S
+
+Heading numbers in the reference picker (GitHub issue 38, items 220 and 322): the picker lists headings by their text only. Show the number of a heading whose style numbers it ("2.3 Design"), as the editor shows it on the page, and match a typed number as well as the text. Shares the numbers with item 248.
+
+<!-- stanza: #ya3e3t50sy -->
+### Promote and demote a heading with its sections, and a list item with its nested items
+
+- number: 327
+- size: M
+
+Promote and demote a heading with its sections, and a list item with its nested items (GitHub issue 39): a command that raises or lowers the level of a heading together with every heading under it up to the next heading of the same or a higher level, refused when that would give a level above 1 or below the deepest that the stylesheet allows (the heading depth rule of the toolbar). The same keys do the same for a list item: it moves a level with the items nested in it. Tab and Shift+Tab keep what they do in a list now. The keys are not Tab: Alt+Shift+Right and Alt+Shift+Left, as in Word, unless VS Code takes them. One step of undo for the whole move. No outline mode (product owner, 2026-12-07).
+
+<!-- stanza: #2trkv0pavs -->
+### Collapse a section in the editor
+
+- number: 328
+- size: M
+
+Collapse a section in the editor (GitHub issue 39): a control beside a heading that hides what is under it up to the next heading of the same or a higher level, and shows it again; collapsing all and expanding all as commands. A view of the editor only: nothing is written to the file, and a collapsed section opens again when the cursor or a search goes into it. Asked for by the product owner instead of an outline mode, 2026-12-07.
+
 <!-- stanza: #ctkyr0fsk8 -->
 ### Split the session of the document editor's host
 
