@@ -97,10 +97,16 @@ describe('the source of a diagram under its drawing (item 268)', () => {
 
   it('says what the document check will say of a source that Mermaid draws', async () => {
     source.open('p4c8w2m7ra', SOURCE);
-    await type(`${SOURCE}\n  style A fill:#f00`);
+    await type(`%%{init: {}}%%\n${SOURCE}`);
     expect(panel()?.querySelector('.diagram-problem')?.textContent).toContain(
-      'Line 3: "style" sets colours',
+      'Line 1: A diagram may not set its own configuration',
     );
+  });
+
+  it('says nothing of colours that the diagram sets itself (ADR 0122)', async () => {
+    source.open('p4c8w2m7ra', SOURCE);
+    await type(`${SOURCE}\n  style A fill:#f00`);
+    expect(panel()?.querySelector('.diagram-problem')?.textContent).toBe('');
   });
 
   it('puts the source in the document on Done, and has the pictures stored', async () => {

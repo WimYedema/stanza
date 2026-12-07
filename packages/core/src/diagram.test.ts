@@ -5,6 +5,7 @@ import {
   diagramPicturePath,
   diagramSourceProblems,
   mermaidConfig,
+  mermaidElementId,
   parseDiagramPictureName,
   readSvgSize,
   resolveDiagramTheme,
@@ -74,6 +75,11 @@ describe('the hash of a diagram', () => {
     expect(diagramHash(SOURCE, other)).not.toBe(diagramHash(SOURCE, theme));
   });
 
+  it('is drawn under an element ID that starts with a letter, also for an ID that does not (item 323)', () => {
+    expect(mermaidElementId('7c7tfjqmkj')).toBe('diagram-7c7tfjqmkj');
+    expect(mermaidElementId('7c7tfjqmkj')).toMatch(/^[A-Za-z]/);
+  });
+
   it('names the stored files, which can be read back', () => {
     const hash = diagramHash(SOURCE, theme);
     const path = diagramPicturePath(ID, hash, 'svg');
@@ -102,16 +108,12 @@ describe('what a diagram may not set', () => {
     expect(codes('---\ntitle: Orders\n---\nflowchart LR')).toEqual([]);
   });
 
-  it('warns about colours set in the diagram', () => {
+  it('let the diagram set its own colours (ADR 0122)', () => {
     expect(
       codes(
-        'flowchart LR\n  A --> B\n  style A fill:#f9f\n  classDef x fill:#fff\n  linkStyle 0 x',
+        'flowchart LR\n  A --> B\n  style A fill:#f9f\n  classDef x fill:#fff\n  linkStyle 0 stroke:#f00',
       ),
-    ).toEqual([
-      'warning:diagram-direct-style:3',
-      'warning:diagram-direct-style:4',
-      'warning:diagram-direct-style:5',
-    ]);
+    ).toEqual([]);
   });
 
   it('are reported by the document check, with the alt text', () => {

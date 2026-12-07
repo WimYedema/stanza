@@ -53,6 +53,22 @@ describe('Mermaid in the page (item 268)', () => {
     expect(await scriptAdded()).not.toBeNull();
   });
 
+  it('draws under an ID that starts with a letter, so that its CSS applies (item 323)', async () => {
+    const ids: string[] = [];
+    (globalThis as { mermaid?: unknown }).mermaid = {
+      initialize: () => undefined,
+      render: (id: string) => {
+        ids.push(id);
+        return Promise.resolve({ svg: '<svg viewBox="0 0 4 5"></svg>' });
+      },
+    };
+    const drawer = createDiagramDrawer('m.js', undefined);
+    const drawing = drawer.draw('7c7tfjqmkj', 'flowchart LR', {});
+    (await scriptAdded()).dispatchEvent(new Event('load'));
+    await drawing;
+    expect(ids).toEqual(['diagram-7c7tfjqmkj']);
+  });
+
   it('gives the error of a source with its line', async () => {
     (globalThis as { mermaid?: unknown }).mermaid = {
       initialize: () => undefined,

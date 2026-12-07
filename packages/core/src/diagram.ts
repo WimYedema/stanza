@@ -107,12 +107,30 @@ export function mermaidConfig(theme: DiagramTheme): Readonly<Record<string, unkn
   };
 }
 
+/** What the element ID that Mermaid draws a diagram under starts with. */
+const ELEMENT_PREFIX = 'diagram-';
+
 /**
- * The hash of what a picture is drawn from (ADR 0104): the source, the Mermaid version, and the
- * configuration with the theme. The stored picture is current when its name holds this hash.
+ * The ID that Mermaid draws a diagram under, which is the ID of its SVG. Mermaid's CSS selects
+ * everything by it (`#<id> .cluster rect`), and an ID selector cannot start with a digit, as a
+ * block ID can: the CSS was then dropped and the picture drawn without it (item 323). So the ID
+ * starts with a letter.
+ */
+export const mermaidElementId = (id: string): string => `${ELEMENT_PREFIX}${id}`;
+
+/**
+ * The hash of what a picture is drawn from (ADR 0104): the source, the Mermaid version, the
+ * configuration with the theme, and the element ID it is drawn under. The stored picture is current
+ * when its name holds this hash. The prefix of the element ID is in it since item 323, so that the
+ * pictures drawn without their CSS are drawn again.
  */
 export function diagramHash(source: string, theme: DiagramTheme): string {
-  const input = JSON.stringify({ mermaid: MERMAID_VERSION, config: mermaidConfig(theme), source });
+  const input = JSON.stringify({
+    mermaid: MERMAID_VERSION,
+    element: ELEMENT_PREFIX,
+    config: mermaidConfig(theme),
+    source,
+  });
   return sha256Hex(utf8(input)).slice(0, HASH_LENGTH);
 }
 
@@ -137,20 +155,19 @@ export function parseDiagramPictureName(
 
 /** A problem in the source of a diagram that can be seen without drawing it. */
 export interface DiagramSourceProblem {
-  readonly severity: 'error' | 'warning';
-  readonly code: 'diagram-config' | 'diagram-direct-style';
+  readonly severity: 'error';
+  readonly code: 'diagram-config';
   readonly message: string;
   /** The line in the source, counted from 1. */
   readonly line: number;
 }
 
 const DIRECTIVE = /^\s*%%\{/;
-const DIRECT_STYLE = /^\s*(style|classDef|linkStyle)\s/;
 
 /**
  * What a diagram may not set (ADR 0104): an init directive or `config` in its front matter set
- * the theme from the document, which is an error; `style`, `classDef` and `linkStyle` set colours
- * on single parts, which is direct formatting and a warning.
+ * the theme from the document, which is an error. `style`, `classDef` and `linkStyle` may set the
+ * colours of single parts (ADR 0122).
  */
 export function diagramSourceProblems(source: string): DiagramSourceProblem[] {
   const problems: DiagramSourceProblem[] = [];
@@ -174,14 +191,6 @@ export function diagramSourceProblems(source: string): DiagramSourceProblem[] {
         code: 'diagram-config',
         message:
           'A diagram may not set its own configuration; its look comes from the stylesheet. Remove the "%%{…}%%" directive.',
-        line: index + 1,
-      });
-    } else if (index > frontMatterEnd && DIRECT_STYLE.test(line)) {
-      const word = DIRECT_STYLE.exec(line)?.[1] ?? 'style';
-      problems.push({
-        severity: 'warning',
-        code: 'diagram-direct-style',
-        message: `"${word}" sets colours in the diagram itself; the colours of diagrams come from the stylesheet (diagrams.colors).`,
         line: index + 1,
       });
     }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { MERMAID_VERSION, sizedSvg } from '@stanza/core';
+import { MERMAID_VERSION, mermaidElementId, sizedSvg } from '@stanza/core';
 import type { DiagramDrawer } from '@stanza/project';
 import { chromium, type Browser } from 'playwright-core';
 
@@ -96,7 +96,7 @@ export async function openMermaidDrawer(): Promise<DrawerResult> {
             return { error: error instanceof Error ? error.message : String(error) };
           }
         },
-        { id: String(id), source, config },
+        { id: mermaidElementId(String(id)), source, config },
       ),
     png: async (svg, size) => {
       const width = Math.ceil(size.widthPx);
