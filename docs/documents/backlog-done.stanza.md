@@ -1730,3 +1730,34 @@ Built: the editor gives the record in a section that holds the cursor, from its 
 The look of record headings (ADR 0126), split from B-355 on 2026-12-09: a record heading has the default style `record-heading` at every level, with a built-in one when the stylesheet declares none, as for `caption` (ADR 0102): the text of the body, bold, with space before, kept with next. It is not numbered, and does not change the counters of other headings (ADR 0011); `numbered` on `record-heading` gives `numbering-not-applicable`. The table of contents leaves record headings out. Every place that takes the style of a heading from its level (`defaultHeadingStyle`: numbering, the checks, the editor's classes, the DOCX, the style samples and the usage index) must know which headings are records, which only the document type says; the first step is to decide how that reaches them, for example as a set of heading IDs beside the document. Not needed for this repository, whose stylesheet does not number headings.
 
 Built: the record headings of a document get the style `record-heading` where they have none of their own, in what the build draws (`withRecordHeadingStyles` in `drawDocumentRecords`) and in the editor's classes and heading numbers, which are given the records of the document. `withBuiltInStyles` adds a built-in `record-heading` (body, bold, 12 pt before, 4 pt after, kept with next). `numberHeadings` never numbers a heading in that style and gives `numbering-not-applicable` when the style is numbered; the table of contents leaves it out. The style editor shows `record-heading` among the headings, as a built-in style until the stylesheet declares it. Left as it was: the marks that a record heading may carry are still checked in the editor against the heading style of its level, and the usage index does not count `record-heading` as used.
+
+<!-- stanza: #kchys2b6ed -->
+## B-358: Create data set from a heading, design and ADR first
+
+- size: M
+- done: 2026-12-09
+
+Create data set from a heading: a button in the Object tab on a heading of a document without records, so that an author makes a list of records without editing YAML. It makes, with defaults that the data editor can change later: a record type named after the document, with `title` and a rich-text body `text`; a document type whose `records` are at the level of the heading, with the key in the heading (ADR 0126) when the heading starts with one, the prefix and the next number taken from it, and else a key field with a sequence whose prefix the author types; a set of the catalogue; and `type` in the front matter. A preview says what changes in `stanza.yaml` and in the document, and the text edits of `stanza.yaml` keep its comments. Headings at that level without a key get the next keys, and `name: value` lists under them become fields where they fit. The button is not offered in a document that already has a type (product owner, 2026-12-09). The ADR decides where the same settings are changed later (a Records part of the Document types view of the data editor). Insert record (ADR 0118) is then the way to add one. Proposed with the product owner on 2026-12-09.
+
+Built (ADR 0127): on a heading of a document without a type, the Object tab shows Create data set, with a name from the title and a key prefix from the heading's key or the name, and a line that says what changes in `stanza.yaml` and in the document; a name the project has is refused. The host writes the record type (`number` with a sequence of the prefix, `title`, the fields that the lists name, as text, and `text`), the document type with the key in the heading, and the set into `stanza.yaml` as one edit and saves it, then gives the document its type and a key to each heading at the level that has none (`planRecordSetup`), as one edit that can be undone. A heading whose list holds its key keeps it there, for `stanza format` to move.
+
+<!-- stanza: #fshq6xaxrs -->
+## B-359: Add a field from a record's list
+
+- size: S
+- depends-on: B-356
+- done: 2026-12-09
+
+Add a field from a record's list: on a line `name: value` of a record that names no field of its type, which is an error today, the Object tab offers "Add field name", with its type guessed from the value: a number, a date, a list for values with commas, a yes or no, and text otherwise; the author can change it before adding. The field goes to the record type, after the fields of the lines above it. One click, never on its own: a field is never added while typing, so a typo such as `szie` does not become a field, and a record type needs no lock. A flag that lets typing add fields can come later if it is wanted. Proposed with the product owner on 2026-12-09.
+
+Built (ADR 0127): the Object tab lists, under a record, each line that names no field of its type, with a choice of type that the value suggests (`guessFieldType`) and Add field. The host writes the field into the record type in `stanza.yaml` with the text edits of ADR 0114, after the field of the line above it (`newFieldPlace`), and saves the file; it refuses while the file has unsaved changes, and says what it did in which file.
+
+<!-- stanza: #1nextcg9dm -->
+## B-362: The marks of a record heading in the editor
+
+- size: S
+- done: 2026-12-09
+
+The marks of a record heading in the editor (ADR 0126, left from B-357): the editor checks the marks of a heading against the heading style of its level (`textStyle` in `block-styles.ts`), also when the heading is a record's, whose style is `record-heading`. In a stylesheet whose headings forbid `strong`, the editor refuses bold in a record heading that the build allows, and the other way round. `textStyle` and the commands that use it need to know the records of the document, as the editor's classes and heading numbers do since B-357. Found by B-357, added by the product owner on 2026-12-09.
+
+Built: `textStyle` gives a record's heading without a style of its own `record-heading`, so the marks it may carry follow that style when the editor offers a mark, toggles one, checks what a command leaves behind and cleans a paste, and the path bar names it. The editor's state carries which headings are records' (`recordsIn`), so the callers that have the state need no new arguments.

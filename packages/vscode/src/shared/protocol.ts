@@ -9,6 +9,10 @@ export type VariantMark = (typeof VARIANT_MARKS)[number];
 export const isVariantMark = (value: unknown): value is VariantMark =>
   VARIANT_MARKS.includes(value as VariantMark);
 
+/** The types Add field offers (`FIELD_GUESSES` of core, ADR 0127). */
+export const FIELD_GUESSES = ['text', 'number', 'date', 'month', 'yes-no', 'list'] as const;
+export type FieldGuess = (typeof FIELD_GUESSES)[number];
+
 /** What a command does to the sections of the document editor (ADR 0125). */
 export const SECTION_ACTIONS = ['collapse', 'expand', 'collapse-all', 'expand-all'] as const;
 export type SectionActionView = (typeof SECTION_ACTIONS)[number];
@@ -306,6 +310,24 @@ export type WebviewMessage =
   | ({ readonly type: 'open-record' } & RecordSourceView)
   /** Opens the data editor at a set or a record type (ADR 0114), with Back to document. */
   | { readonly type: 'open-data-editor'; readonly set?: string; readonly recordType?: string }
+  /** Adds a field to a record type from a line of a record, at its place (ADR 0127). */
+  | {
+      readonly type: 'add-record-field';
+      readonly recordType: string;
+      readonly name: string;
+      readonly guess: FieldGuess;
+      readonly at: number;
+    }
+  /**
+   * Create data set (ADR 0127): makes a record type, document type and set of the name in
+   * `stanza.yaml`, saves it, then gives the document its type and the headings their keys.
+   */
+  | {
+      readonly type: 'create-data-set';
+      readonly name: string;
+      readonly level: number;
+      readonly prefix: string;
+    }
   | { readonly type: 'format' }
   /** Updates the paths of the links to `href` that moved, as the quick fix of the check does. */
   | { readonly type: 'fix-reference-path'; readonly href: string }
@@ -539,6 +561,27 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       return set !== undefined
         ? { type: 'open-data-editor', set }
         : { type: 'open-data-editor', recordType: recordType ?? '' };
+    }
+    case 'add-record-field': {
+      const { recordType, name, guess, at } = value;
+      const word = (found: unknown): found is string =>
+        typeof found === 'string' && found.length > 0 && found.length <= MAX_NAME_LENGTH;
+      if (!word(recordType) || !word(name)) return undefined;
+      if (!FIELD_GUESSES.some((each) => each === guess)) return undefined;
+      if (typeof at !== 'number' || !Number.isInteger(at) || at < 0) return undefined;
+      return { type: 'add-record-field', recordType, name, guess: guess as FieldGuess, at };
+    }
+    case 'create-data-set': {
+      const { name, level, prefix } = value;
+      if (typeof name !== 'string' || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name)) {
+        return undefined;
+      }
+      if (name.length > MAX_NAME_LENGTH) return undefined;
+      if (typeof level !== 'number' || !Number.isInteger(level) || level < 1 || level > 6) {
+        return undefined;
+      }
+      if (typeof prefix !== 'string' || !/^[A-Za-z]{1,20}-?$/.test(prefix)) return undefined;
+      return { type: 'create-data-set', name, level, prefix };
     }
     case 'open-record': {
       const source = parseRecordSource(value);

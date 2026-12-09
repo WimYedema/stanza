@@ -679,6 +679,14 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseHostMessage({ type: 'records' })).toBeUndefined();
   });
 
+  it('creates a data set with a name, a level and a prefix of letters (ADR 0127)', () => {
+    const create = { type: 'create-data-set', name: 'plans', level: 2, prefix: 'T-' };
+    expect(parseWebviewMessage(create)).toEqual(create);
+    expect(parseWebviewMessage({ ...create, name: 'Plans' })).toBeUndefined();
+    expect(parseWebviewMessage({ ...create, level: 7 })).toBeUndefined();
+    expect(parseWebviewMessage({ ...create, prefix: 'T-1' })).toBeUndefined();
+  });
+
   it('opens a record only inside the project', () => {
     const block = { type: 'open-record', path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a' };
     expect(parseWebviewMessage(block)).toEqual(block);

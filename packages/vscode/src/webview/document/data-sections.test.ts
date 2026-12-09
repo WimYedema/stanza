@@ -8,7 +8,10 @@ import type { Diagnostic, RecordType } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
 import type { DataSetView } from '../../shared/protocol.js';
 import {
+  createDataSetSection,
+  dataSetName,
   documentDataSection,
+  keyPrefix,
   recordSection,
   sectionRecordSection,
   setOfTable,
@@ -293,6 +296,43 @@ The text of the first item.
     expect(openData).toHaveBeenLastCalledWith({ set: 'backlog' });
   });
 
+  it('offers Add field for a line that names no field, with the type its value suggests', () => {
+    backlog.destroy();
+    const element = document.createElement('div');
+    document.body.append(element);
+    backlog = createStanzaEditor({
+      element,
+      stylesheet,
+      document: parseDocument(BACKLOG.replace('- size: M\n', '- size: M\n- due: 2026-12\n'))
+        .document,
+      recordTypes: [ITEM],
+      records: {
+        rule: { type: 'backlog-item', level: 2, body: 'text', heading: '{number}: {title}' },
+        recordType: ITEM,
+      },
+    });
+    backlog.setPosition({ block: 3, offset: 0 });
+    const record = backlog.getRecordAt();
+    if (record === undefined) throw new Error('No record.');
+    expect(record.unknown).toEqual([{ name: 'due', value: '2026-12', place: 3 }]);
+    const addField = vi.fn();
+    const parts = sectionRecordSection(record, [], { ...items(), addField });
+    const select = parts
+      .flatMap((part) => [...part.querySelectorAll('select')])
+      .find((each) => each.getAttribute('aria-label') === 'Type of due');
+    expect(select?.value).toBe('month');
+    expect(text(parts)).toContain(
+      'Add field writes the field into backlog-item in stanza.yaml and saves it.',
+    );
+    click(parts, 'Add field due');
+    expect(addField).toHaveBeenCalledWith({
+      recordType: 'backlog-item',
+      name: 'due',
+      guess: 'month',
+      at: 3,
+    });
+  });
+
   it('gives no record above the first heading of the records', () => {
     backlog.setPosition({ block: 0, offset: 0 });
     expect(backlog.getRecordAt()).toBeUndefined();
@@ -309,5 +349,53 @@ The text of the first item.
     expect([...(section?.querySelectorAll('li') ?? [])].map((li) => li.textContent)).toEqual([
       'Records of Backlog item 2 records in sections · backlog · 1 problem Open',
     ]);
+  });
+});
+
+describe('createDataSetSection (ADR 0127)', () => {
+  const document = parseDocument(`---
+stanza-format: 1
+title: "Garden plans"
+---
+
+# Plans
+
+## T-2: Paint the shed
+
+## Fix the gate
+`).document;
+  const host = { recordTypes: [] as RecordType[], dataSets: [], openData: vi.fn() };
+  const heading = {
+    kind: 'section' as const,
+    label: '§ Fix the gate',
+    level: 2,
+    pos: 20,
+    chosen: true,
+    text: 'Fix the gate',
+  };
+
+  it('makes the name from the title and the prefix from a key', () => {
+    expect(dataSetName('Garden plans')).toBe('garden-plans');
+    expect(dataSetName('2026')).toBe('items');
+    expect(keyPrefix('B-12: Fix it', 'backlog')).toBe('B-');
+    expect(keyPrefix('Fix it', 'backlog')).toBe('B-');
+  });
+
+  it('says what it will do, and asks the host', () => {
+    const create = vi.fn();
+    const parts = createDataSetSection(document, heading, host, create);
+    expect(text(parts).join(' ')).toContain(
+      'Adds the record type, document type and set garden-plans to stanza.yaml and saves it. In this document, sets type: garden-plans, and gives 1 heading a key, from G-1. The 2 headings at level 2 become records.',
+    );
+    click(parts, 'Create data set');
+    expect(create).toHaveBeenCalledWith({ name: 'garden-plans', level: 2, prefix: 'G-' });
+  });
+
+  it('refuses a name the project has, and is not offered in a document with a type', () => {
+    const taken = { ...host, recordTypes: [{ name: 'garden-plans', label: 'x', fields: [] }] };
+    const parts = createDataSetSection(document, heading, taken, vi.fn());
+    expect(text(parts).join(' ')).toContain('The project already has garden-plans.');
+    const typed = { ...document, meta: { ...document.meta, type: 'plans' } };
+    expect(createDataSetSection(typed, heading, host, vi.fn())).toEqual([]);
   });
 });

@@ -1,5 +1,7 @@
 import {
   defaultLabel,
+  guessedFieldType,
+  type FieldGuess,
   recordTypeChangeEffect,
   type PlacedView,
   type RecordField,
@@ -7,7 +9,15 @@ import {
   type RecordType,
   type ValueType,
 } from '@stanza/core';
-import { editProjectDataSteps, type DataStep, type DataValue } from '@stanza/format';
+import {
+  editProjectData,
+  editProjectDataSteps,
+  SETUP_FIELDS,
+  type DataEdit,
+  type DataStep,
+  type DataValue,
+  type RecordSetup,
+} from '@stanza/format';
 import type { LoadedProject } from '@stanza/project';
 import type { FieldDraft, FieldEffectView, SourcePlace } from '../shared/data-protocol.js';
 import { recordSource } from './data-model.js';
@@ -155,4 +165,73 @@ export function fieldEffect(
     })),
     ...(edit.ok ? {} : { refused: edit.message }),
   };
+}
+
+/** What Add field asks for: a field made from a line of a record, at its place in the type. */
+export interface FieldFromLine {
+  readonly recordType: string;
+  readonly name: string;
+  readonly guess: FieldGuess;
+  readonly at: number;
+}
+
+/** The edit of the project file that adds a field made from a line (ADR 0127). */
+export function addFieldEdit(text: string, field: FieldFromLine): DataEdit {
+  const value = fieldDeclaration({
+    name: field.name,
+    label: defaultLabel(field.name),
+    type: guessedFieldType(field.guess),
+    required: false,
+  });
+  return editProjectData(
+    text,
+    { part: 'field', recordType: field.recordType, field: field.name },
+    { kind: 'add', value, at: field.at },
+  );
+}
+
+/** What Create data set writes into `stanza.yaml` (ADR 0127). */
+export interface DataSetFromDocument extends RecordSetup {
+  /** The names of the fields found in the lists of the records, written as text. */
+  readonly fields: readonly string[];
+}
+
+/**
+ * The edit of the project file that Create data set makes (ADR 0127): the record type with its
+ * key in a sequence of the prefix, its title, the fields found and its text; the document type
+ * whose records it is, with the key in the heading; and the set of the documents of that type.
+ */
+export function createDataSetEdit(text: string, setup: DataSetFromDocument): DataEdit {
+  const { key, title, body } = SETUP_FIELDS;
+  const fields: Record<string, DataValue> = {
+    [key]: { type: 'text', sequence: `${setup.prefix}0`, required: true },
+    [title]: { type: 'text', required: true },
+  };
+  for (const name of setup.fields) fields[name] = { type: 'text' };
+  fields[body] = { type: 'rich-text' };
+  const steps: DataStep[] = [
+    {
+      part: { part: 'record-type', recordType: setup.name },
+      change: { kind: 'add', value: { key, fields } },
+    },
+    {
+      part: { part: 'document-type', documentType: setup.name },
+      change: {
+        kind: 'add',
+        value: {
+          records: {
+            type: setup.name,
+            level: setup.level,
+            body,
+            heading: `{${key}}: {${title}}`,
+          },
+        },
+      },
+    },
+    {
+      part: { part: 'data-set', set: setup.name },
+      change: { kind: 'add', value: { sections: [setup.name] } },
+    },
+  ];
+  return editProjectDataSteps(text, steps);
 }

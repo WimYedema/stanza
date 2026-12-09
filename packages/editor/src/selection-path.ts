@@ -18,6 +18,7 @@ import {
 } from '@stanza/core';
 import type { FigureState } from './context.js';
 import { listStyleOf, styleOf, textStyle } from './block-styles.js';
+import { recordsIn } from './records-source.js';
 import { cellText, formOf } from './forms.js';
 import { captionIndex, captionOwners, editorNumbers } from './captions.js';
 
@@ -49,6 +50,8 @@ export interface PathLevel {
   readonly label: string;
   /** Where the node starts in the editor; undefined for the document and for a mark. */
   readonly pos?: number;
+  /** The level of a section's heading. */
+  readonly level?: number;
   /** Whether this is the level that is chosen: by default the block at the cursor. */
   readonly chosen: boolean;
   /** The ID of the node, when it has one and so can be referred to (ADR 0068). */
@@ -209,7 +212,7 @@ function styleLabel(
       // A view draws a table, with a table style (ADR 0111).
       return isView(node) ? (styleOf(node) ?? RESERVED_TABLE_STYLE) : String(node.attrs['kind']);
     default:
-      return textStyle(state.doc, pos, node, stylesheet) ?? node.type.name;
+      return textStyle(state.doc, pos, node, stylesheet, recordsIn(state)) ?? node.type.name;
   }
 }
 
@@ -273,7 +276,7 @@ function sections(state: EditorState, top: number, stylesheet: Stylesheet): Path
     }
     pos += node.nodeSize;
   }
-  return open.map(({ index, pos: at }) => {
+  return open.map(({ level, index, pos: at }) => {
     const label = labels[index];
     const heading = doc.child(index);
     const text = heading.textContent.trim();
@@ -281,6 +284,7 @@ function sections(state: EditorState, top: number, stylesheet: Stylesheet): Path
     return {
       kind: 'section',
       label: `§ ${shorten(name === '' ? 'Heading' : name)}`,
+      level,
       pos: at,
       chosen: false,
       ...detailsOf(state, at, heading, stylesheet),

@@ -3,7 +3,7 @@ import { getSchema } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RECORD_HEADING_STYLE, type RecordType } from '@stanza/core';
-import { parseDocument, serializeDocument } from '@stanza/format';
+import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
 import { RECORD_FIELDS_CLASS, RECORD_LABEL_CLASS, paragraphClass } from '@stanza/css';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
 import { FORM_ACTIVE_CLASS, FORM_INVALID_CLASS, FORM_REQUIRED_CLASS } from './forms.js';
@@ -16,7 +16,7 @@ import {
   type EditorRecords,
 } from './record-sections.js';
 import { schemaExtensions } from './schema.js';
-import { COMMANDS_STYLESHEET } from './styles.testing.js';
+import { COMMANDS_STYLESHEET, COMMANDS_STYLESHEET_TEXT } from './styles.testing.js';
 
 const ITEM: RecordType = {
   name: 'backlog-item',
@@ -262,6 +262,25 @@ describe('records in sections in the editor (ADR 0118)', () => {
     expect(classes.find(([text]) => text?.includes('First item'))?.[1]).toContain(recordClass);
     expect(classes.find(([text]) => text?.includes('Notes'))?.[1]).not.toContain(recordClass);
     expect(classes.find(([text]) => text?.includes('Editor'))?.[1]).not.toContain(recordClass);
+  });
+
+  it('allows the marks of record-heading in a record heading, not those of its level (B-362)', () => {
+    const stylesheet = parseStylesheet(
+      COMMANDS_STYLESHEET_TEXT.replace(
+        '  heading-6: {}\n',
+        '  heading-6: {}\n  record-heading: { based-on: body, variants: { strong: false } }\n',
+      ),
+    ).stylesheet;
+    const api = open();
+    api.setStylesheet(stylesheet);
+    api.setPosition({ block: 1, offset: 2 });
+    expect(api.getContext().textStyle).toBe(RECORD_HEADING_STYLE);
+    expect(api.getContext().marks.strong.allowed).toBe(false);
+    expect(api.run({ type: 'toggle-mark', mark: 'strong' }).ok).toBe(false);
+    // A named section at the level of the records is no record: its heading has its level's style.
+    api.setPosition({ block: 6, offset: 2 });
+    expect(api.getContext().textStyle).toBe('heading-2');
+    expect(api.getContext().marks.strong.allowed).toBe(true);
   });
 
   it('draws nothing in a document whose type has no records', () => {

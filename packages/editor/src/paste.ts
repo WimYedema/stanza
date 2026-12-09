@@ -8,6 +8,7 @@ import {
   type Stylesheet,
 } from '@stanza/core';
 import { textStyle } from './block-styles.js';
+import { recordsIn } from './records-source.js';
 import type { Notice } from './notice.js';
 import { normalizePastedHtml } from './paste-html.js';
 import { cellPlace } from './selection.js';
@@ -66,7 +67,7 @@ export const StanzaPaste = Extension.create<StanzaPasteOptions>({
               );
               state.doc.nodesBetween(from, to, (node, pos) => {
                 if (!node.isTextblock) return true;
-                const style = textStyle(state.doc, pos, node, sheet);
+                const style = textStyle(state.doc, pos, node, sheet, recordsIn(state));
                 if (style === undefined) return false;
                 const start = Math.max(from, pos + 1);
                 const end = Math.min(to, pos + node.nodeSize - 1);
