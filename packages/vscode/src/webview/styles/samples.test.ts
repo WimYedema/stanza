@@ -75,7 +75,7 @@ const toggle = (group: string): HTMLButtonElement => {
 describe('the samples of the Styles view (ADR 0107)', () => {
   it('shows every style once, in groups with their counts', () => {
     expect(groups()).toEqual([
-      'headings 6',
+      'headings 7',
       'text 4',
       'lists 2',
       'figures 2',

@@ -5,6 +5,7 @@ import {
   readFieldValue,
   recordField,
   recordSections,
+  withRecordHeadingStyles,
   type Block,
   type Document,
   type DocumentType,
@@ -47,7 +48,10 @@ function fieldTable(
   return { type: 'table', header: [], rows, headerColumn: true };
 }
 
-/** The document with the lists of fields of its records drawn as key-value tables. */
+/**
+ * The document with the lists of fields of its records drawn as key-value tables, and its record
+ * headings in the style `record-heading` (ADR 0126).
+ */
 export function drawDocumentRecords(
   document: Document,
   documentTypes: readonly DocumentType[],
@@ -60,14 +64,15 @@ export function drawDocumentRecords(
   const type = recordTypes.find((each) => each.name === rule?.type);
   if (documentType === undefined || type === undefined) return document;
   const drawn = new Map<number, Table | undefined>();
-  for (const section of recordSections(document, documentType)) {
+  const styled = withRecordHeadingStyles(document, documentType);
+  for (const section of recordSections(styled, documentType)) {
     if (section.fields === undefined) continue;
     drawn.set(section.index + 1, fieldTable(fieldLines(section.fields), type, formats, reference));
   }
-  if (drawn.size === 0) return document;
+  if (drawn.size === 0) return styled;
   return {
-    ...document,
-    blocks: document.blocks.flatMap((block, index): Block[] => {
+    ...styled,
+    blocks: styled.blocks.flatMap((block, index): Block[] => {
       if (!drawn.has(index)) return [block];
       const table = drawn.get(index);
       return table === undefined ? [] : [table];

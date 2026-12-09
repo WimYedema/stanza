@@ -2,9 +2,9 @@
 import { getSchema } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { RecordType } from '@stanza/core';
+import { RECORD_HEADING_STYLE, type RecordType } from '@stanza/core';
 import { parseDocument, serializeDocument } from '@stanza/format';
-import { RECORD_FIELDS_CLASS, RECORD_LABEL_CLASS } from '@stanza/css';
+import { RECORD_FIELDS_CLASS, RECORD_LABEL_CLASS, paragraphClass } from '@stanza/css';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
 import { FORM_ACTIVE_CLASS, FORM_INVALID_CLASS, FORM_REQUIRED_CLASS } from './forms.js';
 import { toEditorContent } from './convert.js';
@@ -253,6 +253,15 @@ describe('records in sections in the editor (ADR 0118)', () => {
     const written = text(api);
     expect(written).toContain('## B-13:');
     expect(written).not.toContain('- number: B-13');
+  });
+
+  it('gives the headings of records the style record-heading, and other headings theirs (ADR 0126)', () => {
+    open();
+    const classes = all('h1, h2').map((heading) => [heading.textContent, heading.className]);
+    const recordClass = paragraphClass(RECORD_HEADING_STYLE);
+    expect(classes.find(([text]) => text?.includes('First item'))?.[1]).toContain(recordClass);
+    expect(classes.find(([text]) => text?.includes('Notes'))?.[1]).not.toContain(recordClass);
+    expect(classes.find(([text]) => text?.includes('Editor'))?.[1]).not.toContain(recordClass);
   });
 
   it('draws nothing in a document whose type has no records', () => {

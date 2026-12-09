@@ -1,3 +1,4 @@
+import { RECORD_HEADING_STYLE } from './default-styles.js';
 import type { Diagnostic } from './diagnostic.js';
 import type { Block } from './document.js';
 import type { NodeId } from './ids.js';
@@ -93,6 +94,8 @@ export function collectTocEntries(
   const entries: TocEntry[] = [];
   blocks.forEach((block, index) => {
     if (block.type !== 'heading' || block.level > depth) return;
+    // A list of records is not a part of the document (ADR 0126).
+    if (block.style === RECORD_HEADING_STYLE) return;
     const label = labels[index];
     const text = drawnText(block.content, numbers);
     entries.push({

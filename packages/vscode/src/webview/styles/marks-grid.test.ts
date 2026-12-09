@@ -127,6 +127,7 @@ describe('the marks grid', () => {
       'heading-4',
       'heading-5',
       'heading-6',
+      'record-heading',
     ]);
     groups.value = '';
     groups.dispatchEvent(new Event('change'));

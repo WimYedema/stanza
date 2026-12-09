@@ -1,6 +1,6 @@
 import type { Diagnostic } from './diagnostic.js';
 import type { Document } from './document.js';
-import { defaultHeadingStyle } from './default-styles.js';
+import { RECORD_HEADING_STYLE, defaultHeadingStyle } from './default-styles.js';
 import { resolveParagraphStyle } from './style-resolution.js';
 import type { Stylesheet } from './stylesheet.js';
 
@@ -29,7 +29,21 @@ export function numberHeadings(
   const labels = document.blocks.map((block, index): string | undefined => {
     if (block.type !== 'heading') return undefined;
     const style = block.style ?? defaultHeadingStyle(block.level);
-    if (resolveParagraphStyle(stylesheet, style)?.paragraph.numbered !== true) return undefined;
+    const numbered = resolveParagraphStyle(stylesheet, style)?.paragraph.numbered === true;
+    // A record heading is never numbered, and does not change the counters (ADR 0126).
+    if (style === RECORD_HEADING_STYLE) {
+      if (numbered) {
+        diagnostics.push({
+          severity: 'warning',
+          code: 'numbering-not-applicable',
+          message: `The style "${style}" numbers headings, but a record heading is never numbered.`,
+          path: `blocks[${String(index)}]`,
+          ...(block.id !== undefined ? { nodeId: block.id } : {}),
+        });
+      }
+      return undefined;
+    }
+    if (!numbered) return undefined;
 
     const position = block.level - 1;
     counters[position] = (counters[position] ?? 0) + 1;

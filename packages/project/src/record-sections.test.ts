@@ -205,6 +205,10 @@ describe('records in sections (ADR 0118)', () => {
       ['Depends on', '207, 317'],
     ]);
     expect(drawn.blocks.some((block) => block.type === 'list')).toBe(false);
+    // The headings of the records take the style record-heading (ADR 0126).
+    expect(
+      drawn.blocks.flatMap((block) => (block.type === 'heading' ? [block.style ?? null] : [])),
+    ).toEqual([null, null, 'record-heading', 'record-heading']);
   });
 });
 

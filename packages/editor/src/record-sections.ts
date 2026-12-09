@@ -525,6 +525,15 @@ function outOfHidden(
   return target === null ? undefined : state.tr.setSelection(target);
 }
 
+/** The positions of the headings of the records, which take the style `record-heading` (ADR 0126). */
+export function recordHeadingPositions(
+  doc: EditorNode,
+  records: EditorRecords | undefined,
+): ReadonlySet<number> {
+  if (records === undefined) return new Set();
+  return new Set(recordsOf(doc, records).map((record) => record.headingPos));
+}
+
 /** A record in a section as the inspector shows it (B-356). */
 export interface RecordView {
   /** The name of its record type. */

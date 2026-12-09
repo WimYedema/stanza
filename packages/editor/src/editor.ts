@@ -573,11 +573,11 @@ export function stanzaExtensions(
   return [
     ...schemaExtensions(schemes),
     GapCursor,
-    Annotations.configure({ stylesheet }),
+    Annotations.configure({ stylesheet, records }),
     ChangeMarks,
     ReviewHighlights,
     BlockIds.configure({ ...ids, notice }),
-    ContextClasses.configure({ stylesheet }),
+    ContextClasses.configure({ stylesheet, records }),
     StanzaBlockView.configure({
       stylesheet,
       views,

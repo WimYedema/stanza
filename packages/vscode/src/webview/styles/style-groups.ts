@@ -25,7 +25,8 @@ export const SAMPLE_GROUPS: readonly {
 
 /** The group of a reserved paragraph style, or undefined for one that is not reserved. */
 function reservedGroup(name: string): SampleGroup | undefined {
-  if (/^heading-[1-6]$/.test(name)) return 'headings';
+  // A record heading is a heading of a record in a section (ADR 0126).
+  if (/^heading-[1-6]$/.test(name) || name === 'record-heading') return 'headings';
   if (/^list-(bulleted|numbered)$/.test(name)) return 'lists';
   if (name === 'figure' || name === 'caption') return 'figures';
   if (/^toc-\d+$/.test(name) || name === 'table-of-figures') return 'contents';

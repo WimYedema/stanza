@@ -1,4 +1,5 @@
 import type { DataRecord, RecordSet } from './data-sets.js';
+import { RECORD_HEADING_STYLE } from './default-styles.js';
 import type { Diagnostic } from './diagnostic.js';
 import { inlineText, type Block, type Document, type Heading, type List } from './document.js';
 import { isSafeRelativePath } from './paths.js';
@@ -377,6 +378,27 @@ export function recordSections(document: Document, type: DocumentType): readonly
       },
     ];
   });
+}
+
+/**
+ * The document with each record heading that has no style of its own in `record-heading` (ADR
+ * 0126), for what draws, numbers and lists headings. Never written back to the file.
+ */
+export function withRecordHeadingStyles(document: Document, type: DocumentType): Document {
+  const indices = new Set(
+    recordSections(document, type)
+      .filter((section) => section.heading.style === undefined)
+      .map((section) => section.index),
+  );
+  if (indices.size === 0) return document;
+  return {
+    ...document,
+    blocks: document.blocks.map((block, index) =>
+      indices.has(index) && block.type === 'heading'
+        ? { ...block, style: RECORD_HEADING_STYLE }
+        : block,
+    ),
+  };
 }
 
 /** A line of a list of fields: `name: value`, or why it is not one. */

@@ -21,15 +21,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 
 Set by the product owner on 2026-12-04: the data model of the note `data-model`. The spike (item 279), the ADRs (0108 to 0113) and the data editor's mockup and ADR (0114) are done; next are the build items at the top of the theme "Data: records, tables and forms", in their order. Existing prerequisites still apply.
 
-On 2026-12-09 the product owner put item B-355, the key of a record in its heading, before them; it is done, and B-356 to B-360 follow from it.
-
-<!-- stanza: #8fs676g081 -->
-### B-357: The look of record headings
-
-- size: M
-- depends-on: B-355
-
-The look of record headings (ADR 0126), split from B-355 on 2026-12-09: a record heading has the default style `record-heading` at every level, with a built-in one when the stylesheet declares none, as for `caption` (ADR 0102): the text of the body, bold, with space before, kept with next. It is not numbered, and does not change the counters of other headings (ADR 0011); `numbered` on `record-heading` gives `numbering-not-applicable`. The table of contents leaves record headings out. Every place that takes the style of a heading from its level (`defaultHeadingStyle`: numbering, the checks, the editor's classes, the DOCX, the style samples and the usage index) must know which headings are records, which only the document type says; the first step is to decide how that reaches them, for example as a set of heading IDs beside the document. Not needed for this repository, whose stylesheet does not number headings.
+On 2026-12-09 the product owner put item B-355, the key of a record in its heading, before them; it is done, as are B-356 and B-357, and B-358 to B-360 follow from it.
 
 <!-- stanza: #kchys2b6ed -->
 ### B-358: Create data set from a heading, design and ADR first

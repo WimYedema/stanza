@@ -97,7 +97,13 @@ export {
 export { BLOCK_ATTRIBUTES, MARK_ATTRIBUTES, MARK_TYPES, needsId } from './vocabulary.js';
 export { KNOWN_STANZA_KINDS, validateDocument } from './document-validation.js';
 export { coverOverflows, type CoverOverflow } from './cover-fit.js';
-export { BODY_STYLE, CODE_STYLE, LIST_STYLES, defaultHeadingStyle } from './default-styles.js';
+export {
+  BODY_STYLE,
+  CODE_STYLE,
+  LIST_STYLES,
+  RECORD_HEADING_STYLE,
+  defaultHeadingStyle,
+} from './default-styles.js';
 export { collectBlockIds, type BlockId } from './document-ids.js';
 export {
   findBroken,
@@ -443,6 +449,7 @@ export {
   nextDocumentKey,
   recordSections,
   splitRecordHeading,
+  withRecordHeadingStyles,
   titleSlug,
   validateDocumentTypes,
   type DocumentSection,
