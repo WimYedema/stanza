@@ -123,14 +123,6 @@ What a reference shows: a field of the record it names, in place of its title. O
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
 
-<!-- stanza: #ya3e3t50sy -->
-### Promote and demote a heading with its sections, and a list item with its nested items
-
-- number: 327
-- size: M
-
-Promote and demote a heading with its sections, and a list item with its nested items (GitHub issue 39): a command that raises or lowers the level of a heading together with every heading under it up to the next heading of the same or a higher level, refused when that would give a level above 1 or below the deepest that the stylesheet allows (the heading depth rule of the toolbar). The same keys do the same for a list item: it moves a level with the items nested in it. Tab and Shift+Tab keep what they do in a list now. The keys are not Tab: Alt+Shift+Right and Alt+Shift+Left, as in Word, unless VS Code takes them. One step of undo for the whole move. No outline mode (product owner, 2026-12-07).
-
 <!-- stanza: #2trkv0pavs -->
 ### Collapse a section in the editor
 

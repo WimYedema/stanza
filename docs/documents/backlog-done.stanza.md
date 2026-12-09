@@ -1899,3 +1899,14 @@ Built: with the cursor in a link, or the link chosen in the path bar, the Proper
 Heading numbers in the reference picker (GitHub issue 38, items 220 and 322): the picker listed headings by their text only.
 
 Built: `suggestReferences` gives a heading whose style numbers it its number ("2.3"), counted as the editor counts it, when it is given the whole stylesheet; the picker lists the heading as "2.3 Design". A typed number finds the heading ("2.3", or "2.3 des"), and a match on the title alone still ranks as a title match. The text of the reference stays the title of the heading, without the number. Item 248 (references that show the number of a heading) can take the numbers from the same place.
+
+<!-- stanza: #ya3e3t50sy -->
+## Promote and demote a heading with its sections, and a list item with its nested items
+
+- number: 327
+- size: M
+- done: 2026-12-09
+
+Promote and demote a heading with its sections, and a list item with its nested items (GitHub issue 39). No outline mode (product owner, 2026-12-07).
+
+Built: the command `move-level` with the direction `out` or `in`, on Alt+Shift+Left and Alt+Shift+Right, as in Word, and on Control+Shift+Left and Right on macOS, where Option+Shift selects by word. In a heading it moves the heading and every heading of its section, up to the next heading of the same or a higher level, one level, in one step of the history. It refuses what `set-heading` refuses: a heading more than one level deeper than the heading before it, so the first heading under another cannot go deeper; and a level 1 heading going up, or a section with a level 6 heading going down. A named style stays, since no style is tied to a level. In a list item the same keys move the item with the items nested in it, as Tab and Shift+Tab do, which stay as they were; going out is refused at the outer level of the list, where Shift+Tab would turn the item into a paragraph.

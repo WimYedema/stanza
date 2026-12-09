@@ -721,6 +721,93 @@ describe('lists', () => {
   });
 });
 
+describe('moving a heading or a list item a level (item 327)', () => {
+  const levels = (doc: EditorNode): number[] => {
+    const found: number[] = [];
+    doc.forEach((node) => {
+      if (node.type.name === 'heading') found.push(Number(node.attrs['level']));
+    });
+    return found;
+  };
+  const outline = build(
+    heading('Intro', 1),
+    heading('Design', 1),
+    heading('Storage', 2),
+    paragraph('Text'),
+    heading('Cache', 3),
+    heading('Network', 2),
+    heading('End', 1),
+  );
+
+  it('moves a heading down with its section, up to the next heading of its level', () => {
+    const moved = run(select(outline, 'Network'), { type: 'move-level', direction: 'in' });
+    expect(moved.result).toEqual({ ok: true });
+    expect(levels(moved.next.doc)).toEqual([1, 1, 2, 3, 3, 1]);
+    // The first heading under another cannot go deeper: it would skip a level.
+    expect(refusal(run(select(outline, 'Storage'), { type: 'move-level', direction: 'in' }))).toBe(
+      'heading-level',
+    );
+  });
+
+  it('moves a heading up with its section, in one step of the history', () => {
+    const moved = run(select(outline, 'Design'), { type: 'move-level', direction: 'in' });
+    expect(levels(moved.next.doc)).toEqual([1, 2, 3, 4, 3, 1]);
+    const back = run(select(moved.next.doc, 'Design'), { type: 'move-level', direction: 'out' });
+    expect(levels(back.next.doc)).toEqual([1, 1, 2, 3, 2, 1]);
+    expect(run(select(outline, 'Design'), { type: 'move-level', direction: 'in' }).changed).toBe(
+      true,
+    );
+  });
+
+  it('keeps the style of a heading that it moves', () => {
+    const doc = build(heading('One', 1), heading('Two', 2, { style: 'heading-2' }));
+    const moved = run(select(doc, 'Two'), { type: 'move-level', direction: 'out' });
+    expect(moved.next.doc.child(1).attrs).toMatchObject({ level: 1, style: 'heading-2' });
+  });
+
+  it('refuses what the depth rule refuses, and level 1 going up', () => {
+    expect(refusal(run(select(outline, 'Intro'), { type: 'move-level', direction: 'in' }))).toBe(
+      'heading-level',
+    );
+    expect(refusal(run(select(outline, 'Cache'), { type: 'move-level', direction: 'in' }))).toBe(
+      'heading-level',
+    );
+    expect(refusal(run(select(outline, 'End'), { type: 'move-level', direction: 'out' }))).toBe(
+      'heading-level',
+    );
+    const deep = build(heading('A', 1), heading('B', 2), heading('C', 3), heading('D', 4));
+    const five = build(heading('A', 1), heading('B', 2), heading('C', 6));
+    expect(refusal(run(select(five, 'B'), { type: 'move-level', direction: 'in' }))).toBe(
+      'heading-level',
+    );
+    expect(refusal(run(select(deep, 'D'), { type: 'move-level', direction: 'in' }))).toBe(
+      'heading-level',
+    );
+  });
+
+  it('moves a list item in and out with its nested items, but not out of its list', () => {
+    const doc = build(
+      bullets(item(paragraph('One')), item(paragraph('Two'), bullets(item(paragraph('Under'))))),
+    );
+    const sunk = run(select(doc, 'Two'), { type: 'move-level', direction: 'in' });
+    expect(sunk.result).toEqual({ ok: true });
+    expect(names(sunk.next.doc).filter((name) => name === 'bulletList')).toHaveLength(3);
+    const lifted = run(select(sunk.next.doc, 'Two'), { type: 'move-level', direction: 'out' });
+    expect(names(lifted.next.doc).filter((name) => name === 'bulletList')).toHaveLength(2);
+    expect(refusal(run(select(doc, 'One'), { type: 'move-level', direction: 'out' }))).toBe(
+      'not-applicable',
+    );
+  });
+
+  it('says where the cursor must be', () => {
+    const outcome = run(select(outline, 'Text'), { type: 'move-level', direction: 'in' });
+    expect(outcome.result).toMatchObject({
+      ok: false,
+      message: 'Put the cursor in a heading or a list item.',
+    });
+  });
+});
+
 describe('code blocks and stanza blocks', () => {
   it('turns a paragraph into a code block with its language, and back', () => {
     const doc = build(paragraph('let x;', { id: 'k7m2q9x4zb' }));
