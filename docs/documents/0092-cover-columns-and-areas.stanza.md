@@ -4,7 +4,7 @@ title: "Cover columns and areas"
 type: "adr"
 decided: "2026-11-25"
 items:
-  - "225"
+  - "B-225"
 number: "0092"
 packages:
   - "core"

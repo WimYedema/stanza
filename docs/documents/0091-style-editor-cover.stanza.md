@@ -4,7 +4,7 @@ title: "The style editor, cover and title block"
 type: "adr"
 decided: "2026-11-25"
 items:
-  - "193"
+  - "B-193"
 number: "0091"
 packages:
   - "vscode"

@@ -3,7 +3,7 @@ stanza-format: 1
 title: "Cover text that does not fit"
 type: "adr"
 items:
-  - "231"
+  - "B-231"
 number: "0099"
 packages:
   - "core"

@@ -4,7 +4,7 @@ title: "Header and footer grids"
 type: "adr"
 decided: "2026-11-26"
 items:
-  - "216"
+  - "B-216"
 number: "0095"
 packages:
   - "core"

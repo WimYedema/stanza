@@ -4,7 +4,7 @@ title: "Pushing a document for review"
 type: "adr"
 decided: "2026-11-24"
 items:
-  - "139"
+  - "B-139"
 number: "0088"
 packages:
   - "project"

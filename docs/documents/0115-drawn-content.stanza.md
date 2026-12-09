@@ -4,7 +4,7 @@ title: "Drawn content"
 type: "adr"
 decided: "2026-12-05"
 items:
-  - "309"
+  - "B-309"
 number: "0115"
 packages:
   - "editor"

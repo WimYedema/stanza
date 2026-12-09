@@ -4,7 +4,7 @@ title: "Colours set in a diagram"
 type: "adr"
 decided: "2026-12-07"
 items:
-  - "324"
+  - "B-324"
 number: "0122"
 packages:
   - "core"

@@ -4,7 +4,7 @@ title: "Record keys in the heading"
 type: "adr"
 decided: "2026-12-09"
 items:
-  - "355"
+  - "B-355"
 number: "0126"
 packages:
   - "core"

@@ -4,7 +4,7 @@ title: "Zoom in the status bar, and always the sheet"
 type: "adr"
 decided: "2026-12-02"
 items:
-  - "273"
+  - "B-273"
 number: "0106"
 packages:
   - "vscode"

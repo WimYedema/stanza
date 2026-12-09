@@ -4,7 +4,7 @@ title: "Panels fold from their own header"
 type: "adr"
 decided: "2026-12-05"
 items:
-  - "311"
+  - "B-311"
 number: "0116"
 packages:
   - "vscode"

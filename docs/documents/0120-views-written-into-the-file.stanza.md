@@ -4,8 +4,8 @@ title: "Views written into the file"
 type: "adr"
 decided: "2026-12-06"
 items:
-  - "320"
-  - "319"
+  - "B-320"
+  - "B-319"
 number: "0120"
 packages:
   - "core"

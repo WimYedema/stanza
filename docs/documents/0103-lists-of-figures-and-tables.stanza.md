@@ -4,7 +4,7 @@ title: "Lists of figures and tables"
 type: "adr"
 decided: "2026-11-29"
 items:
-  - "164"
+  - "B-164"
 number: "0103"
 packages:
   - "core"

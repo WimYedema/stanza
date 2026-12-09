@@ -3,9 +3,9 @@ stanza-format: 1
 title: "Pulling review comments from Word"
 type: "adr"
 items:
-  - "140"
-  - "38"
-  - "39"
+  - "B-140"
+  - "B-38"
+  - "B-39"
 number: "0084"
 packages:
   - "import-docx"

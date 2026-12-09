@@ -4,7 +4,7 @@ title: "Paragraphs and breaks"
 type: "adr"
 decided: "2026-12-05"
 items:
-  - "315"
+  - "B-315"
 number: "0117"
 packages:
   - "core"

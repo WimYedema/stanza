@@ -3,7 +3,7 @@ stanza-format: 1
 title: "Cover presets"
 type: "adr"
 items:
-  - "228"
+  - "B-228"
 number: "0100"
 packages:
   - "vscode"

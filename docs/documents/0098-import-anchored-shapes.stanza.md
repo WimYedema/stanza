@@ -4,7 +4,7 @@ title: "Importing shapes anchored to the cover"
 type: "adr"
 decided: "2026-11-27"
 items:
-  - "229"
+  - "B-229"
 number: "0098"
 packages:
   - "import-docx"

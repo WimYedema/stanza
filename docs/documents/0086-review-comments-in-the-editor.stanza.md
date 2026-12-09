@@ -3,7 +3,7 @@ stanza-format: 1
 title: "Review comments in the editor"
 type: "adr"
 items:
-  - "141"
+  - "B-141"
 number: "0086"
 packages:
   - "vscode"
