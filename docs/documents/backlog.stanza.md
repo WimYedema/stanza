@@ -213,6 +213,15 @@ Inline hints in the editor, design and ADR first: a hint is a small button at th
 
 Hint: a paragraph that is one short line, entirely strong, and not in a list or a table cell gets the hint "Make heading". Authors use bold for section titles in Word. A bold word at the start of a longer paragraph, such as "Note:", gets no hint. The ADR of item 330 decides the level; the proposal is one below the nearest heading above, or 1 when there is none. Proposed 2026-12-09 after a look at research on how people use word processors.
 
+<!-- stanza: #phacs1ce0b -->
+### Lead-in variant: a bold short description before a longer text, design and ADR first
+
+- number: 345
+- size: M
+- depends-on: 330
+
+Lead-in variant: a style may declare a `lead-in` variant next to `strong` and `emphasis` (ADR 0026). It says how the leading strong run of a block looks in that style. Authors write a bold short description followed by a longer text, as in a list item `* **A short description.** An explanation`, or as a first paragraph that is entirely strong with the description indented below it. Only a style that declares the variant treats leading bold as a lead-in, so plain bold in `body` stays strong. The author chooses it per block: the style of a list in its annotation, a paragraph style such as `run-in` for a paragraph, or a cell style. The file keeps plain Markdown, and without the annotation the text reads as bold. The cost is one variant per style, not one style per combination. Only `strong` can be a lead-in, it is always the leading run of the block, and there are no variants of variants. The ADR decides the schema change, how the editor treats the strong mark in such a style (ADR 0023), and the DOCX export, since Word character styles do not depend on context and the exporter would write one per style that declares a lead-in. The hint of item 330 offers it once for a list in which most items start with a bold run that ends in a period or a colon, and once for a paragraph. An optional diagnostic reports an item with no lead-in. Proposed 2026-12-09 with the product owner, after a look at research on how people use word processors.
+
 <!-- stanza: #5vwbtvsskc -->
 ### Typed list markers become lists
 
