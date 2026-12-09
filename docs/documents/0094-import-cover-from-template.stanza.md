@@ -4,7 +4,7 @@ title: "Importing a cover from a Word template"
 type: "adr"
 decided: "2026-11-26"
 items:
-  - "223"
+  - "B-223"
 number: "0094"
 packages:
   - "import-docx"

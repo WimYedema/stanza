@@ -4,9 +4,9 @@ title: "Figures and captions"
 type: "adr"
 decided: "2026-11-28"
 items:
-  - "163"
-  - "164"
-  - "220"
+  - "B-163"
+  - "B-164"
+  - "B-220"
 number: "0102"
 packages:
   - "core"

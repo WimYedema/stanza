@@ -4,9 +4,9 @@ title: "Records in sections"
 type: "adr"
 decided: "2026-12-06"
 items:
-  - "317"
-  - "318"
-  - "158"
+  - "B-317"
+  - "B-318"
+  - "B-158"
 number: "0118"
 packages:
   - "core"

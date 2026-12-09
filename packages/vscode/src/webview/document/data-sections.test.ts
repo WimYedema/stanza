@@ -7,7 +7,12 @@ import { createStanzaEditor, type StanzaEditor } from '@stanza/editor';
 import type { Diagnostic, RecordType } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
 import type { DataSetView } from '../../shared/protocol.js';
-import { documentDataSection, recordSection, setOfTable } from './data-sections.js';
+import {
+  documentDataSection,
+  recordSection,
+  sectionRecordSection,
+  setOfTable,
+} from './data-sections.js';
 
 const stylesheet = parseStylesheet(
   readFileSync(
@@ -193,5 +198,116 @@ describe('documentDataSection', () => {
     expect(setOfTable(SETS, 't1abcdefgh')).toBe('risks');
     expect(setOfTable(SETS, 'zzzzzzzzzz')).toBeUndefined();
     expect(setOfTable(SETS, undefined)).toBeUndefined();
+  });
+});
+
+/** Records in sections (ADR 0118) with their keys in the headings (ADR 0126), B-356. */
+describe('sectionRecordSection', () => {
+  const ITEM: RecordType = {
+    name: 'backlog-item',
+    label: 'Backlog item',
+    key: 'number',
+    fields: [
+      { name: 'number', label: 'Number', type: { kind: 'text' }, required: true, sequence: 'B-0' },
+      { name: 'title', label: 'Title', type: { kind: 'text' }, required: true },
+      { name: 'size', label: 'Size', type: { kind: 'choice', values: ['S', 'M'] }, required: true },
+      { name: 'theme', label: 'Theme', type: { kind: 'text' }, required: false },
+      { name: 'text', label: 'Text', type: { kind: 'rich-text' }, required: false },
+    ],
+  };
+  const BACKLOG = `---
+stanza-format: 1
+title: "Backlog"
+---
+
+<!-- stanza: #g1abcdefgh -->
+# Data
+
+<!-- stanza: #h1abcdefgh -->
+## B-7: First item
+
+- size: M
+
+The text of the first item.
+
+<!-- stanza: #h2abcdefgh -->
+## B-8: Second item
+`;
+  const ITEMS: readonly DataSetView[] = [
+    {
+      name: 'backlog',
+      catalogued: true,
+      hasErrors: false,
+      type: { name: 'backlog-item', label: 'Backlog item', fields: [] },
+      records: [
+        { values: {}, source: { path: 'backlog.stanza.md', nodeId: 'h1abcdefgh' } },
+        { values: {}, source: { path: 'backlog.stanza.md', nodeId: 'h2abcdefgh' } },
+      ],
+    },
+  ];
+  const items = () => ({ recordTypes: [ITEM], dataSets: ITEMS, openData });
+  let backlog: StanzaEditor;
+
+  beforeEach(() => {
+    const element = document.createElement('div');
+    document.body.append(element);
+    backlog = createStanzaEditor({
+      element,
+      stylesheet,
+      document: parseDocument(BACKLOG).document,
+      recordTypes: [ITEM],
+      records: {
+        rule: {
+          type: 'backlog-item',
+          level: 2,
+          body: 'text',
+          group: { level: 1, field: 'theme' },
+          heading: '{number}: {title}',
+        },
+        recordType: ITEM,
+      },
+    });
+  });
+  afterEach(() => {
+    backlog.destroy();
+  });
+
+  it('gives the record that holds the cursor, from its heading to the end of its text', () => {
+    backlog.setPosition({ block: 3, offset: 0 });
+    const record = backlog.getRecordAt();
+    expect(record).toMatchObject({ key: 'B-7', title: 'First item', body: true });
+    if (record === undefined) throw new Error('No record.');
+    const parts = sectionRecordSection(record, [], items());
+    expect(text(parts)).toEqual([
+      'Record typeBacklog item',
+      'Data setbacklog',
+      'Record B-7',
+      'Number *B-7text',
+      'Title *First itemtext',
+      'Size *Mone of S, M',
+      'ThemeDatatext',
+      'Textthe text under the listrich-text',
+      'Edit record typeShow data set',
+    ]);
+    click(parts, 'Show data set');
+    expect(openData).toHaveBeenLastCalledWith({ set: 'backlog' });
+  });
+
+  it('gives no record above the first heading of the records', () => {
+    backlog.setPosition({ block: 0, offset: 0 });
+    expect(backlog.getRecordAt()).toBeUndefined();
+  });
+
+  it('counts the records in sections in the data of the document', () => {
+    const blocks = backlog.getDocument().document?.blocks ?? [];
+    const section = documentDataSection(
+      blocks,
+      new Map([['h2abcdefgh', 1]]),
+      items(),
+      backlog.getRecords(),
+    );
+    expect([...(section?.querySelectorAll('li') ?? [])].map((li) => li.textContent)).toEqual([
+      'Records of Backlog item 2 records in sections · backlog · 1 problem Open',
+    ]);
   });
 });

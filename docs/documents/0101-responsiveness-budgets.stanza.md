@@ -4,7 +4,7 @@ title: "Responsiveness budgets"
 type: "adr"
 decided: "2026-11-27"
 items:
-  - "191"
+  - "B-191"
 number: "0101"
 packages:
   - "project"

@@ -6,7 +6,7 @@ import {
   type RecordType,
 } from '@stanza/core';
 import { readViewBlock } from '@stanza/format';
-import type { PathLevel } from '@stanza/editor';
+import type { PathLevel, RecordView } from '@stanza/editor';
 import type { DataSetView } from '../../shared/protocol.js';
 import { el } from '../shared/dom.js';
 
@@ -161,11 +161,83 @@ export function recordSection(
   return parts;
 }
 
+/**
+ * The Record section of a record in a section (ADR 0118, B-356): with the cursor anywhere in it, its
+ * record type, its set, its key and title, its fields in the order of the type as they are written,
+ * and its problems. Edit record type and Show data set open the data editor.
+ */
+export function sectionRecordSection(
+  record: RecordView,
+  diagnostics: readonly Diagnostic[],
+  host: DataSectionsHost,
+): HTMLElement[] {
+  const { recordType } = record;
+  const type = host.recordTypes.find((each) => each.name === recordType);
+  const set = setOfTable(host.dataSets, record.headingId);
+  const actions = el('div', 'inspector-actions');
+  actions.append(
+    button('Edit record type', `Open the record type ${recordType} in the data editor`, () => {
+      host.openData({ recordType });
+    }),
+  );
+  if (set !== undefined) {
+    actions.append(
+      button('Show data set', `Open the set ${set} in the data editor`, () => {
+        host.openData({ set });
+      }),
+    );
+  }
+  if (type === undefined) {
+    return [
+      row('Record type', recordType),
+      el('p', 'error', `${recordType} is no record type of the project.`),
+      actions,
+    ];
+  }
+  const parts: HTMLElement[] = [row('Record type', type.label)];
+  if (set !== undefined) parts.push(row('Data set', set));
+  parts.push(
+    el('p', 'inspector-subheading', record.key === undefined ? 'Record' : `Record ${record.key}`),
+  );
+  const written = new Map(record.fields.map((field) => [field.name, field.value]));
+  for (const field of type.fields) {
+    if (field.builtIn === true) continue;
+    const value =
+      field.name === 'title'
+        ? record.title
+        : field.name === type.key && record.key !== undefined
+          ? record.key
+          : field.type.kind === 'rich-text'
+            ? record.body
+              ? 'the text under the list'
+              : undefined
+            : field.name === record.group?.field
+              ? record.group.value
+              : written.get(field.name);
+    parts.push(
+      row(
+        `${field.label}${field.required ? ' *' : ''}`,
+        value === undefined || value === '' ? '—' : value,
+        takes(field.type),
+      ),
+    );
+  }
+  if (diagnostics.length > 0) {
+    const list = el('ul', 'inspector-problems');
+    for (const problem of diagnostics) list.append(el('li', problem.severity, problem.message));
+    parts.push(el('p', 'inspector-subheading', plural(diagnostics.length, 'problem')), list);
+  }
+  parts.push(actions);
+  return parts;
+}
+
 interface DataBlock {
   readonly label: string;
   readonly about: string;
   readonly id?: string;
   readonly target?: DataTarget;
+  /** The problems of the entry, when they are not counted by its ID. */
+  readonly problems?: number;
 }
 
 /** The tables of records, forms and views of a document, in its order, with list items. */
@@ -212,6 +284,33 @@ function dataBlocks(
   });
 }
 
+/** The records in the sections of a document as one entry (B-356), with their problems. */
+function sectionRecordBlocks(
+  records: readonly RecordView[],
+  problems: ReadonlyMap<string, number>,
+  host: DataSectionsHost,
+): DataBlock[] {
+  const [first] = records;
+  if (first === undefined) return [];
+  const type = host.recordTypes.find((each) => each.name === first.recordType);
+  const set = setOfTable(host.dataSets, records.find((r) => r.headingId !== undefined)?.headingId);
+  let count = 0;
+  for (const record of records) {
+    count += record.headingId === undefined ? 0 : (problems.get(record.headingId) ?? 0);
+  }
+  return [
+    {
+      label: `Records of ${type?.label ?? first.recordType}`,
+      about: [
+        `${plural(records.length, 'record')} in sections`,
+        ...(set === undefined ? [] : [set]),
+      ].join(' · '),
+      problems: count,
+      target: set === undefined ? { recordType: first.recordType } : { set },
+    },
+  ];
+}
+
 /**
  * "Data in this document", in the document's properties (item 310): its tables of records, forms
  * and views, each with its type or set, its records and its problems, and a way to the data editor.
@@ -221,15 +320,19 @@ export function documentDataSection(
   blocks: readonly Block[],
   problems: ReadonlyMap<string, number>,
   host: DataSectionsHost,
+  records: readonly RecordView[] = [],
 ): HTMLElement | undefined {
-  const found = dataBlocks(blocks, host.dataSets);
+  const found = [
+    ...sectionRecordBlocks(records, problems, host),
+    ...dataBlocks(blocks, host.dataSets),
+  ];
   if (found.length === 0) return undefined;
   const root = el('section', 'inspector-section document-data');
   root.append(el('h2', undefined, 'Data in this document'));
   const list = el('ul', 'data-blocks');
   for (const block of found) {
     const item = el('li');
-    const count = block.id === undefined ? 0 : (problems.get(block.id) ?? 0);
+    const count = block.problems ?? (block.id === undefined ? 0 : (problems.get(block.id) ?? 0));
     item.append(
       el('b', undefined, block.label),
       ' ',

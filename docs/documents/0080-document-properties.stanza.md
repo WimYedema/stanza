@@ -3,7 +3,7 @@ stanza-format: 1
 title: "Document properties"
 type: "adr"
 items:
-  - "257"
+  - "B-257"
 number: "0080"
 packages:
   - "vscode"

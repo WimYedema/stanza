@@ -4,7 +4,7 @@ title: "Cover background image"
 type: "adr"
 decided: "2026-11-27"
 items:
-  - "227"
+  - "B-227"
 number: "0097"
 packages:
   - "core"

@@ -9,6 +9,7 @@ import {
   DEFAULT_BREAK_STYLE,
   FIGURE_STYLE,
   LIST_STYLES,
+  RECORD_HEADING_STYLE,
   RESERVED_TABLE_STYLE,
   defaultHeadingStyle,
   resolveTableStyle,
@@ -18,6 +19,7 @@ import {
 } from '@stanza/core';
 import { breakClass, listItemClass, paragraphClass, tableClass } from '@stanza/css';
 import { styleOf } from './block-styles.js';
+import { RECORDS_META, recordHeadingPositions, type EditorRecords } from './record-sections.js';
 
 /**
  * Puts the classes of ADR 0021 on the blocks of the editor (ADR 0022). A class depends on the
@@ -40,7 +42,12 @@ interface Context {
   readonly listStyle: StyleName | undefined;
 }
 
-function decorations(doc: EditorNode, stylesheet: Stylesheet): DecorationSet {
+function decorations(
+  doc: EditorNode,
+  stylesheet: Stylesheet,
+  records: EditorRecords | undefined,
+): DecorationSet {
+  const recordHeadings = recordHeadingPositions(doc, records);
   const found: Decoration[] = [];
   const add = (node: EditorNode, pos: number, name: StyleName, build: (n: StyleName) => string) => {
     found.push(Decoration.node(pos, pos + node.nodeSize, { class: build(name) }));
@@ -51,7 +58,10 @@ function decorations(doc: EditorNode, stylesheet: Stylesheet): DecorationSet {
     switch (node.type.name) {
       case 'heading': {
         const level = Number(node.attrs['level']) as HeadingLevel;
-        add(node, pos, styleOf(node) ?? defaultHeadingStyle(level), paragraphClass);
+        const fallback = recordHeadings.has(pos)
+          ? RECORD_HEADING_STYLE
+          : defaultHeadingStyle(level);
+        add(node, pos, styleOf(node) ?? fallback, paragraphClass);
         break;
       }
       case 'paragraph':
@@ -120,6 +130,8 @@ function decorations(doc: EditorNode, stylesheet: Stylesheet): DecorationSet {
 export interface ContextClassesOptions {
   /** The stylesheet in force, read whenever the classes are computed. */
   readonly stylesheet: () => Stylesheet;
+  /** The records in the sections of the document, whose headings have their own style. */
+  readonly records: () => EditorRecords | undefined;
 }
 
 export const ContextClasses = Extension.create<ContextClassesOptions>({
@@ -128,17 +140,20 @@ export const ContextClasses = Extension.create<ContextClassesOptions>({
     stylesheet: () => {
       throw new Error('ContextClasses needs a stylesheet.');
     },
+    records: () => undefined,
   }),
   addProseMirrorPlugins() {
-    const { stylesheet } = this.options;
+    const { stylesheet, records } = this.options;
     return [
       new Plugin<DecorationSet>({
         key: stylesKey,
         state: {
-          init: (_config, state) => decorations(state.doc, stylesheet()),
+          init: (_config, state) => decorations(state.doc, stylesheet(), records()),
           apply: (tr, previous, _old, state) =>
-            tr.docChanged || tr.getMeta(stylesKey) === REFRESH_CLASSES
-              ? decorations(state.doc, stylesheet())
+            tr.docChanged ||
+            tr.getMeta(stylesKey) === REFRESH_CLASSES ||
+            tr.getMeta(RECORDS_META) === true
+              ? decorations(state.doc, stylesheet(), records())
               : previous,
         },
         props: { decorations: (state) => stylesKey.getState(state) },

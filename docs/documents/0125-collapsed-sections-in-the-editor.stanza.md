@@ -4,7 +4,7 @@ title: "Collapsed sections in the editor"
 type: "adr"
 decided: "2026-12-09"
 items:
-  - "328"
+  - "B-328"
 number: "0125"
 packages:
   - "editor"

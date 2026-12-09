@@ -78,7 +78,10 @@ import {
   RECORD_NAME_CLASS,
   RECORD_OFFER_CLASS,
   RecordSections,
+  recordViewAt,
+  recordViews,
   type EditorRecords,
+  type RecordView,
 } from './record-sections.js';
 import { FIGURE_CSS, FigureView, type DiagramPanel } from './figure-view.js';
 import { NUMBER_REF_CSS, NumberRefView } from './number-ref-view.js';
@@ -396,6 +399,10 @@ export interface StanzaEditor {
   setRecordTypes(types: readonly RecordType[]): void;
   /** Draws the records in the sections again, for the document's type as it is now (ADR 0118). */
   setRecords(records: EditorRecords | undefined): void;
+  /** The record in a section that holds the cursor, when the document's type has records. */
+  getRecordAt(): RecordView | undefined;
+  /** The records in the sections of the document, when its type has them. */
+  getRecords(): readonly RecordView[];
   /** Read-only previews cannot run editing commands or change the document through input. */
   setEditable(editable: boolean): void;
   /** Inserts a reference to an offered figure or table, by its place in the list (item 220). */
@@ -566,11 +573,11 @@ export function stanzaExtensions(
   return [
     ...schemaExtensions(schemes),
     GapCursor,
-    Annotations.configure({ stylesheet }),
+    Annotations.configure({ stylesheet, records }),
     ChangeMarks,
     ReviewHighlights,
     BlockIds.configure({ ...ids, notice }),
-    ContextClasses.configure({ stylesheet }),
+    ContextClasses.configure({ stylesheet, records }),
     StanzaBlockView.configure({
       stylesheet,
       views,
@@ -750,6 +757,11 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       records = value;
       editor.view.dispatch(editor.state.tr.setMeta(RECORDS_META, true));
     },
+    getRecordAt: () =>
+      records === undefined
+        ? undefined
+        : recordViewAt(editor.state.doc, records, editor.state.selection.from),
+    getRecords: () => (records === undefined ? [] : recordViews(editor.state.doc, records)),
     acceptNumberSuggestion: (index) => {
       const accepted = acceptNumberSuggestion(editor.view, stylesheet, index);
       if (accepted) editor.view.focus();

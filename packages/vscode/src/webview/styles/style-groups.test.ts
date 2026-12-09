@@ -64,6 +64,7 @@ describe('the samples of a stylesheet', () => {
       'figure',
       'caption',
       'table-of-figures',
+      'record-heading',
       'break',
     ]);
     expect(samples.find((sample) => sample.name === 'figure-note')?.group).toBe('figures');

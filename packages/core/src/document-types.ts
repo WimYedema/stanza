@@ -1,4 +1,5 @@
 import type { DataRecord, RecordSet } from './data-sets.js';
+import { RECORD_HEADING_STYLE } from './default-styles.js';
 import type { Diagnostic } from './diagnostic.js';
 import { inlineText, type Block, type Document, type Heading, type List } from './document.js';
 import { isSafeRelativePath } from './paths.js';
@@ -50,10 +51,44 @@ export interface RecordsRule {
   readonly body?: string;
   /** The heading one level up gives a field its value. */
   readonly group?: { readonly level: number; readonly field: string };
+  /** The heading holds the key before the title, as written: `'{number}: {title}'` (ADR 0126). */
+  readonly heading?: string;
 }
 
 /** The field of a record type that holds the heading of a record in a section (ADR 0118). */
 export const RECORD_TITLE_FIELD = 'title';
+
+/**
+ * The form of a key in a heading, and of a key that is found in text (ADR 0126): letters, an
+ * optional hyphen and digits, such as `T6`, `REQ-12` or `B-158`.
+ */
+export const HEADING_KEY = /^[A-Za-z]+-?[0-9]+$/;
+
+/** The separator between the key and the title of a record heading (ADR 0126). */
+export const HEADING_KEY_SEPARATOR = ': ';
+
+const HEADING_PATTERN = /^\{([a-z][a-z0-9]*(?:-[a-z0-9]+)*)\}: \{title\}$/;
+
+/** The key field that a `heading` pattern names, or undefined when it is not a pattern. */
+export function headingKeyField(pattern: string): string | undefined {
+  return HEADING_PATTERN.exec(pattern)?.[1];
+}
+
+/** The key and the title of a record heading's text, or undefined without a key and `: `. */
+export function splitRecordHeading(
+  text: string,
+): { readonly key: string; readonly title: string } | undefined {
+  const at = text.indexOf(HEADING_KEY_SEPARATOR);
+  if (at < 0) return undefined;
+  const key = text.slice(0, at);
+  if (!HEADING_KEY.test(key)) return undefined;
+  return { key, title: text.slice(at + HEADING_KEY_SEPARATOR.length).trim() };
+}
+
+/** Whether every key of a sequence with this prefix has the form of a key in a heading. */
+export function isHeadingKeyPrefix(prefix: string): boolean {
+  return /^[A-Za-z]+-?$/.test(prefix);
+}
 
 export interface DocumentType {
   readonly name: string;
@@ -140,6 +175,36 @@ function recordsRuleProblems(
         'The field of a group is neither the title nor the body.',
         `${path}.group.field`,
       );
+    }
+  }
+  if (rule.heading !== undefined) {
+    const at = `${path}.heading`;
+    const name = headingKeyField(rule.heading);
+    if (name === undefined) {
+      report(
+        'invalid-document-type',
+        `The heading of a record is written as "{key}: {title}", where key is the key field of ${record.name}.`,
+        at,
+      );
+    } else if (record.key !== name) {
+      report(
+        'invalid-document-type',
+        record.key === undefined
+          ? `The record type ${record.name} has no key field for its headings.`
+          : `"${name}" is not the key field of ${record.name}, which is "${record.key}".`,
+        at,
+      );
+    } else {
+      const sequence = recordField(record, name)?.sequence;
+      const parsed = sequence === undefined ? undefined : parseSequence(sequence);
+      if (parsed !== undefined && !isHeadingKeyPrefix(parsed.prefix)) {
+        problems.push({
+          severity: 'error',
+          code: 'record-heading-key',
+          message: `The keys of the sequence "${sequence ?? ''}" cannot be in a heading: a key in a heading is letters, an optional hyphen and digits, such as B-158, so its sequence starts with letters, such as 'B-0'.`,
+          path: at,
+        });
+      }
     }
   }
   return problems;
@@ -313,6 +378,27 @@ export function recordSections(document: Document, type: DocumentType): readonly
       },
     ];
   });
+}
+
+/**
+ * The document with each record heading that has no style of its own in `record-heading` (ADR
+ * 0126), for what draws, numbers and lists headings. Never written back to the file.
+ */
+export function withRecordHeadingStyles(document: Document, type: DocumentType): Document {
+  const indices = new Set(
+    recordSections(document, type)
+      .filter((section) => section.heading.style === undefined)
+      .map((section) => section.index),
+  );
+  if (indices.size === 0) return document;
+  return {
+    ...document,
+    blocks: document.blocks.map((block, index) =>
+      indices.has(index) && block.type === 'heading'
+        ? { ...block, style: RECORD_HEADING_STYLE }
+        : block,
+    ),
+  };
 }
 
 /** A line of a list of fields: `name: value`, or why it is not one. */

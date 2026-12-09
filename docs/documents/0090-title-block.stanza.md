@@ -4,7 +4,7 @@ title: "Title block"
 type: "adr"
 decided: "2026-11-25"
 items:
-  - "232"
+  - "B-232"
 number: "0090"
 packages:
   - "core"

@@ -3,6 +3,7 @@ import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
+  RECORD_HEADING_STYLE,
   numberHeadings,
   type Block,
   type Diagnostic,
@@ -10,6 +11,7 @@ import {
   type Stylesheet,
 } from '@stanza/core';
 import { styleOf } from './block-styles.js';
+import { RECORDS_META, recordHeadingPositions, type EditorRecords } from './record-sections.js';
 import { captionIndex, editorIndex } from './captions.js';
 
 /**
@@ -38,14 +40,16 @@ export const annotationsKey = new PluginKey<State>('stanza-annotations');
 export const REFRESH_ANNOTATIONS: Meta = {};
 
 /** The headings of the top level as blocks of the model, which is all that the numbering reads. */
-function headingBlocks(doc: EditorNode): Block[] {
+function headingBlocks(doc: EditorNode, records?: EditorRecords): Block[] {
   const blocks: Block[] = [];
-  doc.forEach((node) => {
+  const recordHeadings = recordHeadingPositions(doc, records);
+  doc.forEach((node, pos) => {
     if (node.type.name !== 'heading') {
       blocks.push({ type: 'paragraph', content: [] });
       return;
     }
-    const style = styleOf(node);
+    // A record heading has the style `record-heading`, which is never numbered (ADR 0126).
+    const style = styleOf(node) ?? (recordHeadings.has(pos) ? RECORD_HEADING_STYLE : undefined);
     blocks.push({
       type: 'heading',
       level: Number(node.attrs['level']) as HeadingLevel,
@@ -79,11 +83,12 @@ function build(
   doc: EditorNode,
   stylesheet: Stylesheet,
   diagnostics: readonly Diagnostic[],
+  records?: EditorRecords,
 ): DecorationSet {
   const found: Decoration[] = [];
 
   const labels = numberHeadings(
-    { meta: { fields: {} }, blocks: headingBlocks(doc) },
+    { meta: { fields: {} }, blocks: headingBlocks(doc, records) },
     stylesheet,
   ).labels;
   let pos = 0;
@@ -187,6 +192,8 @@ export function diagnosticPlaces(state: EditorState): readonly DiagnosticPlace[]
 export interface AnnotationsOptions {
   /** The stylesheet in force, read whenever the numbers are computed. */
   readonly stylesheet: () => Stylesheet;
+  /** The records in the sections of the document, whose headings are never numbered. */
+  readonly records: () => EditorRecords | undefined;
 }
 
 export const Annotations = Extension.create<AnnotationsOptions>({
@@ -195,22 +202,27 @@ export const Annotations = Extension.create<AnnotationsOptions>({
     stylesheet: () => {
       throw new Error('Annotations needs a stylesheet.');
     },
+    records: () => undefined,
   }),
   addProseMirrorPlugins() {
-    const { stylesheet } = this.options;
+    const { stylesheet, records } = this.options;
     return [
       new Plugin<State>({
         key: annotationsKey,
         state: {
           init: (_config, state) => ({
             diagnostics: [],
-            decorations: build(state.doc, stylesheet(), []),
+            decorations: build(state.doc, stylesheet(), [], records()),
           }),
           apply: (tr, previous, _old, state) => {
             const meta = tr.getMeta(annotationsKey) as Meta | undefined;
-            if (!tr.docChanged && meta === undefined) return previous;
+            const redraw = tr.getMeta(RECORDS_META) === true;
+            if (!tr.docChanged && meta === undefined && !redraw) return previous;
             const diagnostics = meta?.diagnostics ?? previous.diagnostics;
-            return { diagnostics, decorations: build(state.doc, stylesheet(), diagnostics) };
+            return {
+              diagnostics,
+              decorations: build(state.doc, stylesheet(), diagnostics, records()),
+            };
           },
         },
         props: { decorations: (state) => annotationsKey.getState(state)?.decorations },

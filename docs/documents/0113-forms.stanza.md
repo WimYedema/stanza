@@ -4,9 +4,9 @@ title: "Forms"
 type: "adr"
 decided: "2026-12-04"
 items:
-  - "100"
-  - "101"
-  - "102"
+  - "B-100"
+  - "B-101"
+  - "B-102"
 number: "0113"
 packages:
   - "core"

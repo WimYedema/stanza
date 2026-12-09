@@ -31,7 +31,7 @@ record-types:
     label: 'Backlog item'
     key: number
     fields:
-      number: { type: text, sequence: '0', required: true }
+      number: { type: text, sequence: 'B-0', required: true }
       title: { type: text, required: true }
       size: { type: choice, values: [XS, S, M, L, XL], required: true }
       theme: { type: text }
@@ -48,9 +48,14 @@ document-types:
       - { heading: 'Consequences', content: text }
       - { heading: 'Alternatives considered', required: false, content: text }
   backlog:
-    records: { type: backlog-item, level: 3, body: text, group: { level: 2, field: theme } }
+    records:
+      type: backlog-item
+      level: 3
+      body: text
+      group: { level: 2, field: theme }
+      heading: '{number}: {title}'
   backlog-done:
-    records: { type: backlog-item, level: 2, body: text }
+    records: { type: backlog-item, level: 2, body: text, heading: '{number}: {title}' }
 data:
   adrs: { documents: adr }
   backlog: { sections: [backlog, backlog-done] }

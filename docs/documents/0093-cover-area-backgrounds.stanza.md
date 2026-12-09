@@ -4,7 +4,7 @@ title: "Cover area backgrounds"
 type: "adr"
 decided: "2026-11-25"
 items:
-  - "226"
+  - "B-226"
 number: "0093"
 packages:
   - "core"

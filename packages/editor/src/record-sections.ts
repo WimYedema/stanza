@@ -11,13 +11,16 @@ import {
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import {
   BODY_STYLE,
+  HEADING_KEY_SEPARATOR,
   RECORD_TITLE_FIELD,
   RESERVED_TABLE_STYLE,
   fieldLine,
+  headingKeyField,
   nextInSequence,
   parseSequence,
   readFieldValue,
   resolveTableStyle,
+  splitRecordHeading,
   type RawValue,
   type RecordField,
   type RecordType,
@@ -155,7 +158,14 @@ function givenFields(rule: RecordsRule): ReadonlySet<string> {
   const given = new Set([RECORD_TITLE_FIELD]);
   if (rule.group !== undefined) given.add(rule.group.field);
   if (rule.body !== undefined) given.add(rule.body);
+  const key = headingKey(rule);
+  if (key !== undefined) given.add(key);
   return given;
+}
+
+/** The key field that the headings of the records hold, if they hold one (ADR 0126). */
+function headingKey(rule: RecordsRule): string | undefined {
+  return rule.heading === undefined ? undefined : headingKeyField(rule.heading);
 }
 
 /** The fields a list of fields can hold, in the order of the type. */
@@ -274,7 +284,7 @@ function decorations(
       } else if (field === undefined) {
         classes.push(FORM_INVALID_CLASS);
         title = given.has(line.name)
-          ? `The field ${line.name} is not written in the list; the ${line.name === RECORD_TITLE_FIELD ? 'heading' : line.name === records.rule.body ? 'text under the list' : 'heading above'} gives it.`
+          ? `The field ${line.name} is not written in the list; the ${line.name === RECORD_TITLE_FIELD || line.name === headingKey(records.rule) ? 'heading' : line.name === records.rule.body ? 'text under the list' : 'heading above'} gives it.`
           : `"${line.name}" is no field of ${type.name}.`;
       } else if (seen.has(field.name)) {
         classes.push(FORM_INVALID_CLASS);
@@ -515,6 +525,86 @@ function outOfHidden(
   return target === null ? undefined : state.tr.setSelection(target);
 }
 
+/** The positions of the headings of the records, which take the style `record-heading` (ADR 0126). */
+export function recordHeadingPositions(
+  doc: EditorNode,
+  records: EditorRecords | undefined,
+): ReadonlySet<number> {
+  if (records === undefined) return new Set();
+  return new Set(recordsOf(doc, records).map((record) => record.headingPos));
+}
+
+/** A record in a section as the inspector shows it (B-356). */
+export interface RecordView {
+  /** The name of its record type. */
+  readonly recordType: string;
+  /** Its key: from the heading (ADR 0126) or its list; undefined when it has none. */
+  readonly key?: string;
+  /** Its title, the heading without the key. */
+  readonly title: string;
+  /** The lines of its list of fields that name a field, with their values, as written. */
+  readonly fields: readonly { readonly name: string; readonly value: string }[];
+  /** Whether it has text after its list of fields. */
+  readonly body: boolean;
+  /** The text of the group heading above it, when the type has groups (ADR 0118). */
+  readonly group?: { readonly field: string; readonly value: string };
+  /** The ID and the position of its heading. */
+  readonly headingId?: string;
+  readonly headingPos: number;
+}
+
+/** What a record of the document is, as `recordsOf` finds it. */
+function recordView(doc: EditorNode, record: RecordAt, records: EditorRecords): RecordView {
+  const { rule, recordType } = records;
+  const text = record.heading.textContent.trim();
+  const inHeading = headingKey(rule);
+  const split = inHeading === undefined ? undefined : splitRecordHeading(text);
+  const fields = record.lines.flatMap((line) =>
+    line.name === undefined ? [] : [{ name: line.name, value: line.value }],
+  );
+  const listed = fields.find((field) => field.name === recordType.key)?.value;
+  const key = split?.key ?? (listed === '' ? undefined : listed);
+  const id: unknown = record.heading.attrs['id'];
+  const after =
+    record.listPos === undefined || record.list === undefined
+      ? record.headingPos + record.heading.nodeSize
+      : record.listPos + record.list.nodeSize;
+  let group: RecordView['group'];
+  if (rule.group !== undefined) {
+    const { field, level: groupLevel } = rule.group;
+    doc.forEach((node, pos) => {
+      if (pos >= record.headingPos || node.type.name !== 'heading') return;
+      if (level(node) > groupLevel) return;
+      group = level(node) === groupLevel ? { field, value: node.textContent.trim() } : undefined;
+    });
+  }
+  return {
+    recordType: recordType.name,
+    ...(key !== undefined ? { key } : {}),
+    ...(group !== undefined ? { group } : {}),
+    title: split?.title ?? text,
+    fields,
+    body: after < record.end,
+    ...(typeof id === 'string' && id !== '' ? { headingId: id } : {}),
+    headingPos: record.headingPos,
+  };
+}
+
+/** The records of the document, as the inspector shows them. */
+export function recordViews(doc: EditorNode, records: EditorRecords): readonly RecordView[] {
+  return recordsOf(doc, records).map((record) => recordView(doc, record, records));
+}
+
+/** The record that holds a position, from its heading to the end of its body. */
+export function recordViewAt(
+  doc: EditorNode,
+  records: EditorRecords,
+  pos: number,
+): RecordView | undefined {
+  const record = recordsOf(doc, records).find((each) => pos >= each.headingPos && pos < each.end);
+  return record === undefined ? undefined : recordView(doc, record, records);
+}
+
 /** Insert record: a heading and its list of fields, after the record at the cursor (ADR 0118). */
 export function insertRecord(state: EditorState, records: EditorRecords): Transaction | string {
   const { heading, bulletList, listItem, paragraph } = state.schema.nodes;
@@ -542,7 +632,10 @@ export function insertRecord(state: EditorState, records: EditorRecords): Transa
     type.key === undefined ? undefined : type.fields.find((f) => f.name === type.key);
   const sequence = keyField?.sequence === undefined ? undefined : parseSequence(keyField.sequence);
   const keys = new Set(records.keys ?? []);
+  const inHeading = headingKey(rule) !== undefined && headingKey(rule) === keyField?.name;
   for (const record of recordsOf(doc, records)) {
+    const split = inHeading ? splitRecordHeading(record.heading.textContent.trim()) : undefined;
+    if (split !== undefined) keys.add(split.key);
     for (const line of record.lines) {
       if (line.name === keyField?.name && line.value !== '') keys.add(line.value);
     }
@@ -552,7 +645,14 @@ export function insertRecord(state: EditorState, records: EditorRecords): Transa
       return [`${field.name}: ${nextInSequence(sequence, keys)}`];
     return field.required ? [`${field.name}:`] : [];
   });
-  const made = [heading.create({ level: rule.level })];
+  // A heading that holds the key starts with the next key and the separator (ADR 0126).
+  const prefix =
+    inHeading && sequence !== undefined
+      ? nextInSequence(sequence, keys) + HEADING_KEY_SEPARATOR
+      : '';
+  const made = [
+    heading.create({ level: rule.level }, prefix === '' ? undefined : state.schema.text(prefix)),
+  ];
   if (lines.length > 0) {
     made.push(
       bulletList.create(
@@ -562,7 +662,7 @@ export function insertRecord(state: EditorState, records: EditorRecords): Transa
     );
   }
   const tr = state.tr.insert(at, made).setMeta(RECORD_FIELDS_STRUCTURE, true);
-  tr.setSelection(TextSelection.create(tr.doc, at + 1));
+  tr.setSelection(TextSelection.create(tr.doc, at + 1 + prefix.length));
   return tr.scrollIntoView();
 }
 

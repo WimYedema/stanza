@@ -4,7 +4,7 @@ title: "The ADR index from the ADRs"
 type: "adr"
 decided: "2026-12-06"
 items:
-  - "319"
+  - "B-319"
 number: "0119"
 packages:
   - "project"

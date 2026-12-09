@@ -27,6 +27,7 @@ export function recordsViews(
         level: rule.level,
         ...(rule.body !== undefined ? { body: rule.body } : {}),
         ...(rule.group !== undefined ? { group: rule.group } : {}),
+        ...(rule.heading !== undefined ? { heading: rule.heading } : {}),
         named: type.sections
           .filter((section) => section.level === rule.level)
           .map((section) => section.heading),

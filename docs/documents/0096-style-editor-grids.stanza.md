@@ -4,7 +4,7 @@ title: "Editing grids in the style editor"
 type: "adr"
 decided: "2026-11-27"
 items:
-  - "230"
+  - "B-230"
 number: "0096"
 packages:
   - "vscode"

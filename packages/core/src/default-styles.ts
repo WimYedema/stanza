@@ -13,6 +13,12 @@ export const LIST_STYLES = {
   numbered: styleName('list-numbered'),
 };
 
+/**
+ * The style of a heading that is a record (ADR 0126), whatever its level. It is never numbered,
+ * and the table of contents leaves it out.
+ */
+export const RECORD_HEADING_STYLE = styleName('record-heading');
+
 const HEADING_STYLES = [1, 2, 3, 4, 5, 6].map((level) => styleName(`heading-${String(level)}`));
 
 export function defaultHeadingStyle(level: number): StyleName {

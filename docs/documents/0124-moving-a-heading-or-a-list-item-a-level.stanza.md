@@ -4,7 +4,7 @@ title: "Moving a heading or a list item a level"
 type: "adr"
 decided: "2026-12-09"
 items:
-  - "327"
+  - "B-327"
 number: "0124"
 packages:
   - "editor"

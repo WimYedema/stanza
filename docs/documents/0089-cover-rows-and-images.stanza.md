@@ -4,7 +4,7 @@ title: "Cover rows and images"
 type: "adr"
 decided: "2026-11-25"
 items:
-  - "221"
+  - "B-221"
 number: "0089"
 packages:
   - "core"

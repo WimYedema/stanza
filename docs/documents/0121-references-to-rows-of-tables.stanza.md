@@ -4,8 +4,8 @@ title: "References to rows of tables"
 type: "adr"
 decided: "2026-12-06"
 items:
-  - "175"
-  - "322"
+  - "B-175"
+  - "B-322"
 number: "0121"
 packages:
   - "core"

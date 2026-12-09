@@ -1,3 +1,4 @@
+import { BODY_STYLE, RECORD_HEADING_STYLE } from './default-styles.js';
 import type { Figure } from './document.js';
 import type { ImageInfo } from './image-info.js';
 import { PAGE_SIZES } from './page-template.js';
@@ -39,6 +40,17 @@ export const BUILT_IN_FIGURE_STYLE: ParagraphStyle = {
 };
 
 /**
+ * The `record-heading` style of a stylesheet that declares none (ADR 0126): the text of the body,
+ * bold, with space before, kept with the record it starts.
+ */
+export const BUILT_IN_RECORD_HEADING_STYLE: ParagraphStyle = {
+  basedOn: BODY_STYLE,
+  text: { bold: true },
+  paragraph: { spaceBeforePt: 12, spaceAfterPt: 4, keepWithNext: true },
+  variants: {},
+};
+
+/**
  * The stylesheet with the styles that it may leave out filled in (ADR 0102, ADR 0103): the
  * `figure`, `caption` and `table-of-figures` styles. What builds and draws documents uses this; what edits the stylesheet file does
  * not.
@@ -49,6 +61,7 @@ export function withBuiltInStyles(stylesheet: Stylesheet): Stylesheet {
       [FIGURE_STYLE, BUILT_IN_FIGURE_STYLE],
       [CAPTION_STYLE, BUILT_IN_CAPTION_STYLE],
       [TABLE_OF_FIGURES_STYLE, BUILT_IN_TABLE_OF_FIGURES_STYLE],
+      [RECORD_HEADING_STYLE, BUILT_IN_RECORD_HEADING_STYLE],
     ] as const
   ).filter(([name]) => !stylesheet.paragraphStyles.has(name));
   if (missing.length === 0) return stylesheet;

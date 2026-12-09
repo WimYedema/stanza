@@ -4,7 +4,7 @@ title: "The ID a diagram is drawn under"
 type: "adr"
 decided: "2026-12-09"
 items:
-  - "323"
+  - "B-323"
 number: "0123"
 packages:
   - "core"
