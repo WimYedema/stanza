@@ -33,7 +33,6 @@ sort: [number]
 | Number | Topic | Summary |
 | --- | --- | --- |
 | [0058](0058-page-break-guides.stanza.md) | VS Code extension | Document view: findings on page layout in the editor (open). |
-| [0125](0125-collapsed-sections-in-the-editor.stanza.md) | Editor | A section can be collapsed under its heading in the editor; a view only, never in the file or the DOCX. |
 
 <!-- stanza: #dfbbe0fmp8 -->
 ## Format and domain
