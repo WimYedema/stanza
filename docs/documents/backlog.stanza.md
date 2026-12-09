@@ -46,6 +46,13 @@ Add a field from a record's list: on a line `name: value` of a record that names
 
 Hints: records while typing. A heading that starts with a key of the form of ADR 0126, `B-1: First item`, in a document without records, gets the hint "Create records", which is B-358. A line `name: value` under a record that names no field gets "Add field", which is B-359. A list of `name: value` lines under headings of one level in a document without records gets "Create records" once, for the level. Proposed with the product owner on 2026-12-09.
 
+<!-- stanza: #1nextcg9dm -->
+### B-362: The marks of a record heading in the editor
+
+- size: S
+
+The marks of a record heading in the editor (ADR 0126, left from B-357): the editor checks the marks of a heading against the heading style of its level (`textStyle` in `block-styles.ts`), also when the heading is a record's, whose style is `record-heading`. In a stylesheet whose headings forbid `strong`, the editor refuses bold in a record heading that the build allows, and the other way round. `textStyle` and the commands that use it need to know the records of the document, as the editor's classes and heading numbers do since B-357. Found by B-357, added by the product owner on 2026-12-09.
+
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
 
