@@ -33,7 +33,6 @@ sort: [number]
 | Number | Topic | Summary |
 | --- | --- | --- |
 | [0058](0058-page-break-guides.stanza.md) | VS Code extension | Document view: findings on page layout in the editor (open). |
-| [0127](0127-records-set-up-from-the-document.stanza.md) | VS Code extension | Create data set on a heading and Add field on a field line write stanza.yaml from the document editor. |
 
 <!-- stanza: #dfbbe0fmp8 -->
 ## Format and domain

@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Records set up from the document"
 type: "adr"
+decided: "2026-12-09"
 items:
   - "B-358"
   - "B-359"
@@ -13,7 +14,7 @@ packages:
 refines:
   - "0114"
   - "0118"
-status: "Proposed"
+status: "Accepted"
 summary: "Create data set on a heading and Add field on a field line write stanza.yaml from the document editor."
 topic: "VS Code extension"
 ---
@@ -21,7 +22,7 @@ topic: "VS Code extension"
 <!-- stanza: #xx5jgg3rmp -->
 # Records set up from the document
 
-Backlog items B-358 and B-359, asked for by the product owner on 2026-12-09, who decided that Create data set is not offered in a document that already has a type, and that fields are added with one click, never while typing. Refines ADR 0114 (the data editor), which is the only place today where record types and document types are made, and ADR 0118 (records in sections). Builds on ADR 0126 (keys in headings).
+Backlog items B-358 and B-359, asked for by the product owner on 2026-12-09, who decided that Create data set is not offered in a document that already has a type, and that fields are added with one click, never while typing, and accepted this ADR on 2026-12-09 with its defaults. Refines ADR 0114 (the data editor), which is the only place today where record types and document types are made, and ADR 0118 (records in sections). Builds on ADR 0126 (keys in headings).
 
 <!-- stanza: #5s1pqvt8jp -->
 ## Context
