@@ -82,6 +82,11 @@ export type EditorCommand =
   | { readonly type: 'toggle-list'; readonly kind: 'bulleted' | 'numbered' }
   | { readonly type: 'sink-list-item' }
   | { readonly type: 'lift-list-item' }
+  /**
+   * A heading one level up (`out`) or down (`in`) with every heading of its section, or a list item
+   * one level out or in with the items nested in it (item 327). One step of the history.
+   */
+  | { readonly type: 'move-level'; readonly direction: 'out' | 'in' }
   | { readonly type: 'toggle-code-block'; readonly language?: string }
   | { readonly type: 'insert-stanza-block'; readonly kind: string; readonly text: string }
   /** A break after the block at the cursor (ADR 0117), with a paragraph after it for the cursor. */
@@ -449,6 +454,85 @@ function planHeading(state: EditorState, level: HeadingLevel): Plan {
     // Style names belong to a kind of block, so the new block has the default style.
     tr.setNodeMarkup(pos, found.type, { id: idOf(node), level, style: null });
   }
+  return done(tr);
+}
+
+/** The depth of the list item at the cursor, and whether its list is inside another item. */
+function listItemAt(state: EditorState): { readonly nested: boolean } | undefined {
+  const { $from } = state.selection;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    const name = $from.node(depth).type.name;
+    if (name === 'tableCell' || name === 'tableHeader') return undefined;
+    if (name !== 'listItem') continue;
+    for (let outer = depth - 1; outer > 0; outer -= 1) {
+      if ($from.node(outer).type.name === 'listItem') return { nested: true };
+    }
+    return { nested: false };
+  }
+  return undefined;
+}
+
+/**
+ * A heading and its section one level up or down, or a list item with its nested items (item 327).
+ * The section of a heading runs to the next heading of the same or a higher level. Going down is
+ * refused where the heading would be more than one level deeper than the heading before it, as
+ * `set-heading` refuses it, or where a heading of the section would go past level 6; going up is
+ * refused for a level 1 heading. A named style stays: no style is tied to a level.
+ */
+function planMoveLevel(state: EditorState, direction: 'out' | 'in'): Plan {
+  const item = state.schema.nodes['listItem'];
+  const inList = listItemAt(state);
+  if (item !== undefined && inList !== undefined) {
+    if (direction === 'in') {
+      return fromCommand(
+        state,
+        sinkListItem(item),
+        'The first item of a list cannot go in a level.',
+      );
+    }
+    if (!inList.nested) {
+      return refuse('not-applicable', 'The item is at the outer level of its list already.');
+    }
+    return fromCommand(state, liftListItem(item), 'Put the cursor in a list item.');
+  }
+  const { $from } = state.selection;
+  const heading = $from.depth === 1 ? $from.parent : undefined;
+  const own: unknown = heading?.attrs['level'];
+  if (heading?.type.name !== 'heading' || typeof own !== 'number') {
+    return refuse('not-applicable', 'Put the cursor in a heading or a list item.');
+  }
+  const start = $from.index(0);
+  const section: { readonly pos: number; readonly level: number }[] = [];
+  let pos = $from.before(1);
+  for (let index = start; index < state.doc.childCount; index += 1) {
+    const node = state.doc.child(index);
+    const level: unknown = node.attrs['level'];
+    if (node.type.name === 'heading' && typeof level === 'number') {
+      if (index > start && level <= own) break;
+      section.push({ pos, level });
+    }
+    pos += node.nodeSize;
+  }
+  if (direction === 'out' && own === 1) {
+    return refuse('heading-level', 'A level 1 heading cannot go up a level.');
+  }
+  if (direction === 'in') {
+    const previous = headingBefore(state, $from.before(1));
+    if (own + 1 > maxHeadingLevel(previous)) {
+      return refuse(
+        'heading-level',
+        previous === undefined
+          ? 'The first heading of a document is level 1.'
+          : `A heading here is at most level ${String(maxHeadingLevel(previous))}, one deeper than the heading before it (level ${String(previous)}).`,
+      );
+    }
+    if (section.some(({ level }) => level >= 6)) {
+      return refuse('heading-level', 'A heading of this section is level 6, the deepest there is.');
+    }
+  }
+  const step = direction === 'in' ? 1 : -1;
+  const tr = state.tr;
+  for (const { pos: at, level } of section) tr.setNodeAttribute(at, 'level', level + step);
   return done(tr);
 }
 
@@ -1044,6 +1128,8 @@ function plan(
         ? refuse('not-applicable', NO_BLOCK)
         : fromCommand(state, liftListItem(item), 'Put the cursor in a list item.');
     }
+    case 'move-level':
+      return planMoveLevel(state, command.direction);
     case 'toggle-code-block':
       return planCodeBlock(state, command.language);
     case 'insert-stanza-block':
