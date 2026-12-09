@@ -13,6 +13,7 @@ import {
 import type { Mark } from '@tiptap/pm/model';
 import { NodeSelection, type EditorState } from '@tiptap/pm/state';
 import { styleOf, textStyle } from './block-styles.js';
+import { recordsIn } from './records-source.js';
 import { selectedFigure } from './commands.js';
 import { cellPlace, markActive, selectedBlocks, tableDepth } from './selection.js';
 
@@ -124,6 +125,7 @@ function labelsOf(
 
 export function editorContext(state: EditorState, stylesheet: Stylesheet): EditorContext {
   const blocks = selectedBlocks(state);
+  const records = recordsIn(state);
   const first = blocks[0];
   const kind = first?.node.type.name;
   const place = first === undefined ? undefined : cellPlace(state.doc.resolve(first.pos));
@@ -152,7 +154,7 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
           allowed:
             blocks.length > 0 &&
             blocks.every(({ node, pos }) => {
-              const own = textStyle(state.doc, pos, node, stylesheet);
+              const own = textStyle(state.doc, pos, node, stylesheet, records);
               return own !== undefined && markAllowed(stylesheet, own, mark);
             }),
         },
@@ -189,7 +191,9 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
     list: first === undefined ? undefined : listKind(state, first.pos),
     style,
     textStyle:
-      first === undefined ? undefined : textStyle(state.doc, first.pos, first.node, stylesheet),
+      first === undefined
+        ? undefined
+        : textStyle(state.doc, first.pos, first.node, stylesheet, records),
     marks,
     characterStyles: activeCharacterStyles(state),
     available: {

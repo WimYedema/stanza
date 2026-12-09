@@ -2,6 +2,7 @@ import {
   BODY_STYLE,
   CAPTION_STYLE,
   LIST_STYLES,
+  RECORD_HEADING_STYLE,
   RESERVED_TABLE_STYLE,
   VARIANT_MARKS,
   defaultHeadingStyle,
@@ -13,6 +14,7 @@ import {
   type VariantMark,
 } from '@stanza/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
+import { isRecordHeading, type RecordHeadings } from './records-source.js';
 import { cellPlace, tableDepth } from './selection.js';
 
 /**
@@ -34,18 +36,23 @@ export const listStyleOf = (list: EditorNode): StyleName =>
 /**
  * The style that decides which marks a block of text may carry, or undefined for a block that
  * takes no marks. `own` stands in for the style of the node itself, to ask what a change would do.
+ * A record's heading without a style of its own has `record-heading` (ADR 0126, B-362).
  */
 export function textStyle(
   doc: EditorNode,
   pos: number,
   node: EditorNode,
   stylesheet: Stylesheet,
+  records?: RecordHeadings,
   own: StyleName | undefined = styleOf(node),
 ): StyleName | undefined {
   const $pos = doc.resolve(pos);
   switch (node.type.name) {
     case 'heading':
-      return own ?? defaultHeadingStyle(Number(node.attrs['level']));
+      if (own !== undefined) return own;
+      return isRecordHeading(doc, pos, node, records)
+        ? RECORD_HEADING_STYLE
+        : defaultHeadingStyle(Number(node.attrs['level']));
     case 'caption':
       return CAPTION_STYLE;
     case 'paragraph': {
@@ -77,12 +84,16 @@ export function variantMarksOf(node: EditorNode): ReadonlySet<VariantMark> {
 }
 
 /** How many blocks carry a mark that their style does not allow, by style and mark. */
-export function violations(doc: EditorNode, stylesheet: Stylesheet): ReadonlyMap<string, number> {
+export function violations(
+  doc: EditorNode,
+  stylesheet: Stylesheet,
+  records?: RecordHeadings,
+): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
   const allowed = new Map<string, boolean>();
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
-    const style = textStyle(doc, pos, node, stylesheet);
+    const style = textStyle(doc, pos, node, stylesheet, records);
     if (style === undefined) return false;
     for (const mark of variantMarksOf(node)) {
       const key = `${style}\u0000${mark}`;
@@ -108,10 +119,11 @@ export function introducedViolations(
   before: EditorNode,
   after: EditorNode,
   stylesheet: Stylesheet,
+  records?: RecordHeadings,
 ): readonly Violation[] {
-  const previous = violations(before, stylesheet);
+  const previous = violations(before, stylesheet, records);
   const introduced: Violation[] = [];
-  for (const [key, count] of violations(after, stylesheet)) {
+  for (const [key, count] of violations(after, stylesheet, records)) {
     if (count <= (previous.get(key) ?? 0)) continue;
     const [style = '', mark = ''] = key.split('\u0000');
     const name = VARIANT_MARKS.find((candidate) => candidate === mark);

@@ -30,6 +30,7 @@ import {
 } from '@stanza/core';
 import { RECORD_FIELDS_CLASS, RECORD_LABEL_CLASS, paragraphClass, tableClass } from '@stanza/css';
 import { DRAWN_CLASS } from './drawn.js';
+import { recordsSourceKey } from './records-source.js';
 import {
   FORM_ACTIVE_CLASS,
   FORM_CONTROL_CLASS,
@@ -708,6 +709,11 @@ export const RecordSections = Extension.create<RecordSectionsOptions>({
   addProseMirrorPlugins() {
     const { records, stylesheet, replacing } = this.options;
     return [
+      // Which headings are records', for the marks they may carry (B-362).
+      new Plugin<() => EditorRecords | undefined>({
+        key: recordsSourceKey,
+        state: { init: () => records, apply: (_tr, source) => source },
+      }),
       new Plugin<DecorationSet>({
         key: recordsKey,
         state: {

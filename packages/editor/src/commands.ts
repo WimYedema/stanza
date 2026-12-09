@@ -36,6 +36,7 @@ import {
   selectedRect,
 } from '@tiptap/pm/tables';
 import { introducedViolations, textStyle } from './block-styles.js';
+import { recordsIn } from './records-source.js';
 import { afterBlockAndCaption, captionIndex, captionPositions } from './captions.js';
 import { BREAK_REPEATED_MESSAGE } from './breaks.js';
 import { FORM_STRUCTURE, cellText, formOf, matchFields } from './forms.js';
@@ -280,7 +281,7 @@ function planToggleMark(
       return refuse('mark-not-allowed', 'Code blocks take no marks.');
     }
     // At a cursor the mark is only remembered for typing, so no change shows the problem later.
-    const style = textStyle(state.doc, first.pos, first.node, stylesheet);
+    const style = textStyle(state.doc, first.pos, first.node, stylesheet, recordsIn(state));
     if (selection.empty && style !== undefined && !markAllowed(stylesheet, style, mark)) {
       return refuseMark(
         stylesheet,
@@ -1178,7 +1179,7 @@ function evaluate(
   if (isRefusal(planned)) return planned;
   let result = withoutPlugins(state);
   for (const tr of planned.transactions) result = result.apply(tr);
-  const introduced = introducedViolations(state.doc, result.doc, stylesheet);
+  const introduced = introducedViolations(state.doc, result.doc, stylesheet, recordsIn(state));
   const [first] = introduced;
   if (first === undefined) return planned;
   const marks = (style: StyleName): string =>

@@ -1,7 +1,7 @@
 import { parseStylesheet } from '@stanza/format';
 
 /** A stylesheet for tests of the commands: styles that offer marks, and some that offer none. */
-const TEXT = `stanza-format: 1
+export const COMMANDS_STYLESHEET_TEXT = `stanza-format: 1
 paragraph-styles:
   body:
     variants:
@@ -28,4 +28,4 @@ table-styles:
   table-plain: { cell-style: plain }
 `;
 
-export const COMMANDS_STYLESHEET = parseStylesheet(TEXT);
+export const COMMANDS_STYLESHEET = parseStylesheet(COMMANDS_STYLESHEET_TEXT);

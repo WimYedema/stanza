@@ -1751,3 +1751,13 @@ Built (ADR 0127): on a heading of a document without a type, the Object tab show
 Add a field from a record's list: on a line `name: value` of a record that names no field of its type, which is an error today, the Object tab offers "Add field name", with its type guessed from the value: a number, a date, a list for values with commas, a yes or no, and text otherwise; the author can change it before adding. The field goes to the record type, after the fields of the lines above it. One click, never on its own: a field is never added while typing, so a typo such as `szie` does not become a field, and a record type needs no lock. A flag that lets typing add fields can come later if it is wanted. Proposed with the product owner on 2026-12-09.
 
 Built (ADR 0127): the Object tab lists, under a record, each line that names no field of its type, with a choice of type that the value suggests (`guessFieldType`) and Add field. The host writes the field into the record type in `stanza.yaml` with the text edits of ADR 0114, after the field of the line above it (`newFieldPlace`), and saves the file; it refuses while the file has unsaved changes, and says what it did in which file.
+
+<!-- stanza: #1nextcg9dm -->
+## B-362: The marks of a record heading in the editor
+
+- size: S
+- done: 2026-12-09
+
+The marks of a record heading in the editor (ADR 0126, left from B-357): the editor checks the marks of a heading against the heading style of its level (`textStyle` in `block-styles.ts`), also when the heading is a record's, whose style is `record-heading`. In a stylesheet whose headings forbid `strong`, the editor refuses bold in a record heading that the build allows, and the other way round. `textStyle` and the commands that use it need to know the records of the document, as the editor's classes and heading numbers do since B-357. Found by B-357, added by the product owner on 2026-12-09.
+
+Built: `textStyle` gives a record's heading without a style of its own `record-heading`, so the marks it may carry follow that style when the editor offers a mark, toggles one, checks what a command leaves behind and cleans a paste, and the path bar names it. The editor's state carries which headings are records' (`recordsIn`), so the callers that have the state need no new arguments.

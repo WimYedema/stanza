@@ -18,6 +18,7 @@ import {
 } from '@stanza/core';
 import type { FigureState } from './context.js';
 import { listStyleOf, styleOf, textStyle } from './block-styles.js';
+import { recordsIn } from './records-source.js';
 import { cellText, formOf } from './forms.js';
 import { captionIndex, captionOwners, editorNumbers } from './captions.js';
 
@@ -211,7 +212,7 @@ function styleLabel(
       // A view draws a table, with a table style (ADR 0111).
       return isView(node) ? (styleOf(node) ?? RESERVED_TABLE_STYLE) : String(node.attrs['kind']);
     default:
-      return textStyle(state.doc, pos, node, stylesheet) ?? node.type.name;
+      return textStyle(state.doc, pos, node, stylesheet, recordsIn(state)) ?? node.type.name;
   }
 }
 
