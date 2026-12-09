@@ -179,6 +179,91 @@ The host is busy while a large project loads (ADR 0101, found with item 191): si
 
 Editing a long document (ADR 0101, found with item 191): in a document of 3,000 blocks typing, Enter and a style change take about 700 ms (p95 800 to 880 ms) to paint, against 100 ms. Each change converts and serializes the whole document before the paint; splitting it with marks and moving that work after the paint, or doing it for the changed blocks only, are the first things to try. Measure with `scripts/bench/responsiveness.mjs` on the corpus. Added at the request of the product owner.
 
+<!-- stanza: #c8nqzwfhhv -->
+### Empty paragraphs from Word on paste
+
+- number: 329
+- size: XS
+
+Empty paragraphs from Word on paste: check what paste does with an empty paragraph and with a run of them. Word authors use them for vertical space. They must not arrive as empty paragraphs. Decide with the product owner whether a run becomes the three-star section break that Enter on an empty paragraph makes, or is dropped. Typing is done. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #fwxvamjd04 -->
+### Default stylesheet: give the habits no reason to start
+
+- number: 342
+- size: S
+- depends-on: 337
+
+Default stylesheet: review the defaults so that authors have no reason to work around them. Paragraphs are separated by spacing or indent, headings and captions keep with the next paragraph, and level-1 headings start a page where the template is a report. Authors press Enter for space and insert page breaks when the style does not do this for them. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #wtnps1zqvv -->
+### Inline hints in the editor, design and ADR first
+
+- number: 330
+- size: M
+
+Inline hints in the editor, design and ADR first: a hint is a small button at the left of a block that offers one conversion, such as "Make heading". It changes nothing until it is used. Undo takes the conversion back, and a dismissed hint stays dismissed for that block. The ADR decides where the dismissal is kept; it must not write into the document file. A hint is never an error, and it does not appear in a build. Detectors work on typing and on paste. Items 331, 332, 333 and 335 use it. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #exw3bsz3xe -->
+### Hint: a bold line becomes a heading
+
+- number: 331
+- size: S
+- depends-on: 330
+
+Hint: a paragraph that is one short line, entirely strong, and not in a list or a table cell gets the hint "Make heading". Authors use bold for section titles in Word. A bold word at the start of a longer paragraph, such as "Note:", gets no hint. The ADR of item 330 decides the level; the proposal is one below the nearest heading above, or 1 when there is none. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #5vwbtvsskc -->
+### Typed list markers become lists
+
+- number: 332
+- size: S
+- depends-on: 330
+
+Typed list markers become lists: a paragraph that starts with `-`, `*`, `•` or a number with a dot, then a space, becomes a list item. On typing it converts when the space is typed, and Backspace straight after undoes it. On paste, consecutive paragraphs like this get the hint of item 330. ADR 0023 lists paragraphs with bullet characters as not covered. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #efp8ve0ajx -->
+### Typed section numbers in headings
+
+- number: 333
+- size: S
+- depends-on: 330
+
+Typed section numbers in headings: a heading that starts with a number such as `2.3` or `2.3.1` followed by a space gets the hint "Remove number", where the stylesheet numbers headings of that level (ADR 0011). Otherwise the number would be printed twice. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #6ytvxk1qaq -->
+### Signature and address block, design and ADR first
+
+- number: 334
+- size: M
+
+Signature and address block, design and ADR first: authors make the sign-off, the sender's address and label-and-value lines with tabs and spaces. A named block whose layout the stylesheet defines, as for the cover (ADR 0019), not a table and not formatting on the block. The ADR decides which blocks are needed; start from a memo and a letter. Most pages need no special layout; the exceptions are covers, headers and footers, and these blocks (product owner, 2026-12-09). Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #2m018tjfjt -->
+### Hint: spaces and tabs align text
+
+- number: 335
+- size: M
+- depends-on: 330, 334
+
+Hint: paragraphs with several spaces or tabs between parts, in the same columns, get the hint "Make table". A line with one wide gap and a short right part, such as a date, gets "Make layout block" when item 334 has a block for it. Typed spaces and tabs for alignment are the most common way to imitate a table. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #1snpdnf0sw -->
+### Style editor: show what the author should decide
+
+- number: 343
+- size: M
+
+Style editor: for each style family, show first the properties that an author is expected to decide, and put the rest under "more"; every property stays settable. For paragraph spacing, indent, and keep with next this means that the page-break-before property is always visible on a level-1 heading, since that is the only heading where it is normally wanted. Builds on the groups by family of ADRs 0037 and 0038. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #mvjgvhmzt7 -->
+### Observe authors: do the hints help?
+
+- number: 344
+- size: S
+
+Observe authors: a think-aloud session with about five authors who write and paste in Stanza, as in the Snap-to-Style study of 2015, before building all of items 331 to 335. Questions: do the hints help or get in the way, do authors dismiss them, and which habits appear that this list does not cover. Proposed 2026-12-09 after a look at research on how people use word processors.
+
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
 
@@ -397,6 +482,54 @@ Glossary terminology checks, extending item 161: a term has a definition, a pref
 - depends-on: 145
 
 Drift detection: a block declares what it documents with `covers` (for example `covers="src/auth/**"`) in its annotation, and a command `stanza review <id>` records the state of those files at the time of review in the annotation, as a content hash of the covered files or as a Git revision. A report lists the blocks whose covered files changed since. A content hash survives a rebase or squash and needs no Git; a revision allows a better message. The ADR decides, with the granularity (block or section), the files that are not found, and shallow clones. A report at warning level, not an error. Needs a Git adapter outside `core` if a revision is used. Depends on item 145.
+
+<!-- stanza: #v58m3w3gt2 -->
+### Stylesheet checks: styles that look alike
+
+- number: 336
+- size: M
+
+Stylesheet checks: styles that look alike. Warnings in the stylesheet validation, each with the property to set: consecutive paragraphs with no visible separation (no spacing and no indent; the first paragraph after a heading is exempt); a heading that looks like body text; two heading levels that look alike, or sizes less than 1 pt apart; a `strong` or `emphasis` variant that looks like plain text in its style; a table header row that looks like the rows below it; nested list levels with the same indent; a code style that is not monospace. A warning says what is expected and the author may set anything else. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #3gnzera45z -->
+### Stylesheet checks: proximity and page flow
+
+- number: 337
+- size: S
+
+Stylesheet checks: proximity and page flow. A heading with more space after than before, so that it looks like part of the section above. A heading or caption style without `keep-with-next`. `page-break-before` on a style other than a level-1 heading: a warning, not an error, since appendices or parts may want it. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #d7khffmhc0 -->
+### Stylesheet checks: readability
+
+- number: 338
+- size: M
+
+Stylesheet checks: readability. Contrast between text and background below the usual limit, body text under 9 pt, lines that are long for the page width and font size, justified text on a narrow measure, and a meaning carried by colour alone, such as a status marker that differs from body text only in hue. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #pjc1dtvhn8 -->
+### Stylesheet checks: fonts that a Word reader may not have
+
+- number: 339
+- size: S
+
+Stylesheet checks: fonts that a Word reader may not have. Readers open the DOCX in Word, which substitutes a font it does not have and changes the layout. A table in the source lists the fonts that ship with Word on Windows and macOS; a font outside it is a warning. The check fetches nothing. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #k6mfn6p05x -->
+### Spike: paragraph spacing in the preview and in Word
+
+- number: 340
+- size: S
+
+Spike: do space before and space after between neighbouring paragraphs give the same gap in the CSS preview and in Word? If not, the preview and the DOCX disagree, and the compile step or a warning should say so. Record the result in the spike findings. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #6zaszwpczf -->
+### Stylesheet checks: duplicates and unused styles
+
+- number: 341
+- size: S
+
+Stylesheet checks: styles with identical properties, styles that no document uses (the usage index of ADR 0052), and a stylesheet with many fonts or sizes. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #0t4eew8jv5 -->
 ## Theme: Content inclusion and source excerpts
