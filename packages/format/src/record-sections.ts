@@ -1,14 +1,22 @@
 import {
+  HEADING_KEY,
+  HEADING_KEY_SEPARATOR,
   RECORD_TITLE_FIELD,
+  fieldLine,
   fieldLines,
+  headingKeyField,
   recordField,
   recordSections,
+  splitRecordHeading,
   type Block,
   type CellBlock,
   type DataRecord,
   type Diagnostic,
   type Document,
   type DocumentType,
+  type Heading,
+  type Inline,
+  type List,
   type RawValue,
   type RecordSection,
   type RecordType,
@@ -68,6 +76,21 @@ export function sectionRecords(
     const name = `The record "${section.text}"`;
     const values = new Map<string, RawValue>();
     values.set(RECORD_TITLE_FIELD, section.text);
+    // The key in the heading, before the title (ADR 0126).
+    const keyField = rule.heading === undefined ? undefined : headingKeyField(rule.heading);
+    if (keyField !== undefined) {
+      const split = splitRecordHeading(section.text);
+      if (split === undefined) {
+        report(
+          'error',
+          'record-heading-key',
+          `${name} has no key in its heading: it starts with the key, a colon and a space, such as "B-158: ${section.text}". A key is letters, an optional hyphen and digits.`,
+        );
+      } else {
+        values.set(RECORD_TITLE_FIELD, split.title);
+        values.set(keyField, split.key);
+      }
+    }
     if (rule.group !== undefined && section.group !== undefined) {
       values.set(rule.group.field, section.group);
     }
@@ -83,6 +106,16 @@ export function sectionRecords(
         continue;
       }
       const field = recordField(recordType, line.name);
+      if (field !== undefined && line.name === keyField) {
+        report(
+          'warning',
+          'record-key-in-list',
+          `${name}: the key ${line.name} is in the heading, not in the list; stanza format moves it there.`,
+        );
+        // A heading without its key still has the key of the list.
+        if (!values.has(keyField) && line.value !== '') values.set(keyField, line.value);
+        continue;
+      }
       if (field === undefined || given.has(line.name)) {
         report(
           'error',
@@ -139,10 +172,28 @@ export function sectionRecords(
   return { records, problems };
 }
 
+/** A heading with `prefix` before its content, or with it taken off when `remove` is true. */
+function withPrefix(heading: Heading, prefix: string, remove: boolean): Heading | undefined {
+  const [first, ...rest] = heading.content;
+  if (!remove) {
+    const merged =
+      first?.type === 'text' && first.marks.length === 0
+        ? [{ ...first, text: prefix + first.text }, ...rest]
+        : [plain(prefix), ...heading.content];
+    return { ...heading, content: merged };
+  }
+  if (first?.type !== 'text' || !first.text.startsWith(prefix)) return undefined;
+  const left = first.text.slice(prefix.length);
+  return { ...heading, content: left === '' ? rest : [{ ...first, text: left }, ...rest] };
+}
+
 /**
  * The document as `stanza format` writes its records (ADR 0118): each list of fields in the order
  * of the record type, without the fields that have no value. Lines that name no field, or are no
  * field at all, follow as they were, so nothing is lost. The order of the records is the author's.
+ *
+ * Where the type puts the key in the heading (ADR 0126), a key in the list moves into a heading
+ * that has none; where it does not, a key in a heading moves back into a list that has none.
  */
 export function completeRecordSections(
   document: Document,
@@ -152,13 +203,43 @@ export function completeRecordSections(
   const sections = recordSections(document, type);
   if (sections.length === 0) return document;
   const rank = new Map(recordType.fields.map((field, index) => [field.name, index]));
-  const replaced = new Map<number, Block>();
+  const pattern = type.records?.heading;
+  const inHeading = pattern === undefined ? undefined : headingKeyField(pattern);
+  /** The blocks that change, by index; null for a block that goes. */
+  const replaced = new Map<number, Block | null>();
+  /** A list of fields to put after the heading at an index, for a record that had none. */
+  const added = new Map<number, List>();
+
   for (const section of sections) {
     const list = section.fields;
-    if (list === undefined) continue;
-    const lines = fieldLines(list);
-    const items = list.items
-      .map((item, index) => ({ item, line: lines[index], index }))
+    const lines = list === undefined ? [] : fieldLines(list);
+    let items = (list?.items ?? []).map((item, index) => ({ item, line: lines[index], index }));
+    const split = splitRecordHeading(section.text);
+
+    if (inHeading !== undefined) {
+      const at = items.find(({ line }) => line?.ok === true && line.name === inHeading);
+      const value = at?.line?.ok === true ? at.line.value : '';
+      const moves = split === undefined ? HEADING_KEY.test(value) : split.key === value;
+      if (at !== undefined && moves) {
+        if (split === undefined) {
+          const heading = withPrefix(section.heading, value + HEADING_KEY_SEPARATOR, false);
+          if (heading !== undefined) replaced.set(section.index, heading);
+        }
+        items = items.filter((each) => each !== at);
+      }
+    } else if (recordType.key !== undefined && split !== undefined) {
+      const key = recordType.key;
+      const listed = lines.some((line) => line.ok && line.name === key);
+      const heading = withPrefix(section.heading, split.key + HEADING_KEY_SEPARATOR, true);
+      if (!listed && heading !== undefined) {
+        replaced.set(section.index, heading);
+        const text = `${key}: ${split.key}`;
+        const item = { blocks: [{ type: 'paragraph' as const, content: [plain(text)] }] };
+        items = [{ item, line: fieldLine(text), index: -1 }, ...items];
+      }
+    }
+
+    const final = items
       .filter(({ line }) => !(line?.ok === true && rank.has(line.name) && line.value === ''))
       .sort((a, b) => {
         const ra = a.line?.ok === true ? (rank.get(a.line.name) ?? Infinity) : Infinity;
@@ -166,23 +247,27 @@ export function completeRecordSections(
         return ra - rb || a.index - b.index;
       })
       .map(({ item }) => item);
+    if (list === undefined) {
+      if (final.length > 0)
+        added.set(section.index, { type: 'list', kind: 'bulleted', items: final });
+      continue;
+    }
     const unchanged =
-      items.length === list.items.length && items.every((item, i) => item === list.items[i]);
-    if (unchanged) continue;
-    replaced.set(section.index + 1, { ...list, items });
+      final.length === list.items.length && final.every((item, i) => item === list.items[i]);
+    // A list whose every field was empty goes, as an empty list cannot be written.
+    if (!unchanged)
+      replaced.set(section.index + 1, final.length === 0 ? null : { ...list, items: final });
   }
-  if (replaced.size === 0) return document;
+  if (replaced.size === 0 && added.size === 0) return document;
   return {
     ...document,
     blocks: document.blocks.flatMap((block, index) => {
-      if (!replaced.has(index)) return [block];
-      const next = replaced.get(index);
-      // A list whose every field was empty goes, as an empty list cannot be written.
-      return next?.type === 'list' && next.items.length === 0
-        ? []
-        : next === undefined
-          ? []
-          : [next];
+      const own = replaced.has(index) ? replaced.get(index) : block;
+      const kept = own === null || own === undefined ? [] : [own];
+      const list = added.get(index);
+      return list === undefined ? kept : [...kept, list];
     }),
   };
 }
+
+const plain = (text: string): Inline => ({ type: 'text', text, marks: [] });

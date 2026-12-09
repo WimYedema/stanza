@@ -22,6 +22,7 @@ export function editorRecords(
       level: view.level,
       ...(view.body !== undefined ? { body: view.body } : {}),
       ...(view.group !== undefined ? { group: view.group } : {}),
+      ...(view.heading !== undefined ? { heading: view.heading } : {}),
     },
     recordType,
     named: view.named,

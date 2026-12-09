@@ -231,6 +231,30 @@ describe('records in sections in the editor (ADR 0118)', () => {
     expect(at).toBeLessThan(written.indexOf('## Second item'));
   });
 
+  it('inserts a record with the next key in its heading, when the heading holds the key (ADR 0126)', () => {
+    const keyed: EditorRecords = {
+      ...RECORDS,
+      recordType: {
+        ...ITEM,
+        fields: ITEM.fields.map((field) =>
+          field.name === 'number' ? { ...field, sequence: 'B-0' } : field,
+        ),
+      },
+      rule: { ...RECORDS.rule, heading: '{number}: {title}' },
+      keys: ['B-7'],
+    };
+    const body = BODY.replace(
+      '## First item\n\n<!-- stanza: #a000000003 -->\n- number: 3\n',
+      '## B-12: First item\n\n<!-- stanza: #a000000003 -->\n',
+    );
+    const api = open(body, keyed);
+    api.selectAt(lineStart(api, 'The text of the first item.'));
+    expect(api.run({ type: 'insert-record', records: keyed }).ok).toBe(true);
+    const written = text(api);
+    expect(written).toContain('## B-13:');
+    expect(written).not.toContain('- number: B-13');
+  });
+
   it('draws nothing in a document whose type has no records', () => {
     open(BODY, null);
     expect(all(`.${RECORD_LABEL_CLASS}`)).toHaveLength(0);

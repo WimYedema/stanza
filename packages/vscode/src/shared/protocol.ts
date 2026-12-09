@@ -81,6 +81,8 @@ export interface RecordsView {
   readonly level: number;
   readonly body?: string;
   readonly group?: { readonly level: number; readonly field: string };
+  /** The pattern of a heading that holds the key, `'{number}: {title}'` (ADR 0126). */
+  readonly heading?: string;
   /** The headings at the level of the records that are sections of the type, not records. */
   readonly named: readonly string[];
   /** The keys of the records of the set, as the project was last read, for the next number. */

@@ -423,6 +423,8 @@ export {
 } from './checks.js';
 export {
   DOCUMENT_TYPE_FIELD,
+  HEADING_KEY,
+  HEADING_KEY_SEPARATOR,
   RECORD_TITLE_FIELD,
   checkDocumentSectionRules,
   checkDocumentSections,
@@ -435,9 +437,12 @@ export {
   documentSet,
   fieldLine,
   fieldLines,
+  headingKeyField,
+  isHeadingKeyPrefix,
   newDocumentFileName,
   nextDocumentKey,
   recordSections,
+  splitRecordHeading,
   titleSlug,
   validateDocumentTypes,
   type DocumentSection,

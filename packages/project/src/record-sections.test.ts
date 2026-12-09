@@ -207,3 +207,96 @@ describe('records in sections (ADR 0118)', () => {
     expect(drawn.blocks.some((block) => block.type === 'list')).toBe(false);
   });
 });
+
+/** Record keys in the heading (ADR 0126): the same backlog, with `B-158: ` before each title. */
+describe('record keys in the heading (ADR 0126)', () => {
+  const keyed = settings
+    .replace("sequence: '0'", "sequence: 'B-0'")
+    .replace(
+      'group: { level: 2, field: theme } }',
+      "group: { level: 2, field: theme }, heading: '{number}: {title}' }",
+    )
+    .replace('level: 2, body: text }', "level: 2, body: text, heading: '{number}: {title}' }");
+  const keyedOpen = open
+    .replace('### Dogfood the backlog\n\n- number: 158\n', '### B-158: Dogfood the backlog\n\n')
+    .replace('207, 317', 'B-207, B-317')
+    .replace(
+      '### Records in sections\n\n- size: M\n- number: 317\n',
+      '### B-317: Records in sections\n\n- size: M\n',
+    );
+  const keyedDone = done.replace(
+    '## Record types\n\n- number: 207\n',
+    '## B-207: Record types\n\n',
+  );
+  const files = {
+    'stanza.yaml': keyed,
+    'backlog.stanza.md': keyedOpen,
+    'backlog-done.stanza.md': keyedDone,
+  };
+
+  it('reads the key and the title from the heading', async () => {
+    const loaded = await loadProject(project(files));
+    const set = loaded.data.find((each) => each.name === 'backlog');
+    expect(set?.set.records.map((record) => record.key)).toEqual(['B-207', 'B-158', 'B-317']);
+    expect(set?.set.records[1]?.values.get('title')).toBe('Dogfood the backlog');
+    expect(await problems(files)).toEqual([]);
+  });
+
+  it('reports a heading without a key, and a key in the list', async () => {
+    const wrong = keyedOpen
+      .replace('### B-317: Records in sections', '### Records in sections')
+      .replace(
+        '### B-158: Dogfood the backlog\n\n',
+        '### B-158: Dogfood the backlog\n\n- number: B-158\n',
+      );
+    expect(await problems({ ...files, 'backlog.stanza.md': wrong })).toEqual([
+      'backlog.stanza.md: record-key-in-list at hd00000003',
+      'backlog.stanza.md: record-heading-key at hd00000004',
+      'backlog.stanza.md: missing-key at hd00000004',
+      // The reference to B-317 finds no record, since that heading lost its key.
+      'backlog.stanza.md: unknown-reference at hd00000003',
+    ]);
+  });
+
+  it('reports a pattern that names no key field, and a sequence whose keys cannot be in a heading', async () => {
+    const codes = async (text: string) =>
+      (await loadProject(project({ ...files, 'stanza.yaml': text }))).diagnostics
+        .filter((d) => d.file === 'stanza.yaml')
+        .map((d) => `${d.code} at ${d.path ?? ''}`);
+    expect(
+      await codes(
+        keyed.replace(
+          "heading: '{number}: {title}' }\n  backlog-done",
+          "heading: '{size}: {title}' }\n  backlog-done",
+        ),
+      ),
+    ).toEqual(['invalid-document-type at document-types.backlog.records.heading']);
+    expect(await codes(keyed.replace("sequence: 'B-0'", "sequence: '0'"))).toEqual([
+      'record-heading-key at document-types.backlog.records.heading',
+      'record-heading-key at document-types.backlog-done.records.heading',
+    ]);
+  });
+
+  it('moves the key into the heading with stanza format, and back when the pattern goes', async () => {
+    const before = open
+      .replace('158', 'B-158')
+      .replace('number: 317', 'number: B-317')
+      .replace('207, 317', 'B-207, B-317');
+    const storage = project({ ...files, 'backlog.stanza.md': before });
+    await formatProject(storage, { check: false, files: ['backlog.stanza.md'] });
+    const written = storage.texts.get('backlog.stanza.md') ?? '';
+    expect(written).toContain(
+      '### B-158: Dogfood the backlog\n\n- size: S\n- depends-on: B-207, B-317\n',
+    );
+    expect(written).toContain('### B-317: Records in sections\n\n- size: M\n\nIn sections.');
+
+    const plain = project({
+      'backlog.stanza.md': written,
+      'stanza.yaml': settings.replace("sequence: '0'", "sequence: 'B-0'"),
+    });
+    await formatProject(plain, { check: false, files: ['backlog.stanza.md'] });
+    const back = plain.texts.get('backlog.stanza.md') ?? '';
+    expect(back).toContain('### Dogfood the backlog\n\n- number: B-158\n- size: S\n');
+    expect(back).toContain('### Records in sections\n\n- number: B-317\n- size: M\n');
+  });
+});

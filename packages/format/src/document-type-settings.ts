@@ -90,14 +90,18 @@ function readSection(value: unknown, path: string, report: Report): SectionRule 
   };
 }
 
-/** `records` of a document type (ADR 0118): the record type, the level, the body and a group. */
+/**
+ * `records` of a document type (ADR 0118): the record type, the level, the body, a group, and the
+ * pattern of a heading that holds the key (ADR 0126).
+ */
 function readRecords(value: unknown, path: string, report: Report): RecordsRule | undefined {
   const map = asMap(value, path, report);
   if (map === undefined) return undefined;
-  checkKeys(map, ['type', 'level', 'body', 'group'], path, report);
+  checkKeys(map, ['type', 'level', 'body', 'group', 'heading'], path, report);
   const type = readString(map, 'type', path, report);
   const level = readNumber(map, 'level', path, report);
   const body = readString(map, 'body', path, report);
+  const heading = readString(map, 'heading', path, report);
   if (type === undefined) report('missing-property', 'Records need a "type".', path);
   if (map['level'] === undefined) report('missing-property', 'Records need a "level".', path);
   let group: RecordsRule['group'];
@@ -119,6 +123,7 @@ function readRecords(value: unknown, path: string, report: Report): RecordsRule 
     level,
     ...(body !== undefined ? { body } : {}),
     ...(group !== undefined ? { group } : {}),
+    ...(heading !== undefined ? { heading } : {}),
   };
 }
 
