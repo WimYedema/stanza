@@ -38,6 +38,34 @@ The rest of the work on data, after the ADRs above. The note `data-model` sets t
 
 The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
 
+<!-- stanza: #fx6rqqhabp -->
+### B-363: The data editor from the document editor's toolbar
+
+- size: XS
+
+The data editor from the document editor's toolbar: the Document group has a "Style editor" button but none for the data editor, which is reached only from the command palette or from Edit record type and Show data set in the Object tab, so an author does not see that it exists. A "Data editor" button beside "Style editor" opens it at the document's set or record type when it has one, and at the catalogue otherwise, with Back to document (ADR 0114). Found by the product owner on 2026-12-09.
+
+<!-- stanza: #j70andxhw4 -->
+### B-364: The records of a document type in the data editor
+
+- size: S
+
+The records of a document type in the data editor: the detail of a document type shows its `record` (the record type of its front matter) as "Record type" and its `file-name`, but not its `records` (ADR 0118), so `backlog` shows "Record type: none" and a file name `{title}`, although it is a list of `backlog-item` records. A Records part shows the record type of the records as a link, their level, the body field, the group (`theme` from the heading at level 2) and the heading pattern (ADR 0126); the row of `record` is named "Metadata record type", and the file name is left out for a type that is never a file of its own. The field inspector says where a field gets its value when the type gives it: "From the heading one level up, in backlog" for `theme`, which today is filled for some records and empty for others without a word why. Read only at first; changing it can follow. Found by the product owner on 2026-12-09.
+
+<!-- stanza: #3t6wz3yapy -->
+### B-365: Open a record from its row in the data editor
+
+- size: XS
+
+Open a record from its row in the data editor: a click on a row selects it, and the way to where the record is written is the "Written in" link of the inspector. A double click on the row, or Enter on a selected row, opens the record in its document (the heading of a record in a section, the file of a record that is a document, the row of a table), as the link does. Found by the product owner on 2026-12-09.
+
+<!-- stanza: #9pdya6x3yb -->
+### B-366: "Shown in" by document and section in the data editor
+
+- size: XS
+
+"Shown in" by document and section in the data editor: the set `adrs` is shown by eight views in `adr-index`, and "Shown in" lists `documents/adr-index.stanza.md (table)` eight times. It lists the views by document, each named by the section heading above it, or by its caption when it has one: "adr-index: Proposed, Format and domain, Stylesheet and pages, …", each a link to its view. Found by the product owner on 2026-12-09.
+
 <!-- stanza: #kpw5jtjg5q -->
 ### B-99: Cell styles chosen by the content of the cell
 
