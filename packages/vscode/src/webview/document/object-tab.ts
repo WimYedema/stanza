@@ -25,7 +25,12 @@ import { styleGroups, styleValue } from './toolbar.js';
 import type { DataSetView } from '../../shared/protocol.js';
 import { readViewBlock } from '@stanza/format';
 import { viewForm } from './view-form.js';
-import { documentDataSection, recordSection, type DataSectionsHost } from './data-sections.js';
+import {
+  documentDataSection,
+  recordSection,
+  sectionRecordSection,
+  type DataSectionsHost,
+} from './data-sections.js';
 import { catalogued } from './views.js';
 
 /**
@@ -580,6 +585,14 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     return parts.length === 0 ? undefined : section('Record', ...parts);
   }
 
+  /** A record in a section (ADR 0118): the record that holds the cursor (B-356). */
+  function sectionRecordPart(editor: StanzaEditor): HTMLElement | undefined {
+    const record = editor.getRecordAt();
+    if (record === undefined) return undefined;
+    const problems = editor.getDiagnosticsAt(record.headingPos);
+    return section('Record', ...sectionRecordSection(record, problems, dataHost()));
+  }
+
   /** The tables of records, forms and views of the document, with their problems (item 310). */
   function documentData(editor: StanzaEditor): HTMLElement | undefined {
     const problems = new Map<string, number>();
@@ -588,7 +601,12 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         problems.set(diagnostic.nodeId, (problems.get(diagnostic.nodeId) ?? 0) + 1);
       }
     }
-    return documentDataSection(editor.getDocument().document?.blocks ?? [], problems, dataHost());
+    return documentDataSection(
+      editor.getDocument().document?.blocks ?? [],
+      problems,
+      dataHost(),
+      editor.getRecords(),
+    );
   }
 
   /**
@@ -783,6 +801,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const diagnostics = level.pos === undefined ? [] : editor.getDiagnosticsAt(level.pos);
     const places = level.id === undefined ? [] : editor.referencesTo(level.id);
     const data = level.kind === 'document' ? documentData(editor) : undefined;
+    const record = level.kind === 'document' ? undefined : sectionRecordPart(editor);
     const href = editor.getLinkHref();
     const linkTarget =
       href === undefined
@@ -792,6 +811,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       href,
       linkTarget,
       data?.textContent ?? '',
+      record?.textContent ?? '',
       path,
       context.marks,
       context.characterStyles,
@@ -832,6 +852,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         viewSection(editor, level),
         formSection(editor, level),
         recordPart(path, level, diagnostics),
+        record,
         captionSection(editor, level),
         ...identitySection(editor, level),
         appearanceSection(level),

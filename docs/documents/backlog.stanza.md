@@ -23,13 +23,6 @@ Set by the product owner on 2026-12-04: the data model of the note `data-model`.
 
 On 2026-12-09 the product owner put item B-355, the key of a record in its heading, before them; it is done, and B-356 to B-360 follow from it.
 
-<!-- stanza: #6ev034z3dm -->
-### B-356: A record in a section in the Object tab
-
-- size: S
-
-A record in a section in the Object tab: when the cursor is in a record of ADR 0118 (its heading, its field list or its body), the Object tab shows the Record section that item 310 gives a row of a table of records: its record type, its key, its fields in the order of the type with their values, its problems, and Edit record type and Show data set. Today it shows the heading or paragraph as if the section were not a record, and nothing in the inspector says that it is one. "Data in this document" in the document's properties counts the records in sections too. Found by the product owner on 2026-12-09.
-
 <!-- stanza: #8fs676g081 -->
 ### B-357: The look of record headings
 
