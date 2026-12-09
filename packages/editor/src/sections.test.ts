@@ -5,7 +5,12 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
-import { COLLAPSED_CLASS, SECTION_CONTROL_CLASS, SECTION_COUNT_CLASS } from './sections.js';
+import {
+  COLLAPSED_CLASS,
+  NOT_SEARCHED,
+  SECTION_CONTROL_CLASS,
+  SECTION_COUNT_CLASS,
+} from './sections.js';
 
 const stylesheet = parseStylesheet(
   readFileSync(
@@ -78,9 +83,6 @@ describe('collapsed sections (ADR 0125, item 328)', () => {
     expect(editor.getCollapsedSections()).toEqual(['bbbbbbbbbb', 'cccccccccc']);
     // The hidden heading keeps its number, which the editor draws.
     expect(hiddenTexts()).toEqual(['First.', '2.1Storage', 'Kept.']);
-    expect(element.querySelector(`.${COLLAPSED_CLASS}`)?.getAttribute('hidden')).toBe(
-      'until-found',
-    );
     expect(element.querySelector(`.${SECTION_COUNT_CLASS}`)?.textContent).toBe('· 3 blocks');
     expect(changed).toHaveBeenLastCalledWith(['bbbbbbbbbb', 'cccccccccc']);
   });
@@ -104,11 +106,10 @@ describe('collapsed sections (ADR 0125, item 328)', () => {
     expect(editor.getCollapsedSections()).toEqual(['aaaaaaaaaa', 'cccccccccc', 'dddddddddd']);
   });
 
-  it('opens a section when the find of the page shows hidden text in it', () => {
+  it('says on its control that find does not search collapsed text (ADR 0125)', () => {
     editor.setCollapsedSections(['dddddddddd']);
-    const hidden = element.querySelector(`.${COLLAPSED_CLASS}`);
-    hidden?.dispatchEvent(new Event('beforematch', { bubbles: true }));
-    expect(editor.getCollapsedSections()).toEqual([]);
+    const closed = element.querySelector<HTMLElement>(`.${SECTION_CONTROL_CLASS}.closed`);
+    expect(closed?.title).toContain(NOT_SEARCHED);
   });
 
   it('expands with the control, and all at once', () => {

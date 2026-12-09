@@ -13,9 +13,9 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
  * Collapsed sections (ADR 0125, item 328): a heading of the top level and what follows it, up to
  * the next heading of the same or a higher level, can be collapsed to its heading. It is a view of
  * the editor only: the set of collapsed headings, by ID, is the state of a plugin, and the hidden
- * blocks are decorations, so nothing reaches the document. The hidden blocks get
- * `hidden="until-found"`, so that the find of the page can match their text, and a section opens
- * again when find matches in it or the cursor goes into it.
+ * blocks are decorations, so nothing reaches the document. A section opens again when the cursor
+ * goes into it. VS Code's find does not search hidden text in the webview (tried with item 328), so
+ * the control says so, as ADR 0125 decided for that case.
  */
 
 export const SECTION_CONTROL_CLASS = 'stanza-section-control';
@@ -30,6 +30,9 @@ export interface Section {
   readonly level: number;
   readonly end: number;
 }
+
+/** What the control and Expand All say (ADR 0125): find does not search collapsed text. */
+export const NOT_SEARCHED = 'Find (Ctrl+F) does not search collapsed sections.';
 
 export type SectionAction = 'collapse' | 'expand' | 'collapse-all' | 'expand-all';
 
@@ -120,12 +123,7 @@ function build(doc: EditorNode, collapsed: ReadonlySet<string>): DecorationSet {
   let pos = 0;
   doc.forEach((node, _offset, index) => {
     if (hidden.has(index)) {
-      found.push(
-        Decoration.node(pos, pos + node.nodeSize, {
-          class: COLLAPSED_CLASS,
-          hidden: 'until-found',
-        }),
-      );
+      found.push(Decoration.node(pos, pos + node.nodeSize, { class: COLLAPSED_CLASS }));
     }
     pos += node.nodeSize;
   });
@@ -140,9 +138,7 @@ function control(view: EditorView, id: string, closed: boolean): HTMLElement {
   button.setAttribute('role', 'button');
   button.setAttribute('aria-expanded', String(!closed));
   button.setAttribute('aria-label', closed ? 'Expand section' : 'Collapse section');
-  button.title = closed
-    ? 'Expand this section (Ctrl+Shift+])'
-    : 'Collapse this section (Ctrl+Shift+[)';
+  button.title = `${closed ? 'Expand this section (Ctrl+Shift+])' : 'Collapse this section (Ctrl+Shift+[)'}. ${NOT_SEARCHED}`;
   button.textContent = closed ? '▸' : '▾';
   // The editor must not take the click as a place for the cursor.
   button.addEventListener('mousedown', (event) => {
@@ -241,22 +237,6 @@ export const Sections = Extension.create<SectionsOptions>({
         },
         props: {
           decorations: (state) => sectionsKey.getState(state)?.decorations,
-          handleDOMEvents: {
-            // The find of the page matched text in a hidden block, and has shown it (ADR 0125).
-            beforematch: (view, event) => {
-              if (!(event.target instanceof Node)) return false;
-              const pos = view.posAtDOM(event.target, 0);
-              const index = view.state.doc.resolve(pos).index(0);
-              const now = sectionsKey.getState(view.state)?.collapsed ?? new Set<string>();
-              const covering = hiddenBlocks(sectionsOf(view.state.doc), now).get(index);
-              if (covering === undefined) return false;
-              const tr = view.state.tr.setMeta(sectionsKey, {
-                collapsed: new Set([...now].filter((id) => !covering.includes(id))),
-              } satisfies Meta);
-              view.dispatch(tr.setMeta('addToHistory', false));
-              return false;
-            },
-          },
         },
         view: () => ({
           update: (view, before) => {

@@ -276,13 +276,7 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 }
 
 .${SCOPE_CLASS} .${COLLAPSED_CLASS} {
-  display: block;
-  content-visibility: hidden;
-  height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
+  display: none;
 }
 
 .${SCOPE_CLASS} .${HEADING_NUMBER_CLASS} {

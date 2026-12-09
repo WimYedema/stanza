@@ -1,4 +1,9 @@
-import { BREAK_REPEATED_NOTICE, createStanzaEditor, type StanzaEditor } from '@stanza/editor';
+import {
+  BREAK_REPEATED_NOTICE,
+  NOT_SEARCHED,
+  createStanzaEditor,
+  type StanzaEditor,
+} from '@stanza/editor';
 import { parseDocument, parseStylesheet, referableRows, serializeDocument } from '@stanza/format';
 import {
   DEFAULT_PAGE_TEMPLATE_NAME,
@@ -921,6 +926,10 @@ function handle(message: HostMessage): void {
       return;
     case 'sections':
       editor?.sections(message.action);
+      // ADR 0125: find does not search collapsed text, and Expand All says so.
+      if (message.action === 'collapse-all') {
+        say(`${NOT_SEARCHED} Expand All Sections (Ctrl+K Ctrl+J) shows them.`);
+      }
       return;
     case 'measure-actions': {
       const content = element('editor').querySelector<HTMLElement>('.ProseMirror');
