@@ -33,6 +33,7 @@ sort: [number]
 | Number | Topic | Summary |
 | --- | --- | --- |
 | [0058](0058-page-break-guides.stanza.md) | VS Code extension | Document view: findings on page layout in the editor (open). |
+| [0127](0127-records-set-up-from-the-document.stanza.md) | VS Code extension | Create data set on a heading and Add field on a field line write stanza.yaml from the document editor. |
 
 <!-- stanza: #dfbbe0fmp8 -->
 ## Format and domain
@@ -258,3 +259,4 @@ sort: [number]
 | [0107](0107-style-editor-layout.stanza.md) | vscode | The layout of the style editor: its views, the samples of every style, the marks grid and one inspector (read first for the style editor). | [Style choice and allowing a mark in a style](0026-style-choice-and-variants.stanza.md), [The style editor, shell](0036-style-editor-shell.stanza.md), [The style editor, paragraph panel](0037-style-editor-paragraph-panel.stanza.md), [The style editor, groups by family](0038-style-editor-groups-by-family.stanza.md), [The style editor, character styles](0039-style-editor-character-styles.stanza.md), [The style editor, table styles](0040-style-editor-table-styles.stanza.md), [The style editor, collapsible groups](0041-style-editor-collapsible-groups.stanza.md), [The style editor, theme](0050-style-editor-theme.stanza.md), [The style editor, adding and deleting styles](0053-style-editor-add-delete.stanza.md), [Style editor, token pickers](0066-style-editor-token-pickers.stanza.md), [Style editor, link to the token](0067-style-editor-link-to-token.stanza.md) |
 | [0114](0114-the-data-editor.stanza.md) | vscode, project | The data editor: a custom editor for the data part of \`stanza.yaml\`. |  |
 | [0116](0116-panels-fold-from-their-own-header.stanza.md) | vscode | Panels fold from their own header, in all three editors. | [The document editor's layout](0105-document-editor-layout.stanza.md), [The data editor](0114-the-data-editor.stanza.md) |
+| [0127](0127-records-set-up-from-the-document.stanza.md) | format, editor, vscode | Create data set on a heading and Add field on a field line write stanza.yaml from the document editor. | [The data editor](0114-the-data-editor.stanza.md), [Records in sections](0118-records-in-sections.stanza.md) |
