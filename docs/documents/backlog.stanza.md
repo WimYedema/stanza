@@ -21,7 +21,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 
 Set by the product owner on 2026-12-04: the data model of the note `data-model`. The spike (item 279), the ADRs (0108 to 0113) and the data editor's mockup and ADR (0114) are done; next are the build items at the top of the theme "Data: records, tables and forms", in their order. Existing prerequisites still apply.
 
-On 2026-12-09 the product owner put item B-355, the key of a record in its heading, before them; it is done, and B-356 and B-357 follow from it.
+On 2026-12-09 the product owner put item B-355, the key of a record in its heading, before them; it is done, and B-356 to B-360 follow from it.
 
 <!-- stanza: #6ev034z3dm -->
 ### B-356: A record in a section in the Object tab
@@ -37,6 +37,29 @@ A record in a section in the Object tab: when the cursor is in a record of ADR 0
 - depends-on: B-355
 
 The look of record headings (ADR 0126), split from B-355 on 2026-12-09: a record heading has the default style `record-heading` at every level, with a built-in one when the stylesheet declares none, as for `caption` (ADR 0102): the text of the body, bold, with space before, kept with next. It is not numbered, and does not change the counters of other headings (ADR 0011); `numbered` on `record-heading` gives `numbering-not-applicable`. The table of contents leaves record headings out. Every place that takes the style of a heading from its level (`defaultHeadingStyle`: numbering, the checks, the editor's classes, the DOCX, the style samples and the usage index) must know which headings are records, which only the document type says; the first step is to decide how that reaches them, for example as a set of heading IDs beside the document. Not needed for this repository, whose stylesheet does not number headings.
+
+<!-- stanza: #kchys2b6ed -->
+### B-358: Create data set from a heading, design and ADR first
+
+- size: M
+
+Create data set from a heading: a button in the Object tab on a heading of a document without records, so that an author makes a list of records without editing YAML. It makes, with defaults that the data editor can change later: a record type named after the document, with `title` and a rich-text body `text`; a document type whose `records` are at the level of the heading, with the key in the heading (ADR 0126) when the heading starts with one, the prefix and the next number taken from it, and else a key field with a sequence whose prefix the author types; a set of the catalogue; and `type` in the front matter. A preview says what changes in `stanza.yaml` and in the document, and the text edits of `stanza.yaml` keep its comments. Headings at that level without a key get the next keys, and `name: value` lists under them become fields where they fit. The ADR decides what happens when the document already has a type, whether records are added to that type or the button is not offered, and where the same settings are changed later (a Records part of the Document types view of the data editor). Insert record (ADR 0118) is then the way to add one. Proposed with the product owner on 2026-12-09.
+
+<!-- stanza: #fshq6xaxrs -->
+### B-359: Add a field from a record's list
+
+- size: S
+- depends-on: B-356
+
+Add a field from a record's list: on a line `name: value` of a record that names no field of its type, which is an error today, the Object tab offers "Add field name", with its type guessed from the value: a number, a date, a list for values with commas, a yes or no, and text otherwise; the author can change it before adding. The field goes to the record type, after the fields of the lines above it. One click, never on its own: a field is never added while typing, so a typo such as `szie` does not become a field, and a record type needs no lock. A flag that lets typing add fields can come later if it is wanted. Proposed with the product owner on 2026-12-09.
+
+<!-- stanza: #13nvsqg2tz -->
+### B-360: Hints: records while typing
+
+- size: S
+- depends-on: B-330, B-358, B-359
+
+Hints: records while typing. A heading that starts with a key of the form of ADR 0126, `B-1: First item`, in a document without records, gets the hint "Create records", which is B-358. A line `name: value` under a record that names no field gets "Add field", which is B-359. A list of `name: value` lines under headings of one level in a document without records gets "Create records" once, for the level. Proposed with the product owner on 2026-12-09.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
