@@ -33,7 +33,6 @@ sort: [number]
 | Number | Topic | Summary |
 | --- | --- | --- |
 | [0058](0058-page-break-guides.stanza.md) | VS Code extension | Document view: findings on page layout in the editor (open). |
-| [0124](0124-moving-a-heading-or-a-list-item-a-level.stanza.md) | Editor | A command \`move-level\` moves a heading with its section, or a list item with its nested items, one level out or in. |
 
 <!-- stanza: #dfbbe0fmp8 -->
 ## Format and domain
