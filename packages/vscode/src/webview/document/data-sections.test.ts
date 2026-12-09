@@ -293,6 +293,40 @@ The text of the first item.
     expect(openData).toHaveBeenLastCalledWith({ set: 'backlog' });
   });
 
+  it('offers Add field for a line that names no field, with the type its value suggests', () => {
+    backlog.destroy();
+    const element = document.createElement('div');
+    document.body.append(element);
+    backlog = createStanzaEditor({
+      element,
+      stylesheet,
+      document: parseDocument(BACKLOG.replace('- size: M\n', '- size: M\n- due: 2026-12\n'))
+        .document,
+      recordTypes: [ITEM],
+      records: {
+        rule: { type: 'backlog-item', level: 2, body: 'text', heading: '{number}: {title}' },
+        recordType: ITEM,
+      },
+    });
+    backlog.setPosition({ block: 3, offset: 0 });
+    const record = backlog.getRecordAt();
+    if (record === undefined) throw new Error('No record.');
+    expect(record.unknown).toEqual([{ name: 'due', value: '2026-12', place: 3 }]);
+    const addField = vi.fn();
+    const parts = sectionRecordSection(record, [], { ...items(), addField });
+    const select = parts
+      .flatMap((part) => [...part.querySelectorAll('select')])
+      .find((each) => each.getAttribute('aria-label') === 'Type of due');
+    expect(select?.value).toBe('month');
+    click(parts, 'Add field due');
+    expect(addField).toHaveBeenCalledWith({
+      recordType: 'backlog-item',
+      name: 'due',
+      guess: 'month',
+      at: 3,
+    });
+  });
+
   it('gives no record above the first heading of the records', () => {
     backlog.setPosition({ block: 0, offset: 0 });
     expect(backlog.getRecordAt()).toBeUndefined();

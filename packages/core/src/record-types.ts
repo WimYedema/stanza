@@ -197,3 +197,54 @@ export function validateRecordTypes(types: readonly RecordType[]): readonly Diag
   }
   return diagnostics;
 }
+
+// ---------------------------------------------------------------------------------------------
+// A field added from a record's line (ADR 0127)
+
+/** The types that Add field offers for a field made from a line `name: value`. */
+export const FIELD_GUESSES = ['text', 'number', 'date', 'month', 'yes-no', 'list'] as const;
+export type FieldGuess = (typeof FIELD_GUESSES)[number];
+
+/** The type of a field that a value of a line suggests: a number, a date, yes or no, a list. */
+export function guessFieldType(value: string): FieldGuess {
+  const text = value.trim();
+  if (/^-?\d+(\.\d+)?$/.test(text)) return 'number';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return 'date';
+  if (/^\d{4}-\d{2}$/.test(text)) return 'month';
+  if (text === 'yes' || text === 'no') return 'yes-no';
+  if (text.includes(',')) return 'list';
+  return 'text';
+}
+
+/** The type of a field as a guess names it. */
+export function guessedFieldType(guess: FieldGuess): RecordFieldType {
+  switch (guess) {
+    case 'date':
+      return { kind: 'date', month: false };
+    case 'month':
+      return { kind: 'date', month: true };
+    case 'list':
+      return { kind: 'list', of: { kind: 'text' } };
+    default:
+      return { kind: guess };
+  }
+}
+
+/**
+ * Where a new field goes among the fields of a type (ADR 0127): after the field of the nearest line
+ * above it that names one, else before the field of the nearest line below, else at the end.
+ * `names` are the names of the lines of the record, and `at` the place of the new one among them.
+ */
+export function newFieldPlace(type: RecordType, names: readonly string[], at: number): number {
+  const index = (name: string | undefined): number =>
+    name === undefined ? -1 : type.fields.findIndex((field) => field.name === name);
+  for (let line = at - 1; line >= 0; line -= 1) {
+    const found = index(names[line]);
+    if (found >= 0) return found + 1;
+  }
+  for (let line = at + 1; line < names.length; line += 1) {
+    const found = index(names[line]);
+    if (found >= 0) return found;
+  }
+  return type.fields.length;
+}

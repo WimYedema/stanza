@@ -1,5 +1,8 @@
 import {
+  FIELD_GUESSES,
   VIEW_STANZA_KIND,
+  guessFieldType,
+  type FieldGuess,
   type Block,
   type Diagnostic,
   type ListItemBlock,
@@ -18,10 +21,72 @@ import { el } from '../shared/dom.js';
 
 export type DataTarget = { readonly set: string } | { readonly recordType: string };
 
+/** A field to add to a record type, made from a line of a record (ADR 0127). */
+export interface NewField {
+  readonly recordType: string;
+  readonly name: string;
+  readonly guess: FieldGuess;
+  readonly at: number;
+}
+
 export interface DataSectionsHost {
   readonly recordTypes: readonly RecordType[];
   readonly dataSets: readonly DataSetView[];
   readonly openData: (target: DataTarget) => void;
+  /** Adds a field to a record type and saves the project file (ADR 0127). */
+  readonly addField?: (field: NewField) => void;
+}
+
+const GUESS_LABELS: Readonly<Record<FieldGuess, string>> = {
+  text: 'Text',
+  number: 'Number',
+  date: 'Date',
+  month: 'Month',
+  'yes-no': 'Yes or no',
+  list: 'List of text',
+};
+
+/**
+ * Add field for each line of a record that names no field of its type (ADR 0127): the line, a
+ * choice of type with the one its value suggests, and the button.
+ */
+function newFieldRows(record: RecordView, host: DataSectionsHost): HTMLElement[] {
+  const add = host.addField;
+  if (add === undefined || record.unknown.length === 0) return [];
+  const parts: HTMLElement[] = [
+    el(
+      'p',
+      'inspector-subheading',
+      record.unknown.length === 1 ? 'A line that is no field' : 'Lines that are no field',
+    ),
+  ];
+  for (const line of record.unknown) {
+    const wrap = el('div', 'inspector-new-field');
+    const choice = el('select');
+    choice.setAttribute('aria-label', `Type of ${line.name}`);
+    const guessed = guessFieldType(line.value);
+    for (const guess of FIELD_GUESSES) {
+      const option = el('option', undefined, GUESS_LABELS[guess]);
+      option.value = guess;
+      option.selected = guess === guessed;
+      choice.append(option);
+    }
+    wrap.append(
+      el('span', 'term', `${line.name}:`),
+      el('span', 'value', line.value === '' ? '—' : line.value),
+      choice,
+      button(
+        `Add field ${line.name}`,
+        `Add the field ${line.name} to ${record.recordType} in stanza.yaml, and save it`,
+        () => {
+          const guess = FIELD_GUESSES.find((each) => each === choice.value) ?? guessed;
+          add({ recordType: record.recordType, name: line.name, guess, at: line.place });
+        },
+      ),
+    );
+    parts.push(wrap);
+  }
+  return parts;
 }
 
 function button(text: string, title: string, run: () => void): HTMLButtonElement {
@@ -222,6 +287,7 @@ export function sectionRecordSection(
       ),
     );
   }
+  parts.push(...newFieldRows(record, host));
   if (diagnostics.length > 0) {
     const list = el('ul', 'inspector-problems');
     for (const problem of diagnostics) list.append(el('li', problem.severity, problem.message));

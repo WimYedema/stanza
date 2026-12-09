@@ -6,7 +6,13 @@ import { editProjectDataSteps, parseProject } from '@stanza/format';
 import { loadProject, type LoadedProject, type ProjectStorage } from '@stanza/project';
 import type { FieldDraft } from '../shared/data-protocol.js';
 import { placedViews, recordSets } from './data-model.js';
-import { changedType, fieldDeclaration, fieldEffect, fieldSteps } from './field-change.js';
+import {
+  addFieldEdit,
+  changedType,
+  fieldDeclaration,
+  fieldEffect,
+  fieldSteps,
+} from './field-change.js';
 
 const EXAMPLE = fileURLToPath(new URL('../../../../examples/risk-register', import.meta.url));
 
@@ -123,5 +129,35 @@ describe('fieldEffect', () => {
     });
     const removed = await effectOf('number', undefined);
     expect(removed.refused).toContain('invalid');
+  });
+});
+
+describe('a field added from a line of a record (ADR 0127)', () => {
+  const text = `stanza-format: 1
+stylesheet: styles/default.yaml
+# The items.
+record-types:
+  item:
+    key: number
+    fields:
+      number: { type: text, required: true }
+      title: { type: text, required: true }
+      text: { type: rich-text }
+`;
+
+  it('adds the field with its guessed type at its place, and keeps the comment', () => {
+    const edit = addFieldEdit(text, { recordType: 'item', name: 'due', guess: 'month', at: 2 });
+    if (!edit.ok) throw new Error(edit.message);
+    expect(edit.text).toContain('# The items.');
+    const { settings } = parseProject(edit.text);
+    const item = settings.recordTypes?.find((type) => type.name === 'item');
+    expect(item?.fields.map((field) => field.name)).toEqual(['number', 'title', 'due', 'text']);
+    expect(item?.fields[2]?.type).toEqual({ kind: 'date', month: true });
+  });
+
+  it('refuses a field that the type has', () => {
+    expect(addFieldEdit(text, { recordType: 'item', name: 'title', guess: 'text', at: 0 }).ok).toBe(
+      false,
+    );
   });
 });

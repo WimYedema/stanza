@@ -1,5 +1,7 @@
 import {
   defaultLabel,
+  guessedFieldType,
+  type FieldGuess,
   recordTypeChangeEffect,
   type PlacedView,
   type RecordField,
@@ -7,7 +9,13 @@ import {
   type RecordType,
   type ValueType,
 } from '@stanza/core';
-import { editProjectDataSteps, type DataStep, type DataValue } from '@stanza/format';
+import {
+  editProjectData,
+  editProjectDataSteps,
+  type DataEdit,
+  type DataStep,
+  type DataValue,
+} from '@stanza/format';
 import type { LoadedProject } from '@stanza/project';
 import type { FieldDraft, FieldEffectView, SourcePlace } from '../shared/data-protocol.js';
 import { recordSource } from './data-model.js';
@@ -155,4 +163,27 @@ export function fieldEffect(
     })),
     ...(edit.ok ? {} : { refused: edit.message }),
   };
+}
+
+/** What Add field asks for: a field made from a line of a record, at its place in the type. */
+export interface FieldFromLine {
+  readonly recordType: string;
+  readonly name: string;
+  readonly guess: FieldGuess;
+  readonly at: number;
+}
+
+/** The edit of the project file that adds a field made from a line (ADR 0127). */
+export function addFieldEdit(text: string, field: FieldFromLine): DataEdit {
+  const value = fieldDeclaration({
+    name: field.name,
+    label: defaultLabel(field.name),
+    type: guessedFieldType(field.guess),
+    required: false,
+  });
+  return editProjectData(
+    text,
+    { part: 'field', recordType: field.recordType, field: field.name },
+    { kind: 'add', value, at: field.at },
+  );
 }

@@ -16,6 +16,7 @@ import {
   RESERVED_TABLE_STYLE,
   fieldLine,
   headingKeyField,
+  newFieldPlace,
   nextInSequence,
   parseSequence,
   readFieldValue,
@@ -548,6 +549,15 @@ export interface RecordView {
   readonly body: boolean;
   /** The text of the group heading above it, when the type has groups (ADR 0118). */
   readonly group?: { readonly field: string; readonly value: string };
+  /**
+   * The lines that name no field of the type, with the place among the type's fields that a field
+   * made from one would have (ADR 0127).
+   */
+  readonly unknown: readonly {
+    readonly name: string;
+    readonly value: string;
+    readonly place: number;
+  }[];
   /** The ID and the position of its heading. */
   readonly headingId?: string;
   readonly headingPos: number;
@@ -561,6 +571,15 @@ function recordView(doc: EditorNode, record: RecordAt, records: EditorRecords): 
   const split = inHeading === undefined ? undefined : splitRecordHeading(text);
   const fields = record.lines.flatMap((line) =>
     line.name === undefined ? [] : [{ name: line.name, value: line.value }],
+  );
+  const given = givenFields(rule);
+  const names = record.lines.map((line) => line.name ?? '');
+  const unknown = record.lines.flatMap((line, index) =>
+    line.name === undefined ||
+    given.has(line.name) ||
+    recordType.fields.some((field) => field.name === line.name)
+      ? []
+      : [{ name: line.name, value: line.value, place: newFieldPlace(recordType, names, index) }],
   );
   const listed = fields.find((field) => field.name === recordType.key)?.value;
   const key = split?.key ?? (listed === '' ? undefined : listed);
@@ -584,6 +603,7 @@ function recordView(doc: EditorNode, record: RecordAt, records: EditorRecords): 
     ...(group !== undefined ? { group } : {}),
     title: split?.title ?? text,
     fields,
+    unknown,
     body: after < record.end,
     ...(typeof id === 'string' && id !== '' ? { headingId: id } : {}),
     headingPos: record.headingPos,

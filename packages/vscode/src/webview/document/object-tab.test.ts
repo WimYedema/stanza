@@ -59,6 +59,7 @@ const host = {
   editDiagram: vi.fn(),
   followLink: vi.fn(),
   openData: vi.fn(),
+  addField: vi.fn(),
   copy: vi.fn(),
 };
 

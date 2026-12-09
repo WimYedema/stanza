@@ -30,6 +30,7 @@ import {
   recordSection,
   sectionRecordSection,
   type DataSectionsHost,
+  type NewField,
 } from './data-sections.js';
 import { catalogued } from './views.js';
 
@@ -65,6 +66,8 @@ export interface ObjectTabHost {
   ): void;
   /** Opens the data editor at a set or a record type (ADR 0114). */
   openData(target: { readonly set: string } | { readonly recordType: string }): void;
+  /** Adds a field to a record type from a line of a record, and saves the project (ADR 0127). */
+  addField(field: NewField): void;
   /** Asks the host for another image for the selected figure. */
   replaceImage(): void;
   /** Opens the source of the selected diagram under its drawing (item 268). */
@@ -572,6 +575,9 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     dataSets: host.dataSets(),
     openData: (target) => {
       host.openData(target);
+    },
+    addField: (field) => {
+      host.addField(field);
     },
   });
 

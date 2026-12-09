@@ -447,6 +447,9 @@ const objectTab = createObjectTab(objectPanel, {
   openData: (target) => {
     send({ type: 'open-data-editor', ...target });
   },
+  addField: (field) => {
+    send({ type: 'add-record-field', ...field });
+  },
   replaceImage: () => {
     send({ type: 'pick-figure-image', purpose: 'replace' });
   },

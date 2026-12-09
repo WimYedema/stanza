@@ -60,6 +60,8 @@ import { figureImageUrls, imageDataUrls } from './cover-images.js';
 import { pickFigureImage } from './figure-image.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
+import { addFieldEdit } from './field-change.js';
+import { writeProjectFile } from './record-setup.js';
 import { normalized, reviewText } from './review.js';
 import {
   pullDocument,
@@ -592,6 +594,18 @@ class EditorSession {
       case 'open-record':
         await this.openRecord(message);
         return;
+      case 'add-record-field': {
+        const root = this.root;
+        if (root === undefined) return;
+        const refused = await writeProjectFile(root, (text) => addFieldEdit(text, message));
+        if (refused !== undefined) {
+          await vscode.window.showWarningMessage(`Stanza: the field was not added. ${refused}`);
+          return;
+        }
+        await this.diagnostics.refresh(root);
+        await this.refresh();
+        return;
+      }
       case 'open-data-editor':
         // From a document editor: the data editor offers Back to document (ADR 0114).
         await vscode.commands.executeCommand(OPEN_DATA_EDITOR_COMMAND, {
