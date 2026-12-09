@@ -75,6 +75,7 @@ sort: [number]
 | [0121](0121-references-to-rows-of-tables.stanza.md) | core, format, export-docx, editor, project | A reference to a row of a typed table names the table and the key of the row (\`#\<table ID>/\<key>\`); paragraphs in cells get no IDs. | [References inside a document](0068-references-inside-a-document.stanza.md), [References between documents](0073-references-between-documents.stanza.md), [Views written into the file](0120-views-written-into-the-file.stanza.md) |
 | [0122](0122-colours-set-in-a-diagram.stanza.md) | core, project | A diagram may set its own colours with \`classDef\`, \`style\` and \`linkStyle\`; the theme, fonts and options still come from the stylesheet. | [Mermaid diagrams as figures](0104-mermaid-diagrams.stanza.md) |
 | [0123](0123-the-id-a-diagram-is-drawn-under.stanza.md) | core, cli, vscode | Mermaid draws a diagram under \`diagram-\<id>\`, not its block ID, and the prefix is in the hash of its picture. | [Mermaid diagrams as figures](0104-mermaid-diagrams.stanza.md) |
+| [0126](0126-record-keys-in-the-heading.stanza.md) | core, format, project, editor | A document type may put the key of its records in their headings, as \`\<key>: \<title>\`. | [Records in sections](0118-records-in-sections.stanza.md) |
 
 <!-- stanza: #v9etm4erq9 -->
 ## Stylesheet and pages

@@ -21,6 +21,24 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 
 Set by the product owner on 2026-12-04: the data model of the note `data-model`. The spike (item 279), the ADRs (0108 to 0113) and the data editor's mockup and ADR (0114) are done; next are the build items at the top of the theme "Data: records, tables and forms", in their order. Existing prerequisites still apply.
 
+On 2026-12-09 the product owner put item 355, the key of a record in its heading, before them.
+
+<!-- stanza: #q7jj464r9v -->
+### Record keys in the heading
+
+- number: 355
+- size: M
+
+Record keys in the heading (ADR 0126, accepted 2026-12-09): a document type may put the key of its records in their headings, `### B-158: Dogfood the backlog`, in place of the line `- number: 158` of the field list (ADR 0118). The key is then in the outline, the contents, the reference picker and the heading on GitHub. A key in a heading is letters, an optional hyphen and digits, the form that item 352 finds in text; the separator is a colon and a space. A record heading is not numbered by the stylesheet, and has one default style, `record-heading`, at every level, with a built-in one as for `caption`. `stanza format` moves keys between the field list and the heading when the type changes. First use: this repository's backlog, whose keys become `B-158` with a one-off script for `depends-on` and the `items` of the ADRs, and CLAUDE.md's advice to search for `number: 158`. Asked for by the product owner on 2026-12-09.
+
+<!-- stanza: #6ev034z3dm -->
+### A record in a section in the Object tab
+
+- number: 356
+- size: S
+
+A record in a section in the Object tab: when the cursor is in a record of ADR 0118 (its heading, its field list or its body), the Object tab shows the Record section that item 310 gives a row of a table of records: its record type, its key, its fields in the order of the type with their values, its problems, and Edit record type and Show data set. Today it shows the heading or paragraph as if the section were not a record, and nothing in the inspector says that it is one. "Data in this document" in the document's properties counts the records in sections too. Found by the product owner on 2026-12-09.
+
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
 
@@ -169,16 +187,16 @@ Editing a long document (ADR 0101, found with item 191): in a document of 3,000 
 - number: 329
 - size: XS
 
-Empty paragraphs from Word on paste: check what paste does with an empty paragraph and with a run of them. Word authors use them for vertical space. They must not arrive as empty paragraphs. Decide with the product owner whether a run becomes the three-star section break that Enter on an empty paragraph makes, or is dropped. Typing is done. Proposed 2026-12-09 after a look at research on how people use word processors.
+Empty paragraphs from Word on paste: check what paste does with an empty paragraph and with a run of them. Word authors use them for vertical space. They must not arrive as empty paragraphs. Typing is done (ADR 0117). Today the cleaner of ADR 0023 keeps them: Word writes an empty paragraph to the clipboard as `<p class=MsoNormal><o:p>&nbsp;</o:p></p>` and Google Docs as `<p><br></p>`, which become a paragraph of one space, and the editor drops an empty paragraph only when the cursor leaves it. So the page shows lines that the file drops. A paragraph that holds only white space counts as empty. Proposal: paste does what Word import does (ADR 0117), so the two agree: a run of empty paragraphs between two paragraphs of the body becomes one break, and an empty paragraph elsewhere is dropped. Decide with the product owner whether a run on paste should be dropped instead, since a paste from Word may hold many. In the same step, spaces and tabs at the start of a pasted paragraph are dropped: a first-line indent belongs to the style. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #fwxvamjd04 -->
 ### Default stylesheet: give the habits no reason to start
 
 - number: 342
-- size: S
-- depends-on: 337
+- size: XS
+- depends-on: 336, 337
 
-Default stylesheet: review the defaults so that authors have no reason to work around them. Paragraphs are separated by spacing or indent, headings and captions keep with the next paragraph, and level-1 headings start a page where the template is a report. Authors press Enter for space and insert page breaks when the style does not do this for them. Proposed 2026-12-09 after a look at research on how people use word processors.
+Default stylesheet: review the defaults so that authors have no reason to work around them. Authors press Enter for space and insert page breaks when the style does not do this for them. Most of this holds already in the stylesheet of a new project (`packages/project/src/default-stylesheet.ts`): `body` has space after, every heading keeps with next through `based-on`, and the exporter keeps a caption with its figure or table itself. What is left: decide whether level-1 headings start a page. A stylesheet has no notion of a report, and the default stylesheet also serves memos, so the proposal is that the default does not, and that the report examples (`corporate-report`, `imported-report`) do. Then run the checks of items 336 and 337 on the default stylesheet and on the stylesheets of the examples, and fix what they report. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #wtnps1zqvv -->
 ### Inline hints in the editor, design and ADR first
@@ -186,7 +204,7 @@ Default stylesheet: review the defaults so that authors have no reason to work a
 - number: 330
 - size: M
 
-Inline hints in the editor, design and ADR first: a hint is a small button at the left of a block that offers one conversion, such as "Make heading". It changes nothing until it is used. Undo takes the conversion back, and a dismissed hint stays dismissed for that block. The ADR decides where the dismissal is kept; it must not write into the document file. A hint is never an error, and it does not appear in a build. Detectors work on typing and on paste. Items 331, 332, 333 and 335 use it. Proposed 2026-12-09 after a look at research on how people use word processors.
+Inline hints in the editor, design and ADR first: a hint is a small button at the left of a block that offers one conversion, such as "Make heading". It changes nothing until it is used. Undo takes the conversion back, and a dismissed hint stays dismissed for that block. The ADR decides where the dismissal is kept; it must not write into the document file. A hint is never an error, and it does not appear in a build. Hints are for the author who writes in Stanza as much as for text that comes from elsewhere: they show the style that does what the author did by hand, at the moment it was done. Detectors work on typing and on paste. Items 331, 333, 335, 347, 349 and 351 use it. Where a conversion is certain, the editor converts as the author types, with no hint (items 332 and 350). Questions for the ADR: why a hint is not a check at the level `info` with a quick fix (ADR 0110), which the CLI and an agent would also see, but whose suppression is written into the file with a reason; whether a document that is opened gets hints, or only what is typed and pasted, so that an existing document is not covered with them; and whether a pasted run of like blocks gets one hint for the run, not one per block. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #exw3bsz3xe -->
 ### Hint: a bold line becomes a heading
@@ -195,25 +213,59 @@ Inline hints in the editor, design and ADR first: a hint is a small button at th
 - size: S
 - depends-on: 330
 
-Hint: a paragraph that is one short line, entirely strong, and not in a list or a table cell gets the hint "Make heading". Authors use bold for section titles in Word. A bold word at the start of a longer paragraph, such as "Note:", gets no hint. The ADR of item 330 decides the level; the proposal is one below the nearest heading above, or 1 when there is none. Proposed 2026-12-09 after a look at research on how people use word processors.
+Hint: a paragraph that is one short line, entirely strong, and not in a list or a table cell gets the hint "Make heading". Authors use bold for section titles in Word. A bold word at the start of a longer paragraph, such as "Note:", gets no hint. The ADR of item 330 decides the level; the proposal is one below the nearest heading above, or 1 when there is none. On paste, the strongest cue is a bold paragraph in a larger size than the text around it, but the cleaner of ADR 0023 drops sizes; the ADR decides whether the cleaner marks such a paragraph before it drops the size. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #mvjgvhmzt7 -->
+### Observe authors: do the hints help?
+
+- number: 344
+- size: S
+- depends-on: 331
+
+Observe authors: a think-aloud session with about five authors who write and paste in Stanza, as in the Snap-to-Style study of 2015, once items 330, 331 and 332 are built and before items 333, 335, 347 and 351. Questions: do the hints help or get in the way, do authors dismiss them, and which habits appear that this list does not cover. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #phacs1ce0b -->
 ### Lead-in variant: a bold short description before a longer text, design and ADR first
 
 - number: 345
 - size: M
-- depends-on: 330
 
-Lead-in variant: a style may declare a `lead-in` variant next to `strong` and `emphasis` (ADR 0026). It says how the leading strong run of a block looks in that style. Authors write a bold short description followed by a longer text, as in a list item `* **A short description.** An explanation`, or as a first paragraph that is entirely strong with the description indented below it. Only a style that declares the variant treats leading bold as a lead-in, so plain bold in `body` stays strong. The author chooses it per block: the style of a list in its annotation, a paragraph style such as `run-in` for a paragraph, or a cell style. The file keeps plain Markdown, and without the annotation the text reads as bold. The cost is one variant per style, not one style per combination. Only `strong` can be a lead-in, it is always the leading run of the block, and there are no variants of variants. The ADR decides the schema change, how the editor treats the strong mark in such a style (ADR 0023), and the DOCX export, since Word character styles do not depend on context and the exporter would write one per style that declares a lead-in. The hint of item 330 offers it once for a list in which most items start with a bold run that ends in a period or a colon, and once for a paragraph. An optional diagnostic reports an item with no lead-in. Proposed 2026-12-09 with the product owner, after a look at research on how people use word processors.
+Lead-in variant: a style may declare a `lead-in` variant next to `strong` and `emphasis` (ADR 0026). It says how the leading strong run of a block looks in that style. Authors write a bold short description followed by a longer text, as in a list item `* **A short description.** An explanation`, or as a first paragraph that is entirely strong with the description indented below it. Only a style that declares the variant treats leading bold as a lead-in, so plain bold in `body` stays strong. The author chooses it per block: the style of a list in its annotation, a paragraph style such as `run-in` for a paragraph, or a cell style. The file keeps plain Markdown, and without the annotation the text reads as bold. The cost is one variant per style, not one style per combination. Only `strong` can be a lead-in, it is always the leading run of the block, and there are no variants of variants. The ADR decides the schema change, how the editor treats the strong mark in such a style (ADR 0023), and the DOCX export, since Word character styles do not depend on context and the exporter would write one per style that declares a lead-in. An optional diagnostic reports an item with no lead-in. The hint that offers it is item 349. Proposed 2026-12-09 with the product owner, after a look at research on how people use word processors.
+
+<!-- stanza: #5z2ng1cfmz -->
+### Hint: a list with bold lead-ins
+
+- number: 349
+- size: S
+- depends-on: 330, 345
+
+Hint: the hint of item 330 offers a style with a `lead-in` variant (item 345) once for a list in which most items start with a strong run that ends in a period or a colon, and once for a paragraph that is entirely strong with an indented paragraph below it. It names the styles of the stylesheet that declare the variant, and offers nothing when there are none. Split from item 345 on 2026-12-09, since the variant does not need the hints.
 
 <!-- stanza: #5vwbtvsskc -->
 ### Typed list markers become lists
 
 - number: 332
 - size: S
-- depends-on: 330
 
-Typed list markers become lists: a paragraph that starts with `-`, `*`, `•` or a number with a dot, then a space, becomes a list item. On typing it converts when the space is typed, and Backspace straight after undoes it. On paste, consecutive paragraphs like this get the hint of item 330. ADR 0023 lists paragraphs with bullet characters as not covered. Proposed 2026-12-09 after a look at research on how people use word processors.
+Typed list markers become lists: when the author types `-`, `*` or `•` and a space at the start of a paragraph, it becomes an item of a bulleted list; `1.` or `1)` and a space make an item of a numbered list. The marker is gone and the list style draws it. Backspace straight after undoes it and leaves the typed characters, and Undo does the same. Not in a heading or a code block; in a table cell it can, since a cell holds lists (ADR 0048). In a list, the same keys at the start of an empty item change the kind of the list. The editor has no input rules today. One short ADR covers this item and item 350, and refines ADR 0023, which has no typing shortcuts. Pasted paragraphs with list markers are item 351. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #yr9yapyefg -->
+### Typing shortcuts for headings, code, breaks and marks
+
+- number: 350
+- size: S
+- depends-on: 332
+
+Typing shortcuts for headings, code, breaks and marks, in the same way as item 332 and in the ADR of that item: `#` to `######` and a space at the start of a paragraph make a heading of that level, at the top level only (a heading in a list is an error); three backticks and Enter make a code block; `***` or `---` and Enter make a break (ADR 0117); `**text**` makes strong, `*text*` or `_text_` emphasis and `` `text` `` code when the closing characters are typed. A mark that the style does not allow is refused with the notice of ADR 0023, and the characters stay. Backspace straight after undoes each. These are the characters of the file, so an author who knows Markdown types what they know, and one who does not finds the same result as with the toolbar. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #4nmqwd3ma2 -->
+### Hint: pasted paragraphs with list markers
+
+- number: 351
+- size: XS
+- depends-on: 330, 332
+
+Hint: consecutive pasted paragraphs that start with the markers of item 332, or with a bullet character that Word writes as text, get the hint "Make list", one hint for the run. A run with markers at more than one indent becomes a nested list. ADR 0023 lists paragraphs with bullet characters as not covered. Split from item 332 on 2026-12-09.
 
 <!-- stanza: #efp8ve0ajx -->
 ### Typed section numbers in headings
@@ -241,21 +293,79 @@ Signature and address block, design and ADR first: authors make the sign-off, th
 
 Hint: paragraphs with several spaces or tabs between parts, in the same columns, get the hint "Make table". A line with one wide gap and a short right part, such as a date, gets "Make layout block" when item 334 has a block for it. Typed spaces and tabs for alignment are the most common way to imitate a table. Proposed 2026-12-09 after a look at research on how people use word processors.
 
+<!-- stanza: #v0569945xj -->
+### Hint: a typed caption becomes a caption
+
+- number: 347
+- size: S
+- depends-on: 330
+
+Hint: a paragraph right above or below a figure or a table that starts with a label and a number, such as `Figure 3:` or `Table 2.`, gets the hint "Make caption" (ADR 0102). The conversion drops the typed label and number, since the caption numbers itself, and keeps the rest of the text. Authors type captions by hand, and then the lists of figures and tables (ADR 0103) and references to them miss them. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #49hccgf1za -->
+### Capitals as a style property
+
+- number: 348
+- size: S
+
+Capitals as a style property: a text property `capitals`, `all` or `small`, on paragraph and character styles and variants, drawn as `text-transform: uppercase` or `font-variant: small-caps` in CSS and as `w:caps` or `w:smallCaps` in DOCX. Authors type headings and labels in capitals, which no style can take back, since the case of each word is lost. With the property, the hint of item 330 tells the author who types a heading in capitals that its style can do it, where the style does; the author retypes it, since Stanza cannot tell an acronym from a word. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #72wfsnyq2t -->
+### Word import: the habits in the report
+
+- number: 346
+- size: S
+- depends-on: 331, 333, 347
+
+Word import: the import of ADR 0043 finds the habits that the hints find in the editor: bold lines used as headings, typed numbers in headings, paragraphs with bullet characters, typed captions and spaces or tabs for alignment. The ADR decides which it converts, where the result is certain (bullet characters at one indent, a typed number that equals the computed one), and which it lists in the import report with the paragraph. Page breaks before most level-1 headings give a line in the report that proposes `page-break-before` on `heading-1`; today the report says only "Page breaks were left out." Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #zmwbdd2dt2 -->
+### References with computed text to numbered headings, and "section"
+
+- number: 248
+- size: M
+
+References with computed text to numbered headings, and "section" as a typing shortcut (ADR 0102, ADR 0011, after item 220): `![section](stanza:number:<heading id>)` shows the number of a heading whose style numbers it, "section 2.3", in the editor and in DOCX, as a link to the heading; a heading without a number is an error, as a figure without a caption is. Typing the word for headings followed by a space offers the numbered headings of the document, with the same list, keys and rules as for figures and tables (item 220). Decided by the product owner on 2026-12-09: "chapter" names a level-1 heading and "section" a heading of a lower level, so there are two words. Decide with the product owner where those words come from (labels for headings in the stylesheet, beside the caption labels, so that a document in another language has its own) and whether the reference shows the word with the number ("section 2.3") or only the number. Asked for by the product owner, 2026-11-29; moved up from Later on 2026-12-09, for item 352.
+
+<!-- stanza: #571n6j1fd2 -->
+### Typed numbers and keys become references
+
+- number: 352
+- size: M
+- depends-on: 330
+
+Typed numbers and keys become references: text that names a numbered figure, table or heading, or a row by its key, as plain text and not as a reference, such as "figure 3", "table 2", "section 2.3", "chapter 4" or "TB3". Such text goes stale when the numbering changes, and links nowhere in the DOCX. Authors write it because it is what they know from Word.
+
+- **Typing.** The picker of item 220 opens after "Figure ". An author who types the number and goes on leaves text. When the label and the number match one target in the document, the text gets the hint "Make reference" (item 330).
+- **Text already there, pasted or imported.** The same hint, and a list of every match in the document with its context, which converts one or all, as item 177 proposes for the titles of headings. That list is the Hints tab of item 354.
+- **A check.** `typed-reference` at the level `info` (ADR 0110), so that the CLI and an agent see it too, and a warning when the number matches no target ("figure 7" in a document of five figures), since the text is then already wrong.
+
+The labels: "figure" and "table" are the caption labels of the stylesheet (ADR 0102), in any case. "Chapter" names a level-1 heading and "section" a heading of a lower level (product owner, 2026-12-09); they need the words for headings of item 248. Figures, tables and keys can be done without item 248. Keys: a word equal to the key of a row of a typed table, or of a record in a section, of the project (ADRs 0121 and 0118), with its case as written; only keys of letters, an optional hyphen and digits, such as TB3, R-12 or B-158, so that a key such as "low" does not mark every use of the word (product owner, 2026-12-09; a setting per record type can come later). It is the form of a key in a heading (ADR 0126). Not matched: a number in another document ("figure 3 of the design notes", item 247). Asked for by the product owner on 2026-12-09.
+
+<!-- stanza: #xzt4pttz8z -->
+### The Hints tab in the inspector
+
+- number: 354
+- size: M
+- depends-on: 330
+
+The Hints tab in the inspector, next to the Object, Review and Problems tabs (ADR 0105): the hints of item 330 for the whole document, grouped by kind (headings, lists, captions, references, alignment), each with its count. A hint shows its block and its context; choosing it goes to the block. Each can be applied or dismissed one by one, and a kind all at once, which is one step for Undo. The tab is where the list of item 352 lives, and where a document that comes from Word is cleaned up after the import (item 346). The tab shows a count, as the Problems tab does, and nothing when there are no hints. The ADR of item 330 decides whether hints are checks at the level `info`; if they are, this tab and the Problems tab must not both list them. Asked for by the product owner on 2026-12-09.
+
+<!-- stanza: #et23mm8532 -->
+### Word import: cross-references become references
+
+- number: 353
+- size: M
+
+Word import: cross-references become references. Word writes a cross-reference as a `REF` field to a bookmark (`REF _Ref123 \h`) on a heading, a caption or a numbered paragraph. The import keeps the text that the field shows and leaves the bookmark out ("Bookmarks were left out."), so every cross-reference of a Word document becomes plain text. Where the bookmark is on a heading or on the caption of a figure or a table, the field becomes a reference to that block: a number reference (ADR 0102) when the field shows a number (`\r`, `\n`, or the `SEQ` number of a caption), a link to the heading otherwise. This is certain, so it converts with no hint. Other fields, and a bookmark on a block that has no place in Stanza, keep their text and get a line in the report. `PAGEREF` keeps its text, with a line in the report, since a page number has no place in the body. A typed "figure 3" with no field gets the hint of item 352 after the import. Asked for by the product owner on 2026-12-09.
+
 <!-- stanza: #1snpdnf0sw -->
 ### Style editor: show what the author should decide
 
 - number: 343
 - size: M
 
-Style editor: for each style family, show first the properties that an author is expected to decide, and put the rest under "more"; every property stays settable. For paragraph spacing, indent, and keep with next this means that the page-break-before property is always visible on a level-1 heading, since that is the only heading where it is normally wanted. Builds on the groups by family of ADRs 0037 and 0038. Proposed 2026-12-09 after a look at research on how people use word processors.
-
-<!-- stanza: #mvjgvhmzt7 -->
-### Observe authors: do the hints help?
-
-- number: 344
-- size: S
-
-Observe authors: a think-aloud session with about five authors who write and paste in Stanza, as in the Snap-to-Style study of 2015, before building all of items 331 to 335. Questions: do the hints help or get in the way, do authors dismiss them, and which habits appear that this list does not cover. Proposed 2026-12-09 after a look at research on how people use word processors.
+Style editor: for each style family, show first the properties that an author is expected to decide, and put the rest under "more"; every property stays settable. For example, `page-break-before` is shown on a level-1 heading, the only heading where it is normally wanted, and is under "more" for other styles. Today every property of a family is shown in its group (`packages/vscode/src/webview/styles/groups.ts`). Builds on the groups by family of ADRs 0037 and 0038. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
@@ -482,7 +592,7 @@ Drift detection: a block declares what it documents with `covers` (for example `
 - number: 336
 - size: M
 
-Stylesheet checks: styles that look alike. Warnings in the stylesheet validation, each with the property to set: consecutive paragraphs with no visible separation (no spacing and no indent; the first paragraph after a heading is exempt); a heading that looks like body text; two heading levels that look alike, or sizes less than 1 pt apart; a `strong` or `emphasis` variant that looks like plain text in its style; a table header row that looks like the rows below it; nested list levels with the same indent; a code style that is not monospace. A warning says what is expected and the author may set anything else. Proposed 2026-12-09 after a look at research on how people use word processors.
+Stylesheet checks: styles that look alike. Warnings in the stylesheet validation, each with the property to set: consecutive paragraphs with no visible separation (no spacing and no indent; the first paragraph after a heading is exempt); a heading that looks like body text; two heading levels that look alike, or sizes less than 1 pt apart; a `strong` or `emphasis` variant that looks like plain text in its style; a table header row that looks like the rows below it; nested list levels with the same indent; a code style that is not monospace. A warning says what is expected and the author may set anything else. These are the first checks of how a stylesheet looks, so this item starts with a short ADR for items 336 to 341: their codes and levels as checks of ADR 0110, and how one is suppressed, since a style has no annotation and a suppression today is in the baseline with a reason. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #3gnzera45z -->
 ### Stylesheet checks: proximity and page flow
@@ -490,7 +600,7 @@ Stylesheet checks: styles that look alike. Warnings in the stylesheet validation
 - number: 337
 - size: S
 
-Stylesheet checks: proximity and page flow. A heading with more space after than before, so that it looks like part of the section above. A heading or caption style without `keep-with-next`. `page-break-before` on a style other than a level-1 heading: a warning, not an error, since appendices or parts may want it. Proposed 2026-12-09 after a look at research on how people use word processors.
+Stylesheet checks: proximity and page flow. A heading with more space after than before, so that it looks like part of the section above. A heading style without `keep-with-next`. Not captions: the exporter keeps a caption with its figure or table itself, above or below it. `page-break-before` on a style other than a level-1 heading: a warning, not an error, since appendices or parts may want it. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #d7khffmhc0 -->
 ### Stylesheet checks: readability
@@ -498,7 +608,7 @@ Stylesheet checks: proximity and page flow. A heading with more space after than
 - number: 338
 - size: M
 
-Stylesheet checks: readability. Contrast between text and background below the usual limit, body text under 9 pt, lines that are long for the page width and font size, justified text on a narrow measure, and a meaning carried by colour alone, such as a status marker that differs from body text only in hue. Proposed 2026-12-09 after a look at research on how people use word processors.
+Stylesheet checks: readability. Contrast between text and background below the usual limit, body text under 9 pt, lines that are long for the page width and font size, justified text on a narrow measure, and a meaning carried by colour alone, such as a status marker that differs from body text only in hue. Proposed limits, for the ADR of item 336: contrast 4.5:1, or 3:1 for text of 18 pt or 14 pt bold (WCAG AA); a line of more than about 90 characters, estimated as the text width over half the font size; justified text on a line of fewer than about 45 characters; a character style or variant that differs from the text around it only in colour. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #pjc1dtvhn8 -->
 ### Stylesheet checks: fonts that a Word reader may not have
@@ -506,7 +616,7 @@ Stylesheet checks: readability. Contrast between text and background below the u
 - number: 339
 - size: S
 
-Stylesheet checks: fonts that a Word reader may not have. Readers open the DOCX in Word, which substitutes a font it does not have and changes the layout. A table in the source lists the fonts that ship with Word on Windows and macOS; a font outside it is a warning. The check fetches nothing. Proposed 2026-12-09 after a look at research on how people use word processors.
+Stylesheet checks: fonts that a Word reader may not have. Readers open the DOCX in Word, which substitutes a font it does not have and changes the layout. A table in the source lists the fonts that ship with Word on Windows and macOS; a font outside it is a warning. The check fetches nothing. Only the first font of a token reaches the DOCX (`export-docx/src/docx-props.ts`); the others serve the preview. So the check is of the first font, and a warning says that the fallbacks are not used by Word. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #k6mfn6p05x -->
 ### Spike: paragraph spacing in the preview and in Word
@@ -514,7 +624,7 @@ Stylesheet checks: fonts that a Word reader may not have. Readers open the DOCX 
 - number: 340
 - size: S
 
-Spike: do space before and space after between neighbouring paragraphs give the same gap in the CSS preview and in Word? If not, the preview and the DOCX disagree, and the compile step or a warning should say so. Record the result in the spike findings. Proposed 2026-12-09 after a look at research on how people use word processors.
+Spike: do space before and space after between neighbouring paragraphs give the same gap in the CSS preview and in Word? If not, the preview and the DOCX disagree, and the compile step or a warning should say so. The CSS writes space before and after as margins (ADR 0021), which collapse to the larger of the two in a browser; ADR 0021 already notes that the two differ and that exact parity is not a goal, without saying how. The spike measures both, also at the top of a page, and decides whether the difference matters for item 337. Record the result in the spike findings. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #6zaszwpczf -->
 ### Stylesheet checks: duplicates and unused styles
@@ -849,14 +959,6 @@ Low priority, when Stanza has users (product owner, 2026-11-27): report to VS Co
 - size: M
 
 References with computed text to figures and tables in other documents, after item 163 (ADR 0102): today `![figure](stanza:number:<id>)` must point into the same document, and one into another document is the error `number-reference-other-document`. Decide with the product owner whether such a reference shows the number of the figure in its own document ("Figure 3 in Design notes") or waits for numbering across a publication (item 178); then compute it in the project, show it in the editor (the host sends the numbers of other documents) and link to the other DOCX as ordinary references between documents do (ADR 0073). Deferred by the product owner, 2026-11-29.
-
-<!-- stanza: #zmwbdd2dt2 -->
-### References with computed text to numbered headings, and "section"
-
-- number: 248
-- size: M
-
-References with computed text to numbered headings, and "section" as a typing shortcut (ADR 0102, ADR 0011, after item 220): `![section](stanza:number:<heading id>)` shows the number of a heading whose style numbers it, "section 2.3", in the editor and in DOCX, as a link to the heading; a heading without a number is an error, as a figure without a caption is. Typing the word for headings followed by a space offers the numbered headings of the document, with the same list, keys and rules as for figures and tables (item 220). Decide with the product owner where that word comes from (a label for headings in the stylesheet, beside the caption labels, so that a document in another language has its own) and whether the reference shows the word with the number ("section 2.3") or only the number. Asked for by the product owner, 2026-11-29.
 
 <!-- stanza: #84ym5qj83h -->
 ### Two loose ends of figures found in review
