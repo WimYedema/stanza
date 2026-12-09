@@ -179,6 +179,182 @@ The host is busy while a large project loads (ADR 0101, found with item 191): si
 
 Editing a long document (ADR 0101, found with item 191): in a document of 3,000 blocks typing, Enter and a style change take about 700 ms (p95 800 to 880 ms) to paint, against 100 ms. Each change converts and serializes the whole document before the paint; splitting it with marks and moving that work after the paint, or doing it for the changed blocks only, are the first things to try. Measure with `scripts/bench/responsiveness.mjs` on the corpus. Added at the request of the product owner.
 
+<!-- stanza: #n3k8w2q9ta -->
+## Theme: Agents in authoring
+
+Proposed 2026-12-09, for the product owner to place and reorder. Agents help the writer keep an overview of a large document, and review it through separate lenses. They do not write the document for the writer.
+
+Rules for every item here, from principle 11 ("AI is optional") and the deterministic build:
+
+- Nothing in the theme is needed to write, validate or build. Without a configured agent the features are absent.
+- An agent proposes. A person accepts. Nothing a model made enters the build unless it was accepted into the source.
+- What an agent says is anchored to block IDs and tied to a hash of the blocks it read, so that a stale result is shown as stale.
+- The provider is a personal choice, kept in the user's settings and not in `stanza.yaml`. Nothing is sent without consent (refining ADR 0061).
+- The person's AI budget is respected: nothing is asked twice about the same content (a cache by hash), expensive work starts only when the person asks, and use is counted and can be limited (item 346).
+
+The order gives value early and often. Item 329 needs no model at all. Items 331 and 336 let any agent that speaks MCP work on a project, with no credentials in Stanza. Item 332 brings the first model call, item 346 the ledger and limits that go with it, and 333 and 334 are the first features that use it. The later items each add one lens or one provider on top of those.
+
+<!-- stanza: #9vzr7tjthj -->
+### Section briefing from the structure, without a model
+
+- number: 329
+- size: M
+- depends-on: 270
+
+Section briefing from the structure, without a model: a panel in the editor package (not in the host) that follows the cursor and answers "where am I?" from what Stanza already knows. It shows the place of the section in the outline, what the section refers to, what refers to it (also from other documents, item 270), the terms first defined before it, and the open threads: forward references, TODO markers and review threads. A view of the editor only, nothing written to the file. It is the skeleton that item 333 adds gists to, and it is useful alone on a large document.
+
+<!-- stanza: #t6cmf1deyr -->
+### ADR: agents in authoring
+
+- number: 330
+- size: S
+
+ADR: agents in authoring. Decides the port between Stanza and a model (a prompt and context in, structured findings or text out) in an isomorphic package that imports nothing of VS Code, Node or the DOM, with the adapters outside it, where the provider is configured (user settings, not `stanza.yaml`, keys in the secret storage of the host), what is sent and when the person consented, how results are kept (a local cache keyed by a hash of the blocks read, never in the build), and the output contract of a finding (block ID, a quote that must occur in that block, severity, evidence, suggestion). Refines ADR 0061, whose "Nothing is sent" holds until the person configures a provider and consents. Also decides the host services that the features need and each host implements: settings, secret storage, a store for the cache and the usage ledger, a consent prompt, and a way to show status. VS Code, a browser host and a standalone shell (ADR 0002) each supply them, so that the briefing, the findings, the budget and the reviewers are written once against these and work in every host. The lint rule of the package boundaries enforces it. A hosted mode is a separate decision: it needs its own ADR, because a service would hold credentials and receive content, and the principle of local-first operation says why that cannot be assumed. Also decides the two directions: Stanza asks a model (items 332 on), and the person's own agent calls Stanza (items 331 and 336). Also decides the budget: model calls start only on request, on leaving a section, or before a push, with gists the one background spender (debounced, cancelled by typing); an input token cap per call; an estimate and a confirmation before a large run; what the usage ledger records (item 346); and what happens at a limit (background work stops first, a request of the person still asks before it runs).
+
+<!-- stanza: #12ky0t83jt -->
+### MCP server with read tools
+
+- number: 331
+- size: M
+- depends-on: 330
+
+MCP server with read tools: `stanza mcp` on the command line serves a project over stdio to any agent that speaks MCP. Tools: the outline of a document or project, one section by ID, the references to and from a block, the glossary, and `validate` with its diagnostics. Read only, offline, no credentials and no model call by Stanza. It extends what `AGENTS.md` (ADR 0061) and the selected `validate` (ADR 0076) already give an agent, and it works with whatever provider the person's agent uses. Node only. A remote MCP endpoint for a browser or hosted mode is a later decision (item 330).
+
+<!-- stanza: #hg50md50hw -->
+### Agent port, the VS Code language model adapter and consent
+
+- number: 332
+- size: M
+- depends-on: 330
+
+Agent port, the VS Code language model adapter and consent: the port of ADR 330 in its own isomorphic package, with `vscode.lm` as the first adapter, which is the only code of this item that imports VS Code, since it uses the model the person already has and the host asks for consent. A setting to choose the provider, a visible record of what was sent in the last call, and no call at all while nothing is configured. Check the current API of the host, its model list and its limits before building. Tests use a fake adapter, so no test calls a model.
+
+<!-- stanza: #jnmg8yq9pr -->
+### Usage ledger, status meter and budget limits
+
+- number: 346
+- size: M
+- depends-on: 332
+
+Usage ledger, status meter and budget limits: every model call is recorded on this machine by feature, reviewer and day, with the tokens and requests that the provider reports and an estimate where it reports none. Tokens and requests are counted, not money, since the quota may belong to the person's plan. A meter shows today's use, through the status display of the host (the status bar in VS Code). The ledger is kept through the store of the host services, a file on this machine in VS Code and the browser's own storage in a browser host. The person can set a daily or monthly limit. At the limit, background work stops first, and a request of the person still asks before it runs. Without a limit Stanza only warns. A large run, such as a review of a whole document, shows an estimate first and asks above a threshold. An input token cap per call, a cap on the length of a reply, and at most one retry of a reply that does not parse. Check which usage data the host's language model API reports (item 332). Comes before item 333, the first feature that spends in the background.
+
+<!-- stanza: #xpvm9qpstn -->
+### Gists in the briefing
+
+- number: 333
+- size: L
+- depends-on: 329, 332, 346
+
+Gists in the briefing: a one-line gist for each block and section, shown in the briefing of item 329 and in the outline, and a short "what the reader knows by this point" for the section at the cursor. Built in levels: the gist of a section comes from the gists of what is in it, each kept in a local cache by a hash of its source, so editing one paragraph makes again only that block and its parents. Made in the background after a pause or a save. The last gist is shown with a "stale" mark until the new one arrives. Every line links to the blocks it comes from. Nothing is written to the file or the build.
+
+<!-- stanza: #18csdkyn6g -->
+### Reviewer definitions, findings, and "Review this section" with a consistency reviewer
+
+- number: 334
+- size: L
+- depends-on: 332
+
+Reviewer definitions, findings, and "Review this section" with a consistency reviewer: a reviewer is a file in the project (`reviewers/<name>.md`) with its aspect, rubric, scope (block, section, document or collection), the context it gets, and its trigger. Stanza checks every finding against the contract of ADR 330: a real block ID, a quote that occurs in that block, a severity. A finding that fails is dropped. Findings show as review threads marked with the reviewer, kept on this machine and out of the pushed file and the exports for Word reviewers (items 139 and 160 show why). A dismissal is remembered by reviewer and block hash. At most a few findings per run, and "nothing to report" is a result. A run reads only the blocks that changed since this reviewer last read them, within the input token cap of item 346, and shows an estimate before a run over the threshold. The first reviewer is consistency: terms against the glossary, numbers and names that differ between documents, claims that contradict each other. The command runs on request for the section at the cursor.
+
+<!-- stanza: #e7rrjakcfk -->
+### OpenAI-compatible endpoint adapter
+
+- number: 335
+- size: M
+- depends-on: 332
+
+OpenAI-compatible endpoint adapter: a URL and a key, with the key in the secret storage of the host. The one adapter that has no host code, so it is the provider for a standalone or browser host. A browser may not be allowed to call a given provider directly; check that, and say so in the consent and the error. This covers local models (Ollama, LM Studio, vLLM) and most hosted providers, and so a person without a model in the editor. Consent shows the host name the content goes to. A local URL is marked as staying on the machine.
+
+<!-- stanza: #stvt7c6bs8 -->
+### MCP write tools: findings from the person's own agent
+
+- number: 336
+- size: S
+- depends-on: 331, 334
+
+MCP write tools: `add_finding` takes a finding in the contract of item 334 and runs the same checks, so the person's own agent can run a reviewer file as a prompt and report back. Stanza still holds no credentials. It writes only the local finding store, never a document.
+
+<!-- stanza: #qzpzk3semw -->
+### Reviewer: narrative arc
+
+- number: 337
+- size: M
+- depends-on: 333, 334
+
+Reviewer: narrative arc: whether what the introduction promises is delivered, whether the order of sections serves the argument, and where there are gaps, repetition or weak transitions. Works from the outline and the gists of item 333 and not from the whole text, so it is cheap on a large document. Scope is the document.
+
+<!-- stanza: #wva9sm3avw -->
+### Reviewer: audience segments
+
+- number: 338
+- size: M
+- depends-on: 334
+
+Reviewer: audience segments: reads as a persona that the project declares (for example executive, implementer, auditor; in `stanza.yaml` or the front matter of a document type) and reports the questions it cannot answer, jargon it cannot follow and context that is missing. One run per chosen persona.
+
+<!-- stanza: #hpbq7qfk19 -->
+### Reviewers defined in the project
+
+- number: 339
+- size: S
+- depends-on: 334
+
+Reviewers defined in the project: a person or team adds files to `reviewers/`, and they appear next to the built-in ones, are checked by `validate` (a known scope, a known trigger, a rubric present) and travel with the project in Git. The built-in reviewers use the same format, so this item is mostly the checks and a command to copy a built-in one as a start.
+
+<!-- stanza: #aqzfms6z9p -->
+### Reviewer: accuracy against what a block covers
+
+- number: 340
+- size: M
+- depends-on: 150, 334
+
+Reviewer: accuracy against what a block covers: for a block whose covered files changed (item 150), explains what changed in them and drafts the edit to the text. Also checks figures against numbers in the text. Reports a claim it cannot verify as unverified, with what it looked at. It never says that a claim is true without evidence.
+
+<!-- stanza: #x56qs9202h -->
+### Review coverage view
+
+- number: 341
+- size: M
+- depends-on: 334
+
+Review coverage view: a grid of sections by reviewer, showing which sections each reviewer has read since the last change of their blocks (by hash), and with how many open findings. It answers "what has not been looked at since I changed it?" before a push.
+
+<!-- stanza: #610b30x08r -->
+### Triage of pulled Word comments
+
+- number: 342
+- size: L
+- depends-on: 334
+
+Triage of pulled Word comments (ADR 0084): groups the comments of reviewers by topic, maps each to its block, and proposes an edit for those that ask for one. A proposed edit shows as a mark of a change from outside (ADR 0062), and the person accepts or rejects each. Comments are never answered or resolved for the person.
+
+<!-- stanza: #xatq49k73e -->
+### Release digest
+
+- number: 343
+- size: M
+- depends-on: 333
+
+Release digest: what changed between two tags in plain words, per document and section, for reviewers who only read the DOCX. A proposal that the person edits and then keeps as a normal document. Built from the changed blocks and their gists.
+
+<!-- stanza: #f1261a4q98 -->
+### CLI agent adapter
+
+- number: 344
+- size: S
+- depends-on: 332
+
+CLI agent adapter: runs a command that the person configures, with the prompt on stdin and JSON on stdout, for agent tools that have no API key. Last of the adapters, since it is the most fragile; consent shows the command that runs.
+
+<!-- stanza: #qv6fz1px33 -->
+### Alt text proposals for figures
+
+- number: 345
+- size: S
+- depends-on: 334
+
+Alt text proposals for figures: for a figure without alt text, a reviewer proposes one and the person accepts it into the document. Needs a model that reads images, so it is offered only when the provider can.
+
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
 
