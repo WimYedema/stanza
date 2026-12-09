@@ -190,8 +190,9 @@ Rules for every item here, from principle 11 ("AI is optional") and the determin
 - An agent proposes. A person accepts. Nothing a model made enters the build unless it was accepted into the source.
 - What an agent says is anchored to block IDs and tied to a hash of the blocks it read, so that a stale result is shown as stale.
 - The provider is a personal choice, kept in the user's settings and not in `stanza.yaml`. Nothing is sent without consent (refining ADR 0061).
+- The person's AI budget is respected: nothing is asked twice about the same content (a cache by hash), expensive work starts only when the person asks, and use is counted and can be limited (item 346).
 
-The order gives value early and often. Item 329 needs no model at all. Items 331 and 336 let any agent that speaks MCP work on a project, with no credentials in Stanza. Item 332 brings the first model call, and 333 and 334 are the first features that use it. The later items each add one lens or one provider on top of those.
+The order gives value early and often. Item 329 needs no model at all. Items 331 and 336 let any agent that speaks MCP work on a project, with no credentials in Stanza. Item 332 brings the first model call, item 346 the ledger and limits that go with it, and 333 and 334 are the first features that use it. The later items each add one lens or one provider on top of those.
 
 <!-- stanza: #9vzr7tjthj -->
 ### Section briefing from the structure, without a model
@@ -208,7 +209,7 @@ Section briefing from the structure, without a model: a panel in the editor that
 - number: 330
 - size: S
 
-ADR: agents in authoring. Decides the port between Stanza and a model (a prompt and context in, structured findings or text out, adapters outside `core`), where the provider is configured (user settings, not `stanza.yaml`, keys in the secret storage of the host), what is sent and when the person consented, how results are kept (a local cache keyed by a hash of the blocks read, never in the build), and the output contract of a finding (block ID, a quote that must occur in that block, severity, evidence, suggestion). Refines ADR 0061, whose "Nothing is sent" holds until the person configures a provider and consents. Also decides the two directions: Stanza asks a model (items 332 on), and the person's own agent calls Stanza (items 331 and 336).
+ADR: agents in authoring. Decides the port between Stanza and a model (a prompt and context in, structured findings or text out, adapters outside `core`), where the provider is configured (user settings, not `stanza.yaml`, keys in the secret storage of the host), what is sent and when the person consented, how results are kept (a local cache keyed by a hash of the blocks read, never in the build), and the output contract of a finding (block ID, a quote that must occur in that block, severity, evidence, suggestion). Refines ADR 0061, whose "Nothing is sent" holds until the person configures a provider and consents. Also decides the two directions: Stanza asks a model (items 332 on), and the person's own agent calls Stanza (items 331 and 336). Also decides the budget: model calls start only on request, on leaving a section, or before a push, with gists the one background spender (debounced, cancelled by typing); an input token cap per call; an estimate and a confirmation before a large run; what the usage ledger records (item 346); and what happens at a limit (background work stops first, a request of the person still asks before it runs).
 
 <!-- stanza: #12ky0t83jt -->
 ### MCP server with read tools
@@ -229,11 +230,20 @@ MCP server with read tools: `stanza mcp` on the command line serves a project ov
 Agent port, the VS Code language model adapter and consent: the port of ADR 330 in a package outside `core`, with `vscode.lm` as the first adapter, since it uses the model the person already has and the host asks for consent. A setting to choose the provider, a visible record of what was sent in the last call, and no call at all while nothing is configured. Check the current API of the host, its model list and its limits before building. Tests use a fake adapter, so no test calls a model.
 
 <!-- stanza: #jnmg8yq9pr -->
+### Usage ledger, status meter and budget limits
+
+- number: 346
+- size: M
+- depends-on: 332
+
+Usage ledger, status meter and budget limits: every model call is recorded on this machine by feature, reviewer and day, with the tokens and requests that the provider reports and an estimate where it reports none. Tokens and requests are counted, not money, since the quota may belong to the person's plan. A meter in the status bar shows today's use. The person can set a daily or monthly limit. At the limit, background work stops first, and a request of the person still asks before it runs. Without a limit Stanza only warns. A large run, such as a review of a whole document, shows an estimate first and asks above a threshold. An input token cap per call, a cap on the length of a reply, and at most one retry of a reply that does not parse. Check which usage data the host's language model API reports (item 332). Comes before item 333, the first feature that spends in the background.
+
+<!-- stanza: #xpvm9qpstn -->
 ### Gists in the briefing
 
 - number: 333
 - size: L
-- depends-on: 329, 332
+- depends-on: 329, 332, 346
 
 Gists in the briefing: a one-line gist for each block and section, shown in the briefing of item 329 and in the outline, and a short "what the reader knows by this point" for the section at the cursor. Built in levels: the gist of a section comes from the gists of what is in it, each kept in a local cache by a hash of its source, so editing one paragraph makes again only that block and its parents. Made in the background after a pause or a save. The last gist is shown with a "stale" mark until the new one arrives. Every line links to the blocks it comes from. Nothing is written to the file or the build.
 
@@ -244,7 +254,7 @@ Gists in the briefing: a one-line gist for each block and section, shown in the 
 - size: L
 - depends-on: 332
 
-Reviewer definitions, findings, and "Review this section" with a consistency reviewer: a reviewer is a file in the project (`reviewers/<name>.md`) with its aspect, rubric, scope (block, section, document or collection), the context it gets, and its trigger. Stanza checks every finding against the contract of ADR 330: a real block ID, a quote that occurs in that block, a severity. A finding that fails is dropped. Findings show as review threads marked with the reviewer, kept on this machine and out of the pushed file and the exports for Word reviewers (items 139 and 160 show why). A dismissal is remembered by reviewer and block hash. At most a few findings per run, and "nothing to report" is a result. The first reviewer is consistency: terms against the glossary, numbers and names that differ between documents, claims that contradict each other. The command runs on request for the section at the cursor.
+Reviewer definitions, findings, and "Review this section" with a consistency reviewer: a reviewer is a file in the project (`reviewers/<name>.md`) with its aspect, rubric, scope (block, section, document or collection), the context it gets, and its trigger. Stanza checks every finding against the contract of ADR 330: a real block ID, a quote that occurs in that block, a severity. A finding that fails is dropped. Findings show as review threads marked with the reviewer, kept on this machine and out of the pushed file and the exports for Word reviewers (items 139 and 160 show why). A dismissal is remembered by reviewer and block hash. At most a few findings per run, and "nothing to report" is a result. A run reads only the blocks that changed since this reviewer last read them, within the input token cap of item 346, and shows an estimate before a run over the threshold. The first reviewer is consistency: terms against the glossary, numbers and names that differ between documents, claims that contradict each other. The command runs on request for the section at the cursor.
 
 <!-- stanza: #e7rrjakcfk -->
 ### OpenAI-compatible endpoint adapter
