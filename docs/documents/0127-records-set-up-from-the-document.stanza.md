@@ -52,7 +52,7 @@ An author who writes `## B-1: First item` and `- size: M` under it has a list of
 <!-- stanza: #zc8641v26f -->
 ### Writing stanza.yaml
 
-Both write `stanza.yaml` with the text edits of ADR 0114, which keep its comments, and **save it**, since the project is read from the files on disk and the document would otherwise still show the field as unknown. They refuse while `stanza.yaml` has unsaved changes, and say so. Undo in `stanza.yaml` takes a change back. The changes to the document are edits of the editor, which Undo takes back as other edits.
+Both write `stanza.yaml` with the text edits of ADR 0114, which keep its comments, and **save it**, since the project is read from the files on disk and the document would otherwise still show the field as unknown. It is said before and after: a line under Add field and in the summary of Create data set says that `stanza.yaml` is changed and saved, and a message names what was added once it is (product owner, 2026-12-09). They refuse while `stanza.yaml` has unsaved changes, and say so. Undo in `stanza.yaml` takes a change back. The changes to the document are edits of the editor, which Undo takes back as other edits.
 
 <!-- stanza: #fgprnp2pbs -->
 ## Consequences

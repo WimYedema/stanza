@@ -86,6 +86,14 @@ function newFieldRows(record: RecordView, host: DataSectionsHost): HTMLElement[]
     );
     parts.push(wrap);
   }
+  // Saying it before the click: the project file changes on disk (ADR 0127).
+  parts.push(
+    el(
+      'p',
+      'muted',
+      `Add field writes the field into ${record.recordType} in stanza.yaml and saves it.`,
+    ),
+  );
   return parts;
 }
 

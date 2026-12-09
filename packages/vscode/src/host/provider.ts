@@ -602,6 +602,10 @@ class EditorSession {
           await vscode.window.showWarningMessage(`Stanza: the field was not added. ${refused}`);
           return;
         }
+        // And after it: what changed, in which file (ADR 0127).
+        void vscode.window.showInformationMessage(
+          `Stanza: added the field ${message.name} to ${message.recordType} in stanza.yaml, and saved it.`,
+        );
         await this.diagnostics.refresh(root);
         await this.refresh();
         return;

@@ -318,6 +318,9 @@ The text of the first item.
       .flatMap((part) => [...part.querySelectorAll('select')])
       .find((each) => each.getAttribute('aria-label') === 'Type of due');
     expect(select?.value).toBe('month');
+    expect(text(parts)).toContain(
+      'Add field writes the field into backlog-item in stanza.yaml and saves it.',
+    );
     click(parts, 'Add field due');
     expect(addField).toHaveBeenCalledWith({
       recordType: 'backlog-item',
