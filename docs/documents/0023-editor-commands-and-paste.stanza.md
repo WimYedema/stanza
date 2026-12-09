@@ -34,7 +34,7 @@ The editor of ADR 0022 shows a document but has no way to change it except by ty
 The commands are:
 
 - Marks: `toggle-mark` (`strong`, `emphasis`, `code`), `set-link { href }`, `remove-link`, `toggle-character-style { style }`.
-- Blocks: `set-heading { level }`, `set-paragraph`, `set-style { style or null }`, `toggle-list { kind }`, `sink-list-item`, `lift-list-item`, `move-level { direction }` (item 327: a heading with its section, or a list item with its nested items, a level out or in), `toggle-code-block { language? }`, `insert-phrase-block { kind, text }`.
+- Blocks: `set-heading { level }`, `set-paragraph`, `set-style { style or null }`, `toggle-list { kind }`, `sink-list-item`, `lift-list-item`, `toggle-code-block { language? }`, `insert-phrase-block { kind, text }`.
 - Tables: `insert-table { columns, rows }`, `add-row` and `add-column` (`before` or `after`), `delete-row`, `delete-column`, `delete-table`.
 
 Each is planned against the state as a list of transactions, checked, and only then applied. The pure ProseMirror commands underneath need no DOM, so the tests run on an `EditorState`.

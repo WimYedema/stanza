@@ -76,7 +76,6 @@ The `figure` block of ADR 0102 gets a second kind of content: the Mermaid source
 
 - **Each diagram has two files,** `assets/diagrams/<id>-<hash>.svg` and `assets/diagrams/<id>-<hash>.png`, under the project's root. They are committed with the document.
 - **The hash covers what the picture is drawn from:** the source, the Mermaid version that Stanza ships, and the theme as resolved values (font family, font size, colours) and the drawing options. It is the first 12 hexadecimal characters of a SHA-256 of a fixed text form of those. A check can then tell from the file name alone whether the picture is current, without a browser.
-- **Mermaid draws under the element ID `diagram-<id>`,** not the block ID itself (item 323). Mermaid's CSS selects by that ID, and a CSS ID selector cannot start with a digit, as a block ID can; such a diagram was drawn without its CSS. The prefix is in the hash, so the pictures drawn before it are out of date and drawn again.
 - **The ID is in the name** so that an older picture of the same diagram can be found: to use while the new one is not drawn, and to remove.
 - **Drawing writes both files and removes the diagram's other files** in `assets/diagrams/`. A diagram that is deleted leaves its files; `stanza diagrams` (item 269) removes files that belong to no diagram in the project, and `--check` reports them.
 - **The PNG is drawn at three times the SVG's size,** 288 pixels per inch at its own size, so it is sharp enough (ADR 0102 asks for 150) at any size it is printed.
@@ -106,7 +105,7 @@ diagrams:
 ### What the diagram may not set
 
 - **A `%%{init: …}%%` directive, or `config` in the diagram's front matter,** would set the theme, fonts or options from the document. It is the error `diagram-config`. Stanza draws with its own options and ignores them.
-- **`style`, `classDef` and `linkStyle` lines** set colours on single nodes, which is direct formatting. They are the warning `diagram-direct-style`; the diagram is still drawn with them. Mermaid has no way to name a colour by a token, so refusing them would leave no way to tell kinds of node apart by colour. ADR 0122 allows them since item 324: the warning is gone.
+- **`style`, `classDef` and `linkStyle` lines** set colours on single nodes, which is direct formatting. They are the warning `diagram-direct-style`; the diagram is still drawn with them. Mermaid has no way to name a colour by a token, so refusing them would leave no way to tell kinds of node apart by colour.
 
 <!-- stanza: #kwnn9429p6 -->
 ### Drawing options
@@ -128,7 +127,7 @@ diagrams:
 - **`diagram-missing`** (error): no picture of this diagram is stored, current or older. The build writes nothing, as for any error. The message says to open the document in the editor or run `stanza diagrams`.
 - **`diagram-out-of-date`** (warning): there is a picture of this ID, but not for the current hash. The build uses it. The same message.
 - **`diagram-picture-invalid`** (error): the stored SVG has no size, or the PNG is not a PNG.
-- **`diagram-config`** (error), as above. The warning `diagram-direct-style` was removed by ADR 0122.
+- **`diagram-config`** (error) and **`diagram-direct-style`** (warning), as above.
 - **`alt-not-diagram`** (warning): `alt` in the annotation of an image, whose alt text is in its brackets.
 - **The figure checks of ADR 0102** apply: missing alt text, `figure-too-tall`. `figure-low-resolution` does not, since the PNG is the fallback and the SVG has no pixels.
 - **A Mermaid syntax error** is found by drawing, which needs a browser, so the checks without one cannot see it. The editor shows it under the source (item 268); `stanza diagrams` reports it with its line and keeps the old picture.

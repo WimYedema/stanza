@@ -21,6 +21,7 @@ Stanza is a VS Code editor and toolchain for documents in a Markdown dialect, wi
 - The backlog is records in sections (ADR 0118): `docs/documents/backlog.stanza.md` holds the open items, a `###` section each under its theme (`##`), in priority order; `docs/documents/backlog-done.stanza.md` the done ones, a `##` section each. A section is the title as its heading, then a list of fields (`- number: 158`, `- size: S`, `- depends-on: 207, 148`, `- done: YYYY-MM-DD`), then the text. Search for `number: 158` rather than reading the files whole.
 - A new item takes the highest `number:` in both files plus one, with no annotation line (`npm run docs:fix` gives the heading its ID). A finished item moves to the end of `backlog-done.stanza.md`: its heading becomes `##` and it gets `- done: YYYY-MM-DD` after its other fields. `npm run docs:check` checks numbers, sizes and `depends-on`.
 - The product owner sets priorities and decides ADRs; propose, then ask.
+- Accepted ADRs are not rewritten (ADR 0005): a change to what one decides, even a small one found while fixing a bug, is a new ADR that refines it, proposed first. Keep new ADRs short, about 2 KB.
 - Prose: plain English, short sentences, no marketing words, as in the existing ADRs.
 
 ## Rules

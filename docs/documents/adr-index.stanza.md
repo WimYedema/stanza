@@ -33,6 +33,7 @@ sort: [number]
 | Number | Topic | Summary |
 | --- | --- | --- |
 | [0058](0058-page-break-guides.stanza.md) | VS Code extension | Document view: findings on page layout in the editor (open). |
+| [0124](0124-moving-a-heading-or-a-list-item-a-level.stanza.md) | Editor | A command \`move-level\` moves a heading with its section, or a list item with its nested items, one level out or in. |
 
 <!-- stanza: #dfbbe0fmp8 -->
 ## Format and domain
@@ -74,6 +75,7 @@ sort: [number]
 | [0120](0120-views-written-into-the-file.stanza.md) | core, format, project, editor, vscode | Views written into the file: the rows of a view as a table marked \`written\`, kept up to date by \`stanza format\` and on save. | [Views](0111-views.stanza.md) |
 | [0121](0121-references-to-rows-of-tables.stanza.md) | core, format, export-docx, editor, project | A reference to a row of a typed table names the table and the key of the row (\`#\<table ID>/\<key>\`); paragraphs in cells get no IDs. | [References inside a document](0068-references-inside-a-document.stanza.md), [References between documents](0073-references-between-documents.stanza.md), [Views written into the file](0120-views-written-into-the-file.stanza.md) |
 | [0122](0122-colours-set-in-a-diagram.stanza.md) | core, project | A diagram may set its own colours with \`classDef\`, \`style\` and \`linkStyle\`; the theme, fonts and options still come from the stylesheet. | [Mermaid diagrams as figures](0104-mermaid-diagrams.stanza.md) |
+| [0123](0123-the-id-a-diagram-is-drawn-under.stanza.md) | core, cli, vscode | Mermaid draws a diagram under \`diagram-\<id>\`, not its block ID, and the prefix is in the hash of its picture. | [Mermaid diagrams as figures](0104-mermaid-diagrams.stanza.md) |
 
 <!-- stanza: #v9etm4erq9 -->
 ## Stylesheet and pages
@@ -208,6 +210,7 @@ sort: [number]
 | [0075](0075-making-a-link-in-the-editor.stanza.md) | editor | A link to a web address, the Link button. |  |
 | [0115](0115-drawn-content.stanza.md) | editor, css, vscode | Drawn content in one light grey wash, with where it comes from on hover and in the inspector. |  |
 | [0117](0117-paragraphs-and-breaks.stanza.md) | core, format, editor | Paragraphs and breaks: Enter in an empty paragraph makes a break; no empty paragraphs. | [Domain document model](0004-domain-document-model.stanza.md), [Markdown dialect and normal form, implementation details](0005-dialect-and-normal-form-details.stanza.md), [Editor schema and adapter](0022-editor-schema-and-adapter.stanza.md) |
+| [0124](0124-moving-a-heading-or-a-list-item-a-level.stanza.md) | editor | A command \`move-level\` moves a heading with its section, or a list item with its nested items, one level out or in. | [Editor commands and paste](0023-editor-commands-and-paste.stanza.md) |
 
 <!-- stanza: #k6p6yfn39x -->
 ## VS Code extension

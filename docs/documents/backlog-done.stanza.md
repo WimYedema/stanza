@@ -1861,7 +1861,7 @@ Built: `referenceGroups` in `core` gives the list in groups, from the rows that 
 - size: S
 - done: 2026-12-07
 
-Diagram pictures drawn without Mermaid's CSS (GitHub issue 36, ADR 0104): a diagram from an adopted Markdown file was stored with its clusters and edge labels filled black, a serif font and text outside its boxes, which is how Mermaid's SVG looks without its own CSS. Re-inserting the diagram drew it correctly.
+Diagram pictures drawn without Mermaid's CSS (GitHub issue 36, ADR 0104, recorded in ADR 0123): a diagram from an adopted Markdown file was stored with its clusters and edge labels filled black, a serif font and text outside its boxes, which is how Mermaid's SVG looks without its own CSS. Re-inserting the diagram drew it correctly.
 
 Found: Mermaid draws under the ID it is given, the ID of its SVG, and selects all its CSS by it (`#<id> .cluster rect`). Both the editor and `stanza diagrams` gave it the block ID, and a CSS ID selector cannot start with a digit, as a block ID can, so the browser dropped the CSS. Re-inserting gave a new ID that started with a letter. It was not the editor's double drawing: `stanza diagrams` drew the same picture under an ID that starts with a digit.
 
@@ -1876,7 +1876,7 @@ Built: both draw under `diagram-<id>` (`mermaidElementId` in `core`). The prefix
 
 Colours set in a diagram (ADR 0122, GitHub issue 35): `classDef`, `style` and `linkStyle` no longer give the warning `diagram-direct-style`; `%%{init}%%` and `config` stay the error `diagram-config`.
 
-Built: the check `diagram-direct-style` is removed from `diagramSourceProblems` and the list of check codes; the instructions for agents say a diagram may set its colours with `classDef` and `style`, as hex values. ADR 0104 points to ADR 0122 where it named the warning.
+Built: the check `diagram-direct-style` is removed from `diagramSourceProblems` and the list of check codes; the instructions for agents say a diagram may set its colours with `classDef` and `style`, as hex values.
 
 <!-- stanza: #3yzetj6rww -->
 ## The link at the cursor in the Object tab
@@ -1907,6 +1907,6 @@ Built: `suggestReferences` gives a heading whose style numbers it its number ("2
 - size: M
 - done: 2026-12-09
 
-Promote and demote a heading with its sections, and a list item with its nested items (GitHub issue 39). No outline mode (product owner, 2026-12-07).
+Promote and demote a heading with its sections, and a list item with its nested items (GitHub issue 39, ADR 0124). No outline mode (product owner, 2026-12-07).
 
 Built: the command `move-level` with the direction `out` or `in`, on Alt+Shift+Left and Alt+Shift+Right, as in Word, and on Control+Shift+Left and Right on macOS, where Option+Shift selects by word. In a heading it moves the heading and every heading of its section, up to the next heading of the same or a higher level, one level, in one step of the history. It refuses what `set-heading` refuses: a heading more than one level deeper than the heading before it, so the first heading under another cannot go deeper; and a level 1 heading going up, or a section with a level 6 heading going down. A named style stays, since no style is tied to a level. In a list item the same keys move the item with the items nested in it, as Tab and Shift+Tab do, which stay as they were; going out is refused at the outer level of the list, where Shift+Tab would turn the item into a paragraph.
