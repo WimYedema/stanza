@@ -57,7 +57,7 @@ The records of a document type in the data editor: the detail of a document type
 
 - size: XS
 
-Open a record from its row in the data editor: a click on a row selects it, and the way to where the record is written is the "Written in" link of the inspector. A double click on the row, or Enter on a selected row, opens the record in its document (the heading of a record in a section, the file of a record that is a document, the row of a table), as the link does. Found by the product owner on 2026-12-09.
+Open a record from its row in the data editor: a click on a row selects it, and the way to where the record is written is the "Written in" link of the inspector. The key in the row is a link that opens the record in its document (the heading of a record in a section, the file of a record that is a document, the row of a table), as "Written in" does; a click elsewhere in the row still selects it. A double click on the row, or Enter on a selected row, does the same, for a set whose records have no key. Found by the product owner on 2026-12-09.
 
 <!-- stanza: #9pdya6x3yb -->
 ### B-366: "Shown in" by document and section in the data editor
