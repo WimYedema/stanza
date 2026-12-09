@@ -39,6 +39,11 @@ export function parseViewState(value: unknown): ViewState {
   return { zoom: typeof zoom === 'number' && ZOOM_STEPS.includes(zoom) ? zoom : DEFAULT_VIEW.zoom };
 }
 
+/** The collapsed sections kept in the state of the page (ADR 0125): heading IDs, or none. */
+export function parseSections(value: unknown): readonly string[] {
+  return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];
+}
+
 /** The step after or before a zoom in percent, which can lie between steps when it fits the width. */
 export function stepFrom(percent: number, direction: 'in' | 'out'): number {
   if (direction === 'in')

@@ -43,6 +43,7 @@ import {
   type HostMessage,
   type InlineDiagnostic,
   type MetadataField,
+  type SectionActionView,
   type WebviewMessage,
   type ZoomRequestView,
 } from '../shared/protocol.js';
@@ -132,6 +133,11 @@ export class StanzaEditorProvider
   /** Opens the list of headings for a reference in the editor of a document, if it has one open. */
   makeReference(uri: vscode.Uri): void {
     this.sessions.get(uri.toString())?.makeReference();
+  }
+
+  /** Collapses or expands sections in the editor of a document, if it has one open (ADR 0125). */
+  sections(uri: vscode.Uri, action: SectionActionView): void {
+    this.sessions.get(uri.toString())?.sections(action);
   }
 
   /**
@@ -485,6 +491,13 @@ class EditorSession {
     if (this.shown !== 'editor') return false;
     this.enqueue(() => this.post({ type: 'edit-styles' }));
     return true;
+  }
+
+  /** Asks the webview to collapse or expand sections, when the editor is shown (ADR 0125). */
+  sections(action: SectionActionView): void {
+    this.enqueue(async () => {
+      if (this.shown === 'editor') await this.post({ type: 'sections', action });
+    });
   }
 
   /** Asks the webview to open the list of headings for a reference, when the editor is shown. */

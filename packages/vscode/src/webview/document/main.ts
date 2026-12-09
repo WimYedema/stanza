@@ -1,4 +1,9 @@
-import { BREAK_REPEATED_NOTICE, createStanzaEditor, type StanzaEditor } from '@stanza/editor';
+import {
+  BREAK_REPEATED_NOTICE,
+  NOT_SEARCHED,
+  createStanzaEditor,
+  type StanzaEditor,
+} from '@stanza/editor';
 import { parseDocument, parseStylesheet, referableRows, serializeDocument } from '@stanza/format';
 import {
   DEFAULT_PAGE_TEMPLATE_NAME,
@@ -50,7 +55,7 @@ import { createObjectTab } from './object-tab.js';
 import { viewDrawer } from './views.js';
 import { buildToolbar } from './toolbar.js';
 import { editorRecords } from './records.js';
-import { createZoom, parseViewState, type ViewState } from './view.js';
+import { createZoom, parseSections, parseViewState, type ViewState } from './view.js';
 import { showRefused } from '../shared/views.js';
 
 /**
@@ -375,15 +380,19 @@ const metadata = createMetadataPanel(metadataPanel, {
 const reviewRound = createReviewRoundBar(send);
 /** The path of the selection under the top bar (ADR 0105). */
 const pathBar = createPathBar(element('path'), () => editor);
-/** What the webview keeps between openings: the view of the desk and the inspector. */
-let kept: { view: ViewState; inspector: InspectorState } = {
+/**
+ * What the webview keeps between openings: the view of the desk, the inspector, and the collapsed
+ * sections by heading ID (ADR 0125).
+ */
+let kept: { view: ViewState; inspector: InspectorState; sections: readonly string[] } = {
   view: parseViewState(api.getState()),
   inspector: parseInspectorState(
     (api.getState() as { inspector?: unknown } | undefined)?.inspector,
   ),
+  sections: parseSections((api.getState() as { sections?: unknown } | undefined)?.sections),
 };
 const keepState = (): void => {
-  api.setState({ ...kept.view, inspector: kept.inspector });
+  api.setState({ ...kept.view, inspector: kept.inspector, sections: kept.sections });
 };
 /** The inspector on the right (ADR 0105), with its Properties tab. */
 const objectPanel = document.createElement('div');
@@ -725,6 +734,10 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     onNumberSuggestions: (suggestions) => {
       numbers.show(suggestions);
     },
+    onCollapsedSections: (ids) => {
+      kept = { ...kept, sections: ids };
+      keepState();
+    },
     editable: message.projectReady,
     onContextChange: () => {
       // The diagram whose source is open went, as by an undo.
@@ -740,6 +753,8 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     },
     ...(nonce !== undefined ? { styleNonce: nonce } : {}),
   });
+  // The sections that were collapsed when the document was last open (ADR 0125).
+  if (kept.sections.length > 0) editor.setCollapsedSections(kept.sections);
   step('editor');
   pages.update({
     stylesheet: sheet.stylesheet,
@@ -908,6 +923,13 @@ function handle(message: HostMessage): void {
       return;
     case 'zoom':
       zoom.set(message.request);
+      return;
+    case 'sections':
+      editor?.sections(message.action);
+      // ADR 0125: find does not search collapsed text, and Expand All says so.
+      if (message.action === 'collapse-all') {
+        say(`${NOT_SEARCHED} Expand All Sections (Ctrl+K Ctrl+J) shows them.`);
+      }
       return;
     case 'measure-actions': {
       const content = element('editor').querySelector<HTMLElement>('.ProseMirror');
