@@ -60,6 +60,7 @@ const host = {
   followLink: vi.fn(),
   openData: vi.fn(),
   addField: vi.fn(),
+  createDataSet: vi.fn(),
   copy: vi.fn(),
 };
 

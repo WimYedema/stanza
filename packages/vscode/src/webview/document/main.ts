@@ -450,6 +450,9 @@ const objectTab = createObjectTab(objectPanel, {
   addField: (field) => {
     send({ type: 'add-record-field', ...field });
   },
+  createDataSet: (setup) => {
+    send({ type: 'create-data-set', ...setup });
+  },
   replaceImage: () => {
     send({ type: 'pick-figure-image', purpose: 'replace' });
   },

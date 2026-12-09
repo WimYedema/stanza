@@ -23,7 +23,7 @@ import {
   type NodeId,
   type ProjectSettings,
 } from '@stanza/core';
-import { parseDocument, serializeDocument } from '@stanza/format';
+import { parseDocument, planRecordSetup, serializeDocument } from '@stanza/format';
 import {
   latestThreads,
   placeSentence,
@@ -60,7 +60,7 @@ import { figureImageUrls, imageDataUrls } from './cover-images.js';
 import { pickFigureImage } from './figure-image.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
-import { addFieldEdit } from './field-change.js';
+import { addFieldEdit, createDataSetEdit } from './field-change.js';
 import { writeProjectFile } from './record-setup.js';
 import { normalized, reviewText } from './review.js';
 import {
@@ -610,6 +610,9 @@ class EditorSession {
         await this.refresh();
         return;
       }
+      case 'create-data-set':
+        await this.createDataSet(message.name, message.level, message.prefix);
+        return;
       case 'open-data-editor':
         // From a document editor: the data editor offers Back to document (ADR 0114).
         await vscode.commands.executeCommand(OPEN_DATA_EDITOR_COMMAND, {
@@ -856,6 +859,49 @@ class EditorSession {
       return false;
     }
     return true;
+  }
+
+  /**
+   * Create data set (ADR 0127): the record type, document type and set in `stanza.yaml`, saved,
+   * then the document's type and the keys of its headings, as one edit that can be undone.
+   */
+  private async createDataSet(name: string, level: number, prefix: string): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    const refuse = async (reason: string): Promise<void> => {
+      await vscode.window.showWarningMessage(`Stanza: the data set was not created. ${reason}`);
+    };
+    const before = this.text();
+    if (!reviewText(before).ok) {
+      await refuse('Format the document first (Stanza: Format), so that only the headings change.');
+      return;
+    }
+    const document = parseDocument(before).document;
+    if (document.meta.type !== undefined) {
+      await refuse(`The document already has the type ${document.meta.type}.`);
+      return;
+    }
+    const plan = planRecordSetup(document, { name, level, prefix });
+    const refused = await writeProjectFile(root, (text) =>
+      createDataSetEdit(text, { name, level, prefix, fields: plan.fields }),
+    );
+    if (refused !== undefined) {
+      await refuse(refused);
+      return;
+    }
+    if (this.text() !== before || !(await this.apply(serializeDocument(plan.document), false))) {
+      await refuse(
+        `stanza.yaml now has ${name}, but the document changed meanwhile: set its type to ${name} by hand.`,
+      );
+      return;
+    }
+    // And after it: what changed, in which files (ADR 0127).
+    const keys = plan.keys.length === 0 ? '' : `, and keys to ${String(plan.keys.length)} headings`;
+    void vscode.window.showInformationMessage(
+      `Stanza: added the record type, document type and set ${name} to stanza.yaml and saved it; gave this document the type ${name}${keys}.`,
+    );
+    await this.diagnostics.refresh(root);
+    await this.refresh();
   }
 
   private async applyMetadata(before: string, text: string): Promise<void> {

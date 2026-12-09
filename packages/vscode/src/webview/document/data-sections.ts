@@ -2,13 +2,17 @@ import {
   FIELD_GUESSES,
   VIEW_STANZA_KIND,
   guessFieldType,
+  isHeadingKeyPrefix,
+  isRecordName,
+  splitRecordHeading,
+  type Document,
   type FieldGuess,
   type Block,
   type Diagnostic,
   type ListItemBlock,
   type RecordType,
 } from '@stanza/core';
-import { readViewBlock } from '@stanza/format';
+import { planRecordSetup, readViewBlock } from '@stanza/format';
 import type { PathLevel, RecordView } from '@stanza/editor';
 import type { DataSetView } from '../../shared/protocol.js';
 import { el } from '../shared/dom.js';
@@ -429,4 +433,95 @@ export function documentDataSection(
   }
   root.append(list);
   return root;
+}
+
+/** What Create data set asks the host to make (ADR 0127). */
+export interface NewDataSet {
+  readonly name: string;
+  readonly level: number;
+  readonly prefix: string;
+}
+
+/** A name for the set, from the document's title: lowercase, words joined by hyphens. */
+export function dataSetName(title: string | undefined): string {
+  const words = (title ?? '').toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  const name = words.join('-').replace(/^[0-9-]+/, '');
+  return isRecordName(name) ? name : 'items';
+}
+
+/** The prefix of the keys: the heading's own, else the name's first letter and a hyphen. */
+export function keyPrefix(heading: string, name: string): string {
+  const key = splitRecordHeading(heading)?.key;
+  const own = key === undefined ? undefined : /^[A-Za-z]+-?/.exec(key)?.[0];
+  return own ?? `${(name.charAt(0) || 'R').toUpperCase()}-`;
+}
+
+/**
+ * Create data set (ADR 0127), on a heading of a document without a type: the headings at its
+ * level become records, with a key before each title. It asks for the name and the prefix, says
+ * what it will do in `stanza.yaml` and in the document, and refuses a name that is taken.
+ */
+export function createDataSetSection(
+  document: Document,
+  heading: PathLevel,
+  host: DataSectionsHost,
+  create: (setup: NewDataSet) => void,
+): HTMLElement[] {
+  const level = heading.level;
+  if (heading.kind !== 'section' || level === undefined || document.meta.type !== undefined) {
+    return [];
+  }
+  const name = el('input');
+  name.setAttribute('aria-label', 'Name of the data set');
+  name.value = dataSetName(document.meta.title);
+  const prefix = el('input');
+  prefix.setAttribute('aria-label', 'Prefix of the keys');
+  prefix.value = keyPrefix(heading.text ?? '', name.value);
+  const said = el('p', 'muted');
+  const go = button(
+    'Create data set',
+    'Make a record type, document type and set in stanza.yaml, and save it',
+    () => {
+      create({ name: name.value.trim(), level, prefix: prefix.value.trim() });
+    },
+  );
+  const taken = (wanted: string): boolean =>
+    host.recordTypes.some((type) => type.name === wanted) ||
+    host.dataSets.some((set) => set.name === wanted);
+  const update = (): void => {
+    const wanted = name.value.trim();
+    const keys = prefix.value.trim();
+    let problem: string | undefined;
+    if (!isRecordName(wanted)) problem = 'The name is lowercase words joined by hyphens.';
+    else if (taken(wanted)) problem = `The project already has ${wanted}.`;
+    else if (!isHeadingKeyPrefix(keys)) problem = 'The prefix is letters and an optional hyphen.';
+    go.disabled = problem !== undefined;
+    if (problem !== undefined) {
+      said.textContent = problem;
+      return;
+    }
+    const plan = planRecordSetup(document, { name: wanted, level, prefix: keys });
+    const count = (n: number, one: string): string => `${String(n)} ${one}${n === 1 ? '' : 's'}`;
+    const given =
+      plan.keys.length === 0
+        ? ''
+        : `, and gives ${count(plan.keys.length, 'heading')} a key, from ${plan.keys[0] ?? ''}`;
+    said.textContent =
+      `Adds the record type, document type and set ${wanted} to stanza.yaml and saves it. ` +
+      `In this document, sets type: ${wanted}${given}. ` +
+      `The ${count(plan.headings, 'heading')} at level ${String(level)} become records.`;
+  };
+  name.addEventListener('input', update);
+  prefix.addEventListener('input', update);
+  update();
+  const form = el('div', 'inspector-new-field');
+  form.append(el('span', 'term', 'Name'), name, el('span', 'term', 'Key prefix'), prefix);
+  const actions = el('div', 'inspector-actions');
+  actions.append(go);
+  return [
+    el('p', 'muted', 'Make the headings at this level records of a data set, with a key in each.'),
+    form,
+    said,
+    actions,
+  ];
 }

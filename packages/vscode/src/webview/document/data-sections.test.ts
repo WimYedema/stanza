@@ -8,7 +8,10 @@ import type { Diagnostic, RecordType } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
 import type { DataSetView } from '../../shared/protocol.js';
 import {
+  createDataSetSection,
+  dataSetName,
   documentDataSection,
+  keyPrefix,
   recordSection,
   sectionRecordSection,
   setOfTable,
@@ -346,5 +349,53 @@ The text of the first item.
     expect([...(section?.querySelectorAll('li') ?? [])].map((li) => li.textContent)).toEqual([
       'Records of Backlog item 2 records in sections · backlog · 1 problem Open',
     ]);
+  });
+});
+
+describe('createDataSetSection (ADR 0127)', () => {
+  const document = parseDocument(`---
+stanza-format: 1
+title: "Garden plans"
+---
+
+# Plans
+
+## T-2: Paint the shed
+
+## Fix the gate
+`).document;
+  const host = { recordTypes: [] as RecordType[], dataSets: [], openData: vi.fn() };
+  const heading = {
+    kind: 'section' as const,
+    label: '§ Fix the gate',
+    level: 2,
+    pos: 20,
+    chosen: true,
+    text: 'Fix the gate',
+  };
+
+  it('makes the name from the title and the prefix from a key', () => {
+    expect(dataSetName('Garden plans')).toBe('garden-plans');
+    expect(dataSetName('2026')).toBe('items');
+    expect(keyPrefix('B-12: Fix it', 'backlog')).toBe('B-');
+    expect(keyPrefix('Fix it', 'backlog')).toBe('B-');
+  });
+
+  it('says what it will do, and asks the host', () => {
+    const create = vi.fn();
+    const parts = createDataSetSection(document, heading, host, create);
+    expect(text(parts).join(' ')).toContain(
+      'Adds the record type, document type and set garden-plans to stanza.yaml and saves it. In this document, sets type: garden-plans, and gives 1 heading a key, from G-1. The 2 headings at level 2 become records.',
+    );
+    click(parts, 'Create data set');
+    expect(create).toHaveBeenCalledWith({ name: 'garden-plans', level: 2, prefix: 'G-' });
+  });
+
+  it('refuses a name the project has, and is not offered in a document with a type', () => {
+    const taken = { ...host, recordTypes: [{ name: 'garden-plans', label: 'x', fields: [] }] };
+    const parts = createDataSetSection(document, heading, taken, vi.fn());
+    expect(text(parts).join(' ')).toContain('The project already has garden-plans.');
+    const typed = { ...document, meta: { ...document.meta, type: 'plans' } };
+    expect(createDataSetSection(typed, heading, host, vi.fn())).toEqual([]);
   });
 });

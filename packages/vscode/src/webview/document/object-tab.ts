@@ -26,10 +26,12 @@ import type { DataSetView } from '../../shared/protocol.js';
 import { readViewBlock } from '@stanza/format';
 import { viewForm } from './view-form.js';
 import {
+  createDataSetSection,
   documentDataSection,
   recordSection,
   sectionRecordSection,
   type DataSectionsHost,
+  type NewDataSet,
   type NewField,
 } from './data-sections.js';
 import { catalogued } from './views.js';
@@ -68,6 +70,8 @@ export interface ObjectTabHost {
   openData(target: { readonly set: string } | { readonly recordType: string }): void;
   /** Adds a field to a record type from a line of a record, and saves the project (ADR 0127). */
   addField(field: NewField): void;
+  /** Makes the headings at a level records of a new data set (ADR 0127). */
+  createDataSet(setup: NewDataSet): void;
   /** Asks the host for another image for the selected figure. */
   replaceImage(): void;
   /** Opens the source of the selected diagram under its drawing (item 268). */
@@ -599,6 +603,16 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     return section('Record', ...sectionRecordSection(record, problems, dataHost()));
   }
 
+  /** Create data set on a heading of a document without a type (ADR 0127). */
+  function createDataSetPart(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
+    const document = editor.getDocument().document;
+    if (document === undefined) return undefined;
+    const parts = createDataSetSection(document, level, dataHost(), (setup) => {
+      host.createDataSet(setup);
+    });
+    return parts.length === 0 ? undefined : section('Data set', ...parts);
+  }
+
   /** The tables of records, forms and views of the document, with their problems (item 310). */
   function documentData(editor: StanzaEditor): HTMLElement | undefined {
     const problems = new Map<string, number>();
@@ -859,6 +873,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         formSection(editor, level),
         recordPart(path, level, diagnostics),
         record,
+        createDataSetPart(editor, level),
         captionSection(editor, level),
         ...identitySection(editor, level),
         appearanceSection(level),

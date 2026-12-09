@@ -5,6 +5,7 @@ import {
   fieldLine,
   fieldLines,
   headingKeyField,
+  nextInSequence,
   recordField,
   recordSections,
   splitRecordHeading,
@@ -271,3 +272,80 @@ export function completeRecordSections(
 }
 
 const plain = (text: string): Inline => ({ type: 'text', text, marks: [] });
+
+/** What Create data set is asked for (ADR 0127). */
+export interface RecordSetup {
+  /** The name of the record type, the document type and the set. */
+  readonly name: string;
+  /** The level of the records' headings. */
+  readonly level: number;
+  /** The prefix of the keys, such as `B-`. */
+  readonly prefix: string;
+}
+
+/** The fields a record type made by Create data set has of its own, besides those found. */
+export const SETUP_FIELDS = { key: 'number', title: RECORD_TITLE_FIELD, body: 'text' } as const;
+
+/** What Create data set does to a document (ADR 0127). */
+export interface RecordSetupPlan {
+  /** The document with its type, and a key before each heading at the level that had none. */
+  readonly document: Document;
+  /** The headings at the level. */
+  readonly headings: number;
+  /** The keys given to headings that had none, in the order of the document. */
+  readonly keys: readonly string[];
+  /** The names of `name: value` lines under the headings, besides the fields it makes itself. */
+  readonly fields: readonly string[];
+}
+
+/**
+ * What Create data set does to a document (ADR 0127): it names its type, gives the next key of
+ * the sequence to each heading at the level without one, and finds the fields its lists name. A
+ * heading whose list holds its key keeps it there; `stanza format` moves it into the heading.
+ */
+export function planRecordSetup(document: Document, setup: RecordSetup): RecordSetupPlan {
+  const type: DocumentType = {
+    name: setup.name,
+    records: { type: setup.name, level: setup.level },
+    sections: [],
+  };
+  const sections = recordSections(document, type);
+  const own = new Set<string>(Object.values(SETUP_FIELDS));
+  const fields: string[] = [];
+  const taken: string[] = [];
+  const keyless: RecordSection[] = [];
+  for (const section of sections) {
+    const split = splitRecordHeading(section.text);
+    let listed = false;
+    for (const line of section.fields === undefined ? [] : fieldLines(section.fields)) {
+      if (!line.ok) continue;
+      if (line.name === SETUP_FIELDS.key && HEADING_KEY.test(line.value)) {
+        taken.push(line.value);
+        listed = true;
+      } else if (!own.has(line.name) && !fields.includes(line.name)) {
+        fields.push(line.name);
+      }
+    }
+    if (split !== undefined) taken.push(split.key);
+    else if (!listed) keyless.push(section);
+  }
+  const sequence = { prefix: setup.prefix, digits: 1 };
+  const keys: string[] = [];
+  const headings = new Map<number, Heading>();
+  for (const section of keyless) {
+    const key = nextInSequence(sequence, [...taken, ...keys]);
+    keys.push(key);
+    const heading = withPrefix(section.heading, key + HEADING_KEY_SEPARATOR, false);
+    if (heading !== undefined) headings.set(section.index, heading);
+  }
+  return {
+    document: {
+      ...document,
+      meta: { ...document.meta, type: setup.name },
+      blocks: document.blocks.map((block, index) => headings.get(index) ?? block),
+    },
+    headings: sections.length,
+    keys,
+    fields,
+  };
+}

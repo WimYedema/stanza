@@ -2,13 +2,20 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { editProjectDataSteps, parseProject } from '@stanza/format';
+import {
+  editProjectDataSteps,
+  parseDocument,
+  parseProject,
+  planRecordSetup,
+  serializeDocument,
+} from '@stanza/format';
 import { loadProject, type LoadedProject, type ProjectStorage } from '@stanza/project';
 import type { FieldDraft } from '../shared/data-protocol.js';
 import { placedViews, recordSets } from './data-model.js';
 import {
   addFieldEdit,
   changedType,
+  createDataSetEdit,
   fieldDeclaration,
   fieldEffect,
   fieldSteps,
@@ -134,7 +141,7 @@ describe('fieldEffect', () => {
 
 describe('a field added from a line of a record (ADR 0127)', () => {
   const text = `stanza-format: 1
-stylesheet: styles/default.yaml
+stylesheet: styles/register.yaml
 # The items.
 record-types:
   item:
@@ -159,5 +166,83 @@ record-types:
     expect(addFieldEdit(text, { recordType: 'item', name: 'title', guess: 'text', at: 0 }).ok).toBe(
       false,
     );
+  });
+});
+
+describe('Create data set (ADR 0127)', () => {
+  const settings = `stanza-format: 1
+# The look.
+stylesheet: styles/register.yaml
+`;
+  const document = `---
+stanza-format: 1
+title: Plans
+---
+
+# Plans
+
+## T-2: Paint the shed
+
+- size: M
+
+The north wall first.
+
+## Fix the gate
+
+- due: 2026-12-01
+`;
+
+  it('writes the record type, document type and set, which the document then meets', async () => {
+    const plan = planRecordSetup(parseDocument(document).document, {
+      name: 'plans',
+      level: 2,
+      prefix: 'T-',
+    });
+    const edit = createDataSetEdit(settings, {
+      name: 'plans',
+      level: 2,
+      prefix: 'T-',
+      fields: plan.fields,
+    });
+    if (!edit.ok) throw new Error(edit.message);
+    expect(edit.text).toContain('# The look.');
+    const parsed = parseProject(edit.text).settings;
+    const type = parsed.recordTypes?.find((each) => each.name === 'plans');
+    expect(type?.key).toBe('number');
+    expect(type?.fields.map((field) => field.name)).toEqual([
+      'number',
+      'title',
+      'size',
+      'due',
+      'text',
+    ]);
+    const files = new Map([
+      ['stanza.yaml', edit.text],
+      ['plans.stanza.md', serializeDocument(plan.document)],
+      ['styles/register.yaml', await readFile(join(EXAMPLE, 'styles/register.yaml'), 'utf8')],
+    ]);
+    const memory: ProjectStorage = {
+      readText: (path) => {
+        const text = files.get(path);
+        return text === undefined ? Promise.reject(new Error(path)) : Promise.resolve(text);
+      },
+      readBytes: (path) => Promise.reject(new Error(path)),
+      list: (directory) =>
+        Promise.resolve(
+          [...files.keys()]
+            .filter((path) => (directory === '' ? true : path.startsWith(`${directory}/`)))
+            .map((path) => (directory === '' ? path : path.slice(directory.length + 1)))
+            .map((path) => path.split('/'))
+            .map((parts) => ({ name: parts[0] ?? '', directory: parts.length > 1 }))
+            .filter((entry, index, all) => all.findIndex((e) => e.name === entry.name) === index),
+        ),
+      writeFile: () => Promise.reject(new Error('read only')),
+      writeText: () => Promise.reject(new Error('read only')),
+    };
+    const project = await loadProject(memory);
+    const problems = project.diagnostics.filter((each) => each.severity === 'error');
+    expect(problems).toEqual([]);
+    const set = project.data.find((each) => each.name === 'plans')?.set;
+    expect(set?.records.map(({ record }) => record.values.get('number'))).toEqual(['T-2', 'T-3']);
   });
 });

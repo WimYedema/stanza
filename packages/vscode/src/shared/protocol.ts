@@ -318,6 +318,16 @@ export type WebviewMessage =
       readonly guess: FieldGuess;
       readonly at: number;
     }
+  /**
+   * Create data set (ADR 0127): makes a record type, document type and set of the name in
+   * `stanza.yaml`, saves it, then gives the document its type and the headings their keys.
+   */
+  | {
+      readonly type: 'create-data-set';
+      readonly name: string;
+      readonly level: number;
+      readonly prefix: string;
+    }
   | { readonly type: 'format' }
   /** Updates the paths of the links to `href` that moved, as the quick fix of the check does. */
   | { readonly type: 'fix-reference-path'; readonly href: string }
@@ -560,6 +570,18 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       if (!FIELD_GUESSES.some((each) => each === guess)) return undefined;
       if (typeof at !== 'number' || !Number.isInteger(at) || at < 0) return undefined;
       return { type: 'add-record-field', recordType, name, guess: guess as FieldGuess, at };
+    }
+    case 'create-data-set': {
+      const { name, level, prefix } = value;
+      if (typeof name !== 'string' || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(name)) {
+        return undefined;
+      }
+      if (name.length > MAX_NAME_LENGTH) return undefined;
+      if (typeof level !== 'number' || !Number.isInteger(level) || level < 1 || level > 6) {
+        return undefined;
+      }
+      if (typeof prefix !== 'string' || !/^[A-Za-z]{1,20}-?$/.test(prefix)) return undefined;
+      return { type: 'create-data-set', name, level, prefix };
     }
     case 'open-record': {
       const source = parseRecordSource(value);
