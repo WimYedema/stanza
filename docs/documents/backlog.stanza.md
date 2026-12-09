@@ -43,7 +43,7 @@ The look of record headings (ADR 0126), split from B-355 on 2026-12-09: a record
 
 - size: M
 
-Create data set from a heading: a button in the Object tab on a heading of a document without records, so that an author makes a list of records without editing YAML. It makes, with defaults that the data editor can change later: a record type named after the document, with `title` and a rich-text body `text`; a document type whose `records` are at the level of the heading, with the key in the heading (ADR 0126) when the heading starts with one, the prefix and the next number taken from it, and else a key field with a sequence whose prefix the author types; a set of the catalogue; and `type` in the front matter. A preview says what changes in `stanza.yaml` and in the document, and the text edits of `stanza.yaml` keep its comments. Headings at that level without a key get the next keys, and `name: value` lists under them become fields where they fit. The ADR decides what happens when the document already has a type, whether records are added to that type or the button is not offered, and where the same settings are changed later (a Records part of the Document types view of the data editor). Insert record (ADR 0118) is then the way to add one. Proposed with the product owner on 2026-12-09.
+Create data set from a heading: a button in the Object tab on a heading of a document without records, so that an author makes a list of records without editing YAML. It makes, with defaults that the data editor can change later: a record type named after the document, with `title` and a rich-text body `text`; a document type whose `records` are at the level of the heading, with the key in the heading (ADR 0126) when the heading starts with one, the prefix and the next number taken from it, and else a key field with a sequence whose prefix the author types; a set of the catalogue; and `type` in the front matter. A preview says what changes in `stanza.yaml` and in the document, and the text edits of `stanza.yaml` keep its comments. Headings at that level without a key get the next keys, and `name: value` lists under them become fields where they fit. The button is not offered in a document that already has a type (product owner, 2026-12-09). The ADR decides where the same settings are changed later (a Records part of the Document types view of the data editor). Insert record (ADR 0118) is then the way to add one. Proposed with the product owner on 2026-12-09.
 
 <!-- stanza: #fshq6xaxrs -->
 ### B-359: Add a field from a record's list
@@ -146,6 +146,13 @@ Tables, merged cells: `colspan` and `rowspan`, probably as a marker on the cell 
 - size: M
 
 What a reference shows: a field of the record it names, in place of its title. One mechanism for every place a reference is drawn: a reference field in a view (the column Refines of `adr-index` shows the titles of the ADRs, where their numbers would make the chains easier to follow; ADR 0119), a reference in the body text (item 176: the number or the title of the target) and a metadata value (ADR 0081). Possible forms: a field path in a view (`refines.number`), a default per record type (`shows: number`), or both. The rows written into the file (ADR 0120) follow it. ADR first. Asked for by the product owner on 2026-12-06, after item 319.
+
+<!-- stanza: #b6dnk1gnmg -->
+### B-361: Record fields drawn as a list
+
+- size: S
+
+Record fields drawn as a list: a document type, or the stylesheet, chooses how the fields of a record in a section are drawn (ADR 0118): `table`, the key-value table of today, or `list`, each field as its label in a lead-in style, a tab and its value, with a hanging indent and a tab stop so that the values line up in one column; a label longer than the tab stop is followed by its value on the same line. A tab stop in DOCX and a grid of two columns in CSS. The file stays `- size: M` either way: it holds the name of the field and not its label, and a bold label would be a mark that is easy to break. It can use the lead-in style of B-345 but does not wait for it. Low priority (product owner, 2026-12-09).
 
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review
