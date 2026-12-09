@@ -201,7 +201,7 @@ The order gives value early and often. Item 329 needs no model at all. Items 331
 - size: M
 - depends-on: 270
 
-Section briefing from the structure, without a model: a panel in the editor that follows the cursor and answers "where am I?" from what Stanza already knows. It shows the place of the section in the outline, what the section refers to, what refers to it (also from other documents, item 270), the terms first defined before it, and the open threads: forward references, TODO markers and review threads. A view of the editor only, nothing written to the file. It is the skeleton that item 333 adds gists to, and it is useful alone on a large document.
+Section briefing from the structure, without a model: a panel in the editor package (not in the host) that follows the cursor and answers "where am I?" from what Stanza already knows. It shows the place of the section in the outline, what the section refers to, what refers to it (also from other documents, item 270), the terms first defined before it, and the open threads: forward references, TODO markers and review threads. A view of the editor only, nothing written to the file. It is the skeleton that item 333 adds gists to, and it is useful alone on a large document.
 
 <!-- stanza: #t6cmf1deyr -->
 ### ADR: agents in authoring
@@ -209,7 +209,7 @@ Section briefing from the structure, without a model: a panel in the editor that
 - number: 330
 - size: S
 
-ADR: agents in authoring. Decides the port between Stanza and a model (a prompt and context in, structured findings or text out, adapters outside `core`), where the provider is configured (user settings, not `stanza.yaml`, keys in the secret storage of the host), what is sent and when the person consented, how results are kept (a local cache keyed by a hash of the blocks read, never in the build), and the output contract of a finding (block ID, a quote that must occur in that block, severity, evidence, suggestion). Refines ADR 0061, whose "Nothing is sent" holds until the person configures a provider and consents. Also decides the two directions: Stanza asks a model (items 332 on), and the person's own agent calls Stanza (items 331 and 336). Also decides the budget: model calls start only on request, on leaving a section, or before a push, with gists the one background spender (debounced, cancelled by typing); an input token cap per call; an estimate and a confirmation before a large run; what the usage ledger records (item 346); and what happens at a limit (background work stops first, a request of the person still asks before it runs).
+ADR: agents in authoring. Decides the port between Stanza and a model (a prompt and context in, structured findings or text out) in an isomorphic package that imports nothing of VS Code, Node or the DOM, with the adapters outside it, where the provider is configured (user settings, not `stanza.yaml`, keys in the secret storage of the host), what is sent and when the person consented, how results are kept (a local cache keyed by a hash of the blocks read, never in the build), and the output contract of a finding (block ID, a quote that must occur in that block, severity, evidence, suggestion). Refines ADR 0061, whose "Nothing is sent" holds until the person configures a provider and consents. Also decides the host services that the features need and each host implements: settings, secret storage, a store for the cache and the usage ledger, a consent prompt, and a way to show status. VS Code, a browser host and a standalone shell (ADR 0002) each supply them, so that the briefing, the findings, the budget and the reviewers are written once against these and work in every host. The lint rule of the package boundaries enforces it. A hosted mode is a separate decision: it needs its own ADR, because a service would hold credentials and receive content, and the principle of local-first operation says why that cannot be assumed. Also decides the two directions: Stanza asks a model (items 332 on), and the person's own agent calls Stanza (items 331 and 336). Also decides the budget: model calls start only on request, on leaving a section, or before a push, with gists the one background spender (debounced, cancelled by typing); an input token cap per call; an estimate and a confirmation before a large run; what the usage ledger records (item 346); and what happens at a limit (background work stops first, a request of the person still asks before it runs).
 
 <!-- stanza: #12ky0t83jt -->
 ### MCP server with read tools
@@ -218,7 +218,7 @@ ADR: agents in authoring. Decides the port between Stanza and a model (a prompt 
 - size: M
 - depends-on: 330
 
-MCP server with read tools: `stanza mcp` on the command line serves a project over stdio to any agent that speaks MCP. Tools: the outline of a document or project, one section by ID, the references to and from a block, the glossary, and `validate` with its diagnostics. Read only, offline, no credentials and no model call by Stanza. It extends what `AGENTS.md` (ADR 0061) and the selected `validate` (ADR 0076) already give an agent, and it works with whatever provider the person's agent uses.
+MCP server with read tools: `stanza mcp` on the command line serves a project over stdio to any agent that speaks MCP. Tools: the outline of a document or project, one section by ID, the references to and from a block, the glossary, and `validate` with its diagnostics. Read only, offline, no credentials and no model call by Stanza. It extends what `AGENTS.md` (ADR 0061) and the selected `validate` (ADR 0076) already give an agent, and it works with whatever provider the person's agent uses. Node only. A remote MCP endpoint for a browser or hosted mode is a later decision (item 330).
 
 <!-- stanza: #hg50md50hw -->
 ### Agent port, the VS Code language model adapter and consent
@@ -227,7 +227,7 @@ MCP server with read tools: `stanza mcp` on the command line serves a project ov
 - size: M
 - depends-on: 330
 
-Agent port, the VS Code language model adapter and consent: the port of ADR 330 in a package outside `core`, with `vscode.lm` as the first adapter, since it uses the model the person already has and the host asks for consent. A setting to choose the provider, a visible record of what was sent in the last call, and no call at all while nothing is configured. Check the current API of the host, its model list and its limits before building. Tests use a fake adapter, so no test calls a model.
+Agent port, the VS Code language model adapter and consent: the port of ADR 330 in its own isomorphic package, with `vscode.lm` as the first adapter, which is the only code of this item that imports VS Code, since it uses the model the person already has and the host asks for consent. A setting to choose the provider, a visible record of what was sent in the last call, and no call at all while nothing is configured. Check the current API of the host, its model list and its limits before building. Tests use a fake adapter, so no test calls a model.
 
 <!-- stanza: #jnmg8yq9pr -->
 ### Usage ledger, status meter and budget limits
@@ -236,7 +236,7 @@ Agent port, the VS Code language model adapter and consent: the port of ADR 330 
 - size: M
 - depends-on: 332
 
-Usage ledger, status meter and budget limits: every model call is recorded on this machine by feature, reviewer and day, with the tokens and requests that the provider reports and an estimate where it reports none. Tokens and requests are counted, not money, since the quota may belong to the person's plan. A meter in the status bar shows today's use. The person can set a daily or monthly limit. At the limit, background work stops first, and a request of the person still asks before it runs. Without a limit Stanza only warns. A large run, such as a review of a whole document, shows an estimate first and asks above a threshold. An input token cap per call, a cap on the length of a reply, and at most one retry of a reply that does not parse. Check which usage data the host's language model API reports (item 332). Comes before item 333, the first feature that spends in the background.
+Usage ledger, status meter and budget limits: every model call is recorded on this machine by feature, reviewer and day, with the tokens and requests that the provider reports and an estimate where it reports none. Tokens and requests are counted, not money, since the quota may belong to the person's plan. A meter shows today's use, through the status display of the host (the status bar in VS Code). The ledger is kept through the store of the host services, a file on this machine in VS Code and the browser's own storage in a browser host. The person can set a daily or monthly limit. At the limit, background work stops first, and a request of the person still asks before it runs. Without a limit Stanza only warns. A large run, such as a review of a whole document, shows an estimate first and asks above a threshold. An input token cap per call, a cap on the length of a reply, and at most one retry of a reply that does not parse. Check which usage data the host's language model API reports (item 332). Comes before item 333, the first feature that spends in the background.
 
 <!-- stanza: #xpvm9qpstn -->
 ### Gists in the briefing
@@ -263,7 +263,7 @@ Reviewer definitions, findings, and "Review this section" with a consistency rev
 - size: M
 - depends-on: 332
 
-OpenAI-compatible endpoint adapter: a URL and a key, with the key in the secret storage of the host. This covers local models (Ollama, LM Studio, vLLM) and most hosted providers, and so a person without a model in the editor. Consent shows the host name the content goes to. A local URL is marked as staying on the machine.
+OpenAI-compatible endpoint adapter: a URL and a key, with the key in the secret storage of the host. The one adapter that has no host code, so it is the provider for a standalone or browser host. A browser may not be allowed to call a given provider directly; check that, and say so in the consent and the error. This covers local models (Ollama, LM Studio, vLLM) and most hosted providers, and so a person without a model in the editor. Consent shows the host name the content goes to. A local URL is marked as staying on the machine.
 
 <!-- stanza: #stvt7c6bs8 -->
 ### MCP write tools: findings from the person's own agent
