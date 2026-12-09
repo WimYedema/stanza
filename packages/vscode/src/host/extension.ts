@@ -15,6 +15,7 @@ import { registerGoToLine } from './go-to-line-command.js';
 import { registerImportWord } from './import-word-command.js';
 import { registerPullReview } from './review-pull-command.js';
 import { registerMakeReference } from './make-reference-command.js';
+import { registerSectionCommands } from './sections-command.js';
 import { measureOnFirstOpen, registerMeasureResponsiveness } from './measure-command.js';
 import { registerNewDocument } from './new-document-command.js';
 import { registerDocumentListCommands } from './document-list-commands.js';
@@ -67,6 +68,9 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     registerMakeReference((uri) => {
       editors.makeReference(uri);
+    }),
+    ...registerSectionCommands((uri, action) => {
+      editors.sections(uri, action);
     }),
     registerStanzaTree(editors, diagnostics),
     registerMeasureResponsiveness(editors, diagnostics, log),

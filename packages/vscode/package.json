@@ -187,6 +187,22 @@
       {
         "command": "stanza.zoomReset",
         "title": "Stanza: Reset Zoom"
+      },
+      {
+        "command": "stanza.collapseSection",
+        "title": "Stanza: Collapse Section"
+      },
+      {
+        "command": "stanza.expandSection",
+        "title": "Stanza: Expand Section"
+      },
+      {
+        "command": "stanza.collapseAllSections",
+        "title": "Stanza: Collapse All Sections"
+      },
+      {
+        "command": "stanza.expandAllSections",
+        "title": "Stanza: Expand All Sections"
       }
     ],
     "keybindings": [
@@ -211,6 +227,30 @@
         "key": "ctrl+s",
         "mac": "cmd+s",
         "when": "activeCustomEditorId == stanza.data"
+      },
+      {
+        "command": "stanza.collapseSection",
+        "key": "ctrl+shift+[",
+        "mac": "cmd+alt+[",
+        "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.expandSection",
+        "key": "ctrl+shift+]",
+        "mac": "cmd+alt+]",
+        "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.collapseAllSections",
+        "key": "ctrl+k ctrl+0",
+        "mac": "cmd+k cmd+0",
+        "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.expandAllSections",
+        "key": "ctrl+k ctrl+j",
+        "mac": "cmd+k cmd+j",
+        "when": "activeCustomEditorId == stanza.editor"
       }
     ],
     "menus": {
@@ -272,6 +312,22 @@
         {
           "command": "stanza.regroupDocument",
           "when": "false"
+        },
+        {
+          "command": "stanza.collapseSection",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.expandSection",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.collapseAllSections",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.expandAllSections",
+          "when": "activeCustomEditorId == stanza.editor"
         }
       ],
       "webview/context": [

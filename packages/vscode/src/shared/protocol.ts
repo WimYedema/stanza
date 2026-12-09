@@ -9,6 +9,10 @@ export type VariantMark = (typeof VARIANT_MARKS)[number];
 export const isVariantMark = (value: unknown): value is VariantMark =>
   VARIANT_MARKS.includes(value as VariantMark);
 
+/** What a command does to the sections of the document editor (ADR 0125). */
+export const SECTION_ACTIONS = ['collapse', 'expand', 'collapse-all', 'expand-all'] as const;
+export type SectionActionView = (typeof SECTION_ACTIONS)[number];
+
 /** The defaults of a project (`ProjectDefaults` of core, which this file may not import). */
 export interface Defaults {
   readonly classification?: string;
@@ -225,6 +229,8 @@ export type HostMessage =
   | { readonly type: 'edit-styles' }
   /** Change the zoom of the page, as the status bar asks (ADR 0106). */
   | { readonly type: 'zoom'; readonly request: ZoomRequestView }
+  /** Collapse or expand the section at the cursor, or all of them (ADR 0125). */
+  | { readonly type: 'sections'; readonly action: SectionActionView }
   | { readonly type: 'navigation-finished' }
   /** The project's sets of data, read and checked, for the views (ADR 0111); again when they change. */
   | { readonly type: 'data-sets'; readonly sets: readonly DataSetView[] }
@@ -995,6 +1001,12 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       const request = value['request'];
       return request === 'in' || request === 'out' || isZoomSetting(request)
         ? { type: 'zoom', request }
+        : undefined;
+    }
+    case 'sections': {
+      const action = value['action'];
+      return typeof action === 'string' && (SECTION_ACTIONS as readonly string[]).includes(action)
+        ? { type: 'sections', action: action as SectionActionView }
         : undefined;
     }
     case 'navigation-finished':

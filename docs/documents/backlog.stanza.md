@@ -123,14 +123,6 @@ What a reference shows: a field of the record it names, in place of its title. O
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
 
-<!-- stanza: #2trkv0pavs -->
-### Collapse a section in the editor
-
-- number: 328
-- size: M
-
-Collapse a section in the editor (GitHub issue 39): a control beside a heading that hides what is under it up to the next heading of the same or a higher level, and shows it again; collapsing all and expanding all as commands. A view of the editor only: nothing is written to the file, and a collapsed section opens again when the cursor or a search goes into it. Asked for by the product owner instead of an outline mode, 2026-12-07.
-
 <!-- stanza: #ctkyr0fsk8 -->
 ### Split the session of the document editor's host
 

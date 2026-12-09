@@ -29,6 +29,16 @@ import {
   diagnosticsAt,
   type DiagnosticPlace,
 } from './annotations.js';
+import {
+  COLLAPSED_CLASS,
+  SECTION_CONTROL_CLASS,
+  SECTION_COUNT_CLASS,
+  Sections,
+  collapsedSections,
+  sectionsAfter,
+  withCollapsed,
+  type SectionAction,
+} from './sections.js';
 import { BlockIds, type IdSource } from './block-ids.js';
 import {
   CHANGED_CLASS,
@@ -241,6 +251,40 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   box-shadow: inset 3px 0 0 #f14c4c;
 }
 
+.${SCOPE_CLASS} .${SECTION_CONTROL_CLASS} {
+  position: absolute;
+  margin-left: -1.4em;
+  width: 1.2em;
+  text-align: center;
+  color: #888888;
+  cursor: pointer;
+  opacity: 0;
+  user-select: none;
+}
+
+.${SCOPE_CLASS} :hover > .${SECTION_CONTROL_CLASS},
+.${SCOPE_CLASS} .${SECTION_CONTROL_CLASS}.closed {
+  opacity: 1;
+}
+
+.${SCOPE_CLASS} .${SECTION_COUNT_CLASS} {
+  margin-left: 0.6em;
+  color: #888888;
+  font-weight: normal;
+  font-size: 0.75em;
+  user-select: none;
+}
+
+.${SCOPE_CLASS} .${COLLAPSED_CLASS} {
+  display: block;
+  content-visibility: hidden;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+
 .${SCOPE_CLASS} .${HEADING_NUMBER_CLASS} {
   margin-right: 0.6em;
   user-select: none;
@@ -329,6 +373,8 @@ export interface StanzaEditorOptions {
    * undefined when nothing is offered any more (item 220). The editor takes the keys.
    */
   readonly onNumberSuggestions?: (suggestions: NumberSuggestions | undefined) => void;
+  /** Told the IDs of the collapsed headings whenever they change (ADR 0125). */
+  readonly onCollapsedSections?: (ids: readonly string[]) => void;
   /** Draws the views of the document from the project's data (ADR 0111). */
   readonly drawView?: ViewDrawer;
   /** Called when a row of a view is opened with Ctrl or Cmd and a click, with its record's source. */
@@ -458,6 +504,12 @@ export interface StanzaEditor {
   textAt(pos: number): string;
   /** Where the link at the cursor or in the selection goes, or nothing when there is none. */
   getLinkHref(): string | undefined;
+  /** Collapses or expands the section at the cursor, or all of them (ADR 0125). */
+  sections(action: SectionAction): void;
+  /** The IDs of the collapsed headings, in document order. */
+  getCollapsedSections(): readonly string[];
+  /** Collapses these sections and no others, as when the view is restored. */
+  setCollapsedSections(ids: readonly string[]): void;
   /** Puts the focus back in the content, as after a list that was chosen from. */
   focus(): void;
   /** The element drawn for a top-level block, to scroll to it. */
@@ -591,6 +643,11 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         () => replacing,
         () => records,
       ),
+      Sections.configure({
+        changed: (ids) => {
+          options.onCollapsedSections?.(ids);
+        },
+      }),
       Extension.create({
         name: 'stanzaEditingGate',
         addProseMirrorPlugins: () => [
@@ -815,6 +872,13 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     getSelectedText() {
       const { from, to, empty } = editor.state.selection;
       return empty ? '' : editor.state.doc.textBetween(from, to, ' ');
+    },
+    sections(action) {
+      editor.view.dispatch(withCollapsed(editor.state, sectionsAfter(editor.state, action)));
+    },
+    getCollapsedSections: () => collapsedSections(editor.state),
+    setCollapsedSections(ids) {
+      editor.view.dispatch(withCollapsed(editor.state, ids));
     },
     getLinkHref() {
       const href: unknown = getMarkAttributes(editor.state, 'link')['href'];

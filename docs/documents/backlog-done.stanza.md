@@ -1910,3 +1910,14 @@ Built: `suggestReferences` gives a heading whose style numbers it its number ("2
 Promote and demote a heading with its sections, and a list item with its nested items (GitHub issue 39, ADR 0124). No outline mode (product owner, 2026-12-07).
 
 Built: the command `move-level` with the direction `out` or `in`, on Alt+Shift+Left and Alt+Shift+Right, as in Word, and on Control+Shift+Left and Right on macOS, where Option+Shift selects by word. In a heading it moves the heading and every heading of its section, up to the next heading of the same or a higher level, one level, in one step of the history. It refuses what `set-heading` refuses: a heading more than one level deeper than the heading before it, so the first heading under another cannot go deeper; and a level 1 heading going up, or a section with a level 6 heading going down. A named style stays, since no style is tied to a level. In a list item the same keys move the item with the items nested in it, as Tab and Shift+Tab do, which stay as they were; going out is refused at the outer level of the list, where Shift+Tab would turn the item into a paragraph.
+
+<!-- stanza: #2trkv0pavs -->
+## Collapse a section in the editor
+
+- number: 328
+- size: M
+- done: 2026-12-09
+
+Collapse a section in the editor (GitHub issue 39, ADR 0125), asked for by the product owner instead of an outline mode, 2026-12-07.
+
+Built: a plugin of the editor (`sections.ts`) keeps the collapsed headings by ID and draws, as decorations, a ▾ or ▸ before each heading, a count after a collapsed one ("· 3 blocks"), and `hidden="until-found"` on the hidden blocks. A section opens when the cursor goes into it or the find of the page fires `beforematch` in it; collapsing moves a cursor that would be hidden to the heading. Nothing reaches the document or the history. The commands Collapse Section, Expand Section, Collapse All Sections and Expand All Sections are on the keys of VS Code's folding, and the page keeps the collapsed headings in its state, beside the zoom. Whether VS Code's find matches hidden text in the webview is to be tried in the editor; if it does not, ADR 0125 says what changes.

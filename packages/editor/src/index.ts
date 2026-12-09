@@ -20,6 +20,7 @@ export {
   type StanzaEditor,
   type StanzaEditorOptions,
 } from './editor.js';
+export type { SectionAction } from './sections.js';
 export type { DiagramPanel } from './figure-view.js';
 export type { Notice } from './notice.js';
 export type { NumberSuggestion, NumberSuggestions } from './number-suggestions.js';

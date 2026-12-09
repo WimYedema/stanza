@@ -386,6 +386,16 @@ describe('the make-reference message', () => {
   });
 });
 
+describe('the sections message (ADR 0125)', () => {
+  it('takes the four actions and nothing else', () => {
+    for (const action of ['collapse', 'expand', 'collapse-all', 'expand-all']) {
+      expect(parseHostMessage({ type: 'sections', action })).toEqual({ type: 'sections', action });
+    }
+    expect(parseHostMessage({ type: 'sections', action: 'fold' })).toBeUndefined();
+    expect(parseHostMessage({ type: 'sections' })).toBeUndefined();
+  });
+});
+
 describe('edit-styles', () => {
   it('takes a request with a style, and one without', () => {
     expect(parseWebviewMessage({ type: 'edit-styles' })).toEqual({ type: 'edit-styles' });
