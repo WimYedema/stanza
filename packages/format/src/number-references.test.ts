@@ -87,6 +87,23 @@ describe('a reference with computed text (ADR 0102)', () => {
     expect(codes(gone, new Set(['a1b2c3d4e5']))).toEqual(['number-reference-other-document']);
   });
 
+  it('may point at a numbered heading, and not at one whose style does not number it (ADR 0133)', () => {
+    const text = `---\nstanza-format: 2\n---\n\n<!-- stanza: #a1b2c3d4e5 -->\n# Plant\n\nSee section ![number](stanza:number:a1b2c3d4e5).\n`;
+    const document = parse(text);
+    expect(codes(document)).toEqual([]);
+    expect(serializeDocument(document)).toBe(text);
+    const sheet = new Map(stylesheet.paragraphStyles);
+    const heading = sheet.get('heading-1' as never);
+    if (heading === undefined) throw new Error('The fixture has heading-1.');
+    sheet.set('heading-1' as never, {
+      ...heading,
+      paragraph: { ...heading.paragraph, numbered: false },
+    });
+    const unnumbered = validateDocument(document, { ...stylesheet, paragraphStyles: sheet });
+    expect(unnumbered.map((d) => d.code)).toEqual(['number-reference-no-number']);
+    expect(unnumbered[0]?.message).toMatch(/a heading whose style does not number it/);
+  });
+
   it('takes no link or code mark, being a link of its own', () => {
     const linked = parse(
       `---\nstanza-format: 2\n---\n\n${FIGURE}\n\n[See ![figure](stanza:number:k7m2q9x4zb)](https://example.com).\n`,

@@ -76,6 +76,7 @@ sort: [number]
 | [0122](0122-colours-set-in-a-diagram.stanza.md) | core, project | A diagram may set its own colours with \`classDef\`, \`style\` and \`linkStyle\`; the theme, fonts and options still come from the stylesheet. | [Mermaid diagrams as figures](0104-mermaid-diagrams.stanza.md) |
 | [0123](0123-the-id-a-diagram-is-drawn-under.stanza.md) | core, cli, vscode | Mermaid draws a diagram under \`diagram-\<id>\`, not its block ID, and the prefix is in the hash of its picture. | [Mermaid diagrams as figures](0104-mermaid-diagrams.stanza.md) |
 | [0126](0126-record-keys-in-the-heading.stanza.md) | core, format, project, editor | A document type may put the key of its records in their headings, as \`\<key>: \<title>\`. | [Records in sections](0118-records-in-sections.stanza.md) |
+| [0133](0133-references-to-numbered-headings.stanza.md) | core, format, export-docx, editor | A computed reference to a numbered heading shows only its number; "chapter" and "section" from the stylesheet open the picker; atoms are \`stanza:\<property>[:\<name>][:\<target>]\`. | [Figures and captions](0102-figures-and-captions.stanza.md), [Heading numbering](0011-heading-numbering.stanza.md) |
 
 <!-- stanza: #v9etm4erq9 -->
 ## Stylesheet and pages

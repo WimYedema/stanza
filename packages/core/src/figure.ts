@@ -11,7 +11,7 @@ import {
   TABLE_OF_FIGURES_STYLE,
   captionHeightPt,
 } from './captions.js';
-import type { CaptionNumber } from './captions.js';
+import type { NumberText } from './captions.js';
 import type { Inline } from './document.js';
 import type { NodeId } from './ids.js';
 import type { PageTemplate, ParagraphStyle, Stylesheet } from './stylesheet.js';
@@ -146,7 +146,7 @@ export function figureCaptionHeightPt(
   prefix: string,
   template: PageTemplate,
   stylesheet: Stylesheet,
-  numbers: ReadonlyMap<NodeId, CaptionNumber> = new Map(),
+  numbers: ReadonlyMap<NodeId, NumberText> = new Map(),
 ): number {
   if (caption === undefined || caption.length === 0) return 0;
   return captionHeightPt(prefix, caption, textWidthPt(template), stylesheet, numbers);

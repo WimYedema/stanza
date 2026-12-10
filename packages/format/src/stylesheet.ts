@@ -1,5 +1,6 @@
 import {
   DEFAULT_CAPTIONS,
+  DEFAULT_HEADING_WORDS,
   DEFAULT_TABLE_OF_CONTENTS,
   DIAGRAM_COLOR_ROLES,
   PARAGRAPH_PROPERTIES,
@@ -23,6 +24,7 @@ import {
   type DiagramStyle,
   type FontValue,
   type HeaderRow,
+  type HeadingWords,
   type LineSpacing,
   type ParagraphProps,
   type ParagraphStyle,
@@ -403,6 +405,25 @@ function readCaptions(data: Data, report: Report): CaptionNumbering | undefined 
   return { figure: kind('figure'), table: kind('table') };
 }
 
+/**
+ * The words for numbered headings (ADR 0133): what an author types before the number of a chapter
+ * and of a section. What is left out has its default; an empty word is refused, since it could
+ * never be typed.
+ */
+function readHeadingWords(data: Data, report: Report): HeadingWords | undefined {
+  const path = 'headings';
+  if (data[path] === undefined) return undefined;
+  const map = data[path] === null ? {} : asMap(data[path], path, report);
+  if (map === undefined) return undefined;
+  checkKeys(map, ['chapter', 'section'], path, report);
+  const word = (name: keyof HeadingWords): string => {
+    const value = readString(map, name, path, report)?.trim();
+    if (value === '') report('invalid-value', 'The word may not be empty.', join(path, name));
+    return value === undefined || value === '' ? DEFAULT_HEADING_WORDS[name] : value;
+  };
+  return { chapter: word('chapter'), section: word('section') };
+}
+
 /** The colours of Mermaid diagrams (ADR 0104): a colour token for each role it names. */
 function readDiagrams(data: Data, report: Report): DiagramStyle | undefined {
   const path = 'diagrams';
@@ -519,6 +540,7 @@ export function parseStylesheet(
       'page-templates',
       'table-of-contents',
       'captions',
+      'headings',
       'diagrams',
       'values',
     ],
@@ -555,12 +577,14 @@ export function parseStylesheet(
       ? undefined
       : readSection(data, 'break-styles', (m, p) => readBreakStyle(m, p, report), report);
   const captions = readCaptions(data, report);
+  const headings = readHeadingWords(data, report);
   const diagrams = readDiagrams(data, report);
   const values = readValueFormats(data, report);
   const withCaptions: Stylesheet = {
     ...stylesheet,
     ...(breakStyles === undefined ? {} : { breakStyles }),
     ...(captions === undefined ? {} : { captions }),
+    ...(headings === undefined ? {} : { headings }),
     ...(diagrams === undefined ? {} : { diagrams }),
     ...(values === undefined ? {} : { values }),
   };

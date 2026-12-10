@@ -5,11 +5,12 @@ import type { NodeView } from '@tiptap/pm/view';
 import type { Stylesheet } from '@stanza/core';
 import { editorNumbers } from './captions.js';
 import { DRAWN_CLASS } from './drawn.js';
+import type { EditorRecords } from './record-sections.js';
 import { NUMBER_REF_CLASS } from './schema.js';
 
 /**
- * How a reference whose text Stanza computes looks in the editor (ADR 0102): the label and number
- * of its target, "Figure 3", drawn from the document as it is now, never typed or stored. A target
+ * How a reference whose text Stanza computes looks in the editor (ADRs 0102, 0133): the label and
+ * number of its target, "Figure 3", or the number of a heading, "2.3", drawn from the document as it is now, never typed or stored. A target
  * without a number shows the text in brackets, marked, with the reason as its title.
  */
 
@@ -33,13 +34,15 @@ function draw(root: HTMLElement, node: EditorNode, numbers: ReadonlyMap<string, 
   root.textContent = number ?? String(node.attrs['label']);
   root.title =
     number === undefined
-      ? `No figure or table with a caption has the ID ${target} in this document.`
-      : `${number}, drawn from the caption it refers to (${target}). It changes when that is renumbered.`;
+      ? `No figure or table with a caption, and no numbered heading, has the ID ${target} in this document.`
+      : `${number}, the number of ${target}. It changes when that is renumbered.`;
 }
 
 export interface NumberRefViewOptions {
   /** The stylesheet in force, read whenever the numbers are drawn. */
   readonly stylesheet: () => Stylesheet;
+  /** The records in the sections of the document, whose headings are never numbered. */
+  readonly records: () => EditorRecords | undefined;
 }
 
 export const NumberRefView = Extension.create<NumberRefViewOptions>({
@@ -48,18 +51,25 @@ export const NumberRefView = Extension.create<NumberRefViewOptions>({
     stylesheet: () => {
       throw new Error('NumberRefView needs a stylesheet.');
     },
+    records: () => undefined,
   }),
   addProseMirrorPlugins() {
-    const { stylesheet } = this.options;
+    const { stylesheet, records } = this.options;
     // The references on the screen, which a change anywhere in the document can renumber.
     const drawn = new Map<NodeView, { root: HTMLElement; node: () => EditorNode }>();
     let numbers: ReadonlyMap<string, string> = new Map();
-    let numberedFrom: { doc: EditorNode; sheet: Stylesheet } | undefined;
+    let numberedFrom:
+      { doc: EditorNode; sheet: Stylesheet; sections: EditorRecords | undefined } | undefined;
     const current = (doc: EditorNode): ReadonlyMap<string, string> => {
       const sheet = stylesheet();
-      if (numberedFrom?.doc !== doc || numberedFrom.sheet !== sheet) {
-        numbers = editorNumbers(doc, sheet);
-        numberedFrom = { doc, sheet };
+      const sections = records();
+      if (
+        numberedFrom?.doc !== doc ||
+        numberedFrom.sheet !== sheet ||
+        numberedFrom.sections !== sections
+      ) {
+        numbers = editorNumbers(doc, sheet, sections);
+        numberedFrom = { doc, sheet, sections };
       }
       return numbers;
     };

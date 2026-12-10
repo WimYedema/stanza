@@ -102,4 +102,18 @@ describe('references with computed text in DOCX (ADR 0102)', () => {
     );
     expect(links).toEqual(['stanza_aaaaaaaaaa: Figure 2', 'stanza_bbbbbbbbbb: Figure 1']);
   });
+
+  it('show only the number of a numbered heading, after the word the author typed (ADR 0133)', async () => {
+    const xml = await documentXml(
+      '<!-- stanza: #cccccccccc -->\n# Plant\n\n<!-- stanza: #dddddddddd -->\n## Pumps\n\n' +
+        figure('aaaaaaaaaa', 'As in section ![number](stanza:number:dddddddddd).') +
+        'See section ![number](stanza:number:dddddddddd).\n',
+    );
+    expect(xml).toMatch(
+      /<w:hyperlink[^>]*w:anchor="stanza_dddddddddd"[^>]*>.*?<w:t[^>]*>1\.1<\/w:t>.*?<\/w:hyperlink>/s,
+    );
+    expect(paragraphs(xml).at(-1)).toBe('Normal: See section 1.1.');
+    // A caption draws the number too.
+    expect(paragraphs(xml)).toContain('Caption: Figure 1. As in section 1.1.');
+  });
 });

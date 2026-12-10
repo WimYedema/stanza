@@ -74,9 +74,12 @@ export {
   writtenCaption,
   captionStyle,
   drawnText,
+  headingWords,
   numberCaptions,
+  numberTargets,
   type CaptionNumber,
   type CaptionNumbers,
+  type NumberText,
 } from './captions.js';
 export { paragraphHeightPt } from './cover-fit.js';
 export {
@@ -291,6 +294,7 @@ export {
   EMPTY_AREA,
   DEFAULT_PAGE_TEMPLATE_NAME,
   DEFAULT_CAPTIONS,
+  DEFAULT_HEADING_WORDS,
   DIAGRAM_COLOR_ROLES,
   DEFAULT_TABLE_OF_CONTENTS,
   PAGINATION_TOKENS,
@@ -313,6 +317,7 @@ export {
   type CoverGrid,
   type CaptionKind,
   type CaptionNumbering,
+  type HeadingWords,
   type DiagramColorRole,
   type DiagramStyle,
   type CaptionStyle,

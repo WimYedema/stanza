@@ -660,9 +660,9 @@ export function stanzaExtensions(
     RecordSections.configure({ records, stylesheet, replacing }),
     CaptionNumbers.configure({ stylesheet }),
     SelectionPath.configure({ stylesheet }),
-    NumberRefView.configure({ stylesheet }),
+    NumberRefView.configure({ stylesheet, records }),
     // Before the keys of the editor, so that Enter and Tab can take a suggestion (item 220).
-    NumberSuggestionsPlugin.configure({ stylesheet, changed: numberSuggestions }),
+    NumberSuggestionsPlugin.configure({ stylesheet, records, changed: numberSuggestions }),
     TypingShortcuts.configure({ stylesheet, notice, typed: shortcutTyped }),
     // Before the keys of the editor, so that Ctrl+. opens the hint at the cursor (ADR 0132).
     Hints.configure({ stylesheet, replacing, ...hints }),
@@ -843,7 +843,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         : recordViewAt(editor.state.doc, records, editor.state.selection.from),
     getRecords: () => (records === undefined ? [] : recordViews(editor.state.doc, records)),
     acceptNumberSuggestion: (index) => {
-      const accepted = acceptNumberSuggestion(editor.view, stylesheet, index);
+      const accepted = acceptNumberSuggestion(editor.view, stylesheet, index, records);
       if (accepted) editor.view.focus();
       return accepted;
     },

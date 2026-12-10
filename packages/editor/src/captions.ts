@@ -9,7 +9,9 @@ import {
 } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { VIEW_STANZA_KIND, captionStyle, type CaptionKind, type Stylesheet } from '@stanza/core';
+import { editorHeadingLabels } from './heading-labels.js';
 import { numberSuggestionsAt } from './number-suggestions.js';
+import type { EditorRecords } from './record-sections.js';
 
 /**
  * Captions in the editor (ADR 0102). A caption is a node of its own at the top level, drawn where
@@ -134,17 +136,23 @@ export function editorIndex(doc: EditorNode, block: number): number | undefined 
 }
 
 /**
- * The number of each captioned figure and table of the editor by its ID, as a computed reference
- * shows it: "Figure 3" (ADR 0102). It counts as the document does.
+ * The number of each captioned figure and table and of each numbered heading of the editor by its
+ * ID, as a computed reference shows it: "Figure 3" (ADR 0102), or "2.3" (ADR 0133). It counts as
+ * the document does.
  */
 export function editorNumbers(
   doc: EditorNode,
   stylesheet: Stylesheet,
+  records?: EditorRecords,
 ): ReadonlyMap<string, string> {
   const owned = numberedCaptions(doc);
+  const headings = editorHeadingLabels(doc, stylesheet, records);
   const counts: Record<CaptionKind, number> = { figure: 0, table: 0 };
   const numbers = new Map<string, string>();
-  doc.forEach((_node, _pos, index) => {
+  doc.forEach((node, _pos, index) => {
+    const heading = headings[index];
+    const headingId: unknown = node.attrs['id'];
+    if (heading !== undefined && typeof headingId === 'string') numbers.set(headingId, heading);
     const caption = owned.get(index);
     if (caption === undefined) return;
     counts[caption.kind] += 1;

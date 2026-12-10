@@ -1,8 +1,8 @@
 import type { NumberSuggestions } from '@stanza/editor';
 
 /**
- * The list that typing "Figure " or "Table " opens (item 220): the numbered figures or tables of
- * the document with their captions, under the typed word, in the look of the list of references.
+ * The list that typing "Figure ", "Table ", "Chapter " or "Section " opens (items 220, 248): the
+ * numbered figures, tables or headings of the document with their text, under the typed word, in the look of the list of references.
  * It never takes the focus: the editor keeps the typing and the keys, and a click on an entry
  * inserts the reference to it.
  */
@@ -16,7 +16,7 @@ const GAP_PX = 4;
 
 export function createNumberList(root: HTMLElement, accept: (index: number) => void): NumberList {
   root.setAttribute('role', 'listbox');
-  root.setAttribute('aria-label', 'References to numbered figures and tables');
+  root.setAttribute('aria-label', 'References to numbered figures, tables and headings');
   const list = document.createElement('ul');
   const hint = document.createElement('p');
   hint.className = 'hint';

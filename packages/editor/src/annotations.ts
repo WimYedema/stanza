@@ -2,17 +2,10 @@ import { Extension } from '@tiptap/core';
 import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Node as EditorNode } from '@tiptap/pm/model';
-import {
-  RECORD_HEADING_STYLE,
-  numberHeadings,
-  type Block,
-  type Diagnostic,
-  type HeadingLevel,
-  type Stylesheet,
-} from '@stanza/core';
-import { styleOf } from './block-styles.js';
-import { RECORDS_META, recordHeadingPositions, type EditorRecords } from './record-sections.js';
+import type { Diagnostic, Stylesheet } from '@stanza/core';
+import { RECORDS_META, type EditorRecords } from './record-sections.js';
 import { captionIndex, editorIndex } from './captions.js';
+import { editorHeadingLabels } from './heading-labels.js';
 
 /**
  * What the editor shows beside the content and does not store in it (ADR 0057): the numbers of the
@@ -38,27 +31,6 @@ export const annotationsKey = new PluginKey<State>('stanza-annotations');
 
 /** Recomputes the numbers, for example after the stylesheet has changed. */
 export const REFRESH_ANNOTATIONS: Meta = {};
-
-/** The headings of the top level as blocks of the model, which is all that the numbering reads. */
-function headingBlocks(doc: EditorNode, records?: EditorRecords): Block[] {
-  const blocks: Block[] = [];
-  const recordHeadings = recordHeadingPositions(doc, records);
-  doc.forEach((node, pos) => {
-    if (node.type.name !== 'heading') {
-      blocks.push({ type: 'paragraph', content: [] });
-      return;
-    }
-    // A record heading has the style `record-heading`, which is never numbered (ADR 0126).
-    const style = styleOf(node) ?? (recordHeadings.has(pos) ? RECORD_HEADING_STYLE : undefined);
-    blocks.push({
-      type: 'heading',
-      level: Number(node.attrs['level']) as HeadingLevel,
-      content: [],
-      ...(style !== undefined ? { style } : {}),
-    });
-  });
-  return blocks;
-}
 
 /** The block that a diagnostic is about: by its ID when it has one, else by its path. */
 function blockOf(
@@ -87,10 +59,7 @@ function build(
 ): DecorationSet {
   const found: Decoration[] = [];
 
-  const labels = numberHeadings(
-    { meta: { fields: {} }, blocks: headingBlocks(doc, records) },
-    stylesheet,
-  ).labels;
+  const labels = editorHeadingLabels(doc, stylesheet, records);
   let pos = 0;
   doc.forEach((node, _offset, index) => {
     const label = labels[index];

@@ -63,8 +63,8 @@ afterEach(() => {
   element.remove();
 });
 
-function open(sheet: Stylesheet = stylesheet): StanzaEditor {
-  const parsed = parseDocument(SOURCE);
+function open(sheet: Stylesheet = stylesheet, source: string = SOURCE): StanzaEditor {
+  const parsed = parseDocument(source);
   expect(parsed.diagnostics).toEqual([]);
   editor = createStanzaEditor({
     element,
@@ -196,5 +196,74 @@ describe('typing the label of a caption kind (item 220)', () => {
     typeIn(' Figure ');
     expect(api.acceptNumberSuggestion(0)).toBe(true);
     expect(firstBlock()).toBe('Text. ![figure](stanza:number:aaaaaaaaaa)');
+  });
+});
+
+const HEADINGS = [
+  '---',
+  'stanza-format: 2',
+  '---',
+  '',
+  'Text.',
+  '',
+  '<!-- stanza: #dddddddddd -->',
+  '# Design',
+  '',
+  '<!-- stanza: #eeeeeeeeee -->',
+  '## Pumps',
+  '',
+  '<!-- stanza: #ffffffffff -->',
+  '## Intake',
+  '',
+  '<!-- stanza: #gggggggggg -->',
+  '# Results',
+  '',
+].join('\n');
+
+describe('typing the word for chapters or sections (item 248, ADR 0133)', () => {
+  it('offers the numbered lower-level headings after "section ", and keeps the word', () => {
+    open(stylesheet, HEADINGS);
+    typeIn(' See section ');
+    expect(offered?.kind).toBe('section');
+    expect(offered?.candidates.map((c) => `${c.number} ${c.caption}`)).toEqual([
+      '1.1 Pumps',
+      '1.2 Intake',
+    ]);
+    typeIn('1.2');
+    expect(offered?.highlighted).toBe(1);
+    expect(key('Enter')).toBe(true);
+    expect(firstBlock()).toBe('Text. See section ![number](stanza:number:ffffffffff)');
+  });
+
+  it('offers the numbered level-1 headings after "Chapter ", in any case', () => {
+    open(stylesheet, HEADINGS);
+    typeIn(' In CHAPTER ');
+    expect(offered?.candidates.map((c) => c.number)).toEqual(['1', '2']);
+    typeIn('2.');
+    expect(offered?.highlighted).toBe(1);
+    expect(key('Tab')).toBe(true);
+    expect(firstBlock()).toBe('Text. In CHAPTER ![number](stanza:number:gggggggggg).');
+  });
+
+  it('follows the words of the stylesheet', () => {
+    open({ ...stylesheet, headings: { chapter: 'Hoofdstuk', section: 'Paragraaf' } }, HEADINGS);
+    typeIn(' section ');
+    expect(offered).toBeUndefined();
+    typeIn('en paragraaf ');
+    expect(offered?.candidates).toHaveLength(2);
+  });
+
+  it('offers nothing when no heading is numbered', () => {
+    const unnumbered = new Map(stylesheet.paragraphStyles);
+    const first = unnumbered.get('heading-1' as never);
+    if (first !== undefined) {
+      unnumbered.set('heading-1' as never, {
+        ...first,
+        paragraph: { ...first.paragraph, numbered: false },
+      });
+    }
+    open({ ...stylesheet, paragraphStyles: unnumbered }, HEADINGS);
+    typeIn(' section ');
+    expect(offered).toBeUndefined();
   });
 });

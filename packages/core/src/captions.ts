@@ -1,12 +1,15 @@
 import { paragraphHeightPt } from './cover-fit.js';
 import { inlineText, type Block, type Document, type Inline } from './document.js';
+import { numberHeadings } from './heading-numbering.js';
 import type { NodeId } from './ids.js';
 import { isStyleName, type StyleName } from './style-name.js';
 import { VIEW_STANZA_KIND } from './views.js';
 import {
   DEFAULT_CAPTIONS,
+  DEFAULT_HEADING_WORDS,
   type CaptionKind,
   type CaptionStyle,
+  type HeadingWords,
   type ParagraphStyle,
   type Stylesheet,
 } from './stylesheet.js';
@@ -38,8 +41,18 @@ export function captionStyle(
   return stylesheet.captions?.[kind] ?? DEFAULT_CAPTIONS[kind];
 }
 
+/** The words for numbered headings, with the defaults for what the stylesheet leaves out. */
+export function headingWords(stylesheet: Pick<Stylesheet, 'headings'>): HeadingWords {
+  return stylesheet.headings ?? DEFAULT_HEADING_WORDS;
+}
+
+/** What a reference with computed text shows for its target: "Figure 3", or "2.3" for a heading. */
+export interface NumberText {
+  readonly text: string;
+}
+
 /** The number of a captioned block. */
-export interface CaptionNumber {
+export interface CaptionNumber extends NumberText {
   readonly kind: CaptionKind;
   readonly number: number;
   /** The label and the number, as a reference shows it: "Figure 3". */
@@ -57,11 +70,11 @@ export interface CaptionNumbers {
 
 /**
  * Inline content as plain text, as it is drawn: a reference with computed text shows the number
- * of its target, "Figure 2", or its label where the target has none (ADR 0102).
+ * of its target, "Figure 2" or "2.3", or its label where the target has none (ADRs 0102, 0133).
  */
 export function drawnText(
   content: readonly Inline[],
-  numbers: ReadonlyMap<NodeId, CaptionNumber>,
+  numbers: ReadonlyMap<NodeId, NumberText>,
 ): string {
   return content
     .map((inline) =>
@@ -117,6 +130,24 @@ export function numberCaptions(
   return { byIndex, byId };
 }
 
+/**
+ * What a reference with computed text shows for each target of a document that has a number: a
+ * captioned figure or table its label and number, "Figure 3" (ADR 0102), and a numbered heading
+ * its number alone, "2.3", since the author types the word before it (ADR 0133).
+ */
+export function numberTargets(
+  document: Document,
+  stylesheet: Stylesheet,
+): ReadonlyMap<NodeId, NumberText> {
+  const numbers = new Map<NodeId, NumberText>(numberCaptions(document, stylesheet).byId);
+  const { labels } = numberHeadings(document, stylesheet);
+  document.blocks.forEach((block, index) => {
+    const label = labels[index];
+    if (label !== undefined && block.id !== undefined) numbers.set(block.id, { text: label });
+  });
+  return numbers;
+}
+
 /** The paragraph style of the entries of a list of figures or tables (ADR 0103). */
 export const TABLE_OF_FIGURES_STYLE = styleName('table-of-figures');
 
@@ -138,10 +169,11 @@ export interface CaptionEntry {
 /** The entries of a list of figures or of tables, in document order (ADR 0103). */
 export function collectCaptionEntries(
   document: Document,
-  stylesheet: Pick<Stylesheet, 'captions'>,
+  stylesheet: Stylesheet,
   kind: CaptionKind,
 ): readonly CaptionEntry[] {
-  const { byIndex, byId } = numberCaptions(document, stylesheet);
+  const { byIndex } = numberCaptions(document, stylesheet);
+  const byId = numberTargets(document, stylesheet);
   const entries: CaptionEntry[] = [];
   document.blocks.forEach((block, index) => {
     const number = byIndex[index];
@@ -161,7 +193,7 @@ export function captionHeightPt(
   caption: readonly Inline[],
   widthPt: number,
   stylesheet: Stylesheet,
-  numbers: ReadonlyMap<NodeId, CaptionNumber> = new Map(),
+  numbers: ReadonlyMap<NodeId, NumberText> = new Map(),
 ): number {
   const text = prefix + drawnText(caption, numbers);
   return paragraphHeightPt(text, widthPt, stylesheet, CAPTION_STYLE);
