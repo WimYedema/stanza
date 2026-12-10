@@ -97,6 +97,7 @@ import { BREAK_CSS, Breaks } from './breaks.js';
 import type { Notice } from './notice.js';
 import { StanzaPaste } from './paste.js';
 import { ReferenceTrigger } from './reference-trigger.js';
+import { TypingShortcuts } from './typing-shortcuts.js';
 import {
   StanzaBlockView,
   STANZA_BLOCK_EMPTY_CLASS,
@@ -353,6 +354,12 @@ export interface StanzaEditorOptions {
   readonly onNotice?: (notice: Notice) => void;
   /** Called after any transaction: a move of the cursor, a change, or a new stylesheet. */
   readonly onContextChange?: () => void;
+  /**
+   * Called when the characters of a typing shortcut are in the document and are about to be
+   * converted (ADR 0128): what `onChange` gave last should go to the host now, as an edit of its
+   * own, so that Undo takes back the conversion and leaves the characters.
+   */
+  readonly onShortcutTyped?: () => void;
   /** A candidate for the ID of a new block. Random by default. */
   readonly newId?: () => string;
   /** The IDs of the other documents of the project, which new IDs must avoid. */
@@ -569,6 +576,7 @@ export function stanzaExtensions(
   recordTypes: () => readonly RecordType[] = () => [],
   replacing: () => boolean = () => false,
   records: () => EditorRecords | undefined = () => undefined,
+  shortcutTyped: () => void = () => undefined,
 ): Extensions {
   return [
     ...schemaExtensions(schemes),
@@ -591,6 +599,7 @@ export function stanzaExtensions(
     NumberRefView.configure({ stylesheet }),
     // Before the keys of the editor, so that Enter and Tab can take a suggestion (item 220).
     NumberSuggestionsPlugin.configure({ stylesheet, changed: numberSuggestions }),
+    TypingShortcuts.configure({ stylesheet, notice, typed: shortcutTyped }),
     StanzaKeys.configure({ stylesheet, notice }),
     Breaks.configure({ replacing }),
     StanzaPaste.configure({ stylesheet, notice, schemes }),
@@ -643,6 +652,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         () => recordTypes,
         () => replacing,
         () => records,
+        () => options.onShortcutTyped?.(),
       ),
       Sections.configure({
         changed: (ids) => {

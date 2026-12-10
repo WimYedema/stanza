@@ -1791,3 +1791,24 @@ Built: the key in a row of the data editor is a link to where the record is writ
 "Shown in" by document and section in the data editor: the set `adrs` is shown by eight views in `adr-index`, and "Shown in" lists `documents/adr-index.stanza.md (table)` eight times. It lists the views by document, each named by the section heading above it, or by its caption when it has one: "adr-index: Proposed, Format and domain, Stylesheet and pages, …", each a link to its view. Found by the product owner on 2026-12-09.
 
 Built: "Shown in" lists the views by document, each named by its caption, else by the heading of the section it is in, as a link to the view.
+
+<!-- stanza: #5vwbtvsskc -->
+## B-332: Typed list markers become lists
+
+- size: S
+- done: 2026-12-10
+
+Typed list markers become lists: when the author types `-`, `*` or `•` and a space at the start of a paragraph, it becomes an item of a bulleted list; `1.` or `1)` and a space make an item of a numbered list. The marker is gone and the list style draws it. Backspace straight after undoes it and leaves the typed characters, and Undo does the same. Not in a heading or a code block; in a table cell it can, since a cell holds lists (ADR 0048). In a list, the same keys at the start of an empty item change the kind of the list. The editor has no input rules today. One short ADR covers this item and item 350, and refines ADR 0023, which has no typing shortcuts. Pasted paragraphs with list markers are item 351. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+Built (ADR 0128): `-`, `*` or `•` and a space at the start of a paragraph make a bulleted list, `1.` or `1)` a numbered one; in an empty item they change the kind of the list. Backspace straight after, or Undo, puts the characters back.
+
+<!-- stanza: #yr9yapyefg -->
+## B-350: Typing shortcuts for headings, code, breaks and marks
+
+- size: S
+- depends-on: B-332
+- done: 2026-12-10
+
+Typing shortcuts for headings, code, breaks and marks, in the same way as item 332 and in the ADR of that item: `#` to `######` and a space at the start of a paragraph make a heading of that level, at the top level only (a heading in a list is an error); three backticks and Enter make a code block; `***` or `---` and Enter make a break (ADR 0117); `**text**` makes strong, `*text*` or `_text_` emphasis and `` `text` `` code when the closing characters are typed. A mark that the style does not allow is refused with the notice of ADR 0023, and the characters stay. Backspace straight after undoes each. These are the characters of the file, so an author who knows Markdown types what they know, and one who does not finds the same result as with the toolbar. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+Built (ADR 0128): `#` to `######` and a space make a heading, three backticks and Enter a code block, `***` or `---` and Enter a break, and `**text**`, `*text*`, `_text_` and `` `text` `` the marks. A refused command leaves the characters, with its notice. The webview sends the typed characters to the host before the conversion, so Undo takes back only the conversion.
