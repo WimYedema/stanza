@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { loadProject, type ProjectStorage } from '@stanza/project';
-import { dataChangeCount, dataModel } from './data-model.js';
+import { parseProject } from '@stanza/format';
+import { dataChangeCount, dataModel, fieldSources } from './data-model.js';
 
 const EXAMPLE = fileURLToPath(new URL('../../../../examples/risk-register', import.meta.url));
 
@@ -218,6 +219,25 @@ describe('dataModel', () => {
     expect(actions?.records).toEqual([]);
     expect(actions?.problems.map((problem) => problem.code)).toEqual(['invalid-source']);
     expect(actions?.problems[0]?.source).toEqual({ path: 'stanza.yaml' });
+  });
+});
+
+describe('fieldSources (B-364)', () => {
+  it('says where each type with records takes a field from, and where only the fields give it', async () => {
+    const text = await readFile(
+      fileURLToPath(new URL('../../../../docs/stanza.yaml', import.meta.url)),
+      'utf8',
+    );
+    const { settings } = parseProject(text);
+    const of = (field: string) =>
+      fieldSources(settings, 'backlog-item', field).map(
+        (each) => `${each.documentType}: ${each.kind}`,
+      );
+    expect(of('theme')).toEqual(['backlog: group', 'backlog-done: fields']);
+    expect(of('text')).toEqual(['backlog: body', 'backlog-done: body']);
+    expect(of('number')).toEqual(['backlog: key', 'backlog-done: key']);
+    expect(of('size')).toEqual([]);
+    expect(fieldSources(settings, 'adr', 'number')).toEqual([]);
   });
 });
 

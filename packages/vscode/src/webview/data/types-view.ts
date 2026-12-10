@@ -5,6 +5,7 @@ import type {
   SectionView,
   ValueType,
   DocumentTypeView,
+  RecordsRuleView,
   FieldView,
   RecordTypeView,
   SourcePlace,
@@ -347,6 +348,34 @@ function sectionItem(
   return item;
 }
 
+/**
+ * The records in the sections of a document type (ADR 0118): their record type, the level of their
+ * headings, the field of the text under a heading, the field the heading one level up gives, and
+ * how a heading is written (ADR 0126).
+ */
+function recordsPart(
+  records: RecordsRuleView,
+  typeLink: (name: string) => HTMLElement,
+): HTMLElement[] {
+  const about = el('dl', 'about-type');
+  const row = (term: string, ...parts: (HTMLElement | string)[]): void => {
+    const value = el('dd');
+    value.append(...parts);
+    about.append(el('dt', undefined, term), value);
+  };
+  row('Record type', typeLink(records.type));
+  row('Level', `Every heading of level ${String(records.level)} is a record`);
+  row('Body', records.body ?? el('span', 'muted', 'none'));
+  row(
+    'Group',
+    records.group === undefined
+      ? el('span', 'muted', 'none')
+      : `${records.group.field}, from the heading of level ${String(records.group.level)} above`,
+  );
+  row('Heading', records.heading ?? el('span', 'muted', '{title}'));
+  return [el('h2', undefined, 'Records'), about];
+}
+
 function documentTypeDetail(
   type: DocumentTypeView,
   selectedSection: number | undefined,
@@ -361,15 +390,12 @@ function documentTypeDetail(
     value.append(...parts);
     about.append(el('dt', undefined, term), value);
   };
-  if (type.record !== undefined) {
-    const record = type.record;
-    row(
-      'Record type',
-      link(record, `Open the record type ${record}`, () => {
-        actions.selectRecordType(record);
-      }),
-    );
-  } else row('Record type', el('span', 'muted', 'none'));
+  const typeLink = (name: string): HTMLElement =>
+    link(name, `Open the record type ${name}`, () => {
+      actions.selectRecordType(name);
+    });
+  if (type.record !== undefined) row('Metadata record type', typeLink(type.record));
+  else row('Metadata record type', el('span', 'muted', 'none'));
   if (type.key !== undefined) {
     row(
       'Key',
@@ -378,16 +404,21 @@ function documentTypeDetail(
         : `${type.key}, sequence ${type.sequence}, next ${type.nextKey ?? '–'}`,
     );
   }
-  row(
-    'File name',
-    type.fileName ?? el('span', 'muted', '{title}'),
-    el('span', 'muted example', ` e.g. ${type.example}`),
-  );
+  // A type that holds records and names no file name is not one that new documents are made of.
+  if (type.fileName !== undefined || type.records === undefined) {
+    row(
+      'File name',
+      type.fileName ?? el('span', 'muted', '{title}'),
+      el('span', 'muted example', ` e.g. ${type.example}`),
+    );
+  }
   row(
     'Documents',
     `${String(type.documents)} ${type.documents === 1 ? 'document has' : 'documents have'} the type`,
   );
-  root.append(about, el('h2', undefined, 'Sections'));
+  root.append(about);
+  if (type.records !== undefined) root.append(...recordsPart(type.records, typeLink));
+  root.append(el('h2', undefined, 'Sections'));
   const add = button('+ New section', 'Add an optional section at the end and select it', () => {
     actions.addSection(type.name, newSectionHeading(type));
   });

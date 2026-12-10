@@ -3,6 +3,7 @@ import {
   RECORD_FIELD_KINDS,
   type FieldDraft,
   type FieldEffectView,
+  type FieldSourceView,
   type FieldView,
   type RecordFieldType,
   type RecordTypeView,
@@ -339,6 +340,26 @@ export function effectSection(
  * `null` when it is to be removed; undefined when nothing is changed. `types` are the names of the
  * record types, which a reference can name.
  */
+/**
+ * Where the records of a document type take a field's value from, in words (ADR 0118, ADR 0126):
+ * it says why the field is filled in some records and empty in others.
+ */
+export function sourceText(source: FieldSourceView): string {
+  const where = source.documentType;
+  switch (source.kind) {
+    case 'group':
+      return `From the heading one level up, in ${where}.`;
+    case 'body':
+      return `The text under the heading, in ${where}.`;
+    case 'title':
+      return `The text of the heading, in ${where}.`;
+    case 'key':
+      return `The key at the start of the heading, in ${where}.`;
+    case 'fields':
+      return `Only from the record's own list of fields, in ${where}; empty where it does not name it.`;
+  }
+}
+
 export function fieldInspector(
   type: RecordTypeView,
   field: FieldView,
@@ -390,6 +411,12 @@ export function fieldInspector(
       `${String(field.filled)} of ${String(type.records)} ${type.records === 1 ? 'record has' : 'records have'} a value.`,
     ),
   );
+  if (field.sources !== undefined) {
+    const list = el('ul', 'field-sources');
+    list.setAttribute('aria-label', 'Where the value comes from');
+    for (const source of field.sources) list.append(el('li', undefined, sourceText(source)));
+    root.append(list);
+  }
   if (field.views.length > 0) {
     const list = el('ul');
     for (const view of field.views) {

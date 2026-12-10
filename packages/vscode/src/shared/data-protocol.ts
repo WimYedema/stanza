@@ -137,6 +137,18 @@ export interface ValueCountView {
   readonly allowed: boolean;
 }
 
+/**
+ * Where a field of the records of a document type gets its value (ADR 0118, ADR 0126): the heading
+ * one level up, the text under the heading, the heading's text, the key before it, or the record's
+ * own list of fields where another type gives it from the document and this one does not.
+ */
+export type FieldSourceKind = 'group' | 'body' | 'title' | 'key' | 'fields';
+
+export interface FieldSourceView {
+  readonly documentType: string;
+  readonly kind: FieldSourceKind;
+}
+
 export interface FieldView {
   readonly name: string;
   readonly label: string;
@@ -149,6 +161,8 @@ export interface FieldView {
   readonly counts?: readonly ValueCountView[];
   /** The views of the type's sets that filter or sort on it. */
   readonly views: readonly ViewUse[];
+  /** Where the document types whose records are of this type take its value from. */
+  readonly sources?: readonly FieldSourceView[];
 }
 
 /** A form or a view in a document. */
@@ -236,9 +250,21 @@ export interface SectionView {
   readonly breaks: readonly SectionBreakView[];
 }
 
+/** The records in the sections of a document type (ADR 0118), as the editor shows them. */
+export interface RecordsRuleView {
+  readonly type: string;
+  readonly level: number;
+  readonly body?: string;
+  readonly group?: { readonly level: number; readonly field: string };
+  readonly heading?: string;
+}
+
 export interface DocumentTypeView {
   readonly name: string;
+  /** The record type of its metadata. */
   readonly record?: string;
+  /** The records in its sections. */
+  readonly records?: RecordsRuleView;
   /** The key field of its record type, its sequence, and the key of a new document. */
   readonly key?: string;
   readonly sequence?: string;

@@ -136,6 +136,43 @@ describe('documentTypesView', () => {
     expect(spies.selectRecordType).toHaveBeenCalledWith('note');
   });
 
+  it('shows the records of a type that holds them, and no file name for it (B-364)', () => {
+    const backlog: DocumentTypeView = {
+      name: 'backlog',
+      records: {
+        type: 'backlog-item',
+        level: 3,
+        body: 'text',
+        group: { level: 2, field: 'theme' },
+        heading: '{number}: {title}',
+      },
+      example: 'a-new-document.stanza.md',
+      documents: 1,
+      sections: [],
+    };
+    root.append(
+      documentTypesView({ ...MODEL, documentTypes: [backlog] }, '', 'backlog', undefined, act),
+    );
+    const rows = [...root.querySelectorAll('.about-type')].map((list) =>
+      [...list.querySelectorAll('dt')].map((term) => {
+        const value = term.nextElementSibling?.textContent ?? '';
+        return `${term.textContent}: ${value}`;
+      }),
+    );
+    expect(rows).toEqual([
+      ['Metadata record type: none', 'Documents: 1 document has the type'],
+      [
+        'Record type: backlog-item',
+        'Level: Every heading of level 3 is a record',
+        'Body: text',
+        'Group: theme, from the heading of level 2 above',
+        'Heading: {number}: {title}',
+      ],
+    ]);
+    byText('backlog-item').click();
+    expect(spies.selectRecordType).toHaveBeenCalledWith('backlog-item');
+  });
+
   it('shows the sections in order between dashed lines, with what breaks them', () => {
     root.append(documentTypesView(MODEL, '', 'note', 1, act));
     const list = root.querySelector('ol.sections');

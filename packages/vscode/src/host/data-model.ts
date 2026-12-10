@@ -1,8 +1,10 @@
 import {
+  RECORD_TITLE_FIELD,
   VIEW_STANZA_KIND,
   applyChecks,
   checkDocumentSectionRules,
   fieldCounts,
+  headingKeyField,
   inlineText,
   metadataRecordType,
   newDocumentFileName,
@@ -33,6 +35,8 @@ import type {
   DataModel,
   DataSetView,
   DocumentTypeView,
+  FieldSourceKind,
+  FieldSourceView,
   FieldValue,
   ProblemState,
   ProblemView,
@@ -481,6 +485,7 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
                 each.view.sort.some((sort) => sort.field === field.name),
             )
             .map(viewUse),
+          ...sourcesView(fieldSources(settings, type.name, field.name)),
         };
       }),
       records: own.reduce((sum, set) => sum + set.records.length, 0),
@@ -518,6 +523,46 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
       accepted: problems.filter((problem) => problem.state === 'accepted').length,
     },
   };
+}
+
+const sourcesView = (
+  sources: readonly FieldSourceView[],
+): { readonly sources?: readonly FieldSourceView[] } => (sources.length > 0 ? { sources } : {});
+
+/**
+ * Where each document type whose sections hold records of a record type takes a field's value
+ * from (ADR 0118, ADR 0126): the heading one level up for its group, the text under the heading
+ * for its body, the heading for the title and the key. A field that one type gives from the
+ * document and another does not is, in the other, written in the record's own fields: that is
+ * why it is filled in some records and empty in others.
+ */
+export function fieldSources(
+  settings: ProjectSettings,
+  recordType: string,
+  field: string,
+): readonly FieldSourceView[] {
+  const holding = (settings.documentTypes ?? []).filter(
+    (type) => type.records?.type === recordType,
+  );
+  const given = holding.map((type): FieldSourceView | undefined => {
+    const rule = type.records;
+    if (rule === undefined) return undefined;
+    const kind: FieldSourceKind | undefined =
+      rule.group?.field === field
+        ? 'group'
+        : rule.body === field
+          ? 'body'
+          : field === RECORD_TITLE_FIELD
+            ? 'title'
+            : rule.heading !== undefined && headingKeyField(rule.heading) === field
+              ? 'key'
+              : undefined;
+    return kind === undefined ? undefined : { documentType: type.name, kind };
+  });
+  if (given.every((each) => each === undefined)) return [];
+  return holding.map(
+    (type, at) => given[at] ?? { documentType: type.name, kind: 'fields' as const },
+  );
 }
 
 /** The title of the example of a document type's file name. */
@@ -586,6 +631,7 @@ function documentTypeView(
     ...(key !== undefined ? { key: key.name } : {}),
     ...(key?.sequence !== undefined ? { sequence: key.sequence } : {}),
     ...(nextKey !== undefined ? { nextKey } : {}),
+    ...(type.records !== undefined ? { records: type.records } : {}),
     ...(type.fileName !== undefined ? { fileName: type.fileName } : {}),
     example,
     documents: documents.length,
