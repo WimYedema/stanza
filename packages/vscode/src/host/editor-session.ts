@@ -1,3 +1,7 @@
+/**
+ * The session of one document editor (ADR 0025): the webview's messages, the text of the document, and
+ * what the webview is sent of the project, all through one queue.
+ */
 import { randomBytes } from 'node:crypto';
 import { posix } from 'node:path';
 import * as vscode from 'vscode';

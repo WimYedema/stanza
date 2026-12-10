@@ -1822,3 +1822,33 @@ Built (ADR 0128): `#` to `######` and a space make a heading, three backticks an
 Split the session of the document editor's host (found before item 259, product owner 2026-12-03): `host/provider.ts` is 1,246 lines. `EditorSession` keeps about a dozen keys of what it last sent (`usedKey`, `imagesKey`, `threadsKey` and others), each compared by hand; one helper that posts a message only when its value changed replaces them. The review threads (open, status, reattach, edit, post, about 250 lines) become a module of their own. No change in behaviour.
 
 Built: `EditorSession` moved from `host/provider.ts` to `host/editor-session.ts`; the provider keeps the open editors (165 lines). `SentValues` holds what was last sent, by name, and `postChanged` posts a message only when its value changed. The review threads are `host/review-threads.ts`, the review round's status, buttons and watcher `host/review-round-view.ts`, and following a reference `host/follow-reference.ts`. No change in behaviour; the tests of the provider pass unchanged. Along with it, the project changes that the editor asks for are `host/project-edits.ts` and what it is sent of the project `host/project-views.ts`, and the host's copies of the work queue, the file watcher and the reason of an error became `host/work-queue.ts`, `host/watch-files.ts` and `host/errors.ts`.
+
+<!-- stanza: #bx2np4eq2n -->
+## B-367: Module map from the comments at the top of the files
+
+- size: S
+- done: 2026-12-10
+
+Module map from the comments at the top of the files. `node scripts/module-map.mjs [folder]` prints each source file of a package, or of a folder, with the first sentence of the doc comment at its top, one line each. Finding where something lives then takes one call instead of listing a folder and opening files. `docs:check` reports a source file without such a comment, so the map stays complete; tests, fakes and `index.ts` are exempt.
+
+Built: `scripts/module-map.mjs` (`npm run map`) prints each file with the first sentence of its leading comment, else of a doc comment that stands alone, else of the doc comment of its first export. `docs:check` runs it with `--check`; eight files got a comment, and the modules of B-277 a leading one. CLAUDE.md says to read the map before opening files.
+
+<!-- stanza: #4rgf6q0y6c -->
+## B-368: Print a backlog item or an ADR and what it refines
+
+- size: S
+- done: 2026-12-10
+
+Print a backlog item or an ADR and what it refines. `node scripts/docs.mjs B-277` prints the item, from either backlog file, with its fields and text, and the titles of the items in its `depends-on`. `node scripts/docs.mjs 0126` prints the ADR's number, title, status and summary, then the same for each ADR it refines, transitively, one line each; `--full` adds their text. The backlog files are 75 KB and 108 KB and the ADR index 29 KB; this reads none of them whole.
+
+Built: `scripts/docs.mjs` prints an item with what it depends on, what depends on it and the ADRs that name it; an ADR with what it refines and what refines it, each way transitively; and, with `--find`, the items and ADRs whose title or summary has the words. CLAUDE.md points to it.
+
+<!-- stanza: #q7ev75rtyc -->
+## B-369: Trace a message of the webview protocol
+
+- size: XS
+- done: 2026-12-10
+
+Trace a message of the webview protocol. `node scripts/trace-message.mjs review-threads` lists where the message type is declared in `shared/`, and the lines of the host and the webviews that send it (`type: 'review-threads'`) or handle it (`case 'review-threads'`). With no argument it lists the types that are declared but never sent or never handled.
+
+Built: `scripts/trace-message.mjs` lists the declaration, the sends and the handlers of a message type; with no type it checks that each of the 91 declared types is sent and handled, as all are.

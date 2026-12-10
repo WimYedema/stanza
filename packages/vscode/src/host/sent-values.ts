@@ -1,3 +1,5 @@
+/** What an editor last sent its webview, to send a value again only when it changed (B-277). */
+
 /**
  * What an editor last sent its webview, by name, so that a value is sent again only when it
  * changed. Values are compared by their JSON.

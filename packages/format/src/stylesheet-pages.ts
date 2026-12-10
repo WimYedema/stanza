@@ -368,6 +368,10 @@ function readHeaderFooter(map: Data, path: string, report: Report): HeaderFooter
   return { ...common, left: slot('left'), center: slot('center'), right: slot('right') };
 }
 
+/**
+ * Reads a page template of a stylesheet (ADR 0051): its size, margins, header and footer, cover and
+ * title block, reporting what is wrong.
+ */
 export function readPageTemplate(map: Data, path: string, report: Report): PageTemplate {
   checkKeys(map, ['size', 'margins', 'header', 'footer', 'cover', 'title-block'], path, report);
   let size: PageSize = BUILT_IN_PAGE_TEMPLATE.size;

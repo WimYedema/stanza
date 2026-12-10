@@ -1,3 +1,4 @@
+/** The review round of one document editor (ADR 0088): its status in the webview and its buttons. */
 import * as vscode from 'vscode';
 import type { LoadedProject } from '@stanza/project';
 import type { HostMessage, WebviewMessage } from '../shared/protocol.js';

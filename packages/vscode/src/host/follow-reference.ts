@@ -1,3 +1,7 @@
+/**
+ * Following a link of a document: to a document, block or row of the project, or to a web or mail
+ * address (ADR 0121).
+ */
 import { posix } from 'node:path';
 import * as vscode from 'vscode';
 import {
