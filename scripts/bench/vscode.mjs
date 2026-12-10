@@ -75,6 +75,17 @@ export const now = () => performance.timeOrigin + performance.now();
 export const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /**
+ * The environment without what VS Code gives the processes it starts. From a terminal in VS Code,
+ * or from an extension, `VSCODE_ESM_ENTRYPOINT` and the like make `code` start as an extension host
+ * instead of opening a window, and it waits for ever.
+ */
+export function withoutHostVariables(environment) {
+  return Object.fromEntries(
+    Object.entries(environment).filter(([name]) => !/^(VSCODE_|ELECTRON_RUN_AS_NODE$)/.test(name)),
+  );
+}
+
+/**
  * Starts VS Code on the project of a document with that document open, and waits until it quits or
  * `timeoutMs` passes: when it started, and whether it quit in time. Stanza quits it when `env` asks
  * for a measurement. A VS Code that did not quit is left running, for the person to close.
@@ -97,7 +108,7 @@ export async function launch({ code, profile, document, env, timeoutMs }) {
   const child = spawn([code, ...args].map(quote).join(' '), {
     shell: true,
     stdio: 'ignore',
-    env: { ...process.env, ...env },
+    env: { ...withoutHostVariables(process.env), ...env },
   });
   const exited = await new Promise((done) => {
     const timer = setTimeout(() => done(false), timeoutMs);

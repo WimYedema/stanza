@@ -83,15 +83,20 @@ export function variantMarksOf(node: EditorNode): ReadonlySet<VariantMark> {
   return found;
 }
 
-/** How many blocks carry a mark that their style does not allow, by style and mark. */
+/**
+ * How many blocks carry a mark that their style does not allow, by style and mark: in the whole
+ * document, or in the top-level blocks from `from` to `to`, which must be their bounds.
+ */
 export function violations(
   doc: EditorNode,
   stylesheet: Stylesheet,
   records?: RecordHeadings,
+  from = 0,
+  to = doc.content.size,
 ): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
   const allowed = new Map<string, boolean>();
-  doc.descendants((node, pos) => {
+  doc.nodesBetween(from, to, (node, pos) => {
     if (!node.isTextblock) return true;
     const style = textStyle(doc, pos, node, stylesheet, records);
     if (style === undefined) return false;
@@ -114,16 +119,54 @@ export interface Violation {
   readonly mark: VariantMark;
 }
 
-/** What an edit adds to the marks that a style does not allow, so existing ones do not count. */
+/**
+ * The bounds of the top-level blocks of a document that touch the range from `from` to `to`, with
+ * the blocks on either side of it when it falls between two.
+ */
+function topLevelBounds(doc: EditorNode, from: number, to: number): [number, number] {
+  let start = to;
+  let end = from;
+  doc.forEach((node, offset) => {
+    const nodeEnd = offset + node.nodeSize;
+    if (nodeEnd < from || offset > to) return;
+    start = Math.min(start, offset);
+    end = Math.max(end, nodeEnd);
+  });
+  return [Math.min(start, from), Math.max(end, to)];
+}
+
+/**
+ * What an edit adds to the marks that a style does not allow, so existing ones do not count. The
+ * style of a block depends only on the top-level block it is in, so only the top-level blocks
+ * that differ between the two documents are counted (B-242): a whole long document twice took
+ * longer than the paint after a style button.
+ */
 export function introducedViolations(
   before: EditorNode,
   after: EditorNode,
   stylesheet: Stylesheet,
   records?: RecordHeadings,
 ): readonly Violation[] {
-  const previous = violations(before, stylesheet, records);
+  const start = before.content.findDiffStart(after.content);
+  if (start === null) return [];
+  const ends = before.content.findDiffEnd(after.content);
+  let endA = ends?.a ?? before.content.size;
+  let endB = ends?.b ?? after.content.size;
+  // When the changed part repeats what is next to it, an end can come before the start; moved as
+  // ProseMirror's view moves it, the two ranges still stand for the same place.
+  if (endA < start) {
+    endB += start - endA;
+    endA = start;
+  }
+  if (endB < start) {
+    endA += start - endB;
+    endB = start;
+  }
+  const [fromA, toA] = topLevelBounds(before, start, endA);
+  const [fromB, toB] = topLevelBounds(after, start, endB);
+  const previous = violations(before, stylesheet, records, fromA, toA);
   const introduced: Violation[] = [];
-  for (const [key, count] of violations(after, stylesheet, records)) {
+  for (const [key, count] of violations(after, stylesheet, records, fromB, toB)) {
     if (count <= (previous.get(key) ?? 0)) continue;
     const [style = '', mark = ''] = key.split('\u0000');
     const name = VARIANT_MARKS.find((candidate) => candidate === mark);
