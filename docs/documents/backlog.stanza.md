@@ -136,13 +136,6 @@ Record fields drawn as a list: a document type, or the stylesheet, chooses how t
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
 
-<!-- stanza: #ctkyr0fsk8 -->
-### B-277: Split the session of the document editor's host
-
-- size: M
-
-Split the session of the document editor's host (found before item 259, product owner 2026-12-03): `host/provider.ts` is 1,246 lines. `EditorSession` keeps about a dozen keys of what it last sent (`usedKey`, `imagesKey`, `threadsKey` and others), each compared by hand; one helper that posts a message only when its value changed replaces them. The review threads (open, status, reattach, edit, post, about 250 lines) become a module of their own. No change in behaviour.
-
 <!-- stanza: #c8nqzwfhhv -->
 ### B-329: Empty paragraphs from Word on paste
 

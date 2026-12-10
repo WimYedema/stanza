@@ -10,6 +10,7 @@ import { groupByFile } from './diagnostics.js';
 import { vscodeGitRevisions } from './git-revisions.js';
 import { toDiagnostic, type ProjectDiagnostics } from './project-diagnostics.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
+import { reasonOf, detailOf } from './errors.js';
 
 /** Where the DOCX files go, as for the command line (ADR 0014). */
 const OUT_DIR = 'build';
@@ -55,7 +56,7 @@ export class ExportOnSave implements vscode.Disposable {
       () => undefined,
     );
     return done.catch((error: unknown) => {
-      this.log.appendLine(error instanceof Error ? (error.stack ?? error.message) : String(error));
+      this.log.appendLine(detailOf(error));
       return undefined;
     });
   }
@@ -74,7 +75,7 @@ export class ExportOnSave implements vscode.Disposable {
         revisions: vscodeGitRevisions(root),
       });
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = reasonOf(error);
       this.log.appendLine(`The DOCX of ${path} was not written: ${reason}`);
       void vscode.window.showErrorMessage(
         `The DOCX of ${path} could not be written: ${reason} If it is open in Word, close it and save again.`,

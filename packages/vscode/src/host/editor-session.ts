@@ -1,0 +1,766 @@
+import { randomBytes } from 'node:crypto';
+import { posix } from 'node:path';
+import * as vscode from 'vscode';
+import type { ImageAsset } from '@stanza/core';
+import { parseDocument, serializeDocument } from '@stanza/format';
+import { plainDataSets, type LoadedProject } from '@stanza/project';
+import {
+  MAX_TEXT_LENGTH,
+  parseWebviewMessage,
+  type ActionCounts,
+  type ActionTimings,
+  type FigurePurpose,
+  type HostMessage,
+  type SectionActionView,
+  type WebviewMessage,
+  type ZoomRequestView,
+} from '../shared/protocol.js';
+import { buildHtml } from './html.js';
+import { recordsViews } from './records-views.js';
+import { declareVariantInProject, parseFix, type StylesheetSaves } from './declare-variant.js';
+import { FIX_REFERENCE_PATH_COMMAND } from './quick-fix.js';
+import { EDIT_STYLES_COMMAND } from './edit-styles-command.js';
+import { OPEN_DATA_EDITOR_COMMAND } from './open-data-command.js';
+import { EXPORT_DOCX_COMMAND } from './export-docx-command.js';
+import type { ZoomShown } from './zoom-status.js';
+import { lineEdit } from './line-diff.js';
+import { figureImageUrls, imageDataUrls } from './cover-images.js';
+import { pickFigureImage } from './figure-image.js';
+import type { Place } from './follow-reference.js';
+import { findRoot, storageOf, uriInProject } from './project-files.js';
+import type { ProjectDiagnostics } from './project-diagnostics.js';
+import { normalized, reviewText, type Review } from './review.js';
+import { ReviewRoundView } from './review-round-view.js';
+import { ReviewThreads } from './review-threads.js';
+import { SentValues } from './sent-values.js';
+import { chunkUris } from './webview-chunks.js';
+import type { OpenTimer } from './startup-times.js';
+import { reasonOf } from './errors.js';
+import { WorkQueue } from './work-queue.js';
+import { watchFiles } from './watch-files.js';
+import { addRecordField, createDataSet, storeDiagram } from './project-edits.js';
+import { inlineDiagnostics, metadataFields, usedIds } from './project-views.js';
+
+/** The timings of measured actions, and in how many runs each did something (ADR 0101). */
+export interface MeasuredActions {
+  readonly timings: ActionTimings;
+  readonly applied: ActionCounts;
+}
+
+/** After a change, the project is checked again when nothing has changed for this long. */
+const REFRESH_DELAY_MS = 300;
+
+type Shown = 'nothing' | 'editor' | 'refused';
+
+/**
+ * The files that the project is made of, which can change without being saved: documents, the
+ * project file and stylesheets, and data files (ADR 0112), whose views are drawn again.
+ */
+const isProjectFile = (fileName: string): boolean =>
+  /\.(?:stanza\.md|ya?ml|csv|json)$/.test(fileName);
+
+/** One editor on one document. Everything that happens to it goes through one queue, in order. */
+export class EditorSession {
+  private readonly disposables: vscode.Disposable[] = [];
+  private readonly queue = new WorkQueue((line) => {
+    this.log.appendLine(line);
+  });
+  /** The text of the document after the last change that came from the webview. */
+  private fromWebview: string | undefined;
+  private shown: Shown = 'nothing';
+  /** A block to scroll to once the editor is shown. */
+  private revealing: Place | undefined;
+  /** The last change of the document was an undo or a redo. */
+  private undoing = false;
+  private root: vscode.Uri | undefined;
+  private watched: string | undefined;
+  /**
+   * What was sent last of the stylesheet, the project's settings and data, the images and the
+   * checks, to send each again only when it changes.
+   */
+  private readonly sent = new SentValues();
+  private readonly threads: ReviewThreads;
+  private readonly round: ReviewRoundView;
+  private refreshTimer: ReturnType<typeof setTimeout> | undefined;
+  private disposed = false;
+  /** Who waits for the timings of measured actions (ADR 0101). */
+  private actionsWaiter: ((result: MeasuredActions) => void) | undefined;
+  /** The zoom the page is shown at, as the webview said (ADR 0106). */
+  zoomShown: ZoomShown | undefined;
+  /** Called when the webview says what zoom it shows. */
+  onZoomShown: (() => void) | undefined;
+
+  constructor(
+    private readonly context: vscode.ExtensionContext,
+    private readonly diagnostics: ProjectDiagnostics,
+    private readonly log: vscode.OutputChannel,
+    private readonly saves: StylesheetSaves,
+    private readonly document: vscode.TextDocument,
+    private readonly panel: vscode.WebviewPanel,
+    private readonly followReference: (target: string) => Promise<void>,
+    private readonly timer: OpenTimer,
+    /** A measurement script is waiting: quit VS Code once the document is editable (ADR 0101). */
+    private readonly quitWhenEditable: boolean,
+  ) {
+    this.threads = new ReviewThreads({
+      where: () => this.where(),
+      post: (message) => this.post(message),
+      followReference: (target) => this.followReference(target),
+      scheduleRefresh: () => {
+        this.scheduleRefresh();
+      },
+    });
+    this.round = new ReviewRoundView({
+      context: this.context,
+      document: this.document,
+      log: this.log,
+      shownIn: () => (this.shown === 'editor' ? this.where() : undefined),
+      isDisposed: () => this.disposed,
+      text: () => this.text(),
+      post: (message) => this.post(message),
+      enqueue: (work) => {
+        this.enqueue(work);
+      },
+      load: (root) => this.diagnostics.load(root),
+    });
+  }
+
+  start(): void {
+    const { webview } = this.panel;
+    const dist = vscode.Uri.joinPath(this.context.extensionUri, 'dist');
+    webview.options = { enableScripts: true, localResourceRoots: [dist] };
+    webview.html = buildHtml({
+      scriptUri: webview.asWebviewUri(vscode.Uri.joinPath(dist, 'webview.js')).toString(),
+      nonce: randomBytes(16).toString('base64'),
+      cspSource: webview.cspSource,
+      preloadUris: chunkUris(webview, dist),
+      mermaidUri: webview.asWebviewUri(vscode.Uri.joinPath(dist, 'mermaid.min.js')).toString(),
+    });
+    this.disposables.push(
+      webview.onDidReceiveMessage((raw: unknown) => {
+        this.enqueue(() => this.onMessage(parseWebviewMessage(raw)));
+      }),
+      vscode.workspace.onDidChangeTextDocument((event) => {
+        if (event.document.uri.toString() === this.document.uri.toString()) {
+          this.undoing =
+            event.reason === vscode.TextDocumentChangeReason.Undo ||
+            event.reason === vscode.TextDocumentChangeReason.Redo;
+          this.enqueue(() => this.onDocumentChanged());
+        }
+        if (isProjectFile(event.document.fileName)) this.scheduleRefresh();
+      }),
+    );
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    // A measurement waiting for this editor's actions gets an answer with no runs.
+    this.actionsWaiter?.({
+      timings: { type: [], enter: [], style: [], strong: [] },
+      applied: { type: 0, enter: 0, style: 0, strong: 0 },
+    });
+    this.actionsWaiter = undefined;
+    clearTimeout(this.refreshTimer);
+    this.round.dispose();
+    for (const disposable of this.disposables) disposable.dispose();
+  }
+
+  private isDisposed(): boolean {
+    return this.disposed;
+  }
+
+  /** The root of the project and the path of this document in it, once the project is known. */
+  private where(): { readonly root: vscode.Uri; readonly own: string } | undefined {
+    const root = this.root;
+    return root === undefined
+      ? undefined
+      : { root, own: posix.relative(root.path, this.document.uri.path) };
+  }
+
+  /** Asks the webview to scroll to a block, or does so as soon as the editor is shown. */
+  reveal(place: Place): void {
+    this.enqueue(async () => {
+      if (this.shown === 'editor') await this.post({ type: 'reveal', ...place });
+      else if (this.shown === 'nothing') this.revealing = place;
+    });
+  }
+
+  /** Asks the webview to time its actions; it sends no changes from then on (ADR 0101). */
+  measureActions(runs: number): Promise<MeasuredActions> {
+    return new Promise((done) => {
+      this.actionsWaiter = done;
+      this.enqueue(() => this.post({ type: 'measure-actions', runs }));
+    });
+  }
+
+  /** Asks the webview for a zoom of the page (ADR 0106). */
+  zoom(request: ZoomRequestView): void {
+    this.enqueue(() => this.post({ type: 'zoom', request }));
+  }
+
+  /** Asks the webview to open the style editor at the style at its cursor, when it is shown. */
+  editStyles(): boolean {
+    if (this.shown !== 'editor') return false;
+    this.enqueue(() => this.post({ type: 'edit-styles' }));
+    return true;
+  }
+
+  /** Asks the webview to collapse or expand sections, when the editor is shown (ADR 0125). */
+  sections(action: SectionActionView): void {
+    this.enqueue(async () => {
+      if (this.shown === 'editor') await this.post({ type: 'sections', action });
+    });
+  }
+
+  /** Asks the webview to open the list of headings for a reference, when the editor is shown. */
+  makeReference(): void {
+    this.enqueue(async () => {
+      if (this.shown === 'editor') await this.post({ type: 'make-reference' });
+    });
+  }
+
+  private enqueue(work: () => Promise<void>): void {
+    this.queue.add(work);
+  }
+
+  private async post(message: HostMessage): Promise<void> {
+    await this.panel.webview.postMessage(message);
+  }
+
+  /** The text of the document with `\n`, whatever line ending the file has. */
+  private text(): string {
+    return normalized(this.document.getText());
+  }
+
+  private async onMessage(message: WebviewMessage | undefined): Promise<void> {
+    switch (message?.type) {
+      case 'ready':
+        this.timer.webviewReady();
+        await this.sendInit();
+        return;
+      case 'action-timings':
+        this.actionsWaiter?.({ timings: message.timings, applied: message.applied });
+        this.actionsWaiter = undefined;
+        return;
+      case 'painted':
+        if (
+          this.timer.painted(message.stage, message.at, message.steps) &&
+          message.stage === 'editable'
+        ) {
+          if (this.quitWhenEditable) await vscode.commands.executeCommand('workbench.action.quit');
+        }
+        return;
+      case 'change':
+        await this.apply(message.text);
+        await this.round.post(undefined, false);
+        return;
+      case 'metadata-change':
+        await this.applyMetadata(message.before, message.text);
+        return;
+      case 'open-project':
+        if (this.root === undefined) {
+          await vscode.window.showErrorMessage('Stanza: the metadata project was not found.');
+        } else {
+          await vscode.commands.executeCommand(
+            'vscode.open',
+            vscode.Uri.joinPath(this.root, 'stanza.yaml'),
+          );
+        }
+        return;
+      case 'format': {
+        const review = reviewText(this.text());
+        if (!review.ok && review.formatted !== undefined) await this.apply(review.formatted, false);
+        return;
+      }
+      case 'open-as-text':
+        await vscode.commands.executeCommand('workbench.action.reopenTextEditor');
+        return;
+      case 'edit-styles':
+        // From a document editor: the style editor offers Back to document (ADR 0107).
+        await vscode.commands.executeCommand(EDIT_STYLES_COMMAND, {
+          ...(message.style === undefined
+            ? {}
+            : { ...message.style, mark: message.mark, text: message.text }),
+          from: this.document.uri.toString(),
+        });
+        return;
+      case 'zoom-shown':
+        this.zoomShown = { zoom: message.zoom, percent: message.percent };
+        this.onZoomShown?.();
+        return;
+      case 'export-docx':
+        // Outside the queue: the export waits for the checks of the project, and edits go on.
+        void vscode.commands.executeCommand(EXPORT_DOCX_COMMAND, this.document.uri);
+        return;
+      case 'follow-reference':
+        try {
+          await this.followReference(message.target);
+        } finally {
+          await this.post({ type: 'navigation-finished' });
+        }
+        return;
+      case 'open-record':
+        await this.openRecord(message);
+        return;
+      case 'add-record-field':
+        await this.addRecordField(message);
+        return;
+      case 'create-data-set':
+        await this.createDataSet(message.name, message.level, message.prefix);
+        return;
+      case 'open-data-editor':
+        // From a document editor: the data editor offers Back to document (ADR 0114).
+        await vscode.commands.executeCommand(OPEN_DATA_EDITOR_COMMAND, {
+          ...(message.set !== undefined ? { set: message.set } : {}),
+          ...(message.recordType !== undefined ? { recordType: message.recordType } : {}),
+          from: this.document.uri.toString(),
+        });
+        return;
+      case 'declare-variant':
+        await this.declareVariant(message.style, message.mark);
+        return;
+      case 'fix-reference-path':
+        // The command checks again that the fix applies, as from VS Code's Problems panel.
+        await vscode.commands.executeCommand(
+          FIX_REFERENCE_PATH_COMMAND,
+          this.document.uri,
+          message.href,
+        );
+        return;
+      case 'open-review':
+        await this.threads.open(message.key);
+        return;
+      case 'set-thread-status':
+        await this.threads.setStatus(message.key, message.status);
+        return;
+      case 'reattach-thread':
+        await this.threads.reattach(message.key, message.place);
+        return;
+      case 'pick-figure-image':
+        // Outside the queue, as the dialog waits for the person.
+        void this.pickFigure(message.purpose);
+        return;
+      case 'diagram-drawn':
+        await this.storeDiagram(message);
+        return;
+      case 'review-push':
+      case 'review-pull':
+      case 'open-review-folder':
+        // Outside the queue: the dialogs of a push or a pull wait for the person, and edits that
+        // come meanwhile go on.
+        void this.round.act(message);
+        return;
+      case undefined:
+        return;
+    }
+  }
+
+  /** Stores the pictures of a diagram that the editor drew, and shows them (ADR 0104). */
+  private async storeDiagram(
+    message: Extract<WebviewMessage, { type: 'diagram-drawn' }>,
+  ): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    const log = (line: string): void => {
+      this.log.appendLine(line);
+    };
+    if (await storeDiagram(this.diagnostics, root, message, log)) this.scheduleRefresh();
+  }
+
+  /** Asks for the image of a figure and sends what the document can show (ADR 0102). */
+  private async pickFigure(purpose: FigurePurpose): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    const answer = await pickFigureImage(root, this.document.uri, purpose);
+    if (answer !== undefined && !this.isDisposed()) await this.post(answer);
+  }
+
+  /**
+   * Opens where a record that a view shows is (ADR 0111): a document at the table of the record, as
+   * a reference to it opens, or a data file at the record's line.
+   */
+  private async openRecord(source: {
+    readonly path: string;
+    readonly nodeId?: string;
+    readonly line?: number;
+  }): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    if (source.path.endsWith('.stanza.md')) {
+      const own = posix.dirname(posix.relative(root.path, this.document.uri.path));
+      const file = posix.relative(own, source.path);
+      try {
+        await this.followReference(
+          `${file}${source.nodeId !== undefined ? `#${source.nodeId}` : ''}`,
+        );
+      } finally {
+        await this.post({ type: 'navigation-finished' });
+      }
+      return;
+    }
+    const line = Math.max(0, (source.line ?? 1) - 1);
+    try {
+      await vscode.window.showTextDocument(uriInProject(root, source.path), {
+        selection: new vscode.Range(line, 0, line, 0),
+      });
+    } catch {
+      await vscode.window.showErrorMessage(`Stanza: could not open "${source.path}".`);
+    }
+  }
+
+  /** Applies only the lines that differ, so the cursor, the history and Git stay sensible. */
+  private async apply(text: string, fromEditor = true): Promise<boolean> {
+    const edit = lineEdit(this.text(), text);
+    if (edit === undefined) return true;
+    const workspaceEdit = new vscode.WorkspaceEdit();
+    workspaceEdit.replace(
+      this.document.uri,
+      new vscode.Range(edit.start.line, edit.start.character, edit.end.line, edit.end.character),
+      edit.text,
+    );
+    // The change that comes back from VS Code for this edit is the editor's own, and is not sent on.
+    this.fromWebview = fromEditor ? text : undefined;
+    if (!(await vscode.workspace.applyEdit(workspaceEdit))) {
+      this.fromWebview = undefined;
+      this.log.appendLine('The edit of the document was not applied.');
+      await this.onDocumentChanged();
+      return false;
+    }
+    return true;
+  }
+
+  /** Adds a field to a record type (ADR 0127), and checks the project again. */
+  private async addRecordField(
+    message: Extract<WebviewMessage, { type: 'add-record-field' }>,
+  ): Promise<void> {
+    const root = this.root;
+    if (root === undefined || !(await addRecordField(root, message))) return;
+    await this.diagnostics.refresh(root);
+    await this.refresh();
+  }
+
+  /** Creates a data set from this document (ADR 0127), and checks the project again. */
+  private async createDataSet(name: string, level: number, prefix: string): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    const edited = { text: () => this.text(), apply: (text: string) => this.apply(text, false) };
+    if (!(await createDataSet(root, edited, { name, level, prefix }))) return;
+    await this.diagnostics.refresh(root);
+    await this.refresh();
+  }
+
+  private async applyMetadata(before: string, text: string): Promise<void> {
+    let message = '';
+    let ok = false;
+    try {
+      if (this.shown !== 'editor' || this.text() !== before) {
+        message = 'The document changed. Reload properties before applying this draft.';
+        this.fromWebview = undefined;
+        await this.onDocumentChanged();
+      } else if (!reviewText(text).ok || !reviewText(before).ok) {
+        message =
+          'Properties require valid canonical Stanza source. Open the document as text to inspect it.';
+      } else {
+        const previous = parseDocument(before).document;
+        const next = parseDocument(text).document;
+        if (serializeDocument({ ...next, meta: previous.meta }) !== before) {
+          message = 'The properties edit also changes document content and was refused.';
+        } else {
+          ok = await this.apply(text);
+          if (!ok)
+            message = 'The properties edit was not applied. Inspect the document and try again.';
+          else if (this.text() !== text) {
+            ok = false;
+            message =
+              'The document changed while applying properties. Reload properties before retrying.';
+            this.fromWebview = undefined;
+            await this.onDocumentChanged();
+          }
+        }
+      }
+    } catch (error) {
+      message = `The properties edit failed: ${reasonOf(error)}`;
+      this.log.appendLine(message);
+      await this.onDocumentChanged();
+    }
+    await this.post({ type: 'metadata-result', ok, message, text: ok ? text : this.text() });
+  }
+
+  private async onDocumentChanged(): Promise<void> {
+    const text = this.text();
+    if (text === this.fromWebview) return;
+    this.fromWebview = undefined;
+    const review = reviewText(text);
+    if (!review.ok) {
+      await this.refuseText(review);
+      return;
+    }
+    if (this.shown === 'editor') {
+      // What the person undoes or redoes is not news to them (ADR 0062).
+      await this.post({
+        type: 'external-text',
+        text: review.text,
+        ...(this.undoing ? { mark: false } : {}),
+      });
+      await this.round.post(undefined, false);
+    } else await this.sendInit();
+  }
+
+  private async refuse(title: string, reasons: readonly { message: string }[]): Promise<void> {
+    this.shown = 'refused';
+    await this.post({ type: 'refused', title, reasons, canFormat: false });
+  }
+
+  /** Refuses a text that the visual editor cannot take, offering to format it when it can be. */
+  private async refuseText(review: Extract<Review, { ok: false }>): Promise<void> {
+    this.shown = 'refused';
+    await this.post({
+      type: 'refused',
+      title: 'This file cannot be edited visually',
+      reasons: review.reasons,
+      canFormat: review.formatted !== undefined,
+    });
+  }
+
+  /**
+   * Allows a mark in a style by editing the stylesheet, which is saved with this document. The new
+   * stylesheet is sent before the answer, so that the webview can try its command again.
+   */
+  private async declareVariant(style: string, mark: string): Promise<void> {
+    const fix = parseFix(style, mark);
+    const outcome =
+      fix === undefined || this.root === undefined
+        ? ({ ok: false, message: 'The variant could not be declared.' } as const)
+        : await declareVariantInProject(this.root, fix.style, fix.mark);
+    if (!outcome.ok) {
+      await this.post({ type: 'declared', ok: false, message: outcome.message });
+      return;
+    }
+    this.saves.saveWith(this.document.uri, outcome.document);
+    await this.refresh();
+    await this.post({ type: 'declared', ok: true, message: '' });
+  }
+
+  private async sendInit(): Promise<void> {
+    const root = (this.root ??= await findRoot(this.document.uri));
+    this.timer.hostStep('find project');
+    if (root === undefined) {
+      await this.refuse('This file is not in a Stanza project', [
+        {
+          message:
+            'No stanza.yaml was found in the folder of this file or in a folder above it, inside the workspace folder.',
+        },
+      ]);
+      return;
+    }
+    const own = posix.relative(root.path, this.document.uri.path);
+    this.watch(root);
+    this.timer.hostStep('watch files');
+    const configuration = await this.diagnostics.configuration(root);
+    this.timer.hostStep('configuration');
+    if (this.isDisposed()) return;
+    if (
+      configuration.settings === undefined ||
+      configuration.stylesheet === undefined ||
+      configuration.stylesheetText === undefined
+    ) {
+      await this.diagnostics.load(root);
+      const reasons = configuration.diagnostics
+        .filter((diagnostic) => diagnostic.severity === 'error')
+        .slice(0, 10)
+        .map((diagnostic) => ({ message: `${diagnostic.file}: ${diagnostic.message}` }));
+      await this.refuse('The project has errors', reasons);
+      return;
+    }
+    const review = reviewText(this.text());
+    this.timer.hostStep('check text');
+    if (!review.ok) {
+      await this.refuseText(review);
+      await this.diagnostics.load(root);
+      return;
+    }
+    const { stylesheetText, settings } = configuration;
+    const snapshot = this.diagnostics.current(root);
+    const cached =
+      snapshot?.diagnostics.some((diagnostic) => diagnostic.code === 'file-unreadable') === true
+        ? undefined
+        : snapshot;
+    const knownIds = cached === undefined ? [] : usedIds(cached, own);
+    this.timer.hostStep('used IDs');
+    const fields = metadataFields(settings);
+    // The record types are in the settings, so they go with the document (ADR 0113).
+    const recordTypes = settings.recordTypes ?? [];
+    const records = recordsViews(settings.documentTypes, cached?.data);
+    // The sets of data go with the document when the project is read, else with project-ready.
+    const dataSets = cached === undefined ? undefined : plainDataSets(cached.data);
+    // What goes with init is sent; the images go after it, and the page starts with none.
+    const sent = this.sent;
+    sent.remember('stylesheet', stylesheetText);
+    sent.remember('usedIds', knownIds);
+    sent.remember('defaults', settings.defaults);
+    sent.remember('fields', fields);
+    sent.remember('linkSchemes', settings.linkSchemes ?? {});
+    sent.remember('recordTypes', recordTypes);
+    sent.remember('records', records);
+    sent.remember('dataSets', dataSets);
+    sent.forget('images');
+    sent.remember('figureImages', {});
+    this.shown = 'editor';
+    this.timer.initSent();
+    await this.post({
+      type: 'init',
+      documentText: review.text,
+      stylesheetText,
+      defaults: settings.defaults,
+      usedIds: knownIds,
+      projectReady: cached !== undefined,
+      ...(fields !== undefined ? { fields } : {}),
+      ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
+      ...(dataSets !== undefined ? { dataSets } : {}),
+      ...(recordTypes.length > 0 ? { recordTypes } : {}),
+      ...(records.length > 0 ? { records } : {}),
+    });
+    await this.postImages(configuration.images);
+    let loaded: LoadedProject;
+    try {
+      loaded = cached ?? (await this.diagnostics.load(root));
+    } catch (error) {
+      if (this.isDisposed()) return;
+      const reason = reasonOf(error);
+      this.log.appendLine(`The project could not be loaded: ${reason}`);
+      await this.refuse('The project could not be loaded', [{ message: reason }]);
+      return;
+    }
+    if (this.isDisposed()) return;
+    if (
+      this.text() !== review.text ||
+      (await this.diagnostics.configuration(root)) !== configuration
+    ) {
+      await this.sendInit();
+      return;
+    }
+    const unreadable = loaded.diagnostics.filter(
+      (diagnostic) => diagnostic.code === 'file-unreadable',
+    );
+    if (unreadable.length > 0) {
+      await this.refuse(
+        'The project ID index is incomplete',
+        unreadable.map((diagnostic) => ({
+          message: `${diagnostic.file}: ${diagnostic.message}`,
+        })),
+      );
+      return;
+    }
+    if (cached === undefined) {
+      const ids = usedIds(loaded, own);
+      const sets = plainDataSets(loaded.data);
+      sent.remember('usedIds', ids);
+      sent.remember('dataSets', sets);
+      await this.post({ type: 'project-ready', usedIds: ids, dataSets: sets });
+    }
+    await this.postRecords(loaded);
+    await this.postFigureImages(loaded, own);
+    await this.postDiagnostics(loaded, own, true);
+    await this.threads.post(loaded, own, true);
+    await this.round.post(loaded, true);
+    if (this.revealing !== undefined) {
+      await this.post({ type: 'reveal', ...this.revealing });
+      this.revealing = undefined;
+    }
+  }
+
+  /** Posts a message when the value it carries differs from the one sent last under its name. */
+  private async postChanged(name: string, value: unknown, message: HostMessage): Promise<void> {
+    if (this.sent.changed(name, value)) await this.post(message);
+  }
+
+  /** Tells the webview what the checks say about this document, when that is new or asked for. */
+  private async postDiagnostics(loaded: LoadedProject, own: string, force: boolean): Promise<void> {
+    const diagnostics = inlineDiagnostics(loaded, own);
+    if (this.sent.changed('diagnostics', diagnostics) || force) {
+      await this.post({ type: 'diagnostics', diagnostics });
+    }
+  }
+
+  /** Watches the files of the project, which can change without this document changing. */
+  private watch(root: vscode.Uri): void {
+    if (this.watched === root.toString()) return;
+    this.watched = root.toString();
+    this.disposables.push(
+      watchFiles(
+        new vscode.RelativePattern(root, '**/*.{yaml,yml,stanza.md,csv,json,png,jpg,jpeg,svg}'),
+        () => {
+          this.scheduleRefresh();
+        },
+      ),
+    );
+  }
+
+  private scheduleRefresh(): void {
+    clearTimeout(this.refreshTimer);
+    this.refreshTimer = setTimeout(() => {
+      this.enqueue(() => this.refresh());
+    }, REFRESH_DELAY_MS);
+  }
+
+  /** Sends the images of the covers and title blocks when they differ from those sent last. */
+  private async postImages(images: ReadonlyMap<string, ImageAsset>): Promise<void> {
+    const urls = imageDataUrls(images);
+    await this.postChanged('images', urls, { type: 'images', images: urls });
+  }
+
+  /** Sends the records in sections of the document types when they changed (ADR 0118). */
+  private async postRecords(loaded: LoadedProject): Promise<void> {
+    const records = recordsViews(loaded.settings?.documentTypes, loaded.data);
+    await this.postChanged('records', records, { type: 'records', records });
+  }
+
+  /** Sends the images of the figures of this document when they differ from those sent last. */
+  private async postFigureImages(loaded: LoadedProject, own: string): Promise<void> {
+    const document = loaded.documents.find((entry) => entry.path === own)?.document;
+    const urls = figureImageUrls(
+      document,
+      own,
+      loaded.figureImages,
+      MAX_TEXT_LENGTH,
+      loaded.diagramPictures,
+    );
+    await this.postChanged('figureImages', urls, { type: 'figure-images', images: urls });
+  }
+
+  /** Checks the project again, and tells the webview what changed of what it was sent. */
+  private async refresh(): Promise<void> {
+    const where = this.where();
+    if (where === undefined) return;
+    const { root, own } = where;
+    const loaded = await this.diagnostics.load(root);
+    const settings = loaded.settings;
+    if (this.shown !== 'editor' || settings === undefined || loaded.stylesheet === undefined) {
+      return;
+    }
+    const text = await storageOf(root).readText(settings.stylesheet);
+    await this.postChanged('stylesheet', text, { type: 'stylesheet', text });
+    await this.postImages(loaded.images);
+    await this.postFigureImages(loaded, own);
+    const ids = usedIds(loaded, own);
+    await this.postChanged('usedIds', ids, { type: 'used-ids', ids });
+    const { defaults } = settings;
+    await this.postChanged('defaults', defaults, { type: 'defaults', defaults });
+    const schemes = settings.linkSchemes ?? {};
+    await this.postChanged('linkSchemes', schemes, { type: 'link-schemes', schemes });
+    const types = settings.recordTypes ?? [];
+    await this.postChanged('recordTypes', types, { type: 'record-types', types });
+    await this.postRecords(loaded);
+    // The views of the document draw from the sets of data (ADR 0111).
+    const sets = plainDataSets(loaded.data);
+    await this.postChanged('dataSets', sets, { type: 'data-sets', sets });
+    const fields = metadataFields(settings);
+    await this.postChanged('fields', fields, {
+      type: 'metadata-fields',
+      ...(fields !== undefined ? { fields } : {}),
+    });
+    await this.postDiagnostics(loaded, own, false);
+    await this.threads.post(loaded, own, false);
+    await this.round.post(loaded, false);
+  }
+}

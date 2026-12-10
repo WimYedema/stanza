@@ -17,6 +17,7 @@ import {
 import { documentListStorage } from './document-list-commands.js';
 import { vscodeGitRevisions, vscodeGitSource } from './git-revisions.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
+import { reasonOf } from './errors.js';
 
 /**
  * The review round of a document from VS Code (ADR 0088): pushing it to its review folder, which is
@@ -32,9 +33,6 @@ const CLEAN_COPY_KNOWN = 'stanza.pushCleanCopyKnown';
 const NEW_FILE = 'Write a New File';
 const OPEN_REVIEW = 'Open Review';
 const SHOW_OUTPUT = 'Show details';
-
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 /** The key under which the review folder of a document is remembered. */
 const folderKey = (document: vscode.Uri): string => `stanza.pushFolder:${document.toString()}`;

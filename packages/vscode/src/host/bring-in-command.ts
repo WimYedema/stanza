@@ -2,11 +2,9 @@ import * as vscode from 'vscode';
 import { describeImport, type ProjectStorage } from '@stanza/project';
 import { projectRoot, uriInProject } from './project-files.js';
 import { documentListStorage } from './document-list-commands.js';
+import { reasonOf } from './errors.js';
 
 const SHOW_REPORT = 'Show report';
-
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 /** The file name without its folder, and the name without its extension. */
 const fileOf = (uri: vscode.Uri): string => uri.path.slice(uri.path.lastIndexOf('/') + 1);
