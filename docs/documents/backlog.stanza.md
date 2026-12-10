@@ -27,14 +27,6 @@ On 2026-12-10 the product owner put the aids for navigating the code with less c
 
 On 2026-12-10 the product owner set the content of release 0.6.0, the data release: finish what is there rather than start new themes. In this order: B-364, B-360, B-242 and B-352, then a walk through the extension and Word, and the changelog.
 
-<!-- stanza: #13nvsqg2tz -->
-### B-360: Hints: records while typing
-
-- size: S
-- depends-on: B-330, B-358, B-359
-
-Hints: records while typing. A heading that starts with a key of the form of ADR 0126, `B-1: First item`, in a document without records, gets the hint "Create records", which is B-358. A line `name: value` under a record that names no field gets "Add field", which is B-359. A list of `name: value` lines under headings of one level in a document without records gets "Create records" once, for the level. Postponed by the product owner on 2026-12-09 until the hints of B-330 exist. Proposed with the product owner on 2026-12-09.
-
 <!-- stanza: #annpdp1ybk -->
 ### B-242: Editing a long document
 

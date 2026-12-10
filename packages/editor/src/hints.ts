@@ -4,6 +4,7 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
   findHints,
+  findRecordHints,
   isStyleName,
   type Block,
   type HeadingLevel,
@@ -11,9 +12,11 @@ import {
   type HintKind,
   type Inline,
   type Mark,
+  type RecordHintContext,
   type Stylesheet,
 } from '@stanza/core';
 import { blockStarts, diffBlocks } from './change-marks.js';
+import { RECORDS_META, type EditorRecords } from './record-sections.js';
 
 /**
  * Inline hints (ADR 0132): a button in the left margin of a block that offers one conversion, such
@@ -86,17 +89,45 @@ function inlinesOf(node: EditorNode): Inline[] {
 }
 
 /**
- * The top-level blocks as a detector reads them: headings with their level and style, the
- * paragraphs that are looked at with their text, and an empty stand-in for any other block.
+ * A list right after a heading as the record hints read it (ADR 0134): each item its paragraphs
+ * with their text, and an empty stand-in for any other block in it.
+ */
+function listOf(node: EditorNode): Block {
+  const items: { blocks: Block[] }[] = [];
+  node.forEach((item) => {
+    const blocks: Block[] = [];
+    item.forEach((child) => {
+      blocks.push({
+        type: 'paragraph',
+        content: child.type.name === 'paragraph' ? inlinesOf(child) : [],
+      });
+    });
+    items.push({ blocks });
+  });
+  return { type: 'list', kind: 'bulleted', items } as Block;
+}
+
+const isList = (node: EditorNode): boolean =>
+  node.type.name === 'bulletList' || node.type.name === 'orderedList';
+
+/**
+ * The top-level blocks as a detector reads them: headings with their level, style and text, the
+ * lists right after a heading, the paragraphs that are looked at with their text, and an empty
+ * stand-in for any other block.
  */
 function blocksOf(doc: EditorNode, looked: ReadonlySet<number>): Block[] {
   const blocks: Block[] = [];
+  let afterHeading = false;
   doc.forEach((node, _pos, index) => {
     const style: unknown = node.attrs['style'];
     const named = typeof style === 'string' && isStyleName(style) ? { style } : {};
+    const underHeading = afterHeading;
+    afterHeading = node.type.name === 'heading';
     if (node.type.name === 'heading') {
       const level = Number(node.attrs['level']) as HeadingLevel;
-      blocks.push({ type: 'heading', level, content: [], ...named });
+      blocks.push({ type: 'heading', level, content: inlinesOf(node), ...named });
+    } else if (underHeading && isList(node)) {
+      blocks.push(listOf(node));
     } else if (node.type.name === 'paragraph' && looked.has(index)) {
       blocks.push({ type: 'paragraph', content: inlinesOf(node), ...named });
     } else blocks.push({ type: 'paragraph', content: [] });
@@ -104,35 +135,51 @@ function blocksOf(doc: EditorNode, looked: ReadonlySet<number>): Block[] {
   return blocks;
 }
 
+/** What the record hints know of the document: whether it has a type, and its records. */
+function recordContext(typed: boolean, records: EditorRecords | undefined): RecordHintContext {
+  if (records === undefined) return { typed };
+  return {
+    typed,
+    records: {
+      level: records.rule.level,
+      recordType: records.recordType.name,
+      fields: new Set(records.recordType.fields.map((field) => field.name)),
+    },
+  };
+}
+
 function detect(
   doc: EditorNode,
   touched: readonly number[],
   dismissed: ReadonlySet<string>,
   stylesheet: Stylesheet,
+  context: RecordHintContext,
 ): EditorHint[] {
   if (touched.length === 0) return [];
   const starts = blockStarts(doc);
   const looked = new Set(touched.map((pos) => doc.resolve(pos).index(0)));
-  return findHints(blocksOf(doc, looked), stylesheet, (index) => looked.has(index)).flatMap(
-    (hint) => {
-      const from = starts[hint.first];
-      const lastStart = starts[hint.last];
-      if (from === undefined || lastStart === undefined) return [];
-      const key = hintKey(hint.kind, doc.child(hint.first));
-      if (dismissed.has(key)) return [];
-      return [
-        {
-          kind: hint.kind,
-          from,
-          to: lastStart + doc.child(hint.last).nodeSize,
-          label: hint.label,
-          why: hint.why,
-          conversion: hint.conversion,
-          key,
-        },
-      ];
-    },
-  );
+  const only = (index: number): boolean => looked.has(index);
+  const blocks = blocksOf(doc, looked);
+  const found = [...findHints(blocks, stylesheet, only), ...findRecordHints(blocks, context, only)];
+  found.sort((a, b) => a.first - b.first);
+  return found.flatMap((hint) => {
+    const from = starts[hint.first];
+    const lastStart = starts[hint.last];
+    if (from === undefined || lastStart === undefined) return [];
+    const key = hintKey(hint.kind, doc.child(hint.first));
+    if (dismissed.has(key)) return [];
+    return [
+      {
+        kind: hint.kind,
+        from,
+        to: lastStart + doc.child(hint.last).nodeSize,
+        label: hint.label,
+        why: hint.why,
+        conversion: hint.conversion,
+        key,
+      },
+    ];
+  });
 }
 
 /** The start positions of the top-level blocks that the steps of a transaction changed. */
@@ -276,13 +323,14 @@ export const setDismissedHints = (state: EditorState, keys: readonly string[]): 
   state.tr.setMeta(hintsKey, { dismissed: keys } satisfies Meta);
 
 /**
- * The transaction that uses a hint, or undefined when it is no longer shown. A bold line becomes a
- * heading of the level offered, in the default style, and its bold goes: the heading style says
- * how a heading looks.
+ * The transaction that uses a hint, or undefined when it is no longer shown or opens the
+ * Properties tab instead (ADR 0134), which the host does. A bold line becomes a heading of the
+ * level offered, in the default style, and its bold goes: the heading style says how a heading
+ * looks.
  */
 export function useHint(state: EditorState, hint: EditorHint): Transaction | undefined {
   const current = shownHints(state).find((shown) => shown.key === hint.key);
-  if (current === undefined) return undefined;
+  if (current?.conversion.type !== 'heading') return undefined;
   const heading = state.schema.nodes['heading'];
   const strong = state.schema.marks['strong'];
   if (heading === undefined || strong === undefined) return undefined;
@@ -305,6 +353,10 @@ export interface HintsOptions {
   readonly open: (hint: EditorHint) => void;
   /** Called the first time the cursor is in a block with this hint, for the live region. */
   readonly reached: (hint: EditorHint) => void;
+  /** Whether the document has a type, which Create records needs it not to have (ADR 0134). */
+  readonly typed: () => boolean;
+  /** The records of the document's type, when it has them. */
+  readonly records: () => EditorRecords | undefined;
 }
 
 export const Hints = Extension.create<HintsOptions>({
@@ -316,6 +368,8 @@ export const Hints = Extension.create<HintsOptions>({
     replacing: () => false,
     open: () => undefined,
     reached: () => undefined,
+    typed: () => false,
+    records: () => undefined,
   }),
   addKeyboardShortcuts() {
     return {
@@ -328,7 +382,7 @@ export const Hints = Extension.create<HintsOptions>({
     };
   },
   addProseMirrorPlugins() {
-    const { stylesheet, replacing, open, reached } = this.options;
+    const { stylesheet, replacing, open, reached, typed, records } = this.options;
     const announced = new Set<string>();
     const opener = (_view: EditorView, hint: EditorHint): void => {
       open(hint);
@@ -358,9 +412,17 @@ export const Hints = Extension.create<HintsOptions>({
                     ]),
                   ].filter((pos) => pos < state.doc.content.size);
             }
+            // A change of the type or the records can give a hint or take one away.
+            const redetect = tr.getMeta(RECORDS_META) === true;
             const hints =
-              tr.docChanged || meta !== undefined
-                ? detect(state.doc, touched, dismissed, stylesheet())
+              tr.docChanged || meta !== undefined || redetect
+                ? detect(
+                    state.doc,
+                    touched,
+                    dismissed,
+                    stylesheet(),
+                    recordContext(typed(), records()),
+                  )
                 : previous.hints;
             if (hints.length === 0 && previous.hints.length === 0) {
               return { touched, dismissed, hints, decorations: previous.decorations };

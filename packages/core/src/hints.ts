@@ -10,13 +10,18 @@ import type { Stylesheet } from './stylesheet.js';
  */
 
 /** The kinds of hint, which a dismissal names. */
-export type HintKind = 'bold-line-heading';
+export type HintKind = 'bold-line-heading' | 'create-records' | 'add-field';
 
-/** What using a hint does to its blocks. */
-export type HintConversion = {
-  readonly type: 'heading';
-  readonly level: HeadingLevel;
-};
+/** The actions of the Properties tab that a hint can open (ADR 0134). */
+export type HintAction = 'create-data-set' | 'add-field';
+
+/**
+ * What using a hint does: change its blocks, such as into a heading, or open the Properties tab at
+ * an action that needs input and writes `stanza.yaml`, which the author confirms there (ADR 0134).
+ */
+export type HintConversion =
+  | { readonly type: 'heading'; readonly level: HeadingLevel }
+  | { readonly type: 'open'; readonly action: HintAction };
 
 export interface Hint {
   readonly kind: HintKind;

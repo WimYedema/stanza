@@ -23,7 +23,7 @@ const editor = {
   hintBox: vi.fn(() => ({ top: 100, bottom: 120, left: 200 })),
   focus: vi.fn(),
 };
-const host = { flush: vi.fn(), say: vi.fn(), keep: vi.fn() };
+const host = { flush: vi.fn(), say: vi.fn(), keep: vi.fn(), openAction: vi.fn() };
 
 beforeEach(() => {
   root = document.createElement('div');
@@ -60,6 +60,23 @@ describe('the menu of a hint (ADR 0132)', () => {
     expect(host.flush).toHaveBeenCalledTimes(2);
     expect(editor.useHint).toHaveBeenCalledWith(hint);
     expect(host.say).toHaveBeenCalledWith('Done: Make heading 2.1.');
+    expect(root.hidden).toBe(true);
+  });
+
+  it('opens the Properties tab for a hint that writes stanza.yaml, and changes nothing (ADR 0134)', () => {
+    const records: EditorHint = {
+      ...hint,
+      kind: 'create-records',
+      label: 'Create records…',
+      conversion: { type: 'open', action: 'create-data-set' },
+      key: 'create-records:text:B-1: First',
+    };
+    menu.open(records);
+    root.querySelector('button')?.click();
+    expect(host.openAction).toHaveBeenCalledWith(records);
+    expect(editor.useHint).not.toHaveBeenCalled();
+    expect(host.flush).not.toHaveBeenCalled();
+    expect(host.say).toHaveBeenCalledWith('Create records: in the Properties tab.');
     expect(root.hidden).toBe(true);
   });
 
