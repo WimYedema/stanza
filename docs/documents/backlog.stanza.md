@@ -143,34 +143,6 @@ Placed before the themes "Pipeline (CLI, no editor)" and "Collections and refere
 
 Split the session of the document editor's host (found before item 259, product owner 2026-12-03): `host/provider.ts` is 1,246 lines. `EditorSession` keeps about a dozen keys of what it last sent (`usedKey`, `imagesKey`, `threadsKey` and others), each compared by hand; one helper that posts a message only when its value changed replaces them. The review threads (open, status, reattach, edit, post, about 250 lines) become a module of their own. No change in behaviour.
 
-<!-- stanza: #by1xr9wmrm -->
-### B-270: "Referred to by" across the project in the Object tab
-
-- size: S
-
-"Referred to by" across the project in the Object tab (ADR 0105, found with item 253): the tab lists the links and computed references to a node from its own document only. References from other documents of the project (ADR 0073) need the host, which has the project snapshot (ADR 0078): a message that asks for the places that refer to an ID, answered from the loaded project, each place a link that opens that document at it.
-
-<!-- stanza: #77fj3nbp6y -->
-### B-218: Carry the open review threads into a pushed file
-
-- size: M
-
-To decide: carry the open review threads into a pushed file (ADR 0088, item 139). A push now writes a clean copy, so the comments of reviewers leave the file, which surprised the first user, and the push says so. Carrying them would put each open thread of the review documents on its text in the new DOCX (by anchor and quote, as the editor places them; at its block when the text changed; left out and reported when the block is gone), with its author, time, formatted text and replies, and with its Word comment ID (`durableId`), so that the next pull sees the same thread; resolved threads and reactions stay out, and a clean copy remains an option. The `docx` library writes comments with replies, resolved state and durable IDs. The exporter has to start and end comment ranges at characters inside a paragraph. It would be the first thing that goes from Git into a DOCX (ADR 0084), so ADR first. Added 2026-11-24.
-
-<!-- stanza: #fb39vx37ja -->
-### B-240: The host is busy while a large project loads
-
-- size: M
-
-The host is busy while a large project loads (ADR 0101, found with item 191): since item 238 reads the files with Node, the corpus of 500 documents loads in the extension in about 0.85 s after the document is sent, close to the 0.76 s of `npm run bench`, but the host answers no message from any editor until it is done, so a click or a change made meanwhile waits. Keep the host responsive during the load, for example by giving way between documents, and check that the cold open until editable stays within 2 s on the corpus with `scripts/bench/responsiveness.mjs`. Keep the wait for project IDs (ADR 0078). Added at the request of the product owner; rewritten on 2026-11-27 after item 238.
-
-<!-- stanza: #annpdp1ybk -->
-### B-242: Editing a long document
-
-- size: M
-
-Editing a long document (ADR 0101, found with item 191): in a document of 3,000 blocks typing, Enter and a style change take about 700 ms (p95 800 to 880 ms) to paint, against 100 ms. Each change converts and serializes the whole document before the paint; splitting it with marks and moving that work after the paint, or doing it for the changed blocks only, are the first things to try. Measure with `scripts/bench/responsiveness.mjs` on the corpus. Added at the request of the product owner.
-
 <!-- stanza: #c8nqzwfhhv -->
 ### B-329: Empty paragraphs from Word on paste
 
@@ -185,6 +157,13 @@ Empty paragraphs from Word on paste: check what paste does with an empty paragra
 - depends-on: B-336, B-337
 
 Default stylesheet: review the defaults so that authors have no reason to work around them. Authors press Enter for space and insert page breaks when the style does not do this for them. Most of this holds already in the stylesheet of a new project (`packages/project/src/default-stylesheet.ts`): `body` has space after, every heading keeps with next through `based-on`, and the exporter keeps a caption with its figure or table itself. What is left: decide whether level-1 headings start a page. A stylesheet has no notion of a report, and the default stylesheet also serves memos, so the proposal is that the default does not, and that the report examples (`corporate-report`, `imported-report`) do. Then run the checks of items 336 and 337 on the default stylesheet and on the stylesheets of the examples, and fix what they report. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #zmwbdd2dt2 -->
+### B-248: References with computed text to numbered headings, and "section"
+
+- size: M
+
+References with computed text to numbered headings, and "section" as a typing shortcut (ADR 0102, ADR 0011, after item 220): `![section](stanza:number:<heading id>)` shows the number of a heading whose style numbers it, "section 2.3", in the editor and in DOCX, as a link to the heading; a heading without a number is an error, as a figure without a caption is. Typing the word for headings followed by a space offers the numbered headings of the document, with the same list, keys and rules as for figures and tables (item 220). Decided by the product owner on 2026-12-09: "chapter" names a level-1 heading and "section" a heading of a lower level, so there are two words. Decide with the product owner where those words come from (labels for headings in the stylesheet, beside the caption labels, so that a document in another language has its own) and whether the reference shows the word with the number ("section 2.3") or only the number. Asked for by the product owner, 2026-11-29; moved up from Later on 2026-12-09, for item 352.
 
 <!-- stanza: #wtnps1zqvv -->
 ### B-330: Inline hints in the editor, design and ADR first
@@ -201,14 +180,6 @@ Inline hints in the editor, design and ADR first: a hint is a small button at th
 
 Hint: a paragraph that is one short line, entirely strong, and not in a list or a table cell gets the hint "Make heading". Authors use bold for section titles in Word. A bold word at the start of a longer paragraph, such as "Note:", gets no hint. The ADR of item 330 decides the level; the proposal is one below the nearest heading above, or 1 when there is none. On paste, the strongest cue is a bold paragraph in a larger size than the text around it, but the cleaner of ADR 0023 drops sizes; the ADR decides whether the cleaner marks such a paragraph before it drops the size. Proposed 2026-12-09 after a look at research on how people use word processors.
 
-<!-- stanza: #mvjgvhmzt7 -->
-### B-344: Observe authors: do the hints help?
-
-- size: S
-- depends-on: B-331
-
-Observe authors: a think-aloud session with about five authors who write and paste in Stanza, as in the Snap-to-Style study of 2015, once items 330, 331 and 332 are built and before items 333, 335, 347 and 351. Questions: do the hints help or get in the way, do authors dismiss them, and which habits appear that this list does not cover. Proposed 2026-12-09 after a look at research on how people use word processors.
-
 <!-- stanza: #phacs1ce0b -->
 ### B-345: Lead-in variant: a bold short description before a longer text, design and ADR first
 
@@ -223,21 +194,6 @@ Lead-in variant: a style may declare a `lead-in` variant next to `strong` and `e
 - depends-on: B-330, B-345
 
 Hint: the hint of item 330 offers a style with a `lead-in` variant (item 345) once for a list in which most items start with a strong run that ends in a period or a colon, and once for a paragraph that is entirely strong with an indented paragraph below it. It names the styles of the stylesheet that declare the variant, and offers nothing when there are none. Split from item 345 on 2026-12-09, since the variant does not need the hints.
-
-<!-- stanza: #5vwbtvsskc -->
-### B-332: Typed list markers become lists
-
-- size: S
-
-Typed list markers become lists: when the author types `-`, `*` or `•` and a space at the start of a paragraph, it becomes an item of a bulleted list; `1.` or `1)` and a space make an item of a numbered list. The marker is gone and the list style draws it. Backspace straight after undoes it and leaves the typed characters, and Undo does the same. Not in a heading or a code block; in a table cell it can, since a cell holds lists (ADR 0048). In a list, the same keys at the start of an empty item change the kind of the list. The editor has no input rules today. One short ADR covers this item and item 350, and refines ADR 0023, which has no typing shortcuts. Pasted paragraphs with list markers are item 351. Proposed 2026-12-09 after a look at research on how people use word processors.
-
-<!-- stanza: #yr9yapyefg -->
-### B-350: Typing shortcuts for headings, code, breaks and marks
-
-- size: S
-- depends-on: B-332
-
-Typing shortcuts for headings, code, breaks and marks, in the same way as item 332 and in the ADR of that item: `#` to `######` and a space at the start of a paragraph make a heading of that level, at the top level only (a heading in a list is an error); three backticks and Enter make a code block; `***` or `---` and Enter make a break (ADR 0117); `**text**` makes strong, `*text*` or `_text_` emphasis and `` `text` `` code when the closing characters are typed. A mark that the style does not allow is refused with the notice of ADR 0023, and the characters stay. Backspace straight after undoes each. These are the characters of the file, so an author who knows Markdown types what they know, and one who does not finds the same result as with the toolbar. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #4nmqwd3ma2 -->
 ### B-351: Hint: pasted paragraphs with list markers
@@ -254,6 +210,20 @@ Hint: consecutive pasted paragraphs that start with the markers of item 332, or 
 - depends-on: B-330
 
 Typed section numbers in headings: a heading that starts with a number such as `2.3` or `2.3.1` followed by a space gets the hint "Remove number", where the stylesheet numbers headings of that level (ADR 0011). Otherwise the number would be printed twice. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #fb39vx37ja -->
+### B-240: The host is busy while a large project loads
+
+- size: M
+
+The host is busy while a large project loads (ADR 0101, found with item 191): since item 238 reads the files with Node, the corpus of 500 documents loads in the extension in about 0.85 s after the document is sent, close to the 0.76 s of `npm run bench`, but the host answers no message from any editor until it is done, so a click or a change made meanwhile waits. Keep the host responsive during the load, for example by giving way between documents, and check that the cold open until editable stays within 2 s on the corpus with `scripts/bench/responsiveness.mjs`. Keep the wait for project IDs (ADR 0078). Added at the request of the product owner; rewritten on 2026-11-27 after item 238.
+
+<!-- stanza: #annpdp1ybk -->
+### B-242: Editing a long document
+
+- size: M
+
+Editing a long document (ADR 0101, found with item 191): in a document of 3,000 blocks typing, Enter and a style change take about 700 ms (p95 800 to 880 ms) to paint, against 100 ms. Each change converts and serializes the whole document before the paint; splitting it with marks and moving that work after the paint, or doing it for the changed blocks only, are the first things to try. Measure with `scripts/bench/responsiveness.mjs` on the corpus. Added at the request of the product owner.
 
 <!-- stanza: #6ytvxk1qaq -->
 ### B-334: Signature and address block, design and ADR first
@@ -293,13 +263,6 @@ Capitals as a style property: a text property `capitals`, `all` or `small`, on p
 
 Word import: the import of ADR 0043 finds the habits that the hints find in the editor: bold lines used as headings, typed numbers in headings, paragraphs with bullet characters, typed captions and spaces or tabs for alignment. The ADR decides which it converts, where the result is certain (bullet characters at one indent, a typed number that equals the computed one), and which it lists in the import report with the paragraph. Page breaks before most level-1 headings give a line in the report that proposes `page-break-before` on `heading-1`; today the report says only "Page breaks were left out." Proposed 2026-12-09 after a look at research on how people use word processors.
 
-<!-- stanza: #zmwbdd2dt2 -->
-### B-248: References with computed text to numbered headings, and "section"
-
-- size: M
-
-References with computed text to numbered headings, and "section" as a typing shortcut (ADR 0102, ADR 0011, after item 220): `![section](stanza:number:<heading id>)` shows the number of a heading whose style numbers it, "section 2.3", in the editor and in DOCX, as a link to the heading; a heading without a number is an error, as a figure without a caption is. Typing the word for headings followed by a space offers the numbered headings of the document, with the same list, keys and rules as for figures and tables (item 220). Decided by the product owner on 2026-12-09: "chapter" names a level-1 heading and "section" a heading of a lower level, so there are two words. Decide with the product owner where those words come from (labels for headings in the stylesheet, beside the caption labels, so that a document in another language has its own) and whether the reference shows the word with the number ("section 2.3") or only the number. Asked for by the product owner, 2026-11-29; moved up from Later on 2026-12-09, for item 352.
-
 <!-- stanza: #571n6j1fd2 -->
 ### B-352: Typed numbers and keys become references
 
@@ -335,6 +298,20 @@ Word import: cross-references become references. Word writes a cross-reference a
 - size: M
 
 Style editor: for each style family, show first the properties that an author is expected to decide, and put the rest under "more"; every property stays settable. For example, `page-break-before` is shown on a level-1 heading, the only heading where it is normally wanted, and is under "more" for other styles. Today every property of a family is shown in its group (`packages/vscode/src/webview/styles/groups.ts`). Builds on the groups by family of ADRs 0037 and 0038. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #by1xr9wmrm -->
+### B-270: "Referred to by" across the project in the Object tab
+
+- size: S
+
+"Referred to by" across the project in the Object tab (ADR 0105, found with item 253): the tab lists the links and computed references to a node from its own document only. References from other documents of the project (ADR 0073) need the host, which has the project snapshot (ADR 0078): a message that asks for the places that refer to an ID, answered from the loaded project, each place a link that opens that document at it.
+
+<!-- stanza: #77fj3nbp6y -->
+### B-218: Carry the open review threads into a pushed file
+
+- size: M
+
+To decide: carry the open review threads into a pushed file (ADR 0088, item 139). A push now writes a clean copy, so the comments of reviewers leave the file, which surprised the first user, and the push says so. Carrying them would put each open thread of the review documents on its text in the new DOCX (by anchor and quote, as the editor places them; at its block when the text changed; left out and reported when the block is gone), with its author, time, formatted text and replies, and with its Word comment ID (`durableId`), so that the next pull sees the same thread; resolved threads and reactions stay out, and a clean copy remains an option. The `docx` library writes comments with replies, resolved state and durable IDs. The exporter has to start and end comment ranges at characters inside a paragraph. It would be the first thing that goes from Git into a DOCX (ADR 0084), so ADR first. Added 2026-11-24.
 
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references

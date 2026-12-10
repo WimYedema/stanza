@@ -721,6 +721,8 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     document: parsed.document,
     ...(message.linkSchemes !== undefined ? { linkSchemes: message.linkSchemes } : {}),
     onChange,
+    // The typed characters of a shortcut are an edit of their own, which Undo leaves (ADR 0128).
+    onShortcutTyped: flush,
     onNotice: (notice) => {
       // A refused key is answered as a refused button is: a mark left off or not offered gets its note.
       if (notice.answer !== undefined) answered(notice.answer.command, notice.answer.result);
