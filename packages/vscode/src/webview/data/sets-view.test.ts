@@ -172,11 +172,26 @@ describe('recordTable', () => {
     const rows = [...root.querySelectorAll('tbody tr')];
     expect(rows.map((row) => row.textContent)).toEqual(['1R-1open', '2R-2']);
     expect(rows[1]?.classList.contains('has-problems')).toBe(true);
-    expect(rows[0]?.querySelectorAll('td')[1]?.title).toBe('R-1');
     expect(rows[1]?.getAttribute('aria-selected')).toBe('true');
     (rows[0] as HTMLElement).click();
     expect(spies.selectRow).toHaveBeenCalledWith('risks', 1);
     expect(root.querySelector('input, select, textarea')).toBeNull();
+  });
+
+  it('opens a record from its key, by a double click, and by Enter on the selected row (B-365)', () => {
+    root.append(recordTable(RISKS, 2, false, act));
+    const rows = [...root.querySelectorAll<HTMLElement>('tbody tr')];
+    const key = rows[0]?.querySelector<HTMLButtonElement>('button.link');
+    expect(key?.textContent).toBe('R-1');
+    key?.click();
+    expect(spies.open).toHaveBeenLastCalledWith(RISKS.records[0]?.source);
+    expect(spies.selectRow).not.toHaveBeenCalled();
+    rows[0]?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(spies.open).toHaveBeenCalledTimes(2);
+    rows[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(spies.selectRow).toHaveBeenCalledWith('risks', 1);
+    rows[1]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(spies.open).toHaveBeenLastCalledWith(RISKS.records[1]?.source);
   });
 
   it('shows the first rows of a long set and a link to all', () => {
@@ -215,13 +230,33 @@ describe('setInspector', () => {
     expect(root.querySelector('.problem.accepted .code')?.textContent).toBe(
       'unknown-field (accepted)',
     );
-    byText(root, 'register.stanza.md (grid)').click();
+    expect(root.querySelector('.shown-in')?.textContent).toBe(
+      'register.stanza.md: the view (grid)',
+    );
+    byText(root, 'the view (grid)').click();
     expect(spies.open).toHaveBeenLastCalledWith({
       path: 'register.stanza.md',
       nodeId: 'v1abcdefgh',
     });
     byText(root, 'actions').click();
     expect(spies.selectSet).toHaveBeenCalledWith('actions');
+  });
+});
+
+describe('Shown in (B-366)', () => {
+  it('lists the views by document, each named by its caption or section', () => {
+    const views = [
+      { document: 'index.stanza.md', nodeId: 'v1abcdefgh', name: 'Proposed', layout: 'table' },
+      { document: 'index.stanza.md', nodeId: 'v2abcdefgh', name: 'Format', layout: 'table' },
+      { document: 'other.stanza.md', layout: 'grid' },
+    ];
+    root.append(setInspector({ ...RISKS, views }, act));
+    expect([...root.querySelectorAll('.shown-in li')].map((li) => li.textContent)).toEqual([
+      'index.stanza.md: Proposed (table), Format (table)',
+      'other.stanza.md: the view (grid)',
+    ]);
+    byText(root, 'Format (table)').click();
+    expect(spies.open).toHaveBeenLastCalledWith({ path: 'index.stanza.md', nodeId: 'v2abcdefgh' });
   });
 });
 

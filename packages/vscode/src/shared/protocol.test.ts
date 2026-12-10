@@ -679,6 +679,17 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseHostMessage({ type: 'records' })).toBeUndefined();
   });
 
+  it('opens the data editor at a set, a record type or as it is (B-363)', () => {
+    expect(parseWebviewMessage({ type: 'open-data-editor', set: 'risks' })).toEqual({
+      type: 'open-data-editor',
+      set: 'risks',
+    });
+    expect(parseWebviewMessage({ type: 'open-data-editor' })).toEqual({ type: 'open-data-editor' });
+    expect(
+      parseWebviewMessage({ type: 'open-data-editor', set: 'risks', recordType: 'risk' }),
+    ).toBeUndefined();
+  });
+
   it('creates a data set with a name, a level and a prefix of letters (ADR 0127)', () => {
     const create = { type: 'create-data-set', name: 'plans', level: 2, prefix: 'T-' };
     expect(parseWebviewMessage(create)).toEqual(create);

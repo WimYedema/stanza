@@ -35,7 +35,7 @@ interface ButtonSpec {
   readonly command?: EditorCommand;
   /** A button that opens something, in place of running its command, which is then only checked. */
   readonly action?:
-    'make-reference' | 'edit-link' | 'figure' | 'diagram' | 'export' | 'edit-styles';
+    'make-reference' | 'edit-link' | 'figure' | 'diagram' | 'export' | 'edit-styles' | 'edit-data';
   /** The key, written for the title. */
   readonly key?: string;
   /** How the text is drawn, as in a word processor. */
@@ -225,6 +225,7 @@ const APP_GROUP: GroupSpec = {
   buttons: [
     { text: 'Export DOCX', label: 'Export DOCX', action: 'export' },
     { text: 'Style editor', label: 'Style editor', action: 'edit-styles' },
+    { text: 'Data editor', label: 'Data editor', action: 'edit-data' },
   ],
 };
 
@@ -351,6 +352,8 @@ export interface ToolbarHost {
   exportDocx(): void;
   /** Opens the style editor. */
   editStyles(): void;
+  /** Opens the data editor, at the document's own data when it has some (B-363). */
+  editData(): void;
   /** Entries that are always in the More menu, until they move to the inspector (items 254, 257). */
   moreEntries?(): readonly MenuSection[];
   /** The record types of the project, each of which can be inserted as a form (ADR 0113). */
@@ -598,6 +601,9 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       case 'edit-styles':
         host.editStyles();
         return;
+      case 'edit-data':
+        host.editData();
+        return;
       case undefined: {
         const editor = host.editor();
         if (editor !== undefined && spec.command !== undefined) {
@@ -608,7 +614,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   };
   /** Whether a button changes the document, and so waits while the document cannot be edited. */
   const edits = (spec: ButtonSpec): boolean =>
-    spec.action !== 'export' && spec.action !== 'edit-styles';
+    spec.action !== 'export' && spec.action !== 'edit-styles' && spec.action !== 'edit-data';
   const entry = (spec: ButtonSpec): MenuEntry => {
     const made = entryOf(spec, host.editor(), () => {
       runSpec(spec);

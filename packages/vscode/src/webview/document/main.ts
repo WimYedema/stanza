@@ -4,6 +4,7 @@ import {
   createStanzaEditor,
   type StanzaEditor,
 } from '@stanza/editor';
+import { ownData } from './data-sections.js';
 import { parseDocument, parseStylesheet, referableRows, serializeDocument } from '@stanza/format';
 import {
   DEFAULT_PAGE_TEMPLATE_NAME,
@@ -336,6 +337,9 @@ const toolbar = buildToolbar(element('toolbar'), {
   },
   editStyles: () => {
     editStylesAtCursor();
+  },
+  editData: () => {
+    send({ type: 'open-data-editor', ...ownData(editor?.getRecords() ?? [], dataSets ?? []) });
   },
   recordTypes: () => recordTypes,
   records: () => currentRecords(),

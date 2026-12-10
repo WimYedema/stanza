@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createStanzaEditor, type StanzaEditor } from '@stanza/editor';
+import { createStanzaEditor, type RecordView, type StanzaEditor } from '@stanza/editor';
 import type { Diagnostic, RecordType } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
 import type { DataSetView } from '../../shared/protocol.js';
@@ -12,6 +12,7 @@ import {
   dataSetName,
   documentDataSection,
   keyPrefix,
+  ownData,
   recordSection,
   sectionRecordSection,
   setOfTable,
@@ -397,5 +398,30 @@ title: "Garden plans"
     expect(text(parts).join(' ')).toContain('The project already has garden-plans.');
     const typed = { ...document, meta: { ...document.meta, type: 'plans' } };
     expect(createDataSetSection(typed, heading, host, vi.fn())).toEqual([]);
+  });
+});
+
+describe('ownData (B-363)', () => {
+  const record = {
+    recordType: 'backlog-item',
+    key: 'B-1',
+    title: 'One',
+    fields: [],
+    body: false,
+    headingId: 'hd00000001',
+    unknown: [],
+  } as unknown as RecordView;
+  const set = {
+    name: 'backlog',
+    catalogued: true,
+    hasErrors: false,
+    type: { name: 'backlog-item', label: 'Backlog item', fields: [] },
+    records: [{ source: { path: 'b.stanza.md', nodeId: 'hd00000001' }, values: {} }],
+  } as unknown as DataSetView;
+
+  it('opens at the set of the records, else their type, else as it is', () => {
+    expect(ownData([record], [set])).toEqual({ set: 'backlog' });
+    expect(ownData([record], [])).toEqual({ recordType: 'backlog-item' });
+    expect(ownData([], [set])).toEqual({});
   });
 });

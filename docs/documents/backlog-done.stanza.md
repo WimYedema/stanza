@@ -1761,3 +1761,33 @@ Built (ADR 0127): the Object tab lists, under a record, each line that names no 
 The marks of a record heading in the editor (ADR 0126, left from B-357): the editor checks the marks of a heading against the heading style of its level (`textStyle` in `block-styles.ts`), also when the heading is a record's, whose style is `record-heading`. In a stylesheet whose headings forbid `strong`, the editor refuses bold in a record heading that the build allows, and the other way round. `textStyle` and the commands that use it need to know the records of the document, as the editor's classes and heading numbers do since B-357. Found by B-357, added by the product owner on 2026-12-09.
 
 Built: `textStyle` gives a record's heading without a style of its own `record-heading`, so the marks it may carry follow that style when the editor offers a mark, toggles one, checks what a command leaves behind and cleans a paste, and the path bar names it. The editor's state carries which headings are records' (`recordsIn`), so the callers that have the state need no new arguments.
+
+<!-- stanza: #fx6rqqhabp -->
+## B-363: The data editor from the document editor's toolbar
+
+- size: XS
+- done: 2026-12-09
+
+The data editor from the document editor's toolbar: the Document group has a "Style editor" button but none for the data editor, which is reached only from the command palette or from Edit record type and Show data set in the Object tab, so an author does not see that it exists. A "Data editor" button beside "Style editor" opens it at the document's set or record type when it has one, and at the catalogue otherwise, with Back to document (ADR 0114). Found by the product owner on 2026-12-09.
+
+Built: a "Data editor" button after "Style editor" in the Document group of the top bar. It opens the data editor at the set of the document's records in sections, else at their record type, and otherwise as it is, with Back to document.
+
+<!-- stanza: #3t6wz3yapy -->
+## B-365: Open a record from its row in the data editor
+
+- size: XS
+- done: 2026-12-09
+
+Open a record from its row in the data editor: a click on a row selects it, and the way to where the record is written is the "Written in" link of the inspector. The key in the row is a link that opens the record in its document (the heading of a record in a section, the file of a record that is a document, the row of a table), as "Written in" does; a click elsewhere in the row still selects it. A double click on the row, or Enter on a selected row, does the same, for a set whose records have no key. Found by the product owner on 2026-12-09.
+
+Built: the key in a row of the data editor is a link to where the record is written; a click on it opens the record and does not select the row. A double click on a row, or Enter on the selected row, opens it too, also in a set whose records have no key.
+
+<!-- stanza: #9pdya6x3yb -->
+## B-366: "Shown in" by document and section in the data editor
+
+- size: XS
+- done: 2026-12-09
+
+"Shown in" by document and section in the data editor: the set `adrs` is shown by eight views in `adr-index`, and "Shown in" lists `documents/adr-index.stanza.md (table)` eight times. It lists the views by document, each named by the section heading above it, or by its caption when it has one: "adr-index: Proposed, Format and domain, Stylesheet and pages, …", each a link to its view. Found by the product owner on 2026-12-09.
+
+Built: "Shown in" lists the views by document, each named by its caption, else by the heading of the section it is in, as a link to the view.

@@ -188,6 +188,19 @@ export function recordTable(
       el('td', undefined, String(record.place)),
       ...set.fields.map((field) => {
         const value = record.values[field.name] ?? '';
+        const source = record.source;
+        // The key opens the record where it is written (B-365).
+        if (field.name === set.key && value !== '' && source !== undefined) {
+          const cell = el('td');
+          const open = link(value, `Open ${placeText(source)}`, () => {
+            actions.open(source);
+          });
+          open.addEventListener('click', (event) => {
+            event.stopPropagation();
+          });
+          cell.append(open);
+          return cell;
+        }
         const cell = el('td', undefined, value);
         // A long value is cut short in the table; the whole of it shows on hover.
         if (value !== '') cell.title = value;
@@ -197,9 +210,18 @@ export function recordTable(
     const select = (): void => {
       actions.selectRow(set.name, record.place);
     };
+    const source = record.source;
     row.addEventListener('click', select);
+    // A double click, or Enter on the selected row, opens the record, also one without a key.
+    if (source !== undefined) {
+      row.addEventListener('dblclick', () => {
+        actions.open(source);
+      });
+    }
     row.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') select();
+      if (event.key !== 'Enter' || event.target !== row) return;
+      if (record.place === selectedRow && source !== undefined) actions.open(source);
+      else select();
     });
     body.append(row);
   }
@@ -312,18 +334,28 @@ export function setInspector(set: DataSetView, actions: SetsActions): HTMLElemen
       ),
     );
   } else {
-    const list = el('ul');
+    // By document, each view named by its caption or its section (B-366).
+    const byDocument = new Map<string, (typeof set.views)[number][]>();
     for (const view of set.views) {
-      const source: SourcePlace = {
-        path: view.document,
-        ...(view.nodeId !== undefined ? { nodeId: view.nodeId } : {}),
-      };
+      byDocument.set(view.document, [...(byDocument.get(view.document) ?? []), view]);
+    }
+    const list = el('ul', 'shown-in');
+    for (const [document, views] of byDocument) {
       const item = el('li');
-      item.append(
-        link(`${view.document} (${view.layout})`, `Open the view in ${view.document}`, () => {
-          actions.open(source);
-        }),
-      );
+      item.append(el('span', 'document', `${document}: `));
+      views.forEach((view, index) => {
+        const source: SourcePlace = {
+          path: document,
+          ...(view.nodeId !== undefined ? { nodeId: view.nodeId } : {}),
+        };
+        const name = view.name ?? (views.length === 1 ? 'the view' : `view ${String(index + 1)}`);
+        if (index > 0) item.append(', ');
+        item.append(
+          link(`${name} (${view.layout})`, `Open the view in ${document}`, () => {
+            actions.open(source);
+          }),
+        );
+      });
       list.append(item);
     }
     root.append(list);

@@ -53,7 +53,8 @@ const figure = vi.fn<() => void>();
 const diagram = vi.fn<() => void>();
 const exportDocx = vi.fn<() => void>();
 const editStyles = vi.fn<() => void>();
-const hostCalls = { makeReference, editLink, figure, diagram, exportDocx, editStyles };
+const editData = vi.fn<() => void>();
+const hostCalls = { makeReference, editLink, figure, diagram, exportDocx, editStyles, editData };
 
 beforeEach(() => {
   const element = document.createElement('div');
@@ -67,6 +68,7 @@ beforeEach(() => {
   makeReference.mockClear();
   exportDocx.mockClear();
   editStyles.mockClear();
+  editData.mockClear();
 });
 afterEach(() => {
   editor.destroy();
@@ -293,11 +295,13 @@ describe('the buttons', () => {
     expect(answered).toHaveBeenCalledWith({ type: 'insert-record', records }, { ok: true });
   });
 
-  it('export the DOCX and open the style editor', () => {
+  it('export the DOCX and open the style editor and the data editor', () => {
     button('Export DOCX').click();
     button('Style editor').click();
+    button('Data editor').click();
     expect(exportDocx).toHaveBeenCalledOnce();
     expect(editStyles).toHaveBeenCalledOnce();
+    expect(editData).toHaveBeenCalledOnce();
   });
 
   it('that edit wait while the document cannot be edited; the others do not', () => {
@@ -439,7 +443,7 @@ describe('folding when narrow', () => {
       'middle',
     );
     shown.addGroup({ name: 'inspector', title: 'Inspector', element: inspector }, 'end');
-    layOut(20 * 60);
+    layOut(21 * 60);
     shown.fit();
     expect(visible()).toEqual([
       'block',

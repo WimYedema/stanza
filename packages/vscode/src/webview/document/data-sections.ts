@@ -525,3 +525,19 @@ export function createDataSetSection(
     actions,
   ];
 }
+
+/**
+ * Where the Data editor button opens the data editor (B-363): at the set of the document's records
+ * in sections, else at their record type; a document without records opens it as it is.
+ */
+export function ownData(
+  records: readonly RecordView[],
+  sets: readonly DataSetView[],
+): Partial<{ readonly set: string; readonly recordType: string }> {
+  for (const record of records) {
+    const set = setOfTable(sets, record.headingId);
+    if (set !== undefined) return { set };
+  }
+  const [first] = records;
+  return first === undefined ? {} : { recordType: first.recordType };
+}
