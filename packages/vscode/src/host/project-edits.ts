@@ -1,3 +1,7 @@
+/**
+ * The changes of project files that the document editor asks for: diagram pictures, record fields,
+ * data sets (ADR 0104, ADR 0127).
+ */
 import * as vscode from 'vscode';
 import {
   diagramHash,

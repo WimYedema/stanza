@@ -1,3 +1,4 @@
+/** The review threads of one document editor (ADR 0086): sent to its webview, opened and changed. */
 import { posix } from 'node:path';
 import * as vscode from 'vscode';
 import { isNodeId, type NodeId } from '@stanza/core';

@@ -1,3 +1,4 @@
+/** A queue that runs the work of an editor one piece at a time, in order. */
 import { detailOf } from './errors.js';
 
 /**

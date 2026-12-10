@@ -1,3 +1,4 @@
+/** What the document editor's webview is sent of the loaded project, as plain data. */
 import { collectBlockIds, type ProjectSettings } from '@stanza/core';
 import type { LoadedProject } from '@stanza/project';
 import type { InlineDiagnostic, MetadataField } from '../shared/protocol.js';

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/** The `stanza` command: runs the command line on the arguments of the process. */
 import { run } from './run.js';
 
 process.exitCode = await run(process.argv.slice(2), {

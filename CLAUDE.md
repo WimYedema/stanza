@@ -8,6 +8,8 @@ Stanza is a VS Code editor and toolchain for documents in a Markdown dialect, wi
 - `npm run check` before every commit: build, typecheck tests, tests, lint, prettier, docs check.
 - `npx vitest run <file>` for one test file. The CLI runs from `packages/cli/dist/main.js`, so `npm run build` after source changes.
 - `npm run examples` builds the example projects; `npm run docs:fix` assigns IDs in `docs/`.
+- `node scripts/module-map.mjs [folder]` (`npm run map`) prints each source file with the first sentence of the comment that describes it: read it before opening files to find where something lives. A new source file starts with a doc comment that says what it holds; `docs:check` fails without one.
+- `node scripts/trace-message.mjs <type>` lists where a message between the extension host and a webview is declared, sent and handled; with no type, the declared ones never sent or handled.
 - `node scripts/cover-rows.mjs <project or stylesheet>` prints where the cover rows of each page template sit on the page and what is in them; check a cover layout with it before rendering anything in Word.
 
 ## Packages
@@ -16,6 +18,7 @@ Stanza is a VS Code editor and toolchain for documents in a Markdown dialect, wi
 
 ## Documentation
 
+- `node scripts/docs.mjs B-277` prints a backlog item with what it depends on and the ADRs that name it; `node scripts/docs.mjs 0126` an ADR with what it refines and what refines it, transitively (`--full` for their text); `node scripts/docs.mjs --find words` searches titles and summaries. Use it before reading the backlog or the index.
 - Start at `docs/documents/adr-index.stanza.md`: a table of the ADRs per topic, with what each decides and what it refines. Later ADRs refine earlier ones; follow the chain.
 - ADRs are Stanza documents of the type `adr` (`docs/stanza.yaml`, ADR 0109), `docs/documents/NNNN-slug.stanza.md`. Start one with `node packages/cli/dist/main.js new document "Title" docs --type adr`. The front matter holds `number`, `status`, `items` (the backlog items), `decided` (the date it was decided with the product owner, when that is so), `topic` (a section of the index), `packages`, `summary` (one line: what it decides) and `refines` (the earlier ADRs it refines); the line under the title says what it builds on or refines, and why. After writing one, run `npm run docs:fix`: it writes the index (ADR 0119). `docs:check` checks its fields and sections, and fails while the index is out of date.
 - The backlog is records in sections (ADR 0118): `docs/documents/backlog.stanza.md` holds the open items, a `###` section each under its theme (`##`), in priority order; `docs/documents/backlog-done.stanza.md` the done ones, a `##` section each. A section is the key and the title as its heading (`### B-158: Title`, ADR 0126), then a list of fields (`- size: S`, `- depends-on: B-207, B-148`, `- done: YYYY-MM-DD`), then the text. Search for `B-158:` rather than reading the files whole. Items before the change are named by their bare number in commit messages and prose; item 158 is B-158.

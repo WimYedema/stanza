@@ -23,6 +23,44 @@ Set by the product owner on 2026-12-04: the data model of the note `data-model`.
 
 On 2026-12-09 the product owner put item B-355, the key of a record in its heading, before them; it is done, as are B-356 to B-359; B-360 waits for the hints of B-330.
 
+On 2026-12-10 the product owner put the aids for navigating the code with less context first, B-367 to B-374, found after B-277: scripts that answer "where is it" in one call, and splits of the files of more than 1,100 lines.
+
+<!-- stanza: #a9995r9b6k -->
+### B-370: Split the protocol of the document editor by topic
+
+- size: M
+
+Split the protocol of the document editor by topic: `vscode/src/shared/protocol.ts` is 1,234 lines with about 40 exports. The views of the document, the review, the records and data, and the measurement messages become modules of their own under `shared/protocol/`, and `protocol.ts` keeps the two message unions and the parsing of what the webview sends. No change in behaviour.
+
+<!-- stanza: #vscqybfabb -->
+### B-371: Split the editor's commands
+
+- size: M
+
+Split the editor's commands: `editor/src/commands.ts` is 1,235 lines. The commands become modules by what they act on (text and marks, blocks and lists, tables, references and fields), with `commands.ts` re-exporting them so callers do not change. No change in behaviour.
+
+<!-- stanza: #wp11xdn022 -->
+### B-372: Split the CLI's commands
+
+- size: M
+
+Split the CLI's commands: `cli/src/run.ts` is 1,141 lines. Each command, or group of commands, becomes a module, and `run.ts` keeps the parsing of the arguments and the dispatch. No change in behaviour.
+
+<!-- stanza: #w5rdbgjbn5 -->
+### B-373: Split the main module of the document webview
+
+- size: M
+
+Split the main module of the document webview: `webview/document/main.ts` is 1,100 lines. The handling of the host's messages and the state they set move out of it, by topic, as in B-277 for the host. No change in behaviour.
+
+<!-- stanza: #h3hx80s5nt -->
+### B-374: Split the tests of the document editor's host
+
+- size: S
+- depends-on: B-277
+
+Split the tests of the document editor's host: `host/provider.test.ts` is 1,733 lines. Its shared setup becomes a testing module, and its tests move next to the modules of B-277 that they exercise (review threads, review round, references, project edits). No change in what is tested.
+
 <!-- stanza: #13nvsqg2tz -->
 ### B-360: Hints: records while typing
 

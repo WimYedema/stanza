@@ -1,3 +1,4 @@
+/** Watching files of the workspace for any change. */
 import * as vscode from 'vscode';
 
 /** Calls `changed` when a file that matches the pattern changes, is created or is deleted. */

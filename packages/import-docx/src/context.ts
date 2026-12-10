@@ -13,6 +13,10 @@ interface OpenField {
   toc: boolean;
 }
 
+/**
+ * What the import of a Word document knows while it reads the body: its styles, numbering, links
+ * and notes, the fields that are open, and where it is, for the report.
+ */
 export class ImportContext {
   readonly fields: OpenField[] = [];
   /** A table of contents field that was met and not yet turned into a block. */
