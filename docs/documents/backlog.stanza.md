@@ -25,13 +25,6 @@ On 2026-12-09 the product owner put item B-355, the key of a record in its headi
 
 On 2026-12-10 the product owner put the aids for navigating the code with less context first, B-367 to B-374, found after B-277: scripts that answer "where is it" in one call, and splits of the files of more than 1,100 lines.
 
-<!-- stanza: #a9995r9b6k -->
-### B-370: Split the protocol of the document editor by topic
-
-- size: M
-
-Split the protocol of the document editor by topic: `vscode/src/shared/protocol.ts` is 1,234 lines with about 40 exports. The views of the document, the review, the records and data, and the measurement messages become modules of their own under `shared/protocol/`, and `protocol.ts` keeps the two message unions and the parsing of what the webview sends. No change in behaviour.
-
 <!-- stanza: #vscqybfabb -->
 ### B-371: Split the editor's commands
 

@@ -30,7 +30,16 @@ function sourceFiles(folder) {
     }
   };
   walk(join(root, folder));
-  return found.sort();
+  // By folder, then by name, so that each folder is listed once.
+  const split = (file) => [
+    file.slice(0, file.lastIndexOf('/')),
+    file.slice(file.lastIndexOf('/') + 1),
+  ];
+  return found.sort((a, b) => {
+    const [folderA, nameA] = split(a);
+    const [folderB, nameB] = split(b);
+    return folderA === folderB ? nameA.localeCompare(nameB) : folderA.localeCompare(folderB);
+  });
 }
 
 /** The text of a doc comment, without its stars, as one line. */
@@ -49,7 +58,7 @@ const commentText = (comment) =>
  */
 function describe(text) {
   const body = text.replace(/^#!.*\n/, '');
-  const firstImport = body.search(/^import\s/m);
+  const firstImport = body.search(/^(?:import|export)\s/m);
   const head = firstImport < 0 ? '' : body.slice(0, firstImport);
   const headDoc = /\/\*\*[\s\S]*?\*\//.exec(head);
   if (headDoc !== null) return commentText(headDoc[0]);
