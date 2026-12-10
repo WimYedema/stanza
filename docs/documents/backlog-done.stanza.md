@@ -1812,3 +1812,105 @@ Built (ADR 0128): `-`, `*` or `•` and a space at the start of a paragraph make
 Typing shortcuts for headings, code, breaks and marks, in the same way as item 332 and in the ADR of that item: `#` to `######` and a space at the start of a paragraph make a heading of that level, at the top level only (a heading in a list is an error); three backticks and Enter make a code block; `***` or `---` and Enter make a break (ADR 0117); `**text**` makes strong, `*text*` or `_text_` emphasis and `` `text` `` code when the closing characters are typed. A mark that the style does not allow is refused with the notice of ADR 0023, and the characters stay. Backspace straight after undoes each. These are the characters of the file, so an author who knows Markdown types what they know, and one who does not finds the same result as with the toolbar. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 Built (ADR 0128): `#` to `######` and a space make a heading, three backticks and Enter a code block, `***` or `---` and Enter a break, and `**text**`, `*text*`, `_text_` and `` `text` `` the marks. A refused command leaves the characters, with its notice. The webview sends the typed characters to the host before the conversion, so Undo takes back only the conversion.
+
+<!-- stanza: #ctkyr0fsk8 -->
+## B-277: Split the session of the document editor's host
+
+- size: M
+- done: 2026-12-10
+
+Split the session of the document editor's host (found before item 259, product owner 2026-12-03): `host/provider.ts` is 1,246 lines. `EditorSession` keeps about a dozen keys of what it last sent (`usedKey`, `imagesKey`, `threadsKey` and others), each compared by hand; one helper that posts a message only when its value changed replaces them. The review threads (open, status, reattach, edit, post, about 250 lines) become a module of their own. No change in behaviour.
+
+Built: `EditorSession` moved from `host/provider.ts` to `host/editor-session.ts`; the provider keeps the open editors (165 lines). `SentValues` holds what was last sent, by name, and `postChanged` posts a message only when its value changed. The review threads are `host/review-threads.ts`, the review round's status, buttons and watcher `host/review-round-view.ts`, and following a reference `host/follow-reference.ts`. No change in behaviour; the tests of the provider pass unchanged. Along with it, the project changes that the editor asks for are `host/project-edits.ts` and what it is sent of the project `host/project-views.ts`, and the host's copies of the work queue, the file watcher and the reason of an error became `host/work-queue.ts`, `host/watch-files.ts` and `host/errors.ts`.
+
+<!-- stanza: #bx2np4eq2n -->
+## B-367: Module map from the comments at the top of the files
+
+- size: S
+- done: 2026-12-10
+
+Module map from the comments at the top of the files. `node scripts/module-map.mjs [folder]` prints each source file of a package, or of a folder, with the first sentence of the doc comment at its top, one line each. Finding where something lives then takes one call instead of listing a folder and opening files. `docs:check` reports a source file without such a comment, so the map stays complete; tests, fakes and `index.ts` are exempt.
+
+Built: `scripts/module-map.mjs` (`npm run map`) prints each file with the first sentence of its leading comment, else of a doc comment that stands alone, else of the doc comment of its first export. `docs:check` runs it with `--check`; eight files got a comment, and the modules of B-277 a leading one. CLAUDE.md says to read the map before opening files.
+
+<!-- stanza: #4rgf6q0y6c -->
+## B-368: Print a backlog item or an ADR and what it refines
+
+- size: S
+- done: 2026-12-10
+
+Print a backlog item or an ADR and what it refines. `node scripts/docs.mjs B-277` prints the item, from either backlog file, with its fields and text, and the titles of the items in its `depends-on`. `node scripts/docs.mjs 0126` prints the ADR's number, title, status and summary, then the same for each ADR it refines, transitively, one line each; `--full` adds their text. The backlog files are 75 KB and 108 KB and the ADR index 29 KB; this reads none of them whole.
+
+Built: `scripts/docs.mjs` prints an item with what it depends on, what depends on it and the ADRs that name it; an ADR with what it refines and what refines it, each way transitively; and, with `--find`, the items and ADRs whose title or summary has the words. CLAUDE.md points to it.
+
+<!-- stanza: #q7ev75rtyc -->
+## B-369: Trace a message of the webview protocol
+
+- size: XS
+- done: 2026-12-10
+
+Trace a message of the webview protocol. `node scripts/trace-message.mjs review-threads` lists where the message type is declared in `shared/`, and the lines of the host and the webviews that send it (`type: 'review-threads'`) or handle it (`case 'review-threads'`). With no argument it lists the types that are declared but never sent or never handled.
+
+Built: `scripts/trace-message.mjs` lists the declaration, the sends and the handlers of a message type; with no type it checks that each of the 91 declared types is sent and handled, as all are.
+
+<!-- stanza: #a9995r9b6k -->
+## B-370: Split the protocol of the document editor by topic
+
+- size: M
+- done: 2026-12-10
+
+Split the protocol of the document editor by topic: `vscode/src/shared/protocol.ts` is 1,234 lines with about 40 exports. The views of the document, the review, the records and data, and the measurement messages become modules of their own under `shared/protocol/`, and `protocol.ts` keeps the two message unions and the parsing of what the webview sends. No change in behaviour.
+
+Built: `shared/protocol/` holds the two directions with their parsers (`host-messages.ts`, `webview-messages.ts`) and the views by topic (`document.ts`, `images.ts`, `review.ts`, `records.ts`, `measure.ts`), with the checks they share in `checks.ts`. `protocol.ts` re-exports them, so no importer changed. The largest is 331 lines.
+
+<!-- stanza: #vscqybfabb -->
+## B-371: Split the editor's commands
+
+- size: M
+- done: 2026-12-10
+
+Split the editor's commands: `editor/src/commands.ts` is 1,235 lines. The commands become modules by what they act on (text and marks, blocks and lists, tables, references and fields), with `commands.ts` re-exporting them so callers do not change. No change in behaviour.
+
+Built: the planners moved to `editor/src/commands/`: `marks.ts`, `blocks.ts`, `figures.ts` and `tables.ts`, with what they share in `plan.ts`. `commands.ts` keeps the public types and the dispatch (348 lines) and re-exports the three functions other modules use, so no caller changed.
+
+<!-- stanza: #wp11xdn022 -->
+## B-372: Split the CLI's commands
+
+- size: M
+- done: 2026-12-10
+
+Split the CLI's commands: `cli/src/run.ts` is 1,141 lines. Each command, or group of commands, becomes a module, and `run.ts` keeps the parsing of the arguments and the dispatch. No change in behaviour.
+
+Built: the inline commands of `run()` (review inspect and pull, import and adopt, format, migrate, validate, build) became functions, and each command or group moved to `cli/src/commands/`, with what they share (the usage, the forms of files and dates, the report of diagnostics) in `common.ts`. `run.ts` keeps the parsing and checking of the arguments and the dispatch (225 lines); the four copies of its usage closure are one `usageError`.
+
+<!-- stanza: #w5rdbgjbn5 -->
+## B-373: Split the main module of the document webview
+
+- size: M
+- done: 2026-12-10
+
+Split the main module of the document webview: `webview/document/main.ts` is 1,100 lines. The handling of the host's messages and the state they set move out of it, by topic, as in B-277 for the host. No change in behaviour.
+
+Built in part: the timing of the first start (`startup-timing.ts`), the text on its way to the host after a pause (`outgoing-text.ts`), the style at the cursor (`style-at-cursor.ts`) and the diagnostics of the host for the editor (`inline-diagnostics.ts`) moved out; `main.ts` is 974 lines. The handler of the host messages and `start()` stay: they set about 45 variables and panels of the module, and moving them as they are would need a context as large. Grouping that state by topic is B-375.
+
+<!-- stanza: #h3hx80s5nt -->
+## B-374: Split the tests of the document editor's host
+
+- size: S
+- depends-on: B-277
+- done: 2026-12-10
+
+Split the tests of the document editor's host: `host/provider.test.ts` is 1,733 lines. Its shared setup becomes a testing module, and its tests move next to the modules of B-277 that they exercise (review threads, review round, references, project edits). No change in what is tested.
+
+Built: the setup is `host/editor-session.testing.ts`, and the tests are next to what they test: `editor-session.test.ts` (starting, properties, writing, changes from outside, marks, diagnostics, data), `follow-reference.test.ts`, `review-threads.test.ts` and `review-round-view.test.ts`; `provider.test.ts` keeps the page, opening and revealing, startup timings and zoom (342 lines). Each file mocks `vscode` itself. The same 80 tests, all passing.
+
+<!-- stanza: #zw8s5drrwn -->
+## B-375: The state of the document webview by topic
+
+- size: M
+- depends-on: B-373
+- done: 2026-12-10
+
+The state of the document webview by topic (found in B-373): `webview/document/main.ts` is still 974 lines, most of them `start()` and the handler of the host's messages, which read and set about 45 variables and panels of the module. Group that state by topic first (the records and data sets, the images and diagram previews, the diagnostics and fixes, the text on its way to the host), each group an object with the handlers of its messages, so that `handle()` only dispatches; then each group moves to a module. Tests for the handlers come first, as `main.test.ts` covers the start only.
+
+Built: tests for the host's messages first (`main.test.ts`: the count of problems, figure images, the redraw of data-set views, records in sections). Then the state by topic, each in its own module: `project-records.ts` (the data sets, record types and the document's type), `figure-images.ts` (stored pictures and the previews of diagrams not stored yet), `diagrams.ts` (drawing, storing, the source under a diagram, and drawing stale ones) and `around-text.ts` (a click around the text chooses the document). The larger cases of `handle()` are named functions, so it mostly dispatches. `main.ts` went from 974 to 889 lines; the diagnostics and the outgoing text had already moved in B-373.

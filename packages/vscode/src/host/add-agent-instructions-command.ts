@@ -1,11 +1,9 @@
 import * as vscode from 'vscode';
 import { addAgentInstructions, AGENT_INSTRUCTIONS_FILE } from '@stanza/project';
 import { projectRoot, storageOf, uriInProject } from './project-files.js';
+import { reasonOf } from './errors.js';
 
 export const ADD_AGENT_INSTRUCTIONS_COMMAND = 'stanza.addAgentInstructions';
-
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * "Stanza: Add Agent Instructions" writes `AGENTS.md` into the project of the document in front,

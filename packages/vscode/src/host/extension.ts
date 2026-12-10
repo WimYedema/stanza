@@ -1,3 +1,4 @@
+/** The extension: registers the editors, the commands and the checks of Stanza projects. */
 // First, so that it takes the time before the rest of the bundle runs (ADR 0101).
 import { loadedAt } from './load-start.js';
 import { performance } from 'node:perf_hooks';

@@ -47,6 +47,8 @@ import { normalized } from './review.js';
 import { removalBlockers } from './style-removal.js';
 import { buildStylesHtml } from './styles-html.js';
 import { locateStylesheet } from './styles-project.js';
+import { WorkQueue } from './work-queue.js';
+import { watchFiles } from './watch-files.js';
 
 const FAMILY: Record<StyleKind, StyleFamily> = {
   'paragraph-style': 'paragraph',
@@ -279,7 +281,9 @@ export class StylesEditorProvider implements vscode.CustomTextEditorProvider {
 class StylesSession {
   private readonly disposables: vscode.Disposable[] = [];
   /** Everything that happens goes through one queue, in order. */
-  private queue: Promise<void> = Promise.resolve();
+  private readonly queue = new WorkQueue((line) => {
+    this.log.appendLine(line);
+  });
   /** The file has been shown to be the stylesheet of its project, so it may be edited. */
   private accepted = false;
   /** The images sent last, to send them only when they change; the page starts with none. */
@@ -328,15 +332,10 @@ class StylesSession {
         }
       }),
     );
-    const images = vscode.workspace.createFileSystemWatcher('**/*.{png,jpg,jpeg}');
-    const imagesChanged = (): void => {
-      this.enqueue(() => this.sendImages());
-    };
     this.disposables.push(
-      images,
-      images.onDidChange(imagesChanged),
-      images.onDidCreate(imagesChanged),
-      images.onDidDelete(imagesChanged),
+      watchFiles('**/*.{png,jpg,jpeg}', () => {
+        this.enqueue(() => this.sendImages());
+      }),
     );
     // Back to document goes once the document editor it leads to is closed (ADR 0107).
     const tabs = vscode.window.tabGroups as vscode.TabGroups | undefined;
@@ -535,9 +534,7 @@ class StylesSession {
   }
 
   private enqueue(work: () => Promise<void>): void {
-    this.queue = this.queue.then(work).catch((error: unknown) => {
-      this.log.appendLine(error instanceof Error ? (error.stack ?? error.message) : String(error));
-    });
+    this.queue.add(work);
   }
 
   private async post(message: StylesHostMessage): Promise<void> {

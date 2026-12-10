@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RECORD_FIELDS_CLASS } from '@stanza/css';
 import { buildHtml } from '../../host/html.js';
 import type { WebviewMessage } from '../../shared/protocol.js';
 
@@ -15,42 +16,85 @@ const STYLESHEET = readFileSync(
 );
 const SOURCE = '---\nstanza-format: 1\n---\n\n<!-- stanza: #aaaaaaaaaa -->\n# Heading\n';
 
+/** Removes what a loaded webview script listens to, so that the next test's page is its own. */
+const cleanups: (() => void)[] = [];
+
 afterEach(() => {
+  for (const cleanup of cleanups.splice(0)) cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 
+/** Records the listeners that are added to a target from now on, to remove them after the test. */
+function recordListeners(target: Window | Document): void {
+  const add = target.addEventListener.bind(target);
+  vi.spyOn(target, 'addEventListener').mockImplementation(
+    (type: string, listener: EventListenerOrEventListenerObject | null, options?: unknown) => {
+      if (listener === null) return;
+      add(type, listener, options as AddEventListenerOptions);
+      cleanups.push(() => {
+        target.removeEventListener(type, listener, options as EventListenerOptions);
+      });
+    },
+  );
+}
+
+/** Loads the webview script on a fresh page, with what it sends kept and frames run by hand. */
+async function startWebview(): Promise<{
+  readonly sent: WebviewMessage[];
+  readonly receive: (message: unknown) => void;
+  readonly paint: () => void;
+}> {
+  vi.resetModules();
+  recordListeners(window);
+  recordListeners(document);
+  const html = buildHtml({ nonce: 'test', scriptUri: 'webview.js', cspSource: 'test:' });
+  document.documentElement.innerHTML = new DOMParser().parseFromString(
+    html,
+    'text/html',
+  ).documentElement.innerHTML;
+  const sent: WebviewMessage[] = [];
+  vi.stubGlobal('acquireVsCodeApi', () => ({
+    postMessage: (message: WebviewMessage) => {
+      sent.push(message);
+    },
+    getState: () => undefined,
+    setState: () => undefined,
+  }));
+  let frames: FrameRequestCallback[] = [];
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    frames.push(callback);
+    return frames.length;
+  });
+  const paint = (): void => {
+    for (let frame = 0; frame < 2; frame++) {
+      const callbacks = frames;
+      frames = [];
+      for (const callback of callbacks) callback(performance.now());
+    }
+  };
+  await import('./main.js');
+  const receive = (message: unknown): void => {
+    window.dispatchEvent(new MessageEvent('message', { data: message }));
+  };
+  return { sent, receive, paint };
+}
+
+/** The init message of a document, with the fixture stylesheet and a project that is ready. */
+const init = (documentText: string, extra: Record<string, unknown> = {}): unknown => ({
+  type: 'init',
+  documentText,
+  stylesheetText: STYLESHEET,
+  defaults: {},
+  usedIds: [],
+  projectReady: true,
+  ...extra,
+});
+
 describe('staged webview startup', () => {
   it('paints a read-only preview and only enables editing after project IDs arrive, reporting both painted milestones', async () => {
-    const html = buildHtml({ nonce: 'test', scriptUri: 'webview.js', cspSource: 'test:' });
-    document.documentElement.innerHTML = new DOMParser().parseFromString(
-      html,
-      'text/html',
-    ).documentElement.innerHTML;
-    const sent: WebviewMessage[] = [];
-    vi.stubGlobal('acquireVsCodeApi', () => ({
-      postMessage: (message: WebviewMessage) => {
-        sent.push(message);
-      },
-      getState: () => undefined,
-      setState: () => undefined,
-    }));
-    let frames: FrameRequestCallback[] = [];
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-      frames.push(callback);
-      return frames.length;
-    });
-    const paint = (): void => {
-      for (let frame = 0; frame < 2; frame++) {
-        const callbacks = frames;
-        frames = [];
-        for (const callback of callbacks) callback(performance.now());
-      }
-    };
-    await import('./main.js');
-    const receive = (message: unknown): void => {
-      window.dispatchEvent(new MessageEvent('message', { data: message }));
-    };
+    const { sent, receive, paint } = await startWebview();
     receive({
       type: 'init',
       documentText: SOURCE,
@@ -149,5 +193,81 @@ describe('staged webview startup', () => {
     expect(ticket?.getAttribute('href')).toBe('https://other.example/PROJ-123');
     expect(sent.filter((message) => message.type === 'change')).toHaveLength(1);
     receive({ type: 'refused', title: 'Closed', reasons: [], canFormat: false });
+  });
+});
+
+describe('what the host sends about the project', () => {
+  const FIGURE = `${SOURCE}\n<!-- stanza: #fffffffff1 -->\n![Pump](p.png)\n`;
+  const VIEW = `${SOURCE}\n<!-- stanza: #vvvvvvvvv1 .table-grid -->\n\`\`\`stanza-view\ndata: risks\n\`\`\`\n`;
+  const RISK_TYPE = {
+    name: 'risk',
+    label: 'Risk',
+    fields: [{ name: 'title', label: 'Title', type: { kind: 'text' }, required: true }],
+  };
+  const risks = (titles: readonly string[]): unknown => ({
+    name: 'risks',
+    catalogued: true,
+    hasErrors: false,
+    type: RISK_TYPE,
+    records: titles.map((title) => ({ values: { title } })),
+  });
+
+  it('counts the diagnostics of the document in the Problems tab, and drops them when they go', async () => {
+    const { receive } = await startWebview();
+    receive(init(SOURCE));
+    const tab = (): string => document.getElementById('inspector-tab-problems')?.textContent ?? '';
+    expect(tab()).toBe('Problems');
+    receive({
+      type: 'diagnostics',
+      diagnostics: [
+        { severity: 'error', code: 'one', message: 'First.', nodeId: 'aaaaaaaaaa' },
+        { severity: 'warning', code: 'two', message: 'Second.' },
+      ],
+    });
+    expect(tab()).toBe('Problems 2');
+    receive({ type: 'diagnostics', diagnostics: [] });
+    expect(tab()).toBe('Problems');
+  });
+
+  it('shows the images of figures as the host sends them, and one picked at once', async () => {
+    const { receive } = await startWebview();
+    receive(init(FIGURE));
+    const src = (): string | null =>
+      document.querySelector('.ProseMirror .stanza-figure img')?.getAttribute('src') ?? null;
+    const png = (data: string): string => `data:image/png;base64,${data}`;
+    receive({ type: 'figure-images', images: { 'p.png': png('AAAA') } });
+    expect(src()).toBe(png('AAAA'));
+    receive({ type: 'figure-image', purpose: 'replace', src: 'p.png', url: png('BBBB') });
+    expect(src()).toBe(png('BBBB'));
+  });
+
+  it('draws a view from the sets of data, again when they change', async () => {
+    const { receive } = await startWebview();
+    receive(init(VIEW, { dataSets: [risks(['Flood'])], recordTypes: [RISK_TYPE] }));
+    const view = (): string => document.querySelector('.ProseMirror')?.textContent ?? '';
+    expect(view()).toContain('Flood');
+    receive({ type: 'data-sets', sets: [risks(['Flood', 'Drought'])] });
+    expect(view()).toContain('Drought');
+  });
+
+  it('draws records in sections for the type of the document, and not after the type changes', async () => {
+    const { receive } = await startWebview();
+    const typed = (type: string): string =>
+      `---\nstanza-format: 1\ntype: "${type}"\n---\n\n<!-- stanza: #aaaaaaaaaa -->\n## First item\n\n<!-- stanza: #aaaaaaaab1 -->\n- size: M\n`;
+    const ITEM_TYPE = {
+      name: 'item',
+      label: 'Item',
+      fields: [{ name: 'size', label: 'Size', type: { kind: 'text' }, required: false }],
+    };
+    receive(init(typed('backlog'), { recordTypes: [ITEM_TYPE] }));
+    const drawn = (): boolean => document.querySelector(`.${RECORD_FIELDS_CLASS}`) !== null;
+    expect(drawn()).toBe(false);
+    receive({
+      type: 'records',
+      records: [{ documentType: 'backlog', recordType: 'item', level: 2, named: [], keys: [] }],
+    });
+    expect(drawn()).toBe(true);
+    receive({ type: 'external-text', text: typed('note') });
+    expect(drawn()).toBe(false);
   });
 });

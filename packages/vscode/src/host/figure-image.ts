@@ -3,12 +3,10 @@ import * as vscode from 'vscode';
 import { placeFigureImage } from '@stanza/project';
 import { MAX_TEXT_LENGTH, type FigurePurpose, type HostMessage } from '../shared/protocol.js';
 import { storageOf } from './project-files.js';
+import { reasonOf } from './errors.js';
 
 /** The start of a data URL of an image, `data:image/jpeg;base64,`, at its longest. */
 const DATA_URL_PREFIX = 'data:image/jpeg;base64,'.length;
-
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * Asks for a PNG or JPEG for a figure of a document (ADR 0102) and puts it where the document can
