@@ -3,11 +3,9 @@ import * as vscode from 'vscode';
 import { addDocument, loadProjectConfiguration } from '@stanza/project';
 import { projectRoot, uriInProject } from './project-files.js';
 import { documentListStorage } from './document-list-commands.js';
+import { reasonOf } from './errors.js';
 
 export const NEW_DOCUMENT_COMMAND = 'stanza.newDocument';
-
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 /** The entry of the quick pick for a document without a type. */
 const NO_TYPE = 'No type';

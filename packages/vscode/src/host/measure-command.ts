@@ -7,8 +7,10 @@ import {
 } from '../shared/protocol.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { findRoot } from './project-files.js';
-import type { MeasuredActions, StanzaEditorProvider } from './provider.js';
+import type { MeasuredActions } from './editor-session.js';
+import type { StanzaEditorProvider } from './provider.js';
 import type { OpenDurations } from './startup-times.js';
+import { reasonOf } from './errors.js';
 
 /** How often each document is opened cold and warm, and each action is run (ADR 0101). */
 export const MEASURE_RUNS = 20;
@@ -211,7 +213,7 @@ async function measure(
   try {
     await measureProject(editors, diagnostics, log, options);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = reasonOf(error);
     log.appendLine(`Stanza measurement failed: ${message}`);
     // A script waits for the file, so it hears of the failure too. A person gets a message, which is
     // not waited for, so that nothing is held up until it is closed.

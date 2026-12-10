@@ -2,11 +2,9 @@ import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { createProject } from '@stanza/project';
 import { uriInProject, storageOf } from './project-files.js';
+import { reasonOf } from './errors.js';
 
 export const NEW_PROJECT_COMMAND = 'stanza.newProject';
-
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 /** "Stanza: New Project" writes a project into a folder that is picked, and opens its first document (ADR 0042). */
 export function registerNewProject(): vscode.Disposable {

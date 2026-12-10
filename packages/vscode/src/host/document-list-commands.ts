@@ -6,15 +6,13 @@ import { replaceText } from './declare-variant.js';
 import { findRoot, projectRoot, storageOf, uriInProject } from './project-files.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { normalized } from './review.js';
+import { reasonOf } from './errors.js';
 
 export const INITIALIZE_DOCUMENT_LIST_COMMAND = 'stanza.initializeDocumentList';
 export const MOVE_DOCUMENT_UP_COMMAND = 'stanza.moveDocumentUp';
 export const MOVE_DOCUMENT_DOWN_COMMAND = 'stanza.moveDocumentDown';
 export const REGROUP_DOCUMENT_COMMAND = 'stanza.regroupDocument';
 export const FIX_DOCUMENT_LIST_COMMAND = 'stanza.fixDocumentList';
-
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
 
 async function offerSave(document: vscode.TextDocument): Promise<void> {
   const choice = await vscode.window.showInformationMessage(

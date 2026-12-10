@@ -1812,3 +1812,13 @@ Built (ADR 0128): `-`, `*` or `•` and a space at the start of a paragraph make
 Typing shortcuts for headings, code, breaks and marks, in the same way as item 332 and in the ADR of that item: `#` to `######` and a space at the start of a paragraph make a heading of that level, at the top level only (a heading in a list is an error); three backticks and Enter make a code block; `***` or `---` and Enter make a break (ADR 0117); `**text**` makes strong, `*text*` or `_text_` emphasis and `` `text` `` code when the closing characters are typed. A mark that the style does not allow is refused with the notice of ADR 0023, and the characters stay. Backspace straight after undoes each. These are the characters of the file, so an author who knows Markdown types what they know, and one who does not finds the same result as with the toolbar. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 Built (ADR 0128): `#` to `######` and a space make a heading, three backticks and Enter a code block, `***` or `---` and Enter a break, and `**text**`, `*text*`, `_text_` and `` `text` `` the marks. A refused command leaves the characters, with its notice. The webview sends the typed characters to the host before the conversion, so Undo takes back only the conversion.
+
+<!-- stanza: #ctkyr0fsk8 -->
+## B-277: Split the session of the document editor's host
+
+- size: M
+- done: 2026-12-10
+
+Split the session of the document editor's host (found before item 259, product owner 2026-12-03): `host/provider.ts` is 1,246 lines. `EditorSession` keeps about a dozen keys of what it last sent (`usedKey`, `imagesKey`, `threadsKey` and others), each compared by hand; one helper that posts a message only when its value changed replaces them. The review threads (open, status, reattach, edit, post, about 250 lines) become a module of their own. No change in behaviour.
+
+Built: `EditorSession` moved from `host/provider.ts` to `host/editor-session.ts`; the provider keeps the open editors (165 lines). `SentValues` holds what was last sent, by name, and `postChanged` posts a message only when its value changed. The review threads are `host/review-threads.ts`, the review round's status, buttons and watcher `host/review-round-view.ts`, and following a reference `host/follow-reference.ts`. No change in behaviour; the tests of the provider pass unchanged. Along with it, the project changes that the editor asks for are `host/project-edits.ts` and what it is sent of the project `host/project-views.ts`, and the host's copies of the work queue, the file watcher and the reason of an error became `host/work-queue.ts`, `host/watch-files.ts` and `host/errors.ts`.
