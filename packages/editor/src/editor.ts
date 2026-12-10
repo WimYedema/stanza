@@ -102,10 +102,13 @@ import {
   HINT_ACTIVE_CLASS,
   HINT_CLASS,
   HINT_RUN_CLASS,
+  HINT_TEXT_CLASS,
   Hints,
+  blockHints,
   dismissHint,
   hintAtCursor,
   keptDismissals,
+  refreshHints,
   setDismissedHints,
   shownHints,
   useHint,
@@ -339,6 +342,12 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   box-shadow: -14px 0 0 -12px #3794ff;
 }
 
+/* Typed text that a hint would make a reference (ADR 0135): a faint blue underline. */
+.${SCOPE_CLASS} .${HINT_TEXT_CLASS} {
+  text-decoration: underline dotted #3794ff;
+  text-underline-offset: 3px;
+}
+
 .${SCOPE_CLASS} .${CHANGED_CLASS} {
   background-color: #e8f1ff;
 }
@@ -436,6 +445,11 @@ export interface StanzaEditorOptions {
   readonly onHintOpen?: (hint: EditorHint) => void;
   /** Called the first time the cursor comes to a block with a hint, for the live region. */
   readonly onHintReached?: (hint: EditorHint) => void;
+  /**
+   * The keys of the rows of the document's typed tables, with the target of a reference to each
+   * (ADR 0135); `setRowKeys` changes them.
+   */
+  readonly rowKeys?: ReadonlyMap<string, string>;
 }
 
 /** What a replacement of the content changed, as far as it was asked to find out (ADR 0062). */
@@ -584,8 +598,12 @@ export interface StanzaEditor {
   editorBlock(block: number): number;
   /** The hints shown, in the order of the document (ADR 0132). */
   hints(): readonly EditorHint[];
-  /** The hint of the block at the cursor, if it has one. */
+  /** The hint at the cursor: about the text there, or else the first of its block. */
   hintAtCursor(): EditorHint | undefined;
+  /** All the hints of the block of a hint, which its menu lists (ADR 0135). */
+  blockHints(hint: EditorHint): readonly EditorHint[];
+  /** Sets the keys of the rows of the document's typed tables, and looks for hints again. */
+  setRowKeys(keys: ReadonlyMap<string, string>): void;
   /** Uses a hint: its conversion, as one change. False when it is no longer shown. */
   useHint(hint: EditorHint): boolean;
   /** Dismisses a hint: it goes, and stays gone for its block. */
@@ -643,10 +661,12 @@ export function stanzaExtensions(
   replacing: () => boolean = () => false,
   records: () => EditorRecords | undefined = () => undefined,
   shortcutTyped: () => void = () => undefined,
-  hints: Pick<HintsOptions, 'open' | 'reached' | 'typed'> = {
+  hints: Pick<HintsOptions, 'open' | 'reached' | 'typed'> &
+    Partial<Pick<HintsOptions, 'rowKeys'>> = {
     open: () => undefined,
     reached: () => undefined,
     typed: () => false,
+    rowKeys: () => new Map(),
   },
 ): Extensions {
   return [
@@ -691,6 +711,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
   let viewDrawer = options.drawView;
   let recordTypes = options.recordTypes ?? [];
   let records = options.records;
+  let rowKeys: ReadonlyMap<string, string> = options.rowKeys ?? new Map();
   let meta = options.document.meta;
   let editable = options.editable ?? true;
   let replacing = false;
@@ -730,6 +751,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
           open: (hint) => options.onHintOpen?.(hint),
           reached: (hint) => options.onHintReached?.(hint),
           typed: () => meta.type !== undefined,
+          rowKeys: () => rowKeys,
         },
       ),
       Sections.configure({
@@ -990,6 +1012,11 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     editorBlock: (block) => editorIndex(editor.state.doc, block) ?? block,
     hints: () => shownHints(editor.state),
     hintAtCursor: () => hintAtCursor(editor.state),
+    blockHints: (hint) => blockHints(editor.state, hint),
+    setRowKeys(keys) {
+      rowKeys = keys;
+      editor.view.dispatch(refreshHints(editor.state));
+    },
     useHint(hint) {
       if (!editable) return false;
       const tr = useHint(editor.state, hint);

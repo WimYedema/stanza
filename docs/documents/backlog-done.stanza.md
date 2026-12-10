@@ -2017,3 +2017,20 @@ Built (ADR 0134): using a record hint opens the Properties tab at the action, wi
 Editing a long document (ADR 0101, found with item 191): in a document of 3,000 blocks typing, Enter and a style change take about 700 ms (p95 800 to 880 ms) to paint, against 100 ms. Each change converts and serializes the whole document before the paint; splitting it with marks and moving that work after the paint, or doing it for the changed blocks only, are the first things to try. Measure with `scripts/bench/responsiveness.mjs` on the corpus. Added at the request of the product owner.
 
 Built: a keystroke redraws the style classes of the changed blocks only, and the webview converts and serializes the document 100 ms after the last change instead of before the paint; the text still goes to the host 300 ms after the last key. A style or a mark checks the marks that its style does not allow in the changed top-level blocks only, not in the whole document twice. In VS Code 1.150 on the corpus, the long document now takes, at p50 and p95: typing 62 and 72 ms, Enter 17 and 86 ms, Strong 66 and 81 ms, a style change 104 and 122 ms. What is left over the budgets is B-378.
+
+<!-- stanza: #571n6j1fd2 -->
+## B-352: Typed numbers and keys become references
+
+- size: M
+- depends-on: B-330
+- done: 2026-12-10
+
+Typed numbers and keys become references: text that names a numbered figure, table or heading, or a row by its key, as plain text and not as a reference, such as "figure 3", "table 2", "section 2.3", "chapter 4" or "TB3". Such text goes stale when the numbering changes, and links nowhere in the DOCX. Authors write it because it is what they know from Word.
+
+- **Typing.** The picker of item 220 opens after "Figure ". An author who types the number and goes on leaves text. When the label and the number match one target in the document, the text gets the hint "Make reference" (item 330).
+- **Text already there, pasted or imported.** The same hint, and a list of every match in the document with its context, which converts one or all, as item 177 proposes for the titles of headings. That list is the Hints tab of item 354.
+- **A check.** `typed-reference` at the level `info` (ADR 0110), so that the CLI and an agent see it too, and a warning when the number matches no target ("figure 7" in a document of five figures), since the text is then already wrong.
+
+The labels: "figure" and "table" are the caption labels of the stylesheet (ADR 0102), in any case. "Chapter" names a level-1 heading and "section" a heading of a lower level (product owner, 2026-12-09); they need the words for headings of item 248. Figures, tables and keys can be done without item 248. Keys: a word equal to the key of a row of a typed table, or of a record in a section, of the project (ADRs 0121 and 0118), with its case as written; only keys of letters, an optional hyphen and digits, such as TB3, R-12 or B-158, so that a key such as "low" does not mark every use of the word (product owner, 2026-12-09; a setting per record type can come later). It is the form of a key in a heading (ADR 0126). Not matched: a number in another document ("figure 3 of the design notes", item 247). Asked for by the product owner on 2026-12-09.
+
+Built (ADR 0135): in a block that was typed, pasted or edited, each "figure 3", "table 2", "chapter 4" or "section 2.3" that names a numbered target of the document, and each key of a row of a typed table or of a record whose heading holds its key, gets its own hint "Make reference", and its text a faint dotted underline. The margin keeps one button per block; its menu lists every hint of the block, each with its own conversion and Dismiss. Using one puts a number reference in place of the figure or table text, or of the number after the word of a heading, and makes a key a link to its row or record. A key that two tables have is not offered. The warning `typed-reference-no-target` reports a typed number that names no target, except when "of" follows or the document has no numbered targets of the kind. The list of all matches is left to B-354.

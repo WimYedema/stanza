@@ -37,6 +37,13 @@ import {
 } from './style-resolution.js';
 import { RESERVED_TABLE_STYLE, type Stylesheet } from './stylesheet.js';
 import { TOC_STANZA_KIND, readTocOptions, tocStyleName } from './toc.js';
+import {
+  findTypedReferences,
+  typedTarget,
+  typedTargets,
+  typedText,
+  typedTextsOf,
+} from './typed-references.js';
 import { VIEW_STANZA_KIND } from './views.js';
 
 /**
@@ -613,6 +620,28 @@ export function validateDocument(
       reference.blockId,
     );
   }
+  // Typed text that names a number the document does not have is already wrong (ADR 0135).
+  const targets = typedTargets(document, stylesheet);
+  document.blocks.forEach((block, blockIndex) => {
+    for (const content of typedTextsOf(block)) {
+      const text = typedText(content);
+      for (const typed of findTypedReferences(text, stylesheet)) {
+        if (typed.elsewhere || typedTarget(typed, targets) !== undefined) continue;
+        // A document without numbered blocks of the kind writes about them, not to them.
+        if (typed.kind === 'key' || targets.numbers.get(typed.kind)?.size === 0) continue;
+        const written = text.slice(typed.from, typed.to);
+        const kind =
+          typed.kind === 'chapter' || typed.kind === 'section' ? 'numbered heading' : typed.kind;
+        report(
+          'warning',
+          'typed-reference-no-target',
+          `"${written}" names no ${kind} of this document; correct the number, or make it a reference.`,
+          `blocks[${String(blockIndex)}]`,
+          block.id,
+        );
+      }
+    }
+  });
   diagnostics.push(...numberHeadings(document, stylesheet).diagnostics);
   return diagnostics;
 }

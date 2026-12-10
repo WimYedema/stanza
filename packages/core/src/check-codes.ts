@@ -186,6 +186,7 @@ const CODES = {
   'number-reference-mark': check(),
   'number-reference-no-number': check(),
   'number-reference-other-document': check(),
+  'typed-reference-no-target': check('warning'),
   'unknown-link-scheme': check(),
   'missing-link-id': check(),
   'invalid-link-id': check(),

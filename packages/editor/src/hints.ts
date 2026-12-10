@@ -18,6 +18,7 @@ import {
 import { blockStarts, diffBlocks } from './change-marks.js';
 import { changedBlocks } from './changed-blocks.js';
 import { RECORDS_META, type EditorRecords } from './record-sections.js';
+import { typedReferencesIn } from './typed-references.js';
 
 /**
  * Inline hints (ADR 0132): a button in the left margin of a block that offers one conversion, such
@@ -29,6 +30,8 @@ import { RECORDS_META, type EditorRecords } from './record-sections.js';
 export const HINT_CLASS = 'stanza-hint';
 export const HINT_ACTIVE_CLASS = 'stanza-hint-active';
 export const HINT_RUN_CLASS = 'stanza-hint-run';
+/** The typed text of a hint that is about a piece of text (ADR 0135). */
+export const HINT_TEXT_CLASS = 'stanza-hint-text';
 
 /** A hint as the editor has it: where its blocks are now, and what using it does. */
 export interface EditorHint {
@@ -39,6 +42,8 @@ export interface EditorHint {
   readonly label: string;
   readonly why: string;
   readonly conversion: HintConversion;
+  /** The text the hint is about, for one about a piece of text such as "figure 3" (ADR 0135). */
+  readonly span?: { readonly from: number; readonly to: number };
   /**
    * What a dismissal is kept by: the kind and the ID of the first block, or its text when it has
    * no ID, as a paragraph that was typed has none.
@@ -59,12 +64,17 @@ interface Meta {
   readonly dismissed?: readonly string[];
   /** One more dismissed key. */
   readonly dismiss?: string;
+  /** The keys of rows have changed: look again. */
+  readonly refresh?: true;
 }
 
 export const hintsKey = new PluginKey<State>('stanza-hints');
 
-/** The key a dismissal of a hint on this block is kept by. */
-export function hintKey(kind: HintKind, node: EditorNode): string {
+/**
+ * The key a dismissal of a hint on this block is kept by. A hint about a piece of text names it
+ * after the kind, `typed-reference@figure 3` (ADR 0135), which holds no colon.
+ */
+export function hintKey(kind: HintKind | `${HintKind}@${string}`, node: EditorNode): string {
   const id: unknown = node.attrs['id'];
   return typeof id === 'string' ? `${kind}:id:${id}` : `${kind}:text:${node.textContent}`;
 }
@@ -155,6 +165,8 @@ function detect(
   dismissed: ReadonlySet<string>,
   stylesheet: Stylesheet,
   context: RecordHintContext,
+  records: EditorRecords | undefined,
+  rowKeys: ReadonlyMap<string, string>,
 ): EditorHint[] {
   if (touched.length === 0) return [];
   const starts = blockStarts(doc);
@@ -163,7 +175,29 @@ function detect(
   const blocks = blocksOf(doc, looked);
   const found = [...findHints(blocks, stylesheet, only), ...findRecordHints(blocks, context, only)];
   found.sort((a, b) => a.first - b.first);
-  return found.flatMap((hint) => {
+  const typed = typedReferencesIn(doc, looked, stylesheet, records, rowKeys).flatMap(
+    (reference): EditorHint[] => {
+      const index = doc.resolve(reference.from).index(0);
+      const from = starts[index];
+      if (from === undefined) return [];
+      const key = hintKey(`typed-reference@${reference.text}`, doc.child(index));
+      if (dismissed.has(key)) return [];
+      const { kind, word } = reference.typed;
+      return [
+        {
+          kind: 'typed-reference',
+          from,
+          to: from + doc.child(index).nodeSize,
+          label: `Make reference: ${reference.text}`,
+          why: 'A typed number or key goes stale when the numbering changes, and links nowhere in the DOCX. A reference shows the number of its target, always the right one.',
+          conversion: { type: 'reference', kind, target: reference.target, word },
+          span: { from: reference.from, to: reference.to },
+          key,
+        },
+      ];
+    },
+  );
+  const blockHints = found.flatMap((hint): EditorHint[] => {
     const from = starts[hint.first];
     const lastStart = starts[hint.last];
     if (from === undefined || lastStart === undefined) return [];
@@ -181,6 +215,9 @@ function detect(
       },
     ];
   });
+  return [...blockHints, ...typed].sort(
+    (a, b) => a.from - b.from || (a.span?.from ?? 0) - (b.span?.from ?? 0),
+  );
 }
 
 /**
@@ -236,8 +273,14 @@ function draw(
   head: number,
   open: (view: EditorView, hint: EditorHint) => void,
 ): DecorationSet {
-  const decorations = hints.flatMap((hint) => {
+  // One button for each block, whose menu lists all the hints of the block (ADR 0135).
+  const byBlock = new Map<number, EditorHint[]>();
+  for (const hint of hints) byBlock.set(hint.from, [...(byBlock.get(hint.from) ?? []), hint]);
+  const decorations = [...byBlock.values()].flatMap((list) => {
+    const [hint] = list;
+    if (hint === undefined) return [];
     const active = head >= hint.from && head <= hint.to;
+    const label = list.length === 1 ? hint.label : `${String(list.length)} hints`;
     const button = Decoration.widget(
       hint.from + 1,
       (view) => {
@@ -245,8 +288,8 @@ function draw(
         element.type = 'button';
         element.className = active ? `${HINT_CLASS} ${HINT_ACTIVE_CLASS}` : HINT_CLASS;
         element.setAttribute('contenteditable', 'false');
-        element.setAttribute('aria-label', `Hint: ${hint.label}`);
-        element.title = `${hint.label} (Ctrl+.)`;
+        element.setAttribute('aria-label', `Hint: ${label}`);
+        element.title = `${label} (Ctrl+.)`;
         element.tabIndex = -1;
         element.textContent = '\u{1F4A1}';
         element.addEventListener('mousedown', (event) => {
@@ -259,7 +302,11 @@ function draw(
         });
         return element;
       },
-      { side: -1, key: `hint:${hint.key}:${String(active)}`, ignoreSelection: true },
+      {
+        side: -1,
+        key: `hint:${list.map((each) => each.key).join('|')}:${String(active)}`,
+        ignoreSelection: true,
+      },
     );
     const run: Decoration[] = [];
     if (doc.resolve(hint.from).index(0) !== doc.resolve(hint.to - 1).index(0)) {
@@ -268,7 +315,12 @@ function draw(
         return false;
       });
     }
-    return [button, ...run];
+    const texts = list.flatMap((each) =>
+      each.span === undefined
+        ? []
+        : [Decoration.inline(each.span.from, each.span.to, { class: HINT_TEXT_CLASS })],
+    );
+    return [button, ...run, ...texts];
   });
   return DecorationSet.create(doc, decorations);
 }
@@ -277,11 +329,23 @@ function draw(
 export const shownHints = (state: EditorState): readonly EditorHint[] =>
   hintsKey.getState(state)?.hints ?? [];
 
-/** The hint of the block at the cursor, if it has one. */
+/**
+ * The hint at the cursor: one about the text the cursor is in, or else the first hint of the
+ * block at the cursor, if it has one.
+ */
 export function hintAtCursor(state: EditorState): EditorHint | undefined {
   const head = state.selection.head;
-  return shownHints(state).find((hint) => head >= hint.from && head <= hint.to);
+  const hints = shownHints(state);
+  return (
+    hints.find(
+      (hint) => hint.span !== undefined && head >= hint.span.from && head <= hint.span.to,
+    ) ?? hints.find((hint) => head >= hint.from && head <= hint.to)
+  );
 }
+
+/** All the hints of the block a hint is in, in the order of the text (ADR 0135). */
+export const blockHints = (state: EditorState, hint: EditorHint): readonly EditorHint[] =>
+  shownHints(state).filter((each) => each.from === hint.from);
 
 /** A transaction that dismisses a hint: it goes, and stays gone for its block. */
 export const dismissHint = (state: EditorState, hint: EditorHint): Transaction =>
@@ -301,9 +365,46 @@ export function keptDismissals(doc: EditorNode, keys: readonly string[]): string
   });
 }
 
+/** A transaction that looks for hints again, as after the keys of the rows have changed. */
+export const refreshHints = (state: EditorState): Transaction =>
+  state.tr.setMeta(hintsKey, { refresh: true } satisfies Meta).setMeta('addToHistory', false);
+
 /** A transaction that sets the dismissed keys, as the host keeps them for the document. */
 export const setDismissedHints = (state: EditorState, keys: readonly string[]): Transaction =>
   state.tr.setMeta(hintsKey, { dismissed: keys } satisfies Meta);
+
+/**
+ * Typed text as a reference (ADR 0135), as the picker of item 220 makes one: a number reference in
+ * place of "figure 3", or of the number after the word of a heading, which stays; a key keeps its
+ * text and becomes a link to its row or record. The marks of the text stay, but no code or link.
+ */
+function referenceFor(
+  state: EditorState,
+  span: { readonly from: number; readonly to: number },
+  conversion: Extract<HintConversion, { type: 'reference' }>,
+): Transaction | undefined {
+  const tr = state.tr;
+  if (conversion.kind === 'key') {
+    const link = state.schema.marks['link'];
+    if (link === undefined) return undefined;
+    return tr.addMark(span.from, span.to, link.create({ href: `#${conversion.target}` }));
+  }
+  const type = state.schema.nodes['numberRef'];
+  if (type === undefined) return undefined;
+  const heading = conversion.kind === 'chapter' || conversion.kind === 'section';
+  const from = heading ? span.from + conversion.word : span.from;
+  const marks = state.doc
+    .resolve(from + 1)
+    .marks()
+    .filter((mark) => mark.type.name !== 'link' && mark.type.name !== 'code');
+  // The bracket text names what the atom shows (ADR 0133): "figure", "table" or "number".
+  const label = heading ? 'number' : conversion.kind;
+  return tr.replaceWith(
+    from,
+    span.to,
+    type.create({ target: conversion.target, label }, null, marks),
+  );
+}
 
 /**
  * The transaction that uses a hint, or undefined when it is no longer shown or opens the
@@ -312,7 +413,12 @@ export const setDismissedHints = (state: EditorState, keys: readonly string[]): 
  * looks.
  */
 export function useHint(state: EditorState, hint: EditorHint): Transaction | undefined {
-  const current = shownHints(state).find((shown) => shown.key === hint.key);
+  const current = shownHints(state).find(
+    (shown) => shown.key === hint.key && shown.span?.from === hint.span?.from,
+  );
+  if (current?.conversion.type === 'reference' && current.span !== undefined) {
+    return referenceFor(state, current.span, current.conversion);
+  }
   if (current?.conversion.type !== 'heading') return undefined;
   const heading = state.schema.nodes['heading'];
   const strong = state.schema.marks['strong'];
@@ -340,6 +446,8 @@ export interface HintsOptions {
   readonly typed: () => boolean;
   /** The records of the document's type, when it has them. */
   readonly records: () => EditorRecords | undefined;
+  /** The keys of the rows of the document's typed tables, with the target of each (ADR 0135). */
+  readonly rowKeys: () => ReadonlyMap<string, string>;
 }
 
 export const Hints = Extension.create<HintsOptions>({
@@ -353,6 +461,7 @@ export const Hints = Extension.create<HintsOptions>({
     reached: () => undefined,
     typed: () => false,
     records: () => undefined,
+    rowKeys: () => new Map(),
   }),
   addKeyboardShortcuts() {
     return {
@@ -365,7 +474,7 @@ export const Hints = Extension.create<HintsOptions>({
     };
   },
   addProseMirrorPlugins() {
-    const { stylesheet, replacing, open, reached, typed, records } = this.options;
+    const { stylesheet, replacing, open, reached, typed, records, rowKeys } = this.options;
     const announced = new Set<string>();
     const opener = (_view: EditorView, hint: EditorHint): void => {
       open(hint);
@@ -405,6 +514,8 @@ export const Hints = Extension.create<HintsOptions>({
                     dismissed,
                     stylesheet(),
                     recordContext(typed(), records()),
+                    records(),
+                    rowKeys(),
                   )
                 : previous.hints;
             if (hints.length === 0 && previous.hints.length === 0) {

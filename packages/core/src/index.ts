@@ -168,6 +168,17 @@ export {
   resolvePageTemplate,
 } from './page-template.js';
 export { numberHeadings, type HeadingNumbers } from './heading-numbering.js';
+export {
+  NOT_TEXT,
+  findTypedReferences,
+  typedTarget,
+  typedTargets,
+  typedText,
+  typedTextsOf,
+  type TypedReference,
+  type TypedReferenceKind,
+  type TypedTargets,
+} from './typed-references.js';
 export { maxHeadingLevel } from './heading-levels.js';
 export {
   BOLD_LINE_MAX,

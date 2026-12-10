@@ -1,6 +1,7 @@
 import { inlineText, type Block, type HeadingLevel } from './document.js';
 import { numberHeadings } from './heading-numbering.js';
 import type { Stylesheet } from './stylesheet.js';
+import type { TypedReferenceKind } from './typed-references.js';
 
 /**
  * Hints (ADR 0132): a guess at what the author meant by something done by hand, with the one
@@ -10,7 +11,7 @@ import type { Stylesheet } from './stylesheet.js';
  */
 
 /** The kinds of hint, which a dismissal names. */
-export type HintKind = 'bold-line-heading' | 'create-records' | 'add-field';
+export type HintKind = 'bold-line-heading' | 'create-records' | 'add-field' | 'typed-reference';
 
 /** The actions of the Properties tab that a hint can open (ADR 0134). */
 export type HintAction = 'create-data-set' | 'add-field';
@@ -21,7 +22,17 @@ export type HintAction = 'create-data-set' | 'add-field';
  */
 export type HintConversion =
   | { readonly type: 'heading'; readonly level: HeadingLevel }
-  | { readonly type: 'open'; readonly action: HintAction };
+  | { readonly type: 'open'; readonly action: HintAction }
+  /**
+   * Typed text that becomes a reference to `target` (ADR 0135): a number reference in place of
+   * "figure 3", or of the number after the word of a heading (`word` long); a key a link.
+   */
+  | {
+      readonly type: 'reference';
+      readonly kind: TypedReferenceKind;
+      readonly target: string;
+      readonly word: number;
+    };
 
 export interface Hint {
   readonly kind: HintKind;

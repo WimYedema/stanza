@@ -11,6 +11,7 @@ import {
   DEFAULT_PAGE_TEMPLATE_NAME,
   diagramImageKey,
   type Diagnostic,
+  type Document,
   type FieldDeclaration,
   type StyleName,
   type Stylesheet,
@@ -42,6 +43,7 @@ import { createDiagrams } from './diagrams.js';
 import { createNumberList } from './number-list.js';
 import { createLinkPrompt } from './link-prompt.js';
 import { createHintMenu, reachedText } from './hint-menu.js';
+import { rowKeysOf, sameRowKeys } from './row-keys.js';
 import { createReferencePicker } from './reference-picker.js';
 import { installReferenceNavigation } from './reference-navigation.js';
 import { revealBlock } from './reveal.js';
@@ -558,6 +560,17 @@ function onChange(result: ReturnType<StanzaEditor['getDocument']>): void {
   }
   if (!outgoing.change(serializeDocument(result.document))) return;
   pages.update({ document: result.document });
+  updateRowKeys(result.document);
+}
+
+/** The keys of the rows of the document's tables, which typed text can name (ADR 0135). */
+let rowKeys: ReadonlyMap<string, string> = new Map();
+
+function updateRowKeys(document: Document): void {
+  const keys = rowKeysOf(document, project.recordTypes);
+  if (sameRowKeys(keys, rowKeys)) return;
+  rowKeys = keys;
+  editor?.setRowKeys(keys);
 }
 
 function start(message: Extract<HostMessage, { type: 'init' }>): void {
@@ -600,6 +613,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   refused.hidden = true;
   editing.hidden = false;
   step('properties');
+  rowKeys = rowKeysOf(parsed.document, project.recordTypes);
   editor = createStanzaEditor({
     element: element('editor'),
     stylesheet: sheet.stylesheet,
@@ -637,6 +651,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     ...(drawView !== undefined ? { drawView } : {}),
     recordTypes: project.recordTypes,
     ...(records !== undefined ? { records } : {}),
+    rowKeys,
     onOpenRecord: (source) => {
       send({ type: 'open-record', ...source });
     },
@@ -798,6 +813,10 @@ function handle(message: HostMessage): void {
       project.recordTypes = message.types;
       editor?.setRecordTypes(project.recordTypes);
       editor?.setRecords(project.current());
+      if (editor !== undefined) {
+        const now = editor.getDocument().document;
+        if (now !== undefined) updateRowKeys(now);
+      }
       objectTab.refresh();
       toolbar.refresh();
       return;
