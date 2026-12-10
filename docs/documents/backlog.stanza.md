@@ -25,14 +25,6 @@ On 2026-12-09 the product owner put item B-355, the key of a record in its headi
 
 On 2026-12-10 the product owner put the aids for navigating the code with less context first, B-367 to B-374, found after B-277: scripts that answer "where is it" in one call, and splits of the files of more than 1,100 lines.
 
-<!-- stanza: #zw8s5drrwn -->
-### B-375: The state of the document webview by topic
-
-- size: M
-- depends-on: B-373
-
-The state of the document webview by topic (found in B-373): `webview/document/main.ts` is still 974 lines, most of them `start()` and the handler of the host's messages, which read and set about 45 variables and panels of the module. Group that state by topic first (the records and data sets, the images and diagram previews, the diagnostics and fixes, the text on its way to the host), each group an object with the handlers of its messages, so that `handle()` only dispatches; then each group moves to a module. Tests for the handlers come first, as `main.test.ts` covers the start only.
-
 <!-- stanza: #13nvsqg2tz -->
 ### B-360: Hints: records while typing
 

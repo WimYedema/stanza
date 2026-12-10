@@ -9,12 +9,8 @@ import { parseDocument, parseStylesheet, referableRows, serializeDocument } from
 import {
   DEFAULT_PAGE_TEMPLATE_NAME,
   diagramImageKey,
-  isDiagram,
-  mermaidConfig,
-  resolveDiagramTheme,
   type Diagnostic,
   type FieldDeclaration,
-  type RecordType,
   type StyleName,
   type Stylesheet,
 } from '@stanza/core';
@@ -22,16 +18,16 @@ import {
   droppedImagesText,
   parseHostMessage,
   MAX_TEXT_LENGTH,
-  type DataSetView,
   type DroppedImage,
   type HostMessage,
   type InlineFix,
   type MetadataField,
   type Reason,
-  type RecordsView,
   type WebviewMessage,
 } from '../../shared/protocol.js';
 import { measureActions } from './measure.js';
+import { FigureImages } from './figure-images.js';
+import { ProjectRecords } from './project-records.js';
 import { StartupTiming } from './startup-timing.js';
 import { OutgoingText } from './outgoing-text.js';
 import { chosenStyle, editStylesMessage } from './style-at-cursor.js';
@@ -40,9 +36,8 @@ import { createChangesBar } from './changes.js';
 import { createNotices } from './notices.js';
 import { createMetadataPanel } from './metadata.js';
 import { createFigurePrompt } from './figure-prompt.js';
-import { createDiagramDrawer, svgDataUrl } from './diagram-drawer.js';
-import { createDiagramPictures } from './diagram-pictures.js';
-import { createDiagramSource } from './diagram-source.js';
+import { chooseDocumentAroundText } from './around-text.js';
+import { createDiagrams } from './diagrams.js';
 import { createNumberList } from './number-list.js';
 import { createLinkPrompt } from './link-prompt.js';
 import { createReferencePicker } from './reference-picker.js';
@@ -55,9 +50,7 @@ import { createSheet } from '../shared/sheet.js';
 import { createPathBar, isPathBarKey } from './path-bar.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
 import { createObjectTab } from './object-tab.js';
-import { viewDrawer } from './views.js';
 import { buildToolbar } from './toolbar.js';
-import { editorRecords } from './records.js';
 import { createZoom, parseSections, parseViewState, type ViewState } from './view.js';
 import { showRefused } from '../shared/views.js';
 
@@ -86,13 +79,10 @@ const nonce =
 
 let editor: StanzaEditor | undefined;
 let usedIds = new Set<string>();
-/** The images of the figures of the document by `src`, as the host sent them last (ADR 0102). */
-let figureImages: ReadonlyMap<string, string> = new Map();
-/**
- * Drawings of diagrams that the host has not stored yet, by `diagramImageKey`: the preview of a
- * source being edited, and a picture just drawn (item 268). They are shown over the stored ones.
- */
-const previews = new Map<string, string>();
+/** The images of the figures, and the drawings of diagrams not stored yet (ADR 0102, item 268). */
+const figureImages = new FigureImages((images) => {
+  editor?.setFigureImages(images);
+});
 /** What the checks of the project say about this document, shown on the blocks. */
 let inline: readonly Diagnostic[] = [];
 /** The quick fixes of the diagnostics, as the host sent them, for the Problems tab (item 255). */
@@ -101,6 +91,8 @@ let fixes = new WeakMap<Diagnostic, InlineFix>();
 function showThreads(): void {
   reviewTab.place();
 }
+/** The records and data of the project, as the host last sent them (ADRs 0111, 0113, 0118). */
+const project = new ProjectRecords(() => editor?.getStylesheet());
 /** The text of the document on its way to the host, after a pause in typing. */
 const outgoing = new OutgoingText((text) => {
   send({ type: 'change', text });
@@ -171,7 +163,7 @@ const references = createReferencePicker(element('references'), {
   editor: () => editor,
   answered,
   // The rows of its tables of record types, from the document as it is in the editor (item 322).
-  rows: (document) => referableRows(document, recordTypes),
+  rows: (document) => referableRows(document, project.recordTypes),
 });
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
 // Typing "Figure " or "Table " offers references to the numbered blocks (item 220).
@@ -186,81 +178,26 @@ const figures = createFigurePrompt(element('figures'), {
   },
 });
 
-/** The images of the figures as the editor shows them: the stored ones, and the previews. */
-function shownFigureImages(): ReadonlyMap<string, string> {
-  return previews.size === 0 ? figureImages : new Map([...figureImages, ...previews]);
-}
-function showFigureImages(): void {
-  editor?.setFigureImages(shownFigureImages());
-}
 function setPreview(id: string, url: string | undefined): void {
-  if (url === undefined) previews.delete(diagramImageKey(id));
-  else previews.set(diagramImageKey(id), url);
-  showFigureImages();
+  figureImages.setPreview(diagramImageKey(id), url);
 }
 
-/** Mermaid, loaded from the extension the first time a diagram is drawn (item 268). */
-const drawer = createDiagramDrawer(
-  document.querySelector('meta[name="stanza-mermaid"]')?.getAttribute('content') ?? '',
-  nonce,
-);
-/** The configuration Mermaid draws with: the look of the stylesheet (ADR 0104). */
-const diagramConfig = (): Readonly<Record<string, unknown>> | undefined =>
-  editor === undefined ? undefined : mermaidConfig(resolveDiagramTheme(editor.getStylesheet()));
-const diagramPictures = createDiagramPictures({
-  drawer,
-  config: diagramConfig,
-  send,
-  drawn: (id, drawn) => {
-    setPreview(id, svgDataUrl(drawn));
-  },
-  failed: (id, message) => {
-    say(`The diagram ${id} could not be drawn: ${message.split('\n')[0] ?? ''}`);
-  },
-});
-const diagramSource = createDiagramSource({
+/** The diagrams: drawing, storing, editing their source, and drawing stale ones (ADR 0104). */
+const diagrams = createDiagrams({
   editor: () => editor,
-  draw: (id, source) => {
-    const config = diagramConfig();
-    return config === undefined ? Promise.resolve(undefined) : drawer.draw(id, source, config);
-  },
-  preview: (id, drawn) => {
-    setPreview(id, drawn === undefined ? undefined : svgDataUrl(drawn));
-  },
-  store: (id, source) => {
-    diagramPictures.store(id, source);
+  mermaidUri: document.querySelector('meta[name="stanza-mermaid"]')?.getAttribute('content') ?? '',
+  nonce,
+  send,
+  say: (text) => {
+    say(text);
   },
   answered,
+  preview: setPreview,
 });
-
+const diagramSource = diagrams.source;
 /** Opens the source of the selected diagram under its drawing (item 268). */
 function editDiagram(): void {
-  const figure = editor?.getContext().figure;
-  if (figure?.mermaid === undefined || figure.id === undefined) return;
-  diagramSource.open(figure.id, figure.mermaid);
-}
-
-/** The checks that say a diagram needs drawing (ADR 0104). */
-const STALE_DIAGRAM = new Set([
-  'diagram-missing',
-  'diagram-out-of-date',
-  'diagram-picture-invalid',
-]);
-
-/**
- * Draws the diagrams whose stored pictures the checks say are missing or out of date, from their
- * source in the editor (ADR 0104): when a document opens, and when the look of diagrams changed.
- */
-function drawStale(diagnostics: readonly Diagnostic[]): void {
-  const stale = new Set(diagnostics.filter((d) => STALE_DIAGRAM.has(d.code)).map((d) => d.nodeId));
-  if (editor === undefined || stale.size === 0) return;
-  for (const block of editor.getDocument().document?.blocks ?? []) {
-    if (block.type !== 'figure' || !isDiagram(block) || block.id === undefined) continue;
-    // A source that is open is drawn when it is put in the document.
-    if (stale.has(block.id) && block.id !== diagramSource.editing()) {
-      diagramPictures.store(block.id, block.mermaid);
-    }
-  }
+  diagrams.edit();
 }
 const toolbar = buildToolbar(element('toolbar'), {
   editor: () => editor,
@@ -288,10 +225,13 @@ const toolbar = buildToolbar(element('toolbar'), {
     editStylesAtCursor();
   },
   editData: () => {
-    send({ type: 'open-data-editor', ...ownData(editor?.getRecords() ?? [], dataSets ?? []) });
+    send({
+      type: 'open-data-editor',
+      ...ownData(editor?.getRecords() ?? [], project.dataSets ?? []),
+    });
   },
-  recordTypes: () => recordTypes,
-  records: () => currentRecords(),
+  recordTypes: () => project.recordTypes,
+  records: () => project.current(),
 });
 // A double click on a figure shows it in the inspector, and on a diagram opens its source; the
 // click before it has selected it. A double click in the source is the field's own.
@@ -362,26 +302,16 @@ const inspector = createInspector({
     problemsTab.refresh();
   },
 });
-/** The project's sets of data, as the host last sent them, for the views (ADR 0111). */
-let dataSets: readonly DataSetView[] | undefined;
-/** The record types of the project, for its forms (ADR 0113). */
-let recordTypes: readonly RecordType[] = [];
-/** The document types with records in their sections, and the type of this document (ADR 0118). */
-let recordsViews: readonly RecordsView[] = [];
-let documentType: string | undefined;
-const currentRecords = () => editorRecords(recordsViews, recordTypes, documentType);
 /** Draws the records again, after their rule, their record type or the document's type changed. */
 const refreshRecords = (): void => {
-  editor?.setRecords(currentRecords());
+  editor?.setRecords(project.current());
   toolbar.refresh();
 };
-const drawViews = () =>
-  dataSets === undefined ? undefined : viewDrawer(dataSets, () => editor?.getStylesheet());
 
 const objectTab = createObjectTab(objectPanel, {
   editor: () => editor,
-  dataSets: () => dataSets ?? [],
-  recordTypes: () => recordTypes,
+  dataSets: () => project.dataSets ?? [],
+  recordTypes: () => project.recordTypes,
   stylesheet: () => editor?.getStylesheet(),
   answered,
   declareVariant: (style, mark) => {
@@ -478,32 +408,7 @@ function showDocumentProperties(title: boolean): void {
   }
 }
 
-/**
- * A click on what is around the text chooses the document (item 257): the desk around the sheet,
- * as in other design tools, and the cover, title block, header and footer, which show its
- * properties. A drag that started in the text and ended outside it chooses nothing.
- */
-const AROUND_TEXT = '#cover, #title-block, #header, #footer';
-const isAroundText = (target: EventTarget | null): 'background' | 'fields' | undefined => {
-  if (!(target instanceof Element)) return undefined;
-  if (target.closest('button, a, input, select, textarea, #editor, #markers') !== null) {
-    return undefined;
-  }
-  if (target.closest(AROUND_TEXT) !== null) return 'fields';
-  return target.id === 'desk' || target.id === 'sheets' ? 'background' : undefined;
-};
-let downAroundText = false;
-element('desk').addEventListener('mousedown', (event) => {
-  downAroundText = isAroundText(event.target) !== undefined;
-});
-element('desk').addEventListener('click', (event) => {
-  const where = isAroundText(event.target);
-  if (!downAroundText || where === undefined) return;
-  showDocumentProperties(where === 'fields');
-});
-for (const id of ['cover', 'title-block', 'header', 'footer']) {
-  element(id).title = 'Click to show the properties of the document';
-}
+chooseDocumentAroundText(element('desk'), element, showDocumentProperties);
 
 /** Shows the selected figure in the Properties tab, with the focus on its alt text. */
 function showFigure(): void {
@@ -578,7 +483,7 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   links.close();
   figures.close();
   diagramSource.close(false);
-  previews.clear();
+  figureImages.clearPreviews();
   numbers.show(undefined);
   removedFromOutside = 0;
   showChanges();
@@ -609,9 +514,9 @@ function onChange(result: ReturnType<StanzaEditor['getDocument']>): void {
 function start(message: Extract<HostMessage, { type: 'init' }>): void {
   timing.restart();
   step('until the document arrived');
-  if (message.dataSets !== undefined) dataSets = message.dataSets;
-  recordTypes = message.recordTypes ?? [];
-  recordsViews = message.records ?? [];
+  if (message.dataSets !== undefined) project.dataSets = message.dataSets;
+  project.recordTypes = message.recordTypes ?? [];
+  project.setViews(message.records ?? []);
   const sheet = parseStylesheet(message.stylesheetText);
   step('stylesheet');
   const errors = sheet.diagnostics.filter((d) => d.severity === 'error');
@@ -625,10 +530,11 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     refuse('This file cannot be edited visually', parsed.diagnostics.map(reasonOf), false);
     return;
   }
-  documentType = parsed.document.meta.type;
-  const records = currentRecords();
+  project.setDocumentType(parsed.document.meta.type);
+  const records = project.current();
+  const drawView = project.drawViews();
   diagramSource.close(false);
-  previews.clear();
+  figureImages.clearPreviews();
   editor?.destroy();
   element('editor').replaceChildren();
   usedIds = new Set(message.usedIds);
@@ -666,11 +572,9 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       references.open({ replaces: '@' });
     },
     usedIds: () => usedIds,
-    figureImages: shownFigureImages(),
-    ...(dataSets !== undefined
-      ? { drawView: viewDrawer(dataSets, () => editor?.getStylesheet()) }
-      : {}),
-    recordTypes,
+    figureImages: figureImages.shown(),
+    ...(drawView !== undefined ? { drawView } : {}),
+    recordTypes: project.recordTypes,
     ...(records !== undefined ? { records } : {}),
     onOpenRecord: (source) => {
       send({ type: 'open-record', ...source });
@@ -726,22 +630,117 @@ function reportDropped(dropped: readonly DroppedImage[] | undefined): void {
   say(text);
 }
 
+/** A new text of the document from outside: undone, redone, or changed by another editor or tool. */
+function externalText(message: Extract<HostMessage, { type: 'external-text' }>): void {
+  if (editor === undefined) return;
+  const parsed = parseDocument(message.text);
+  if (parsed.diagnostics.length > 0) {
+    refuse('This file cannot be edited visually', parsed.diagnostics.map(reasonOf), false);
+    return;
+  }
+  // The text that came in is newer than anything that was waiting to be sent.
+  outgoing.cancel();
+  const change = editor.setDocument(parsed.document, {
+    cursor: 'at-change',
+    markChanges: message.mark !== false,
+  });
+  removedFromOutside += change.removed;
+  showChanges();
+  showThreads();
+  outgoing.text = serializeDocument(parsed.document);
+  pages.update({ document: parsed.document });
+  metadata.update({ meta: parsed.document.meta }, true);
+  if (project.setDocumentType(parsed.document.meta.type)) refreshRecords();
+}
+
+/** The answer of the host to a properties edit: the document as it now is, or why not. */
+function metadataResult(message: Extract<HostMessage, { type: 'metadata-result' }>): void {
+  if (!metadataPending || editor === undefined) return;
+  metadataPending = false;
+  if (message.ok) {
+    const parsed = parseDocument(message.text);
+    if (parsed.diagnostics.length > 0) {
+      refuse(
+        'The properties result cannot be edited visually',
+        parsed.diagnostics.map(reasonOf),
+        false,
+      );
+      return;
+    }
+    editor.setMetadata(parsed.document.meta);
+    if (project.setDocumentType(parsed.document.meta.type)) refreshRecords();
+    pathBar.refresh();
+    outgoing.text = message.text;
+    pages.update({ document: parsed.document });
+    metadata.complete({ ok: true, meta: parsed.document.meta });
+  } else metadata.complete({ ok: false, message: message.message });
+  setReady(ready);
+}
+
+/** A new stylesheet: the editor, the sheet and the panels take it, unless it has errors. */
+function stylesheetChanged(message: Extract<HostMessage, { type: 'stylesheet' }>): void {
+  const sheet = parseStylesheet(message.text);
+  const errors = sheet.diagnostics.filter((d) => d.severity === 'error');
+  if (errors.length > 0) {
+    say(`The stylesheet has errors: ${errors.map((d) => d.message).join(' ')}`);
+    return;
+  }
+  const problems = editor?.setStylesheet(sheet.stylesheet) ?? [];
+  say(problems.map((d) => d.message).join(' '));
+  if (editor !== undefined && problems.every((d) => d.severity !== 'error')) {
+    pages.update({ stylesheet: sheet.stylesheet });
+    objectTab.refresh();
+    problemsTab.refresh();
+    metadata.update({ templates: templateNames(sheet.stylesheet) });
+  }
+}
+
+/** Times actions in the editor for the host (ADR 0101); nothing is sent from then on. */
+function measureActionsAsked(message: Extract<HostMessage, { type: 'measure-actions' }>): void {
+  const content = element('editor').querySelector<HTMLElement>('.ProseMirror');
+  if (editor === undefined || content === null || !ready || outgoing.measuring) {
+    // Nothing can be measured now; an answer with no runs keeps the host from waiting for one.
+    send({
+      type: 'action-timings',
+      timings: { type: [], enter: [], style: [], strong: [] },
+      applied: { type: 0, enter: 0, style: 0, strong: 0 },
+    });
+    return;
+  }
+  outgoing.measuring = true;
+  void measureActions(editor, content, message.runs, () => documentChanges).then((result) => {
+    send({ type: 'action-timings', ...result });
+  });
+}
+
+/** An image picked for a figure (ADR 0102): shown at once, then inserted or put in place. */
+function figureImagePicked(message: Extract<HostMessage, { type: 'figure-image' }>): void {
+  // The picture is shown at once; the host sends it again once the project is checked.
+  figureImages.add(message.src, message.url);
+  if (message.purpose === 'insert') figures.open(message.src);
+  else if (editor !== undefined) {
+    const command = { type: 'set-figure', src: message.src } as const;
+    answered(command, editor.run(command));
+    editor.focus();
+  }
+}
+
 function handle(message: HostMessage): void {
   switch (message.type) {
     case 'data-sets':
-      dataSets = message.sets;
-      editor?.setViewDrawer(drawViews());
+      project.dataSets = message.sets;
+      editor?.setViewDrawer(project.drawViews());
       objectTab.refresh();
       return;
     case 'record-types':
-      recordTypes = message.types;
-      editor?.setRecordTypes(recordTypes);
-      editor?.setRecords(currentRecords());
+      project.recordTypes = message.types;
+      editor?.setRecordTypes(project.recordTypes);
+      editor?.setRecords(project.current());
       objectTab.refresh();
       toolbar.refresh();
       return;
     case 'records':
-      recordsViews = message.records;
+      project.setViews(message.records);
       refreshRecords();
       return;
     case 'link-schemes':
@@ -753,96 +752,35 @@ function handle(message: HostMessage): void {
     case 'project-ready':
       usedIds = new Set(message.usedIds);
       if (message.dataSets !== undefined) {
-        dataSets = message.dataSets;
-        editor?.setViewDrawer(drawViews());
+        project.dataSets = message.dataSets;
+        editor?.setViewDrawer(project.drawViews());
       }
       projectReady(true);
       toolbar.refresh();
       return;
-    case 'external-text': {
-      if (editor === undefined) return;
-      const parsed = parseDocument(message.text);
-      if (parsed.diagnostics.length > 0) {
-        refuse('This file cannot be edited visually', parsed.diagnostics.map(reasonOf), false);
-        return;
-      }
-      // The text that came in is newer than anything that was waiting to be sent.
-      outgoing.cancel();
-      const change = editor.setDocument(parsed.document, {
-        cursor: 'at-change',
-        markChanges: message.mark !== false,
-      });
-      removedFromOutside += change.removed;
-      showChanges();
-      showThreads();
-      outgoing.text = serializeDocument(parsed.document);
-      pages.update({ document: parsed.document });
-      metadata.update({ meta: parsed.document.meta }, true);
-      if (parsed.document.meta.type !== documentType) {
-        documentType = parsed.document.meta.type;
-        refreshRecords();
-      }
+    case 'external-text':
+      externalText(message);
       return;
-    }
     case 'metadata-fields':
       metadata.update({ fields: fieldMap(message.fields) });
       return;
-    case 'metadata-result': {
-      if (!metadataPending || editor === undefined) return;
-      metadataPending = false;
-      if (message.ok) {
-        const parsed = parseDocument(message.text);
-        if (parsed.diagnostics.length > 0) {
-          refuse(
-            'The properties result cannot be edited visually',
-            parsed.diagnostics.map(reasonOf),
-            false,
-          );
-          return;
-        }
-        editor.setMetadata(parsed.document.meta);
-        if (parsed.document.meta.type !== documentType) {
-          documentType = parsed.document.meta.type;
-          refreshRecords();
-        }
-        pathBar.refresh();
-        outgoing.text = message.text;
-        pages.update({ document: parsed.document });
-        metadata.complete({ ok: true, meta: parsed.document.meta });
-      } else metadata.complete({ ok: false, message: message.message });
-      setReady(ready);
+    case 'metadata-result':
+      metadataResult(message);
       return;
-    }
-    case 'stylesheet': {
-      const sheet = parseStylesheet(message.text);
-      const errors = sheet.diagnostics.filter((d) => d.severity === 'error');
-      if (errors.length > 0) {
-        say(`The stylesheet has errors: ${errors.map((d) => d.message).join(' ')}`);
-        return;
-      }
-      const problems = editor?.setStylesheet(sheet.stylesheet) ?? [];
-      say(problems.map((d) => d.message).join(' '));
-      if (editor !== undefined && problems.every((d) => d.severity !== 'error')) {
-        pages.update({ stylesheet: sheet.stylesheet });
-        objectTab.refresh();
-        problemsTab.refresh();
-        metadata.update({ templates: templateNames(sheet.stylesheet) });
-      }
+    case 'stylesheet':
+      stylesheetChanged(message);
       return;
-    }
     case 'images':
       pages.update({ images: new Map(Object.entries(message.images)) });
       reportDropped(message.dropped);
       return;
     case 'figure-images': {
-      figureImages = new Map(Object.entries(message.images));
       reportDropped(message.dropped);
-      // The host has stored what was drawn; only the preview of a source that is open stays.
       const open = diagramSource.editing();
-      for (const key of [...previews.keys()]) {
-        if (open === undefined || key !== diagramImageKey(open)) previews.delete(key);
-      }
-      showFigureImages();
+      figureImages.setStored(
+        new Map(Object.entries(message.images)),
+        open === undefined ? undefined : diagramImageKey(open),
+      );
       return;
     }
     case 'defaults':
@@ -874,43 +812,20 @@ function handle(message: HostMessage): void {
         say(`${NOT_SEARCHED} Expand All Sections (Ctrl+K Ctrl+J) shows them.`);
       }
       return;
-    case 'measure-actions': {
-      const content = element('editor').querySelector<HTMLElement>('.ProseMirror');
-      if (editor === undefined || content === null || !ready || outgoing.measuring) {
-        // Nothing can be measured now; an answer with no runs keeps the host from waiting for one.
-        send({
-          type: 'action-timings',
-          timings: { type: [], enter: [], style: [], strong: [] },
-          applied: { type: 0, enter: 0, style: 0, strong: 0 },
-        });
-        return;
-      }
-      outgoing.measuring = true;
-      void measureActions(editor, content, message.runs, () => documentChanges).then((result) => {
-        send({ type: 'action-timings', ...result });
-      });
+    case 'measure-actions':
+      measureActionsAsked(message);
       return;
-    }
     case 'navigation-finished':
       navigation.finish();
       return;
-    case 'figure-image': {
-      // The picture is shown at once; the host sends it again once the project is checked.
-      figureImages = new Map([...figureImages, [message.src, message.url]]);
-      showFigureImages();
-      if (message.purpose === 'insert') figures.open(message.src);
-      else if (editor !== undefined) {
-        const command = { type: 'set-figure', src: message.src } as const;
-        answered(command, editor.run(command));
-        editor.focus();
-      }
+    case 'figure-image':
+      figureImagePicked(message);
       return;
-    }
     case 'diagnostics':
       ({ diagnostics: inline, fixes } = inlineDiagnostics(message.diagnostics));
       editor?.setDiagnostics(inline);
       problemsTab.refresh();
-      drawStale(inline);
+      diagrams.drawStale(inline);
       return;
     case 'review-threads':
       reviewTab.setThreads(message.threads);

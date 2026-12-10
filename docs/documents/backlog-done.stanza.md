@@ -1903,3 +1903,14 @@ Built in part: the timing of the first start (`startup-timing.ts`), the text on 
 Split the tests of the document editor's host: `host/provider.test.ts` is 1,733 lines. Its shared setup becomes a testing module, and its tests move next to the modules of B-277 that they exercise (review threads, review round, references, project edits). No change in what is tested.
 
 Built: the setup is `host/editor-session.testing.ts`, and the tests are next to what they test: `editor-session.test.ts` (starting, properties, writing, changes from outside, marks, diagnostics, data), `follow-reference.test.ts`, `review-threads.test.ts` and `review-round-view.test.ts`; `provider.test.ts` keeps the page, opening and revealing, startup timings and zoom (342 lines). Each file mocks `vscode` itself. The same 80 tests, all passing.
+
+<!-- stanza: #zw8s5drrwn -->
+## B-375: The state of the document webview by topic
+
+- size: M
+- depends-on: B-373
+- done: 2026-12-10
+
+The state of the document webview by topic (found in B-373): `webview/document/main.ts` is still 974 lines, most of them `start()` and the handler of the host's messages, which read and set about 45 variables and panels of the module. Group that state by topic first (the records and data sets, the images and diagram previews, the diagnostics and fixes, the text on its way to the host), each group an object with the handlers of its messages, so that `handle()` only dispatches; then each group moves to a module. Tests for the handlers come first, as `main.test.ts` covers the start only.
+
+Built: tests for the host's messages first (`main.test.ts`: the count of problems, figure images, the redraw of data-set views, records in sections). Then the state by topic, each in its own module: `project-records.ts` (the data sets, record types and the document's type), `figure-images.ts` (stored pictures and the previews of diagrams not stored yet), `diagrams.ts` (drawing, storing, the source under a diagram, and drawing stale ones) and `around-text.ts` (a click around the text chooses the document). The larger cases of `handle()` are named functions, so it mostly dispatches. `main.ts` went from 974 to 889 lines; the diagnostics and the outgoing text had already moved in B-373.
