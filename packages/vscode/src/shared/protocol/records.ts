@@ -1,0 +1,182 @@
+/**
+ * Records and data in the messages of the document editor: record types, sets of data and records
+ * in sections (ADRs 0108 to 0113, 0118, 0127).
+ */
+import { MAX_NAME_LENGTH, NODE_ID, isRecord, isStringList } from './checks.js';
+
+/** The types Add field offers (`FIELD_GUESSES` of core, ADR 0127). */
+export const FIELD_GUESSES = ['text', 'number', 'date', 'month', 'yes-no', 'list'] as const;
+export type FieldGuess = (typeof FIELD_GUESSES)[number];
+
+/** A type of a single value of a field (`ValueType` of core, ADR 0108). */
+export type ValueTypeView =
+  | { readonly kind: 'text' | 'rich-text' | 'number' | 'yes-no' }
+  | { readonly kind: 'choice'; readonly values: readonly string[] }
+  | { readonly kind: 'date'; readonly month: boolean }
+  | { readonly kind: 'reference'; readonly to: string };
+
+export interface RecordFieldView {
+  readonly name: string;
+  readonly label: string;
+  readonly type: ValueTypeView | { readonly kind: 'list'; readonly of: ValueTypeView };
+  readonly required: boolean;
+  readonly sequence?: string;
+  readonly builtIn?: boolean;
+}
+
+/** A record type (`RecordType` of core). */
+export interface RecordTypeView {
+  readonly name: string;
+  readonly label: string;
+  readonly fields: readonly RecordFieldView[];
+  readonly key?: string;
+}
+
+/** Where a record is: its file, the block of its table, or its line in a data file. */
+export interface RecordSourceView {
+  readonly path: string;
+  readonly nodeId?: string;
+  readonly line?: number;
+}
+
+/** A set of the project's data that the views of a document draw from (ADR 0111). */
+export interface DataSetView {
+  readonly name: string;
+  readonly catalogued: boolean;
+  readonly hasErrors: boolean;
+  readonly type: RecordTypeView;
+  readonly records: readonly {
+    readonly key?: string;
+    readonly values: Readonly<Record<string, string | readonly string[]>>;
+    readonly source?: RecordSourceView;
+  }[];
+}
+
+/**
+ * The records in the sections of the documents of a type (ADR 0118), as the editor needs them: the
+ * rule of the type, its headings that are no records, and the keys of the set they are in.
+ */
+export interface RecordsView {
+  readonly documentType: string;
+  readonly recordType: string;
+  readonly level: number;
+  readonly body?: string;
+  readonly group?: { readonly level: number; readonly field: string };
+  /** The pattern of a heading that holds the key, `'{number}: {title}'` (ADR 0126). */
+  readonly heading?: string;
+  /** The headings at the level of the records that are sections of the type, not records. */
+  readonly named: readonly string[];
+  /** The keys of the records of the set, as the project was last read, for the next number. */
+  readonly keys: readonly string[];
+}
+
+/** Where a record is, as the webview names it: a path inside the project, a block, a line. */
+export function parseRecordSource(value: Record<string, unknown>): RecordSourceView | undefined {
+  const { path, nodeId, line } = value;
+  if (
+    typeof path !== 'string' ||
+    path.length === 0 ||
+    path.length > MAX_NAME_LENGTH * 10 ||
+    /^(?:[\\/]|[A-Za-z]:)/.test(path) ||
+    path.split(/[\\/]/).includes('..')
+  ) {
+    return undefined;
+  }
+  if (nodeId !== undefined && (typeof nodeId !== 'string' || !NODE_ID.test(nodeId))) {
+    return undefined;
+  }
+  if (line !== undefined && (typeof line !== 'number' || !Number.isInteger(line) || line < 1)) {
+    return undefined;
+  }
+  return {
+    path,
+    ...(nodeId !== undefined ? { nodeId } : {}),
+    ...(line !== undefined ? { line } : {}),
+  };
+}
+
+const isValueType = (value: unknown): boolean => {
+  if (!isRecord(value)) return false;
+  switch (value['kind']) {
+    case 'text':
+    case 'rich-text':
+    case 'number':
+    case 'yes-no':
+      return true;
+    case 'choice':
+      return isStringList(value['values']);
+    case 'date':
+      return typeof value['month'] === 'boolean';
+    case 'reference':
+      return typeof value['to'] === 'string';
+    default:
+      return false;
+  }
+};
+
+const isRecordField = (value: unknown): boolean =>
+  isRecord(value) &&
+  typeof value['name'] === 'string' &&
+  typeof value['label'] === 'string' &&
+  typeof value['required'] === 'boolean' &&
+  isRecord(value['type']) &&
+  (value['type']['kind'] === 'list'
+    ? isValueType(value['type']['of'])
+    : isValueType(value['type']));
+
+/** A set of data as the host sends it: checked in shape, since the webview draws from it. */
+/** A record type as the host sends it, for views and forms (ADRs 0111, 0113). */
+const isRecordTypeView = (type: unknown): boolean =>
+  isRecord(type) &&
+  typeof type['name'] === 'string' &&
+  typeof type['label'] === 'string' &&
+  (type['key'] === undefined || typeof type['key'] === 'string') &&
+  Array.isArray(type['fields']) &&
+  type['fields'].every(isRecordField);
+
+/** The record types of the project, or undefined when the value is not a list of them. */
+export const parseRecordTypes = (value: unknown): RecordTypeView[] | undefined =>
+  Array.isArray(value) && value.every(isRecordTypeView) ? (value as RecordTypeView[]) : undefined;
+
+const isLevel = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 6;
+
+function isRecordsView(value: unknown): value is RecordsView {
+  if (!isRecord(value)) return false;
+  const { documentType, recordType, level, body, group, named, keys } = value;
+  return (
+    typeof documentType === 'string' &&
+    typeof recordType === 'string' &&
+    isLevel(level) &&
+    (body === undefined || typeof body === 'string') &&
+    (group === undefined ||
+      (isRecord(group) && isLevel(group['level']) && typeof group['field'] === 'string')) &&
+    isStringList(named) &&
+    isStringList(keys)
+  );
+}
+
+/** The document types with records in their sections, or undefined when the value is not that. */
+export const parseRecords = (value: unknown): RecordsView[] | undefined =>
+  Array.isArray(value) && value.every(isRecordsView) ? value : undefined;
+
+export function isDataSetView(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { name, catalogued, hasErrors, type, records } = value;
+  return (
+    typeof name === 'string' &&
+    typeof catalogued === 'boolean' &&
+    typeof hasErrors === 'boolean' &&
+    isRecordTypeView(type) &&
+    Array.isArray(records) &&
+    records.every(
+      (record: unknown) =>
+        isRecord(record) &&
+        (record['key'] === undefined || typeof record['key'] === 'string') &&
+        isRecord(record['values']) &&
+        Object.values(record['values']).every(
+          (field) => typeof field === 'string' || isStringList(field),
+        ),
+    )
+  );
+}

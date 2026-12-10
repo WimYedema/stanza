@@ -1852,3 +1852,13 @@ Built: `scripts/docs.mjs` prints an item with what it depends on, what depends o
 Trace a message of the webview protocol. `node scripts/trace-message.mjs review-threads` lists where the message type is declared in `shared/`, and the lines of the host and the webviews that send it (`type: 'review-threads'`) or handle it (`case 'review-threads'`). With no argument it lists the types that are declared but never sent or never handled.
 
 Built: `scripts/trace-message.mjs` lists the declaration, the sends and the handlers of a message type; with no type it checks that each of the 91 declared types is sent and handled, as all are.
+
+<!-- stanza: #a9995r9b6k -->
+## B-370: Split the protocol of the document editor by topic
+
+- size: M
+- done: 2026-12-10
+
+Split the protocol of the document editor by topic: `vscode/src/shared/protocol.ts` is 1,234 lines with about 40 exports. The views of the document, the review, the records and data, and the measurement messages become modules of their own under `shared/protocol/`, and `protocol.ts` keeps the two message unions and the parsing of what the webview sends. No change in behaviour.
+
+Built: `shared/protocol/` holds the two directions with their parsers (`host-messages.ts`, `webview-messages.ts`) and the views by topic (`document.ts`, `images.ts`, `review.ts`, `records.ts`, `measure.ts`), with the checks they share in `checks.ts`. `protocol.ts` re-exports them, so no importer changed. The largest is 331 lines.
