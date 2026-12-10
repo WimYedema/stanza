@@ -16,7 +16,9 @@ const hint: EditorHint = {
 let root: HTMLElement;
 let menu: HintMenu;
 let used: boolean;
+let block: readonly EditorHint[] = [];
 const editor = {
+  blockHints: vi.fn((shown: EditorHint) => (block.length > 0 ? block : [shown])),
   useHint: vi.fn(() => used),
   dismissHint: vi.fn(),
   setDismissedHints: vi.fn((keys: readonly string[]) => keys.filter((key) => key !== 'gone')),
@@ -30,6 +32,7 @@ beforeEach(() => {
   root.hidden = true;
   document.body.append(root);
   used = true;
+  block = [];
   for (const fn of [...Object.values(editor), ...Object.values(host)]) fn.mockClear();
   menu = createHintMenu(root, { ...host, editor: () => editor as unknown as StanzaEditor }, false);
 });
@@ -40,6 +43,35 @@ afterEach(() => {
 const key = (name: string): void => {
   document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
 };
+
+describe('the menu of a block with several hints (ADR 0135)', () => {
+  const typed = (text: string, from: number): EditorHint => ({
+    kind: 'typed-reference',
+    from: 10,
+    to: 60,
+    label: `Make reference: ${text}`,
+    why: 'A typed number or key goes stale.',
+    conversion: { type: 'reference', kind: 'figure', target: 'aaaaaaaaaa', word: 7 },
+    span: { from, to: from + text.length },
+    key: `typed-reference@${text}:text:See figure 1 and table 2.`,
+  });
+
+  it('lists each hint with its own conversion and Dismiss, the one opened focused', () => {
+    const figure = typed('figure 1', 15);
+    const table = typed('table 2', 28);
+    block = [figure, table];
+    menu.open(table);
+    expect([...root.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+      'Make reference: figure 1 Enter',
+      'Dismiss: figure 1 Delete',
+      'Make reference: table 2 Enter',
+      'Dismiss: table 2 Delete',
+    ]);
+    expect(document.activeElement?.textContent).toBe('Make reference: table 2 Enter');
+    key('Delete');
+    expect(editor.dismissHint).toHaveBeenCalledWith(table);
+  });
+});
 
 describe('the menu of a hint (ADR 0132)', () => {
   it('opens at the button with why, the conversion and Dismiss, the conversion focused', () => {

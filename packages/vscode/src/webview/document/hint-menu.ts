@@ -3,8 +3,9 @@ import { MAX_DISMISSED_HINTS } from '../../shared/protocol.js';
 
 /**
  * The menu of a hint (ADR 0132): why it is offered, its one conversion and Dismiss, at the button in
- * the margin. Enter uses the hint, Delete dismisses it, Escape closes the menu, and the focus goes
- * back to the text. The dismissed hints of the document are kept here and sent to the host, which
+ * the margin. A block with several hints, such as two typed references, lists each with its own
+ * conversion and Dismiss (ADR 0135). Enter uses the hint of the focused line, Delete dismisses it,
+ * Escape closes the menu, and the focus goes back to the text. The dismissed hints of the document are kept here and sent to the host, which
  * keeps them in the workspace of the person, never in the files.
  */
 
@@ -41,6 +42,8 @@ export function createHintMenu(root: HTMLElement, host: HintMenuHost, mac: boole
   root.setAttribute('aria-label', 'Hint');
   let dismissed: string[] = [];
   let current: EditorHint | undefined;
+  /** The hint of each button of the menu, for Delete. */
+  let hintOf = new Map<Element, EditorHint>();
 
   function close(refocus: boolean): void {
     if (root.hidden) return;
@@ -92,7 +95,8 @@ export function createHintMenu(root: HTMLElement, host: HintMenuHost, mac: boole
 
   root.addEventListener('keydown', (event) => {
     if (current === undefined) return;
-    const hint = current;
+    const hint =
+      document.activeElement === null ? current : (hintOf.get(document.activeElement) ?? current);
     if (event.key === 'Escape') {
       event.preventDefault();
       close(true);
@@ -116,25 +120,43 @@ export function createHintMenu(root: HTMLElement, host: HintMenuHost, mac: boole
       const editor = host.editor();
       if (editor === undefined) return;
       current = hint;
+      const hints = editor.blockHints(hint);
+      const listed = hints.length > 0 ? hints : [hint];
       const why = document.createElement('p');
       why.textContent = hint.why;
       const keys = document.createElement('p');
       keys.className = 'hint';
       keys.textContent = `${mac ? 'Cmd' : 'Ctrl'}+. opens the hint at the cursor · Esc closes`;
-      const make = item(hint.label, 'Enter', () => {
-        use(hint);
+      hintOf = new Map();
+      let make: HTMLButtonElement | undefined;
+      const lines = listed.flatMap((each) => {
+        const used = item(each.label, 'Enter', () => {
+          use(each);
+        });
+        const drop = item(
+          listed.length === 1
+            ? 'Dismiss for this block'
+            : `Dismiss: ${each.label.replace(/^Make reference: /, '')}`,
+          'Delete',
+          () => {
+            dismiss(each);
+          },
+        );
+        hintOf.set(used, each);
+        hintOf.set(drop, each);
+        if (each === hint || (each.key === hint.key && each.span?.from === hint.span?.from)) {
+          make = used;
+        }
+        return [used, drop];
       });
-      const drop = item('Dismiss for this block', 'Delete', () => {
-        dismiss(hint);
-      });
-      root.replaceChildren(why, make, drop, keys);
+      root.replaceChildren(why, ...lines, keys);
       const box = editor.hintBox(hint);
       if (box !== undefined) {
         root.style.top = `${String(Math.round(box.bottom + 4))}px`;
         root.style.left = `${String(Math.max(8, Math.round(box.left - 32)))}px`;
       }
       root.hidden = false;
-      make.focus();
+      (make ?? lines[0])?.focus();
     },
     close() {
       close(true);

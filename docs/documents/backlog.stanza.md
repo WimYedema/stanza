@@ -27,20 +27,6 @@ On 2026-12-10 the product owner put the aids for navigating the code with less c
 
 On 2026-12-10 the product owner set the content of release 0.6.0, the data release: finish what is there rather than start new themes. In this order: B-364, B-360, B-242 and B-352, then a walk through the extension and Word, and the changelog.
 
-<!-- stanza: #571n6j1fd2 -->
-### B-352: Typed numbers and keys become references
-
-- size: M
-- depends-on: B-330
-
-Typed numbers and keys become references: text that names a numbered figure, table or heading, or a row by its key, as plain text and not as a reference, such as "figure 3", "table 2", "section 2.3", "chapter 4" or "TB3". Such text goes stale when the numbering changes, and links nowhere in the DOCX. Authors write it because it is what they know from Word.
-
-- **Typing.** The picker of item 220 opens after "Figure ". An author who types the number and goes on leaves text. When the label and the number match one target in the document, the text gets the hint "Make reference" (item 330).
-- **Text already there, pasted or imported.** The same hint, and a list of every match in the document with its context, which converts one or all, as item 177 proposes for the titles of headings. That list is the Hints tab of item 354.
-- **A check.** `typed-reference` at the level `info` (ADR 0110), so that the CLI and an agent see it too, and a warning when the number matches no target ("figure 7" in a document of five figures), since the text is then already wrong.
-
-The labels: "figure" and "table" are the caption labels of the stylesheet (ADR 0102), in any case. "Chapter" names a level-1 heading and "section" a heading of a lower level (product owner, 2026-12-09); they need the words for headings of item 248. Figures, tables and keys can be done without item 248. Keys: a word equal to the key of a row of a typed table, or of a record in a section, of the project (ADRs 0121 and 0118), with its case as written; only keys of letters, an optional hyphen and digits, such as TB3, R-12 or B-158, so that a key such as "low" does not mark every use of the word (product owner, 2026-12-09; a setting per record type can come later). It is the form of a key in a heading (ADR 0126). Not matched: a number in another document ("figure 3 of the design notes", item 247). Asked for by the product owner on 2026-12-09.
-
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
 
