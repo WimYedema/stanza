@@ -38,6 +38,13 @@ The rest of the work on data, after the ADRs above. The note `data-model` sets t
 
 The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
 
+<!-- stanza: #j70andxhw4 -->
+### B-364: The records of a document type in the data editor
+
+- size: S
+
+The records of a document type in the data editor: the detail of a document type shows its `record` (the record type of its front matter) as "Record type" and its `file-name`, but not its `records` (ADR 0118), so `backlog` shows "Record type: none" and a file name `{title}`, although it is a list of `backlog-item` records. A Records part shows the record type of the records as a link, their level, the body field, the group (`theme` from the heading at level 2) and the heading pattern (ADR 0126); the row of `record` is named "Metadata record type", and the file name is left out for a type that is never a file of its own. The field inspector says where a field gets its value when the type gives it: "From the heading one level up, in backlog" for `theme`, which today is filled for some records and empty for others without a word why. Read only at first; changing it can follow. Found by the product owner on 2026-12-09.
+
 <!-- stanza: #kpw5jtjg5q -->
 ### B-99: Cell styles chosen by the content of the cell
 

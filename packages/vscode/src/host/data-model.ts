@@ -3,6 +3,7 @@ import {
   applyChecks,
   checkDocumentSectionRules,
   fieldCounts,
+  inlineText,
   metadataRecordType,
   newDocumentFileName,
   nextDocumentKey,
@@ -52,38 +53,63 @@ import type {
  * record types and the document types. Nothing here reads a file.
  */
 
-/** Calls `visit` with each block of the documents, at the top level and in list items. */
-function eachBlock(project: LoadedProject, visit: (path: string, block: Block) => void): void {
-  const walk = (path: string, blocks: readonly (Block | ListItemBlock)[]): void => {
-    for (const block of blocks) {
-      if (block.type === 'list') {
-        for (const item of block.items) walk(path, item.blocks);
-      } else visit(path, block);
-    }
-  };
-  for (const { path, document } of project.documents) walk(path, document.blocks);
+/**
+ * Calls `visit` with each block of the documents, at the top level and in list items, and the text
+ * of the last heading before it, if there is one.
+ */
+function eachBlock(
+  project: LoadedProject,
+  visit: (path: string, block: Block, section: string | undefined) => void,
+): void {
+  for (const { path, document } of project.documents) {
+    let section: string | undefined;
+    const walk = (blocks: readonly (Block | ListItemBlock)[]): void => {
+      for (const block of blocks) {
+        if (block.type === 'list') {
+          for (const item of block.items) walk(item.blocks);
+          continue;
+        }
+        if (block.type === 'heading') section = block.content.map(inlineText).join('').trim();
+        visit(path, block, section);
+      }
+    };
+    walk(document.blocks);
+  }
+}
+
+/** A view in a document, with what names it there: its caption, else its section's heading. */
+interface NamedView extends PlacedView {
+  readonly name?: string;
 }
 
 /** The views of the documents, where they are, in the order of the documents. */
-export function placedViews(project: LoadedProject): readonly PlacedView[] {
-  const placed: PlacedView[] = [];
-  eachBlock(project, (path, block) => {
+export function placedViews(project: LoadedProject): readonly NamedView[] {
+  const placed: NamedView[] = [];
+  eachBlock(project, (path, block, section) => {
     if (block.type !== 'stanza' || block.kind !== VIEW_STANZA_KIND) return;
     const view = readViewBlock(block.text).view;
     if (view === undefined) return;
-    placed.push({ document: path, ...(block.id !== undefined ? { nodeId: block.id } : {}), view });
+    const caption = block.caption?.map(inlineText).join('').trim();
+    const name = caption !== undefined && caption !== '' ? caption : section;
+    placed.push({
+      document: path,
+      ...(block.id !== undefined ? { nodeId: block.id } : {}),
+      ...(name !== undefined && name !== '' ? { name } : {}),
+      view,
+    });
   });
   return placed;
 }
 
-const viewUse = (placed: PlacedView): ViewUse => ({
+const viewUse = (placed: NamedView): ViewUse => ({
   document: placed.document,
   ...(placed.nodeId !== undefined ? { nodeId: placed.nodeId } : {}),
+  ...(placed.name !== undefined ? { name: placed.name } : {}),
   layout: placed.view.layout,
 });
 
 /** The views of the documents by the set they show. */
-function viewUses(placed: readonly PlacedView[]): ReadonlyMap<string, ViewUse[]> {
+function viewUses(placed: readonly NamedView[]): ReadonlyMap<string, ViewUse[]> {
   const uses = new Map<string, ViewUse[]>();
   for (const each of placed) {
     uses.set(each.view.data, [...(uses.get(each.view.data) ?? []), viewUse(each)]);

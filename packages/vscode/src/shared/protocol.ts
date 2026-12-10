@@ -557,10 +557,11 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       };
       const set = name('set');
       const recordType = name('recordType');
-      if ((set === undefined) === (recordType === undefined)) return undefined;
-      return set !== undefined
-        ? { type: 'open-data-editor', set }
-        : { type: 'open-data-editor', recordType: recordType ?? '' };
+      if (set !== undefined && recordType !== undefined) return undefined;
+      if (set !== undefined) return { type: 'open-data-editor', set };
+      return recordType !== undefined
+        ? { type: 'open-data-editor', recordType }
+        : { type: 'open-data-editor' };
     }
     case 'add-record-field': {
       const { recordType, name, guess, at } = value;

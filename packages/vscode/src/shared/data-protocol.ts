@@ -71,6 +71,8 @@ export interface FieldColumn {
 export interface ViewUse {
   readonly document: string;
   readonly nodeId?: string;
+  /** What names the view in its document: its caption, else the heading of its section. */
+  readonly name?: string;
   readonly layout: string;
 }
 

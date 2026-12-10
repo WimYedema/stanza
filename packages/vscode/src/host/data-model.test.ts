@@ -102,10 +102,11 @@ describe('dataModel', () => {
   it('gives the views that show a set and the sets that refer to it', async () => {
     const { sets } = await model();
     const risks = sets.find((set) => set.name === 'risks');
-    expect(risks?.views.map((view) => [view.document, view.layout])).toEqual([
-      ['documents/register.stanza.md', 'grid'],
-      ['documents/register.stanza.md', 'key-value'],
-      ['documents/register.stanza.md', 'grid'],
+    expect(risks?.views.map((view) => [view.document, view.layout, view.name])).toEqual([
+      ['documents/register.stanza.md', 'grid', 'The open risks'],
+      ['documents/register.stanza.md', 'key-value', 'Risk R-001'],
+      // A view without a caption is named by its section.
+      ['documents/register.stanza.md', 'grid', 'Risks dealt with'],
     ]);
     expect(risks?.referredBy).toEqual([{ set: 'actions', field: 'risk', records: 3 }]);
     const owners = sets.find((set) => set.name === 'owners');
