@@ -173,9 +173,11 @@ export {
   BOLD_LINE_MAX,
   findHints,
   type Hint,
+  type HintAction,
   type HintConversion,
   type HintKind,
 } from './hints.js';
+export { findRecordHints, type RecordHintContext } from './record-hints.js';
 export { slotText, slotValue } from './slot-values.js';
 export {
   COVER_END_RESERVE_PT,

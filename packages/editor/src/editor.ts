@@ -637,9 +637,10 @@ export function stanzaExtensions(
   replacing: () => boolean = () => false,
   records: () => EditorRecords | undefined = () => undefined,
   shortcutTyped: () => void = () => undefined,
-  hints: Pick<HintsOptions, 'open' | 'reached'> = {
+  hints: Pick<HintsOptions, 'open' | 'reached' | 'typed'> = {
     open: () => undefined,
     reached: () => undefined,
+    typed: () => false,
   },
 ): Extensions {
   return [
@@ -665,7 +666,7 @@ export function stanzaExtensions(
     NumberSuggestionsPlugin.configure({ stylesheet, records, changed: numberSuggestions }),
     TypingShortcuts.configure({ stylesheet, notice, typed: shortcutTyped }),
     // Before the keys of the editor, so that Ctrl+. opens the hint at the cursor (ADR 0132).
-    Hints.configure({ stylesheet, replacing, ...hints }),
+    Hints.configure({ stylesheet, replacing, records, ...hints }),
     StanzaKeys.configure({ stylesheet, notice }),
     Breaks.configure({ replacing }),
     StanzaPaste.configure({ stylesheet, notice, schemes }),
@@ -722,6 +723,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         {
           open: (hint) => options.onHintOpen?.(hint),
           reached: (hint) => options.onHintReached?.(hint),
+          typed: () => meta.type !== undefined,
         },
       ),
       Sections.configure({

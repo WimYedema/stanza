@@ -16,6 +16,11 @@ export interface HintMenuHost {
   say(text: string): void;
   /** Gives the host every dismissed key of the document, to keep. */
   keep(keys: readonly string[]): void;
+  /**
+   * Opens the Properties tab at the action of a hint that writes outside the document, with the
+   * cursor in its block and the focus on the action (ADR 0134).
+   */
+  openAction(hint: EditorHint): void;
 }
 
 export interface HintMenu {
@@ -48,6 +53,11 @@ export function createHintMenu(root: HTMLElement, host: HintMenuHost, mac: boole
     const editor = host.editor();
     close(false);
     if (editor === undefined) return;
+    if (hint.conversion.type === 'open') {
+      host.openAction(hint);
+      host.say(`${hint.label.replace(/…$/, '')}: in the Properties tab.`);
+      return;
+    }
     host.flush();
     if (editor.useHint(hint)) {
       host.flush();

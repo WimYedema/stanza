@@ -2,6 +2,7 @@ import {
   BREAK_REPEATED_NOTICE,
   NOT_SEARCHED,
   createStanzaEditor,
+  type EditorHint,
   type StanzaEditor,
 } from '@stanza/editor';
 import { ownData } from './data-sections.js';
@@ -182,6 +183,9 @@ const hintMenu = createHintMenu(
     },
     keep: (keys) => {
       send({ type: 'dismissed-hints', keys });
+    },
+    openAction: (hint) => {
+      showHintAction(hint);
     },
   },
   mac,
@@ -435,6 +439,24 @@ function showDocumentProperties(title: boolean): void {
 }
 
 chooseDocumentAroundText(element('desk'), element, showDocumentProperties);
+
+/**
+ * Shows the action of a hint in the Properties tab (ADR 0134): the cursor goes into its block, and
+ * the focus to the first control of Create data set or of Add field.
+ */
+function showHintAction(hint: EditorHint): void {
+  if (editor === undefined || hint.conversion.type !== 'open') return;
+  editor.selectAt(hint.from + 1);
+  pathBar.refresh();
+  inspector.show('object');
+  objectTab.refresh();
+  problemsTab.refresh();
+  const control =
+    hint.conversion.action === 'create-data-set'
+      ? '[aria-label="Name of the data set"]'
+      : 'select[aria-label^="Type of "]';
+  objectPanel.querySelector<HTMLElement>(control)?.focus();
+}
 
 /** Shows the selected figure in the Properties tab, with the focus on its alt text. */
 function showFigure(): void {

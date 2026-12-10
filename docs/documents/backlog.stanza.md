@@ -25,13 +25,28 @@ On 2026-12-09 the product owner put item B-355, the key of a record in its headi
 
 On 2026-12-10 the product owner put the aids for navigating the code with less context first, B-367 to B-374, found after B-277: scripts that answer "where is it" in one call, and splits of the files of more than 1,100 lines.
 
-<!-- stanza: #13nvsqg2tz -->
-### B-360: Hints: records while typing
+On 2026-12-10 the product owner set the content of release 0.6.0, the data release: finish what is there rather than start new themes. In this order: B-364, B-360, B-242 and B-352, then a walk through the extension and Word, and the changelog.
 
-- size: S
-- depends-on: B-330, B-358, B-359
+<!-- stanza: #annpdp1ybk -->
+### B-242: Editing a long document
 
-Hints: records while typing. A heading that starts with a key of the form of ADR 0126, `B-1: First item`, in a document without records, gets the hint "Create records", which is B-358. A line `name: value` under a record that names no field gets "Add field", which is B-359. A list of `name: value` lines under headings of one level in a document without records gets "Create records" once, for the level. Postponed by the product owner on 2026-12-09 until the hints of B-330 exist. Proposed with the product owner on 2026-12-09.
+- size: M
+
+Editing a long document (ADR 0101, found with item 191): in a document of 3,000 blocks typing, Enter and a style change take about 700 ms (p95 800 to 880 ms) to paint, against 100 ms. Each change converts and serializes the whole document before the paint; splitting it with marks and moving that work after the paint, or doing it for the changed blocks only, are the first things to try. Measure with `scripts/bench/responsiveness.mjs` on the corpus. Added at the request of the product owner.
+
+<!-- stanza: #571n6j1fd2 -->
+### B-352: Typed numbers and keys become references
+
+- size: M
+- depends-on: B-330
+
+Typed numbers and keys become references: text that names a numbered figure, table or heading, or a row by its key, as plain text and not as a reference, such as "figure 3", "table 2", "section 2.3", "chapter 4" or "TB3". Such text goes stale when the numbering changes, and links nowhere in the DOCX. Authors write it because it is what they know from Word.
+
+- **Typing.** The picker of item 220 opens after "Figure ". An author who types the number and goes on leaves text. When the label and the number match one target in the document, the text gets the hint "Make reference" (item 330).
+- **Text already there, pasted or imported.** The same hint, and a list of every match in the document with its context, which converts one or all, as item 177 proposes for the titles of headings. That list is the Hints tab of item 354.
+- **A check.** `typed-reference` at the level `info` (ADR 0110), so that the CLI and an agent see it too, and a warning when the number matches no target ("figure 7" in a document of five figures), since the text is then already wrong.
+
+The labels: "figure" and "table" are the caption labels of the stylesheet (ADR 0102), in any case. "Chapter" names a level-1 heading and "section" a heading of a lower level (product owner, 2026-12-09); they need the words for headings of item 248. Figures, tables and keys can be done without item 248. Keys: a word equal to the key of a row of a typed table, or of a record in a section, of the project (ADRs 0121 and 0118), with its case as written; only keys of letters, an optional hyphen and digits, such as TB3, R-12 or B-158, so that a key such as "low" does not mark every use of the word (product owner, 2026-12-09; a setting per record type can come later). It is the form of a key in a heading (ADR 0126). Not matched: a number in another document ("figure 3 of the design notes", item 247). Asked for by the product owner on 2026-12-09.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
@@ -39,13 +54,6 @@ Hints: records while typing. A heading that starts with a key of the form of ADR
 The rest of the work on data, after the ADRs above. The note `data-model` sets the model: records, record types, keys, the catalogue, document types and views, kept apart from the data. Items 101 and 102 build ADR 0113 (forms); item 99 and the other table items are later properties of a view (ADR 0111).
 
 The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
-
-<!-- stanza: #j70andxhw4 -->
-### B-364: The records of a document type in the data editor
-
-- size: S
-
-The records of a document type in the data editor: the detail of a document type shows its `record` (the record type of its front matter) as "Record type" and its `file-name`, but not its `records` (ADR 0118), so `backlog` shows "Record type: none" and a file name `{title}`, although it is a list of `backlog-item` records. A Records part shows the record type of the records as a link, their level, the body field, the group (`theme` from the heading at level 2) and the heading pattern (ADR 0126); the row of `record` is named "Metadata record type", and the file name is left out for a type that is never a file of its own. The field inspector says where a field gets its value when the type gives it: "From the heading one level up, in backlog" for `theme`, which today is filled for some records and empty for others without a word why. Read only at first; changing it can follow. Found by the product owner on 2026-12-09.
 
 <!-- stanza: #kpw5jtjg5q -->
 ### B-99: Cell styles chosen by the content of the cell
@@ -184,13 +192,6 @@ Typed section numbers in headings: a heading that starts with a number such as `
 
 The host is busy while a large project loads (ADR 0101, found with item 191): since item 238 reads the files with Node, the corpus of 500 documents loads in the extension in about 0.85 s after the document is sent, close to the 0.76 s of `npm run bench`, but the host answers no message from any editor until it is done, so a click or a change made meanwhile waits. Keep the host responsive during the load, for example by giving way between documents, and check that the cold open until editable stays within 2 s on the corpus with `scripts/bench/responsiveness.mjs`. Keep the wait for project IDs (ADR 0078). Added at the request of the product owner; rewritten on 2026-11-27 after item 238.
 
-<!-- stanza: #annpdp1ybk -->
-### B-242: Editing a long document
-
-- size: M
-
-Editing a long document (ADR 0101, found with item 191): in a document of 3,000 blocks typing, Enter and a style change take about 700 ms (p95 800 to 880 ms) to paint, against 100 ms. Each change converts and serializes the whole document before the paint; splitting it with marks and moving that work after the paint, or doing it for the changed blocks only, are the first things to try. Measure with `scripts/bench/responsiveness.mjs` on the corpus. Added at the request of the product owner.
-
 <!-- stanza: #6ytvxk1qaq -->
 ### B-334: Signature and address block, design and ADR first
 
@@ -228,20 +229,6 @@ Capitals as a style property: a text property `capitals`, `all` or `small`, on p
 - depends-on: B-331, B-333, B-347
 
 Word import: the import of ADR 0043 finds the habits that the hints find in the editor: bold lines used as headings, typed numbers in headings, paragraphs with bullet characters, typed captions and spaces or tabs for alignment. The ADR decides which it converts, where the result is certain (bullet characters at one indent, a typed number that equals the computed one), and which it lists in the import report with the paragraph. Page breaks before most level-1 headings give a line in the report that proposes `page-break-before` on `heading-1`; today the report says only "Page breaks were left out." Proposed 2026-12-09 after a look at research on how people use word processors.
-
-<!-- stanza: #571n6j1fd2 -->
-### B-352: Typed numbers and keys become references
-
-- size: M
-- depends-on: B-330
-
-Typed numbers and keys become references: text that names a numbered figure, table or heading, or a row by its key, as plain text and not as a reference, such as "figure 3", "table 2", "section 2.3", "chapter 4" or "TB3". Such text goes stale when the numbering changes, and links nowhere in the DOCX. Authors write it because it is what they know from Word.
-
-- **Typing.** The picker of item 220 opens after "Figure ". An author who types the number and goes on leaves text. When the label and the number match one target in the document, the text gets the hint "Make reference" (item 330).
-- **Text already there, pasted or imported.** The same hint, and a list of every match in the document with its context, which converts one or all, as item 177 proposes for the titles of headings. That list is the Hints tab of item 354.
-- **A check.** `typed-reference` at the level `info` (ADR 0110), so that the CLI and an agent see it too, and a warning when the number matches no target ("figure 7" in a document of five figures), since the text is then already wrong.
-
-The labels: "figure" and "table" are the caption labels of the stylesheet (ADR 0102), in any case. "Chapter" names a level-1 heading and "section" a heading of a lower level (product owner, 2026-12-09); they need the words for headings of item 248. Figures, tables and keys can be done without item 248. Keys: a word equal to the key of a row of a typed table, or of a record in a section, of the project (ADRs 0121 and 0118), with its case as written; only keys of letters, an optional hyphen and digits, such as TB3, R-12 or B-158, so that a key such as "low" does not mark every use of the word (product owner, 2026-12-09; a setting per record type can come later). It is the form of a key in a heading (ADR 0126). Not matched: a number in another document ("figure 3 of the design notes", item 247). Asked for by the product owner on 2026-12-09.
 
 <!-- stanza: #xzt4pttz8z -->
 ### B-354: The Hints tab in the inspector

@@ -7,6 +7,7 @@ import { TextSelection } from '@tiptap/pm/state';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseStylesheet } from '@stanza/format';
 import { stanzaExtensions } from './editor.js';
+import type { EditorRecords } from './record-sections.js';
 import {
   HINT_ACTIVE_CLASS,
   HINT_CLASS,
@@ -59,6 +60,14 @@ const paragraph = (text: string, bold = false) => ({
 });
 
 function open(...blocks: object[]): Editor {
+  return openWith({}, ...blocks);
+}
+
+/** Opens the blocks in a document with a type, or with records of a type (ADR 0134). */
+function openWith(
+  context: { readonly typed?: boolean; readonly records?: EditorRecords },
+  ...blocks: object[]
+): Editor {
   const extensions = stanzaExtensions(
     () => stylesheet,
     () => undefined,
@@ -72,9 +81,13 @@ function open(...blocks: object[]): Editor {
     undefined,
     undefined,
     () => replacing,
+    () => context.records,
     undefined,
-    undefined,
-    { open: (hint) => opened.push(hint), reached: (hint) => reached.push(hint) },
+    {
+      open: (hint) => opened.push(hint),
+      reached: (hint) => reached.push(hint),
+      typed: () => context.typed === true || context.records !== undefined,
+    },
   );
   editor = new Editor({ element, extensions, content: { type: 'doc', content: blocks } });
   return editor;
@@ -228,5 +241,64 @@ describe('inline hints (ADR 0132)', () => {
       new KeyboardEvent('keydown', { key: '.', ctrlKey: true, bubbles: true }),
     );
     expect(opened.map((hint) => hint.label)).toEqual(['Make heading 1.1']);
+  });
+});
+
+const fieldList = (...lines: string[]) => ({
+  type: 'bulletList',
+  content: lines.map((line) => ({
+    type: 'listItem',
+    content: [{ type: 'paragraph', content: [{ type: 'text', text: line }] }],
+  })),
+});
+
+/** Types text at the end of the top-level block with this number. */
+function typeAtEnd(current: Editor, block: number, text: string): void {
+  const end = startOf(current, block + 1) - 1;
+  // The end of the text of a list is inside its last item's paragraph.
+  const at = current.state.doc.child(block).type.name === 'bulletList' ? end - 2 : end;
+  current.view.dispatch(current.state.tr.insertText(text, at));
+}
+
+describe('record hints (item 360, ADR 0134)', () => {
+  it('offers Create records on a heading typed with a key, which opens and changes nothing', () => {
+    const current = open(heading(2, 'B-1: Firs'), paragraph('Text.'));
+    typeAtEnd(current, 0, 't');
+    const [hint] = shownHints(current.state);
+    expect(hint).toMatchObject({
+      kind: 'create-records',
+      label: 'Create records…',
+      conversion: { type: 'open', action: 'create-data-set' },
+    });
+    if (hint === undefined) throw new Error('No hint.');
+    expect(useHint(current.state, hint)).toBeUndefined();
+  });
+
+  it('offers nothing of the kind in a document that has a type', () => {
+    const current = openWith({ typed: true }, heading(2, 'B-1: Firs'));
+    typeAtEnd(current, 0, 't');
+    expect(shownHints(current.state)).toEqual([]);
+  });
+
+  it('offers Add field on a list of fields typed with a line that names no field', () => {
+    const records: EditorRecords = {
+      rule: { type: 'item', level: 3 },
+      recordType: {
+        name: 'item',
+        label: 'Item',
+        fields: [
+          { name: 'title', label: 'Title', type: { kind: 'text' }, required: true },
+          { name: 'size', label: 'Size', type: { kind: 'text' }, required: false },
+        ],
+      },
+    };
+    const current = openWith(
+      { records },
+      heading(3, 'B-1: First'),
+      fieldList('size: M', 'owner: An'),
+    );
+    expect(shownHints(current.state)).toEqual([]);
+    typeAtEnd(current, 1, 'n');
+    expect(shownHints(current.state).map((hint) => hint.label)).toEqual(['Add field owner…']);
   });
 });

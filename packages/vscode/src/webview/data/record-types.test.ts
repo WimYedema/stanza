@@ -226,6 +226,25 @@ describe('fieldInspector', () => {
     expect(lastDraft()).toEqual({ ...draftOf(STATUS), required: false });
   });
 
+  it('says where the document types with records take the value from (B-364)', () => {
+    const theme: FieldView = {
+      ...STATUS,
+      sources: [
+        { documentType: 'backlog', kind: 'group' },
+        { documentType: 'backlog-done', kind: 'fields' },
+      ],
+    };
+    root.append(fieldInspector(RISK, theme, undefined, undefined, TYPES, fieldAct));
+    expect([...root.querySelectorAll('.field-sources li')].map((each) => each.textContent)).toEqual(
+      [
+        'From the heading one level up, in backlog.',
+        "Only from the record's own list of fields, in backlog-done; empty where it does not name it.",
+      ],
+    );
+    root.replaceChildren(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, fieldAct));
+    expect(root.querySelector('.field-sources')).toBeNull();
+  });
+
   it('lists the built-in types first, then a reference to each record type', () => {
     root.append(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, fieldAct));
     const type = select('Type');

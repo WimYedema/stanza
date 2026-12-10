@@ -1986,3 +1986,24 @@ Built: a paragraph with no named style, of one line of at most 80 characters, bo
 References with computed text to numbered headings, and "section" as a typing shortcut (ADR 0102, ADR 0011, after item 220): `![section](stanza:number:<heading id>)` shows the number of a heading whose style numbers it, "section 2.3", in the editor and in DOCX, as a link to the heading; a heading without a number is an error, as a figure without a caption is. Typing the word for headings followed by a space offers the numbered headings of the document, with the same list, keys and rules as for figures and tables (item 220). Decided by the product owner on 2026-12-09: "chapter" names a level-1 heading and "section" a heading of a lower level, so there are two words. Decided on 2026-12-10 (ADR 0133): the reference shows only the number, "2.3", as Word's cross-reference to a heading does, and the typed word stays as text; the words come from a new stylesheet section `headings`. Asked for by the product owner, 2026-11-29; moved up from Later on 2026-12-09, for item 352.
 
 Built: `![number](stanza:number:<heading id>)` shows the number of a numbered heading, "2.3", in the editor, in captions and in DOCX, as a link to the heading; one to a heading whose style does not number it is `number-reference-no-number`. A `headings` section of the stylesheet names the words, `Chapter` and `Section` by default. Typing "chapter " offers the numbered level-1 headings and "section " those of the lower levels, in the list of item 220; choosing one keeps the typed word and inserts the reference after it, and keeps a full stop typed after the number. The general shape of atoms for other properties is in ADR 0133; heading text is B-176, record fields B-321 and page numbers B-377.
+
+<!-- stanza: #j70andxhw4 -->
+## B-364: The records of a document type in the data editor
+
+- size: S
+- done: 2026-12-10
+
+The records of a document type in the data editor: the detail of a document type shows its `record` (the record type of its front matter) as "Record type" and its `file-name`, but not its `records` (ADR 0118), so `backlog` shows "Record type: none" and a file name `{title}`, although it is a list of `backlog-item` records. A Records part shows the record type of the records as a link, their level, the body field, the group (`theme` from the heading at level 2) and the heading pattern (ADR 0126); the row of `record` is named "Metadata record type", and the file name is left out for a type that is never a file of its own. The field inspector says where a field gets its value when the type gives it: "From the heading one level up, in backlog" for `theme`, which today is filled for some records and empty for others without a word why. Read only at first; changing it can follow. Found by the product owner on 2026-12-09.
+
+Built: the detail of a document type names its metadata type "Metadata record type" and, for a type with records, has a part Records: the record type as a link, the level, the body field, the group with the level it comes from, and the heading pattern. A type with records and no `file-name` shows no file name. The field inspector lists, for each document type whose records are of the field's type, where the value comes from: the heading one level up, the text under the heading, the heading, or the key in it; where one type gives a field from the document and another does not, the other says it comes only from the record's own list of fields, which is why `theme` is empty in `backlog-done`. Read only, as proposed.
+
+<!-- stanza: #13nvsqg2tz -->
+## B-360: Hints: records while typing
+
+- size: S
+- depends-on: B-330, B-358, B-359
+- done: 2026-12-10
+
+Hints: records while typing. A heading that starts with a key of the form of ADR 0126, `B-1: First item`, in a document without records, gets the hint "Create records", which is B-358. A line `name: value` under a record that names no field gets "Add field", which is B-359. A list of `name: value` lines under headings of one level in a document without records gets "Create records" once, for the level. Postponed by the product owner on 2026-12-09 until the hints of B-330 exist. Proposed with the product owner on 2026-12-09.
+
+Built (ADR 0134): using a record hint opens the Properties tab at the action, with the cursor in the block and the focus on its first control, and writes nothing itself. Create records is offered in a document without a type on a touched heading that starts with a key, or on a heading of a level where two or more headings each have a list of only `name: value` lines; once per level. Add field is offered in a document with records on a touched list of fields with lines that name no field of the record type ("Add field owner…", or "Add fields…"). The detectors are `findRecordHints` in core.
