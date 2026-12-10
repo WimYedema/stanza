@@ -45,7 +45,9 @@ export type PropertyType =
   | { readonly kind: 'borders' }
   | { readonly kind: 'border' }
   | { readonly kind: 'header-row' }
-  | { readonly kind: 'banded-rows' };
+  | { readonly kind: 'banded-rows' }
+  /** Codes of checks, each with the reason it is suppressed (ADR 0130). */
+  | { readonly kind: 'suppress' };
 
 export interface StyleProperty {
   /** The name in the stylesheet file, in kebab-case. */
@@ -124,6 +126,11 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   {
     key: 'label',
     type: { kind: 'text' },
+    places: ['paragraph-style', 'character-style', 'table-style', 'break-style'],
+  },
+  {
+    key: 'suppress',
+    type: { kind: 'suppress' },
     places: ['paragraph-style', 'character-style', 'table-style', 'break-style'],
   },
   ...TEXT_PROPERTIES,

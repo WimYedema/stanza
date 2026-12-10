@@ -51,12 +51,17 @@ paragraph-styles:
   heading-4:
     based-on: heading-3
     italic: true
+    variants:
+      emphasis:
+        italic: false
 
   heading-5:
     based-on: heading-4
+    size: 10
 
   heading-6:
     based-on: heading-5
+    size: 9
 
   code:
     based-on: body

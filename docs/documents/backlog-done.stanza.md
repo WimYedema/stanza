@@ -1924,3 +1924,23 @@ Built: tests for the host's messages first (`main.test.ts`: the count of problem
 Empty paragraphs from Word on paste: check what paste does with an empty paragraph and with a run of them. Word authors use them for vertical space. They must not arrive as empty paragraphs. Typing is done (ADR 0117). Today the cleaner of ADR 0023 keeps them: Word writes an empty paragraph to the clipboard as `<p class=MsoNormal><o:p>&nbsp;</o:p></p>` and Google Docs as `<p><br></p>`, which become a paragraph of one space, and the editor drops an empty paragraph only when the cursor leaves it. So the page shows lines that the file drops. A paragraph that holds only white space counts as empty. Proposal: paste does what Word import does (ADR 0117), so the two agree: a run of empty paragraphs between two paragraphs of the body becomes one break, and an empty paragraph elsewhere is dropped. Decide with the product owner whether a run on paste should be dropped instead, since a paste from Word may hold many. In the same step, spaces and tabs at the start of a pasted paragraph are dropped: a first-line indent belongs to the style. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 Built (ADR 0129): the cleaner of pasted HTML (`paste-html.ts`) treats empty paragraphs as Word import does. A run of them between two paragraphs at the top level becomes one break, with the notice `paste-empty-paragraph-break`; one anywhere else is dropped. Spaces and tabs at the start of a pasted paragraph, heading or list item go. A break copied from the editor, and an `hr`, stay a break, and are left out in a cell; before, a copied break became an empty paragraph.
+
+<!-- stanza: #v58m3w3gt2 -->
+## B-336: Stylesheet checks: styles that look alike
+
+- size: M
+- done: 2026-12-10
+
+Stylesheet checks: styles that look alike. Warnings in the stylesheet validation, each with the property to set: consecutive paragraphs with no visible separation (no spacing and no indent; the first paragraph after a heading is exempt); a heading that looks like body text; two heading levels that look alike, or sizes less than 1 pt apart; a `strong` or `emphasis` variant that looks like plain text in its style; a table header row that looks like the rows below it; nested list levels with the same indent; a code style that is not monospace. A warning says what is expected and the author may set anything else. These are the first checks of how a stylesheet looks, so this item starts with a short ADR for items 336 to 341: their codes and levels as checks of ADR 0110, and how one is suppressed, since a style has no annotation and a suppression today is in the baseline with a reason. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+Built (ADR 0130): `core/src/style-checks.ts` holds the checks, as warnings of ADR 0110 at the property to set: `paragraphs-not-separated`, `heading-like-body`, `headings-alike`, `variant-invisible`, `header-row-like-rows`, `list-levels-alike` and `code-not-monospace`. A style is a heading, a list or code by the reserved style it is based on. Cell styles, and the styles of headers, footers, covers and title blocks, are not running text; marks and header rows are not checked in the last four. A style suppresses a check with `suppress`, a map of codes to reasons, not inherited. They run when a project loads (`parseStylesheet` with `looks`), not in a build. They found five warnings in every stylesheet of the repository, from the default stylesheet: `heading-4` is italic, so emphasis in it did not show, and `heading-5` and `heading-6` were copies of it. Those are fixed (part of B-342): emphasis in `heading-4` is upright, and the two lower levels are 1 and 2 pt smaller. The first paragraph after a heading is not exempt: a style check cannot see where a paragraph is.
+
+<!-- stanza: #3gnzera45z -->
+## B-337: Stylesheet checks: proximity and page flow
+
+- size: S
+- done: 2026-12-10
+
+Stylesheet checks: proximity and page flow. A heading with more space after than before, so that it looks like part of the section above. A heading style without `keep-with-next`. Not captions: the exporter keeps a caption with its figure or table itself, above or below it. `page-break-before` on a style other than a level-1 heading: a warning, not an error, since appendices or parts may want it. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+Built with B-336 (ADR 0130): `heading-space-reversed`, `heading-not-kept` and `page-break-before-style`, the last for any style that is not `heading-1` or based on it.

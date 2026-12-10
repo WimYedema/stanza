@@ -49,15 +49,17 @@ describe('the list of style properties', () => {
     expect(propertyKeys('paragraph-style')).toEqual([
       'based-on',
       'label',
+      'suppress',
       ...text,
       ...paragraph,
       'variants',
     ]);
-    expect(propertyKeys('character-style')).toEqual(['based-on', 'label', ...text]);
+    expect(propertyKeys('character-style')).toEqual(['based-on', 'label', 'suppress', ...text]);
     expect(propertyKeys('variant')).toEqual(text);
     expect(propertyKeys('table-style')).toEqual([
       'based-on',
       'label',
+      'suppress',
       'cell-style',
       'border',
       'header-row',

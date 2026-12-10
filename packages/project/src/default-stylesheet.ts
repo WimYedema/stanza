@@ -57,12 +57,17 @@ paragraph-styles:
     based-on: heading-3
     italic: true
     numbered: false
+    # Emphasis in italic text is upright, so that it shows.
+    variants:
+      emphasis: { italic: false }
 
   heading-5:
     based-on: heading-4
+    size: 11
 
   heading-6:
     based-on: heading-5
+    size: 10
 
   code:
     based-on: body

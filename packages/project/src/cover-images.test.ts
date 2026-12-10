@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadProject } from './load.js';
 import { memoryStorage } from './memory-storage.testing.js';
+import { RESERVED_STYLES, RESERVED_TOKENS } from './stylesheet.testing.js';
 
 /** The start of a PNG of the given size: enough for the size to be read. */
 function png(width: number, height: number): Uint8Array {
@@ -13,24 +14,10 @@ function png(width: number, height: number): Uint8Array {
 }
 
 const PROJECT = "stanza-format: 1\ntitle: 'P'\nstylesheet: 'styles.yaml'\n";
-const RESERVED = [
-  'body',
-  'heading-1',
-  'heading-2',
-  'heading-3',
-  'heading-4',
-  'heading-5',
-  'heading-6',
-  'code',
-  'list-bulleted',
-  'list-numbered',
-]
-  .map((name) => `  ${name}: {}`)
-  .join('\n');
 
 /** A stylesheet whose default page template has the given cover, indented as its value. */
 const styles = (cover: string): string =>
-  `stanza-format: 1\nparagraph-styles:\n${RESERVED}\ntable-styles:\n  table: {}\npage-templates:\n  page:\n    cover:\n${cover}\n`;
+  `stanza-format: 1\n${RESERVED_TOKENS}\n${RESERVED_STYLES}\ntable-styles:\n  table: { header-row: { bold: true } }\npage-templates:\n  page:\n    cover:\n${cover}\n`;
 
 async function load(cover: string, binary: Record<string, Uint8Array>) {
   const storage = memoryStorage(

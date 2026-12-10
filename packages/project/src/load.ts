@@ -129,7 +129,7 @@ export async function loadProjectConfiguration(
 
   const stylesheetText = await readText(storage, settings.stylesheet, diagnostics);
   if (stylesheetText === undefined) return stopped(settings);
-  const parsedStylesheet = parseStylesheet(stylesheetText);
+  const parsedStylesheet = parseStylesheet(stylesheetText, { looks: true });
   diagnostics.push(...inFile(settings.stylesheet, parsedStylesheet.diagnostics));
   if (hasErrors(parsedStylesheet.diagnostics)) return stopped(settings);
   const { stylesheet } = parsedStylesheet;
