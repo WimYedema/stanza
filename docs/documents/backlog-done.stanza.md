@@ -1892,3 +1892,14 @@ Built: the inline commands of `run()` (review inspect and pull, import and adopt
 Split the main module of the document webview: `webview/document/main.ts` is 1,100 lines. The handling of the host's messages and the state they set move out of it, by topic, as in B-277 for the host. No change in behaviour.
 
 Built in part: the timing of the first start (`startup-timing.ts`), the text on its way to the host after a pause (`outgoing-text.ts`), the style at the cursor (`style-at-cursor.ts`) and the diagnostics of the host for the editor (`inline-diagnostics.ts`) moved out; `main.ts` is 974 lines. The handler of the host messages and `start()` stay: they set about 45 variables and panels of the module, and moving them as they are would need a context as large. Grouping that state by topic is B-375.
+
+<!-- stanza: #h3hx80s5nt -->
+## B-374: Split the tests of the document editor's host
+
+- size: S
+- depends-on: B-277
+- done: 2026-12-10
+
+Split the tests of the document editor's host: `host/provider.test.ts` is 1,733 lines. Its shared setup becomes a testing module, and its tests move next to the modules of B-277 that they exercise (review threads, review round, references, project edits). No change in what is tested.
+
+Built: the setup is `host/editor-session.testing.ts`, and the tests are next to what they test: `editor-session.test.ts` (starting, properties, writing, changes from outside, marks, diagnostics, data), `follow-reference.test.ts`, `review-threads.test.ts` and `review-round-view.test.ts`; `provider.test.ts` keeps the page, opening and revealing, startup timings and zoom (342 lines). Each file mocks `vscode` itself. The same 80 tests, all passing.

@@ -33,14 +33,6 @@ On 2026-12-10 the product owner put the aids for navigating the code with less c
 
 The state of the document webview by topic (found in B-373): `webview/document/main.ts` is still 974 lines, most of them `start()` and the handler of the host's messages, which read and set about 45 variables and panels of the module. Group that state by topic first (the records and data sets, the images and diagram previews, the diagnostics and fixes, the text on its way to the host), each group an object with the handlers of its messages, so that `handle()` only dispatches; then each group moves to a module. Tests for the handlers come first, as `main.test.ts` covers the start only.
 
-<!-- stanza: #h3hx80s5nt -->
-### B-374: Split the tests of the document editor's host
-
-- size: S
-- depends-on: B-277
-
-Split the tests of the document editor's host: `host/provider.test.ts` is 1,733 lines. Its shared setup becomes a testing module, and its tests move next to the modules of B-277 that they exercise (review threads, review round, references, project edits). No change in what is tested.
-
 <!-- stanza: #13nvsqg2tz -->
 ### B-360: Hints: records while typing
 
