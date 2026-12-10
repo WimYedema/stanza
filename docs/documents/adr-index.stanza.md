@@ -213,6 +213,7 @@ sort: [number]
 | [0124](0124-moving-a-heading-or-a-list-item-a-level.stanza.md) | editor | A command \`move-level\` moves a heading with its section, or a list item with its nested items, one level out or in. | [Editor commands and paste](0023-editor-commands-and-paste.stanza.md) |
 | [0125](0125-collapsed-sections-in-the-editor.stanza.md) | editor, vscode | A section can be collapsed under its heading in the editor; a view only, never in the file or the DOCX. | [The document editor's layout](0105-document-editor-layout.stanza.md) |
 | [0128](0128-typing-shortcuts.stanza.md) | editor | Typed Markdown characters become lists, headings, code blocks, breaks and marks as they are typed; Backspace straight after takes it back. | [Editor commands and paste](0023-editor-commands-and-paste.stanza.md) |
+| [0129](0129-empty-paragraphs-and-breaks-on-paste.stanza.md) | editor | Paste treats empty paragraphs as Word import does: a run between two body paragraphs becomes one break, others are dropped; a pasted break or \`hr\` stays a break. | [Editor commands and paste](0023-editor-commands-and-paste.stanza.md), [Paragraphs and breaks](0117-paragraphs-and-breaks.stanza.md) |
 
 <!-- stanza: #k6p6yfn39x -->
 ## VS Code extension

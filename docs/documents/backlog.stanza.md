@@ -138,13 +138,6 @@ Record fields drawn as a list: a document type, or the stylesheet, chooses how t
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
 
-<!-- stanza: #c8nqzwfhhv -->
-### B-329: Empty paragraphs from Word on paste
-
-- size: XS
-
-Empty paragraphs from Word on paste: check what paste does with an empty paragraph and with a run of them. Word authors use them for vertical space. They must not arrive as empty paragraphs. Typing is done (ADR 0117). Today the cleaner of ADR 0023 keeps them: Word writes an empty paragraph to the clipboard as `<p class=MsoNormal><o:p>&nbsp;</o:p></p>` and Google Docs as `<p><br></p>`, which become a paragraph of one space, and the editor drops an empty paragraph only when the cursor leaves it. So the page shows lines that the file drops. A paragraph that holds only white space counts as empty. Proposal: paste does what Word import does (ADR 0117), so the two agree: a run of empty paragraphs between two paragraphs of the body becomes one break, and an empty paragraph elsewhere is dropped. Decide with the product owner whether a run on paste should be dropped instead, since a paste from Word may hold many. In the same step, spaces and tabs at the start of a pasted paragraph are dropped: a first-line indent belongs to the style. Proposed 2026-12-09 after a look at research on how people use word processors.
-
 <!-- stanza: #fwxvamjd04 -->
 ### B-342: Default stylesheet: give the habits no reason to start
 

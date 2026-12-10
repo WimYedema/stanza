@@ -131,6 +131,58 @@ describe('normalizePastedHtml', () => {
     );
   });
 
+  it('makes one break of a run of empty paragraphs between two paragraphs, and says so', () => {
+    const notice = vi.fn<(notice: Notice) => void>();
+    const word = `<body><!--StartFragment-->
+<p class=MsoNormal>One<o:p></o:p></p>
+<p class=MsoNormal><o:p>&nbsp;</o:p></p>
+<p class=MsoNormal><o:p>&nbsp;</o:p></p>
+<p class=MsoNormal>Two<o:p></o:p></p><!--EndFragment--></body>`;
+    expect(normalizePastedHtml(word, stylesheet, false, {}, notice).replace(/\s+</g, '<')).toBe(
+      '<p>One</p><hr><p>Two</p>',
+    );
+    expect(notice.mock.lastCall?.[0].code).toBe('paste-empty-paragraph-break');
+    expect(clean('<p>One</p><p><br></p><p>Two</p>')).toBe('<p>One</p><hr><p>Two</p>');
+  });
+
+  it('drops an empty paragraph that is not between two paragraphs', () => {
+    const notice = vi.fn<(notice: Notice) => void>();
+    expect(
+      normalizePastedHtml(
+        '<p> </p><p>One</p><p>&nbsp;</p><h2>T</h2><p><br></p><ul><li><p>&nbsp;</p><p>a</p></li></ul><p>Two</p><p></p>',
+        stylesheet,
+        false,
+        {},
+        notice,
+      ),
+    ).toBe('<p>One</p><h2>T</h2><ul><li><p>a</p></li></ul><p>Two</p>');
+    expect(notice).not.toHaveBeenCalled();
+    expect(
+      clean('<table><tbody><tr><td><p>a</p><p>&nbsp;</p><p>b</p></td></tr></tbody></table>'),
+    ).toBe('<table><tbody><tr><td><p>a</p><p>b</p></td></tr></tbody></table>');
+    expect(normalizePastedHtml('<p>a</p><p>&nbsp;</p><p>b</p>', stylesheet, true)).toBe(
+      '<p>a</p><p>b</p>',
+    );
+  });
+
+  it('drops the spaces and tabs at the start of a paragraph', () => {
+    expect(
+      clean('<p>&nbsp;&nbsp;\tIndented</p><h2> <b>&nbsp;Bold</b> title</h2><p>Kept  inside</p>'),
+    ).toBe('<p>Indented</p><h2><strong>Bold</strong> title</h2><p>Kept  inside</p>');
+  });
+
+  it('keeps a break, copied from the editor or from a page, but not in a cell', () => {
+    expect(
+      clean(
+        '<p>a</p><div class="stanza-break" data-stanza-break="" data-stanza-style="nope"><span class="stanza-break-mark"></span></div><hr class="x"><p>b</p>',
+      ),
+    ).toBe('<p>a</p><hr><hr><p>b</p>');
+    expect(clean('<table><tbody><tr><td>a<hr>b</td></tr></tbody></table>')).toBe(
+      '<table><tbody><tr><td>ab</td></tr></tbody></table>',
+    );
+    expect(normalizePastedHtml('<p>a</p><hr><p>b</p>', stylesheet, true)).toBe('<p>a</p><p>b</p>');
+  });
+
   it('keeps a stanza block with its kind and body, and not one with a bad kind', () => {
     expect(
       clean(
@@ -273,6 +325,21 @@ describe('pasting into the editor', () => {
     current.view.pasteHTML('<div data-stanza-kind="toc" data-stanza-text="depth: 2">toc</div>');
     const found = blocks(current).find((node) => node.type.name === 'stanzaBlock');
     expect(found?.attrs).toMatchObject({ kind: 'toc', text: 'depth: 2', id: null });
+  });
+
+  it('pastes empty paragraphs from Word as a break, and a copied break as a break', () => {
+    const current = open(paragraph(''));
+    current.view.pasteHTML('<p>One</p><p>&nbsp;</p><p>&nbsp;</p><p>Two</p>');
+    expect(blocks(current).map((node) => node.type.name)).toEqual([
+      'paragraph',
+      'break',
+      'paragraph',
+    ]);
+    expect(notices.map((notice) => notice.code)).toEqual(['paste-empty-paragraph-break']);
+    const copied = current.view.dom.querySelector('[data-stanza-break]')?.outerHTML ?? '';
+    current.commands.setTextSelection(current.state.doc.content.size - 1);
+    current.view.pasteHTML(`<p>Three</p>${copied}<p>Four</p>`);
+    expect(blocks(current).filter((node) => node.type.name === 'break')).toHaveLength(2);
   });
 
   it('has the editor write the names the paste keeps', () => {
