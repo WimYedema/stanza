@@ -1,5 +1,5 @@
 import { Extension } from '@tiptap/core';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
@@ -19,6 +19,7 @@ import {
 } from '@stanza/core';
 import { breakClass, listItemClass, paragraphClass, tableClass } from '@stanza/css';
 import { styleOf } from './block-styles.js';
+import { changedBlocks } from './changed-blocks.js';
 import { RECORDS_META, recordHeadingPositions, type EditorRecords } from './record-sections.js';
 
 /**
@@ -28,7 +29,7 @@ import { RECORDS_META, recordHeadingPositions, type EditorRecords } from './reco
  * never stored in the document.
  */
 
-const stylesKey = new PluginKey<DecorationSet>('stanza-context-classes');
+const stylesKey = new PluginKey<State>('stanza-context-classes');
 
 /** Recomputes the classes, for example after the stylesheet has changed. */
 export const REFRESH_CLASSES = 'refresh';
@@ -42,68 +43,77 @@ interface Context {
   readonly listStyle: StyleName | undefined;
 }
 
-function decorations(
+/** The decorations of the classes of one top-level block and the blocks in it. */
+function blockDecorations(
+  node: EditorNode,
+  start: number,
+  index: number,
   doc: EditorNode,
   stylesheet: Stylesheet,
-  records: EditorRecords | undefined,
-): DecorationSet {
-  const recordHeadings = recordHeadingPositions(doc, records);
+  recordHeadings: ReadonlySet<number>,
+): Decoration[] {
   const found: Decoration[] = [];
-  const add = (node: EditorNode, pos: number, name: StyleName, build: (n: StyleName) => string) => {
-    found.push(Decoration.node(pos, pos + node.nodeSize, { class: build(name) }));
+  const add = (
+    block: EditorNode,
+    pos: number,
+    name: StyleName,
+    build: (n: StyleName) => string,
+  ) => {
+    found.push(Decoration.node(pos, pos + block.nodeSize, { class: build(name) }));
   };
 
-  const visit = (node: EditorNode, pos: number, context: Context): void => {
+  const visit = (block: EditorNode, pos: number, context: Context): void => {
     let inner: Context = { ...context };
-    switch (node.type.name) {
+    switch (block.type.name) {
       case 'heading': {
-        const level = Number(node.attrs['level']) as HeadingLevel;
+        const level = Number(block.attrs['level']) as HeadingLevel;
         const fallback = recordHeadings.has(pos)
           ? RECORD_HEADING_STYLE
           : defaultHeadingStyle(level);
-        add(node, pos, styleOf(node) ?? fallback, paragraphClass);
+        add(block, pos, styleOf(block) ?? fallback, paragraphClass);
         break;
       }
       case 'paragraph':
         // A paragraph of a cell takes the cell style of its table, whatever it says itself.
         if (['tableCell', 'tableHeader'].includes(context.parent.type.name)) {
-          add(node, pos, context.cellStyle, paragraphClass);
+          add(block, pos, context.cellStyle, paragraphClass);
           break;
         }
         // The first paragraph of a list item takes its look from the item.
         if (context.parent.type.name === 'listItem' && context.index === 0) break;
-        if (context.parent.type.name === 'listItem' && styleOf(node) === undefined) break;
-        add(node, pos, styleOf(node) ?? BODY_STYLE, paragraphClass);
+        if (context.parent.type.name === 'listItem' && styleOf(block) === undefined) break;
+        add(block, pos, styleOf(block) ?? BODY_STYLE, paragraphClass);
         break;
       case 'codeBlock':
-        add(node, pos, styleOf(node) ?? CODE_STYLE, paragraphClass);
+        add(block, pos, styleOf(block) ?? CODE_STYLE, paragraphClass);
         break;
       case 'figure':
-        add(node, pos, styleOf(node) ?? FIGURE_STYLE, paragraphClass);
+        add(block, pos, styleOf(block) ?? FIGURE_STYLE, paragraphClass);
         break;
       case 'caption':
-        add(node, pos, CAPTION_STYLE, paragraphClass);
+        add(block, pos, CAPTION_STYLE, paragraphClass);
         break;
       case 'break':
-        add(node, pos, styleOf(node) ?? DEFAULT_BREAK_STYLE, breakClass);
+        add(block, pos, styleOf(block) ?? DEFAULT_BREAK_STYLE, breakClass);
         break;
       case 'bulletList':
       case 'orderedList':
         inner = {
           ...inner,
           listStyle:
-            styleOf(node) ?? LIST_STYLES[node.type.name === 'bulletList' ? 'bulleted' : 'numbered'],
+            styleOf(block) ??
+            LIST_STYLES[block.type.name === 'bulletList' ? 'bulleted' : 'numbered'],
         };
         break;
       case 'listItem': {
-        const first = node.firstChild;
+        const first = block.firstChild;
         const own = first?.type.name === 'paragraph' ? styleOf(first) : undefined;
-        add(node, pos, own ?? context.listStyle ?? LIST_STYLES.bulleted, listItemClass);
+        add(block, pos, own ?? context.listStyle ?? LIST_STYLES.bulleted, listItemClass);
         break;
       }
       case 'table': {
-        const name = styleOf(node) ?? RESERVED_TABLE_STYLE;
-        add(node, pos, name, tableClass);
+        const name = styleOf(block) ?? RESERVED_TABLE_STYLE;
+        add(block, pos, name, tableClass);
         inner = {
           ...inner,
           cellStyle: resolveTableStyle(stylesheet, name)?.cellStyle ?? BODY_STYLE,
@@ -111,20 +121,59 @@ function decorations(
         break;
       }
     }
-    node.forEach((child, offset, index) => {
-      visit(child, pos + 1 + offset, { ...inner, parent: node, index });
+    block.forEach((child, offset, at) => {
+      visit(child, pos + 1 + offset, { ...inner, parent: block, index: at });
     });
   };
 
+  visit(node, start, { parent: doc, index, cellStyle: BODY_STYLE, listStyle: undefined });
+  return found;
+}
+
+interface State {
+  readonly decorations: DecorationSet;
+  /** The starts of the record headings, whose class differs from that of their level. */
+  readonly recordHeadings: ReadonlySet<number>;
+}
+
+function build(doc: EditorNode, stylesheet: Stylesheet, records: EditorRecords | undefined): State {
+  const recordHeadings = recordHeadingPositions(doc, records);
+  const found: Decoration[] = [];
   doc.forEach((child, offset, index) => {
-    visit(child, offset, {
-      parent: doc,
-      index,
-      cellStyle: BODY_STYLE,
-      listStyle: undefined,
-    });
+    found.push(...blockDecorations(child, offset, index, doc, stylesheet, recordHeadings));
   });
-  return DecorationSet.create(doc, found);
+  return { decorations: DecorationSet.create(doc, found), recordHeadings };
+}
+
+/**
+ * The classes after an edit: those of the blocks it did not touch are mapped, and the blocks it
+ * changed, or whose heading became a record heading or stopped being one, are drawn again (item
+ * 242). A block's classes depend on nothing outside it but that.
+ */
+function update(
+  tr: Transaction,
+  previous: State,
+  stylesheet: Stylesheet,
+  records: EditorRecords | undefined,
+): State {
+  const { doc } = tr;
+  const recordHeadings = recordHeadingPositions(doc, records);
+  const redraw = new Set(changedBlocks(tr));
+  const before = new Set([...previous.recordHeadings].map((pos) => tr.mapping.map(pos)));
+  for (const pos of recordHeadings) if (!before.has(pos)) redraw.add(pos);
+  for (const pos of before) if (!recordHeadings.has(pos)) redraw.add(pos);
+  let decorations = previous.decorations.map(tr.mapping, doc);
+  const added: Decoration[] = [];
+  doc.forEach((child, offset, index) => {
+    if (!redraw.has(offset)) return;
+    const end = offset + child.nodeSize;
+    const old = decorations
+      .find(offset, end)
+      .filter((each) => each.from >= offset && each.to <= end);
+    decorations = decorations.remove(old);
+    added.push(...blockDecorations(child, offset, index, doc, stylesheet, recordHeadings));
+  });
+  return { decorations: decorations.add(doc, added), recordHeadings };
 }
 
 export interface ContextClassesOptions {
@@ -145,18 +194,18 @@ export const ContextClasses = Extension.create<ContextClassesOptions>({
   addProseMirrorPlugins() {
     const { stylesheet, records } = this.options;
     return [
-      new Plugin<DecorationSet>({
+      new Plugin<State>({
         key: stylesKey,
         state: {
-          init: (_config, state) => decorations(state.doc, stylesheet(), records()),
-          apply: (tr, previous, _old, state) =>
-            tr.docChanged ||
-            tr.getMeta(stylesKey) === REFRESH_CLASSES ||
-            tr.getMeta(RECORDS_META) === true
-              ? decorations(state.doc, stylesheet(), records())
-              : previous,
+          init: (_config, state) => build(state.doc, stylesheet(), records()),
+          apply: (tr, previous, _old, state) => {
+            if (tr.getMeta(stylesKey) === REFRESH_CLASSES || tr.getMeta(RECORDS_META) === true) {
+              return build(state.doc, stylesheet(), records());
+            }
+            return tr.docChanged ? update(tr, previous, stylesheet(), records()) : previous;
+          },
         },
-        props: { decorations: (state) => stylesKey.getState(state) },
+        props: { decorations: (state) => stylesKey.getState(state)?.decorations },
       }),
     ];
   },

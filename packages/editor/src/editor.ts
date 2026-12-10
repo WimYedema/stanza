@@ -389,6 +389,12 @@ export interface StanzaEditorOptions {
   readonly document: Document;
   /** Called after every change made in the editor, with what the editor now holds. */
   readonly onChange?: (result: FromEditorResult) => void;
+  /**
+   * Called after every change made in the editor, before the screen is drawn, without working out
+   * what it holds, which takes long in a long document (item 242): a caller can ask
+   * `getDocument` later.
+   */
+  readonly onEdited?: () => void;
   /** Called with things the person editing should hear: a refused key, content dropped on paste. */
   readonly onNotice?: (notice: Notice) => void;
   /** Called after any transaction: a move of the cursor, a change, or a new stylesheet. */
@@ -745,7 +751,10 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     editorProps: { attributes: { class: SCOPE_CLASS } },
     ...(options.styleNonce !== undefined ? { injectNonce: options.styleNonce } : {}),
     onUpdate: ({ editor: current }) => {
-      options.onChange?.(fromEditorContent(current.state.doc, meta));
+      options.onEdited?.();
+      if (options.onChange !== undefined) {
+        options.onChange(fromEditorContent(current.state.doc, meta));
+      }
     },
     onTransaction: () => {
       options.onContextChange?.();
