@@ -550,8 +550,8 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   });
 }
 
+/** What an edit does once its text is worked out: it goes to the host, and to the pages. */
 function onChange(result: ReturnType<StanzaEditor['getDocument']>): void {
-  documentChanges += 1;
   if (result.document === undefined) {
     say(`The content cannot be saved: ${result.diagnostics.map((d) => d.message).join(' ')}`);
     return;
@@ -605,7 +605,13 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     stylesheet: sheet.stylesheet,
     document: parsed.document,
     ...(message.linkSchemes !== undefined ? { linkSchemes: message.linkSchemes } : {}),
-    onChange,
+    // The text of an edit is worked out after the screen is drawn (item 242).
+    onEdited: () => {
+      documentChanges += 1;
+      outgoing.later(() => {
+        if (editor !== undefined) onChange(editor.getDocument());
+      });
+    },
     // The typed characters of a shortcut are an edit of their own, which Undo leaves (ADR 0128).
     onShortcutTyped: () => {
       outgoing.flush();

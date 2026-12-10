@@ -27,13 +27,6 @@ On 2026-12-10 the product owner put the aids for navigating the code with less c
 
 On 2026-12-10 the product owner set the content of release 0.6.0, the data release: finish what is there rather than start new themes. In this order: B-364, B-360, B-242 and B-352, then a walk through the extension and Word, and the changelog.
 
-<!-- stanza: #annpdp1ybk -->
-### B-242: Editing a long document
-
-- size: M
-
-Editing a long document (ADR 0101, found with item 191): in a document of 3,000 blocks typing, Enter and a style change take about 700 ms (p95 800 to 880 ms) to paint, against 100 ms. Each change converts and serializes the whole document before the paint; splitting it with marks and moving that work after the paint, or doing it for the changed blocks only, are the first things to try. Measure with `scripts/bench/responsiveness.mjs` on the corpus. Added at the request of the product owner.
-
 <!-- stanza: #571n6j1fd2 -->
 ### B-352: Typed numbers and keys become references
 
@@ -191,6 +184,14 @@ Typed section numbers in headings: a heading that starts with a number such as `
 - size: M
 
 The host is busy while a large project loads (ADR 0101, found with item 191): since item 238 reads the files with Node, the corpus of 500 documents loads in the extension in about 0.85 s after the document is sent, close to the 0.76 s of `npm run bench`, but the host answers no message from any editor until it is done, so a click or a change made meanwhile waits. Keep the host responsive during the load, for example by giving way between documents, and check that the cold open until editable stays within 2 s on the corpus with `scripts/bench/responsiveness.mjs`. Keep the wait for project IDs (ADR 0078). Added at the request of the product owner; rewritten on 2026-11-27 after item 238.
+
+<!-- stanza: #bh4vxjc616 -->
+### B-378: Faster style changes and opens of a long document
+
+- size: M
+- depends-on: B-242
+
+What B-242 left in a document of 3,000 blocks (ADR 0101), measured with `scripts/bench/responsiveness.mjs` on the corpus in VS Code 1.150: a style change takes p50 104 ms and p95 122 ms against 100 ms, the cold open until visible p95 1084 ms against 500 ms, and the warm open p95 966 ms against 300 ms. On each update ProseMirror looks up the decorations of every top-level block by scanning all of them, and context-classes gives every block one, so the work grows with the square of the length. Write the style class of a block that needs no context into its own HTML, and keep decorations for record headings, cells and list items. The heading numbers and the sections are also computed again for the whole document on each change. The benchmark itself: Enter changes the document in 3 of 20 runs and the style in 0 of 20 in the short document, so those rows measure little.
 
 <!-- stanza: #6ytvxk1qaq -->
 ### B-334: Signature and address block, design and ADR first

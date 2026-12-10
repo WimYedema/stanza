@@ -16,6 +16,7 @@ import {
   type Stylesheet,
 } from '@stanza/core';
 import { blockStarts, diffBlocks } from './change-marks.js';
+import { changedBlocks } from './changed-blocks.js';
 import { RECORDS_META, type EditorRecords } from './record-sections.js';
 
 /**
@@ -180,24 +181,6 @@ function detect(
       },
     ];
   });
-}
-
-/** The start positions of the top-level blocks that the steps of a transaction changed. */
-function changedBlocks(tr: Transaction): number[] {
-  const { doc } = tr;
-  const ranges: [number, number][] = [];
-  tr.mapping.maps.forEach((map, index) => {
-    const after = tr.mapping.slice(index + 1);
-    map.forEach((_oldStart, _oldEnd, newStart, newEnd) => {
-      ranges.push([after.map(newStart, -1), after.map(newEnd, 1)]);
-    });
-  });
-  const found: number[] = [];
-  doc.forEach((node, pos) => {
-    const end = pos + node.nodeSize;
-    if (ranges.some(([from, to]) => from <= end && to >= pos)) found.push(pos);
-  });
-  return found;
 }
 
 /**

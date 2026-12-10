@@ -2007,3 +2007,13 @@ Built: the detail of a document type names its metadata type "Metadata record ty
 Hints: records while typing. A heading that starts with a key of the form of ADR 0126, `B-1: First item`, in a document without records, gets the hint "Create records", which is B-358. A line `name: value` under a record that names no field gets "Add field", which is B-359. A list of `name: value` lines under headings of one level in a document without records gets "Create records" once, for the level. Postponed by the product owner on 2026-12-09 until the hints of B-330 exist. Proposed with the product owner on 2026-12-09.
 
 Built (ADR 0134): using a record hint opens the Properties tab at the action, with the cursor in the block and the focus on its first control, and writes nothing itself. Create records is offered in a document without a type on a touched heading that starts with a key, or on a heading of a level where two or more headings each have a list of only `name: value` lines; once per level. Add field is offered in a document with records on a touched list of fields with lines that name no field of the record type ("Add field owner…", or "Add fields…"). The detectors are `findRecordHints` in core.
+
+<!-- stanza: #annpdp1ybk -->
+## B-242: Editing a long document
+
+- size: M
+- done: 2026-12-10
+
+Editing a long document (ADR 0101, found with item 191): in a document of 3,000 blocks typing, Enter and a style change take about 700 ms (p95 800 to 880 ms) to paint, against 100 ms. Each change converts and serializes the whole document before the paint; splitting it with marks and moving that work after the paint, or doing it for the changed blocks only, are the first things to try. Measure with `scripts/bench/responsiveness.mjs` on the corpus. Added at the request of the product owner.
+
+Built: a keystroke redraws the style classes of the changed blocks only, and the webview converts and serializes the document 100 ms after the last change instead of before the paint; the text still goes to the host 300 ms after the last key. A style or a mark checks the marks that its style does not allow in the changed top-level blocks only, not in the whole document twice. In VS Code 1.150 on the corpus, the long document now takes, at p50 and p95: typing 62 and 72 ms, Enter 17 and 86 ms, Strong 66 and 81 ms, a style change 104 and 122 ms. What is left over the budgets is B-378.
