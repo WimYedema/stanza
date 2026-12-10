@@ -163,6 +163,29 @@ export function editorNumbers(
   return numbers;
 }
 
+/**
+ * The name of each numbered target by its ID, as the list of item 220 shows it: "2.3 Pumps" for a
+ * heading, "Figure 3: The pump house" for a captioned figure or table. A reference's tooltip uses
+ * it, since the ID means nothing to a reader.
+ */
+export function editorNumberNames(
+  doc: EditorNode,
+  numbers: ReadonlyMap<string, string>,
+): ReadonlyMap<string, string> {
+  const names = new Map<string, string>();
+  const captions = numberedCaptions(doc);
+  doc.forEach((node, _pos, index) => {
+    const caption = captions.get(index);
+    const owner = caption === undefined ? node : doc.child(caption.owner);
+    const id: unknown = owner.attrs['id'];
+    const number = typeof id === 'string' ? numbers.get(id) : undefined;
+    if (number === undefined || typeof id !== 'string') return;
+    if (caption !== undefined) names.set(id, `${number}: ${captionText(node, numbers)}`);
+    else if (node.type.name === 'heading') names.set(id, `${number} ${captionText(node, numbers)}`);
+  });
+  return names;
+}
+
 function decorations(doc: EditorNode, stylesheet: Stylesheet): DecorationSet {
   const counts: Record<CaptionKind, number> = { figure: 0, table: 0 };
   const found: Decoration[] = [];

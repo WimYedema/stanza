@@ -3,7 +3,7 @@ import type { Node as EditorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import type { NodeView } from '@tiptap/pm/view';
 import type { Stylesheet } from '@stanza/core';
-import { editorNumbers } from './captions.js';
+import { editorNumberNames, editorNumbers } from './captions.js';
 import { DRAWN_CLASS } from './drawn.js';
 import type { EditorRecords } from './record-sections.js';
 import { NUMBER_REF_CLASS } from './schema.js';
@@ -25,7 +25,16 @@ export const NUMBER_REF_CSS = (scope: string): string => `.${scope} .${NUMBER_RE
 }
 `;
 
-function draw(root: HTMLElement, node: EditorNode, numbers: ReadonlyMap<string, string>): void {
+/** Text as the end of a sentence: a caption may already end in a full stop. */
+const sentence = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
+
+interface Numbers {
+  readonly numbers: ReadonlyMap<string, string>;
+  /** "2.3 Pumps", by ID: what the tooltip names. */
+  readonly names: ReadonlyMap<string, string>;
+}
+
+function draw(root: HTMLElement, node: EditorNode, { numbers, names }: Numbers): void {
   const target = String(node.attrs['target']);
   const number = numbers.get(target);
   // The text of a computed reference is drawn content (ADR 0115).
@@ -34,8 +43,8 @@ function draw(root: HTMLElement, node: EditorNode, numbers: ReadonlyMap<string, 
   root.textContent = number ?? String(node.attrs['label']);
   root.title =
     number === undefined
-      ? `No figure or table with a caption, and no numbered heading, has the ID ${target} in this document.`
-      : `${number}, the number of ${target}. It changes when that is renumbered.`;
+      ? 'This refers to nothing with a number in this document: no figure or table with a caption, and no numbered heading.'
+      : `Refers to ${sentence(names.get(target) ?? number)} The number changes when that is renumbered.`;
 }
 
 export interface NumberRefViewOptions {
@@ -57,10 +66,10 @@ export const NumberRefView = Extension.create<NumberRefViewOptions>({
     const { stylesheet, records } = this.options;
     // The references on the screen, which a change anywhere in the document can renumber.
     const drawn = new Map<NodeView, { root: HTMLElement; node: () => EditorNode }>();
-    let numbers: ReadonlyMap<string, string> = new Map();
+    let numbers: Numbers = { numbers: new Map(), names: new Map() };
     let numberedFrom:
       { doc: EditorNode; sheet: Stylesheet; sections: EditorRecords | undefined } | undefined;
-    const current = (doc: EditorNode): ReadonlyMap<string, string> => {
+    const current = (doc: EditorNode): Numbers => {
       const sheet = stylesheet();
       const sections = records();
       if (
@@ -68,7 +77,8 @@ export const NumberRefView = Extension.create<NumberRefViewOptions>({
         numberedFrom.sheet !== sheet ||
         numberedFrom.sections !== sections
       ) {
-        numbers = editorNumbers(doc, sheet, sections);
+        const found = editorNumbers(doc, sheet, sections);
+        numbers = { numbers: found, names: editorNumberNames(doc, found) };
         numberedFrom = { doc, sheet, sections };
       }
       return numbers;

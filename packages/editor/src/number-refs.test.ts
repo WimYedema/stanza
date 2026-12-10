@@ -74,7 +74,7 @@ describe('references with computed text in the editor (ADR 0102)', () => {
     // The text is drawn content (ADR 0115), and its title says where it comes from.
     const first = element.querySelector(`.${NUMBER_REF_CLASS}`);
     expect(first?.classList.contains('stanza-drawn')).toBe(true);
-    expect(first?.getAttribute('title')).toMatch(/^Figure 1, the number of k7m2q9x4zb\./);
+    expect(first?.getAttribute('title')).toMatch(/^Refers to Figure 1: The pump house\. /);
     expect(
       serializeDocument(api.getDocument().document ?? { meta: { fields: {} }, blocks: [] }),
     ).toBe(SOURCE);
@@ -108,6 +108,9 @@ describe('references with computed text in the editor (ADR 0102)', () => {
       ),
     );
     expect(shown()).toEqual(['Figure 1', '1']);
+    // The tooltip names the heading, not its ID.
+    const heading = element.querySelectorAll(`.${NUMBER_REF_CLASS}`)[1];
+    expect(heading?.getAttribute('title')).toMatch(/^Refers to 1 After\. /);
     // The paragraph before it becomes a numbered heading too.
     api.setPosition({ block: 0, offset: 0 });
     expect(api.run({ type: 'set-heading', level: 1 })).toMatchObject({ ok: true });
