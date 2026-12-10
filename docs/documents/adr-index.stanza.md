@@ -216,6 +216,7 @@ sort: [number]
 | [0125](0125-collapsed-sections-in-the-editor.stanza.md) | editor, vscode | A section can be collapsed under its heading in the editor; a view only, never in the file or the DOCX. | [The document editor's layout](0105-document-editor-layout.stanza.md) |
 | [0128](0128-typing-shortcuts.stanza.md) | editor | Typed Markdown characters become lists, headings, code blocks, breaks and marks as they are typed; Backspace straight after takes it back. | [Editor commands and paste](0023-editor-commands-and-paste.stanza.md) |
 | [0129](0129-empty-paragraphs-and-breaks-on-paste.stanza.md) | editor | Paste treats empty paragraphs as Word import does: a run between two body paragraphs becomes one break, others are dropped; a pasted break or \`hr\` stays a break. | [Editor commands and paste](0023-editor-commands-and-paste.stanza.md), [Paragraphs and breaks](0117-paragraphs-and-breaks.stanza.md) |
+| [0132](0132-inline-hints.stanza.md) | core, editor, vscode | A hint offers one conversion for a block that was typed, pasted or edited, from a button in the left margin; it is not a check, and a dismissal is kept for the person, not in the project. | [The document editor's layout](0105-document-editor-layout.stanza.md), [Check levels, a baseline and suppressions](0110-check-levels-baseline-and-suppressions.stanza.md) |
 
 <!-- stanza: #k6p6yfn39x -->
 ## VS Code extension

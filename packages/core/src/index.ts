@@ -166,6 +166,13 @@ export {
 } from './page-template.js';
 export { numberHeadings, type HeadingNumbers } from './heading-numbering.js';
 export { maxHeadingLevel } from './heading-levels.js';
+export {
+  BOLD_LINE_MAX,
+  findHints,
+  type Hint,
+  type HintConversion,
+  type HintKind,
+} from './hints.js';
 export { slotText, slotValue } from './slot-values.js';
 export {
   COVER_END_RESERVE_PT,

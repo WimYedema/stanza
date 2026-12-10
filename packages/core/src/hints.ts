@@ -1,0 +1,105 @@
+import { inlineText, type Block, type HeadingLevel } from './document.js';
+import { numberHeadings } from './heading-numbering.js';
+import type { Stylesheet } from './stylesheet.js';
+
+/**
+ * Hints (ADR 0132): a guess at what the author meant by something done by hand, with the one
+ * conversion that a style does instead, such as a short bold line that becomes a heading (item
+ * 331). A hint is not a check: it has no level and no code of ADR 0110, and is never in a build.
+ * The detectors read the top-level blocks of a document and the stylesheet, and nothing else.
+ */
+
+/** The kinds of hint, which a dismissal names. */
+export type HintKind = 'bold-line-heading';
+
+/** What using a hint does to its blocks. */
+export type HintConversion = {
+  readonly type: 'heading';
+  readonly level: HeadingLevel;
+};
+
+export interface Hint {
+  readonly kind: HintKind;
+  /** The first and last top-level block of the hint; the same for a hint on one block. */
+  readonly first: number;
+  readonly last: number;
+  /** What the button does, such as "Make heading 2.1". */
+  readonly label: string;
+  /** One sentence on why the hint is offered. */
+  readonly why: string;
+  readonly conversion: HintConversion;
+}
+
+/** A line longer than this is a sentence in bold, not a title. */
+export const BOLD_LINE_MAX = 80;
+
+/** A title does not end as a sentence or a clause does. */
+const SENTENCE_END = /[.!?;,]$/;
+
+/**
+ * A paragraph of one short line that is bold throughout: the text of its title, or undefined. A
+ * named style is the author's choice, so a paragraph with one gets no hint.
+ */
+function boldLine(block: Block): string | undefined {
+  if (block.type !== 'paragraph' || block.style !== undefined) return undefined;
+  if (block.content.length === 0) return undefined;
+  if (!block.content.every((inline) => inline.marks.some((mark) => mark.type === 'strong'))) {
+    return undefined;
+  }
+  const text = block.content.map(inlineText).join('').trim();
+  if (text === '' || text.length > BOLD_LINE_MAX || /\n/.test(text)) return undefined;
+  if (SENTENCE_END.test(text)) return undefined;
+  return text;
+}
+
+/** The level of a new heading at a block: one below the nearest heading above, or 1. */
+function levelAt(blocks: readonly Block[], index: number): HeadingLevel {
+  for (let above = index - 1; above >= 0; above -= 1) {
+    const block = blocks[above];
+    if (block?.type === 'heading') return Math.min(block.level + 1, 6) as HeadingLevel;
+  }
+  return 1;
+}
+
+/** The number the block would get as a heading of this level, when that level is numbered. */
+function numberAt(
+  blocks: readonly Block[],
+  index: number,
+  level: HeadingLevel,
+  stylesheet: Stylesheet,
+): string | undefined {
+  const upTo = blocks.slice(0, index + 1).map((block, at): Block => {
+    if (at !== index) return block;
+    return { type: 'heading', level, content: [] };
+  });
+  const labels = numberHeadings({ meta: { fields: {} }, blocks: upTo }, stylesheet).labels;
+  return labels[index];
+}
+
+/**
+ * The hints of the blocks that `only` accepts, in the order of the document; all blocks when it
+ * is left out. Blocks that are not looked at may be stand-ins, as long as the headings above a
+ * block are there with their levels and styles.
+ */
+export function findHints(
+  blocks: readonly Block[],
+  stylesheet: Stylesheet,
+  only: (index: number) => boolean = () => true,
+): Hint[] {
+  const hints: Hint[] = [];
+  blocks.forEach((block, index) => {
+    if (!only(index) || boldLine(block) === undefined) return;
+    const level = levelAt(blocks, index);
+    const number = numberAt(blocks, index, level, stylesheet);
+    hints.push({
+      kind: 'bold-line-heading',
+      first: index,
+      last: index,
+      label:
+        number === undefined ? `Make heading (level ${String(level)})` : `Make heading ${number}`,
+      why: 'A short line in bold reads as a title. As a heading it is in the outline and the table of contents, and it looks like the other headings.',
+      conversion: { type: 'heading', level },
+    });
+  });
+  return hints;
+}

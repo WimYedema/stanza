@@ -40,6 +40,7 @@ import { chooseDocumentAroundText } from './around-text.js';
 import { createDiagrams } from './diagrams.js';
 import { createNumberList } from './number-list.js';
 import { createLinkPrompt } from './link-prompt.js';
+import { createHintMenu, reachedText } from './hint-menu.js';
 import { createReferencePicker } from './reference-picker.js';
 import { installReferenceNavigation } from './reference-navigation.js';
 import { revealBlock } from './reveal.js';
@@ -166,6 +167,25 @@ const references = createReferencePicker(element('references'), {
   rows: (document) => referableRows(document, project.recordTypes),
 });
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
+/** On a Mac, Ctrl+. is Cmd+. (ADR 0132). */
+const mac = /Mac/i.test(navigator.userAgent);
+/** The menu of a hint, and the hints dismissed in this document (ADR 0132). */
+const hintMenu = createHintMenu(
+  element('hint-menu'),
+  {
+    editor: () => editor,
+    flush: () => {
+      outgoing.flush();
+    },
+    say: (text) => {
+      say(text);
+    },
+    keep: (keys) => {
+      send({ type: 'dismissed-hints', keys });
+    },
+  },
+  mac,
+);
 // Typing "Figure " or "Table " offers references to the numbered blocks (item 220).
 const numbers = createNumberList(element('numbers'), (index) => {
   editor?.acceptNumberSuggestion(index);
@@ -364,6 +384,12 @@ const objectTab = createObjectTab(objectPanel, {
   },
   visible: () => inspector.visible('object'),
   documentPanel: () => metadataPanel,
+  useHint: (hint) => {
+    hintMenu.use(hint);
+  },
+  dismissHint: (hint) => {
+    hintMenu.dismiss(hint);
+  },
 });
 /** The Problems tab (ADR 0105, item 255). */
 const problemsPanel = document.createElement('div');
@@ -481,6 +507,7 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   showThreads();
   references.close();
   links.close();
+  hintMenu.close();
   figures.close();
   diagramSource.close(false);
   figureImages.clearPreviews();
@@ -571,6 +598,12 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     onReferenceTrigger: () => {
       references.open({ replaces: '@' });
     },
+    onHintOpen: (hint) => {
+      hintMenu.open(hint);
+    },
+    onHintReached: (hint) => {
+      say(reachedText(hint, mac));
+    },
     usedIds: () => usedIds,
     figureImages: figureImages.shown(),
     ...(drawView !== undefined ? { drawView } : {}),
@@ -603,6 +636,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   });
   // The sections that were collapsed when the document was last open (ADR 0125).
   if (kept.sections.length > 0) editor.setCollapsedSections(kept.sections);
+  hintMenu.start(message.dismissedHints ?? []);
   step('editor');
   pages.update({
     stylesheet: sheet.stylesheet,
