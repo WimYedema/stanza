@@ -61,11 +61,13 @@ paragraph-styles:
 
   heading-5:
     based-on: heading-4
-    size: 10
+    suppress:
+      headings-alike: 'This example never goes below level 4, so this level may look like the one above.'
 
   heading-6:
     based-on: heading-5
-    size: 9
+    suppress:
+      headings-alike: 'This example never goes below level 4, so this level may look like the one above.'
 
   code:
     based-on: body
