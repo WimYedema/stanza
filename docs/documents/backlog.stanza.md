@@ -145,20 +145,13 @@ Placed before the themes "Pipeline (CLI, no editor)" and "Collections and refere
 
 References with computed text to numbered headings, and "section" as a typing shortcut (ADR 0102, ADR 0011, after item 220): `![section](stanza:number:<heading id>)` shows the number of a heading whose style numbers it, "section 2.3", in the editor and in DOCX, as a link to the heading; a heading without a number is an error, as a figure without a caption is. Typing the word for headings followed by a space offers the numbered headings of the document, with the same list, keys and rules as for figures and tables (item 220). Decided by the product owner on 2026-12-09: "chapter" names a level-1 heading and "section" a heading of a lower level, so there are two words. Decide with the product owner where those words come from (labels for headings in the stylesheet, beside the caption labels, so that a document in another language has its own) and whether the reference shows the word with the number ("section 2.3") or only the number. Asked for by the product owner, 2026-11-29; moved up from Later on 2026-12-09, for item 352.
 
-<!-- stanza: #wtnps1zqvv -->
-### B-330: Inline hints in the editor, design and ADR first
-
-- size: M
-
-Inline hints in the editor, design and ADR first: a hint is a small button at the left of a block that offers one conversion, such as "Make heading". It changes nothing until it is used. Undo takes the conversion back, and a dismissed hint stays dismissed for that block. The ADR decides where the dismissal is kept; it must not write into the document file. A hint is never an error, and it does not appear in a build. Hints are for the author who writes in Stanza as much as for text that comes from elsewhere: they show the style that does what the author did by hand, at the moment it was done. Detectors work on typing and on paste. Items 331, 333, 335, 347, 349 and 351 use it. Where a conversion is certain, the editor converts as the author types, with no hint (items 332 and 350). Questions for the ADR: why a hint is not a check at the level `info` with a quick fix (ADR 0110), which the CLI and an agent would also see, but whose suppression is written into the file with a reason; whether a document that is opened gets hints, or only what is typed and pasted, so that an existing document is not covered with them; and whether a pasted run of like blocks gets one hint for the run, not one per block. Proposed 2026-12-09 after a look at research on how people use word processors.
-
-<!-- stanza: #exw3bsz3xe -->
-### B-331: Hint: a bold line becomes a heading
+<!-- stanza: #gan6zq2s54 -->
+### B-376: Hint: a pasted line in a larger size becomes a heading
 
 - size: S
-- depends-on: B-330
+- depends-on: B-331
 
-Hint: a paragraph that is one short line, entirely strong, and not in a list or a table cell gets the hint "Make heading". Authors use bold for section titles in Word. A bold word at the start of a longer paragraph, such as "Note:", gets no hint. The ADR of item 330 decides the level; the proposal is one below the nearest heading above, or 1 when there is none. On paste, the strongest cue is a bold paragraph in a larger size than the text around it, but the cleaner of ADR 0023 drops sizes; the ADR decides whether the cleaner marks such a paragraph before it drops the size. Proposed 2026-12-09 after a look at research on how people use word processors.
+Hint: on paste, a bold paragraph in a larger size than the text around it is the strongest cue of a heading, but the cleaner of ADR 0023 drops sizes before the detector of B-331 sees the paragraph. Decide whether the cleaner marks such a paragraph before it drops the size, so that the hint can offer a heading for it even when it is long or not bold, and whether the size tells the level. Split from B-331 on 2026-12-10.
 
 <!-- stanza: #phacs1ce0b -->
 ### B-345: Lead-in variant: a bold short description before a longer text, design and ADR first

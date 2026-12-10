@@ -98,6 +98,14 @@ describe('parseWebviewMessage', () => {
     });
     expect(parseWebviewMessage({ type: 'zoom-shown', zoom: 99, percent: 99 })).toBeUndefined();
     expect(parseWebviewMessage({ type: 'zoom-shown', zoom: 100, percent: 1.5 })).toBeUndefined();
+    expect(parseWebviewMessage({ type: 'dismissed-hints', keys: ['a:id:b'] })).toEqual({
+      type: 'dismissed-hints',
+      keys: ['a:id:b'],
+    });
+    expect(parseWebviewMessage({ type: 'dismissed-hints', keys: [1] })).toBeUndefined();
+    expect(
+      parseWebviewMessage({ type: 'dismissed-hints', keys: ['x'.repeat(401)] }),
+    ).toBeUndefined();
     expect(parseWebviewMessage({ type: 'follow-reference', target: 'a1b2c3d4e5' })).toEqual({
       type: 'follow-reference',
       target: 'a1b2c3d4e5',

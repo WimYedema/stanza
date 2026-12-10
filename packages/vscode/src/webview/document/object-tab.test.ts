@@ -62,6 +62,8 @@ const host = {
   addField: vi.fn(),
   createDataSet: vi.fn(),
   copy: vi.fn(),
+  useHint: vi.fn(),
+  dismissHint: vi.fn(),
 };
 
 beforeEach(() => {

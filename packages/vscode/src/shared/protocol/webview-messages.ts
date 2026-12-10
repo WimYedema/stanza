@@ -119,6 +119,8 @@ export type WebviewMessage =
   | { readonly type: 'pick-figure-image'; readonly purpose: FigurePurpose }
   /** The zoom the page is shown at, for the status bar (ADR 0106): the setting and its percent. */
   | { readonly type: 'zoom-shown'; readonly zoom: ZoomSettingView; readonly percent: number }
+  /** The hints dismissed in this document, all of them, for the workspace to keep (ADR 0132). */
+  | { readonly type: 'dismissed-hints'; readonly keys: readonly string[] }
   /**
    * A diagram that the editor drew (ADR 0104, item 268): its source, the configuration Mermaid drew
    * it with as JSON, the SVG, and the PNG in base64. The host stores the pictures when that
@@ -132,6 +134,10 @@ export type WebviewMessage =
       readonly svg: string;
       readonly png: string;
     };
+
+/** The most dismissed hints a document keeps, and the longest key, since the webview is not trusted. */
+export const MAX_DISMISSED_HINTS = 1000;
+export const MAX_HINT_KEY_LENGTH = 400;
 
 /** The message from the webview, or undefined for anything else. */
 export function parseWebviewMessage(value: unknown): WebviewMessage | undefined {
@@ -153,6 +159,14 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
         percent > 0 &&
         percent <= 1000
         ? { type: 'zoom-shown', zoom, percent }
+        : undefined;
+    }
+    case 'dismissed-hints': {
+      const keys: unknown = value['keys'];
+      return Array.isArray(keys) &&
+        keys.length <= MAX_DISMISSED_HINTS &&
+        keys.every((key) => typeof key === 'string' && key.length <= MAX_HINT_KEY_LENGTH)
+        ? { type: 'dismissed-hints', keys: keys as string[] }
         : undefined;
     }
     case 'pick-figure-image': {

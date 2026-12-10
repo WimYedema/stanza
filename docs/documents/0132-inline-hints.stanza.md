@@ -58,7 +58,7 @@ A hint has no level. It is never in the Problems tab, a build, `stanza validate`
 <!-- stanza: #0tpqymqzev -->
 ### Dismissal
 
-A dismissal belongs to the person, not the project (principle 17). The host keeps it in VS Code's workspace state, by document path, block ID and kind of hint, and drops it when the block is gone. It survives closing the editor; another person or another clone sees the hint again.
+A dismissal belongs to the person, not the project (principle 17). The host keeps it in VS Code's workspace state, by document path, block ID and kind of hint, and drops it when the block is gone. A paragraph gets no ID when it is typed (ADR 0024), so a dismissal on one is kept by its text instead; when the text changes, the hint can come back. It survives closing the editor; another person or another clone sees the hint again.
 
 <!-- stanza: #j9539rrbqn -->
 ## Consequences

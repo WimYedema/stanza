@@ -99,6 +99,20 @@ import { StanzaPaste } from './paste.js';
 import { ReferenceTrigger } from './reference-trigger.js';
 import { TypingShortcuts } from './typing-shortcuts.js';
 import {
+  HINT_ACTIVE_CLASS,
+  HINT_CLASS,
+  HINT_RUN_CLASS,
+  Hints,
+  dismissHint,
+  hintAtCursor,
+  keptDismissals,
+  setDismissedHints,
+  shownHints,
+  useHint,
+  type EditorHint,
+  type HintsOptions,
+} from './hints.js';
+import {
   StanzaBlockView,
   STANZA_BLOCK_EMPTY_CLASS,
   drawnSource,
@@ -300,6 +314,31 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   box-shadow: -8px 0 0 #3794ff;
 }
 
+/* A hint (ADR 0132): blue, so that it is not taken for a problem; faint until the cursor is in its block. */
+.${SCOPE_CLASS} .${HINT_CLASS} {
+  position: absolute;
+  margin-left: -2.6em;
+  padding: 0;
+  width: 1.6em;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  font: 12px/1.6 sans-serif;
+  cursor: pointer;
+  opacity: 0.35;
+  user-select: none;
+}
+
+.${SCOPE_CLASS} .${HINT_CLASS}.${HINT_ACTIVE_CLASS},
+.${SCOPE_CLASS} .${HINT_CLASS}:hover {
+  opacity: 1;
+  background: #dbeafe;
+}
+
+.${SCOPE_CLASS} .${HINT_RUN_CLASS} {
+  box-shadow: -14px 0 0 -12px #3794ff;
+}
+
 .${SCOPE_CLASS} .${CHANGED_CLASS} {
   background-color: #e8f1ff;
 }
@@ -387,6 +426,10 @@ export interface StanzaEditorOptions {
   readonly recordTypes?: readonly RecordType[];
   /** The records in the sections of the document, when its type has them (ADR 0118). */
   readonly records?: EditorRecords;
+  /** Called to open the menu of a hint, from its button or with Ctrl+. (ADR 0132). */
+  readonly onHintOpen?: (hint: EditorHint) => void;
+  /** Called the first time the cursor comes to a block with a hint, for the live region. */
+  readonly onHintReached?: (hint: EditorHint) => void;
 }
 
 /** What a replacement of the content changed, as far as it was asked to find out (ADR 0062). */
@@ -533,6 +576,23 @@ export interface StanzaEditor {
    * figure or table and its caption as one (ADR 0102); the editor draws them as two.
    */
   editorBlock(block: number): number;
+  /** The hints shown, in the order of the document (ADR 0132). */
+  hints(): readonly EditorHint[];
+  /** The hint of the block at the cursor, if it has one. */
+  hintAtCursor(): EditorHint | undefined;
+  /** Uses a hint: its conversion, as one change. False when it is no longer shown. */
+  useHint(hint: EditorHint): boolean;
+  /** Dismisses a hint: it goes, and stays gone for its block. */
+  dismissHint(hint: EditorHint): void;
+  /**
+   * The dismissed hints of the document, by their keys, as the host keeps them. Gives the keys whose
+   * block is still in the document; the others can be dropped (ADR 0132).
+   */
+  setDismissedHints(keys: readonly string[]): readonly string[];
+  /** Where the button of a hint is on the screen, for its menu; undefined without a layout. */
+  hintBox(
+    hint: EditorHint,
+  ): { readonly top: number; readonly bottom: number; readonly left: number } | undefined;
   destroy(): void;
 }
 
@@ -577,6 +637,10 @@ export function stanzaExtensions(
   replacing: () => boolean = () => false,
   records: () => EditorRecords | undefined = () => undefined,
   shortcutTyped: () => void = () => undefined,
+  hints: Pick<HintsOptions, 'open' | 'reached'> = {
+    open: () => undefined,
+    reached: () => undefined,
+  },
 ): Extensions {
   return [
     ...schemaExtensions(schemes),
@@ -600,6 +664,8 @@ export function stanzaExtensions(
     // Before the keys of the editor, so that Enter and Tab can take a suggestion (item 220).
     NumberSuggestionsPlugin.configure({ stylesheet, changed: numberSuggestions }),
     TypingShortcuts.configure({ stylesheet, notice, typed: shortcutTyped }),
+    // Before the keys of the editor, so that Ctrl+. opens the hint at the cursor (ADR 0132).
+    Hints.configure({ stylesheet, replacing, ...hints }),
     StanzaKeys.configure({ stylesheet, notice }),
     Breaks.configure({ replacing }),
     StanzaPaste.configure({ stylesheet, notice, schemes }),
@@ -653,6 +719,10 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         () => replacing,
         () => records,
         () => options.onShortcutTyped?.(),
+        {
+          open: (hint) => options.onHintOpen?.(hint),
+          reached: (hint) => options.onHintReached?.(hint),
+        },
       ),
       Sections.configure({
         changed: (ids) => {
@@ -907,6 +977,32 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       editor.view.dispatch(moveTo(editor.state, position));
     },
     editorBlock: (block) => editorIndex(editor.state.doc, block) ?? block,
+    hints: () => shownHints(editor.state),
+    hintAtCursor: () => hintAtCursor(editor.state),
+    useHint(hint) {
+      if (!editable) return false;
+      const tr = useHint(editor.state, hint);
+      if (tr === undefined) return false;
+      editor.view.dispatch(tr);
+      return true;
+    },
+    dismissHint(hint) {
+      editor.view.dispatch(dismissHint(editor.state, hint));
+    },
+    setDismissedHints(keys) {
+      const kept = keptDismissals(editor.state.doc, keys);
+      editor.view.dispatch(setDismissedHints(editor.state, kept));
+      return kept;
+    },
+    hintBox(hint) {
+      try {
+        const coords = editor.view.coordsAtPos(hint.from + 1, -1);
+        return { top: coords.top, bottom: coords.bottom, left: coords.left };
+      } catch {
+        // A view without layout, as in a test, has no coordinates.
+        return undefined;
+      }
+    },
     revealRow(block, row) {
       const moved = moveToRow(editor.state, block, row);
       if (moved === undefined) return undefined;

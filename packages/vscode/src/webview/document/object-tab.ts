@@ -16,6 +16,7 @@ import type {
   CommandResult,
   EditorCommand,
   EditorContext,
+  EditorHint,
   PathLevel,
   StanzaEditor,
 } from '@stanza/editor';
@@ -84,6 +85,10 @@ export interface ObjectTabHost {
   visible(): boolean;
   /** The properties of the document, shown when the document is chosen (ADR 0080, item 257). */
   documentPanel(): HTMLElement;
+  /** Uses a hint, as its menu does (ADR 0132). */
+  useHint(hint: EditorHint): void;
+  /** Dismisses a hint for its block, as its menu does. */
+  dismissHint(hint: EditorHint): void;
 }
 
 export interface ObjectTab {
@@ -786,6 +791,25 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     );
   }
 
+  /** The hint of the block at the cursor (ADR 0132), with the buttons of its menu. */
+  function hintSection(hint: EditorHint | undefined): HTMLElement | undefined {
+    if (hint === undefined) return undefined;
+    const actions = el('div', 'inspector-actions');
+    actions.append(
+      button(hint.label, () => {
+        host.useHint(hint);
+      }),
+      button(
+        'Dismiss',
+        () => {
+          host.dismissHint(hint);
+        },
+        'Dismiss this hint for this block',
+      ),
+    );
+    return section('Hint', el('p', undefined, hint.why), actions);
+  }
+
   function checksSection(diagnostics: readonly Diagnostic[]): HTMLElement {
     if (diagnostics.length === 0) {
       return section('Checks', el('p', 'ok', 'Nothing to report here.'));
@@ -822,6 +846,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const places = level.id === undefined ? [] : editor.referencesTo(level.id);
     const data = level.kind === 'document' ? documentData(editor) : undefined;
     const record = level.kind === 'document' ? undefined : sectionRecordPart(editor);
+    const hint = editor.hintAtCursor();
     const href = editor.getLinkHref();
     const linkTarget =
       href === undefined
@@ -839,6 +864,8 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       context.style,
       diagnostics.map((d) => [d.code, d.message]),
       places,
+      hint?.key,
+      hint?.label,
     ]);
     if (key === drawn) return;
     drawn = key;
@@ -865,6 +892,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       });
       const sections = [
         styleSection(editor, context, path, level),
+        hintSection(hint),
         linkSection(editor, path, level, href),
         marksSection(editor, context, path, level),
         sourceSection(level),

@@ -121,6 +121,16 @@ ${CHROME_CSS}
     text-overflow: ellipsis; }
   #numbers li[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
   #numbers .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
+  /* The menu of a hint (ADR 0132), at its button in the margin, as VS Code's quick fix menu is. */
+  #hint-menu { position: fixed; z-index: 5; width: min(320px, 90vw); padding: 4px 0; background: var(--vscode-editorWidget-background, #252526);
+    color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc)); font: 13px var(--vscode-font-family, sans-serif); border: 1px solid var(--vscode-widget-border, #454545);
+    box-shadow: 0 4px 12px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); }
+  #hint-menu p { margin: 0; padding: 4px 10px 6px; }
+  #hint-menu .hint { padding: 4px 10px 2px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
+  #hint-menu button { display: flex; justify-content: space-between; width: 100%; padding: 3px 10px; border: 0; background: transparent;
+    color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  #hint-menu button:hover, #hint-menu button:focus { outline: none; background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
+  #hint-menu kbd { font: 11px var(--vscode-font-family, sans-serif); opacity: 0.7; }
   #references ul { margin: 0; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
   #references li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
@@ -249,6 +259,7 @@ ${CHROME_CSS}
   <div id="links" hidden></div>
   <div id="figures" hidden></div>
   <div id="numbers" hidden></div>
+<div id="hint-menu" hidden></div>
   <div id="desk" class="paper" data-vscode-context='{"webviewSection": "editor"}'>
     <div id="sheets">
       <div id="cover" class="sheet" hidden></div>

@@ -63,3 +63,4 @@ export {
 } from './stanza-block-view.js';
 export { DRAWN_CLASS, DRAWN_WASH } from './drawn.js';
 export { BREAK_REPEATED_MESSAGE, BREAK_REPEATED_NOTICE } from './breaks.js';
+export { HINT_ACTIVE_CLASS, HINT_CLASS, type EditorHint } from './hints.js';

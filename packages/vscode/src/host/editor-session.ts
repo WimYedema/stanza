@@ -35,6 +35,7 @@ import { findRoot, storageOf, uriInProject } from './project-files.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { normalized, reviewText, type Review } from './review.js';
 import { ReviewRoundView } from './review-round-view.js';
+import { dismissedHints, keepDismissedHints } from './hint-dismissals.js';
 import { ReviewThreads } from './review-threads.js';
 import { SentValues } from './sent-values.js';
 import { chunkUris } from './webview-chunks.js';
@@ -287,6 +288,9 @@ export class EditorSession {
             : { ...message.style, mark: message.mark, text: message.text }),
           from: this.document.uri.toString(),
         });
+        return;
+      case 'dismissed-hints':
+        await keepDismissedHints(this.context.workspaceState, this.document.uri, message.keys);
         return;
       case 'zoom-shown':
         this.zoomShown = { zoom: message.zoom, percent: message.percent };
@@ -609,6 +613,7 @@ export class EditorSession {
     sent.remember('dataSets', dataSets);
     sent.forget('images');
     sent.remember('figureImages', {});
+    const dismissed = dismissedHints(this.context.workspaceState, this.document.uri);
     this.shown = 'editor';
     this.timer.initSent();
     await this.post({
@@ -623,6 +628,7 @@ export class EditorSession {
       ...(dataSets !== undefined ? { dataSets } : {}),
       ...(recordTypes.length > 0 ? { recordTypes } : {}),
       ...(records.length > 0 ? { records } : {}),
+      ...(dismissed.length > 0 ? { dismissedHints: dismissed } : {}),
     });
     await this.postImages(configuration.images);
     let loaded: LoadedProject;

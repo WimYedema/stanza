@@ -66,6 +66,27 @@ describe('starting', () => {
     expect(types.filter((type) => type === 'images')).toHaveLength(1);
   });
 
+  it('keeps dismissed hints in the workspace state, not the files, and sends them on (ADR 0132)', async () => {
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted()[0]).toMatchObject({ type: 'init' });
+    });
+    expect(posted()[0]).not.toHaveProperty('dismissedHints');
+    fromWebview({ type: 'dismissed-hints', keys: ['bold-line-heading:text:Water damage'] });
+    await settled(() => {
+      expect([...workspaceState.values()]).toContainEqual(['bold-line-heading:text:Water damage']);
+    });
+    expect(world.edits).toEqual([]);
+    open();
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted()[0]).toMatchObject({
+        type: 'init',
+        dismissedHints: ['bold-line-heading:text:Water damage'],
+      });
+    });
+  });
+
   it('sends project link schemes initially and refreshes changed or removed settings without source edits', async () => {
     open(
       CANONICAL,
