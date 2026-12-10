@@ -25,13 +25,6 @@ On 2026-12-09 the product owner put item B-355, the key of a record in its headi
 
 On 2026-12-10 the product owner put the aids for navigating the code with less context first, B-367 to B-374, found after B-277: scripts that answer "where is it" in one call, and splits of the files of more than 1,100 lines.
 
-<!-- stanza: #wp11xdn022 -->
-### B-372: Split the CLI's commands
-
-- size: M
-
-Split the CLI's commands: `cli/src/run.ts` is 1,141 lines. Each command, or group of commands, becomes a module, and `run.ts` keeps the parsing of the arguments and the dispatch. No change in behaviour.
-
 <!-- stanza: #w5rdbgjbn5 -->
 ### B-373: Split the main module of the document webview
 

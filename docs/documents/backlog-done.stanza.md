@@ -1872,3 +1872,13 @@ Built: `shared/protocol/` holds the two directions with their parsers (`host-mes
 Split the editor's commands: `editor/src/commands.ts` is 1,235 lines. The commands become modules by what they act on (text and marks, blocks and lists, tables, references and fields), with `commands.ts` re-exporting them so callers do not change. No change in behaviour.
 
 Built: the planners moved to `editor/src/commands/`: `marks.ts`, `blocks.ts`, `figures.ts` and `tables.ts`, with what they share in `plan.ts`. `commands.ts` keeps the public types and the dispatch (348 lines) and re-exports the three functions other modules use, so no caller changed.
+
+<!-- stanza: #wp11xdn022 -->
+## B-372: Split the CLI's commands
+
+- size: M
+- done: 2026-12-10
+
+Split the CLI's commands: `cli/src/run.ts` is 1,141 lines. Each command, or group of commands, becomes a module, and `run.ts` keeps the parsing of the arguments and the dispatch. No change in behaviour.
+
+Built: the inline commands of `run()` (review inspect and pull, import and adopt, format, migrate, validate, build) became functions, and each command or group moved to `cli/src/commands/`, with what they share (the usage, the forms of files and dates, the report of diagnostics) in `common.ts`. `run.ts` keeps the parsing and checking of the arguments and the dispatch (225 lines); the four copies of its usage closure are one `usageError`.
