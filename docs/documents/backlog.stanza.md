@@ -138,14 +138,6 @@ Record fields drawn as a list: a document type, or the stylesheet, chooses how t
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
 
-<!-- stanza: #fwxvamjd04 -->
-### B-342: Default stylesheet: give the habits no reason to start
-
-- size: XS
-- depends-on: B-336, B-337
-
-Default stylesheet: review the defaults so that authors have no reason to work around them. Authors press Enter for space and insert page breaks when the style does not do this for them. Most of this holds already in the stylesheet of a new project (`packages/project/src/default-stylesheet.ts`): `body` has space after, every heading keeps with next through `based-on`, and the exporter keeps a caption with its figure or table itself. What is left: decide whether level-1 headings start a page. A stylesheet has no notion of a report, and the default stylesheet also serves memos, so the proposal is that the default does not, and that the report examples (`corporate-report`, `imported-report`) do. Then run the checks of items 336 and 337 on the default stylesheet and on the stylesheets of the examples, and fix what they report. Proposed 2026-12-09 after a look at research on how people use word processors. The checks of B-336 and B-337 are built, and what they found in every stylesheet is fixed: emphasis in `heading-4`, and `heading-5` and `heading-6`, which were copies of `heading-4`. ADR 0131 then let numbered levels look alike: the default stylesheet, the fixture, `corporate-report` and `technical-note` number every level, and `heading-5` and `heading-6` look like `heading-4`. Of the stylesheets without numbered headings, the examples let `heading-5` and `heading-6` look like `heading-4` and suppress `headings-alike` with a reason, since none of them goes below level 4, and `docs` tells its lower levels apart by weight and italic: `heading-5` italic, `heading-6` bold and upright at body size. Left: the decision on level-1 headings.
-
 <!-- stanza: #zmwbdd2dt2 -->
 ### B-248: References with computed text to numbered headings, and "section"
 

@@ -1944,3 +1944,14 @@ Built (ADR 0130): `core/src/style-checks.ts` holds the checks, as warnings of AD
 Stylesheet checks: proximity and page flow. A heading with more space after than before, so that it looks like part of the section above. A heading style without `keep-with-next`. Not captions: the exporter keeps a caption with its figure or table itself, above or below it. `page-break-before` on a style other than a level-1 heading: a warning, not an error, since appendices or parts may want it. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 Built with B-336 (ADR 0130): `heading-space-reversed`, `heading-not-kept` and `page-break-before-style`, the last for any style that is not `heading-1` or based on it.
+
+<!-- stanza: #fwxvamjd04 -->
+## B-342: Default stylesheet: give the habits no reason to start
+
+- size: XS
+- depends-on: B-336, B-337
+- done: 2026-12-10
+
+Default stylesheet: review the defaults so that authors have no reason to work around them. Authors press Enter for space and insert page breaks when the style does not do this for them. Most of this holds already in the stylesheet of a new project (`packages/project/src/default-stylesheet.ts`): `body` has space after, every heading keeps with next through `based-on`, and the exporter keeps a caption with its figure or table itself. What is left: decide whether level-1 headings start a page. A stylesheet has no notion of a report, and the default stylesheet also serves memos, so the proposal is that the default does not, and that the report examples (`corporate-report`, `imported-report`) do. Then run the checks of items 336 and 337 on the default stylesheet and on the stylesheets of the examples, and fix what they report. Proposed 2026-12-09 after a look at research on how people use word processors. The checks of B-336 and B-337 are built, and what they found in every stylesheet is fixed: emphasis in `heading-4`, and `heading-5` and `heading-6`, which were copies of `heading-4`. ADR 0131 then let numbered levels look alike: the default stylesheet, the fixture, `corporate-report` and `technical-note` number every level, and `heading-5` and `heading-6` look like `heading-4`. Of the stylesheets without numbered headings, the examples let `heading-5` and `heading-6` look like `heading-4` and suppress `headings-alike` with a reason, since none of them goes below level 4, and `docs` tells its lower levels apart by weight and italic: `heading-5` italic, `heading-6` bold and upright at body size.
+
+Built: decided by the product owner on 2026-12-10 as proposed. The default stylesheet does not start a page at a level-1 heading; `corporate-report` and `imported-report` do, with `page-break-before: false` on `heading-2`, which is based on `heading-1` and would otherwise start a page too. `imported-report` changes its `template/base.yaml` the same way. Every stylesheet of the repository passes the checks of ADRs 0130 and 0131.
