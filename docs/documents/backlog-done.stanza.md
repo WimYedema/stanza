@@ -1882,3 +1882,13 @@ Built: the planners moved to `editor/src/commands/`: `marks.ts`, `blocks.ts`, `f
 Split the CLI's commands: `cli/src/run.ts` is 1,141 lines. Each command, or group of commands, becomes a module, and `run.ts` keeps the parsing of the arguments and the dispatch. No change in behaviour.
 
 Built: the inline commands of `run()` (review inspect and pull, import and adopt, format, migrate, validate, build) became functions, and each command or group moved to `cli/src/commands/`, with what they share (the usage, the forms of files and dates, the report of diagnostics) in `common.ts`. `run.ts` keeps the parsing and checking of the arguments and the dispatch (225 lines); the four copies of its usage closure are one `usageError`.
+
+<!-- stanza: #w5rdbgjbn5 -->
+## B-373: Split the main module of the document webview
+
+- size: M
+- done: 2026-12-10
+
+Split the main module of the document webview: `webview/document/main.ts` is 1,100 lines. The handling of the host's messages and the state they set move out of it, by topic, as in B-277 for the host. No change in behaviour.
+
+Built in part: the timing of the first start (`startup-timing.ts`), the text on its way to the host after a pause (`outgoing-text.ts`), the style at the cursor (`style-at-cursor.ts`) and the diagnostics of the host for the editor (`inline-diagnostics.ts`) moved out; `main.ts` is 974 lines. The handler of the host messages and `start()` stay: they set about 45 variables and panels of the module, and moving them as they are would need a context as large. Grouping that state by topic is B-375.
