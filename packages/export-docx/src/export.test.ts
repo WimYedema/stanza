@@ -356,7 +356,11 @@ describe('exportDocx heading numbers', () => {
   });
 
   it('numbers only the styles that ask for it', async () => {
-    const { documentXml } = await build('# A\n\n#### Deep\n\nText\n');
+    const unnumbered = STYLESHEET_TEXT.replace(/( {2}heading-4:\r?\n)/, '$1    numbered: false\n');
+    const { documentXml } = await build(
+      '# A\n\n#### Deep\n\nText\n',
+      parseStylesheet(unnumbered).stylesheet,
+    );
     expect(paragraphTexts(documentXml)).toEqual(['1 A', 'Deep', 'Text']);
   });
 

@@ -107,6 +107,7 @@ sort: [number]
 | [0097](0097-cover-background-image.stanza.md) | core, export-docx | A background image behind the whole cover page. | [Cover rows and images](0089-cover-rows-and-images.stanza.md), [Cover columns and areas](0092-cover-columns-and-areas.stanza.md) |
 | [0099](0099-cover-text-that-does-not-fit.stanza.md) | core, project | A warning when the text of a document is too long for an area of the cover. | [Cover rows and images](0089-cover-rows-and-images.stanza.md), [Cover columns and areas](0092-cover-columns-and-areas.stanza.md) |
 | [0130](0130-checks-of-how-a-stylesheet-looks.stanza.md) | core, format | Warnings about how a stylesheet looks, as checks of ADR 0110, each at the property to set; a style suppresses one with \`suppress\` and a reason. | [Typed stylesheet](0006-typed-stylesheet.stanza.md), [Check levels, a baseline and suppressions](0110-check-levels-baseline-and-suppressions.stanza.md) |
+| [0131](0131-numbered-heading-levels-need-not-look-di.stanza.md) | core, project | \`headings-alike\` does not warn when both levels are numbered; the default stylesheet numbers every heading level and stops making them smaller below level 4. | [Checks of how a stylesheet looks](0130-checks-of-how-a-stylesheet-looks.stanza.md) |
 
 <!-- stanza: #bnpyan4abm -->
 ## DOCX export

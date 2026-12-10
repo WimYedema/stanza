@@ -14,7 +14,10 @@ const stylesheet = parseStylesheet(
       '../../../fixtures/example-project/styles/default.yaml',
     ),
     'utf8',
-  ).replace(/\r\n/g, '\n'),
+  )
+    .replace(/\r\n/g, '\n')
+    // A style that is not numbered, to show that its headings get no number.
+    .replace('  heading-4:\n', '  heading-4:\n    numbered: false\n'),
 ).stylesheet;
 
 const BODY = `<!-- stanza: #k7m2q9x4zb -->

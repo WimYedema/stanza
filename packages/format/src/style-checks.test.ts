@@ -76,6 +76,19 @@ describe('the checks of how a stylesheet looks (ADR 0130)', () => {
     );
   });
 
+  it('lets the number tell two numbered levels apart (ADR 0131)', () => {
+    const numbered = {
+      'heading-1':
+        '{ size: 16, bold: true, space-before: 12, keep-with-next: true, numbered: true }',
+      'heading-5': '{ based-on: heading-4 }',
+      'heading-6': '{ based-on: heading-5 }',
+    };
+    expect(found(sheet(numbered))).toEqual([]);
+    expect(
+      found(sheet({ ...numbered, 'heading-6': '{ based-on: heading-5, numbered: false }' })),
+    ).toEqual(['headings-alike paragraph-styles.heading-6.size']);
+  });
+
   it('warns of a page break before any style but a level-1 heading', () => {
     expect(
       found(

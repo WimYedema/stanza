@@ -192,10 +192,13 @@ export function checkStylesheetLooks(stylesheet: Stylesheet): readonly Diagnosti
     if (upper === undefined || lower === undefined) continue;
     const a = resolveParagraphStyle(stylesheet, upper);
     const b = resolveParagraphStyle(stylesheet, lower);
-    if (a !== undefined && b !== undefined && lookAlike(a.text, b.text)) {
+    if (a === undefined || b === undefined) continue;
+    // The number tells two numbered levels apart (ADR 0131).
+    if (a.paragraph.numbered === true && b.paragraph.numbered === true) continue;
+    if (lookAlike(a.text, b.text)) {
       warn(
         'headings-alike',
-        `"${lower}" looks like "${upper}", so the two levels cannot be told apart. Make "${lower}" at least ${String(SIZE_STEP_PT)} pt smaller, or change its weight, style or colour.`,
+        `"${lower}" looks like "${upper}", so the two levels cannot be told apart. Number both levels, or make "${lower}" at least ${String(SIZE_STEP_PT)} pt smaller, or change its weight, style or colour.`,
         `paragraph-styles.${lower}.size`,
       );
     }
