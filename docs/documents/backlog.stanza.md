@@ -23,6 +23,16 @@ Set by the product owner on 2026-12-04: the data model of the note `data-model`.
 
 On 2026-12-09 the product owner put item B-355, the key of a record in its heading, before them; it is done, as are B-356 to B-359; B-360 waits for the hints of B-330.
 
+On 2026-12-10 the product owner put the aids for navigating the code with less context first, B-367 to B-374, found after B-277: scripts that answer "where is it" in one call, and splits of the files of more than 1,100 lines.
+
+<!-- stanza: #zw8s5drrwn -->
+### B-375: The state of the document webview by topic
+
+- size: M
+- depends-on: B-373
+
+The state of the document webview by topic (found in B-373): `webview/document/main.ts` is still 974 lines, most of them `start()` and the handler of the host's messages, which read and set about 45 variables and panels of the module. Group that state by topic first (the records and data sets, the images and diagram previews, the diagnostics and fixes, the text on its way to the host), each group an object with the handlers of its messages, so that `handle()` only dispatches; then each group moves to a module. Tests for the handlers come first, as `main.test.ts` covers the start only.
+
 <!-- stanza: #13nvsqg2tz -->
 ### B-360: Hints: records while typing
 
@@ -135,13 +145,6 @@ Record fields drawn as a list: a document type, or the stylesheet, chooses how t
 ## Theme: Editor and review
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
-
-<!-- stanza: #ctkyr0fsk8 -->
-### B-277: Split the session of the document editor's host
-
-- size: M
-
-Split the session of the document editor's host (found before item 259, product owner 2026-12-03): `host/provider.ts` is 1,246 lines. `EditorSession` keeps about a dozen keys of what it last sent (`usedKey`, `imagesKey`, `threadsKey` and others), each compared by hand; one helper that posts a message only when its value changed replaces them. The review threads (open, status, reattach, edit, post, about 250 lines) become a module of their own. No change in behaviour.
 
 <!-- stanza: #c8nqzwfhhv -->
 ### B-329: Empty paragraphs from Word on paste

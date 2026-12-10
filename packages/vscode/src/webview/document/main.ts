@@ -10,7 +10,6 @@ import {
   DEFAULT_PAGE_TEMPLATE_NAME,
   diagramImageKey,
   isDiagram,
-  isNodeId,
   mermaidConfig,
   resolveDiagramTheme,
   type Diagnostic,
@@ -30,10 +29,13 @@ import {
   type MetadataField,
   type Reason,
   type RecordsView,
-  type StartupStep,
   type WebviewMessage,
 } from '../../shared/protocol.js';
 import { measureActions } from './measure.js';
+import { StartupTiming } from './startup-timing.js';
+import { OutgoingText } from './outgoing-text.js';
+import { chosenStyle, editStylesMessage } from './style-at-cursor.js';
+import { inlineDiagnostics } from './inline-diagnostics.js';
 import { createChangesBar } from './changes.js';
 import { createNotices } from './notices.js';
 import { createMetadataPanel } from './metadata.js';
@@ -82,9 +84,6 @@ const notices = element('notices');
 const nonce =
   document.querySelector('meta[name="stanza-nonce"]')?.getAttribute('content') ?? undefined;
 
-/** Typing is sent after a pause, so that it is one step of the history and not one for a letter. */
-const CHANGE_DELAY_MS = 300;
-
 let editor: StanzaEditor | undefined;
 let usedIds = new Set<string>();
 /** The images of the figures of the document by `src`, as the host sent them last (ADR 0102). */
@@ -102,15 +101,12 @@ let fixes = new WeakMap<Diagnostic, InlineFix>();
 function showThreads(): void {
   reviewTab.place();
 }
-/** What the editor holds, as text. What was sent last is the same, unless a send is waiting. */
-let lastText = '';
-let waiting: ReturnType<typeof setTimeout> | undefined;
+/** The text of the document on its way to the host, after a pause in typing. */
+const outgoing = new OutgoingText((text) => {
+  send({ type: 'change', text });
+});
 /** How many blocks that were removed by changes from outside are not yet dismissed. */
 let removedFromOutside = 0;
-/** The stages of startup whose paint was reported to the host (ADR 0101). */
-const painted = new Set<'visible' | 'editable'>();
-/** Actions are being measured; from then on no change goes to the host, until the editor closes. */
-let measuring = false;
 /** How many changes of the document the editor has had, to check that a measured action did one. */
 let documentChanges = 0;
 let ready = false;
@@ -124,58 +120,11 @@ const templateNames = (sheet: Stylesheet): readonly string[] => [
   ...new Set([DEFAULT_PAGE_TEMPLATE_NAME, ...sheet.pageTemplates.keys()]),
 ];
 
-/** When the script of the webview had run, from the start of the webview (ADR 0101). */
-let scriptReady = 0;
-/** The parts of the first start, until the read-only document is painted. */
-const steps: StartupStep[] = [];
-let stepAt = 0;
-/** Ends a part of the first start; later starts, after a change from outside, are not timed. */
-function step(name: string): void {
-  if (painted.has('visible')) return;
-  const now = performance.now();
-  steps.push({ name, ms: now - stepAt });
-  stepAt = now;
-}
-
-/**
- * The time until the script had run, from the start of the webview: until the last script file had
- * arrived, and then running them, when the browser says when its files arrived (ADR 0101).
- */
-function scriptSteps(): StartupStep[] {
-  const fetched = Math.max(
-    0,
-    ...performance
-      .getEntriesByType('resource')
-      .filter((entry) => entry.name.endsWith('.js'))
-      .map((entry) => (entry as PerformanceResourceTiming).responseEnd),
-  );
-  return fetched > 0 && fetched <= scriptReady
-    ? [
-        { name: 'page and script files', ms: fetched },
-        { name: 'running the script', ms: scriptReady - fetched },
-      ]
-    : [{ name: 'script', ms: scriptReady }];
-}
-
-/** Tells the host, once per stage, two frames after the content was put in the page. */
-function measurePaint(stage: 'visible' | 'editable'): void {
-  if (painted.has(stage)) return;
-  painted.add(stage);
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      if (stage === 'visible') {
-        const now = performance.now();
-        steps.push({ name: 'layout and paint', ms: now - stepAt });
-        send({
-          type: 'painted',
-          stage,
-          at: performance.timeOrigin + now,
-          steps: [...scriptSteps(), ...steps],
-        });
-      } else send({ type: 'painted', stage, at: performance.timeOrigin + performance.now() });
-    });
-  });
-}
+/** The timing of the first start (ADR 0101). */
+const timing = new StartupTiming(send);
+const step = (name: string): void => {
+  timing.step(name);
+};
 
 function projectReady(ready: boolean): void {
   setReady(ready);
@@ -184,7 +133,7 @@ function projectReady(ready: boolean): void {
     : 'Checking project... This preview is read-only.';
   if (ready) {
     element('editor').removeAttribute('aria-busy');
-    measurePaint('editable');
+    timing.paint('editable');
   } else element('editor').setAttribute('aria-busy', 'true');
 }
 
@@ -211,7 +160,7 @@ const { say, tell, answered, declared } = createNotices(
 const navigation = installReferenceNavigation(
   element('editor'),
   (target) => {
-    flush();
+    outgoing.flush();
     send({ type: 'follow-reference', target });
   },
   (message) => {
@@ -332,7 +281,7 @@ const toolbar = buildToolbar(element('toolbar'), {
   },
   exportDocx: () => {
     // The host exports what is open, so what is typed goes first.
-    flush();
+    outgoing.flush();
     send({ type: 'export-docx' });
   },
   editStyles: () => {
@@ -364,17 +313,17 @@ const metadata = createMetadataPanel(metadataPanel, {
       return;
     }
     const text = serializeDocument({ ...result.document, meta });
-    if (lastText.length > MAX_TEXT_LENGTH || text.length > MAX_TEXT_LENGTH) {
+    if (outgoing.text.length > MAX_TEXT_LENGTH || text.length > MAX_TEXT_LENGTH) {
       metadata.complete({
         ok: false,
         message: `Properties cannot be applied: the document exceeds ${String(MAX_TEXT_LENGTH)} characters.`,
       });
       return;
     }
-    flush();
+    outgoing.flush();
     metadataPending = true;
     setReady(ready);
-    send({ type: 'metadata-change', before: lastText, text });
+    send({ type: 'metadata-change', before: outgoing.text, text });
   },
   openProject: () => {
     send({ type: 'open-project' });
@@ -440,7 +389,7 @@ const objectTab = createObjectTab(objectPanel, {
     send({ type: 'declare-variant', style, mark });
   },
   editStyle: (kind, name, mark) => {
-    const text = chosenStyle()?.text;
+    const text = (editor === undefined ? undefined : chosenStyle(editor))?.text;
     send({
       type: 'edit-styles',
       style: { kind, name },
@@ -463,7 +412,7 @@ const objectTab = createObjectTab(objectPanel, {
   editDiagram,
   followLink: (target) => {
     // As Ctrl+click on the link does (ADR 0063).
-    flush();
+    outgoing.flush();
     send({ type: 'follow-reference', target });
   },
   copy: (text, html) => {
@@ -616,19 +565,9 @@ function showChanges(): void {
   changes.show(editor?.changedBlocks().length ?? 0, removedFromOutside);
 }
 
-function flush(): void {
-  if (waiting === undefined) return;
-  clearTimeout(waiting);
-  waiting = undefined;
-  // Measured actions are never sent, so the document stays as it is (ADR 0101).
-  if (measuring) return;
-  send({ type: 'change', text: lastText });
-}
-
 function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): void {
   element('startup-status').textContent = '';
-  clearTimeout(waiting);
-  waiting = undefined;
+  outgoing.cancel();
   metadataPending = false;
   ready = false;
   editor?.destroy();
@@ -663,21 +602,12 @@ function onChange(result: ReturnType<StanzaEditor['getDocument']>): void {
     say(`The content cannot be saved: ${result.diagnostics.map((d) => d.message).join(' ')}`);
     return;
   }
-  const text = serializeDocument(result.document);
-  if (text === lastText) return;
-  lastText = text;
+  if (!outgoing.change(serializeDocument(result.document))) return;
   pages.update({ document: result.document });
-  clearTimeout(waiting);
-  waiting = setTimeout(flush, CHANGE_DELAY_MS);
 }
 
 function start(message: Extract<HostMessage, { type: 'init' }>): void {
-  // Only the start that paints is reported: the parts of starts that were refused before it go, and
-  // the wait for this document counts from the script being ready.
-  if (!painted.has('visible')) {
-    steps.length = 0;
-    stepAt = scriptReady;
-  }
+  timing.restart();
   step('until the document arrived');
   if (message.dataSets !== undefined) dataSets = message.dataSets;
   recordTypes = message.recordTypes ?? [];
@@ -703,7 +633,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   element('editor').replaceChildren();
   usedIds = new Set(message.usedIds);
   removedFromOutside = 0;
-  lastText = serializeDocument(parsed.document);
+  outgoing.text = serializeDocument(parsed.document);
   metadataPending = false;
   metadata.complete({ ok: true, meta: parsed.document.meta });
   metadata.update({
@@ -722,7 +652,9 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     ...(message.linkSchemes !== undefined ? { linkSchemes: message.linkSchemes } : {}),
     onChange,
     // The typed characters of a shortcut are an edit of their own, which Undo leaves (ADR 0128).
-    onShortcutTyped: flush,
+    onShortcutTyped: () => {
+      outgoing.flush();
+    },
     onNotice: (notice) => {
       // A refused key is answered as a refused button is: a mark left off or not offered gets its note.
       if (notice.answer !== undefined) answered(notice.answer.command, notice.answer.result);
@@ -782,7 +714,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   problemsTab.refresh();
   inspector.layout();
   step('toolbar and panels');
-  measurePaint('visible');
+  timing.paint('visible');
   projectReady(message.projectReady);
 }
 
@@ -835,8 +767,7 @@ function handle(message: HostMessage): void {
         return;
       }
       // The text that came in is newer than anything that was waiting to be sent.
-      clearTimeout(waiting);
-      waiting = undefined;
+      outgoing.cancel();
       const change = editor.setDocument(parsed.document, {
         cursor: 'at-change',
         markChanges: message.mark !== false,
@@ -844,7 +775,7 @@ function handle(message: HostMessage): void {
       removedFromOutside += change.removed;
       showChanges();
       showThreads();
-      lastText = serializeDocument(parsed.document);
+      outgoing.text = serializeDocument(parsed.document);
       pages.update({ document: parsed.document });
       metadata.update({ meta: parsed.document.meta }, true);
       if (parsed.document.meta.type !== documentType) {
@@ -875,7 +806,7 @@ function handle(message: HostMessage): void {
           refreshRecords();
         }
         pathBar.refresh();
-        lastText = message.text;
+        outgoing.text = message.text;
         pages.update({ document: parsed.document });
         metadata.complete({ ok: true, meta: parsed.document.meta });
       } else metadata.complete({ ok: false, message: message.message });
@@ -945,7 +876,7 @@ function handle(message: HostMessage): void {
       return;
     case 'measure-actions': {
       const content = element('editor').querySelector<HTMLElement>('.ProseMirror');
-      if (editor === undefined || content === null || !ready || measuring) {
+      if (editor === undefined || content === null || !ready || outgoing.measuring) {
         // Nothing can be measured now; an answer with no runs keeps the host from waiting for one.
         send({
           type: 'action-timings',
@@ -954,7 +885,7 @@ function handle(message: HostMessage): void {
         });
         return;
       }
-      measuring = true;
+      outgoing.measuring = true;
       void measureActions(editor, content, message.runs, () => documentChanges).then((result) => {
         send({ type: 'action-timings', ...result });
       });
@@ -976,18 +907,7 @@ function handle(message: HostMessage): void {
       return;
     }
     case 'diagnostics':
-      fixes = new WeakMap();
-      inline = message.diagnostics.map((entry) => {
-        const diagnostic: Diagnostic = {
-          severity: entry.severity,
-          code: entry.code,
-          message: entry.message,
-          ...(entry.path !== undefined ? { path: entry.path } : {}),
-          ...(entry.nodeId !== undefined && isNodeId(entry.nodeId) ? { nodeId: entry.nodeId } : {}),
-        };
-        if (entry.fix !== undefined) fixes.set(diagnostic, entry.fix);
-        return diagnostic;
-      });
+      ({ diagnostics: inline, fixes } = inlineDiagnostics(message.diagnostics));
       editor?.setDiagnostics(inline);
       problemsTab.refresh();
       drawStale(inline);
@@ -1013,56 +933,9 @@ function handle(message: HostMessage): void {
   }
 }
 
-/** The longest text of a block that the style editor's sample shows (ADR 0107). */
-const STYLE_TEXT_LENGTH = 120;
-
-/**
- * The paragraph or table style of the level chosen in the path bar, or of the block above a mark
- * that is chosen, with the text of that block for the style's sample (ADR 0107).
- */
-function chosenStyle():
-  | {
-      readonly kind: 'paragraph-style' | 'table-style' | 'break-style';
-      readonly name: string;
-      readonly text?: string;
-    }
-  | undefined {
-  if (editor === undefined) return undefined;
-  const path = editor.getSelectionPath();
-  const chosen = path.findIndex((level) => level.chosen);
-  for (let index = chosen < 0 ? path.length - 1 : chosen; index >= 0; index -= 1) {
-    const level = path[index];
-    if (level === undefined || level.style === undefined) continue;
-    if (level.family !== 'paragraph' && level.family !== 'table' && level.family !== 'break') {
-      continue;
-    }
-    const kind =
-      level.family === 'table'
-        ? 'table-style'
-        : level.family === 'break'
-          ? 'break-style'
-          : 'paragraph-style';
-    const text =
-      kind === 'paragraph-style' && level.pos !== undefined
-        ? editor.textAt(level.pos).replace(/\s+/g, ' ').trim().slice(0, STYLE_TEXT_LENGTH)
-        : '';
-    return { kind, name: level.style, ...(text === '' ? {} : { text }) };
-  }
-  return undefined;
-}
-
 /** Opens the style editor at the style of the block at the cursor (ADR 0107). */
 function editStylesAtCursor(): void {
-  const chosen = chosenStyle();
-  send(
-    chosen === undefined
-      ? { type: 'edit-styles' }
-      : {
-          type: 'edit-styles',
-          style: { kind: chosen.kind, name: chosen.name },
-          ...(chosen.text === undefined ? {} : { text: chosen.text }),
-        },
-  );
+  send(editStylesMessage(editor));
 }
 
 window.addEventListener('message', (event: MessageEvent<unknown>) => {
@@ -1071,9 +944,11 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
 });
 
 // A webview that is hidden or closed may not get to run a timer, so what waits is sent at once.
-window.addEventListener('pagehide', flush);
+window.addEventListener('pagehide', () => {
+  outgoing.flush();
+});
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) flush();
+  if (document.hidden) outgoing.flush();
 });
 
 // Undo and redo belong to the history of the document in VS Code, which gets the key. The browser's
@@ -1095,6 +970,5 @@ document.addEventListener(
   true,
 );
 
-scriptReady = performance.now();
-stepAt = scriptReady;
+timing.scriptRan();
 send({ type: 'ready' });

@@ -40,6 +40,8 @@ import { findRoot, storageOf, uriInProject } from './project-files.js';
 import { normalized } from './review.js';
 import { SAVED_SCHEME, type OpenDocument } from './styles-provider.js';
 import { chunkUris } from './webview-chunks.js';
+import { WorkQueue } from './work-queue.js';
+import { watchFiles } from './watch-files.js';
 
 /** The view type of the document editor, whose tab Back to document looks for. */
 const DOCUMENT_VIEW_TYPE = 'stanza.editor';
@@ -123,7 +125,9 @@ export class DataEditorProvider implements vscode.CustomTextEditorProvider {
 
 class DataSession {
   private readonly disposables: vscode.Disposable[] = [];
-  private queue: Promise<void> = Promise.resolve();
+  private readonly queue = new WorkQueue((line) => {
+    this.log.appendLine(line);
+  });
   /** The file has been shown to be the project file at its root, so it may be edited. */
   private accepted = false;
   private changes = 0;
@@ -187,13 +191,7 @@ class DataSession {
       }),
     );
     // The data files of the catalogue change on disk, from other tools too (ADR 0112).
-    const files = vscode.workspace.createFileSystemWatcher('**/*.{csv,json,yaml,yml,md}');
-    this.disposables.push(
-      files,
-      files.onDidChange(reload),
-      files.onDidCreate(reload),
-      files.onDidDelete(reload),
-    );
+    this.disposables.push(watchFiles('**/*.{csv,json,yaml,yml,md}', reload));
     const tabs = vscode.window.tabGroups as vscode.TabGroups | undefined;
     if (tabs !== undefined) {
       this.disposables.push(
@@ -235,9 +233,7 @@ class DataSession {
   }
 
   private enqueue(work: () => Promise<void>): void {
-    this.queue = this.queue.then(work).catch((error: unknown) => {
-      this.log.appendLine(error instanceof Error ? (error.stack ?? error.message) : String(error));
-    });
+    this.queue.add(work);
   }
 
   private async post(message: DataHostMessage): Promise<void> {

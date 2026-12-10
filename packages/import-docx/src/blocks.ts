@@ -35,6 +35,7 @@ const MAX_HEADING_PLACE = 60;
 
 const textOf = (inlines: readonly Inline[]): string => inlines.map(inlineText).join('');
 
+/** Converts the body of a Word document to the blocks of a Stanza document. */
 export function convertBody(body: XmlElement, ctx: ImportContext): Block[] {
   const writer = new BlockWriter();
   const referenced = new Set<string>();
