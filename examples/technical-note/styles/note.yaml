@@ -56,7 +56,9 @@ paragraph-styles:
   heading-4:
     based-on: heading-3
     italic: true
-    numbered: false
+    variants:
+      emphasis:
+        italic: false
 
   heading-5:
     based-on: heading-4

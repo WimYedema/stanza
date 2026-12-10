@@ -682,8 +682,8 @@ describe('changes from outside', () => {
 describe('allowing a mark in a style', () => {
   const SHEET = '/w/p/styles/default.yaml';
   const ALLOWED = STYLESHEET.replace(
-    '  body: {}\n',
-    '  body:\n    variants:\n      strong: { bold: true }\n',
+    '  body: { space-after: 6 }\n',
+    '  body: { space-after: 6, variants: { strong: { bold: true } } }\n',
   );
 
   async function started(): Promise<void> {

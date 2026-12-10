@@ -1914,3 +1914,44 @@ Built: the setup is `host/editor-session.testing.ts`, and the tests are next to 
 The state of the document webview by topic (found in B-373): `webview/document/main.ts` is still 974 lines, most of them `start()` and the handler of the host's messages, which read and set about 45 variables and panels of the module. Group that state by topic first (the records and data sets, the images and diagram previews, the diagnostics and fixes, the text on its way to the host), each group an object with the handlers of its messages, so that `handle()` only dispatches; then each group moves to a module. Tests for the handlers come first, as `main.test.ts` covers the start only.
 
 Built: tests for the host's messages first (`main.test.ts`: the count of problems, figure images, the redraw of data-set views, records in sections). Then the state by topic, each in its own module: `project-records.ts` (the data sets, record types and the document's type), `figure-images.ts` (stored pictures and the previews of diagrams not stored yet), `diagrams.ts` (drawing, storing, the source under a diagram, and drawing stale ones) and `around-text.ts` (a click around the text chooses the document). The larger cases of `handle()` are named functions, so it mostly dispatches. `main.ts` went from 974 to 889 lines; the diagnostics and the outgoing text had already moved in B-373.
+
+<!-- stanza: #c8nqzwfhhv -->
+## B-329: Empty paragraphs from Word on paste
+
+- size: XS
+- done: 2026-12-10
+
+Empty paragraphs from Word on paste: check what paste does with an empty paragraph and with a run of them. Word authors use them for vertical space. They must not arrive as empty paragraphs. Typing is done (ADR 0117). Today the cleaner of ADR 0023 keeps them: Word writes an empty paragraph to the clipboard as `<p class=MsoNormal><o:p>&nbsp;</o:p></p>` and Google Docs as `<p><br></p>`, which become a paragraph of one space, and the editor drops an empty paragraph only when the cursor leaves it. So the page shows lines that the file drops. A paragraph that holds only white space counts as empty. Proposal: paste does what Word import does (ADR 0117), so the two agree: a run of empty paragraphs between two paragraphs of the body becomes one break, and an empty paragraph elsewhere is dropped. Decide with the product owner whether a run on paste should be dropped instead, since a paste from Word may hold many. In the same step, spaces and tabs at the start of a pasted paragraph are dropped: a first-line indent belongs to the style. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+Built (ADR 0129): the cleaner of pasted HTML (`paste-html.ts`) treats empty paragraphs as Word import does. A run of them between two paragraphs at the top level becomes one break, with the notice `paste-empty-paragraph-break`; one anywhere else is dropped. Spaces and tabs at the start of a pasted paragraph, heading or list item go. A break copied from the editor, and an `hr`, stay a break, and are left out in a cell; before, a copied break became an empty paragraph.
+
+<!-- stanza: #v58m3w3gt2 -->
+## B-336: Stylesheet checks: styles that look alike
+
+- size: M
+- done: 2026-12-10
+
+Stylesheet checks: styles that look alike. Warnings in the stylesheet validation, each with the property to set: consecutive paragraphs with no visible separation (no spacing and no indent; the first paragraph after a heading is exempt); a heading that looks like body text; two heading levels that look alike, or sizes less than 1 pt apart; a `strong` or `emphasis` variant that looks like plain text in its style; a table header row that looks like the rows below it; nested list levels with the same indent; a code style that is not monospace. A warning says what is expected and the author may set anything else. These are the first checks of how a stylesheet looks, so this item starts with a short ADR for items 336 to 341: their codes and levels as checks of ADR 0110, and how one is suppressed, since a style has no annotation and a suppression today is in the baseline with a reason. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+Built (ADR 0130): `core/src/style-checks.ts` holds the checks, as warnings of ADR 0110 at the property to set: `paragraphs-not-separated`, `heading-like-body`, `headings-alike`, `variant-invisible`, `header-row-like-rows`, `list-levels-alike` and `code-not-monospace`. A style is a heading, a list or code by the reserved style it is based on. Cell styles, and the styles of headers, footers, covers and title blocks, are not running text; marks and header rows are not checked in the last four. A style suppresses a check with `suppress`, a map of codes to reasons, not inherited. They run when a project loads (`parseStylesheet` with `looks`), not in a build. They found five warnings in every stylesheet of the repository, from the default stylesheet: `heading-4` is italic, so emphasis in it did not show, and `heading-5` and `heading-6` were copies of it. Those are fixed (part of B-342): emphasis in `heading-4` is upright, and the two lower levels are 1 and 2 pt smaller. The first paragraph after a heading is not exempt: a style check cannot see where a paragraph is.
+
+<!-- stanza: #3gnzera45z -->
+## B-337: Stylesheet checks: proximity and page flow
+
+- size: S
+- done: 2026-12-10
+
+Stylesheet checks: proximity and page flow. A heading with more space after than before, so that it looks like part of the section above. A heading style without `keep-with-next`. Not captions: the exporter keeps a caption with its figure or table itself, above or below it. `page-break-before` on a style other than a level-1 heading: a warning, not an error, since appendices or parts may want it. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+Built with B-336 (ADR 0130): `heading-space-reversed`, `heading-not-kept` and `page-break-before-style`, the last for any style that is not `heading-1` or based on it.
+
+<!-- stanza: #fwxvamjd04 -->
+## B-342: Default stylesheet: give the habits no reason to start
+
+- size: XS
+- depends-on: B-336, B-337
+- done: 2026-12-10
+
+Default stylesheet: review the defaults so that authors have no reason to work around them. Authors press Enter for space and insert page breaks when the style does not do this for them. Most of this holds already in the stylesheet of a new project (`packages/project/src/default-stylesheet.ts`): `body` has space after, every heading keeps with next through `based-on`, and the exporter keeps a caption with its figure or table itself. What is left: decide whether level-1 headings start a page. A stylesheet has no notion of a report, and the default stylesheet also serves memos, so the proposal is that the default does not, and that the report examples (`corporate-report`, `imported-report`) do. Then run the checks of items 336 and 337 on the default stylesheet and on the stylesheets of the examples, and fix what they report. Proposed 2026-12-09 after a look at research on how people use word processors. The checks of B-336 and B-337 are built, and what they found in every stylesheet is fixed: emphasis in `heading-4`, and `heading-5` and `heading-6`, which were copies of `heading-4`. ADR 0131 then let numbered levels look alike: the default stylesheet, the fixture, `corporate-report` and `technical-note` number every level, and `heading-5` and `heading-6` look like `heading-4`. Of the stylesheets without numbered headings, the examples let `heading-5` and `heading-6` look like `heading-4` and suppress `headings-alike` with a reason, since none of them goes below level 4, and `docs` tells its lower levels apart by weight and italic: `heading-5` italic, `heading-6` bold and upright at body size.
+
+Built: decided by the product owner on 2026-12-10 as proposed. The default stylesheet does not start a page at a level-1 heading; `corporate-report` and `imported-report` do, with `page-break-before: false` on `heading-2`, which is based on `heading-1` and would otherwise start a page too. `imported-report` changes its `template/base.yaml` the same way. Every stylesheet of the repository passes the checks of ADRs 0130 and 0131.

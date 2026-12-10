@@ -55,12 +55,22 @@ paragraph-styles:
     based-on: heading-3
     italic: true
     numbered: false
+    variants:
+      emphasis:
+        italic: false
 
   heading-5:
     based-on: heading-4
+    bold: false
 
   heading-6:
     based-on: heading-5
+    size: 11
+    bold: true
+    italic: false
+    variants:
+      emphasis:
+        italic: true
 
   code:
     based-on: body

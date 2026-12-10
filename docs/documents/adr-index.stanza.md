@@ -106,6 +106,8 @@ sort: [number]
 | [0095](0095-header-and-footer-grids.stanza.md) | core, export-docx | A header or footer as a grid, with a distance from the edge. | [Page templates](0016-page-templates.stanza.md), [Header and footer slots](0017-header-and-footer-slots.stanza.md) |
 | [0097](0097-cover-background-image.stanza.md) | core, export-docx | A background image behind the whole cover page. | [Cover rows and images](0089-cover-rows-and-images.stanza.md), [Cover columns and areas](0092-cover-columns-and-areas.stanza.md) |
 | [0099](0099-cover-text-that-does-not-fit.stanza.md) | core, project | A warning when the text of a document is too long for an area of the cover. | [Cover rows and images](0089-cover-rows-and-images.stanza.md), [Cover columns and areas](0092-cover-columns-and-areas.stanza.md) |
+| [0130](0130-checks-of-how-a-stylesheet-looks.stanza.md) | core, format | Warnings about how a stylesheet looks, as checks of ADR 0110, each at the property to set; a style suppresses one with \`suppress\` and a reason. | [Typed stylesheet](0006-typed-stylesheet.stanza.md), [Check levels, a baseline and suppressions](0110-check-levels-baseline-and-suppressions.stanza.md) |
+| [0131](0131-numbered-heading-levels-need-not-look-di.stanza.md) | core, project | \`headings-alike\` does not warn when both levels are numbered; the default stylesheet numbers every heading level and stops making them smaller below level 4. | [Checks of how a stylesheet looks](0130-checks-of-how-a-stylesheet-looks.stanza.md) |
 
 <!-- stanza: #bnpyan4abm -->
 ## DOCX export
@@ -213,6 +215,7 @@ sort: [number]
 | [0124](0124-moving-a-heading-or-a-list-item-a-level.stanza.md) | editor | A command \`move-level\` moves a heading with its section, or a list item with its nested items, one level out or in. | [Editor commands and paste](0023-editor-commands-and-paste.stanza.md) |
 | [0125](0125-collapsed-sections-in-the-editor.stanza.md) | editor, vscode | A section can be collapsed under its heading in the editor; a view only, never in the file or the DOCX. | [The document editor's layout](0105-document-editor-layout.stanza.md) |
 | [0128](0128-typing-shortcuts.stanza.md) | editor | Typed Markdown characters become lists, headings, code blocks, breaks and marks as they are typed; Backspace straight after takes it back. | [Editor commands and paste](0023-editor-commands-and-paste.stanza.md) |
+| [0129](0129-empty-paragraphs-and-breaks-on-paste.stanza.md) | editor | Paste treats empty paragraphs as Word import does: a run between two body paragraphs becomes one break, others are dropped; a pasted break or \`hr\` stays a break. | [Editor commands and paste](0023-editor-commands-and-paste.stanza.md), [Paragraphs and breaks](0117-paragraphs-and-breaks.stanza.md) |
 
 <!-- stanza: #k6p6yfn39x -->
 ## VS Code extension

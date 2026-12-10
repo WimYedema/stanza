@@ -56,8 +56,11 @@ paragraph-styles:
   heading-4:
     based-on: heading-3
     italic: true
-    numbered: false
+    # Emphasis in italic text is upright, so that it shows.
+    variants:
+      emphasis: { italic: false }
 
+  # The levels below look like heading-4: their numbers tell them apart.
   heading-5:
     based-on: heading-4
 

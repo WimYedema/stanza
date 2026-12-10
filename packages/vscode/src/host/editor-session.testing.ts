@@ -16,19 +16,22 @@ title: 'Project'
 stylesheet: 'styles/default.yaml'
 `;
 export const STYLESHEET = `stanza-format: 1
+tokens:
+  fonts:
+    mono: ['Consolas']
 paragraph-styles:
-  body: {}
-  heading-1: {}
-  heading-2: {}
-  heading-3: {}
-  heading-4: {}
-  heading-5: {}
-  heading-6: {}
-  code: {}
-  list-bulleted: {}
-  list-numbered: {}
+  body: { space-after: 6 }
+  heading-1: { size: 16, bold: true, space-before: 12, keep-with-next: true }
+  heading-2: { based-on: heading-1, size: 15 }
+  heading-3: { based-on: heading-1, size: 14 }
+  heading-4: { based-on: heading-1, size: 13 }
+  heading-5: { based-on: heading-1, size: 12 }
+  heading-6: { based-on: heading-1, size: 11 }
+  code: { font: mono }
+  list-bulleted: { indent-left: 18 }
+  list-numbered: { indent-left: 18 }
 table-styles:
-  table: {}
+  table: { header-row: { bold: true } }
 `;
 export const FRONT = '---\nstanza-format: 1\ntitle: "T"\n---\n\n';
 export const CANONICAL = `${FRONT}<!-- stanza: #k7m2q9x4zb -->\n# One\n\nSome text.\n`;

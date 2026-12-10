@@ -205,6 +205,18 @@ const CODES = {
   'header-property-overridden': check('warning'),
   'figure-exact-line-height': check(),
 
+  // Checks of how a stylesheet looks (ADR 0130).
+  'paragraphs-not-separated': check('warning'),
+  'heading-like-body': check('warning'),
+  'headings-alike': check('warning'),
+  'variant-invisible': check('warning'),
+  'header-row-like-rows': check('warning'),
+  'list-levels-alike': check('warning'),
+  'code-not-monospace': check('warning'),
+  'heading-space-reversed': check('warning'),
+  'heading-not-kept': check('warning'),
+  'page-break-before-style': check('warning'),
+
   // Checks of data (ADRs 0108, 0112).
   'unknown-record-type': check(),
   'unknown-field': check('warning'),

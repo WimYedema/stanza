@@ -12,19 +12,22 @@ vi.mock('vscode', async () => {
 
 const SHEET = '/w/p/styles/default.yaml';
 const STYLESHEET = `stanza-format: 1
+tokens:
+  fonts:
+    mono: ['Consolas']
 paragraph-styles:
-  body: {}
-  heading-1: {}
-  heading-2: {}
-  heading-3: {}
-  heading-4: {}
-  heading-5: {}
-  heading-6: {}
-  code: {}
-  list-bulleted: {}
-  list-numbered: {}
+  body: { space-after: 6 }
+  heading-1: { size: 16, bold: true, space-before: 12, keep-with-next: true }
+  heading-2: { based-on: heading-1, size: 15 }
+  heading-3: { based-on: heading-1, size: 14 }
+  heading-4: { based-on: heading-1, size: 13 }
+  heading-5: { based-on: heading-1, size: 12 }
+  heading-6: { based-on: heading-1, size: 11 }
+  code: { font: mono }
+  list-bulleted: { indent-left: 18 }
+  list-numbered: { indent-left: 18 }
 table-styles:
-  table: {}
+  table: { header-row: { bold: true } }
 `;
 const FRONT = '---\nstanza-format: 1\ntitle: "T"\n---\n\n';
 const DOCUMENT = '/w/p/documents/one.stanza.md';
@@ -144,7 +147,10 @@ describe('the quick fix', () => {
 });
 
 describe('the quick fix for a color that is not a token (ADR 0074)', () => {
-  const RAW = STYLESHEET.replace('  body: {}\n', "  body:\n    color: '#112233'\n");
+  const RAW = STYLESHEET.replace(
+    '  body: { space-after: 6 }\n',
+    "  body:\n    space-after: 6\n    color: '#112233'\n",
+  );
 
   beforeEach(async () => {
     reset(

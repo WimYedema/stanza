@@ -1,7 +1,14 @@
-import { isStyleName, resolveLink, type LinkSchemes, type Stylesheet } from '@stanza/core';
+import {
+  breakStyles,
+  isStyleName,
+  resolveLink,
+  type LinkSchemes,
+  type Stylesheet,
+} from '@stanza/core';
 import { isAllowedHref } from './commands.js';
 import type { Notice } from './notice.js';
 import {
+  BREAK_ATTRIBUTE,
   KIND_ATTRIBUTE,
   LINK_SOURCE_ATTRIBUTE,
   STYLE_ATTRIBUTE,
@@ -163,6 +170,15 @@ export function normalizePastedHtml(
       else wrap(from, into, 'em');
       return;
     }
+    if (tag === 'hr' || (tag === 'div' && from.hasAttribute(BREAK_ATTRIBUTE))) {
+      // A break, copied from the editor or from a page (ADR 0129); a cell holds none (ADR 0117).
+      if (intoCell || from.parentElement?.closest('td, th') != null) return;
+      const made = out.createElement('hr');
+      const style = styleName(from, breakStyles(stylesheet));
+      if (style !== null) made.setAttribute(STYLE_ATTRIBUTE, style);
+      into.appendChild(made);
+      return;
+    }
     if (tag === 'div' && from.hasAttribute(KIND_ATTRIBUTE)) {
       // A stanza block does not fit in a cell.
       if (intoCell || from.parentElement?.closest('td, th') != null) return;
@@ -227,5 +243,66 @@ export function normalizePastedHtml(
   };
 
   copy(source.body, out.body);
+  settleEmptyParagraphs(out.body, intoCell, notice);
   return out.body.innerHTML;
+}
+
+/** Text blocks whose leading spaces and tabs are dropped: an indent belongs to the style. */
+const TEXT_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, li';
+
+const isBlank = (node: Node): boolean => (node.textContent ?? '').trim() === '';
+const isParagraph = (node: Node | null): node is Element =>
+  node?.nodeType === 1 && (node as Element).tagName === 'P';
+
+/**
+ * Empty paragraphs, which Word authors use for space, as Word import treats them (ADR 0129, ADR
+ * 0117): a run between two paragraphs at the top level becomes one break, and one anywhere else is
+ * dropped. Also drops the white space at the start of every text block.
+ */
+function settleEmptyParagraphs(
+  body: HTMLElement,
+  intoCell: boolean,
+  notice: (notice: Notice) => void,
+): void {
+  let before: Node | null = null;
+  let run: Element[] = [];
+  let madeBreak = false;
+  for (const node of Array.from(body.childNodes)) {
+    if (node.nodeType === 3 && isBlank(node)) continue;
+    if (isParagraph(node) && isBlank(node)) {
+      run.push(node);
+      continue;
+    }
+    if (run.length > 0 && !intoCell && isParagraph(before) && isParagraph(node)) {
+      run.shift()?.replaceWith(body.ownerDocument.createElement('hr'));
+      madeBreak = true;
+    }
+    for (const empty of run) empty.remove();
+    run = [];
+    before = node;
+  }
+  for (const empty of run) empty.remove();
+  for (const paragraph of Array.from(body.querySelectorAll('p'))) {
+    if (isBlank(paragraph)) paragraph.remove();
+  }
+  for (const block of Array.from(body.querySelectorAll(TEXT_BLOCKS))) trimStart(block);
+  if (madeBreak) {
+    notice({
+      code: 'paste-empty-paragraph-break',
+      message:
+        'Empty paragraphs between two paragraphs became a break; remove those that were only space.',
+    });
+  }
+}
+
+/** Drops the white space at the start of a block, across the text nodes it begins with. */
+function trimStart(block: Element): void {
+  const walker = block.ownerDocument.createTreeWalker(block, 4 /* NodeFilter.SHOW_TEXT */);
+  for (let text = walker.nextNode(); text !== null; text = walker.nextNode()) {
+    // The text of a nested block is that block's own.
+    if (text.parentElement?.closest(TEXT_BLOCKS) !== block) return;
+    const kept = (text.textContent ?? '').replace(/^\s+/, '');
+    text.textContent = kept;
+    if (kept !== '') return;
+  }
 }

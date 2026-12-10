@@ -5,6 +5,7 @@ import { parseStylesheet } from '@stanza/format';
 import { buildProject } from './build.js';
 import { loadProject } from './load.js';
 import { memoryStorage } from './memory-storage.testing.js';
+import { MINIMAL_STYLESHEET } from './stylesheet.testing.js';
 
 /** The start of a PNG of the given size: enough for the size to be read. */
 function png(width: number, height: number): Uint8Array {
@@ -23,21 +24,7 @@ const svg = (width: number, height: number): Uint8Array =>
 
 const PROJECT =
   "stanza-format: 1\ntitle: 'P'\nstylesheet: 'styles.yaml'\ndocuments:\n  - docs/report.stanza.md\n";
-const RESERVED = [
-  'body',
-  'heading-1',
-  'heading-2',
-  'heading-3',
-  'heading-4',
-  'heading-5',
-  'heading-6',
-  'code',
-  'list-bulleted',
-  'list-numbered',
-]
-  .map((name) => `  ${name}: {}`)
-  .join('\n');
-const STYLES = `stanza-format: 1\nparagraph-styles:\n${RESERVED}\ntable-styles:\n  table: {}\n`;
+const STYLES = MINIMAL_STYLESHEET;
 
 const ID = 'p4c8w2m7ra';
 const SOURCE = 'flowchart LR\n  A --> B';

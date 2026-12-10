@@ -52,10 +52,15 @@ export const VARIANT_MARKS: readonly VariantMark[] = ['strong', 'emphasis', 'cod
 /** Extra text properties for a mark, or null to switch off a variant inherited from a base. */
 export type VariantDeclaration = TextProps | null;
 
+/** Codes of checks that a style suppresses, each with its reason (ADR 0130). */
+export type StyleSuppressions = ReadonlyMap<string, string>;
+
 export interface ParagraphStyle {
   readonly basedOn?: StyleName;
   /** The name that people see (ADR 0034). Absent means the name of the style. */
   readonly label?: string;
+  /** Checks this style suppresses, each with its reason (ADR 0130); not inherited. */
+  readonly suppress?: StyleSuppressions;
   readonly text: TextProps;
   readonly paragraph: ParagraphProps;
   readonly variants: Readonly<Partial<Record<VariantMark, VariantDeclaration>>>;
@@ -64,6 +69,8 @@ export interface ParagraphStyle {
 export interface CharacterStyle {
   readonly basedOn?: StyleName;
   readonly label?: string;
+  /** Checks this style suppresses, each with its reason (ADR 0130); not inherited. */
+  readonly suppress?: StyleSuppressions;
   readonly text: TextProps;
 }
 
@@ -94,6 +101,8 @@ export interface BandedRows {
 export interface TableStyle {
   readonly basedOn?: StyleName;
   readonly label?: string;
+  /** Checks this style suppresses, each with its reason (ADR 0130); not inherited. */
+  readonly suppress?: StyleSuppressions;
   /** The paragraph style of the text in cells. Absent means `body`. */
   readonly cellStyle?: StyleName;
   readonly border?: TableBorders;
@@ -109,6 +118,8 @@ export interface TableStyle {
 export interface BreakStyle {
   readonly basedOn?: StyleName;
   readonly label?: string;
+  /** Checks this style suppresses, each with its reason (ADR 0130); not inherited. */
+  readonly suppress?: StyleSuppressions;
   /** The paragraph style whose empty line the break takes. Absent means `body`. */
   readonly paragraphStyle?: StyleName;
   /** A text drawn in the line, centred, such as ⁂. */

@@ -149,13 +149,13 @@ describe('the default stylesheet fixture', () => {
     expect(result.stylesheet.tableStyles.get(name('table-grid'))?.cellStyle).toBeUndefined();
   });
 
-  it('numbers heading levels 1 to 3 through inheritance', () => {
+  it('numbers every heading level through inheritance (ADR 0131)', () => {
     const numbered = (style: string) =>
       resolveParagraphStyle(result.stylesheet, name(style))?.paragraph.numbered;
     expect(result.stylesheet.paragraphStyles.get(name('heading-1'))?.paragraph.numbered).toBe(true);
     expect(numbered('heading-3')).toBe(true);
-    expect(numbered('heading-4')).toBe(false);
-    expect(numbered('heading-6')).toBe(false);
+    expect(numbered('heading-4')).toBe(true);
+    expect(numbered('heading-6')).toBe(true);
     expect(numbered('body')).toBeUndefined();
   });
 

@@ -4,7 +4,9 @@ import {
   DIAGRAM_COLOR_ROLES,
   PARAGRAPH_PROPERTIES,
   TEXT_PROPERTIES,
+  checkStylesheetLooks,
   isStyleName,
+  suppressStyleChecks,
   propertyKeys,
   validateStylesheet,
   VARIANT_MARKS,
@@ -27,6 +29,7 @@ import {
   type PropertyType,
   type StyleName,
   type StyleProperty,
+  type StyleSuppressions,
   type Stylesheet,
   type TableBorders,
   type TableOfContentsOptions,
@@ -203,6 +206,34 @@ function readVariants(
   return variants;
 }
 
+/**
+ * The checks a style suppresses, code to reason (ADR 0130). A code with no value has an empty
+ * reason, which the checks report, as for a block.
+ */
+function readSuppress(map: Data, path: string, report: Report): StyleSuppressions | undefined {
+  if (map['suppress'] === undefined) return undefined;
+  const here = join(path, 'suppress');
+  const declared = asMap(map['suppress'], here, report);
+  if (declared === undefined) return undefined;
+  const suppress = new Map<string, string>();
+  for (const [code, reason] of Object.entries(declared)) {
+    if (reason === null || typeof reason === 'string') suppress.set(code, reason ?? '');
+    else
+      report(
+        'invalid-type',
+        `Expected the reason as text, found ${describe(reason)}.`,
+        join(here, code),
+      );
+  }
+  return suppress;
+}
+
+/** The `suppress` of a style, as a field to spread into it. */
+function suppressOf(map: Data, path: string, report: Report): { suppress?: StyleSuppressions } {
+  const suppress = readSuppress(map, path, report);
+  return suppress === undefined ? {} : { suppress };
+}
+
 function readParagraphStyle(map: Data, path: string, report: Report): ParagraphStyle {
   checkKeys(map, propertyKeys('paragraph-style'), path, report);
   const basedOn = readName(map, 'based-on', path, report);
@@ -210,6 +241,7 @@ function readParagraphStyle(map: Data, path: string, report: Report): ParagraphS
   return {
     ...(basedOn !== undefined ? { basedOn } : {}),
     ...(label !== undefined ? { label } : {}),
+    ...suppressOf(map, path, report),
     text: readText(map, path, report),
     paragraph: readParagraph(map, path, report),
     variants: readVariants(map, path, report),
@@ -223,6 +255,7 @@ function readCharacterStyle(map: Data, path: string, report: Report): CharacterS
   return {
     ...(basedOn !== undefined ? { basedOn } : {}),
     ...(label !== undefined ? { label } : {}),
+    ...suppressOf(map, path, report),
     text: readText(map, path, report),
   };
 }
@@ -254,6 +287,8 @@ function readTableStyle(map: Data, path: string, report: Report): TableStyle {
   if (basedOn !== undefined) style.basedOn = basedOn;
   const label = readString(map, 'label', path, report);
   if (label !== undefined) style.label = label;
+  const suppress = readSuppress(map, path, report);
+  if (suppress !== undefined) style.suppress = suppress;
   const cellStyle = readName(map, 'cell-style', path, report);
   if (cellStyle !== undefined) style.cellStyle = cellStyle;
 
@@ -314,6 +349,8 @@ function readBreakStyle(map: Data, path: string, report: Report): BreakStyle {
   if (basedOn !== undefined) style.basedOn = basedOn;
   const label = readString(map, 'label', path, report);
   if (label !== undefined) style.label = label;
+  const suppress = readSuppress(map, path, report);
+  if (suppress !== undefined) style.suppress = suppress;
   const paragraphStyle = readName(map, 'paragraph-style', path, report);
   if (paragraphStyle !== undefined) style.paragraphStyle = paragraphStyle;
   const text = readString(map, 'text', path, report);
@@ -450,8 +487,15 @@ function readTokens(data: Data, report: Report): Stylesheet['tokens'] {
   return { colors, fonts };
 }
 
-/** Reads a stylesheet. Problems in the file are reported and the rest is still read. */
-export function parseStylesheet(source: string): StylesheetParseResult {
+/**
+ * Reads a stylesheet. Problems in the file are reported and the rest is still read. With looks,
+ * also the checks of how it looks, and the checks that its styles suppress (ADR 0130), which a
+ * project runs and a build does not.
+ */
+export function parseStylesheet(
+  source: string,
+  options: { readonly looks?: boolean } = {},
+): StylesheetParseResult {
   const diagnostics: Diagnostic[] = [];
   const report: Report = (code, message, path) => {
     diagnostics.push({ severity: 'error', code, message, path });
@@ -523,5 +567,18 @@ export function parseStylesheet(source: string): StylesheetParseResult {
 
   // The meaning of a stylesheet is only checked once it has been read without errors.
   const semantic = diagnostics.length === 0 ? validateStylesheet(withCaptions) : [];
-  return { stylesheet: withCaptions, diagnostics: [...diagnostics, ...semantic], formatVersion };
+  const checked =
+    options.looks === true &&
+    diagnostics.length === 0 &&
+    !semantic.some((d) => d.severity === 'error');
+  // How it looks, only once it means something.
+  const looks = checked ? checkStylesheetLooks(withCaptions) : [];
+  return {
+    stylesheet: withCaptions,
+    diagnostics: [
+      ...diagnostics,
+      ...(checked ? suppressStyleChecks(withCaptions, [...semantic, ...looks]) : semantic),
+    ],
+    formatVersion,
+  };
 }

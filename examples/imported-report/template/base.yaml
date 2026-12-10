@@ -39,10 +39,12 @@ paragraph-styles:
     variants:
       strong: false
       emphasis: { italic: true }
+    page-break-before: true
 
   heading-2:
     based-on: heading-1
     size: 12
+    page-break-before: false
 
   heading-3:
     based-on: heading-2
@@ -51,12 +53,19 @@ paragraph-styles:
   heading-4:
     based-on: heading-3
     italic: true
+    variants:
+      emphasis:
+        italic: false
 
   heading-5:
     based-on: heading-4
+    suppress:
+      headings-alike: 'This example never goes below level 4, so this level may look like the one above.'
 
   heading-6:
     based-on: heading-5
+    suppress:
+      headings-alike: 'This example never goes below level 4, so this level may look like the one above.'
 
   code:
     based-on: body

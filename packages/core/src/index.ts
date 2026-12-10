@@ -323,6 +323,7 @@ export {
   type PageTemplate,
   type ParagraphProps,
   type ParagraphStyle,
+  type StyleSuppressions,
   type SlotPart,
   type SlotToken,
   type Stylesheet,
@@ -359,6 +360,7 @@ export {
   type MarkState,
 } from './mark-states.js';
 export { validateStylesheet } from './style-validation.js';
+export { checkStylesheetLooks, suppressStyleChecks } from './style-checks.js';
 export { isReservedStyle, styleReferences, type StyleFamily } from './style-references.js';
 export {
   stylesUsingToken,

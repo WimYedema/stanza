@@ -138,21 +138,6 @@ Record fields drawn as a list: a document type, or the stylesheet, chooses how t
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
 
-<!-- stanza: #c8nqzwfhhv -->
-### B-329: Empty paragraphs from Word on paste
-
-- size: XS
-
-Empty paragraphs from Word on paste: check what paste does with an empty paragraph and with a run of them. Word authors use them for vertical space. They must not arrive as empty paragraphs. Typing is done (ADR 0117). Today the cleaner of ADR 0023 keeps them: Word writes an empty paragraph to the clipboard as `<p class=MsoNormal><o:p>&nbsp;</o:p></p>` and Google Docs as `<p><br></p>`, which become a paragraph of one space, and the editor drops an empty paragraph only when the cursor leaves it. So the page shows lines that the file drops. A paragraph that holds only white space counts as empty. Proposal: paste does what Word import does (ADR 0117), so the two agree: a run of empty paragraphs between two paragraphs of the body becomes one break, and an empty paragraph elsewhere is dropped. Decide with the product owner whether a run on paste should be dropped instead, since a paste from Word may hold many. In the same step, spaces and tabs at the start of a pasted paragraph are dropped: a first-line indent belongs to the style. Proposed 2026-12-09 after a look at research on how people use word processors.
-
-<!-- stanza: #fwxvamjd04 -->
-### B-342: Default stylesheet: give the habits no reason to start
-
-- size: XS
-- depends-on: B-336, B-337
-
-Default stylesheet: review the defaults so that authors have no reason to work around them. Authors press Enter for space and insert page breaks when the style does not do this for them. Most of this holds already in the stylesheet of a new project (`packages/project/src/default-stylesheet.ts`): `body` has space after, every heading keeps with next through `based-on`, and the exporter keeps a caption with its figure or table itself. What is left: decide whether level-1 headings start a page. A stylesheet has no notion of a report, and the default stylesheet also serves memos, so the proposal is that the default does not, and that the report examples (`corporate-report`, `imported-report`) do. Then run the checks of items 336 and 337 on the default stylesheet and on the stylesheets of the examples, and fix what they report. Proposed 2026-12-09 after a look at research on how people use word processors.
-
 <!-- stanza: #zmwbdd2dt2 -->
 ### B-248: References with computed text to numbered headings, and "section"
 
@@ -502,20 +487,6 @@ Glossary terminology checks, extending item 161: a term has a definition, a pref
 - depends-on: B-145
 
 Drift detection: a block declares what it documents with `covers` (for example `covers="src/auth/**"`) in its annotation, and a command `stanza review <id>` records the state of those files at the time of review in the annotation, as a content hash of the covered files or as a Git revision. A report lists the blocks whose covered files changed since. A content hash survives a rebase or squash and needs no Git; a revision allows a better message. The ADR decides, with the granularity (block or section), the files that are not found, and shallow clones. A report at warning level, not an error. Needs a Git adapter outside `core` if a revision is used. Depends on item 145.
-
-<!-- stanza: #v58m3w3gt2 -->
-### B-336: Stylesheet checks: styles that look alike
-
-- size: M
-
-Stylesheet checks: styles that look alike. Warnings in the stylesheet validation, each with the property to set: consecutive paragraphs with no visible separation (no spacing and no indent; the first paragraph after a heading is exempt); a heading that looks like body text; two heading levels that look alike, or sizes less than 1 pt apart; a `strong` or `emphasis` variant that looks like plain text in its style; a table header row that looks like the rows below it; nested list levels with the same indent; a code style that is not monospace. A warning says what is expected and the author may set anything else. These are the first checks of how a stylesheet looks, so this item starts with a short ADR for items 336 to 341: their codes and levels as checks of ADR 0110, and how one is suppressed, since a style has no annotation and a suppression today is in the baseline with a reason. Proposed 2026-12-09 after a look at research on how people use word processors.
-
-<!-- stanza: #3gnzera45z -->
-### B-337: Stylesheet checks: proximity and page flow
-
-- size: S
-
-Stylesheet checks: proximity and page flow. A heading with more space after than before, so that it looks like part of the section above. A heading style without `keep-with-next`. Not captions: the exporter keeps a caption with its figure or table itself, above or below it. `page-break-before` on a style other than a level-1 heading: a warning, not an error, since appendices or parts may want it. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #d7khffmhc0 -->
 ### B-338: Stylesheet checks: readability

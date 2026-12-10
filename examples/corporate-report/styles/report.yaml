@@ -41,12 +41,14 @@ paragraph-styles:
     variants:
       strong: false
       emphasis: { italic: true }
+    page-break-before: true
 
   heading-2:
     based-on: heading-1
     size: 14
     space-before: 16
     space-after: 6
+    page-break-before: false
 
   heading-3:
     based-on: heading-2
@@ -56,7 +58,9 @@ paragraph-styles:
   heading-4:
     based-on: heading-3
     italic: true
-    numbered: false
+    variants:
+      emphasis:
+        italic: false
 
   heading-5:
     based-on: heading-4
