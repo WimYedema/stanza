@@ -26,7 +26,7 @@ of: figures
 <!-- stanza: #3wqkf1w6pv -->
 # Design
 
-The index is rebuilt only for the documents that changed since the last build, as ![figure](stanza:number:5v4enh4628) shows; ![table](stanza:number:a468bze14f) has the times.
+The index is rebuilt only for the documents that changed since the last build, as ![figure](stanza:number:5v4enh4628) shows; ![table](stanza:number:a468bze14f) in section ![number](stanza:number:r8e2ppv104) has the times.
 
 <!-- stanza: #5v4enh4628 -->
 ![Three boxes in a row joined by arrows: the documents, the cache, which is shaded, and the index](../assets/index-cache.png)

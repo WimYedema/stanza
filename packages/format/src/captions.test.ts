@@ -103,3 +103,28 @@ describe('the numbering of captions in the stylesheet', () => {
     ]);
   });
 });
+
+describe('the words for numbered headings in the stylesheet (ADR 0133)', () => {
+  const base = readFileSync(
+    new URL('../../../fixtures/example-project/styles/default.yaml', import.meta.url),
+    'utf8',
+  );
+
+  it('is left to the defaults when the stylesheet says nothing', () => {
+    expect(parseStylesheet(base).stylesheet.headings).toBeUndefined();
+  });
+
+  it('reads the words, with the default for one left out', () => {
+    const parsed = parseStylesheet(`${base}\nheadings:\n  chapter: Hoofdstuk\n`);
+    expect(parsed.diagnostics).toEqual([]);
+    expect(parsed.stylesheet.headings).toEqual({ chapter: 'Hoofdstuk', section: 'Section' });
+  });
+
+  it('reports an empty word and a key that is not known', () => {
+    const parsed = parseStylesheet(`${base}\nheadings:\n  section: ''\n  appendix: Annex\n`);
+    expect(parsed.diagnostics.map((d) => [d.code, d.path])).toEqual([
+      ['unknown-property', 'headings.appendix'],
+      ['invalid-value', 'headings.section'],
+    ]);
+  });
+});

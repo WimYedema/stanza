@@ -7,6 +7,7 @@ import {
   figureCaptionHeightPt,
   figureLayout,
   numberCaptions,
+  numberTargets,
   figureSrcPath,
   isDiagram,
   readImageInfo,
@@ -111,7 +112,7 @@ export async function loadFigureImages(
           numbers.byIndex[index]?.prefix ?? '',
           template,
           stylesheet,
-          numbers.byId,
+          numberTargets(document, stylesheet),
         ),
       );
       if (layout.scale < MIN_FIGURE_SCALE) {

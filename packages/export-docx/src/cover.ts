@@ -300,6 +300,7 @@ export function buildCover(
     page,
     headingLabels: [],
     captions: NO_CAPTIONS,
+    numbers: new Map(),
     listed: new Set(),
   };
   if (cover.kind === 'list') {
@@ -350,6 +351,7 @@ export function buildTitleBlock(
     ...context,
     headingLabels: [],
     captions: NO_CAPTIONS,
+    numbers: new Map(),
     listed: new Set(),
   };
   return itemChildren(items, images, context.page.textWidthTwips / 20, here);

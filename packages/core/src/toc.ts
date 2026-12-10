@@ -2,7 +2,7 @@ import { RECORD_HEADING_STYLE } from './default-styles.js';
 import type { Diagnostic } from './diagnostic.js';
 import type { Block } from './document.js';
 import type { NodeId } from './ids.js';
-import { drawnText, type CaptionNumber } from './captions.js';
+import { drawnText, type NumberText } from './captions.js';
 import type { CaptionKind } from './stylesheet.js';
 import { isStyleName, type StyleName } from './style-name.js';
 
@@ -89,7 +89,7 @@ export function collectTocEntries(
   blocks: readonly Block[],
   labels: readonly (string | undefined)[],
   depth: number,
-  numbers: ReadonlyMap<NodeId, CaptionNumber> = new Map(),
+  numbers: ReadonlyMap<NodeId, NumberText> = new Map(),
 ): readonly TocEntry[] {
   const entries: TocEntry[] = [];
   blocks.forEach((block, index) => {

@@ -7,7 +7,7 @@ import {
   LIST_STYLES,
   defaultHeadingStyle as headingStyle,
 } from './default-styles.js';
-import { CAPTION_STYLE, collectCaptionEntries, numberCaptions } from './captions.js';
+import { CAPTION_STYLE, collectCaptionEntries, numberTargets } from './captions.js';
 import { FIGURE_STYLE, figureSrcPath, hasFigureExtension } from './figure.js';
 import { diagramSourceProblems } from './diagram.js';
 import { isDiagram } from './document.js';
@@ -595,8 +595,8 @@ export function validateDocument(
       broken.blockId,
     );
   }
-  // A computed reference shows the number of its target, which needs one (ADR 0102).
-  const numbers = numberCaptions(document, stylesheet).byId;
+  // A computed reference shows the number of its target, which needs one (ADRs 0102, 0133).
+  const numbers = numberTargets(document, stylesheet);
   for (const reference of index.references) {
     if (reference.computed !== true || !isNodeId(reference.target)) continue;
     const target = index.targets.get(reference.target);
@@ -606,7 +606,9 @@ export function validateDocument(
       'number-reference-no-number',
       target.kind === 'figure' || target.kind === 'table'
         ? `The reference "${reference.text}" points at a ${target.kind} without a caption, which has no number; give it a caption, or refer to it with a link.`
-        : `The reference "${reference.text}" points at a block that has no number; only a figure or table with a caption has one.`,
+        : target.kind === 'heading'
+          ? `The reference "${reference.text}" points at a heading whose style does not number it; refer to it with a link instead.`
+          : `The reference "${reference.text}" points at a block that has no number; only a figure or table with a caption, or a numbered heading, has one.`,
       reference.path,
       reference.blockId,
     );

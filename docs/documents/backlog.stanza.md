@@ -124,7 +124,7 @@ Tables, merged cells: `colspan` and `rowspan`, probably as a marker on the cell 
 
 - size: M
 
-What a reference shows: a field of the record it names, in place of its title. One mechanism for every place a reference is drawn: a reference field in a view (the column Refines of `adr-index` shows the titles of the ADRs, where their numbers would make the chains easier to follow; ADR 0119), a reference in the body text (item 176: the number or the title of the target) and a metadata value (ADR 0081). Possible forms: a field path in a view (`refines.number`), a default per record type (`shows: number`), or both. The rows written into the file (ADR 0120) follow it. ADR first. Asked for by the product owner on 2026-12-06, after item 319.
+What a reference shows: a field of the record it names, in place of its title. One mechanism for every place a reference is drawn: a reference field in a view (the column Refines of `adr-index` shows the titles of the ADRs, where their numbers would make the chains easier to follow; ADR 0119), a reference in the body text (item 176: the number or the title of the target) and a metadata value (ADR 0081). Possible forms: a field path in a view (`refines.number`), a default per record type (`shows: number`), or both. The rows written into the file (ADR 0120) follow it. In the body text, an atom in the shape of ADR 0133, `stanza:field:<name>:<target>`. ADR first. Asked for by the product owner on 2026-12-06, after item 319.
 
 <!-- stanza: #b6dnk1gnmg -->
 ### B-361: Record fields drawn as a list
@@ -137,13 +137,6 @@ Record fields drawn as a list: a document type, or the stylesheet, chooses how t
 ## Theme: Editor and review
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
-
-<!-- stanza: #zmwbdd2dt2 -->
-### B-248: References with computed text to numbered headings, and "section"
-
-- size: M
-
-References with computed text to numbered headings, and "section" as a typing shortcut (ADR 0102, ADR 0011, after item 220): `![section](stanza:number:<heading id>)` shows the number of a heading whose style numbers it, "section 2.3", in the editor and in DOCX, as a link to the heading; a heading without a number is an error, as a figure without a caption is. Typing the word for headings followed by a space offers the numbered headings of the document, with the same list, keys and rules as for figures and tables (item 220). Decided by the product owner on 2026-12-09: "chapter" names a level-1 heading and "section" a heading of a lower level, so there are two words. Decide with the product owner where those words come from (labels for headings in the stylesheet, beside the caption labels, so that a document in another language has its own) and whether the reference shows the word with the number ("section 2.3") or only the number. Asked for by the product owner, 2026-11-29; moved up from Later on 2026-12-09, for item 352.
 
 <!-- stanza: #gan6zq2s54 -->
 ### B-376: Hint: a pasted line in a larger size becomes a heading
@@ -682,7 +675,7 @@ Links that open the editor at a line, if VS Code allows it later: check whether 
 
 - size: S
 
-Computed text of a reference in the document: the number or the title of the target, kept up to date, instead of the text as written. Added with item 116.
+Computed text of a reference in the document: the number or the title of the target, kept up to date, instead of the text as written. Added with item 116. The number is `stanza:number:<id>` (ADRs 0102 and 0133); the title is `stanza:title:<id>`, the text of a heading or the caption of a figure or table, in the shape of ADR 0133. Decide with the product owner whether it may point into another document, as a number may not.
 
 <!-- stanza: #5sdgqeca24 -->
 ### B-177: Editor, find possible references, postponed by the product owner
@@ -795,6 +788,13 @@ Low priority, when Stanza has users (product owner, 2026-11-27): report to VS Co
 - size: M
 
 References with computed text to figures and tables in other documents, after item 163 (ADR 0102): today `![figure](stanza:number:<id>)` must point into the same document, and one into another document is the error `number-reference-other-document`. Decide with the product owner whether such a reference shows the number of the figure in its own document ("Figure 3 in Design notes") or waits for numbering across a publication (item 178); then compute it in the project, show it in the editor (the host sends the numbers of other documents) and link to the other DOCX as ordinary references between documents do (ADR 0073). Deferred by the product owner, 2026-11-29.
+
+<!-- stanza: #h81neqm5rw -->
+### B-377: Page numbers of a target in body text
+
+- size: M
+
+The page number of a heading, figure or table in the text, "see page 12", as `stanza:page:<id>` in the shape of ADR 0133. Stanza does not lay out pages, so it cannot compute the number: in DOCX it is a `PAGEREF` field to the bookmark of the target (ADR 0009) that Word updates, as the table of contents with page numbers is (ADR 0018), and the editor shows a placeholder. That breaks the rule that the text of a reference is computed by Stanza, so ADR first. Proposed with ADR 0133, 2026-12-10.
 
 <!-- stanza: #84ym5qj83h -->
 ### B-250: Two loose ends of figures found in review

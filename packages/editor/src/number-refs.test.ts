@@ -74,7 +74,7 @@ describe('references with computed text in the editor (ADR 0102)', () => {
     // The text is drawn content (ADR 0115), and its title says where it comes from.
     const first = element.querySelector(`.${NUMBER_REF_CLASS}`);
     expect(first?.classList.contains('stanza-drawn')).toBe(true);
-    expect(first?.getAttribute('title')).toMatch(/^Figure 1, drawn from the caption it refers to/);
+    expect(first?.getAttribute('title')).toMatch(/^Refers to Figure 1: The pump house\. /);
     expect(
       serializeDocument(api.getDocument().document ?? { meta: { fields: {} }, blocks: [] }),
     ).toBe(SOURCE);
@@ -90,9 +90,31 @@ describe('references with computed text in the editor (ADR 0102)', () => {
   });
 
   it('show their label, marked, when the target has no number', () => {
-    open(SOURCE.replace('stanza:number:b2c3d4e5f6', 'stanza:number:a1b2c3d4e5'));
+    open(
+      SOURCE.replace('stanza:number:b2c3d4e5f6', 'stanza:number:a1b2c3d4e5').replace(
+        '# After',
+        'After.',
+      ),
+    );
     const missing = element.querySelector(`.${NUMBER_REF_MISSING_CLASS}`);
     expect(missing?.textContent).toBe('table');
+  });
+
+  it('show only the number of a numbered heading, which follows the headings (ADR 0133)', () => {
+    const api = open(
+      SOURCE.replace(
+        '![table](stanza:number:b2c3d4e5f6)',
+        'section ![number](stanza:number:a1b2c3d4e5)',
+      ),
+    );
+    expect(shown()).toEqual(['Figure 1', '1']);
+    // The tooltip names the heading, not its ID.
+    const heading = element.querySelectorAll(`.${NUMBER_REF_CLASS}`)[1];
+    expect(heading?.getAttribute('title')).toMatch(/^Refers to 1 After\. /);
+    // The paragraph before it becomes a numbered heading too.
+    api.setPosition({ block: 0, offset: 0 });
+    expect(api.run({ type: 'set-heading', level: 1 })).toMatchObject({ ok: true });
+    expect(shown()).toEqual(['Figure 1', '2']);
   });
 
   it('are made at the cursor, and an @ that opened the list goes', () => {

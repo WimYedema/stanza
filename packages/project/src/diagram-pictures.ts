@@ -10,6 +10,7 @@ import {
   figureCaptionHeightPt,
   isDiagram,
   numberCaptions,
+  numberTargets,
   parseDiagramPictureName,
   readImageInfo,
   readSvgSize,
@@ -141,7 +142,7 @@ export async function loadDiagramPictures(
           numbers.byIndex[index]?.prefix ?? '',
           template,
           stylesheet,
-          numbers.byId,
+          numberTargets(document, stylesheet),
         ),
       );
       if (layout.scale < MIN_FIGURE_SCALE) {

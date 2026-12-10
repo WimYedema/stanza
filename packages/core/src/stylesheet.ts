@@ -333,6 +333,8 @@ export interface Stylesheet {
   readonly tableOfContents: TableOfContentsOptions;
   /** How captions are numbered (ADR 0102); absent means the defaults. */
   readonly captions?: CaptionNumbering;
+  /** The words for numbered headings (ADR 0133); absent means the defaults. */
+  readonly headings?: HeadingWords;
   /** The colours of Mermaid diagrams by role (ADR 0104); absent means the defaults. */
   readonly diagrams?: DiagramStyle;
   /** How views write numbers, dates and yes-no values (ADR 0111); absent means the defaults. */
@@ -366,6 +368,18 @@ export const DEFAULT_CAPTIONS: CaptionNumbering = {
   figure: { label: 'Figure', separator: '. ', position: 'below' },
   table: { label: 'Table', separator: '. ', position: 'above' },
 };
+
+/**
+ * The words an author types before the number of a heading (ADR 0133): "chapter" for a level-1
+ * heading, "section" for a lower one. They are never printed; the editor recognises them, in any
+ * case, to offer a reference.
+ */
+export interface HeadingWords {
+  readonly chapter: string;
+  readonly section: string;
+}
+
+export const DEFAULT_HEADING_WORDS: HeadingWords = { chapter: 'Chapter', section: 'Section' };
 
 /** How tables of contents are written (ADR 0018). */
 export interface TableOfContentsOptions {

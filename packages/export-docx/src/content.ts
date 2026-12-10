@@ -28,6 +28,7 @@ import {
   type CodeBlock,
   type CaptionKind,
   type CaptionNumber,
+  type NumberText,
   type CaptionNumbers,
   type Diagnostic,
   type DiagramFigure,
@@ -88,6 +89,11 @@ export interface BuildContext {
   /** The numbers of the captioned figures and tables (ADR 0102). */
   readonly captions: CaptionNumbers;
   /**
+   * What a reference with computed text shows for each target with a number: "Figure 3", or "2.3"
+   * for a numbered heading (ADRs 0102, 0133).
+   */
+  readonly numbers: ReadonlyMap<NodeId, NumberText>;
+  /**
    * The kinds of caption that a list with page numbers lists, whose captions get the hidden entry
    * field the list is built from (ADR 0103).
    */
@@ -135,9 +141,9 @@ function inlineChildren(
   while (index < content.length) {
     const atom = content[index];
     if (atom?.type === 'number') {
-      // "Figure 3" as a link to the bookmark of its figure or table (ADR 0102, ADR 0009). The
+      // "Figure 3" or "2.3" as a link to the bookmark of its target (ADRs 0102, 0133, 0009). The
       // checks have seen that the target is in this document and has a number.
-      const number = context.captions.byId.get(atom.target)?.text ?? atom.label;
+      const number = context.numbers.get(atom.target)?.text ?? atom.label;
       const marks = atom.marks.filter((mark) => mark.type !== 'link' && mark.type !== 'code');
       children.push(
         new InternalHyperlink({
@@ -271,10 +277,7 @@ function captionParagraph(
   context: BuildContext,
 ): Paragraph {
   const entry = context.listed.has(number.kind)
-    ? entryField(
-        number.prefix + drawnText(caption, context.captions.byId),
-        LIST_IDENTIFIERS[number.kind],
-      )
+    ? entryField(number.prefix + drawnText(caption, context.numbers), LIST_IDENTIFIERS[number.kind])
     : [];
   return new Paragraph({
     style: wordStyleId(CAPTION_STYLE),
@@ -337,7 +340,7 @@ function figureParagraph(
       number?.prefix ?? '',
       context.template,
       context.stylesheet,
-      context.captions.byId,
+      context.numbers,
     ),
   );
   const name = block.src.slice(block.src.lastIndexOf('/') + 1);
@@ -391,7 +394,7 @@ function diagramParagraph(
       number?.prefix ?? '',
       context.template,
       context.stylesheet,
-      context.captions.byId,
+      context.numbers,
     ),
   );
   const transformation = { width: pixels(layout.widthPt), height: pixels(layout.heightPt) };
