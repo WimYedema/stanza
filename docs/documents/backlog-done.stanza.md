@@ -1862,3 +1862,13 @@ Built: `scripts/trace-message.mjs` lists the declaration, the sends and the hand
 Split the protocol of the document editor by topic: `vscode/src/shared/protocol.ts` is 1,234 lines with about 40 exports. The views of the document, the review, the records and data, and the measurement messages become modules of their own under `shared/protocol/`, and `protocol.ts` keeps the two message unions and the parsing of what the webview sends. No change in behaviour.
 
 Built: `shared/protocol/` holds the two directions with their parsers (`host-messages.ts`, `webview-messages.ts`) and the views by topic (`document.ts`, `images.ts`, `review.ts`, `records.ts`, `measure.ts`), with the checks they share in `checks.ts`. `protocol.ts` re-exports them, so no importer changed. The largest is 331 lines.
+
+<!-- stanza: #vscqybfabb -->
+## B-371: Split the editor's commands
+
+- size: M
+- done: 2026-12-10
+
+Split the editor's commands: `editor/src/commands.ts` is 1,235 lines. The commands become modules by what they act on (text and marks, blocks and lists, tables, references and fields), with `commands.ts` re-exporting them so callers do not change. No change in behaviour.
+
+Built: the planners moved to `editor/src/commands/`: `marks.ts`, `blocks.ts`, `figures.ts` and `tables.ts`, with what they share in `plan.ts`. `commands.ts` keeps the public types and the dispatch (348 lines) and re-exports the three functions other modules use, so no caller changed.
