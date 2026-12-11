@@ -33,7 +33,6 @@ sort: [number]
 | Number | Topic | Summary |
 | --- | --- | --- |
 | [0058](0058-page-break-guides.stanza.md) | VS Code extension | Document view: findings on page layout in the editor (open). |
-| [0136](0136-the-case-of-the-label-in-a-reference.stanza.md) | Editor | A reference to a figure or table writes its label in lower case inside a sentence and as the stylesheet writes it at the start of one, unless the stylesheet keeps the label as written. |
 
 <!-- stanza: #dfbbe0fmp8 -->
 ## Format and domain

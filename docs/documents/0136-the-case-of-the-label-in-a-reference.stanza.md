@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "The case of the label in a reference"
 type: "adr"
+decided: "2026-12-11"
 items:
   - "B-395"
 number: "0136"
@@ -13,7 +14,7 @@ packages:
 refines:
   - "0102"
   - "0135"
-status: "Proposed"
+status: "Accepted"
 summary: "A reference to a figure or table writes its label in lower case inside a sentence and as the stylesheet writes it at the start of one, unless the stylesheet keeps the label as written."
 topic: "Editor"
 ---
@@ -21,7 +22,7 @@ topic: "Editor"
 <!-- stanza: #pypbnvptxp -->
 # The case of the label in a reference
 
-Backlog item B-395, found in test T-8 of the acceptance test of 0.6.0. Refines ADR 0102, which draws a reference as the label and number, "Figure 3", and ADR 0135, which turns a typed "figure 3" into such a reference. Proposed on 2026-12-11.
+Backlog item B-395, found in test T-8 of the acceptance test of 0.6.0. Refines ADR 0102, which draws a reference as the label and number, "Figure 3", and ADR 0135, which turns a typed "figure 3" into such a reference. Decided with the product owner on 2026-12-11.
 
 <!-- stanza: #hhyb14v6d0 -->
 ## Context

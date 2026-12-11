@@ -142,7 +142,7 @@ Test T-22. The cursor can be put after the list of a choice field of a record in
 
 - size: S
 
-Test T-8. A reference to a figure or table shows the label as the stylesheet writes it, "Figure 3", also inside a sentence. Build ADR 0136 (proposed): lower case inside a sentence, the label as written at the start of one, with `reference-case` in the stylesheet's `captions`.
+Test T-8. A reference to a figure or table shows the label as the stylesheet writes it, "Figure 3", also inside a sentence. Build ADR 0136, decided with the product owner on 2026-12-11: lower case inside a sentence, the label as written at the start of one, with `reference-case` in the stylesheet's `captions`.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
