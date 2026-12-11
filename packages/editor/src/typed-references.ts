@@ -110,16 +110,26 @@ export function typedReferencesIn(
 ): EditorTypedReference[] {
   const keys = new Map([...rowKeys, ...recordKeys(doc, records)]);
   const keySet = new Set(keys.keys());
-  const candidates: { typed: TypedReference; from: number; text: string }[] = [];
+  const candidates: { typed: TypedReference; from: number; text: string; self?: string }[] = [];
   const wanted = new Set(indexes);
   doc.forEach((top, topPos, index) => {
     if (!wanted.has(index)) return;
+    const tableId: unknown = top.type.name === 'table' ? top.attrs['id'] : undefined;
     const visit = (block: EditorNode, pos: number): void => {
       if (block.isTextblock) {
         if (block.type.spec.code === true) return;
         const text = textOf(block);
+        // What the block itself is, which a key in it does not refer to (B-382): a heading by its
+        // ID, and the key cell of a row by the row's target.
+        const id: unknown = block.attrs['id'];
+        const self =
+          typeof tableId === 'string' && tableId !== ''
+            ? `${tableId}/${text.trim()}`
+            : block.type.name === 'heading' && typeof id === 'string' && id !== ''
+              ? id
+              : undefined;
         for (const typed of findTypedReferences(text, stylesheet, keySet)) {
-          candidates.push({ typed, from: pos + 1, text });
+          candidates.push({ typed, from: pos + 1, text, ...(self !== undefined ? { self } : {}) });
         }
         return;
       }
@@ -131,9 +141,9 @@ export function typedReferencesIn(
   });
   if (candidates.length === 0) return [];
   const targets = editorTargets(doc, stylesheet, records, keys);
-  return candidates.flatMap(({ typed, from, text }) => {
+  return candidates.flatMap(({ typed, from, text, self }) => {
     const target = typedTarget(typed, targets);
-    if (target === undefined) return [];
+    if (target === undefined || target === self) return [];
     return [
       {
         typed,

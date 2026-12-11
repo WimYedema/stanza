@@ -186,6 +186,24 @@ describe('records in sections in the editor (ADR 0118)', () => {
     expect(text(api)).toContain('- number: 4\n- size: L\n');
   });
 
+  it('enables a choice drawn while the editor was read-only, once it becomes editable (B-381)', () => {
+    const parsed = parseDocument(`${FRONT}${BODY}`);
+    editor = createStanzaEditor({
+      element,
+      stylesheet: COMMANDS_STYLESHEET.stylesheet,
+      document: parsed.document,
+      recordTypes: [ITEM],
+      records: RECORDS,
+      editable: false,
+    });
+    const selects = (): HTMLSelectElement[] => all('select') as HTMLSelectElement[];
+    expect(selects().length).toBeGreaterThan(0);
+    expect(selects().every((select) => select.disabled)).toBe(true);
+    editor.setEditable(true);
+    expect(selects().every((select) => !select.disabled)).toBe(true);
+    expect(all('button').every((button) => !(button as HTMLButtonElement).disabled)).toBe(true);
+  });
+
   it('keeps the names: a value may be typed, a name not, and no line is added', () => {
     const parsed = parseDocument(`${FRONT}${BODY}`);
     const schema = getSchema(schemaExtensions());

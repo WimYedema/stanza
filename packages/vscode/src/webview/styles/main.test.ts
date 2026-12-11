@@ -71,4 +71,50 @@ describe('the page of the style editor', () => {
       expect(byId('panel').hidden).toBe(true);
     }
   });
+
+  it('shows the checks of how the stylesheet looks, and the levels of the project (B-383)', async () => {
+    vi.resetModules();
+    const html = buildStylesHtml({ nonce: 'test', scriptUri: 'styles.js', cspSource: 'test:' });
+    document.documentElement.innerHTML = new DOMParser().parseFromString(
+      html,
+      'text/html',
+    ).documentElement.innerHTML;
+    Element.prototype.scrollIntoView = vi.fn();
+    vi.stubGlobal('acquireVsCodeApi', () => ({
+      postMessage: () => undefined,
+      getState: () => undefined,
+      setState: () => undefined,
+    }));
+    await import('./main.js');
+    // heading-2 looks like body: the same font, size and colour, not bold.
+    const text = STYLESHEET.replaceAll('\r\n', '\n').replace(
+      '  heading-2:\n    based-on: heading-1\n    size: 14\n',
+      '  heading-2:\n    based-on: body\n    size: 11\n    keep-with-next: true\n',
+    );
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'init', text } }));
+    const problems = document.getElementById('problems');
+    const panel = document.getElementById('panel');
+    expect(problems?.hidden).toBe(false);
+    const link = [...(problems?.querySelectorAll<HTMLButtonElement>('.problem-link') ?? [])].find(
+      (each) => each.title === 'heading-like-body',
+    );
+    expect(link?.textContent).toMatch(/^heading-2: The heading style "heading-2" looks like body/);
+    link?.click();
+    expect(panel?.hidden).toBe(false);
+    expect(panel?.querySelector('.style-checks')?.textContent).toContain(
+      'heading-like-body The heading style "heading-2" looks like body text',
+    );
+    expect(panel?.querySelector('.style-checks')?.textContent).toContain('Set size.');
+
+    // A project that turns the check off does not see it.
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: 'check-levels', levels: { 'heading-like-body': 'off' } },
+      }),
+    );
+    expect(problems?.textContent).not.toContain('heading-like-body');
+    expect(panel?.querySelector('.style-checks')?.textContent ?? '').not.toContain(
+      'heading-like-body',
+    );
+  });
 });

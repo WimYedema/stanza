@@ -9,6 +9,7 @@ import {
   resolveTableStyle,
   type Border,
   type BreakStyle,
+  type Diagnostic,
   type PropertyPlace,
   type PropertyState,
   type PropertyType,
@@ -92,6 +93,8 @@ export interface ShowContext {
   readonly openMark?: boolean;
   /** The part of a table style that is shown; the table if none is given. */
   readonly part?: TablePart;
+  /** The checks of how the stylesheet looks (ADR 0130), of every style; the panel shows its own. */
+  readonly checks?: readonly Diagnostic[];
 }
 
 export interface Panel {
@@ -288,6 +291,9 @@ export function createPanel({
 }: PanelOptions): Panel {
   const status = el('p', 'status');
   status.setAttribute('role', 'status');
+  // The checks of how the style looks, each at the property to set (ADR 0130, B-383).
+  const checks = el('div', 'style-checks');
+  checks.hidden = true;
   let current:
     | {
         readonly stylesheet: Stylesheet;
@@ -357,6 +363,7 @@ export function createPanel({
   root.replaceChildren(
     status,
     crumb,
+    checks,
     head,
     setsSection,
     inheritedSection,
@@ -835,6 +842,27 @@ export function createPanel({
       openUses === undefined || count === undefined || count.blocks + count.inherited === 0;
   }
 
+  /** The checks whose path is in the style at `prefix`, with the property each one names. */
+  function showChecks(prefix: string, all: readonly Diagnostic[]): void {
+    const own = all.filter(
+      (each) => each.path === prefix || each.path?.startsWith(`${prefix}.`) === true,
+    );
+    checks.hidden = own.length === 0;
+    checks.replaceChildren(
+      ...own.map((each) => {
+        const property = each.path === undefined ? '' : each.path.slice(prefix.length + 1);
+        const line = el('p', 'style-check');
+        line.append(
+          el('span', 'style-check-code', each.code),
+          ' ',
+          el('span', undefined, each.message),
+        );
+        if (property !== '') line.append(' ', el('span', 'muted', `Set ${property}.`));
+        return line;
+      }),
+    );
+  }
+
   return {
     show(entry, stylesheet, context = {}) {
       if (
@@ -865,6 +893,7 @@ export function createPanel({
       const focusChanged = focusMark !== context.mark;
       focusMark = current.kind === 'paragraph-style' ? context.mark : undefined;
       part = current.kind === 'table-style' ? (context.part ?? 'table') : 'table';
+      showChecks(`${current.kind}s.${current.name}`, context.checks ?? []);
       update();
       if (focusMark !== undefined && (focusChanged || context.openMark === true)) {
         // A cell of the marks grid (ADR 0107): its row, and with changes its properties, open.

@@ -542,6 +542,24 @@ describe('the Styles view (ADR 0107)', () => {
     });
   });
 
+  it('sends the levels the project sets for checks, for the checks of how it looks (B-383)', async () => {
+    open(
+      SHEET,
+      FULL,
+      project({
+        [SHEET]: FULL,
+        '/w/p/stanza.yaml': `${PROJECT}checks:\n  heading-like-body: 'off'\n`,
+        '/w/p/documents/a.stanza.md': DOCUMENT,
+      }),
+    );
+    fromWebview(READY);
+    await settled(() => {
+      expect(sentOf('check-levels')).toEqual([
+        { type: 'check-levels', levels: { 'heading-like-body': 'off' } },
+      ]);
+    });
+  });
+
   it('counts a block once, and a use through a base only where the style is not used itself', () => {
     const use = (kind: StyleUse['kind'], file: string, path: string): StyleUse => ({
       kind,

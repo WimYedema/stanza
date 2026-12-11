@@ -891,6 +891,14 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     setEditable(value) {
       editable = value;
       editor.setEditable(value, false);
+      // The controls of forms and records are drawn once and kept while their value stays, so
+      // they follow here, or one drawn while the project loaded stays disabled (B-381).
+      const controls = editor.view.dom.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+        `.${FORM_CONTROL_CLASS}, .${RECORD_OFFER_CLASS} button`,
+      );
+      for (const control of controls) {
+        control.disabled = !value;
+      }
     },
     getDocument: () => fromEditorContent(editor.state.doc, meta),
     setMetadata(value) {

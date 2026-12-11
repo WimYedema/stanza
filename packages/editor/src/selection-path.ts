@@ -50,7 +50,7 @@ export interface PathLevel {
   readonly label: string;
   /** Where the node starts in the editor; undefined for the document and for a mark. */
   readonly pos?: number;
-  /** The level of a section's heading. */
+  /** The level of a section's heading, or of a heading that is the block at the cursor. */
   readonly level?: number;
   /** Whether this is the level that is chosen: by default the block at the cursor. */
   readonly chosen: boolean;
@@ -381,6 +381,7 @@ function nodeLevels(
           pos,
           chosen: false,
           ...details,
+          ...(node.type.name === 'heading' ? { level: Number(node.attrs['level']) } : {}),
         });
     }
   };

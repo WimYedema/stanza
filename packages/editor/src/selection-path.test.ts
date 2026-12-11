@@ -72,6 +72,12 @@ describe('the selection path', () => {
   it('leaves out the section of a heading when the cursor is on that heading', () => {
     editor.setPosition({ block: 1, offset: 2 });
     expect(labels()).toEqual(['Harbour Pump Station Refit', '§ Design', '¶ heading-2']);
+    // The heading's own level, which Create data set needs (B-379).
+    expect(editor.getSelectionPath().find((level) => level.chosen)).toMatchObject({
+      kind: 'block',
+      level: 2,
+      text: 'Measurements',
+    });
   });
 
   it('closes a section at the next heading of the same level or above', () => {

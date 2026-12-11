@@ -32,41 +32,6 @@ On 2026-12-10 the product owner set the content of release 0.6.0, the data relea
 
 The acceptance test of 0.6.0 (the document `release-0-6-0-acceptance-test`), run by the product owner on 2026-12-11. Each item names its test. The cause of the first nine was found in the code; the last three were seen in the test, and their cause is not known yet. The order is a proposal: what stops a feature of the release first.
 
-<!-- stanza: #yej47hfmvx -->
-### B-379: Create data set does not appear on a heading
-
-- size: S
-
-Test T-10, and T-17, which could not be run after it. The hint "Create records" and the Properties tab do nothing on a heading such as "R-901: Power cut". Create data set (ADR 0127) is drawn only when the level chosen in the path is a `section` (`createDataSetSection` in `webview/document/data-sections.ts`). With the cursor in a heading, the path leaves out that heading's own section on purpose (`sections` in `editor/src/selection-path.ts`), so the chosen level is the heading as a block, and nothing is drawn. Using the hint puts the cursor in exactly that heading. The unit test passes a `section` level made by hand, so it did not see this. Offer Create data set when the chosen level is a heading block too, with that heading's level, and test it through the path of a real editor.
-
-<!-- stanza: #7h3zr0xc95 -->
-### B-380: The Record section and Turn into a form at a cell of a table
-
-- size: S
-
-Tests T-14 and T-15. With the cursor in a cell, the Properties tab shows the cell, since the path chooses the deepest level by default. The Record section of a typed table (`recordSection`, item 310) and Turn into a form (`formSection` in `webview/document/object-tab.ts`) are drawn only when the chosen level is the table, so a person sees them only after choosing ▦ in the path bar. Draw them when the cursor is anywhere in the table: the record of the row at the cursor, and Turn into a form for a table of two columns. The Properties tab also does not show how to go one level up: it has a link back to the document, but none to the row or the table that holds the cell, so the path bar is the only way, and that is not obvious. Give the tab a way to the levels between, such as the path of the chosen level with each level a link.
-
-<!-- stanza: #9fqnv49p7n -->
-### B-381: Choices and check boxes of records stay disabled after the project loads
-
-- size: XS
-
-Test T-22. The size of a backlog item cannot be chosen: its list is greyed out until something near it changes. The editor starts read-only until the project is ready (`editable: message.projectReady` in `webview/document/main.ts`). A choice or yes-no control of a record in a section sets `disabled` from `view.editable` once, when it is drawn (`editor/src/record-sections.ts`), and its widget key is the field and the value, so ProseMirror keeps the disabled control when the editor becomes editable. The controls of forms (`editor/src/forms.ts`) do the same. Draw them again when the editor becomes editable, or read `view.editable` when they are used.
-
-<!-- stanza: #qqenrts9fm -->
-### B-382: A key gets a hint in its own row or record heading
-
-- size: XS
-
-Tests T-14 and T-22. "A-01" in the key column of the actions table, and "B-158" in the heading of the backlog item B-158, are offered "Make reference" to themselves. `typedReferencesIn` (`editor/src/typed-references.ts`) reads every text block, the key cells and record headings included. Leave out the key where it is defined: the key cell of a row of a typed table, and the key part of a record heading (ADR 0126).
-
-<!-- stanza: #035z2vgbfn -->
-### B-383: The Style editor shows no checks of how a stylesheet looks
-
-- size: M
-
-Test T-24. ADR 0130 puts each check at the property to set, "so that the style editor shows it there", but the Style editor parses the stylesheet without the checks (`parseStylesheet(text)` in `webview/styles/main.ts`, without `looks`), and has no place to show a warning. They reach only VS Code's Problems panel, once the file is saved and the project loaded again. From the CLI the checks work: `heading-2` at 10.5 pt, not bold, in ink gives `heading-like-body`. Show the warnings in the Style editor: in its problems and at the property in the style's inspector, updated as the style is edited.
-
 <!-- stanza: #qx4s5faqtm -->
 ### B-384: Data editor: Alt+Up and Alt+Down do not move a section
 

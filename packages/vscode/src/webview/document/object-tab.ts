@@ -890,6 +890,23 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         editor.choosePathLevel(documentLevel);
         draw();
       });
+      // And to each level between, such as the table and the row of a cell (B-380).
+      const between = path.slice(1, path.indexOf(level)).filter((each) => each.kind !== 'mark');
+      const ups = between.map((each) => {
+        const link = el('button', 'inspector-level-link', `${each.label} ›`);
+        link.type = 'button';
+        link.title = `Show the properties of ${each.label}`;
+        link.addEventListener('click', () => {
+          editor.choosePathLevel(each);
+          draw();
+        });
+        return link;
+      });
+      // A table of records or one that can be a form shows that from any level inside it (B-380).
+      const table = path
+        .slice(0, path.indexOf(level) + 1)
+        .reverse()
+        .find((each) => each.kind === 'table');
       const sections = [
         styleSection(editor, context, path, level),
         hintSection(hint),
@@ -898,8 +915,8 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         sourceSection(level),
         figureSection(editor, level),
         viewSection(editor, level),
-        formSection(editor, level),
-        recordPart(path, level, diagnostics),
+        formSection(editor, table ?? level),
+        recordPart(path, table ?? level, diagnostics),
         record,
         createDataSetPart(editor, level),
         captionSection(editor, level),
@@ -907,7 +924,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         appearanceSection(level),
         level.pos === undefined ? undefined : checksSection(diagnostics),
       ].filter((part) => part !== undefined);
-      root.replaceChildren(up, heading, ...sections);
+      root.replaceChildren(up, ...ups, heading, ...sections);
     });
   }
 

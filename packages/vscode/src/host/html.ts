@@ -160,6 +160,9 @@ ${CHROME_CSS}
   #inspector .inspector-document-link { display: block; margin: 0 0 8px; padding: 0; border: 0; background: transparent;
     color: var(--vscode-textLink-foreground, #3794ff); cursor: pointer; text-align: left; overflow-wrap: anywhere; }
   #inspector .inspector-document-link:hover { text-decoration: underline; }
+  #inspector .inspector-level-link { display: inline; margin: 0 6px 8px 0; padding: 0; border: 0; background: transparent;
+    color: var(--vscode-textLink-foreground, #3794ff); cursor: pointer; overflow-wrap: anywhere; }
+  #inspector .inspector-level-link:hover { text-decoration: underline; }
   #cover, #title-block, #header, #footer { cursor: pointer; }
   #inspector .metadata fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   #inspector .metadata section { border-top: 1px solid var(--vscode-panel-border, #454545); padding: 4px 0; }

@@ -399,6 +399,15 @@ title: "Garden plans"
     const typed = { ...document, meta: { ...document.meta, type: 'plans' } };
     expect(createDataSetSection(typed, heading, host, vi.fn())).toEqual([]);
   });
+
+  it('is offered with the cursor in the heading, where the path has it as a block (B-379)', () => {
+    const block = { ...heading, kind: 'block' as const, label: '¶ heading-2' };
+    expect(text(createDataSetSection(document, block, host, vi.fn())).join(' ')).toContain(
+      'The 2 headings at level 2 become records.',
+    );
+    const paragraph = { kind: 'block' as const, label: '¶ body', pos: 3, chosen: true };
+    expect(createDataSetSection(document, paragraph, host, vi.fn())).toEqual([]);
+  });
 });
 
 describe('ownData (B-363)', () => {

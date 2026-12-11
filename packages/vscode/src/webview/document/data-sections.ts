@@ -457,7 +457,8 @@ export function keyPrefix(heading: string, name: string): string {
 }
 
 /**
- * Create data set (ADR 0127), on a heading of a document without a type: the headings at its
+ * Create data set (ADR 0127), on a heading of a document without a type, as a section or as the
+ * block at the cursor: the headings at its
  * level become records, with a key before each title. It asks for the name and the prefix, says
  * what it will do in `stanza.yaml` and in the document, and refuses a name that is taken.
  */
@@ -468,7 +469,9 @@ export function createDataSetSection(
   create: (setup: NewDataSet) => void,
 ): HTMLElement[] {
   const level = heading.level;
-  if (heading.kind !== 'section' || level === undefined || document.meta.type !== undefined) {
+  // The section of a heading, or the heading itself with the cursor in it (B-379).
+  const onHeading = heading.kind === 'section' || heading.kind === 'block';
+  if (!onHeading || level === undefined || document.meta.type !== undefined) {
     return [];
   }
   const name = el('input');
