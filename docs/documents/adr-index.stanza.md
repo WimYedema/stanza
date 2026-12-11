@@ -33,6 +33,7 @@ sort: [number]
 | Number | Topic | Summary |
 | --- | --- | --- |
 | [0058](0058-page-break-guides.stanza.md) | VS Code extension | Document view: findings on page layout in the editor (open). |
+| [0136](0136-the-case-of-the-label-in-a-reference.stanza.md) | Editor | A reference to a figure or table writes its label in lower case inside a sentence and as the stylesheet writes it at the start of one, unless the stylesheet keeps the label as written. |
 
 <!-- stanza: #dfbbe0fmp8 -->
 ## Format and domain
@@ -220,6 +221,7 @@ sort: [number]
 | [0132](0132-inline-hints.stanza.md) | core, editor, vscode | A hint offers one conversion for a block that was typed, pasted or edited, from a button in the left margin; it is not a check, and a dismissal is kept for the person, not in the project. | [The document editor's layout](0105-document-editor-layout.stanza.md), [Check levels, a baseline and suppressions](0110-check-levels-baseline-and-suppressions.stanza.md) |
 | [0134](0134-hints-that-open-the-properties-tab.stanza.md) | core, editor, vscode | A hint whose conversion writes \`stanza.yaml\` (Create records, Add field) opens the Properties tab at that action instead of converting; the author confirms there. | [Inline hints](0132-inline-hints.stanza.md), [Records set up from the document](0127-records-set-up-from-the-document.stanza.md) |
 | [0135](0135-typed-numbers-and-keys-become-references.stanza.md) | core, editor, vscode | Typed "figure 3", "section 2.3" or a key get a hint per match that makes a reference; a typed number with no target is a warning. | [Inline hints](0132-inline-hints.stanza.md), [References to numbered headings](0133-references-to-numbered-headings.stanza.md), [References to rows of tables](0121-references-to-rows-of-tables.stanza.md) |
+| [0136](0136-the-case-of-the-label-in-a-reference.stanza.md) | core, format, editor, export-docx | A reference to a figure or table writes its label in lower case inside a sentence and as the stylesheet writes it at the start of one, unless the stylesheet keeps the label as written. | [Figures and captions](0102-figures-and-captions.stanza.md), [Typed numbers and keys become references](0135-typed-numbers-and-keys-become-references.stanza.md) |
 
 <!-- stanza: #k6p6yfn39x -->
 ## VS Code extension

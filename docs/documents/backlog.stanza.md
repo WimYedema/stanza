@@ -27,6 +27,123 @@ On 2026-12-10 the product owner put the aids for navigating the code with less c
 
 On 2026-12-10 the product owner set the content of release 0.6.0, the data release: finish what is there rather than start new themes. In this order: B-364, B-360, B-242 and B-352, then a walk through the extension and Word, and the changelog.
 
+<!-- stanza: #40fkgxsg9v -->
+## Theme: Found in the acceptance test of release 0.6.0
+
+The acceptance test of 0.6.0 (the document `release-0-6-0-acceptance-test`), run by the product owner on 2026-12-11. Each item names its test. The cause of the first nine was found in the code; the last three were seen in the test, and their cause is not known yet. The order is a proposal: what stops a feature of the release first.
+
+<!-- stanza: #yej47hfmvx -->
+### B-379: Create data set does not appear on a heading
+
+- size: S
+
+Test T-10, and T-17, which could not be run after it. The hint "Create records" and the Properties tab do nothing on a heading such as "R-901: Power cut". Create data set (ADR 0127) is drawn only when the level chosen in the path is a `section` (`createDataSetSection` in `webview/document/data-sections.ts`). With the cursor in a heading, the path leaves out that heading's own section on purpose (`sections` in `editor/src/selection-path.ts`), so the chosen level is the heading as a block, and nothing is drawn. Using the hint puts the cursor in exactly that heading. The unit test passes a `section` level made by hand, so it did not see this. Offer Create data set when the chosen level is a heading block too, with that heading's level, and test it through the path of a real editor.
+
+<!-- stanza: #7h3zr0xc95 -->
+### B-380: The Record section and Turn into a form at a cell of a table
+
+- size: S
+
+Tests T-14 and T-15. With the cursor in a cell, the Properties tab shows the cell, since the path chooses the deepest level by default. The Record section of a typed table (`recordSection`, item 310) and Turn into a form (`formSection` in `webview/document/object-tab.ts`) are drawn only when the chosen level is the table, so a person sees them only after choosing ▦ in the path bar. Draw them when the cursor is anywhere in the table: the record of the row at the cursor, and Turn into a form for a table of two columns. The Properties tab also does not show how to go one level up: it has a link back to the document, but none to the row or the table that holds the cell, so the path bar is the only way, and that is not obvious. Give the tab a way to the levels between, such as the path of the chosen level with each level a link.
+
+<!-- stanza: #9fqnv49p7n -->
+### B-381: Choices and check boxes of records stay disabled after the project loads
+
+- size: XS
+
+Test T-22. The size of a backlog item cannot be chosen: its list is greyed out until something near it changes. The editor starts read-only until the project is ready (`editable: message.projectReady` in `webview/document/main.ts`). A choice or yes-no control of a record in a section sets `disabled` from `view.editable` once, when it is drawn (`editor/src/record-sections.ts`), and its widget key is the field and the value, so ProseMirror keeps the disabled control when the editor becomes editable. The controls of forms (`editor/src/forms.ts`) do the same. Draw them again when the editor becomes editable, or read `view.editable` when they are used.
+
+<!-- stanza: #qqenrts9fm -->
+### B-382: A key gets a hint in its own row or record heading
+
+- size: XS
+
+Tests T-14 and T-22. "A-01" in the key column of the actions table, and "B-158" in the heading of the backlog item B-158, are offered "Make reference" to themselves. `typedReferencesIn` (`editor/src/typed-references.ts`) reads every text block, the key cells and record headings included. Leave out the key where it is defined: the key cell of a row of a typed table, and the key part of a record heading (ADR 0126).
+
+<!-- stanza: #035z2vgbfn -->
+### B-383: The Style editor shows no checks of how a stylesheet looks
+
+- size: M
+
+Test T-24. ADR 0130 puts each check at the property to set, "so that the style editor shows it there", but the Style editor parses the stylesheet without the checks (`parseStylesheet(text)` in `webview/styles/main.ts`, without `looks`), and has no place to show a warning. They reach only VS Code's Problems panel, once the file is saved and the project loaded again. From the CLI the checks work: `heading-2` at 10.5 pt, not bold, in ink gives `heading-like-body`. Show the warnings in the Style editor: in its problems and at the property in the style's inspector, updated as the style is edited.
+
+<!-- stanza: #qx4s5faqtm -->
+### B-384: Data editor: Alt+Up and Alt+Down do not move a section
+
+- size: XS
+
+Test T-21. A section of a document type moves by dragging, but not with Alt+Down after it is clicked. Selecting a section draws the list again (`selectSection` in `webview/data/main.ts`) and leaves the focus nowhere, so the key handler on the section's button never runs. Only a move puts the focus back. Keep the focus on the selected section after a click, as the field table does for fields.
+
+<!-- stanza: #ff83p1bdrw -->
+### B-385: Enter on a selected figure splits it from its caption
+
+- size: S
+
+Test T-2. With a figure selected, Enter puts an empty paragraph between the figure and its caption, and text can be typed there. A caption is a block of its own after the figure (ADR 0102), and Enter on a selected node inserts a paragraph after the node. Enter on a selected figure or table with a caption should put the new paragraph after the caption.
+
+<!-- stanza: #m6v2tk17nc -->
+### B-386: Breaks in a collapsed section stay visible
+
+- size: XS
+
+Test T-6. The blocks of a collapsed section are hidden with `display: none` (`COLLAPSED_CLASS` in `editor/src/editor.ts`), but a break keeps showing. The CSS of a break sets `display: block` (`packages/css/src/compile.ts`), which likely wins over the rule of a collapsed block. Hide a break in a collapsed section too, and test it with a break in the section.
+
+<!-- stanza: #g6gp8j541k -->
+### B-387: Ctrl+B in the Stanza editor also shows or hides VS Code's side bar
+
+- size: XS
+
+Test T-1, and seen before. Ctrl+B makes the text strong and also runs VS Code's own Ctrl+B, which shows or hides the side bar: the extension contributes no key binding for it in its editor. Bind Ctrl+B, Ctrl+I and the other mark keys to commands of the Stanza editor when it is active (`activeCustomEditorId == stanza.editor`), so VS Code does not act on them as well.
+
+<!-- stanza: #3tdb629pa2 -->
+### B-388: Following a reference to a row does not show the cursor
+
+- size: XS
+
+Test T-9. Ctrl+click on a reference to a row of a table scrolls to the row, but the cursor cannot be seen there. `revealRow` (`editor/src/editor.ts`) sets the selection in the first cell and does not focus the editor. Whether that is the cause is not known: a reference to a heading goes the same way and was not reported.
+
+<!-- stanza: #xq3sk5r7ew -->
+### B-389: No space between a table and the paragraph after it in the editor
+
+- size: XS
+
+Test T-7. Text typed straight after a table sits very close to it, with no visible margin. Check the space after a table in the editor's CSS against the table style and against Word.
+
+<!-- stanza: #a9637kdp0r -->
+### B-390: A new field line of a record in a section is cut off
+
+- size: XS
+
+Test T-22. Adding a field with the button under the list of fields of a record adds the line, but the list does not grow enough to show it.
+
+<!-- stanza: #7ct3yzp39d -->
+### B-392: A build with errors accepted by the baseline writes nothing and says nothing
+
+- size: S
+
+Found after tests T-11 and T-16. With errors in a document accepted by the baseline (ADR 0110), `stanza build` says "0 errors", exits 0 and writes no DOCX, without "Nothing was written". The DOCX left in `build` from before stays, so it looks current. The top bar's Export DOCX refuses such a document too, and says so only in the status bar for a few seconds, so the old file was opened in Word instead. Decide whether an error accepted by the baseline still stops a build. Either way the build says which documents it did not write and why, exits with an error when it wrote nothing that was asked for, and Export DOCX says it in a message, as it does when it writes.
+
+<!-- stanza: #tvejq9etwc -->
+### B-393: + Row in a typed table writes the next key
+
+- size: S
+
+Test T-14. A new row of a typed table gets its key only from `stanza format` (B-286), so in the editor it has none, and the Record section shows a record without a key. Write the next key of the sequence into the key cell when "+ Row" adds a row, as Insert record does for a record in a section (ADR 0126). Decided with the product owner on 2026-12-11.
+
+<!-- stanza: #qadsyws3pk -->
+### B-394: Typing after a choice control changes its hidden value
+
+- size: XS
+
+Test T-22. The cursor can be put after the list of a choice field of a record in a section, such as size; a letter typed there goes into the hidden text of the line, so "M" becomes "Mx" and the list shows "Mx (not allowed)". Keep typing out of a line that is chosen with a control, or move the cursor past it.
+
+<!-- stanza: #wtfwt51srb -->
+### B-395: The case of the label in a reference
+
+- size: S
+
+Test T-8. A reference to a figure or table shows the label as the stylesheet writes it, "Figure 3", also inside a sentence. Build ADR 0136 (proposed): lower case inside a sentence, the label as written at the start of one, with `reference-case` in the stylesheet's `captions`.
+
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
 
@@ -252,6 +369,13 @@ Style editor: for each style family, show first the properties that an author is
 - size: M
 
 To decide: carry the open review threads into a pushed file (ADR 0088, item 139). A push now writes a clean copy, so the comments of reviewers leave the file, which surprised the first user, and the push says so. Carrying them would put each open thread of the review documents on its text in the new DOCX (by anchor and quote, as the editor places them; at its block when the text changed; left out and reported when the block is gone), with its author, time, formatted text and replies, and with its Word comment ID (`durableId`), so that the next pull sees the same thread; resolved threads and reactions stay out, and a clean copy remains an option. The `docx` library writes comments with replies, resolved state and durable IDs. The exporter has to start and end comment ranges at characters inside a paragraph. It would be the first thing that goes from Git into a DOCX (ADR 0084), so ADR first. Added 2026-11-24.
+
+<!-- stanza: #fxty7b15ka -->
+### B-391: A typed web address becomes a link
+
+- size: S
+
+A web address typed in running text, such as `https://example.com`, stays plain text; it becomes a link only when made one by hand. Make it a link when the typing after it ends it (a space or Enter), with one Ctrl+Z to take it back, as the other typing shortcuts do (ADR 0023). Asked for in test T-12 of the acceptance test of 0.6.0, on 2026-12-11.
 
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
