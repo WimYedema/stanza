@@ -299,6 +299,9 @@ class Compiler {
           ['padding', padding],
           ['padding-left', `calc(${RECORD_LABEL_WIDTH} + ${padding})`],
           ['text-indent', '0'],
+          // The name is hidden and the label is beside the text, so a line with an empty value,
+          // such as a new one, would have no height of its own (B-390).
+          ['min-height', '1lh'],
         ]),
       ),
     );

@@ -2084,3 +2084,103 @@ Built: `typedReferencesIn` leaves out a key that names the block it is written i
 Test T-24. ADR 0130 puts each check at the property to set, "so that the style editor shows it there", but the Style editor parses the stylesheet without the checks (`parseStylesheet(text)` in `webview/styles/main.ts`, without `looks`), and has no place to show a warning. They reach only VS Code's Problems panel, once the file is saved and the project loaded again. From the CLI the checks work: `heading-2` at 10.5 pt, not bold, in ink gives `heading-like-body`. Show the warnings in the Style editor: in its problems and at the property in the style's inspector, updated as the style is edited.
 
 Built: the Style editor parses with the look checks, at the levels of the project, which the host sends as `check-levels` when they change. Its problems line lists the warnings, each a link to its style, and the inspector of a style shows its own with the property to set.
+
+<!-- stanza: #qx4s5faqtm -->
+## B-384: Data editor: Alt+Up and Alt+Down do not move a section
+
+- size: XS
+- done: 2026-12-12
+
+Test T-21. A section of a document type moves by dragging, but not with Alt+Down after it is clicked. Selecting a section draws the list again (`selectSection` in `webview/data/main.ts`) and leaves the focus nowhere, so the key handler on the section's button never runs. Only a move puts the focus back. Keep the focus on the selected section after a click, as the field table does for fields.
+
+Built: selecting a section draws the list again and puts the focus back on the selected section (`selectSection` in `webview/data/main.ts`), so its key handler gets Alt+Up and Alt+Down.
+
+<!-- stanza: #ff83p1bdrw -->
+## B-385: Enter on a selected figure splits it from its caption
+
+- size: S
+- done: 2026-12-12
+
+Test T-2. With a figure selected, Enter puts an empty paragraph between the figure and its caption, and text can be typed there. A caption is a block of its own after the figure (ADR 0102), and Enter on a selected node inserts a paragraph after the node. Enter on a selected figure or table with a caption should put the new paragraph after the caption.
+
+Built: Enter on a selected top-level block puts the new paragraph after the block and its caption, with the cursor in it (`enterOnSelectedBlock` in `editor/src/captions.ts`).
+
+<!-- stanza: #m6v2tk17nc -->
+## B-386: Breaks in a collapsed section stay visible
+
+- size: XS
+- done: 2026-12-12
+
+Test T-6. The blocks of a collapsed section are hidden with `display: none` (`COLLAPSED_CLASS` in `editor/src/editor.ts`), but a break keeps showing. The CSS of a break sets `display: block` (`packages/css/src/compile.ts`), which likely wins over the rule of a collapsed block. Hide a break in a collapsed section too, and test it with a break in the section.
+
+Built: the rule that hides a block of a collapsed section is `display: none !important`, so the display that the style of a break sets does not win over it.
+
+<!-- stanza: #g6gp8j541k -->
+## B-387: Ctrl+B in the Stanza editor also shows or hides VS Code's side bar
+
+- size: XS
+- done: 2026-12-12
+
+Test T-1, and seen before. Ctrl+B makes the text strong and also runs VS Code's own Ctrl+B, which shows or hides the side bar: the extension contributes no key binding for it in its editor. Bind Ctrl+B, Ctrl+I and the other mark keys to commands of the Stanza editor when it is active (`activeCustomEditorId == stanza.editor`), so VS Code does not act on them as well.
+
+Built: Ctrl+B, Ctrl+I and Ctrl+E are bound to `stanza.markKey`, a command that does nothing, while the Stanza editor is active and editable (`host/mark-keys.ts`). The webview has already toggled the mark; VS Code no longer runs its own command for the key.
+
+<!-- stanza: #3tdb629pa2 -->
+## B-388: Following a reference to a row does not show the cursor
+
+- size: XS
+- done: 2026-12-12
+
+Test T-9. Ctrl+click on a reference to a row of a table scrolls to the row, but the cursor cannot be seen there. `revealRow` (`editor/src/editor.ts`) sets the selection in the first cell and does not focus the editor. Whether that is the cause is not known: a reference to a heading goes the same way and was not reported.
+
+Built: `revealBlock` (`webview/document/reveal.ts`) gives the editor the focus after it moves the cursor, for a row and for a block, so the cursor shows where it went. That the missing focus was the cause is likely, not proven: check it again in the next acceptance test.
+
+<!-- stanza: #a9637kdp0r -->
+## B-390: A new field line of a record in a section is cut off
+
+- size: XS
+- done: 2026-12-12
+
+Test T-22. Adding a field with the button under the list of fields of a record adds the line, but the list does not grow enough to show it.
+
+Built: the cause was not the button. The name of a field is hidden and its label is drawn beside the text, so a line with an empty value, such as a new one, had no height of its own. A line of the list of fields now has a height of at least one line (`min-height: 1lh` in `css/src/compile.ts`).
+
+<!-- stanza: #7ct3yzp39d -->
+## B-392: A build with errors accepted by the baseline writes nothing and says nothing
+
+- size: S
+- done: 2026-12-12
+
+Found after tests T-11 and T-16. With errors in a document accepted by the baseline (ADR 0110), `stanza build` says "0 errors", exits 0 and writes no DOCX, without "Nothing was written". The DOCX left in `build` from before stays, so it looks current. The top bar's Export DOCX refuses such a document too, and says so only in the status bar for a few seconds, so the old file was opened in Word instead. Decide whether an error accepted by the baseline still stops a build. Either way the build says which documents it did not write and why, exits with an error when it wrote nothing that was asked for, and Export DOCX says it in a message, as it does when it writes.
+
+Built: as ADR 0110 already says, a diagnostic accepted by the baseline does not stop a build. The export takes a `stops` test from the project, its check levels and its baseline (`project/src/build.ts`), so the document is written. Export DOCX and Open in Word say in a warning message, not only in the status bar, that the DOCX was not written.
+
+<!-- stanza: #tvejq9etwc -->
+## B-393: + Row in a typed table writes the next key
+
+- size: S
+- done: 2026-12-12
+
+Test T-14. A new row of a typed table gets its key only from `stanza format` (B-286), so in the editor it has none, and the Record section shows a record without a key. Write the next key of the sequence into the key cell when "+ Row" adds a row, as Insert record does for a record in a section (ADR 0126). Decided with the product owner on 2026-12-11.
+
+Built: "+ Row" in a table of records writes the next key of the sequence of its key field into the key cell of the new row (`writeNextKey` in `editor/src/commands/tables.ts`); the editor passes the record types with the command.
+
+<!-- stanza: #qadsyws3pk -->
+## B-394: Typing after a choice control changes its hidden value
+
+- size: XS
+- done: 2026-12-12
+
+Test T-22. The cursor can be put after the list of a choice field of a record in a section, such as size; a letter typed there goes into the hidden text of the line, so "M" becomes "Mx" and the list shows "Mx (not allowed)". Keep typing out of a line that is chosen with a control, or move the cursor past it.
+
+Built: text typed in a line whose value is chosen with a list or a check box is refused (`inChosenLine` in `editor/src/record-sections.ts`); a value that is typed still takes the letter.
+
+<!-- stanza: #wtfwt51srb -->
+## B-395: The case of the label in a reference
+
+- size: S
+- done: 2026-12-12
+
+Test T-8. A reference to a figure or table shows the label as the stylesheet writes it, "Figure 3", also inside a sentence. Build ADR 0136, decided with the product owner on 2026-12-11: lower case inside a sentence, the label as written at the start of one, with `reference-case` in the stylesheet's `captions`.
+
+Built ADR 0136: `reference-case` in `captions` (`sentence`, the default, or `label`). A reference to a figure or table writes the label in lower case inside a sentence and as the stylesheet writes it at the start of a block or after ". ", in the build (`shownNumberText` in `core/src/captions.ts`), in a caption list and in the editor.

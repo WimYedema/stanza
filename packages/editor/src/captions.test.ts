@@ -2,6 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NodeSelection } from '@tiptap/pm/state';
+import type { EditorView } from '@tiptap/pm/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
 import { CAPTION_NUMBER_CLASS } from './captions.js';
@@ -212,5 +214,20 @@ describe('editing next to a caption', () => {
       { type: 'paragraph', content: [{ text: 'pump house.' }] },
     ]);
     expect(blocks.some((b) => b.type === 'paragraph' && b.style === 'caption')).toBe(false);
+  });
+
+  it('puts the paragraph of Enter on a selected figure after its caption (B-385)', () => {
+    const api = open();
+    const { view } = (
+      element.querySelector('.ProseMirror') as unknown as { editor: { view: EditorView } }
+    ).editor;
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 0)));
+    key('Enter');
+    view.dispatch(view.state.tr.insertText('Typed.'));
+    const blocks = api.getDocument().document?.blocks ?? [];
+    expect(blocks.slice(0, 2)).toMatchObject([
+      { type: 'figure', caption: [{ text: 'The pump house.' }] },
+      { type: 'paragraph', content: [{ text: 'Typed.' }] },
+    ]);
   });
 });

@@ -203,6 +203,10 @@
       {
         "command": "stanza.expandAllSections",
         "title": "Stanza: Expand All Sections"
+      },
+      {
+        "command": "stanza.markKey",
+        "title": "Stanza: Mark Key (taken by the editor)"
       }
     ],
     "keybindings": [
@@ -251,6 +255,24 @@
         "key": "ctrl+k ctrl+j",
         "mac": "cmd+k cmd+j",
         "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.markKey",
+        "key": "ctrl+b",
+        "mac": "cmd+b",
+        "when": "activeCustomEditorId == stanza.editor && focusedCustomEditorIsEditable"
+      },
+      {
+        "command": "stanza.markKey",
+        "key": "ctrl+i",
+        "mac": "cmd+i",
+        "when": "activeCustomEditorId == stanza.editor && focusedCustomEditorIsEditable"
+      },
+      {
+        "command": "stanza.markKey",
+        "key": "ctrl+e",
+        "mac": "cmd+e",
+        "when": "activeCustomEditorId == stanza.editor && focusedCustomEditorIsEditable"
       }
     ],
     "menus": {
@@ -328,6 +350,10 @@
         {
           "command": "stanza.expandAllSections",
           "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.markKey",
+          "when": "false"
         }
       ],
       "webview/context": [

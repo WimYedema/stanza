@@ -137,6 +137,8 @@ describe('the page of the data editor', () => {
       'Select a section to edit its rule here.',
     );
     document.querySelector<HTMLElement>('.section-item')?.click();
+    // The focus stays on the section drawn again, so Alt+↑ and Alt+↓ can move it (B-384).
+    expect(document.activeElement?.matches('.section-item[aria-selected="true"]')).toBe(true);
     document.querySelector<HTMLInputElement>('#side [data-control="Required"]')?.click();
     const section = { heading: 'Context', level: 2, required: false };
     expect(sent.at(-1)).toEqual({

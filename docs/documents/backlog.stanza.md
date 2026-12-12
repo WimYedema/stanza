@@ -32,41 +32,6 @@ On 2026-12-10 the product owner set the content of release 0.6.0, the data relea
 
 The acceptance test of 0.6.0 (the document `release-0-6-0-acceptance-test`), run by the product owner on 2026-12-11. Each item names its test. The cause of the first nine was found in the code; the last three were seen in the test, and their cause is not known yet. The order is a proposal: what stops a feature of the release first.
 
-<!-- stanza: #qx4s5faqtm -->
-### B-384: Data editor: Alt+Up and Alt+Down do not move a section
-
-- size: XS
-
-Test T-21. A section of a document type moves by dragging, but not with Alt+Down after it is clicked. Selecting a section draws the list again (`selectSection` in `webview/data/main.ts`) and leaves the focus nowhere, so the key handler on the section's button never runs. Only a move puts the focus back. Keep the focus on the selected section after a click, as the field table does for fields.
-
-<!-- stanza: #ff83p1bdrw -->
-### B-385: Enter on a selected figure splits it from its caption
-
-- size: S
-
-Test T-2. With a figure selected, Enter puts an empty paragraph between the figure and its caption, and text can be typed there. A caption is a block of its own after the figure (ADR 0102), and Enter on a selected node inserts a paragraph after the node. Enter on a selected figure or table with a caption should put the new paragraph after the caption.
-
-<!-- stanza: #m6v2tk17nc -->
-### B-386: Breaks in a collapsed section stay visible
-
-- size: XS
-
-Test T-6. The blocks of a collapsed section are hidden with `display: none` (`COLLAPSED_CLASS` in `editor/src/editor.ts`), but a break keeps showing. The CSS of a break sets `display: block` (`packages/css/src/compile.ts`), which likely wins over the rule of a collapsed block. Hide a break in a collapsed section too, and test it with a break in the section.
-
-<!-- stanza: #g6gp8j541k -->
-### B-387: Ctrl+B in the Stanza editor also shows or hides VS Code's side bar
-
-- size: XS
-
-Test T-1, and seen before. Ctrl+B makes the text strong and also runs VS Code's own Ctrl+B, which shows or hides the side bar: the extension contributes no key binding for it in its editor. Bind Ctrl+B, Ctrl+I and the other mark keys to commands of the Stanza editor when it is active (`activeCustomEditorId == stanza.editor`), so VS Code does not act on them as well.
-
-<!-- stanza: #3tdb629pa2 -->
-### B-388: Following a reference to a row does not show the cursor
-
-- size: XS
-
-Test T-9. Ctrl+click on a reference to a row of a table scrolls to the row, but the cursor cannot be seen there. `revealRow` (`editor/src/editor.ts`) sets the selection in the first cell and does not focus the editor. Whether that is the cause is not known: a reference to a heading goes the same way and was not reported.
-
 <!-- stanza: #xq3sk5r7ew -->
 ### B-389: No space between a table and the paragraph after it in the editor
 
@@ -74,40 +39,7 @@ Test T-9. Ctrl+click on a reference to a row of a table scrolls to the row, but 
 
 Test T-7. Text typed straight after a table sits very close to it, with no visible margin. Check the space after a table in the editor's CSS against the table style and against Word.
 
-<!-- stanza: #a9637kdp0r -->
-### B-390: A new field line of a record in a section is cut off
-
-- size: XS
-
-Test T-22. Adding a field with the button under the list of fields of a record adds the line, but the list does not grow enough to show it.
-
-<!-- stanza: #7ct3yzp39d -->
-### B-392: A build with errors accepted by the baseline writes nothing and says nothing
-
-- size: S
-
-Found after tests T-11 and T-16. With errors in a document accepted by the baseline (ADR 0110), `stanza build` says "0 errors", exits 0 and writes no DOCX, without "Nothing was written". The DOCX left in `build` from before stays, so it looks current. The top bar's Export DOCX refuses such a document too, and says so only in the status bar for a few seconds, so the old file was opened in Word instead. Decide whether an error accepted by the baseline still stops a build. Either way the build says which documents it did not write and why, exits with an error when it wrote nothing that was asked for, and Export DOCX says it in a message, as it does when it writes.
-
-<!-- stanza: #tvejq9etwc -->
-### B-393: + Row in a typed table writes the next key
-
-- size: S
-
-Test T-14. A new row of a typed table gets its key only from `stanza format` (B-286), so in the editor it has none, and the Record section shows a record without a key. Write the next key of the sequence into the key cell when "+ Row" adds a row, as Insert record does for a record in a section (ADR 0126). Decided with the product owner on 2026-12-11.
-
-<!-- stanza: #qadsyws3pk -->
-### B-394: Typing after a choice control changes its hidden value
-
-- size: XS
-
-Test T-22. The cursor can be put after the list of a choice field of a record in a section, such as size; a letter typed there goes into the hidden text of the line, so "M" becomes "Mx" and the list shows "Mx (not allowed)". Keep typing out of a line that is chosen with a control, or move the cursor past it.
-
-<!-- stanza: #wtfwt51srb -->
-### B-395: The case of the label in a reference
-
-- size: S
-
-Test T-8. A reference to a figure or table shows the label as the stylesheet writes it, "Figure 3", also inside a sentence. Build ADR 0136, decided with the product owner on 2026-12-11: lower case inside a sentence, the label as written at the start of one, with `reference-case` in the stylesheet's `captions`.
+Found on 2026-12-12: the editor draws what Word does. A table has no space of its own in either; the space under it is the space-before of the paragraph after it, which is 0 for `body` in the example stylesheet, and the build writes the paragraph straight after the table (`buildBlocks` in `export-docx/src/content.ts`). Space after a table would be a new property of a table style, such as `space-after`, written as the space-before of the next paragraph or as an empty paragraph in Word: a design for the product owner to decide.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms

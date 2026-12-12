@@ -479,6 +479,25 @@ function keeps(before: readonly (string | undefined)[], after: readonly (string 
   return true;
 }
 
+/** Whether `pos` is in a line of fields whose value is chosen with a control, not typed. */
+export function inChosenLine(
+  state: EditorState,
+  pos: number,
+  records: EditorRecords | undefined,
+): boolean {
+  if (records === undefined) return false;
+  const given = givenFields(records.rule);
+  for (const record of recordsOf(state.doc, records)) {
+    if (record.listPos === undefined || pos <= record.listPos || pos >= record.end) continue;
+    const line = record.lines.find(
+      (each) => pos > each.itemPos && pos < each.itemPos + each.item.nodeSize,
+    );
+    if (line?.name === undefined || given.has(line.name)) return false;
+    return chosen(records.recordType.fields.find((each) => each.name === line.name));
+  }
+  return false;
+}
+
 /** Whether a transaction keeps the names of the fields of every record (ADR 0118). */
 export function keepsRecordFields(tr: Transaction, records: EditorRecords | undefined): boolean {
   if (records === undefined || !tr.docChanged) return true;
@@ -724,6 +743,8 @@ export const RecordSections = Extension.create<RecordSectionsOptions>({
               : old,
         },
         props: {
+          // A letter typed next to the list of a choice would go into its hidden text (B-394).
+          handleTextInput: (view, from) => inChosenLine(view.state, from, records()),
           decorations: (state) => {
             const set = recordsKey.getState(state) ?? DecorationSet.empty;
             const current = records();

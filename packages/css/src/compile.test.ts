@@ -339,6 +339,8 @@ describe('compileStylesheetToCss', () => {
       'padding: 4pt;',
       'padding-left: calc(30% + 4pt);',
       'text-indent: 0;',
+      // A line whose value is empty keeps its height: its name is hidden (B-390).
+      'min-height: 1lh;',
     ]);
     expect(rule(text, `${fields} .stanza-record-label`)).toEqual([
       'position: absolute;',

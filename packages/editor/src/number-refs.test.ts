@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { EditorView } from '@tiptap/pm/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
@@ -70,7 +71,8 @@ const shown = (): string[] =>
 describe('references with computed text in the editor (ADR 0102)', () => {
   it('show the number of their target, and are written back as they were', () => {
     const api = open();
-    expect(shown()).toEqual(['Figure 1', 'Table 1']);
+    // Inside a sentence the label is in lower case (ADR 0136).
+    expect(shown()).toEqual(['figure 1', 'table 1']);
     // The text is drawn content (ADR 0115), and its title says where it comes from.
     const first = element.querySelector(`.${NUMBER_REF_CLASS}`);
     expect(first?.classList.contains('stanza-drawn')).toBe(true);
@@ -80,13 +82,29 @@ describe('references with computed text in the editor (ADR 0102)', () => {
     ).toBe(SOURCE);
   });
 
+  it('write the label as the stylesheet does at the start of a sentence (ADR 0136)', () => {
+    open(SOURCE.replace('See ![figure]', '![figure]').replace(' and ![table]', '. ![table]'));
+    expect(shown()).toEqual(['Figure 1', 'Table 1']);
+  });
+
+  it('follow the sentence when the text before them changes (ADR 0136)', () => {
+    const api = open(SOURCE.replace('See ![figure]', '![figure]'));
+    expect(shown()).toEqual(['Figure 1', 'table 1']);
+    api.setPosition({ block: 0, offset: 0 });
+    const { view } = (
+      element.querySelector('.ProseMirror') as unknown as { editor: { view: EditorView } }
+    ).editor;
+    view.dispatch(view.state.tr.insertText('As '));
+    expect(shown()).toEqual(['figure 1', 'table 1']);
+  });
+
   it('are renumbered when the numbered blocks change', () => {
     const api = open();
     api.setPosition({ block: 0, offset: 0 });
     expect(api.run({ type: 'insert-figure', src: 'q.png', alt: 'Another' })).toEqual({ ok: true });
     expect(api.run({ type: 'insert-caption' })).toEqual({ ok: true });
     // The new caption is empty, so the new figure has no number yet, as in the document.
-    expect(shown()).toEqual(['Figure 1', 'Table 1']);
+    expect(shown()).toEqual(['figure 1', 'table 1']);
   });
 
   it('show their label, marked, when the target has no number', () => {
@@ -107,14 +125,14 @@ describe('references with computed text in the editor (ADR 0102)', () => {
         'section ![number](stanza:number:a1b2c3d4e5)',
       ),
     );
-    expect(shown()).toEqual(['Figure 1', '1']);
+    expect(shown()).toEqual(['figure 1', '1']);
     // The tooltip names the heading, not its ID.
     const heading = element.querySelectorAll(`.${NUMBER_REF_CLASS}`)[1];
     expect(heading?.getAttribute('title')).toMatch(/^Refers to 1 After\. /);
     // The paragraph before it becomes a numbered heading too.
     api.setPosition({ block: 0, offset: 0 });
     expect(api.run({ type: 'set-heading', level: 1 })).toMatchObject({ ok: true });
-    expect(shown()).toEqual(['Figure 1', '2']);
+    expect(shown()).toEqual(['figure 1', '2']);
   });
 
   it('are made at the cursor, and an @ that opened the list goes', () => {
@@ -128,7 +146,7 @@ describe('references with computed text in the editor (ADR 0102)', () => {
         replaces: '@',
       }),
     ).toEqual({ ok: true });
-    expect(shown()).toEqual(['Table 1', 'Figure 1', 'Table 1']);
+    expect(shown()).toEqual(['table 1', 'figure 1', 'table 1']);
     expect(api.getDocument().document?.blocks[0]).toMatchObject({
       content: [
         { text: 'See ' },

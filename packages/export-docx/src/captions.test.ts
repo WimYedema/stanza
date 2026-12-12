@@ -100,7 +100,27 @@ describe('references with computed text in DOCX (ADR 0102)', () => {
       ([, anchor = '', inner = '']) =>
         `${anchor}: ${[...inner.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join('')}`,
     );
-    expect(links).toEqual(['stanza_aaaaaaaaaa: Figure 2', 'stanza_bbbbbbbbbb: Figure 1']);
+    // Inside a sentence the label is in lower case (ADR 0136).
+    expect(links).toEqual(['stanza_aaaaaaaaaa: figure 2', 'stanza_bbbbbbbbbb: figure 1']);
+  });
+
+  it('write the label as the stylesheet does at the start of a sentence, or always with label (ADR 0136)', async () => {
+    const body =
+      figure('aaaaaaaaaa', 'Pump') +
+      '![figure](stanza:number:aaaaaaaaaa) shows it. As ![figure](stanza:number:aaaaaaaaaa) shows.\n';
+    expect(paragraphs(await documentXml(body)).at(-1)).toBe(
+      'Normal: Figure 1 shows it. As figure 1 shows.',
+    );
+    const kept = parseStylesheet(
+      readFileSync(
+        new URL('../../../fixtures/example-project/styles/default.yaml', import.meta.url),
+        'utf8',
+      ) + 'captions:\n  reference-case: label\n',
+    );
+    expect(kept.diagnostics).toEqual([]);
+    expect(paragraphs(await documentXml(body, kept.stylesheet)).at(-1)).toBe(
+      'Normal: Figure 1 shows it. As Figure 1 shows.',
+    );
   });
 
   it('show only the number of a numbered heading, after the word the author typed (ADR 0133)', async () => {

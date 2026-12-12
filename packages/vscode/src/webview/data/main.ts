@@ -288,6 +288,8 @@ const typesActions: TypesActions = {
     // A section's rule is edited in the inspector, so selecting one shows it.
     inspector.show('inspect');
     draw();
+    // The list is drawn again: the focus stays on the section, so Alt+↑ and Alt+↓ move it (B-384).
+    centre.querySelector<HTMLElement>('.section-item[aria-selected="true"]')?.focus();
   },
   moveSection: (documentType, index, to) => {
     // A move is a change like any other: shown in the centre and the inspector until it is kept.

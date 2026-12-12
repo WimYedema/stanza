@@ -145,7 +145,15 @@ export type EditorCommand =
    * The view keeps its ID, style and caption.
    */
   | { readonly type: 'set-view'; readonly text: string }
-  | { readonly type: 'add-row'; readonly where: 'before' | 'after' }
+  /**
+   * A row, which in a table of records gets the next key of its type's sequence (B-393); the
+   * editor gives the record types.
+   */
+  | {
+      readonly type: 'add-row';
+      readonly where: 'before' | 'after';
+      readonly recordTypes?: readonly RecordType[];
+    }
   | { readonly type: 'add-column'; readonly where: 'before' | 'after' }
   | { readonly type: 'delete-row' }
   | { readonly type: 'delete-column' }

@@ -50,8 +50,9 @@ describe('revealBlock with a row (ADR 0121)', () => {
     const setPosition = vi.fn();
     const scrollTo = vi.fn();
     const revealRow = vi.fn(() => sized({ top: 300 }));
+    const focus = vi.fn();
     revealBlock(
-      { setPosition, blockElement: () => sized({ top: 100 }), revealRow },
+      { setPosition, blockElement: () => sized({ top: 100 }), revealRow, focus },
       4,
       sized({ height: 80 }),
       { scrollY: 0, scrollTo },
@@ -59,6 +60,8 @@ describe('revealBlock with a row (ADR 0121)', () => {
     );
     expect(revealRow).toHaveBeenCalledWith(4, 2);
     expect(setPosition).not.toHaveBeenCalled();
+    // The cursor in the row can be seen: the editor has the focus (B-388).
+    expect(focus).toHaveBeenCalled();
     expect(scrollTo).toHaveBeenCalledWith({ top: 208 });
   });
 

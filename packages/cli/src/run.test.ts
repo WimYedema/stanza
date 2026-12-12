@@ -224,7 +224,9 @@ describe('check levels, the baseline and suppressions (ADR 0110)', () => {
     const build = await stanza('build', 'project');
     expect(build.code).toBe(0);
     expect(build.out).toContain('1 accepted by the baseline');
-    expect(build.out).toContain('Wrote 1 file to build/.');
+    // The document with the accepted error is built too (B-392).
+    expect(build.out).toContain('Wrote 2 files to build/.');
+    expect(existsSync(join(work, 'project', 'build', 'documents', 'introduction.docx'))).toBe(true);
   });
 
   it('reports a stale entry as information, and shows what the count no longer covers', async () => {

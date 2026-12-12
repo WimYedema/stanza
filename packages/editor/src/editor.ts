@@ -296,8 +296,9 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   user-select: none;
 }
 
+/* A block of a collapsed section is hidden whatever its style draws: a break sets display (B-386). */
 .${SCOPE_CLASS} .${COLLAPSED_CLASS} {
-  display: none;
+  display: none !important;
 }
 
 .${SCOPE_CLASS} .${HEADING_NUMBER_CLASS} {
@@ -1072,7 +1073,8 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
             (tr) => {
               editor.view.dispatch(tr);
             },
-            command,
+            // A row of a table of records gets its key (B-393).
+            command.type === 'add-row' ? { ...command, recordTypes } : command,
             stylesheet,
             linkSchemes,
           ),

@@ -77,6 +77,11 @@ export interface ExportOptions {
    * a diagram whose picture is not here is an error.
    */
   readonly diagrams?: ReadonlyMap<NodeId, DiagramPicture>;
+  /**
+   * Whether what was found stops the export. The default is any error; a project passes its check
+   * levels and its baseline, so that an error it accepts does not stop it (ADR 0110, B-392).
+   */
+  readonly stops?: (found: readonly Diagnostic[]) => boolean;
 }
 
 export interface ExportResult {
@@ -126,6 +131,7 @@ export async function exportDocx(
 ): Promise<ExportResult> {
   // The `figure` style may be left out of the stylesheet, and is then built in (ADR 0102).
   const stylesheet = withBuiltInStyles(declaredStylesheet);
+  const stops = options.stops ?? hasErrors;
   const diagnostics: Diagnostic[] = [...validateStylesheet(stylesheet)];
   const otherTargets = options.otherTargets ?? new Map<string, ReferenceFile>();
   if (!hasErrors(diagnostics)) {
@@ -139,7 +145,7 @@ export async function exportDocx(
     );
   }
   if (!hasErrors(diagnostics)) diagnostics.push(...checkStyleIds(stylesheet));
-  if (hasErrors(diagnostics)) return { bytes: undefined, diagnostics };
+  if (stops(diagnostics)) return { bytes: undefined, diagnostics };
 
   const breaks = usedBreakStyles(document.blocks);
   const declared = declaredStyles(stylesheet, breaks);
@@ -188,7 +194,7 @@ export async function exportDocx(
   ];
   const cover = buildCover(template, document.meta, images, context);
   const hasCover = cover !== undefined;
-  if (hasErrors(diagnostics)) return { bytes: undefined, diagnostics };
+  if (stops(diagnostics)) return { bytes: undefined, diagnostics };
 
   const { title, authors } = document.meta;
   const counting = { hasCover };

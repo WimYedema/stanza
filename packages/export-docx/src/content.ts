@@ -10,6 +10,7 @@ import {
   captionStyle,
   defaultHeadingStyle,
   drawnText,
+  shownNumberText,
   figureCaptionHeightPt,
   diagramLayout,
   figureLayout,
@@ -143,7 +144,12 @@ function inlineChildren(
     if (atom?.type === 'number') {
       // "Figure 3" or "2.3" as a link to the bookmark of its target (ADRs 0102, 0133, 0009). The
       // checks have seen that the target is in this document and has a number.
-      const number = context.numbers.get(atom.target)?.text ?? atom.label;
+      // In lower case inside a sentence, from the text before it (ADR 0136).
+      const found = context.numbers.get(atom.target);
+      const number =
+        found === undefined
+          ? atom.label
+          : shownNumberText(found, drawnText(content.slice(0, index), context.numbers));
       const marks = atom.marks.filter((mark) => mark.type !== 'link' && mark.type !== 'code');
       children.push(
         new InternalHyperlink({

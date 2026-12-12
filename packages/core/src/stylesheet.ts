@@ -333,6 +333,11 @@ export interface Stylesheet {
   readonly tableOfContents: TableOfContentsOptions;
   /** How captions are numbered (ADR 0102); absent means the defaults. */
   readonly captions?: CaptionNumbering;
+  /**
+   * The case of the label in a reference to a figure or table (ADR 0136), from `reference-case` in
+   * `captions`; absent means `sentence`.
+   */
+  readonly referenceCase?: ReferenceCase;
   /** The words for numbered headings (ADR 0133); absent means the defaults. */
   readonly headings?: HeadingWords;
   /** The colours of Mermaid diagrams by role (ADR 0104); absent means the defaults. */
@@ -363,6 +368,12 @@ export interface CaptionStyle {
 }
 
 export type CaptionNumbering = Readonly<Record<CaptionKind, CaptionStyle>>;
+
+/**
+ * The case of the label in a reference (ADR 0136): `sentence` writes it in lower case inside a
+ * sentence and as the stylesheet writes it at the start of one; `label` keeps it as written.
+ */
+export type ReferenceCase = 'sentence' | 'label';
 
 export const DEFAULT_CAPTIONS: CaptionNumbering = {
   figure: { label: 'Figure', separator: '. ', position: 'below' },

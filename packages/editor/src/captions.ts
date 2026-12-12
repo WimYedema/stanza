@@ -1,6 +1,7 @@
 import { Extension } from '@tiptap/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
+  NodeSelection,
   Plugin,
   PluginKey,
   TextSelection,
@@ -248,16 +249,41 @@ function enterInCaption(
   return true;
 }
 
+/**
+ * Enter on a selected block puts a new paragraph after the block and its caption, where the cursor
+ * goes (B-385). Left to the editor, the paragraph goes straight after the block, between the block
+ * and its caption, which then belongs to nothing.
+ */
+export function enterOnSelectedBlock(
+  state: EditorState,
+  dispatch: (tr: Transaction) => void,
+): boolean {
+  const { selection } = state;
+  if (!(selection instanceof NodeSelection) || selection.$from.depth !== 0) return false;
+  const paragraph = state.schema.nodes['paragraph'];
+  if (paragraph === undefined) return false;
+  const after = afterBlockAndCaption(state.doc, selection.$from.index(0));
+  const tr = state.tr.insert(after, paragraph.create());
+  tr.setSelection(TextSelection.create(tr.doc, after + 1)).scrollIntoView();
+  dispatch(tr);
+  return true;
+}
+
 export const CaptionNumbers = Extension.create<CaptionNumbersOptions>({
   name: 'captionNumbers',
   // Before the keys of the editor, which would split the caption.
   priority: 1000,
   addKeyboardShortcuts() {
     return {
-      Enter: ({ editor }) =>
-        enterInCaption(editor.state, this.options.stylesheet(), (tr) => {
+      Enter: ({ editor }) => {
+        const dispatch = (tr: Transaction): void => {
           editor.view.dispatch(tr);
-        }),
+        };
+        return (
+          enterInCaption(editor.state, this.options.stylesheet(), dispatch) ||
+          enterOnSelectedBlock(editor.state, dispatch)
+        );
+      },
     };
   },
   addOptions: () => ({

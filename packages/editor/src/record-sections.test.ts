@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { getSchema } from '@tiptap/core';
 import { EditorState } from '@tiptap/pm/state';
+import type { EditorView } from '@tiptap/pm/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RECORD_HEADING_STYLE, type RecordType } from '@stanza/core';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
@@ -202,6 +203,32 @@ describe('records in sections in the editor (ADR 0118)', () => {
     editor.setEditable(true);
     expect(selects().every((select) => !select.disabled)).toBe(true);
     expect(all('button').every((button) => !(button as HTMLButtonElement).disabled)).toBe(true);
+  });
+
+  it('keeps a value chosen with a list from typing, but not from the list (B-394)', () => {
+    const api = open();
+    const { view } = (
+      element.querySelector('.ProseMirror') as unknown as { editor: { view: EditorView } }
+    ).editor;
+    // Typed as the view types: the props may take the text, else it is inserted.
+    const typeAt = (pos: number): void => {
+      const taken = view.someProp('handleTextInput', (handle) =>
+        handle(view, pos, pos, 'x', () => view.state.tr.insertText('x', pos)),
+      );
+      if (taken !== true) view.dispatch(view.state.tr.insertText('x', pos));
+    };
+    const end = lineStart(api, 'size: M') + 'size: M'.length + 1;
+    typeAt(end);
+    expect(text(api)).toContain('- size: M\n');
+    // A value that is typed, not chosen, still takes the letter.
+    const estimate = lineStart(api, 'estimate: many') + 'estimate: many'.length + 1;
+    typeAt(estimate);
+    expect(text(api)).toContain('- estimate: manyx\n');
+    const [first] = all('select') as HTMLSelectElement[];
+    if (first === undefined) throw new Error('no select');
+    first.value = 'L';
+    first.dispatchEvent(new Event('change'));
+    expect(text(api)).toContain('- size: L\n');
   });
 
   it('keeps the names: a value may be typed, a name not, and no line is added', () => {
