@@ -28,6 +28,7 @@ import {
 import type { JSONContent } from '@tiptap/core';
 import { DEFAULT_CAPTION_POSITIONS, captionOwners, type CaptionPositions } from './captions.js';
 import type { Mark as EditorMark, Node as EditorNode } from '@tiptap/pm/model';
+import { CAPTION_NODE, isCaption } from './schema.js';
 
 /**
  * Conversion between the domain model and the content of the editor (ADR 0022). Both directions are
@@ -176,8 +177,7 @@ function withCaptionJson(block: Block, positions: CaptionPositions): JSONContent
   if (kind === undefined || written === undefined) return [own];
   const side = positions[kind];
   const caption: JSONContent = {
-    type: 'caption',
-    attrs: { side },
+    type: CAPTION_NODE[side],
     content: inlinesJson(written),
   };
   return side === 'above' ? [caption, own] : [own, caption];
@@ -482,7 +482,7 @@ class Reader {
 
   block(node: EditorNode, path: string): Block | undefined {
     if (node.type.name === 'figure') return this.figure(node, path);
-    if (node.type.name === 'caption') {
+    if (isCaption(node)) {
       return { type: 'paragraph', style: CAPTION_STYLE, content: this.inlines(node, path) };
     }
     if (node.type.name !== 'heading') return this.itemBlock(node, path);

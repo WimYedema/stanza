@@ -8,6 +8,7 @@ import { afterBlockAndCaption, captionIndex, captionPositions } from '../caption
 import { NO_BLOCK, type Plan, done, refuse } from './plan.js';
 import { selectedView } from './blocks.js';
 import type { EditorCommand } from '../commands.js';
+import { CAPTION_NODE } from '../schema.js';
 
 /** The figure that is selected as a whole, as a click on it selects it. */
 export function selectedFigure(state: EditorState): { node: EditorNode; pos: number } | undefined {
@@ -95,8 +96,6 @@ export function planInsertCaption(state: EditorState, stylesheet: Stylesheet): P
   if (paragraph === undefined || target === undefined) {
     return refuse('not-applicable', 'Select a figure or a view, or put the cursor in a table.');
   }
-  const caption = state.schema.nodes['caption'];
-  if (caption === undefined) return refuse('not-applicable', NO_BLOCK);
   const positions = captionPositions(stylesheet);
   const owner = state.doc.resolve(target.pos).index(0);
   const existing = captionIndex(state.doc, owner);
@@ -111,7 +110,9 @@ export function planInsertCaption(state: EditorState, stylesheet: Stylesheet): P
   const kind = target.node.type.name === 'figure' ? 'figure' : 'table';
   const side = positions[kind];
   const at = side === 'above' ? target.pos : target.pos + target.node.nodeSize;
-  tr.insert(at, caption.create({ side }));
+  const caption = state.schema.nodes[CAPTION_NODE[side]];
+  if (caption === undefined) return refuse('not-applicable', NO_BLOCK);
+  tr.insert(at, caption.create());
   tr.setSelection(TextSelection.create(tr.doc, at + 1));
   return done(tr);
 }

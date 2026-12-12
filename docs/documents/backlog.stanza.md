@@ -41,6 +41,14 @@ Test T-7. Text typed straight after a table sits very close to it, with no visib
 
 Found on 2026-12-12: the editor draws what Word does. A table has no space of its own in either; the space under it is the space-before of the paragraph after it, which is 0 for `body` in the example stylesheet, and the build writes the paragraph straight after the table (`buildBlocks` in `export-docx/src/content.ts`). Space after a table would be a new property of a table style, such as `space-after`, written as the space-before of the next paragraph or as an empty paragraph in Word: a design for the product owner to decide.
 
+<!-- stanza: #6s73150cny -->
+### B-397: Record fields as nodes, with the name as an attribute
+
+- size: L
+- depends-on: B-396
+
+After B-394. The name of a field and a chosen value are hidden text that the cursor can reach, guarded by a filter of transactions, a move of the cursor and a refusal of typing. Build ADR 0137 for records in sections: the list of fields of a record as a node of fields, the name an attribute, a chosen value an attribute with no text; the list turned into fields and back as records come and go. Decided with the product owner on 2026-12-12, before the release.
+
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
 

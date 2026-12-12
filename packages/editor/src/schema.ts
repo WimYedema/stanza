@@ -1,4 +1,12 @@
-import { Mark, Node, mergeAttributes, type Attributes, type Extensions } from '@tiptap/core';
+import {
+  Extension,
+  Mark,
+  Node,
+  mergeAttributes,
+  type Attributes,
+  type Extensions,
+} from '@tiptap/core';
+import type { Schema } from '@tiptap/pm/model';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import { BREAK_CLASS, LIST_CLASS, characterClass, markClass } from '@stanza/css';
 import { isStyleName, resolveLink, type LinkSchemes } from '@stanza/core';
@@ -52,7 +60,16 @@ const plain = (defaultValue: unknown = null): Attributes[string] => ({
   parseHTML: () => defaultValue,
 });
 
-const Doc = Node.create({ name: 'doc', topNode: true, content: 'block*' });
+/**
+ * The blocks of a document. A caption stands only right before or right after a figure, table or
+ * view, so no edit can put anything between a block and its caption, or leave a caption that belongs
+ * to nothing (ADR 0137).
+ */
+const Doc = Node.create({
+  name: 'doc',
+  topNode: true,
+  content: '(block | captionAbove captionable | captionable captionBelow)*',
+});
 
 const Text = Node.create({ name: 'text', group: 'inline' });
 
@@ -173,7 +190,7 @@ const fromHtml = (attribute: string): Attributes[string] => ({
 
 const StanzaBlock = Node.create({
   name: 'stanzaBlock',
-  group: 'block listItemBlock',
+  group: 'block listItemBlock captionable',
   atom: true,
   addAttributes: () => ({
     id,
@@ -212,7 +229,7 @@ export const MERMAID_ATTRIBUTE = 'data-stanza-mermaid';
 
 const Figure = Node.create({
   name: 'figure',
-  group: 'block',
+  group: 'block captionable',
   atom: true,
   selectable: true,
   draggable: false,
@@ -259,27 +276,42 @@ const Figure = Node.create({
 /** The side of a caption as it travels in the clipboard HTML. */
 export const CAPTION_ATTRIBUTE = 'data-stanza-caption';
 
+/** The side of a caption: before the block it belongs to, or after it. */
+export type CaptionSide = 'above' | 'below';
+
+/** The node of a caption on each side (ADR 0137). */
+export const CAPTION_NODE: Readonly<Record<CaptionSide, string>> = {
+  above: 'captionAbove',
+  below: 'captionBelow',
+};
+
+/** Whether a node is a caption, and on which side of its block. */
+export function captionSide(node: { readonly type: { readonly name: string } } | null | undefined) {
+  const name = node?.type.name;
+  return name === CAPTION_NODE.above ? 'above' : name === CAPTION_NODE.below ? 'below' : undefined;
+}
+
+export const isCaption = (node: { readonly type: { readonly name: string } } | null | undefined) =>
+  captionSide(node) !== undefined;
+
 /**
  * The caption of a figure or table (ADR 0102): text in the style `caption`, before the block it
- * belongs to (`side` is `above`) or after it (`below`). It is not a block of the document: the
- * conversion makes it the caption of its block.
+ * belongs to or after it. It is not a block of the document: the conversion makes it the caption
+ * of its block. Each side is a node of its own, so that the content of the document can say where
+ * a caption may stand: only right before or right after a block that takes one (ADR 0137).
  */
-const Caption = Node.create({
-  name: 'caption',
-  group: 'block',
-  content: 'inline*',
-  defining: true,
-  addAttributes: () => ({
-    side: {
-      default: 'below',
-      rendered: false,
-      parseHTML: (element) =>
-        element.getAttribute(CAPTION_ATTRIBUTE) === 'above' ? 'above' : 'below',
-    },
-  }),
-  parseHTML: () => [{ tag: `p[${CAPTION_ATTRIBUTE}]` }],
-  renderHTML: ({ node }) => ['p', { [CAPTION_ATTRIBUTE]: String(node.attrs['side']) }, 0],
-});
+const captionNode = (side: CaptionSide): Node =>
+  Node.create({
+    name: CAPTION_NODE[side],
+    group: 'caption',
+    content: 'inline*',
+    defining: true,
+    parseHTML: () =>
+      side === 'above'
+        ? [{ tag: `p[${CAPTION_ATTRIBUTE}="above"]`, priority: 60 }]
+        : [{ tag: `p[${CAPTION_ATTRIBUTE}]` }],
+    renderHTML: () => ['p', { [CAPTION_ATTRIBUTE]: side }, 0],
+  });
 
 /** A reference whose text Stanza computes, "Figure 3" (ADR 0102), drawn by `NumberRefView`. */
 export const NUMBER_REF_CLASS = 'stanza-number-ref';
@@ -318,7 +350,7 @@ const cellAttributes = (): Attributes => ({
 });
 
 const TableNode = Table.configure({ resizable: false }).extend({
-  group: 'block listItemBlock',
+  group: 'block listItemBlock captionable',
   content: 'tableRow*',
   addAttributes: () => ({
     id,
@@ -454,9 +486,34 @@ const Code = Mark.create({
   renderHTML: () => ['code', { class: markClass('code') }, 0],
 });
 
+/** The nodes that a caption belongs to (ADR 0137). */
+export const CAPTIONABLE_NODES = ['figure', 'table', 'stanzaBlock'] as const;
+
+/**
+ * Keeps the editor from making a figure, table or view up. An edit that would leave a caption without
+ * its block is fitted by ProseMirror, which fills in a node of any type that needs no attributes:
+ * here an empty view or table for the caption to belong to. A type with required attributes is never
+ * filled in, so these say they have them; they are still made with their defaults when asked (ADR
+ * 0137). An edit that cannot be fitted without one is then placed elsewhere or not made.
+ */
+export function neverFilledIn(schema: Schema): void {
+  for (const name of CAPTIONABLE_NODES) {
+    const type = schema.nodes[name];
+    if (type !== undefined) type.hasRequiredAttrs = () => true;
+  }
+}
+
+const NeverFilledIn = Extension.create({
+  name: 'neverFilledIn',
+  onBeforeCreate() {
+    neverFilledIn(this.editor.schema);
+  },
+});
+
 /** The document schema, with live destinations for project links but no editing commands. */
 export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Extensions {
   return [
+    NeverFilledIn,
     Doc,
     Text,
     NumberRef,
@@ -469,7 +526,8 @@ export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Exten
     Break,
     StanzaBlock,
     Figure,
-    Caption,
+    captionNode('above'),
+    captionNode('below'),
     TableNode,
     TableRow,
     Cell,

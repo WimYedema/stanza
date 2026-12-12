@@ -18,6 +18,7 @@ import {
 import { FORM_STRUCTURE, cellText, formOf, matchFields } from '../forms.js';
 import { NO_BLOCK, type Plan, done, fromCommand, isRefusal, refuse } from './plan.js';
 import { insertBlock } from './blocks.js';
+import { rangeWithCaption } from '../captions.js';
 import type { EditorCommand } from '../commands.js';
 
 const MAX_COLUMNS = 20;
@@ -241,7 +242,13 @@ export function planTable(state: EditorState, command: EditorCommand): Plan {
         deleteColumn,
         'The last column cannot be deleted. Delete the table.',
       );
-    default:
+    default: {
+      // A table at the top level goes with its caption, which the schema keeps next to it (ADR 0137).
+      const tableAt = rect.tableStart - 1;
+      const $table = state.doc.resolve(tableAt);
+      const range = $table.depth === 0 ? rangeWithCaption(state.doc, $table.index(0)) : undefined;
+      if (range !== undefined) return done(state.tr.delete(range.from, range.to).scrollIntoView());
       return fromCommand(state, deleteTable, fail);
+    }
   }
 }

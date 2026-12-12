@@ -16,6 +16,7 @@ import {
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import { isRecordHeading, type RecordHeadings } from './records-source.js';
 import { cellPlace, tableDepth } from './selection.js';
+import { CAPTION_NODE } from './schema.js';
 
 /**
  * Which style a block of text has, and so which marks it may carry (ADR 0006, ADR 0023). The
@@ -53,7 +54,8 @@ export function textStyle(
       return isRecordHeading(doc, pos, node, records)
         ? RECORD_HEADING_STYLE
         : defaultHeadingStyle(Number(node.attrs['level']));
-    case 'caption':
+    case CAPTION_NODE.above:
+    case CAPTION_NODE.below:
       return CAPTION_STYLE;
     case 'paragraph': {
       const parent = $pos.parent.type.name;

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NodeSelection } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
@@ -228,6 +228,96 @@ describe('editing next to a caption', () => {
     expect(blocks.slice(0, 2)).toMatchObject([
       { type: 'figure', caption: [{ text: 'The pump house.' }] },
       { type: 'paragraph', content: [{ text: 'Typed.' }] },
+    ]);
+  });
+
+  const viewOf = (): EditorView =>
+    (element.querySelector('.ProseMirror') as unknown as { editor: { view: EditorView } }).editor
+      .view;
+
+  it('never puts anything between a block and its caption, whatever the edit (ADR 0137)', () => {
+    const api = open();
+    const view = viewOf();
+    const before = view.state.doc;
+    // Right after the figure, before its caption.
+    const paragraph = view.state.schema.nodes['paragraph'];
+    if (paragraph === undefined) throw new Error('no paragraph');
+    view.dispatch(view.state.tr.insert(1, paragraph.create()));
+    expect(view.state.doc.eq(before)).toBe(true);
+    // Typing over the selected figure would leave its caption behind.
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 0)));
+    view.dispatch(view.state.tr.insertText('x'));
+    expect(view.state.doc.eq(before)).toBe(true);
+    // Backspace at the start of the caption leaves the figure.
+    api.setPosition({ block: 1, offset: 0 });
+    key('Backspace');
+    expect(api.getDocument().document?.blocks[0]).toMatchObject({
+      type: 'figure',
+      caption: [{ text: 'The pump house.' }],
+    });
+    // Nothing is made up for a caption to belong to.
+    expect(view.state.doc.content.content.some((n) => n.type.name === 'stanzaBlock')).toBe(false);
+  });
+
+  it('removes a selected figure or table with its caption (ADR 0137)', () => {
+    const api = open();
+    const view = viewOf();
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 0)));
+    key('Delete');
+    let blocks = api.getDocument().document?.blocks ?? [];
+    expect(blocks.map((b) => b.type)).toEqual(['table', 'figure', 'paragraph']);
+    expect(blocks.some((b) => b.type === 'paragraph' && b.style === 'caption')).toBe(false);
+    // The table's caption is drawn above it.
+    let tableAt = 0;
+    view.state.doc.forEach((node, pos) => {
+      if (node.type.name === 'table') tableAt = pos;
+    });
+    // A selected table is held as all its cells.
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, tableAt)));
+    key('Backspace');
+    blocks = api.getDocument().document?.blocks ?? [];
+    expect(blocks.map((b) => b.type)).toEqual(['figure', 'paragraph']);
+  });
+
+  it('deletes a table with its caption (ADR 0137)', () => {
+    const api = open();
+    api.setPosition({ block: 2, offset: 0 });
+    const view = viewOf();
+    // Into the table's first cell, after its caption.
+    view.dispatch(
+      view.state.tr.setSelection(
+        TextSelection.near(view.state.doc.resolve(view.state.selection.$from.after(1) + 4)),
+      ),
+    );
+    expect(api.run({ type: 'delete-table' })).toEqual({ ok: true });
+    expect(api.getDocument().document?.blocks.map((b) => b.type)).toEqual([
+      'figure',
+      'figure',
+      'paragraph',
+    ]);
+  });
+
+  it('copies and cuts a selected figure with its caption (ADR 0137)', () => {
+    const api = open();
+    const view = viewOf();
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 0)));
+    const data = new Map<string, string>();
+    const event = new Event('cut', { bubbles: true, cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(event, 'clipboardData', {
+      value: {
+        clearData: () => {
+          data.clear();
+        },
+        setData: (type: string, value: string) => data.set(type, value),
+      },
+    });
+    view.dom.dispatchEvent(event);
+    expect(data.get('text/html')).toContain('The pump house.');
+    expect(data.get('text/html')).toContain('data-stanza-caption="below"');
+    expect(api.getDocument().document?.blocks.map((b) => b.type)).toEqual([
+      'table',
+      'figure',
+      'paragraph',
     ]);
   });
 });

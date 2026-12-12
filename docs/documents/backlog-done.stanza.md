@@ -2184,3 +2184,13 @@ Built: text typed in a line whose value is chosen with a list or a check box is 
 Test T-8. A reference to a figure or table shows the label as the stylesheet writes it, "Figure 3", also inside a sentence. Build ADR 0136, decided with the product owner on 2026-12-11: lower case inside a sentence, the label as written at the start of one, with `reference-case` in the stylesheet's `captions`.
 
 Built ADR 0136: `reference-case` in `captions` (`sentence`, the default, or `label`). A reference to a figure or table writes the label in lower case inside a sentence and as the stylesheet writes it at the start of a block or after ". ", in the build (`shownNumberText` in `core/src/captions.ts`), in a caption list and in the editor.
+
+<!-- stanza: #zqctf2htet -->
+## B-396: The editor's schema keeps a caption next to its block
+
+- size: M
+- done: 2026-12-12
+
+After B-385. A caption is a block that belongs to the figure or table next to it by its position, so any edit can come between them, and only Enter is guarded. Build ADR 0137 for captions: a node type for each side, and a content of the document that lets a caption stand only next to its block. Delete, Backspace, cut, copy and Delete table take the caption along. Decided with the product owner on 2026-12-12, before the release.
+
+Built: `captionAbove` and `captionBelow` in `editor/src/schema.ts`, and the content of the document `(block | captionAbove captionable | captionable captionBelow)*`. A figure, table or view says it has required attributes (`neverFilledIn`), so ProseMirror never fills one in to fit an edit; an edit that cannot be fitted is not made. `deleteWithCaption` and the copy and cut handlers in `editor/src/captions.ts`, and Delete table, take the caption along.
