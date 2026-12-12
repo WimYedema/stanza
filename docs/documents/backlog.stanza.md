@@ -32,15 +32,6 @@ On 2026-12-10 the product owner set the content of release 0.6.0, the data relea
 
 The acceptance test of 0.6.0 (the document `release-0-6-0-acceptance-test`), run by the product owner on 2026-12-11. Each item names its test. The cause of the first nine was found in the code; the last three were seen in the test, and their cause is not known yet. The order is a proposal: what stops a feature of the release first.
 
-<!-- stanza: #xq3sk5r7ew -->
-### B-389: No space between a table and the paragraph after it in the editor
-
-- size: XS
-
-Test T-7. Text typed straight after a table sits very close to it, with no visible margin. Check the space after a table in the editor's CSS against the table style and against Word.
-
-Found on 2026-12-12: the editor draws what Word does. A table has no space of its own in either; the space under it is the space-before of the paragraph after it, which is 0 for `body` in the example stylesheet, and the build writes the paragraph straight after the table (`buildBlocks` in `export-docx/src/content.ts`). Space after a table would be a new property of a table style, such as `space-after`, written as the space-before of the next paragraph or as an empty paragraph in Word: a design for the product owner to decide.
-
 <!-- stanza: #gt1vykxv6z -->
 ### B-398: Links in a protected DOCX go to the top of the document
 
@@ -140,6 +131,17 @@ What a reference shows: a field of the record it names, in place of its title. O
 - size: S
 
 Record fields drawn as a list: a document type, or the stylesheet, chooses how the fields of a record in a section are drawn (ADR 0118): `table`, the key-value table of today, or `list`, each field as its label in a lead-in style, a tab and its value, with a hanging indent and a tab stop so that the values line up in one column; a label longer than the tab stop is followed by its value on the same line. A tab stop in DOCX and a grid of two columns in CSS. The file stays `- size: M` either way: it holds the name of the field and not its label, and a bold label would be a mark that is easy to break. It can use the lead-in style of B-345 but does not wait for it. Low priority (product owner, 2026-12-09).
+
+<!-- stanza: #xq3sk5r7ew -->
+### B-389: No space between a table and the paragraph after it in the editor
+
+- size: XS
+
+Test T-7. Text typed straight after a table sits very close to it, with no visible margin. Check the space after a table in the editor's CSS against the table style and against Word.
+
+Found on 2026-12-12: the editor draws what Word does. A table has no space of its own in either; the space under it is the space-before of the paragraph after it, which is 0 for `body` in the example stylesheet, and the build writes the paragraph straight after the table (`buildBlocks` in `export-docx/src/content.ts`). Space after a table would be a new property of a table style, such as `space-after`, written as the space-before of the next paragraph or as an empty paragraph in Word: a design for the product owner to decide.
+
+Postponed by the product owner on 2026-12-12 to the release after 0.6.0.
 
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review

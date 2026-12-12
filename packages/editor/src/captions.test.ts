@@ -320,4 +320,40 @@ describe('editing next to a caption', () => {
       'paragraph',
     ]);
   });
+
+  it('puts text typed on a selected figure in a paragraph before it (ADR 0138)', () => {
+    const api = open();
+    const view = viewOf();
+    const typeOn = (pos: number, text: string): void => {
+      view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
+      const { from, to } = view.state.selection;
+      const taken = view.someProp('handleTextInput', (handle) =>
+        handle(view, from, to, text, () => view.state.tr.insertText(text)),
+      );
+      if (taken !== true) view.dispatch(view.state.tr.insertText(text));
+    };
+    typeOn(0, 'A');
+    view.dispatch(view.state.tr.insertText('bove.'));
+    let blocks = api.getDocument().document?.blocks ?? [];
+    expect(blocks.slice(0, 2)).toMatchObject([
+      { type: 'paragraph', content: [{ text: 'Above.' }] },
+      { type: 'figure', caption: [{ text: 'The pump house.' }] },
+    ]);
+    // The last figure has its caption below it; a figure without one stays too.
+    let lastFigure = 0;
+    view.state.doc.forEach((node, pos) => {
+      if (node.type.name === 'figure') lastFigure = pos;
+    });
+    typeOn(lastFigure, 'X');
+    blocks = api.getDocument().document?.blocks ?? [];
+    expect(blocks.map((b) => b.type)).toEqual([
+      'paragraph',
+      'figure',
+      'table',
+      'paragraph',
+      'figure',
+      'paragraph',
+    ]);
+    expect(blocks[3]).toMatchObject({ content: [{ text: 'X' }] });
+  });
 });

@@ -318,6 +318,30 @@ export function selectedWithCaption(
   return index === undefined ? undefined : rangeWithCaption(state.doc, index);
 }
 
+/**
+ * Text typed on a selected block that holds no text, a figure, view or break, goes into a new
+ * paragraph before it, and before its caption when that is drawn above it, with the cursor after
+ * the text (ADR 0138). The block stays, where the editor would replace it with the text, or refuse
+ * the text when the block has a caption.
+ */
+export function typeBeforeBlock(
+  state: EditorState,
+  text: string,
+  dispatch: (tr: Transaction) => void,
+): boolean {
+  const { selection } = state;
+  if (!(selection instanceof NodeSelection) || selection.$from.depth !== 0) return false;
+  if (!selection.node.isAtom || selection.node.isInline) return false;
+  const paragraph = state.schema.nodes['paragraph'];
+  if (paragraph === undefined || text === '') return false;
+  const index = selection.$from.index(0);
+  const at = Math.min(selection.from, rangeWithCaption(state.doc, index)?.from ?? selection.from);
+  const tr = state.tr.insert(at, paragraph.create(null, state.schema.text(text)));
+  tr.setSelection(TextSelection.create(tr.doc, at + 1 + text.length)).scrollIntoView();
+  dispatch(tr);
+  return true;
+}
+
 /** Delete or Backspace on a selected block with a caption removes both (ADR 0137). */
 export function deleteWithCaption(
   state: EditorState,
@@ -395,6 +419,11 @@ export const CaptionNumbers = Extension.create<CaptionNumbersOptions>({
         },
         props: {
           decorations: (state) => captionNumbersKey.getState(state),
+          handleTextInput: (view, _from, _to, text) =>
+            view.editable &&
+            typeBeforeBlock(view.state, text, (tr) => {
+              view.dispatch(tr);
+            }),
           handleDOMEvents: {
             copy: (view, event) => copyWithCaption(view, event, false),
             cut: (view, event) => copyWithCaption(view, event, true),

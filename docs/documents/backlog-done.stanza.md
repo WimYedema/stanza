@@ -2205,3 +2205,13 @@ Built: `captionAbove` and `captionBelow` in `editor/src/schema.ts`, and the cont
 After B-394. The name of a field and a chosen value are hidden text that the cursor can reach, guarded by a filter of transactions, a move of the cursor and a refusal of typing. Build ADR 0137 for records in sections: the list of fields of a record as a node of fields, the name an attribute, a chosen value an attribute with no text; the list turned into fields and back as records come and go. Decided with the product owner on 2026-12-12, before the release.
 
 Built: `recordFields`, `recordField` and `recordChoice` in `editor/src/schema.ts`. `fieldsTransaction` in `editor/src/record-sections.ts` turns a record's list of plain lines into fields and back, after any change and when the records arrive, keeping the cursor in its line; a line typed into a field becomes one when the cursor leaves it. It is no edit: it is not undone, and a read-only editor makes it too. Enter goes to the next line or after the list, Backspace and Delete never join two lines and remove an empty one, paste goes in as one line of text, and typing over a selected chosen line does nothing. The filter of field names, the move of the cursor out of hidden text and the refusal of typing of B-394 are gone.
+
+<!-- stanza: #45nyjzyf6h -->
+## B-399: Typing on a selected figure puts the text before it
+
+- size: XS
+- done: 2026-12-12
+
+After B-396. Typed text replaced a selected figure, or did nothing when it had a caption. Build ADR 0138, decided with the product owner on 2026-12-12: the text goes into a new paragraph before the block and a caption drawn above it.
+
+Built: `typeBeforeBlock` in `editor/src/captions.ts`, the text input of a selected figure, view, table of contents or break.
