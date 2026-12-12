@@ -221,9 +221,20 @@ function fire(document: FakeDocument | undefined = world.document, reason?: numb
   for (const listener of world.changeListeners) listener({ document, reason });
 }
 
-/** The person saves the document, which VS Code tells the extension about. */
-export function saveDocument(): void {
-  const document = world.document;
+/**
+ * The person saves the document, which VS Code tells the extension about; or, given its path,
+ * another file of the project, such as `stanza.yaml`, whose text is then the file's.
+ */
+export function saveDocument(path?: string): void {
+  const document: FakeDocument | undefined =
+    path === undefined
+      ? world.document
+      : {
+          uri: new FakeUri(path),
+          fileName: path,
+          getText: () => world.files.get(path) ?? '',
+          isDirty: false,
+        };
   if (document === undefined) return;
   for (const listener of [...world.saveListeners]) listener(document);
 }

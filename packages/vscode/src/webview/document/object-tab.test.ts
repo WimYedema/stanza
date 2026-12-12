@@ -262,6 +262,40 @@ describe('the Properties tab (ADR 0105)', () => {
     expect(host.openData).toHaveBeenCalledWith({ recordType: 'pair' });
   });
 
+  it('chooses the record type the labels fit, and says why another does not (T-10)', () => {
+    types = [
+      {
+        name: 'other',
+        label: 'Other',
+        fields: [{ name: 'x', label: 'X', type: { kind: 'text' }, required: true }],
+      },
+      {
+        name: 'pair',
+        label: 'Pair',
+        fields: [
+          { name: 'a', label: 'A', type: { kind: 'text' }, required: true },
+          { name: 'one', label: '1', type: { kind: 'text' }, required: false },
+        ],
+      },
+    ];
+    at(2, 0);
+    const select = root.querySelector<HTMLSelectElement>('select[aria-label="Record type"]');
+    if (select === null) throw new Error('No list of record types.');
+    expect(select.value).toBe('pair');
+    expect(button('Turn into a form').disabled).toBe(false);
+    select.value = 'other';
+    select.dispatchEvent(new Event('change'));
+    expect(button('Turn into a form').disabled).toBe(true);
+    expect(root.textContent).toContain('"A", "1" name no field of other.');
+    select.value = 'pair';
+    select.dispatchEvent(new Event('change'));
+    button('Turn into a form').click();
+    expect(host.answered).toHaveBeenLastCalledWith(
+      { type: 'turn-into-form', recordType: types[1] },
+      { ok: true },
+    );
+  });
+
   it('offers Turn into a form with the cursor in a cell, not only on the table (B-380)', () => {
     types = [
       {

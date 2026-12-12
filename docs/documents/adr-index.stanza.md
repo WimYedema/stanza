@@ -223,6 +223,7 @@ sort: [number]
 | [0136](0136-the-case-of-the-label-in-a-reference.stanza.md) | core, format, editor, export-docx | A reference to a figure or table writes its label in lower case inside a sentence and as the stylesheet writes it at the start of one, unless the stylesheet keeps the label as written. | [Figures and captions](0102-figures-and-captions.stanza.md), [Typed numbers and keys become references](0135-typed-numbers-and-keys-become-references.stanza.md) |
 | [0137](0137-the-editor-s-schema-keeps-captions-and-f.stanza.md) | editor, css | The schema of the editor lets a caption stand only next to its block and holds the name of a record field as an attribute, so no edit can put text where the document has none. | [Figures and captions](0102-figures-and-captions.stanza.md), [Records in sections](0118-records-in-sections.stanza.md) |
 | [0138](0138-typing-on-a-selected-figure.stanza.md) | editor | Text typed on a selected figure, view or break goes into a new paragraph before it, and before a caption drawn above it; the block stays. | [The editor's schema keeps captions and field names in place](0137-the-editor-s-schema-keeps-captions-and-f.stanza.md) |
+| [0139](0139-a-plain-break-that-every-font-draws.stanza.md) | core | The built-in break style draws \* \* \* instead of ⁂, since Word draws ⁂ as another sign in fonts that lack it. | [Paragraphs and breaks](0117-paragraphs-and-breaks.stanza.md) |
 
 <!-- stanza: #k6p6yfn39x -->
 ## VS Code extension

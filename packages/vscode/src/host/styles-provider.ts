@@ -330,7 +330,11 @@ class StylesSession {
       vscode.workspace.onDidSaveTextDocument((saved) => {
         if (saved.uri.toString() === this.document.uri.toString()) {
           this.enqueue(() => this.sendChanges());
-        } else if (saved.uri.path.endsWith('.stanza.md')) {
+        } else if (
+          saved.uri.path.endsWith('.stanza.md') ||
+          saved.uri.path.endsWith('/stanza.yaml')
+        ) {
+          // The project file holds the levels of the checks, which sendSamples sends (B-383).
           this.enqueue(() => this.sendSamples());
         }
       }),

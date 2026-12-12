@@ -426,10 +426,11 @@ export const RESERVED_TABLE_STYLE: StyleName = styleName('table');
 export const DEFAULT_BREAK_STYLE: StyleName = styleName('break');
 
 /**
- * The look of `break` when the stylesheet does not declare it: ⁂ in an empty line of `body`, so
- * that a break is seen as a thing of its own, not as space (ADR 0117).
+ * The look of `break` when the stylesheet does not declare it: `* * *` in an empty line of `body`,
+ * so that a break is seen as a thing of its own, not as space (ADR 0117). Plain asterisks, which
+ * every font has, not ⁂, which Word drew as another sign in fonts without it (ADR 0139).
  */
-export const BUILT_IN_BREAK_STYLE: BreakStyle = { text: '⁂' };
+export const BUILT_IN_BREAK_STYLE: BreakStyle = { text: '* * *' };
 
 /** The page template that documents use unless they select another. */
 export const DEFAULT_PAGE_TEMPLATE_NAME: StyleName = styleName('page');

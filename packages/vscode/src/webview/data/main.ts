@@ -381,6 +381,8 @@ function drawDocumentTypes(current: DataModel): void {
       : undefined;
   const move =
     pending?.kind === 'move' && index !== undefined ? { index, to: pending.to } : undefined;
+  // A section moved with Alt+↑ or Alt+↓ keeps the focus, so it can be moved again (B-384).
+  const inList = document.activeElement?.closest('.section-item') != null;
   centre.replaceChildren(
     withList(
       documentTypesView(
@@ -394,6 +396,7 @@ function drawDocumentTypes(current: DataModel): void {
       'Document types',
     ),
   );
+  if (inList) centre.querySelector<HTMLElement>('.section-item[aria-selected="true"]')?.focus();
   if (type === undefined || index === undefined || section === undefined) {
     side.replaceChildren(el('p', 'inspector-empty', 'Select a section to edit its rule here.'));
     return;

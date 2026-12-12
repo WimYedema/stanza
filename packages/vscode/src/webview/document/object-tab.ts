@@ -677,21 +677,35 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const choice = el('select');
     choice.setAttribute('aria-label', 'Record type');
     for (const type of types) choice.append(option(type.name, type.label));
-    const actions = el('div', 'inspector-actions');
-    actions.append(
-      choice,
-      button(
-        'Turn into a form',
-        () => {
-          const type = types.find((each) => each.name === choice.value);
-          if (type === undefined) return;
-          editor.selectAt(pos);
-          const command: EditorCommand = { type: 'turn-into-form', recordType: type };
-          host.answered(command, editor.run(command));
-        },
-        'Make this table one record: a row per field, the labels in the first column',
-      ),
+    const turn = (type: RecordType): EditorCommand => ({
+      type: 'turn-into-form',
+      recordType: type,
+    });
+    // The first record type whose fields the labels name is chosen; another says why it does not
+    // fit before the button is used, not only in a notice at the cursor.
+    const fitting = types.find((type) => editor.check(turn(type)).ok);
+    if (fitting !== undefined) choice.value = fitting.name;
+    const why = el('p', 'muted');
+    const go = button(
+      'Turn into a form',
+      () => {
+        const type = types.find((each) => each.name === choice.value);
+        if (type === undefined) return;
+        editor.selectAt(pos);
+        host.answered(turn(type), editor.run(turn(type)));
+      },
+      'Make this table one record: a row per field, the labels in the first column',
     );
+    const explain = (): void => {
+      const type = types.find((each) => each.name === choice.value);
+      const result = type === undefined ? undefined : editor.check(turn(type));
+      go.disabled = result?.ok !== true;
+      why.textContent = result === undefined || result.ok ? '' : result.message;
+    };
+    choice.addEventListener('change', explain);
+    explain();
+    const actions = el('div', 'inspector-actions');
+    actions.append(choice, go);
     return section(
       'Form',
       el(
@@ -700,6 +714,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         'A table of two columns whose first column names the fields of a record type can be a form of it.',
       ),
       actions,
+      why,
     );
   }
 

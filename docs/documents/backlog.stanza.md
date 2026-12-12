@@ -30,7 +30,7 @@ On 2026-12-10 the product owner set the content of release 0.6.0, the data relea
 <!-- stanza: #40fkgxsg9v -->
 ## Theme: Found in the acceptance test of release 0.6.0
 
-The acceptance test of 0.6.0 (the document `release-0-6-0-acceptance-test`), run by the product owner on 2026-12-11. Each item names its test. The cause of the first nine was found in the code; the last three were seen in the test, and their cause is not known yet. The order is a proposal: what stops a feature of the release first. On 2026-12-12 all were done, except B-389 and B-398, which the product owner moved to a later release.
+The acceptance test of 0.6.0 (the document `release-0-6-0-acceptance-test`), run by the product owner on 2026-12-11. Each item names its test. The cause of the first nine was found in the code; the last three were seen in the test, and their cause is not known yet. The order is a proposal: what stops a feature of the release first. On 2026-12-12 all were done, except B-389 and B-398, which the product owner moved to a later release. The second run (`release-0-6-0-acceptance-test-2`), on 2026-12-12, found B-400 to B-403, done the same day; its two suggestions are B-404 and B-405, under Data.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
@@ -135,6 +135,20 @@ Test T-7. Text typed straight after a table sits very close to it, with no visib
 Found on 2026-12-12: the editor draws what Word does. A table has no space of its own in either; the space under it is the space-before of the paragraph after it, which is 0 for `body` in the example stylesheet, and the build writes the paragraph straight after the table (`buildBlocks` in `export-docx/src/content.ts`). Space after a table would be a new property of a table style, such as `space-after`, written as the space-before of the next paragraph or as an empty paragraph in Word: a design for the product owner to decide.
 
 Postponed by the product owner on 2026-12-12 to the release after 0.6.0.
+
+<!-- stanza: #a20p047af3 -->
+### B-404: + Row puts the cursor in the first cell to fill in
+
+- size: XS
+
+Asked for in test T-9 of the second acceptance test of 0.6.0, on 2026-12-12. "+ Row" in a table of records writes the next key into the new row (B-393), but leaves the cursor where it was. Put the cursor in the new row, in the first cell after the key cell, so the person can type at once.
+
+<!-- stanza: #85kydxa78d -->
+### B-405: Adding a field to a record in a section by typing
+
+- size: S
+
+Asked for in test T-11 of the second acceptance test of 0.6.0, on 2026-12-12. Under a record heading, `-`  turns at once into the fields of the record (ADR 0137), so typing `deadline: 2027-03-01` reads as filling in a value, not as making a field, and nothing says that the line names no field until the cursor leaves it. Offer to add the field as the name is typed, for example when `:` ends a name that the record type does not have, with the hint "Add field deadline…" (ADR 0127). A proposal for the product owner to decide.
 
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review

@@ -42,9 +42,9 @@ const styleXml = (styles: string, id: string): string =>
   new RegExp(`<w:style [^>]*w:styleId="${id}"[^>]*>.*?</w:style>`, 's').exec(styles)?.[0] ?? '';
 
 describe('breaks in DOCX (ADR 0117)', () => {
-  it('are an empty paragraph of the built-in style, which draws ⁂ and keeps with the next', async () => {
+  it('are an empty paragraph of the built-in style, which draws * * * and keeps with the next', async () => {
     const { document, styles } = await partsOf('A\n\n***\n\nB');
-    expect(paragraphs(document)).toEqual(['Normal: A', 'Break: ⁂', 'Normal: B']);
+    expect(paragraphs(document)).toEqual(['Normal: A', 'Break: * * *', 'Normal: B']);
     const style = styleXml(styles, 'Break');
     expect(style).toContain('<w:basedOn w:val="Normal"/>');
     expect(style).toContain('<w:keepNext/>');

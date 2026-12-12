@@ -2215,3 +2215,43 @@ Built: `recordFields`, `recordField` and `recordChoice` in `editor/src/schema.ts
 After B-396. Typed text replaced a selected figure, or did nothing when it had a caption. Build ADR 0138, decided with the product owner on 2026-12-12: the text goes into a new paragraph before the block and a caption drawn above it.
 
 Built: `typeBeforeBlock` in `editor/src/captions.ts`, the text input of a selected figure, view, table of contents or break.
+
+<!-- stanza: #y1bmbaqjg9 -->
+## B-400: Turn into a form chooses a record type that fits, and says why another does not
+
+- size: XS
+- done: 2026-12-12
+
+Test T-10 of the second acceptance test of 0.6.0. Turn into a form seemed to do nothing. The list of record types started on the first type, risk, whose fields the labels do not name, and the refusal showed only as a short notice at the cursor in the editor, away from the Properties tab where the person was looking. Once owner was chosen the table did become a form, but further clicks were refused out of sight as "a form already".
+
+Built: the Form section (`formSection` in `webview/document/object-tab.ts`) chooses the first record type for which the command would work, asking the editor with `check`. A chosen type that does not fit turns the button off and says why under it.
+
+<!-- stanza: #m77jm0yqqv -->
+## B-401: The Style editor follows the check levels when stanza.yaml is saved
+
+- size: XS
+- done: 2026-12-12
+
+Test T-7 of the second acceptance test of 0.6.0, after B-383. A level set in `stanza.yaml`, such as `heading-like-body: error`, did not reach an open Style editor: the host sent the levels with the samples, which it reads again only when a document is saved.
+
+Built: saving `stanza.yaml` sends the samples and the levels again (`host/styles-provider.ts`).
+
+<!-- stanza: #dhd7gjvgng -->
+## B-402: A section moved with Alt+Up or Alt+Down keeps the focus
+
+- size: XS
+- done: 2026-12-12
+
+Test T-12 of the second acceptance test of 0.6.0, after B-384. A section of a document type moved once with Alt+Down, and then had to be clicked again: the list is drawn again after the move and again when the host answers with what the move does, and only a click put the focus back.
+
+Built: drawing the document types puts the focus back on the selected section when a section had it (`drawDocumentTypes` in `webview/data/main.ts`), as the table of fields does.
+
+<!-- stanza: #e1nf4p5z28 -->
+## B-403: The built-in break draws \* \* \*, which every font has
+
+- size: XS
+- done: 2026-12-12
+
+Test T-6 of the second acceptance test of 0.6.0. Word drew the ⁂ of a break as another sign, a letter with marks above it: Segoe UI, the body font of the example, has no glyph for it. Build ADR 0139, decided with the product owner on 2026-12-12.
+
+Built: `BUILT_IN_BREAK_STYLE` in `core/src/stylesheet.ts` draws `* * *`.

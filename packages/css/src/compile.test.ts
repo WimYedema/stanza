@@ -406,7 +406,7 @@ describe('compileStylesheetToCss', () => {
 });
 
 describe('breaks (ADR 0117)', () => {
-  it('draw the built-in ⁂ on the paper, in an empty line of body with its space', () => {
+  it('draw the built-in * * * on the paper, in an empty line of body with its space', () => {
     const text = css(sheet('', '  body: { size: 11, space-after: 6 }\n'));
     expect(rule(text, '.stanza-document .stanza-break')).toEqual([
       'display: block;',
@@ -419,7 +419,7 @@ describe('breaks (ADR 0117)', () => {
       expect.arrayContaining(['font-size: 11pt;', 'margin-bottom: 6pt;', 'height: 1lh;']),
     );
     expect(rule(text, '.stanza-document .stanza-b-break::before')).toEqual([
-      'content: "⁂";',
+      'content: "* * *";',
       'display: block;',
       'width: fit-content;',
       'margin: 0 auto;',
