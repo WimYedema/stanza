@@ -41,13 +41,12 @@ Test T-7. Text typed straight after a table sits very close to it, with no visib
 
 Found on 2026-12-12: the editor draws what Word does. A table has no space of its own in either; the space under it is the space-before of the paragraph after it, which is 0 for `body` in the example stylesheet, and the build writes the paragraph straight after the table (`buildBlocks` in `export-docx/src/content.ts`). Space after a table would be a new property of a table style, such as `space-after`, written as the space-before of the next paragraph or as an empty paragraph in Word: a design for the product owner to decide.
 
-<!-- stanza: #6s73150cny -->
-### B-397: Record fields as nodes, with the name as an attribute
+<!-- stanza: #gt1vykxv6z -->
+### B-398: Links in a protected DOCX go to the top of the document
 
-- size: L
-- depends-on: B-396
+- size: S
 
-After B-394. The name of a field and a chosen value are hidden text that the cursor can reach, guarded by a filter of transactions, a move of the cursor and a refusal of typing. Build ADR 0137 for records in sections: the list of fields of a record as a node of fields, the name an attribute, a chosen value an attribute with no text; the list turned into fields and back as records come and go. Decided with the product owner on 2026-12-12, before the release.
+Test T-11, step 5. A reference to a heading in the DOCX goes to the top of the document in Word, and Word warns that some links are outside the document. The product owner found on 2026-12-12 that it happens only while the document is protected: with the protection taken off, the links work. A build protects a document for comments by default (`review-protection`, ADR 0084). Find what Word does with a link to a bookmark in a protected document, and whether the bookmarks or the links can be written so that it follows them; else say in the guide that links work once the protection is off.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms

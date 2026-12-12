@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
-import { getSchema } from '@tiptap/core';
-import { EditorState } from '@tiptap/pm/state';
+import { NodeSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RECORD_HEADING_STYLE, type RecordType } from '@stanza/core';
@@ -8,15 +7,7 @@ import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/forma
 import { RECORD_FIELDS_CLASS, RECORD_LABEL_CLASS, paragraphClass } from '@stanza/css';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
 import { FORM_ACTIVE_CLASS, FORM_INVALID_CLASS, FORM_REQUIRED_CLASS } from './forms.js';
-import { toEditorContent } from './convert.js';
-import {
-  RECORD_FIELDS_STRUCTURE,
-  RECORD_NAME_CLASS,
-  RECORD_OFFER_CLASS,
-  keepsRecordFields,
-  type EditorRecords,
-} from './record-sections.js';
-import { schemaExtensions } from './schema.js';
+import { RECORD_OFFER_CLASS, type EditorRecords } from './record-sections.js';
 import { COMMANDS_STYLESHEET, COMMANDS_STYLESHEET_TEXT } from './styles.testing.js';
 
 const ITEM: RecordType = {
@@ -122,9 +113,32 @@ function lineStart(api: StanzaEditor, line: string): number {
   throw new Error(`no line ${line}`);
 }
 
+const viewOf = (): EditorView =>
+  (element.querySelector('.ProseMirror') as unknown as { editor: { view: EditorView } }).editor
+    .view;
+
+/** The position of the nth line of fields with this name, '' for a line that names no field. */
+function linePos(name: string, nth = 0): number {
+  const found: number[] = [];
+  viewOf().state.doc.descendants((node, pos) => {
+    if (node.type.name.startsWith('record') && node.attrs['name'] === name) found.push(pos);
+  });
+  const pos = found[nth];
+  if (pos === undefined) throw new Error(`no line ${name}`);
+  return pos;
+}
+
+const lineNode = (name: string) => viewOf().state.doc.nodeAt(linePos(name));
+
+const key = (name: string): void => {
+  element
+    .querySelector('.ProseMirror')
+    ?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+};
+
 describe('records in sections in the editor (ADR 0118)', () => {
   it('draws the lists of the records with labels, and leaves other lists alone', () => {
-    open();
+    const api = open();
     const lists = all(`ul.${RECORD_FIELDS_CLASS}`);
     expect(lists).toHaveLength(2);
     expect(all(`.${RECORD_LABEL_CLASS}`).map((label) => label.textContent)).toEqual([
@@ -134,13 +148,15 @@ describe('records in sections in the editor (ADR 0118)', () => {
       'Number',
       'Size',
     ]);
-    expect(all(`.${RECORD_NAME_CLASS}`).map((name) => name.textContent)).toEqual([
-      'number: ',
-      'size: M',
-      'estimate: ',
-      'number: ',
-      'size:',
-    ]);
+    // A line holds its value; its name is the line's own, and a chosen value has no text at all.
+    expect(
+      all(`ul.${RECORD_FIELDS_CLASS} > li`).map((line) => line.dataset['stanzaField']),
+    ).toEqual(['number', 'size', 'estimate', 'number', 'size']);
+    expect(lineNode('estimate')?.textContent).toBe('many');
+    expect(lineNode('size')?.type.name).toBe('recordChoice');
+    expect(lineNode('size')?.content.size).toBe(0);
+    // The file is written as it was.
+    expect(text(api)).toContain('- number: 3\n- size: M\n- estimate: many\n');
     expect(element.querySelectorAll('ul')).toHaveLength(3);
   });
 
@@ -205,25 +221,18 @@ describe('records in sections in the editor (ADR 0118)', () => {
     expect(all('button').every((button) => !(button as HTMLButtonElement).disabled)).toBe(true);
   });
 
-  it('keeps a value chosen with a list from typing, but not from the list (B-394)', () => {
+  it('keeps a chosen value out of reach of typing: the line holds no text (ADR 0137)', () => {
     const api = open();
-    const { view } = (
-      element.querySelector('.ProseMirror') as unknown as { editor: { view: EditorView } }
-    ).editor;
+    const view = viewOf();
+    const size = linePos('size');
+    // Typed over the selected line, nothing is made up to hold the text.
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, size)));
     // Typed as the view types: the props may take the text, else it is inserted.
-    const typeAt = (pos: number): void => {
-      const taken = view.someProp('handleTextInput', (handle) =>
-        handle(view, pos, pos, 'x', () => view.state.tr.insertText('x', pos)),
-      );
-      if (taken !== true) view.dispatch(view.state.tr.insertText('x', pos));
-    };
-    const end = lineStart(api, 'size: M') + 'size: M'.length + 1;
-    typeAt(end);
+    const taken = view.someProp('handleTextInput', (handle) =>
+      handle(view, size, size + 1, 'x', () => view.state.tr.insertText('x')),
+    );
+    if (taken !== true) view.dispatch(view.state.tr.insertText('x'));
     expect(text(api)).toContain('- size: M\n');
-    // A value that is typed, not chosen, still takes the letter.
-    const estimate = lineStart(api, 'estimate: many') + 'estimate: many'.length + 1;
-    typeAt(estimate);
-    expect(text(api)).toContain('- estimate: manyx\n');
     const [first] = all('select') as HTMLSelectElement[];
     if (first === undefined) throw new Error('no select');
     first.value = 'L';
@@ -231,34 +240,78 @@ describe('records in sections in the editor (ADR 0118)', () => {
     expect(text(api)).toContain('- size: L\n');
   });
 
-  it('keeps the names: a value may be typed, a name not, and no line is added', () => {
-    const parsed = parseDocument(`${FRONT}${BODY}`);
-    const schema = getSchema(schemaExtensions());
-    const doc = schema.nodeFromJSON(toEditorContent(parsed.document));
-    const state = EditorState.create({ doc });
-    let start = -1;
-    doc.descendants((node, pos) => {
-      if (start < 0 && node.isText && node.text === 'number: 3') start = pos;
-    });
-    const end = start + 'number: 3'.length;
-    expect(keepsRecordFields(state.tr.insertText('1', end), RECORDS)).toBe(true);
-    expect(keepsRecordFields(state.tr.insertText('x', start), RECORDS)).toBe(false);
-    expect(keepsRecordFields(state.tr.delete(end - 2, end - 1), RECORDS)).toBe(false);
-    expect(keepsRecordFields(state.tr.split(end, 2), RECORDS)).toBe(false);
-    expect(
-      keepsRecordFields(state.tr.split(end, 2).setMeta(RECORD_FIELDS_STRUCTURE, true), RECORDS),
-    ).toBe(true);
-    expect(keepsRecordFields(state.tr.insertText('x', start), undefined)).toBe(true);
-    // A line can go as a whole.
-    const item = state.doc.resolve(start).before(2);
-    const size = state.doc.nodeAt(item)?.nodeSize ?? 0;
-    expect(keepsRecordFields(state.tr.delete(item, item + size), RECORDS)).toBe(true);
+  it('keeps the names: a value may be typed, a name not, and no line is added (ADR 0137)', () => {
+    const api = open();
+    const view = viewOf();
+    const number = linePos('number');
+    // At the start of the line is the start of the value.
+    api.selectAt(number + 1);
+    view.dispatch(view.state.tr.insertText('1'));
+    expect(text(api)).toContain('- number: 13\n');
+    // Backspace there does not join the line with the heading or another line.
+    key('Backspace');
+    expect(text(api)).toContain('## First item\n\n<!-- stanza: #a000000003 -->\n- number: 13\n');
+    // Enter goes to the next line and adds none.
+    key('Enter');
+    expect(text(api)).toContain('- number: 13\n- size: M\n- estimate: many\n\n');
+    expect(view.state.selection).toBeInstanceOf(NodeSelection);
+    // Delete at the end of a value does not take the next line.
+    api.selectAt(linePos('estimate') + 1 + 'many'.length);
+    key('Delete');
+    expect(text(api)).toContain('- estimate: many\n\n<!-- stanza: #a000000004 -->\nThe text');
+    // Enter in the last line goes to the text after the list.
+    key('Enter');
+    expect(view.state.selection.$from.parent.textContent).toBe('The text of the first item.');
+    // Pasted lines go into a value as one line of text.
+    api.selectAt(linePos('estimate') + 1);
+    view.pasteHTML('<p>one</p><p>two</p>', new Event('paste') as unknown as ClipboardEvent);
+    expect(text(api)).toContain('- estimate: one twomany\n\n');
+  });
+
+  it('removes an empty line with Backspace, and the list with its last line (ADR 0137)', () => {
+    const api = open();
+    const view = viewOf();
+    const number = linePos('number', 1);
+    // Its value deleted, the line is empty; Backspace then removes it.
+    view.dispatch(view.state.tr.delete(number + 1, number + 2));
+    api.selectAt(number + 1);
+    key('Backspace');
+    expect(text(api)).toContain('## Second item\n\n<!-- stanza: #a000000006 -->\n- size:\n');
+  });
+
+  it('turns a line typed into a field into one when the cursor leaves it, and keeps a list a list', () => {
+    const api = open(
+      [
+        '<!-- stanza: #a000000002 -->',
+        '## Item',
+        '',
+        '<!-- stanza: #a000000003 -->',
+        '- numbr: 9',
+        '',
+        'Text.',
+        '',
+      ].join('\n'),
+    );
+    const view = viewOf();
+    const line = linePos('');
+    expect(view.state.doc.nodeAt(line)?.textContent).toBe('numbr: 9');
+    // Put right, the line is a field once the cursor is elsewhere.
+    api.selectAt(line + 1 + 'numb'.length);
+    view.dispatch(view.state.tr.insertText('e'));
+    expect(view.state.doc.nodeAt(line)?.attrs['name']).toBe('');
+    api.selectAt(lineStart(api, 'Text.'));
+    expect(lineNode('number')?.textContent).toBe('9');
+    expect(text(api)).toContain('- number: 9\n');
+    // A heading that is no record any more gives back a list: here a named section.
+    view.dispatch(view.state.tr.insertText('Notes', 1, 1 + 'Item'.length));
+    expect(all(`ul.${RECORD_FIELDS_CLASS}`)).toHaveLength(0);
+    expect(text(api)).toContain('- number: 9\n');
   });
 
   it('offers the fields the record at the cursor does not have, and adds one in order', () => {
     const api = open();
     expect(all(`.${RECORD_OFFER_CLASS}`)).toHaveLength(0);
-    api.selectAt(lineStart(api, 'number: 4') + 'number: 4'.length);
+    api.selectAt(linePos('number', 1) + 2);
     expect(all(`ul.${RECORD_FIELDS_CLASS}`)[1]?.classList.contains(FORM_ACTIVE_CLASS)).toBe(true);
     const buttons = all(`.${RECORD_OFFER_CLASS} button`);
     expect(buttons.map((button) => button.textContent)).toEqual(['+ Estimate']);

@@ -75,7 +75,7 @@ import {
 } from './forms.js';
 import {
   RECORDS_META,
-  RECORD_NAME_CLASS,
+  RECORD_FIELDS_META,
   RECORD_OFFER_CLASS,
   RecordSections,
   recordViewAt,
@@ -230,11 +230,6 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 .${SCOPE_CLASS} .${RECORD_LABEL_CLASS} {
   cursor: default;
   user-select: none;
-}
-
-/* The name of a field is written in the file and hidden behind its label (ADR 0118). */
-.${SCOPE_CLASS} .${RECORD_NAME_CLASS} {
-  display: none;
 }
 
 .${SCOPE_CLASS} .${RECORD_OFFER_CLASS} {
@@ -685,7 +680,7 @@ export function stanzaExtensions(
     }),
     FigureView.configure({ images: figureImages, panel: diagramPanel }),
     Forms.configure({ recordTypes, replacing }),
-    RecordSections.configure({ records, stylesheet, replacing }),
+    RecordSections.configure({ records, stylesheet }),
     CaptionNumbers.configure({ stylesheet }),
     SelectionPath.configure({ stylesheet }),
     NumberRefView.configure({ stylesheet, records }),
@@ -764,7 +759,11 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         name: 'stanzaEditingGate',
         addProseMirrorPlugins: () => [
           new Plugin({
-            filterTransaction: (transaction) => !transaction.docChanged || editable || replacing,
+            filterTransaction: (transaction) =>
+              !transaction.docChanged ||
+              editable ||
+              replacing ||
+              transaction.getMeta(RECORD_FIELDS_META) === true,
           }),
         ],
       }),
@@ -783,6 +782,9 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       options.onContextChange?.();
     },
   });
+
+  // The lists of the records become fields (ADR 0137); that is no edit, so it is not undone.
+  if (records !== undefined) editor.view.dispatch(editor.state.tr.setMeta(RECORDS_META, true));
 
   /** Places the review threads in the current text and highlights the ranges found (ADR 0086). */
   let placed: readonly PlacedThread[] = [];

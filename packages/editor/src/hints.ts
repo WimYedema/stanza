@@ -19,6 +19,7 @@ import { blockStarts, diffBlocks } from './change-marks.js';
 import { changedBlocks } from './changed-blocks.js';
 import { RECORDS_META, type EditorRecords } from './record-sections.js';
 import { typedReferencesIn } from './typed-references.js';
+import { RECORD_FIELDS_NODE, recordLineText } from './schema.js';
 
 /**
  * Inline hints (ADR 0132): a button in the left margin of a block that offers one conversion, such
@@ -121,6 +122,20 @@ function listOf(node: EditorNode): Block {
 const isList = (node: EditorNode): boolean =>
   node.type.name === 'bulletList' || node.type.name === 'orderedList';
 
+/** The fields of a record as the list of `name: value` they are written as (ADR 0137). */
+function fieldsListOf(node: EditorNode): Block {
+  const items: { blocks: Block[] }[] = [];
+  node.forEach((line) => {
+    const text = recordLineText(line);
+    items.push({
+      blocks: [
+        { type: 'paragraph', content: text === '' ? [] : [{ type: 'text', text, marks: [] }] },
+      ],
+    });
+  });
+  return { type: 'list', kind: 'bulleted', items } as Block;
+}
+
 /**
  * The top-level blocks as a detector reads them: headings with their level, style and text, the
  * lists right after a heading, the paragraphs that are looked at with their text, and an empty
@@ -139,6 +154,8 @@ function blocksOf(doc: EditorNode, looked: ReadonlySet<number>): Block[] {
       blocks.push({ type: 'heading', level, content: inlinesOf(node), ...named });
     } else if (underHeading && isList(node)) {
       blocks.push(listOf(node));
+    } else if (underHeading && node.type.name === RECORD_FIELDS_NODE) {
+      blocks.push(fieldsListOf(node));
     } else if (node.type.name === 'paragraph' && looked.has(index)) {
       blocks.push({ type: 'paragraph', content: inlinesOf(node), ...named });
     } else blocks.push({ type: 'paragraph', content: [] });

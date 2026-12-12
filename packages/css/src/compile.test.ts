@@ -334,12 +334,13 @@ describe('compileStylesheetToCss', () => {
     const fields = '.stanza-document .stanza-t-table.stanza-record-fields';
     expect(rule(text, fields)).toEqual(['list-style: none;', 'border: 0.75pt solid #BFBFBF;']);
     expect(rule(text, `${fields} > li + li`)).toEqual(['border-top: 0.5pt solid #BFBFBF;']);
-    expect(rule(text, `${fields} > li > p`)).toEqual([
+    // A line holds its text and its label (ADR 0137); a line with an empty value keeps its height.
+    expect(rule(text, `${fields} > li`)).toEqual([
       'position: relative;',
+      'margin-left: 0;',
       'padding: 4pt;',
       'padding-left: calc(30% + 4pt);',
       'text-indent: 0;',
-      // A line whose value is empty keeps its height: its name is hidden (B-390).
       'min-height: 1lh;',
     ]);
     expect(rule(text, `${fields} .stanza-record-label`)).toEqual([

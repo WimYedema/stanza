@@ -28,7 +28,7 @@ import {
 import type { JSONContent } from '@tiptap/core';
 import { DEFAULT_CAPTION_POSITIONS, captionOwners, type CaptionPositions } from './captions.js';
 import type { Mark as EditorMark, Node as EditorNode } from '@tiptap/pm/model';
-import { CAPTION_NODE, isCaption } from './schema.js';
+import { CAPTION_NODE, RECORD_FIELDS_NODE, isCaption, recordLineText } from './schema.js';
 
 /**
  * Conversion between the domain model and the content of the editor (ADR 0022). Both directions are
@@ -415,6 +415,20 @@ class Reader {
     };
   }
 
+  /** The fields of a record, written as the bulleted list of `name: value` they are (ADR 0137). */
+  private fields(node: EditorNode, path: string): List {
+    const items: { blocks: ListItemBlock[] }[] = [];
+    node.forEach((line) => {
+      const text = recordLineText(line);
+      items.push({
+        blocks: [
+          { type: 'paragraph', content: text === '' ? [] : [{ type: 'text', text, marks: [] }] },
+        ],
+      });
+    });
+    return { type: 'list', kind: 'bulleted', ...this.base(node, path), items };
+  }
+
   itemBlock(node: EditorNode, path: string): ListItemBlock | undefined {
     switch (node.type.name) {
       case 'paragraph':
@@ -426,6 +440,8 @@ class Reader {
       case 'bulletList':
       case 'orderedList':
         return this.list(node, path);
+      case RECORD_FIELDS_NODE:
+        return this.fields(node, path);
       case 'table':
         return this.table(node, path);
       case 'codeBlock': {

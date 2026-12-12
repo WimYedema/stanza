@@ -52,10 +52,17 @@ describe('the schema against the vocabulary of core', () => {
       'break',
       'figure',
       'numberRef',
+      'recordFields',
+      'recordField',
+      'recordChoice',
       'bulletList',
       'orderedList',
     ]);
     expect(Object.keys(schema.nodes).filter((name) => !known.has(name))).toEqual([]);
+    // The fields of a record hold the list's attributes, and a line its name and value (ADR 0137).
+    expect(attributesOf('recordFields')).toEqual(attributesOf('bulletList'));
+    expect(attributesOf('recordField')).toEqual(['name', 'prefix']);
+    expect(attributesOf('recordChoice')).toEqual(['name', 'prefix', 'value']);
   });
 
   it('puts a caption only right before or right after a figure, table or view (ADR 0137)', () => {

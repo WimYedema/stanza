@@ -2194,3 +2194,14 @@ Built ADR 0136: `reference-case` in `captions` (`sentence`, the default, or `lab
 After B-385. A caption is a block that belongs to the figure or table next to it by its position, so any edit can come between them, and only Enter is guarded. Build ADR 0137 for captions: a node type for each side, and a content of the document that lets a caption stand only next to its block. Delete, Backspace, cut, copy and Delete table take the caption along. Decided with the product owner on 2026-12-12, before the release.
 
 Built: `captionAbove` and `captionBelow` in `editor/src/schema.ts`, and the content of the document `(block | captionAbove captionable | captionable captionBelow)*`. A figure, table or view says it has required attributes (`neverFilledIn`), so ProseMirror never fills one in to fit an edit; an edit that cannot be fitted is not made. `deleteWithCaption` and the copy and cut handlers in `editor/src/captions.ts`, and Delete table, take the caption along.
+
+<!-- stanza: #6s73150cny -->
+## B-397: Record fields as nodes, with the name as an attribute
+
+- size: L
+- depends-on: B-396
+- done: 2026-12-12
+
+After B-394. The name of a field and a chosen value are hidden text that the cursor can reach, guarded by a filter of transactions, a move of the cursor and a refusal of typing. Build ADR 0137 for records in sections: the list of fields of a record as a node of fields, the name an attribute, a chosen value an attribute with no text; the list turned into fields and back as records come and go. Decided with the product owner on 2026-12-12, before the release.
+
+Built: `recordFields`, `recordField` and `recordChoice` in `editor/src/schema.ts`. `fieldsTransaction` in `editor/src/record-sections.ts` turns a record's list of plain lines into fields and back, after any change and when the records arrive, keeping the cursor in its line; a line typed into a field becomes one when the cursor leaves it. It is no edit: it is not undone, and a read-only editor makes it too. Enter goes to the next line or after the list, Backspace and Delete never join two lines and remove an empty one, paste goes in as one line of text, and typing over a selected chosen line does nothing. The filter of field names, the move of the cursor out of hidden text and the refusal of typing of B-394 are gone.

@@ -1,6 +1,7 @@
 import { Extension } from '@tiptap/core';
-import type { Node as EditorNode } from '@tiptap/pm/model';
+import type { Node as EditorNode, Schema, Slice } from '@tiptap/pm/model';
 import {
+  NodeSelection,
   Plugin,
   PluginKey,
   Selection,
@@ -8,7 +9,7 @@ import {
   type EditorState,
   type Transaction,
 } from '@tiptap/pm/state';
-import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
+import { Decoration, DecorationSet, type EditorView, type NodeView } from '@tiptap/pm/view';
 import {
   BODY_STYLE,
   HEADING_KEY_SEPARATOR,
@@ -28,7 +29,7 @@ import {
   type RecordsRule,
   type Stylesheet,
 } from '@stanza/core';
-import { RECORD_FIELDS_CLASS, RECORD_LABEL_CLASS, paragraphClass, tableClass } from '@stanza/css';
+import { RECORD_LABEL_CLASS, paragraphClass } from '@stanza/css';
 import { DRAWN_CLASS } from './drawn.js';
 import { recordsSourceKey } from './records-source.js';
 import {
@@ -37,14 +38,26 @@ import {
   FORM_INVALID_CLASS,
   FORM_REQUIRED_CLASS,
 } from './forms.js';
+import {
+  RECORD_CHOICE_NODE,
+  RECORD_FIELDS_NODE,
+  RECORD_FIELD_NODE,
+  recordLineText,
+} from './schema.js';
 
 /**
  * Records in sections in the editor (ADR 0118, item 318). In a document whose type has `records`,
  * the list of fields under the heading of a record is edited as a form is (ADR 0113): each line
- * shows the label of its field and hides the name it is written with, which cannot be typed over;
- * a choice is chosen from its values and yes or no with a check box; a required empty field and a
- * value that does not fit are marked. Lines are not added by typing: the record that holds the
- * cursor offers its missing fields, and Insert record adds a record with the next number.
+ * shows the label of its field; a choice is chosen from its values and yes or no with a check box;
+ * a required empty field and a value that does not fit are marked. Lines are not added by typing:
+ * the record that holds the cursor offers its missing fields, and Insert record adds a record with
+ * the next number.
+ *
+ * The list is a node of fields (ADR 0137): a line that names a field of the type holds the name as
+ * an attribute and its value as text, or a chosen value as an attribute with no text, so no edit can
+ * change a name or type into a chosen value. The editor turns a record's list into fields, and back
+ * into a list when the section stops being a record; a list whose lines are not all plain text
+ * stays a list.
  */
 
 /** The records of the document's type, and what the editor needs to know of them. */
@@ -57,13 +70,15 @@ export interface EditorRecords {
   readonly keys?: readonly string[];
 }
 
-/** The name of a field as it is written, hidden behind the label. */
-export const RECORD_NAME_CLASS = 'stanza-record-name';
 /** The fields a record does not have yet, offered under the record that holds the cursor. */
 export const RECORD_OFFER_CLASS = 'stanza-record-offer';
 
-/** The meta of a transaction that may add lines to a list of fields: the offer, Insert record. */
-export const RECORD_FIELDS_STRUCTURE = 'record-fields-structure';
+/**
+ * The meta of a transaction that turns lists into fields and back (ADR 0137): it changes how the
+ * editor holds the document, not the document, so a read-only editor makes it too.
+ */
+export const RECORD_FIELDS_META = 'record-fields';
+
 /** The meta of a transaction that redraws the records, after the type or the rule changed. */
 export const RECORDS_META = 'records';
 
@@ -71,14 +86,14 @@ export const RECORDS_META = 'records';
 interface LineAt {
   readonly itemPos: number;
   readonly item: EditorNode;
-  /** The position of the first character of the paragraph, and of its end. */
+  /** The position of the first character of its text, and of its end. */
   readonly start: number;
   readonly end: number;
   /** The name, when the line is one of `name: value`. */
   readonly name?: string;
   readonly value: string;
-  /** The position where the value starts, after `name:` and its space. */
-  readonly valueStart: number;
+  /** Whether the name is held by the line, not written in its text (ADR 0137). */
+  readonly held: boolean;
 }
 
 /** A record in a section: its heading and its list of fields, if it has one. */
@@ -93,29 +108,43 @@ export interface RecordAt {
 }
 
 const level = (node: EditorNode): number => Number(node.attrs['level']);
+const isFields = (node: EditorNode | null | undefined): boolean =>
+  node?.type.name === RECORD_FIELDS_NODE;
 
-/** The line of a list item: one paragraph of text only, read as the checks read it. */
-function lineOf(item: EditorNode, itemPos: number): LineAt {
+/** The text of a list item that is one paragraph of text only, or undefined. */
+function plainText(item: EditorNode): string | undefined {
   const paragraph = item.firstChild;
-  const start = itemPos + 2;
-  const end = start + (paragraph?.content.size ?? 0);
   const plain =
     item.childCount === 1 &&
     paragraph?.type.name === 'paragraph' &&
-    paragraph.content.content.every((child) => child.isText);
-  const text = paragraph?.textContent ?? '';
-  const line = plain ? fieldLine(text) : undefined;
-  if (line?.ok !== true) return { itemPos, item, start, end, value: '', valueStart: start };
-  const prefix = /^\s*[^:]*:\s*/.exec(text)?.[0].length ?? 0;
-  return {
-    itemPos,
-    item,
-    start,
-    end,
-    name: line.name,
-    value: line.value,
-    valueStart: start + prefix,
-  };
+    paragraph.content.content.every((child) => child.isText && child.marks.length === 0);
+  return plain ? paragraph.textContent : undefined;
+}
+
+/** A line of a list, read as the checks read it. */
+function lineOf(item: EditorNode, itemPos: number): LineAt {
+  if (item.type.name === RECORD_FIELD_NODE || item.type.name === RECORD_CHOICE_NODE) {
+    const start = itemPos + 1;
+    const end = start + item.content.size;
+    const name = String(item.attrs['name']);
+    if (name !== '') {
+      const value =
+        item.type.name === RECORD_CHOICE_NODE ? String(item.attrs['value']) : item.textContent;
+      return { itemPos, item, start, end, name, value, held: true };
+    }
+    const line = fieldLine(item.textContent);
+    return line.ok
+      ? { itemPos, item, start, end, name: line.name, value: line.value, held: false }
+      : { itemPos, item, start, end, value: '', held: false };
+  }
+  // A list that stays a list: its item's paragraph.
+  const start = itemPos + 2;
+  const end = start + (item.firstChild?.content.size ?? 0);
+  const text = plainText(item);
+  const line = text === undefined ? undefined : fieldLine(text);
+  return line?.ok === true
+    ? { itemPos, item, start, end, name: line.name, value: line.value, held: false }
+    : { itemPos, item, start, end, value: '', held: false };
 }
 
 /** The records of a document: each heading at the level of the rule, except the named ones. */
@@ -141,7 +170,10 @@ export function recordsOf(doc: EditorNode, records: EditorRecords): readonly Rec
     const after = blocks[last];
     const end = after === undefined ? pos + node.nodeSize : after.pos + after.node.nodeSize;
     const first = blocks[index + 1];
-    const list = index < last && first?.node.type.name === 'bulletList' ? first : undefined;
+    const list =
+      index < last && (first?.node.type.name === 'bulletList' || isFields(first?.node))
+        ? first
+        : undefined;
     const lines: LineAt[] = [];
     list?.node.forEach((item, offset) => lines.push(lineOf(item, list.pos + 1 + offset)));
     found.push({
@@ -186,71 +218,217 @@ const rawValue = (field: RecordField, value: string): RawValue =>
         .filter((each) => each !== '')
     : value;
 
-/** Writes a value into a line, keeping its name. */
-function writeValue(view: EditorView, pos: number, name: string, value: string): void {
-  const { state } = view;
-  const $pos = state.doc.resolve(pos);
-  if ($pos.parent.type.name !== 'paragraph') return;
-  const text = value === '' ? `${name}:` : `${name}: ${value}`;
-  view.dispatch(state.tr.insertText(text, $pos.start(), $pos.end()));
-}
-
-function choiceControl(field: RecordField, values: readonly string[], current: string) {
-  return (view: EditorView, getPos: () => number | undefined): HTMLElement => {
-    const select = view.dom.ownerDocument.createElement('select');
-    select.className = FORM_CONTROL_CLASS;
-    select.setAttribute('aria-label', field.label);
-    for (const value of ['', ...values]) {
-      const option = view.dom.ownerDocument.createElement('option');
-      option.value = value;
-      option.textContent = value === '' ? '—' : value;
-      select.append(option);
-    }
-    if (current !== '' && !values.includes(current)) {
-      const option = view.dom.ownerDocument.createElement('option');
-      option.value = current;
-      option.textContent = `${current} (not allowed)`;
-      select.append(option);
-    }
-    select.value = current;
-    select.disabled = !view.editable;
-    select.addEventListener('change', () => {
-      const pos = getPos();
-      if (pos !== undefined) writeValue(view, pos, field.name, select.value);
-    });
-    return select;
-  };
-}
-
-function yesNoControl(field: RecordField, current: string) {
-  return (view: EditorView, getPos: () => number | undefined): HTMLElement => {
-    const box = view.dom.ownerDocument.createElement('input');
-    box.type = 'checkbox';
-    box.className = FORM_CONTROL_CLASS;
-    box.setAttribute('aria-label', field.label);
-    box.checked = current === 'yes' || current === 'true';
-    box.disabled = !view.editable;
-    box.addEventListener('change', () => {
-      const pos = getPos();
-      if (pos !== undefined) writeValue(view, pos, field.name, box.checked ? 'yes' : 'no');
-    });
-    return box;
-  };
-}
-
 /** Whether a line is chosen with a control and not typed: a choice, or yes or no. */
 const chosen = (field: RecordField | undefined): boolean =>
   field?.type.kind === 'choice' || field?.type.kind === 'yes-no';
 
-function labelWidget(field: RecordField, type: RecordType) {
-  return (view: EditorView): HTMLElement => {
-    const label = view.dom.ownerDocument.createElement('span');
-    label.className = `${RECORD_LABEL_CLASS} ${DRAWN_CLASS}`;
-    label.contentEditable = 'false';
-    label.textContent = field.label;
-    label.title = `The label of the field ${field.name}, drawn from the record type ${type.label}. Change the type to change it.`;
-    return label;
-  };
+/** The written start of a line, `name: `, with a space for a value to come. */
+const prefixOf = (name: string): string => `${name}: `;
+
+/**
+ * The node of a line of fields for its text (ADR 0137): a field of the list holds its name, and its
+ * value as text or, when chosen, as an attribute; any other line is its text. `cut` is how much of
+ * the text the name takes.
+ */
+function lineFor(
+  schema: Schema,
+  text: string,
+  records: EditorRecords,
+): { readonly node: EditorNode; readonly cut: number } {
+  const free = (): { node: EditorNode; cut: number } => ({
+    node: schemaNode(schema, RECORD_FIELD_NODE).create(
+      { name: '', prefix: '' },
+      text === '' ? undefined : schema.text(text),
+    ),
+    cut: 0,
+  });
+  const line = fieldLine(text);
+  if (!line.ok) return free();
+  const field = listFields(records).find((each) => each.name === line.name);
+  if (field === undefined) return free();
+  const cut = /^\s*[^:]*:\s*/.exec(text)?.[0].length ?? 0;
+  const written = text.slice(0, cut);
+  // An empty value keeps a space after the colon for the value that is typed.
+  const prefix = line.value === '' ? `${written.trimEnd()} ` : written;
+  if (chosen(field)) {
+    const node = schemaNode(schema, RECORD_CHOICE_NODE).create({
+      name: field.name,
+      prefix,
+      value: line.value,
+    });
+    return { node, cut };
+  }
+  const value = text.slice(cut);
+  const node = schemaNode(schema, RECORD_FIELD_NODE).create(
+    { name: field.name, prefix },
+    value === '' ? undefined : schema.text(value),
+  );
+  return { node, cut };
+}
+
+function schemaNode(schema: Schema, name: string) {
+  const type = schema.nodes[name];
+  if (type === undefined) throw new Error(`The schema has no ${name}.`);
+  return type;
+}
+
+/** The node of fields for a bulleted list whose items are all one paragraph of plain text. */
+function fieldsFor(
+  schema: Schema,
+  list: EditorNode,
+  records: EditorRecords,
+): EditorNode | undefined {
+  const texts: string[] = [];
+  for (let index = 0; index < list.childCount; index += 1) {
+    const text = plainText(list.child(index));
+    if (text === undefined) return undefined;
+    texts.push(text);
+  }
+  return schemaNode(schema, RECORD_FIELDS_NODE).create(
+    list.attrs,
+    texts.map((text) => lineFor(schema, text, records).node),
+  );
+}
+
+/** The bulleted list a node of fields is written as. */
+function listFor(schema: Schema, fields: EditorNode): EditorNode {
+  const items: EditorNode[] = [];
+  fields.forEach((line) => {
+    const text = recordLineText(line);
+    items.push(
+      schemaNode(schema, 'listItem').create(
+        null,
+        schemaNode(schema, 'paragraph').create(null, text === '' ? undefined : schema.text(text)),
+      ),
+    );
+  });
+  return schemaNode(schema, 'bulletList').create(fields.attrs, items);
+}
+
+/**
+ * Turns the lists of the records into fields and back (ADR 0137): a record's bulleted list of plain
+ * lines becomes fields, fields that are no record's list become a list, and a line whose text names
+ * a field of the type, or no longer does, is made again. The line that holds the cursor is left
+ * while it is typed in, unless the records changed. The cursor keeps its place in the text.
+ */
+export function fieldsTransaction(
+  state: EditorState,
+  records: EditorRecords | undefined,
+  all: boolean,
+): Transaction | undefined {
+  const { doc, schema } = state;
+  const head = state.selection.head;
+  type Change =
+    | { readonly kind: 'replace'; readonly from: number; readonly to: number; node: EditorNode }
+    | { readonly kind: 'line'; readonly pos: number; readonly line: EditorNode };
+  const changes: Change[] = [];
+  const theirs = new Set<number>();
+  for (const record of records === undefined ? [] : recordsOf(doc, records)) {
+    const { list, listPos } = record;
+    if (list === undefined || listPos === undefined || records === undefined) continue;
+    theirs.add(listPos);
+    if (list.type.name === 'bulletList') {
+      const node = fieldsFor(schema, list, records);
+      if (node !== undefined) {
+        changes.push({ kind: 'replace', from: listPos, to: listPos + list.nodeSize, node });
+      }
+      continue;
+    }
+    for (const line of record.lines) {
+      if (!all && head >= line.itemPos && head <= line.itemPos + line.item.nodeSize) continue;
+      changes.push({ kind: 'line', pos: line.itemPos, line: line.item });
+    }
+  }
+  doc.forEach((node, pos) => {
+    if (isFields(node) && !theirs.has(pos)) {
+      changes.push({
+        kind: 'replace',
+        from: pos,
+        to: pos + node.nodeSize,
+        node: listFor(schema, node),
+      });
+    }
+  });
+  if (changes.length === 0) return undefined;
+
+  const tr = state.tr;
+  let fix: { from: number; at: number; index: number; offset: number } | undefined;
+  // From the end, so that the positions before each change stay as they are.
+  changes.sort(
+    (a, b) => (b.kind === 'line' ? b.pos : b.from) - (a.kind === 'line' ? a.pos : a.from),
+  );
+  for (const change of changes) {
+    if (change.kind === 'replace') {
+      const old = tr.doc.nodeAt(change.from);
+      const cursor = old === null ? undefined : cursorInList(old, change.from, head);
+      tr.replaceWith(change.from, change.to, change.node);
+      // The cursor stays in its line, where it would otherwise go after the list.
+      if (cursor !== undefined) fix = { from: change.from, at: tr.steps.length, ...cursor };
+      continue;
+    }
+    const { pos, line } = change;
+    if (records === undefined) continue;
+    const wanted = lineFor(schema, recordLineText(line), records);
+    const next = wanted.node;
+    const same =
+      next.type === line.type &&
+      next.attrs['name'] === line.attrs['name'] &&
+      next.attrs['prefix'] === line.attrs['prefix'] &&
+      next.attrs['value'] === line.attrs['value'] &&
+      next.textContent === line.textContent;
+    if (same) continue;
+    if (next.type === line.type && next.type.name === RECORD_FIELD_NODE) {
+      // The same kind of line: the name goes into or out of the text, and the value stays put, so
+      // that what was typed in it keeps its place.
+      const wasHeld = line.attrs['name'] !== '';
+      if (wasHeld) tr.insertText(String(line.attrs['prefix']), pos + 1);
+      else if (wanted.cut > 0) tr.delete(pos + 1, pos + 1 + wanted.cut);
+      tr.setNodeMarkup(pos, undefined, next.attrs);
+      continue;
+    }
+    tr.replaceWith(pos, pos + line.nodeSize, next);
+  }
+  if (!tr.docChanged) return undefined;
+  if (fix !== undefined) {
+    const listPos = tr.mapping.slice(fix.at).map(fix.from);
+    const selection = selectionInList(tr.doc, listPos, fix.index, fix.offset);
+    if (selection !== undefined) tr.setSelection(selection);
+  }
+  return tr.setMeta('addToHistory', false).setMeta(RECORD_FIELDS_META, true);
+}
+
+/** Where the cursor is in a list: the line, and how far into its text as the file writes it. */
+function cursorInList(list: EditorNode, listPos: number, head: number) {
+  let pos = listPos + 1;
+  for (let index = 0; index < list.childCount; index += 1) {
+    const line = list.child(index);
+    if (head >= pos && head <= pos + line.nodeSize) {
+      // The text of an item is in its paragraph; a held name comes before the text.
+      const inner = line.type.name === 'listItem' ? head - pos - 2 : head - pos - 1;
+      const held = line.type.name === RECORD_FIELD_NODE && line.attrs['name'] !== '';
+      const before = held ? String(line.attrs['prefix']).length : 0;
+      return { index, offset: Math.max(0, inner) + before };
+    }
+    pos += line.nodeSize;
+  }
+  return undefined;
+}
+
+/** The selection at a line of a list, at an offset in its text as the file writes it. */
+function selectionInList(doc: EditorNode, listPos: number, index: number, offset: number) {
+  const list = doc.nodeAt(listPos);
+  if (list === null || index >= list.childCount) return undefined;
+  let pos = listPos + 1;
+  for (let at = 0; at < index; at += 1) pos += list.child(at).nodeSize;
+  const line = list.child(index);
+  if (line.type.name === RECORD_CHOICE_NODE) return NodeSelection.create(doc, pos);
+  if (line.type.name === 'listItem') {
+    const size = line.firstChild?.content.size ?? 0;
+    return TextSelection.create(doc, pos + 2 + Math.min(offset, size));
+  }
+  const held = line.attrs['name'] !== '';
+  const into = held ? offset - String(line.attrs['prefix']).length : offset;
+  return TextSelection.create(doc, pos + 1 + Math.min(Math.max(0, into), line.content.size));
 }
 
 function decorations(
@@ -264,23 +442,21 @@ function decorations(
   const cellStyle = resolveTableStyle(stylesheet, RESERVED_TABLE_STYLE)?.cellStyle ?? BODY_STYLE;
   const found: Decoration[] = [];
   for (const record of recordsOf(doc, records)) {
-    if (record.list === undefined || record.listPos === undefined) continue;
-    found.push(
-      Decoration.node(record.listPos, record.listPos + record.list.nodeSize, {
-        class: `${RECORD_FIELDS_CLASS} ${tableClass(RESERVED_TABLE_STYLE)}`,
-        title: `The fields of a record of ${type.label}`,
-      }),
-    );
+    if (!isFields(record.list)) continue;
     const seen = new Set<string>();
     for (const line of record.lines) {
       const itemEnd = line.itemPos + line.item.nodeSize;
       const field =
-        line.name === undefined || given.has(line.name)
+        line.name === undefined || given.has(line.name) || !line.held
           ? undefined
           : type.fields.find((each) => each.name === line.name);
-      const classes: string[] = [];
+      const classes = [paragraphClass(cellStyle)];
       let title: string | undefined;
-      if (line.name === undefined) {
+      // A line typed into a field is made one when the cursor leaves it; till then it is text.
+      const typing = !line.held && listFields(records).some((each) => each.name === line.name);
+      if (typing) {
+        // Nothing to mark yet.
+      } else if (line.name === undefined) {
         classes.push(FORM_INVALID_CLASS);
         title = 'A line of the fields is "name: value".';
       } else if (field === undefined) {
@@ -304,20 +480,14 @@ function decorations(
         }
       }
       if (field !== undefined) seen.add(field.name);
-      if (classes.length > 0 || title !== undefined) {
-        found.push(
-          Decoration.node(line.itemPos, itemEnd, {
-            ...(classes.length > 0 ? { class: classes.join(' ') } : {}),
-            ...(title !== undefined ? { title } : {}),
-          }),
-        );
-      }
-      if (line.item.firstChild?.type.name === 'paragraph') {
-        found.push(
-          Decoration.node(line.itemPos + 1, line.end + 1, { class: paragraphClass(cellStyle) }),
-        );
-      }
-      if (field === undefined) continue;
+      found.push(
+        Decoration.node(line.itemPos, itemEnd, {
+          class: classes.join(' '),
+          ...(title !== undefined ? { title } : {}),
+        }),
+      );
+      // A chosen line draws its label with its control.
+      if (field === undefined || line.item.type.name === RECORD_CHOICE_NODE) continue;
       found.push(
         Decoration.widget(line.start, labelWidget(field, type), {
           key: `record-label-${field.label}`,
@@ -326,30 +496,118 @@ function decorations(
           stopEvent: () => true,
         }),
       );
-      // The name and its colon are hidden behind the label; a chosen value behind its control.
-      const hiddenEnd = chosen(field) ? line.end : line.valueStart;
-      if (hiddenEnd > line.start) {
-        found.push(Decoration.inline(line.start, hiddenEnd, { class: RECORD_NAME_CLASS }));
-      }
-      const control =
-        field.type.kind === 'choice'
-          ? choiceControl(field, field.type.values, line.value)
-          : field.type.kind === 'yes-no'
-            ? yesNoControl(field, line.value)
-            : undefined;
-      if (control !== undefined) {
-        found.push(
-          Decoration.widget(line.end, control, {
-            key: `record-control-${field.name}-${line.value}`,
-            side: 1,
-            ignoreSelection: true,
-            stopEvent: () => true,
-          }),
-        );
-      }
     }
   }
   return DecorationSet.create(doc, found);
+}
+
+/** Writes a chosen value into its line. */
+function writeValue(view: EditorView, pos: number, value: string): void {
+  const node = view.state.doc.nodeAt(pos);
+  if (node?.type.name !== RECORD_CHOICE_NODE) return;
+  view.dispatch(view.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, value }));
+}
+
+function choiceControl(
+  view: EditorView,
+  getPos: () => number | undefined,
+  field: RecordField,
+  values: readonly string[],
+  current: string,
+): HTMLElement {
+  const select = view.dom.ownerDocument.createElement('select');
+  select.className = FORM_CONTROL_CLASS;
+  select.setAttribute('aria-label', field.label);
+  for (const value of ['', ...values]) {
+    const option = view.dom.ownerDocument.createElement('option');
+    option.value = value;
+    option.textContent = value === '' ? '—' : value;
+    select.append(option);
+  }
+  if (current !== '' && !values.includes(current)) {
+    const option = view.dom.ownerDocument.createElement('option');
+    option.value = current;
+    option.textContent = `${current} (not allowed)`;
+    select.append(option);
+  }
+  select.value = current;
+  select.disabled = !view.editable;
+  select.addEventListener('change', () => {
+    const pos = getPos();
+    if (pos !== undefined) writeValue(view, pos, select.value);
+  });
+  return select;
+}
+
+function yesNoControl(
+  view: EditorView,
+  getPos: () => number | undefined,
+  field: RecordField,
+  current: string,
+): HTMLElement {
+  const box = view.dom.ownerDocument.createElement('input');
+  box.type = 'checkbox';
+  box.className = FORM_CONTROL_CLASS;
+  box.setAttribute('aria-label', field.label);
+  box.checked = current === 'yes' || current === 'true';
+  box.disabled = !view.editable;
+  box.addEventListener('change', () => {
+    const pos = getPos();
+    if (pos !== undefined) writeValue(view, pos, box.checked ? 'yes' : 'no');
+  });
+  return box;
+}
+
+function labelElement(view: EditorView, field: RecordField, type: RecordType): HTMLElement {
+  const label = view.dom.ownerDocument.createElement('span');
+  label.className = `${RECORD_LABEL_CLASS} ${DRAWN_CLASS}`;
+  label.contentEditable = 'false';
+  label.textContent = field.label;
+  label.title = `The label of the field ${field.name}, drawn from the record type ${type.label}. Change the type to change it.`;
+  return label;
+}
+
+function labelWidget(field: RecordField, type: RecordType) {
+  return (view: EditorView): HTMLElement => labelElement(view, field, type);
+}
+
+/** How a chosen line is drawn: its label, and its list of values or its check box. */
+function choiceView(records: () => EditorRecords | undefined) {
+  return (initial: EditorNode, view: EditorView, getPos: () => number | undefined): NodeView => {
+    const dom = view.dom.ownerDocument.createElement('li');
+    let node = initial;
+    let drawn: { node: EditorNode; records: EditorRecords | undefined } | undefined;
+    const draw = (): void => {
+      const current = records();
+      if (drawn !== undefined && drawn.node.eq(node) && drawn.records === current) return;
+      drawn = { node, records: current };
+      dom.replaceChildren();
+      const name = String(node.attrs['name']);
+      const value = String(node.attrs['value']);
+      dom.dataset['stanzaField'] = name;
+      const field = current?.recordType.fields.find((each) => each.name === name);
+      if (field === undefined || current === undefined) {
+        dom.textContent = recordLineText(node);
+        return;
+      }
+      dom.append(labelElement(view, field, current.recordType));
+      if (field.type.kind === 'choice') {
+        dom.append(choiceControl(view, getPos, field, field.type.values, value));
+      } else dom.append(yesNoControl(view, getPos, field, value));
+    };
+    draw();
+    return {
+      dom,
+      update: (next) => {
+        if (next.type !== node.type) return false;
+        node = next;
+        draw();
+        return true;
+      },
+      stopEvent: (event) => event.target instanceof HTMLElement && event.target !== dom,
+      ignoreMutation: () => true,
+    };
+  };
 }
 
 /** The record that holds the cursor, if any. */
@@ -360,7 +618,7 @@ function recordAtCursor(state: EditorState, records: EditorRecords): RecordAt | 
   );
 }
 
-/** Adds a line for a field to a record, in the order of the type, with the cursor after it. */
+/** Adds a line for a field to a record, in the order of the type, with the cursor in it. */
 function addField(
   view: EditorView,
   records: EditorRecords,
@@ -368,33 +626,48 @@ function addField(
   field: RecordField,
 ): void {
   const { state } = view;
+  const { schema } = state;
   const record = recordsOf(state.doc, records).find((each) => each.headingPos === headingPos);
-  const { bulletList, listItem, paragraph } = state.schema.nodes;
-  if (record === undefined || bulletList === undefined || listItem === undefined) return;
-  if (paragraph === undefined) return;
-  const item = listItem.create(null, paragraph.create(null, state.schema.text(`${field.name}:`)));
+  if (record === undefined) return;
+  const prefix = prefixOf(field.name);
+  const line = chosen(field)
+    ? schemaNode(schema, RECORD_CHOICE_NODE).create({ name: field.name, prefix, value: '' })
+    : schemaNode(schema, RECORD_FIELD_NODE).create({ name: field.name, prefix });
   const order = listFields(records).map((each) => each.name);
   const rank = order.indexOf(field.name);
-  let tr: Transaction;
-  let cursor: number;
+  const tr = state.tr;
+  let at: number;
   if (record.list === undefined || record.listPos === undefined) {
-    const at = headingPos + record.heading.nodeSize;
-    tr = state.tr.insert(at, bulletList.create(null, item));
-    cursor = at + item.nodeSize - 1;
-  } else {
+    at = headingPos + record.heading.nodeSize;
+    tr.insert(at, schemaNode(schema, RECORD_FIELDS_NODE).create(null, line));
+    at += 1;
+  } else if (isFields(record.list)) {
     const before = record.lines.find(
-      (line) => line.name !== undefined && order.indexOf(line.name) > rank,
+      (each) => each.name !== undefined && order.indexOf(each.name) > rank,
     );
-    const at = before?.itemPos ?? record.listPos + record.list.nodeSize - 1;
-    tr = state.tr.insert(at, item);
-    cursor = at + item.nodeSize - 2;
+    at = before?.itemPos ?? record.listPos + record.list.nodeSize - 1;
+    tr.insert(at, line);
+  } else {
+    // A list that stays a list takes the line as text.
+    const item = schemaNode(schema, 'listItem').create(
+      null,
+      schemaNode(schema, 'paragraph').create(null, schema.text(prefix)),
+    );
+    const before = record.lines.find(
+      (each) => each.name !== undefined && order.indexOf(each.name) > rank,
+    );
+    at = before?.itemPos ?? record.listPos + record.list.nodeSize - 1;
+    tr.insert(at, item);
+    tr.setSelection(TextSelection.create(tr.doc, at + 2 + prefix.length));
+    view.dispatch(tr.scrollIntoView());
+    view.focus();
+    return;
   }
-  tr.setMeta(RECORD_FIELDS_STRUCTURE, true);
-  if (!chosen(field)) {
-    tr.insertText(' ', cursor);
-    cursor += 1;
-  }
-  tr.setSelection(TextSelection.create(tr.doc, cursor));
+  tr.setSelection(
+    line.type.name === RECORD_CHOICE_NODE
+      ? NodeSelection.create(tr.doc, at)
+      : TextSelection.create(tr.doc, at + 1),
+  );
   view.dispatch(tr.scrollIntoView());
   view.focus();
 }
@@ -448,102 +721,80 @@ function offer(state: EditorState, records: EditorRecords | undefined): Decorati
   );
 }
 
-/** The names of the lines of each record with a heading ID, a line that is none `undefined`. */
-function shapes(
-  doc: EditorNode,
-  records: EditorRecords,
-): ReadonlyMap<string, readonly (string | undefined)[]> {
-  const found = new Map<string, readonly (string | undefined)[]>();
-  for (const record of recordsOf(doc, records)) {
-    const id: unknown = record.heading.attrs['id'];
-    if (typeof id !== 'string' || record.list === undefined) continue;
-    found.set(
-      id,
-      record.lines.map((line) => line.name),
-    );
-  }
-  return found;
-}
-
-/**
- * Whether the lines after a change keep the names they had: a line may go, and a line that was
- * not one of `name: value` may become anything, but a name is never changed and no line is added.
- */
-function keeps(before: readonly (string | undefined)[], after: readonly (string | undefined)[]) {
-  let at = 0;
-  for (const name of after) {
-    while (at < before.length && before[at] !== undefined && before[at] !== name) at += 1;
-    if (at >= before.length) return false;
-    at += 1;
-  }
-  return true;
-}
-
-/** Whether `pos` is in a line of fields whose value is chosen with a control, not typed. */
-export function inChosenLine(
-  state: EditorState,
-  pos: number,
-  records: EditorRecords | undefined,
-): boolean {
-  if (records === undefined) return false;
-  const given = givenFields(records.rule);
-  for (const record of recordsOf(state.doc, records)) {
-    if (record.listPos === undefined || pos <= record.listPos || pos >= record.end) continue;
-    const line = record.lines.find(
-      (each) => pos > each.itemPos && pos < each.itemPos + each.item.nodeSize,
-    );
-    if (line?.name === undefined || given.has(line.name)) return false;
-    return chosen(records.recordType.fields.find((each) => each.name === line.name));
-  }
-  return false;
-}
-
-/** Whether a transaction keeps the names of the fields of every record (ADR 0118). */
-export function keepsRecordFields(tr: Transaction, records: EditorRecords | undefined): boolean {
-  if (records === undefined || !tr.docChanged) return true;
-  if (tr.getMeta(RECORD_FIELDS_STRUCTURE) === true) return true;
-  const before = shapes(tr.before, records);
-  if (before.size === 0) return true;
-  for (const [id, after] of shapes(tr.doc, records)) {
-    const was = before.get(id);
-    if (was !== undefined && !keeps(was, after)) return false;
-  }
-  return true;
-}
-
-/**
- * Keeps the cursor out of what is hidden: the name of a field, and a value that is chosen. Moving
- * back it goes before the line, else to where the value starts or after the line.
- */
-function outOfHidden(
-  oldState: EditorState,
-  state: EditorState,
-  records: EditorRecords | undefined,
-): Transaction | undefined {
-  if (records === undefined) return undefined;
+/** The line of fields at the selection: the line the cursor is in, or a selected chosen line. */
+function lineAtSelection(state: EditorState): { pos: number; node: EditorNode } | undefined {
   const { selection } = state;
-  if (!selection.empty || selection.eq(oldState.selection)) return undefined;
-  const { $head } = selection;
-  if ($head.parent.type.name !== 'paragraph' || $head.depth < 3) return undefined;
-  const itemPos = $head.before($head.depth - 1);
-  const record = recordsOf(state.doc, records).find(
-    (each) => itemPos > (each.listPos ?? Infinity) && itemPos < each.end,
+  if (selection instanceof NodeSelection && selection.node.type.name === RECORD_CHOICE_NODE) {
+    return { pos: selection.from, node: selection.node };
+  }
+  const { $from } = selection;
+  if ($from.parent.type.name !== RECORD_FIELD_NODE) return undefined;
+  return { pos: $from.before(), node: $from.parent };
+}
+
+/**
+ * Enter in a line of fields goes to the next line, or after the list, where a paragraph is made
+ * if there is no text to go to. No line is added by typing (ADR 0118).
+ */
+export function enterInFields(state: EditorState, dispatch: (tr: Transaction) => void): boolean {
+  const line = lineAtSelection(state);
+  if (line === undefined) return false;
+  const { doc } = state;
+  const next = line.pos + line.node.nodeSize;
+  const after = doc.nodeAt(next);
+  const tr = state.tr;
+  if (after !== null && after.type.name === RECORD_CHOICE_NODE) {
+    tr.setSelection(NodeSelection.create(doc, next));
+  } else if (after !== null) {
+    tr.setSelection(TextSelection.create(doc, next + 1 + after.content.size));
+  } else {
+    const listEnd = next + 1;
+    const block = doc.nodeAt(listEnd);
+    if (block?.isTextblock !== true) {
+      tr.insert(listEnd, schemaNode(state.schema, 'paragraph').create());
+    }
+    tr.setSelection(TextSelection.create(tr.doc, listEnd + 1));
+  }
+  dispatch(tr.scrollIntoView());
+  return true;
+}
+
+/**
+ * Backspace at the start of a line of fields and Delete at its end do not join it with the line
+ * next to it, which would take its name; in an empty line they remove it (ADR 0137).
+ */
+export function deleteInFields(
+  state: EditorState,
+  dispatch: (tr: Transaction) => void,
+  forward: boolean,
+): boolean {
+  const { selection } = state;
+  const { $from } = selection;
+  if (!selection.empty || $from.parent.type.name !== RECORD_FIELD_NODE) return false;
+  const atEdge = forward
+    ? $from.parentOffset === $from.parent.content.size
+    : $from.parentOffset === 0;
+  if (!atEdge) return false;
+  if ($from.parent.content.size > 0) return true;
+  const list = $from.node(-1);
+  const from = list.childCount === 1 ? $from.before(-1) : $from.before();
+  const to = list.childCount === 1 ? $from.after(-1) : $from.after();
+  const tr = state.tr.delete(from, to);
+  dispatch(
+    tr.setSelection(Selection.near(tr.doc.resolve(Math.min(from, tr.doc.content.size)), -1)),
   );
-  const line = record?.lines.find((each) => each.itemPos === itemPos);
-  if (line?.name === undefined) return undefined;
-  const field = records.recordType.fields.find((each) => each.name === line.name);
-  if (field === undefined || givenFields(records.rule).has(field.name)) return undefined;
-  const pos = $head.pos;
-  const isChosen = chosen(field);
-  const hiddenEnd = isChosen ? line.end + 1 : line.valueStart;
-  if (pos >= hiddenEnd) return undefined;
-  const back = oldState.selection.head > pos;
-  let target: Selection | null;
-  if (back) target = Selection.findFrom(state.doc.resolve(itemPos), -1, true);
-  else if (isChosen)
-    target = Selection.findFrom(state.doc.resolve(itemPos + line.item.nodeSize), 1, true);
-  else target = TextSelection.create(state.doc, line.valueStart);
-  return target === null ? undefined : state.tr.setSelection(target);
+  return true;
+}
+
+/** Text pasted into a line of fields goes in as one line of text, without marks or blocks. */
+function pasteInFields(view: EditorView, slice: Slice): boolean {
+  const line = lineAtSelection(view.state);
+  if (line === undefined) return false;
+  if (line.node.type.name === RECORD_CHOICE_NODE) return true;
+  const text = slice.content.textBetween(0, slice.content.size, ' ', ' ').replace(/\s+/g, ' ');
+  const { from, to } = view.state.selection;
+  view.dispatch(view.state.tr.insertText(text, from, to).scrollIntoView());
+  return true;
 }
 
 /** The positions of the headings of the records, which take the style `record-heading` (ADR 0126). */
@@ -645,7 +896,10 @@ export function recordViewAt(
   return record === undefined ? undefined : recordView(doc, record, records);
 }
 
-/** Insert record: a heading and its list of fields, after the record at the cursor (ADR 0118). */
+/**
+ * Insert record: a heading and its list of fields, after the record at the cursor (ADR 0118). The
+ * list is written as text, as in the file; the editor turns it into fields (ADR 0137).
+ */
 export function insertRecord(state: EditorState, records: EditorRecords): Transaction | string {
   const { heading, bulletList, listItem, paragraph } = state.schema.nodes;
   if (heading === undefined || bulletList === undefined || listItem === undefined) {
@@ -701,7 +955,7 @@ export function insertRecord(state: EditorState, records: EditorRecords): Transa
       ),
     );
   }
-  const tr = state.tr.insert(at, made).setMeta(RECORD_FIELDS_STRUCTURE, true);
+  const tr = state.tr.insert(at, made);
   tr.setSelection(TextSelection.create(tr.doc, at + 1 + prefix.length));
   return tr.scrollIntoView();
 }
@@ -712,21 +966,33 @@ export interface RecordSectionsOptions {
   /** The records of the document's type, if it has them. */
   readonly records: () => EditorRecords | undefined;
   readonly stylesheet: () => Stylesheet;
-  /** True while the document is replaced as a whole. */
-  readonly replacing: () => boolean;
 }
 
 export const RecordSections = Extension.create<RecordSectionsOptions>({
   name: 'stanzaRecordSections',
+  // Before the keys of the editor, which would split or join a line of fields.
+  priority: 1000,
   addOptions: () => ({
     records: () => undefined,
     stylesheet: () => {
       throw new Error('RecordSections needs a stylesheet.');
     },
-    replacing: () => false,
   }),
+  addKeyboardShortcuts() {
+    const run =
+      (command: (state: EditorState, dispatch: (tr: Transaction) => void) => boolean) =>
+      ({ editor }: { editor: { state: EditorState; view: EditorView } }) =>
+        command(editor.state, (tr) => {
+          editor.view.dispatch(tr);
+        });
+    return {
+      Enter: run(enterInFields),
+      Backspace: run((state, dispatch) => deleteInFields(state, dispatch, false)),
+      Delete: run((state, dispatch) => deleteInFields(state, dispatch, true)),
+    };
+  },
   addProseMirrorPlugins() {
-    const { records, stylesheet, replacing } = this.options;
+    const { records, stylesheet } = this.options;
     return [
       // Which headings are records', for the marks they may carry (B-362).
       new Plugin<() => EditorRecords | undefined>({
@@ -743,8 +1009,12 @@ export const RecordSections = Extension.create<RecordSectionsOptions>({
               : old,
         },
         props: {
-          // A letter typed next to the list of a choice would go into its hidden text (B-394).
-          handleTextInput: (view, from) => inChosenLine(view.state, from, records()),
+          nodeViews: { [RECORD_CHOICE_NODE]: choiceView(records) },
+          handlePaste: (view, _event, slice) => pasteInFields(view, slice),
+          // Text typed over a selected chosen line would have no line to go in.
+          handleTextInput: (view) =>
+            view.state.selection instanceof NodeSelection &&
+            view.state.selection.node.type.name === RECORD_CHOICE_NODE,
           decorations: (state) => {
             const set = recordsKey.getState(state) ?? DecorationSet.empty;
             const current = records();
@@ -762,8 +1032,14 @@ export const RecordSections = Extension.create<RecordSectionsOptions>({
             return extra.length === 0 ? set : set.add(state.doc, extra);
           },
         },
-        filterTransaction: (tr) => replacing() || keepsRecordFields(tr, records()),
-        appendTransaction: (_, oldState, state) => outOfHidden(oldState, state, records()),
+        // The lists of the records become fields, and fields that are no record's list a list.
+        appendTransaction: (transactions, _old, state) => {
+          const all = transactions.some((tr) => tr.getMeta(RECORDS_META) === true);
+          const moved = transactions.some((tr) => tr.docChanged || tr.selectionSet);
+          if (!all && !moved) return undefined;
+          const tr = fieldsTransaction(state, records(), all);
+          return tr;
+        },
       }),
     ];
   },
