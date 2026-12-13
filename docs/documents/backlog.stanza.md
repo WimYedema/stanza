@@ -204,20 +204,6 @@ Postponed by the product owner on 2026-12-12 to the release after 0.6.0.
 
 Asked for in test T-11 of the second acceptance test of 0.6.0, on 2026-12-12. Under a record heading, `-`  turns at once into the fields of the record (ADR 0137), so typing `deadline: 2027-03-01` reads as filling in a value, not as making a field, and nothing says that the line names no field until the cursor leaves it. Offer to add the field as the name is typed, for example when `:` ends a name that the record type does not have, with the hint "Add field deadline…" (ADR 0127). A proposal for the product owner to decide.
 
-<!-- stanza: #a20p047af3 -->
-### B-404: + Row puts the cursor in the first cell to fill in
-
-- size: XS
-
-Asked for in test T-9 of the second acceptance test of 0.6.0, on 2026-12-12. "+ Row" in a table of records writes the next key into the new row (B-393), but leaves the cursor where it was. Put the cursor in the new row, in the first cell after the key cell, so the person can type at once.
-
-<!-- stanza: #avjmntqmjd -->
-### B-407: Turn into a form skips empty rows
-
-- size: XS
-
-Asked for in test T-10 of the second acceptance test of 0.6.0, on 2026-12-13. Table in the top bar inserts a table with a header row, so a person who wants a form must fill in the header row as one of the fields. Turn into a form (`planTurnIntoForm` in `editor/src/commands/tables.ts`) refuses a row whose label names no field, an empty one too. Leave out rows whose cells are all empty, so that the header row can stay empty.
-
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review
 

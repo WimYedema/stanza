@@ -2347,3 +2347,23 @@ Built (ADR 0142), after the product owner chose on 2026-12-16 that a reference f
 Release 0.7.0 should get authors to use data without needing to learn its model (product owner, 2026-12-16). The document editor uses the words of the model today: record type, data set, record, field. Where an author works on a page, use the words of the page: a table has columns and rows, a section has properties, a group of such sections is a list ("the list of requirements"), and the choice of what a column holds is "Values: number". The data editor and `stanza.yaml` keep the words of the model, and each place in the document editor that changes `stanza.yaml` says, in a short line, what it wrote there, so the model can be found and is never hidden. Go through the Properties tab, the hints, the messages and the commands, and write the words into `ux-principles`. Before B-411 and B-414, whose words follow it.
 
 Built (ADR 0146): principle 19 of `ux-principles`, "The author's words, not the model's", with its rules, the words in use and why, chosen with the product owner after a review of the words of Word, Excel, Notion and Airtable. The Properties tab, the record hints, the toolbar, the editor's titles and the messages after Add property and Add properties to these sections use them. The data editor, `stanza.yaml`, the CLI and the messages of the checks keep the model's words.
+
+<!-- stanza: #avjmntqmjd -->
+## B-407: Turn into a form skips empty rows
+
+- size: XS
+- done: 2026-12-13
+
+Asked for in test T-10 of the second acceptance test of 0.6.0, on 2026-12-13. Table in the top bar inserts a table with a header row, so a person who wants a form must fill in the header row as one of the fields. Turn into a form (`planTurnIntoForm` in `editor/src/commands/tables.ts`) refuses a row whose label names no field, an empty one too. Leave out rows whose cells are all empty, so that the header row can stay empty.
+
+Built: `planTurnIntoForm` in `editor/src/commands/tables.ts` leaves out rows whose cells are all empty, such as the empty header row of a new table, and refuses a table with nothing in it, with a reason.
+
+<!-- stanza: #a20p047af3 -->
+## B-404: + Row puts the cursor in the first cell to fill in
+
+- size: XS
+- done: 2026-12-13
+
+Asked for in test T-9 of the second acceptance test of 0.6.0, on 2026-12-12. "+ Row" in a table of records writes the next key into the new row (B-393), but leaves the cursor where it was. Put the cursor in the new row, in the first cell after the key cell, so the person can type at once.
+
+Built: after "+ Row" the cursor goes to the first empty cell of the new row (`toFirstEmptyCell` in `editor/src/commands/tables.ts`): the cell after the key in a table of records, which B-393 fills in, the first cell in any other table. The top bar keeps the focus in the editor, so typing goes there.
