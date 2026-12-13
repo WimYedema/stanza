@@ -2265,3 +2265,23 @@ Built: `BUILT_IN_BREAK_STYLE` in `core/src/stylesheet.ts` draws `* * *`.
 Test T-7 of the second acceptance test of 0.6.0, after B-401. With `heading-like-body: error` in `stanza.yaml`, the Style editor still showed the check as a warning. The level reached it, but its problems line always had the colours of a warning, and the checks in the inspector of a style always a yellow border.
 
 Built: the problems line of the Style editor takes the colours of errors and counts the errors when a check is one (`showLooks` in `webview/styles/main.ts`), and the checks in the inspector of a style get a red border and "Error:" (`showChecks` in `webview/styles/panel.ts`). The product owner accepted it without another acceptance test.
+
+<!-- stanza: #avjmntqmjd -->
+## B-407: Turn into a form skips empty rows
+
+- size: XS
+- done: 2026-12-13
+
+Asked for in test T-10 of the second acceptance test of 0.6.0, on 2026-12-13. Table in the top bar inserts a table with a header row, so a person who wants a form must fill in the header row as one of the fields. Turn into a form (`planTurnIntoForm` in `editor/src/commands/tables.ts`) refuses a row whose label names no field, an empty one too. Leave out rows whose cells are all empty, so that the header row can stay empty.
+
+Built: `planTurnIntoForm` in `editor/src/commands/tables.ts` leaves out rows whose cells are all empty, such as the empty header row of a new table, and refuses a table with nothing in it, with a reason.
+
+<!-- stanza: #a20p047af3 -->
+## B-404: + Row puts the cursor in the first cell to fill in
+
+- size: XS
+- done: 2026-12-13
+
+Asked for in test T-9 of the second acceptance test of 0.6.0, on 2026-12-12. "+ Row" in a table of records writes the next key into the new row (B-393), but leaves the cursor where it was. Put the cursor in the new row, in the first cell after the key cell, so the person can type at once.
+
+Built: after "+ Row" the cursor goes to the first empty cell of the new row (`toFirstEmptyCell` in `editor/src/commands/tables.ts`): the cell after the key in a table of records, which B-393 fills in, the first cell in any other table. The top bar keeps the focus in the editor, so typing goes there.

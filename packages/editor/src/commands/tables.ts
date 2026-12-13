@@ -116,10 +116,22 @@ export function planTurnIntoForm(state: EditorState, type: RecordType): Plan {
       'The table holds records of a type, a row each; a form holds one record.',
     );
   }
-  const rows: EditorNode[] = [];
-  table.forEach((row) => rows.push(row));
-  if (rows.some((row) => row.childCount !== 2)) {
+  const all: EditorNode[] = [];
+  table.forEach((row) => all.push(row));
+  if (all.some((row) => row.childCount !== 2)) {
     return refuse('not-applicable', 'A form has two columns: a label and a value.');
+  }
+  // Rows with nothing in them are left out, such as the empty header row of a new table (B-407).
+  const filled = (row: EditorNode): boolean => {
+    let any = false;
+    row.forEach((cell) => {
+      if (cellText(cell).trim() !== '') any = true;
+    });
+    return any;
+  };
+  const rows = all.filter(filled);
+  if (rows.length === 0) {
+    return refuse('not-applicable', 'The table is empty: write the labels in its first column.');
   }
   const labels = rows.map((row) => (row.firstChild === null ? '' : cellText(row.firstChild)));
   const fields = matchFields(labels, type);
@@ -192,6 +204,30 @@ function writeNextKey(
   tr.insertText(nextInSequence(sequence, keys), cellPos + 2);
 }
 
+/**
+ * Puts the cursor in the first empty cell of the row at `index` of the table at `tableAt`, so a
+ * new row is filled in at once (B-404): after its key in a table of records, else in its first
+ * cell. A row with no empty cell gets the cursor in its first cell.
+ */
+function toFirstEmptyCell(tr: Transaction, tableAt: number, index: number): void {
+  const table = tr.doc.nodeAt(tableAt);
+  if (table === null || index < 0 || index >= table.childCount) return;
+  let rowAt = tableAt + 1;
+  for (let at = 0; at < index; at++) rowAt += table.child(at).nodeSize;
+  const row = table.child(index);
+  let target: number | undefined;
+  let first: number | undefined;
+  let cellAt = rowAt + 1;
+  row.forEach((cell) => {
+    first ??= cellAt;
+    if (target === undefined && cell.textContent.trim() === '') target = cellAt;
+    cellAt += cell.nodeSize;
+  });
+  const cell = target ?? first;
+  if (cell === undefined) return;
+  tr.setSelection(TextSelection.near(tr.doc.resolve(cell + 1)));
+}
+
 const firstRowIsHeader = (table: EditorNode): boolean =>
   table.firstChild?.firstChild?.type.name === 'tableHeader';
 
@@ -224,6 +260,7 @@ export function planTable(state: EditorState, command: EditorCommand): Plan {
       const tableAt = rect.tableStart - 1;
       for (const tr of plan.transactions) {
         writeNextKey(tr, tableAt, row, command.recordTypes ?? []);
+        toFirstEmptyCell(tr, tableAt, row);
       }
       return plan;
     }

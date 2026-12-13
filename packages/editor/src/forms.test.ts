@@ -176,6 +176,25 @@ describe('a form in the editor (ADR 0113)', () => {
     });
   });
 
+  it('leaves out empty rows, such as the empty header row of a new table (B-407)', () => {
+    const api = open('|  |  |\n| --- | --- |\n| Name | Kestrel |\n|  |  |\n| Tier | gold |\n');
+    api.selectAt(api.getSelectionPath().at(-1)?.pos ?? 0);
+    expect(api.run({ type: 'turn-into-form', recordType: SUPPLIER }).ok).toBe(true);
+    expect(text(api)).toContain(
+      '| Name | Kestrel |\n| --- | --- |\n| Size |  |\n| Tier | gold |\n| Certified |  |',
+    );
+  });
+
+  it('refuses a table with nothing in it', () => {
+    const api = open('|  |  |\n| --- | --- |\n|  |  |\n');
+    api.selectAt(1);
+    expect(api.run({ type: 'turn-into-form', recordType: SUPPLIER })).toEqual({
+      ok: false,
+      reason: 'not-applicable',
+      message: 'The table is empty: write the labels in its first column.',
+    });
+  });
+
   it('refuses a table whose labels name no field', () => {
     const api = open('| Colour | blue |\n| --- | --- |\n');
     api.selectAt(1);

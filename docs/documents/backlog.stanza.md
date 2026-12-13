@@ -27,6 +27,8 @@ On 2026-12-10 the product owner put the aids for navigating the code with less c
 
 On 2026-12-10 the product owner set the content of release 0.6.0, the data release: finish what is there rather than start new themes. In this order: B-364, B-360, B-242 and B-352, then a walk through the extension and Word, and the changelog.
 
+On 2026-12-13, after 0.6.0 was released, the product owner put the items left from its acceptance test first. Proposed order: B-407 and B-404, which are clear; B-398, which needs a check in Word for desktop; then B-389 and B-405, which need a decision of the product owner first.
+
 <!-- stanza: #40fkgxsg9v -->
 ## Theme: Found in the acceptance test of release 0.6.0
 
@@ -136,26 +138,12 @@ Found on 2026-12-12: the editor draws what Word does. A table has no space of it
 
 Postponed by the product owner on 2026-12-12 to the release after 0.6.0.
 
-<!-- stanza: #a20p047af3 -->
-### B-404: + Row puts the cursor in the first cell to fill in
-
-- size: XS
-
-Asked for in test T-9 of the second acceptance test of 0.6.0, on 2026-12-12. "+ Row" in a table of records writes the next key into the new row (B-393), but leaves the cursor where it was. Put the cursor in the new row, in the first cell after the key cell, so the person can type at once.
-
 <!-- stanza: #85kydxa78d -->
 ### B-405: Adding a field to a record in a section by typing
 
 - size: S
 
 Asked for in test T-11 of the second acceptance test of 0.6.0, on 2026-12-12. Under a record heading, `-`  turns at once into the fields of the record (ADR 0137), so typing `deadline: 2027-03-01` reads as filling in a value, not as making a field, and nothing says that the line names no field until the cursor leaves it. Offer to add the field as the name is typed, for example when `:` ends a name that the record type does not have, with the hint "Add field deadline…" (ADR 0127). A proposal for the product owner to decide.
-
-<!-- stanza: #avjmntqmjd -->
-### B-407: Turn into a form skips empty rows
-
-- size: XS
-
-Asked for in test T-10 of the second acceptance test of 0.6.0, on 2026-12-13. Table in the top bar inserts a table with a header row, so a person who wants a form must fill in the header row as one of the fields. Turn into a form (`planTurnIntoForm` in `editor/src/commands/tables.ts`) refuses a row whose label names no field, an empty one too. Leave out rows whose cells are all empty, so that the header row can stay empty.
 
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review
