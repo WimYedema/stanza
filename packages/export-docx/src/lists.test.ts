@@ -102,7 +102,7 @@ describe('a list of figures or tables in DOCX', () => {
   it('lists the captions of its kind as they are drawn, linked to their blocks', async () => {
     const xml = await documentXml(BODY, false);
     expect(entries(xml)).toEqual(['Figure 1. The "pump" house.', 'Table 1. Measurements.']);
-    expect(xml).toContain('w:anchor="stanza_aaaaaaaaaa"');
+    expect(xml).toContain('w:anchor="_stanza_aaaaaaaaaa"');
     expect(xml).not.toContain('TC ');
     expect(xml).not.toContain('\\f F');
   });
