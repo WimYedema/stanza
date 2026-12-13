@@ -19,7 +19,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407, B-404 and B-398 are built in pull request #66; next B-389 and B-405, which need a decision of the product owner first.
+Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407, B-404 and B-398 are done; next B-389 and B-405, which need a decision of the product owner first.
 
 The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-410 (done 2026-12-16), B-389 and B-405; B-426 (done 2026-12-16); B-425, B-429, B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
@@ -460,15 +460,6 @@ One kind of inline reference that shows a property of its target, kept up to dat
 - depends-on: B-408
 
 B-408 in every other place inline text can be: headings, list items and table cells, with the table of contents, the navigation and the DOCX agreeing, and marks, references and the source kept through editing, the clipboard and round trips. What B-200 asked for.
-
-<!-- stanza: #gt1vykxv6z -->
-### B-398: Links in a protected DOCX go to the top of the document
-
-- size: S
-
-Test T-11, step 5. A reference to a heading in the DOCX goes to the top of the document in Word, and Word warns that some links are outside the document. The product owner found on 2026-12-12 that it happens only while the document is protected: with the protection taken off, the links work. A build protects a document for comments by default (`review-protection`, ADR 0084). Find what Word does with a link to a bookmark in a protected document, and whether the bookmarks or the links can be written so that it follows them; else say in the guide that links work once the protection is off. In Word online the same file follows its links while protected, so the DOCX is valid and this is how Word for desktop handles a protected document. Left to try: a `HYPERLINK \l` field in place of the `w:hyperlink` element, checked in Word for desktop; if that does not help, the note in the guide.
-
-Put on the backlog for a later release by the product owner on 2026-12-12.
 
 <!-- stanza: #8z7rczgp9h -->
 ## Theme: Pipeline (CLI, no editor)

@@ -2367,3 +2367,15 @@ Built: `planTurnIntoForm` in `editor/src/commands/tables.ts` leaves out rows who
 Asked for in test T-9 of the second acceptance test of 0.6.0, on 2026-12-12. "+ Row" in a table of records writes the next key into the new row (B-393), but leaves the cursor where it was. Put the cursor in the new row, in the first cell after the key cell, so the person can type at once.
 
 Built: after "+ Row" the cursor goes to the first empty cell of the new row (`toFirstEmptyCell` in `editor/src/commands/tables.ts`): the cell after the key in a table of records, which B-393 fills in, the first cell in any other table. The top bar keeps the focus in the editor, so typing goes there.
+
+<!-- stanza: #gt1vykxv6z -->
+## B-398: Links in a protected DOCX go to the top of the document
+
+- size: S
+- done: 2026-12-13
+
+Test T-11, step 5. A reference to a heading in the DOCX goes to the top of the document in Word, and Word warns that some links are outside the document. The product owner found on 2026-12-12 that it happens only while the document is protected: with the protection taken off, the links work. A build protects a document for comments by default (`review-protection`, ADR 0084). Find what Word does with a link to a bookmark in a protected document, and whether the bookmarks or the links can be written so that it follows them; else say in the guide that links work once the protection is off. In Word online the same file follows its links while protected, so the DOCX is valid and this is how Word for desktop handles a protected document. Left to try: a `HYPERLINK \l` field in place of the `w:hyperlink` element, checked in Word for desktop; if that does not help, the note in the guide.
+
+Put on the backlog for a later release by the product owner on 2026-12-12.
+
+Built: when Word updates a table of contents or a list of figures it deletes the bookmarks the old entries link to, so the entries link to a bookmark of their own, `_Toc_<id>`, and the block's own bookmark stays (ADRs 0140, 0141). Checked by the product owner in Word for desktop, protected.
