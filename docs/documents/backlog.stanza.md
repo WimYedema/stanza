@@ -19,7 +19,9 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407 and B-404 are done; next B-398, which needs a check in Word for desktop, then B-389 and B-405, which need a decision of the product owner first. After them the themes below, in their order.
+Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407 and B-404 are done; next B-398, which needs a check in Word for desktop, then B-389 and B-405, which need a decision of the product owner first.
+
+The content of the next release, set by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
@@ -97,13 +99,6 @@ Tables, merge repeated values: `merge-repeats` on a column merges adjacent equal
 - size: M
 
 Tables, merged cells: `colspan` and `rowspan`, probably as a marker on the cell in the `stanza-table` body. ADR first.
-
-<!-- stanza: #88sfbb6kgh -->
-### B-321: What a reference shows: a field of the record it names
-
-- size: M
-
-What a reference shows: a field of the record it names, in place of its title. One mechanism for every place a reference is drawn: a reference field in a view (the column Refines of `adr-index` shows the titles of the ADRs, where their numbers would make the chains easier to follow; ADR 0119), a reference in the body text (item 176: the number or the title of the target) and a metadata value (ADR 0081). Possible forms: a field path in a view (`refines.number`), a default per record type (`shows: number`), or both. The rows written into the file (ADR 0120) follow it. In the body text, an atom in the shape of ADR 0133, `stanza:field:<name>:<target>`. ADR first. Asked for by the product owner on 2026-12-06, after item 319.
 
 <!-- stanza: #b6dnk1gnmg -->
 ### B-361: Record fields drawn as a list
@@ -282,35 +277,27 @@ The references inside one document are done (items 116 to 118, 120; item 177 is 
 
 Editor, references to other documents (ADR 0073): the list of headings of "make a reference" (item 118) and of the `@` shorthand (item 120) also offers the headings of the other documents of the project, the current document first and each group marked with its document. The extension host sends them to the webview, as it does the used IDs, and again when a document changes. Added with item 31.
 
-<!-- stanza: #1bnnyb134b -->
-### B-126: Follow and find references
-
-- size: M
-
-Follow and find references: navigation implemented (ADR 0077): Ctrl/Cmd-click with hover/modifier hints and immediate feedback; optional relative Stanza filename checked against the definitive project-wide ID; stale-path warnings and explicit single/bulk fixes; file-only links open the document, never guessing title fragments. Remaining: "Find references" from a small backlinks glyph in the editor gutter beside a heading, visible on hover or while the cursor is inside that heading, with tooltip "Find references to this heading" and optionally a count when the index is ready. Also expose a keyboard command and context-menu action. Open one searchable picker of incoming references, showing the source document, containing heading and a short excerpt; selecting a result navigates to the referring location. Use immutable IDs and the shared project index across documents, including references with stale filename hints. The glyph must not shift content or enter exports. Start without a persistent panel; target previews can follow with item 195. Added with item 31; navigation and backlinks refinements requested by the product owner.
-
 <!-- stanza: #z1bp4jk4cp -->
-### B-127: Appendix numbering: a paragraph style property for the number scheme
+### B-127: Document parts, such as appendices, design and ADR first
 
-- size: S
+- size: L
 
-Appendix numbering: a paragraph style property for the number scheme (`decimal` or `upper-alpha`) and an optional prefix, so that an `appendix-heading` style based on `heading-1` is numbered `A`, `A.1` or `Appendix A`; used by `numberHeadings`, the table of contents, the editor and the DOCX. A decision in the stylesheet, as `numbered` is (ADR 0011), so the content holds no numbers. ADR first. Per document; it does not depend on composing documents. Added with item 32.
+A document can have two or more parts, each with styles of its own: the body, then appendices. Proposed by the product owner on 2026-12-13, in place of a number scheme for appendix headings. A heading of a part style, such as `appendices`, starts a part. A part has its own page layout, with a cover page of its own if it wants one, such as a page that says "Appendices", and its headings are numbered in a scheme of their own that starts again in the part, `A`, `A.1` or `Appendix A`. The table of contents shows the part as a level of its own, and Word gets a section of its own for it. The content holds no numbers: the scheme is a decision of the stylesheet, as `numbered` is (ADR 0011). Builds on the page layouts and covers of ADRs 0019 and 0100. ADR first.
 
-<!-- stanza: #b04ed4bvfw -->
-### B-199: Document metadata values, first implementation
+<!-- stanza: #wee98s9hfb -->
+### B-408: A reference shows a property of its target, design and ADR first
+
+- size: L
+
+One kind of inline reference that shows a property of its target, kept up to date, in place of four items merged on 2026-12-13 (B-176, B-199, B-200 and B-321): a value of the document's own metadata, such as its number (ADR 0081), which since ADR 0109 is a record of its document type's metadata record type; the title of a heading or the caption of a figure or table; and a field of a record that a reference names, also in a view (the column Refines of `adr-index` could show numbers). Document format 2 and the atoms of ADRs 0102 and 0133, `stanza:<property>[:<name>][:<target>]`, are built and carry it. The ADR decides the form of each, whether a title may point into another document, as a number may not, and the default a record type gives, such as `shows: number`. Then build it for top-level paragraphs, with the editor showing the value and the field on hover, and the DOCX the value, and the rows written into a file following it (ADR 0120). An unknown field is a diagnostic; the label is never shown in place of a value.
+
+<!-- stanza: #6pzgvp5s5c -->
+### B-409: References to properties in headings, lists and cells
 
 - size: M
-- depends-on: B-146
+- depends-on: B-408
 
-Document metadata values, first implementation (ADR 0081): implement plain-text metadata references end to end for top-level paragraphs, including semantic model, document format 2 with lossless format-1 compatibility and explicit migration, deterministic parsing/serialization and migration tests, validation with applicable project defaults, editor insertion and live read-only resolved display with field-name hover, and structural DOCX export tests. Keep references in source, not copied values. Until item 200, explicitly diagnose unsupported placements without silently losing or rewriting content. Formatting the reference itself is later work. Depends on item 146. Taken out of the current priorities by the product owner, 2026-11-25.
-
-<!-- stanza: #xf7s5zhnbs -->
-### B-200: Document metadata values, remaining inline contexts
-
-- size: M
-- depends-on: B-199
-
-Document metadata values, remaining inline contexts (ADR 0081): extend item 199 to all other supported inline text, including headings, lists and table cells. Keep heading text, table of contents, navigation and export consistent with resolved metadata; preserve adjacent marks, references and source through editing, clipboard and round trips. Values remain plain text; formatting the reference itself is later work. Test missing values, defaults and updates in each affected context. Depends on item 199. Taken out of the current priorities by the product owner, 2026-11-25.
+B-408 in every other place inline text can be: headings, list items and table cells, with the table of contents, the navigation and the DOCX agreeing, and marks, references and the source kept through editing, the clipboard and round trips. What B-200 asked for.
 
 <!-- stanza: #gt1vykxv6z -->
 ### B-398: Links in a protected DOCX go to the top of the document
@@ -512,7 +499,7 @@ Compose documents from single-sourced fragments in other Stanza documents or mar
 
 - size: L
 
-ID-based content inclusion, design and ADR: include an identified fragment from another Stanza document or a marked source-code comment, read-only initially. Consider `![label](relative-file#id)` for inclusion, distinct from `[label](target)` navigation, instead of assuming a `stanza-include` block; settle the dialect, disambiguation from real images and ordinary Markdown/GitHub behavior before implementation. This is a proposed Stanza extension, not existing Markdown transclusion. IDs are authoritative and filenames are checked hints. Define explicit fragment boundaries, including heading-only versus whole-section inclusion; no arbitrary line ranges. Short text may be included inline, while lists, tables and sections require block placement; incompatible placement is a diagnostic. Keep origin visible and provide navigation to the definition; links within included text retain their source context. Settle metadata resolution context with items 146 and 200, nesting and separation of source identity from rendered occurrence identity for repeated inclusions, DOCX bookmarks, reference destinations and review anchors; never duplicate or reassign source IDs to represent appearances. Missing or duplicate targets, inclusion cycles and paths outside the project/repository are diagnostics, never stale cached text. For source comments, retain the marker approach (`// stanza: #<id>`), restricted Markdown fragments (paragraphs, lists, marks, code), project-declared scan globs, a comment-style table per extension and line comments first; inspect marker lines without parsing or executing the language, and assign IDs only on markers. Resolve against the local working tree and index incoming inclusions for Find references (item 126). Discuss with the product owner before any code. Extends the colocation discussion of 2026-11-13 with document composition requested by the product owner.
+ID-based content inclusion, design and ADR: include an identified fragment from another Stanza document or a marked source-code comment, read-only initially. Consider `![label](relative-file#id)` for inclusion, distinct from `[label](target)` navigation, instead of assuming a `stanza-include` block; settle the dialect, disambiguation from real images and ordinary Markdown/GitHub behavior before implementation. This is a proposed Stanza extension, not existing Markdown transclusion. IDs are authoritative and filenames are checked hints. Define explicit fragment boundaries, including heading-only versus whole-section inclusion; no arbitrary line ranges. Short text may be included inline, while lists, tables and sections require block placement; incompatible placement is a diagnostic. Keep origin visible and provide navigation to the definition; links within included text retain their source context. Settle metadata resolution context with item 146 and B-408, nesting and separation of source identity from rendered occurrence identity for repeated inclusions, DOCX bookmarks, reference destinations and review anchors; never duplicate or reassign source IDs to represent appearances. Missing or duplicate targets, inclusion cycles and paths outside the project/repository are diagnostics, never stale cached text. For source comments, retain the marker approach (`// stanza: #<id>`), restricted Markdown fragments (paragraphs, lists, marks, code), project-declared scan globs, a comment-style table per extension and line comments first; inspect marker lines without parsing or executing the language, and assign IDs only on markers. Resolve against the local working tree and index incoming inclusions for the places that refer to a block (B-270). Discuss with the product owner before any code. Extends the colocation discussion of 2026-11-13 with document composition requested by the product owner.
 
 <!-- stanza: #jxtw1rxz99 -->
 ### B-153: Included content, explicit editing and write-back
@@ -550,9 +537,9 @@ Inclusion peek panel: show a read-only preview of the defining Stanza fragment o
 ### B-198: Shared single-sourced values
 
 - size: M
-- depends-on: B-200, B-152
+- depends-on: B-409, B-152
 
-Shared single-sourced values: extend items 199 and 200 to values defined once for multiple documents, such as a product name, limit, version or service level, in project metadata or typed records (item 135). Resolve the value in editor, rendering and export without storing a copied expansion; unknown or missing values are diagnostics. Coordinate source identity, notation and compatibility with the broader inclusion design (item 152), including whether `![label](target)` applies and whether existing metadata tokens should migrate. Depends on items 200 and 152; typed-record sources also depend on item 135.
+Shared single-sourced values: extend B-408 and B-409 to values defined once for multiple documents, such as a product name, limit, version or service level, in project metadata or typed records (item 135). Resolve the value in editor, rendering and export without storing a copied expansion; unknown or missing values are diagnostics. Coordinate source identity, notation and compatibility with the broader inclusion design (item 152), including whether `![label](target)` applies and whether existing metadata tokens should migrate. Depends on B-409 and item 152; typed-record sources also depend on item 135.
 
 <!-- stanza: #95a2e5cddk -->
 ## Later
@@ -670,13 +657,6 @@ Page layout in the editor, undecided (ADR 0058): guides over the sheet, a read-o
 
 Links that open the editor at a line, if VS Code allows it later: check whether a custom editor can be given the selection of a link (see ADR 0063), or whether `vscode://` links with a URI handler are let through by the chat, and then scroll to the block without `Ctrl+G`. Added with item 114.
 
-<!-- stanza: #a7ctx80k1e -->
-### B-176: Computed text of a reference in the document
-
-- size: S
-
-Computed text of a reference in the document: the number or the title of the target, kept up to date, instead of the text as written. Added with item 116. The number is `stanza:number:<id>` (ADRs 0102 and 0133); the title is `stanza:title:<id>`, the text of a heading or the caption of a figure or table, in the shape of ADR 0133. Decide with the product owner whether it may point into another document, as a number may not.
-
 <!-- stanza: #5sdgqeca24 -->
 ### B-177: Editor, find possible references, postponed by the product owner
 
@@ -732,13 +712,6 @@ Charts from data, deferred by the product owner on 2026-11-25; focus on constrai
 - size: XS
 
 Check the name "Stanza" for trademarks: it is also the name of a well-known localisation platform. The rename (ADR 0083) and the Marketplace release settled the names in use: the extension is `ienfald.stanza-docs`, "Stanza Docs", because `stanza` was taken; the npm package names and the CLI command are still to be checked. Low priority. Added after the vision discussion of 2026-11-13.
-
-<!-- stanza: #c67x6v3xqy -->
-### B-192: Hierarchy and heading breadcrumbs
-
-- size: M
-
-Hierarchy and heading breadcrumbs: show the current project's group/document path and the heading ancestors of the cursor, with navigation to ancestors and a way to choose siblings or another document/section. Heading destinations use immutable IDs, not titles or rendered numbers. Reuse the declared outline (ADR 0072) and heading index; keep navigation responsive without rescanning the project on cursor movement. Related to hierarchy authoring in item 194 and the performance goals of item 191. Low priority, requested by the product owner. Principle 6 of `ux-principles` places it in the inspector.
 
 <!-- stanza: #4nvz0dkggk -->
 ### B-201: VS Code document groups and drag-and-drop
