@@ -147,6 +147,7 @@ table-styles:
       background: surface
       repeat: true
     cell-padding: 4
+    space-after: 8
 
 page-templates:
   page:

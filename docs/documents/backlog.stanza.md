@@ -19,9 +19,9 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407, B-404 and B-398 are done; next B-389 and B-405, which need a decision of the product owner first.
+Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407, B-404, B-398 and B-389 are done; next B-405.
 
-The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-410 (done 2026-12-16), B-389 and B-405; B-426 (done 2026-12-16); B-425, B-429, B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
+The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-410 (done 2026-12-16), B-389 (done 2026-12-13) and B-405; B-426 (done 2026-12-16); B-425, B-429, B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
@@ -185,17 +185,6 @@ Tables, merged cells: `colspan` and `rowspan`, probably as a marker on the cell 
 - size: S
 
 Record fields drawn as a list: a document type, or the stylesheet, chooses how the fields of a record in a section are drawn (ADR 0118): `table`, the key-value table of today, or `list`, each field as its label in a lead-in style, a tab and its value, with a hanging indent and a tab stop so that the values line up in one column; a label longer than the tab stop is followed by its value on the same line. A tab stop in DOCX and a grid of two columns in CSS. The file stays `- size: M` either way: it holds the name of the field and not its label, and a bold label would be a mark that is easy to break. It can use the lead-in style of B-345 but does not wait for it. Low priority (product owner, 2026-12-09).
-
-<!-- stanza: #xq3sk5r7ew -->
-### B-389: No space between a table and the paragraph after it in the editor
-
-- size: XS
-
-Test T-7. Text typed straight after a table sits very close to it, with no visible margin. Check the space after a table in the editor's CSS against the table style and against Word.
-
-Found on 2026-12-12: the editor draws what Word does. A table has no space of its own in either; the space under it is the space-before of the paragraph after it, which is 0 for `body` in the example stylesheet, and the build writes the paragraph straight after the table (`buildBlocks` in `export-docx/src/content.ts`). Space after a table would be a new property of a table style, such as `space-after`, written as the space-before of the next paragraph or as an empty paragraph in Word: a design for the product owner to decide.
-
-Postponed by the product owner on 2026-12-12 to the release after 0.6.0.
 
 <!-- stanza: #85kydxa78d -->
 ### B-405: Adding a field to a record in a section by typing

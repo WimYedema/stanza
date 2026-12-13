@@ -533,17 +533,63 @@ describe('exportDocx tables', () => {
     expect(tables[1]).toMatch(/<w:tblW [^>]*w:w="84.05%"/);
   });
 
+  describe('space after (ADR 0147)', () => {
+    const spaced = parseStylesheet(
+      STYLESHEET_TEXT.replace(/(cell-padding: 4\r?\n {4})space-after: 6/, '$1space-after: 9'),
+    ).stylesheet;
+    const unspaced = parseStylesheet(
+      STYLESHEET_TEXT.replace(/(cell-padding: 4\r?\n) {4}space-after: 6\r?\n/, '$1'),
+    ).stylesheet;
+    const after = (xml: string): string => /<\/w:tbl>(<w:p>.*?<\/w:p>)/s.exec(xml)?.[1] ?? '';
+
+    it('is the space before of the paragraph after the table', async () => {
+      const { documentXml } = await build(`${TABLE}\nAfter.\n`, spaced);
+      expect(after(documentXml)).toContain(
+        '<w:pPr><w:pStyle w:val="Normal"/><w:spacing w:before="180"/></w:pPr>',
+      );
+    });
+
+    it('keeps the larger space before of a heading after the table', async () => {
+      const { documentXml } = await build(`${TABLE}\n## Next\n`, spaced);
+      expect(after(documentXml)).toMatch(/<w:spacing w:before="(\d+)"\/>/);
+      const before = Number(/<w:spacing w:before="(\d+)"\/>/.exec(after(documentXml))?.[1]);
+      expect(before).toBeGreaterThan(180);
+    });
+
+    it('goes under a caption below the table', async () => {
+      const { documentXml } = await build(
+        `${TABLE}\n<!-- stanza: .caption -->\nMeasurements.\n\nAfter.\n`,
+        {
+          ...spaced,
+          captions: {
+            figure: { label: 'Figure', separator: '. ', position: 'below' },
+            table: { label: 'Table', separator: '. ', position: 'below' },
+          },
+        },
+      );
+      const caption = after(documentXml);
+      expect(caption).toContain('Measurements.');
+      expect(caption).not.toContain('<w:spacing');
+      expect(documentXml).toMatch(/<w:spacing w:before="180"\/><\/w:pPr><w:r><w:t[^>]*>After\./);
+    });
+
+    it('is not written by a table style without it', async () => {
+      const { documentXml } = await build(`${TABLE}\nAfter.\n`, unspaced);
+      expect(documentXml).not.toContain('<w:spacing w:before');
+    });
+  });
+
   it('separates tables that touch, and ends the document with a paragraph', async () => {
     const { documentXml } = await build(`${TABLE}\n| X |\n| --- |\n| y |\n`);
     expect(documentXml).toMatch(
-      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><\/w:pPr><\/w:p><w:tbl>/,
+      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><w:spacing w:before="120"\/><\/w:pPr><\/w:p><w:tbl>/,
     );
     expect(documentXml).toMatch(
-      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><\/w:pPr><\/w:p><w:sectPr>/,
+      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><w:spacing w:before="120"\/><\/w:pPr><\/w:p><w:sectPr>/,
     );
     const text = await build(`${TABLE}\nAfter.\n`);
     expect(text.documentXml).not.toMatch(
-      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><\/w:pPr><\/w:p>/,
+      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><w:spacing w:before="120"\/><\/w:pPr><\/w:p>/,
     );
   });
 });
@@ -862,7 +908,7 @@ describe('exportDocx lists', () => {
   it('ends a document that ends with a table in a list item with a paragraph', async () => {
     const { documentXml } = await build('- one\n\n  | A |\n  | --- |\n  | b |\n');
     expect(documentXml).toMatch(
-      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><\/w:pPr><\/w:p><w:sectPr>/,
+      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><w:spacing w:before="120"\/><\/w:pPr><\/w:p><w:sectPr>/,
     );
   });
 

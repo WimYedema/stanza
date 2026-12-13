@@ -2379,3 +2379,17 @@ Test T-11, step 5. A reference to a heading in the DOCX goes to the top of the d
 Put on the backlog for a later release by the product owner on 2026-12-12.
 
 Built: when Word updates a table of contents or a list of figures it deletes the bookmarks the old entries link to, so the entries link to a bookmark of their own, `_Toc_<id>`, and the block's own bookmark stays (ADRs 0140, 0141). Checked by the product owner in Word for desktop, protected.
+
+<!-- stanza: #xq3sk5r7ew -->
+## B-389: No space between a table and the paragraph after it in the editor
+
+- size: XS
+- done: 2026-12-13
+
+Test T-7. Text typed straight after a table sits very close to it, with no visible margin. Check the space after a table in the editor's CSS against the table style and against Word.
+
+Found on 2026-12-12: the editor draws what Word does. A table has no space of its own in either; the space under it is the space-before of the paragraph after it, which is 0 for `body` in the example stylesheet, and the build writes the paragraph straight after the table (`buildBlocks` in `export-docx/src/content.ts`). Space after a table would be a new property of a table style, such as `space-after`, written as the space-before of the next paragraph or as an empty paragraph in Word: a design for the product owner to decide.
+
+Postponed by the product owner on 2026-12-12 to the release after 0.6.0.
+
+Built: a table style may set `space-after`, drawn under the table, or under its caption below, in the editor and written in Word as the space before of the next paragraph (ADR 0147). The default stylesheet and the examples set it.

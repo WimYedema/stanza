@@ -314,6 +314,29 @@ describe('compileStylesheetToCss', () => {
     ).toEqual(['font-weight: 700;']);
   });
 
+  it('puts the space after a table under it, or under its caption below it (ADR 0147)', () => {
+    const text = css(
+      sheet(
+        'tokens:\n  colors:\n    rule: "#BFBFBF"',
+        '  body: {}\n  caption:\n    based-on: body\n    space-after: 3\n',
+        '  table:\n    space-after: 9\n  table-plain:\n    based-on: table\n',
+      ),
+    );
+    expect(rule(text, '.stanza-document .stanza-t-table')).toEqual([
+      'border-collapse: collapse;',
+      'width: 100%;',
+      'margin-bottom: 9pt;',
+    ]);
+    expect(
+      rule(text, '.stanza-document .stanza-t-table:has(+ p[data-stanza-caption="below"])'),
+    ).toEqual(['margin-bottom: 0;']);
+    expect(rule(text, '.stanza-document .stanza-t-table + p[data-stanza-caption="below"]')).toEqual(
+      ['margin-bottom: 9pt;'],
+    );
+    // A style based on it inherits it.
+    expect(rule(text, '.stanza-document .stanza-t-table-plain')).toContain('margin-bottom: 9pt;');
+  });
+
   it('draws the list of fields of a record as a key-value table of the style (ADR 0118)', () => {
     const text = css(
       sheet(

@@ -129,6 +129,7 @@ table-styles:
       background: surface
       repeat: true
     cell-padding: 4
+    space-after: 6
 
   table-grid:
     label: 'Grid table'

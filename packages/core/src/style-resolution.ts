@@ -181,6 +181,8 @@ export function resolveTableStyle(
   const bandedRows = banded.length === 0 ? undefined : merge(banded, {});
   const padding = result.chain.map((style) => style.cellPaddingPt).filter((p) => p !== undefined);
   const cellPaddingPt = padding[padding.length - 1];
+  const spaces = result.chain.map((style) => style.spaceAfterPt).filter((s) => s !== undefined);
+  const spaceAfterPt = spaces[spaces.length - 1];
   const cellStyles = result.chain.map((style) => style.cellStyle).filter((s) => s !== undefined);
   const cellStyle = cellStyles[cellStyles.length - 1];
   return {
@@ -190,6 +192,7 @@ export function resolveTableStyle(
     ...(headerRow !== undefined ? { headerRow } : {}),
     ...(bandedRows !== undefined ? { bandedRows } : {}),
     ...(cellPaddingPt !== undefined ? { cellPaddingPt } : {}),
+    ...(spaceAfterPt !== undefined ? { spaceAfterPt } : {}),
   };
 }
 

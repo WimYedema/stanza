@@ -341,6 +341,8 @@ function readTableStyle(map: Data, path: string, report: Report): TableStyle {
 
   const padding = readNumber(map, 'cell-padding', path, report);
   if (padding !== undefined) style.cellPaddingPt = padding;
+  const spaceAfter = readNumber(map, 'space-after', path, report);
+  if (spaceAfter !== undefined) style.spaceAfterPt = spaceAfter;
   return style;
 }
 

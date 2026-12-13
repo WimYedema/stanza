@@ -1,5 +1,6 @@
 import {
   BODY_STYLE,
+  CAPTION_STYLE,
   breakStyles,
   resolveBreakStyle,
   resolveCharacterStyle,
@@ -17,6 +18,7 @@ import {
 } from '@stanza/core';
 import {
   BREAK_CLASS,
+  CAPTION_ATTRIBUTE,
   FORM_LABEL_CLASS,
   FORM_VALUE_CLASS,
   LIST_CLASS,
@@ -195,7 +197,21 @@ class Compiler {
     const { outer, insideHorizontal, insideVertical } = style.border ?? {};
     const outerBorder = outer === undefined ? undefined : border(outer.widthPt, outer.color);
     if (outerBorder !== undefined) whole.set('border', outerBorder);
+    // The space under the table, or under its caption below it (ADR 0147); margins overlap with
+    // the space before of the next paragraph, as the build takes the larger of the two.
+    if (style.spaceAfterPt !== undefined) whole.set('margin-bottom', pt(style.spaceAfterPt));
     rules.push(this.rule([table], whole));
+    if (style.spaceAfterPt !== undefined) {
+      const below = `p[${CAPTION_ATTRIBUTE}="below"]`;
+      rules.push(this.rule([`${table}:has(+ ${below})`], new Map([['margin-bottom', '0']])));
+      const caption = resolveParagraphStyle(this.stylesheet, CAPTION_STYLE)?.paragraph.spaceAfterPt;
+      rules.push(
+        this.rule(
+          [`${table} + ${below}`],
+          new Map([['margin-bottom', pt(Math.max(caption ?? 0, style.spaceAfterPt))]]),
+        ),
+      );
+    }
 
     const horizontal =
       insideHorizontal === undefined

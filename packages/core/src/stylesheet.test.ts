@@ -132,6 +132,7 @@ describe('resolveTableStyle', () => {
           border: { outer: line(2) },
           headerRow: { text: { italic: true }, repeat: false },
           cellPaddingPt: 2,
+          spaceAfterPt: 6,
         },
       },
     });
@@ -144,6 +145,7 @@ describe('resolveTableStyle', () => {
         repeat: false,
       },
       cellPaddingPt: 2,
+      spaceAfterPt: 6,
     });
   });
 

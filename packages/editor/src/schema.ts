@@ -10,6 +10,7 @@ import type { Schema } from '@tiptap/pm/model';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
 import {
   BREAK_CLASS,
+  CAPTION_ATTRIBUTE,
   LIST_CLASS,
   RECORD_FIELDS_CLASS,
   characterClass,
@@ -281,7 +282,7 @@ const Figure = Node.create({
 });
 
 /** The side of a caption as it travels in the clipboard HTML. */
-export const CAPTION_ATTRIBUTE = 'data-stanza-caption';
+export { CAPTION_ATTRIBUTE };
 
 /** The side of a caption: before the block it belongs to, or after it. */
 export type CaptionSide = 'above' | 'below';

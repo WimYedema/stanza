@@ -328,7 +328,7 @@ function withCaption(
   const above = captionStyle(context.stylesheet, number.kind).position === 'above';
   return above
     ? [captionParagraph(caption, number, true, context), block(false)]
-    : [block(true), captionParagraph(caption, number, false, context)];
+    : [block(true), below(captionParagraph(caption, number, false, context))];
 }
 
 /**
@@ -711,7 +711,7 @@ function buildTable(
         ),
       }),
   );
-  return new Table({
+  const built = new Table({
     style: wordStyleId(styleName),
     tableLook: {
       firstRow: hasHeader,
@@ -730,6 +730,43 @@ function buildTable(
     ...(indentTwips > 0 ? { indent: { size: indentTwips, type: WidthType.DXA } } : {}),
     rows: table.header.length === 0 ? rows : [headerRow, ...rows],
   });
+  if (resolved?.spaceAfterPt !== undefined) spaceAfter.set(built, resolved.spaceAfterPt);
+  return built;
+}
+
+/** The space after each built table whose style sets one (ADR 0147). */
+const spaceAfter = new WeakMap<Table, number>();
+/** The captions that stand below their block, which the space after a table goes under. */
+const captionsBelow = new WeakSet<Paragraph>();
+
+/**
+ * Word has no space after a table (ADR 0147): the paragraph after a table, or after its caption
+ * below it, gets it as its space before, or the space before of its own style when that is larger.
+ */
+function giveSpaceAfterTables(children: readonly Child[], context: BuildContext): Child[] {
+  const result = [...children];
+  const styles = new Map(
+    [...context.stylesheet.paragraphStyles.keys()].map((name) => [wordStyleId(name), name]),
+  );
+  result.forEach((child, index) => {
+    const space = child instanceof Table ? spaceAfter.get(child) : undefined;
+    if (space === undefined) return;
+    const below = result[index + 1];
+    const at = below instanceof Paragraph && captionsBelow.has(below) ? index + 2 : index + 1;
+    const next = result[at];
+    if (!(next instanceof Paragraph)) return;
+    const name = next.options.style === undefined ? undefined : styles.get(next.options.style);
+    const own =
+      name === undefined
+        ? undefined
+        : resolveParagraphStyle(context.stylesheet, name)?.paragraph.spaceBeforePt;
+    const before = Math.max(space, own ?? 0);
+    result[at] = new Paragraph({
+      ...next.options,
+      spacing: { ...next.options.spacing, before: Math.round(before * 20) },
+    });
+  });
+  return result;
 }
 
 /** Word joins two tables that touch, and wants a paragraph after a table at the end. */
@@ -742,6 +779,12 @@ function separateTables(children: readonly Child[]): Child[] {
   }
   if (result.at(-1) instanceof Table) result.push(spacer());
   return result;
+}
+
+/** Marks a caption as standing below its block. */
+function below(caption: Paragraph): Paragraph {
+  captionsBelow.add(caption);
+  return caption;
 }
 
 /** What a document body is made of. */
@@ -789,5 +832,5 @@ export function buildBlocks(blocks: readonly Block[], context: BuildContext): Ch
         break;
     }
   });
-  return separateTables(paragraphs);
+  return giveSpaceAfterTables(separateTables(paragraphs), context);
 }
