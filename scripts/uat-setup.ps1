@@ -1,8 +1,8 @@
 <#
   Sets up a fresh environment for an acceptance test by hand (`npm run uat`): builds and installs
   the extension, and copies the example projects technical-note and risk-register and the docs
-  project into a folder of their own, without their build output. Each run removes that folder and
-  makes it again, so a test run can always start over. Nothing in the repository changes.
+  project into a folder of their own, without their build output. Each run empties that folder and
+  fills it again, so a test run can always start over. Nothing in the repository changes.
 #>
 param([string]$Folder = (Join-Path $env:USERPROFILE 'stanza-uat'))
 
@@ -20,16 +20,26 @@ if ($null -eq (Get-Command code -ErrorAction SilentlyContinue)) {
 code --install-extension packages/vscode/stanza.vsix --force
 if ($LASTEXITCODE -ne 0) { throw 'Installing the extension failed.' }
 
-# Only a folder this script made is removed: it holds the marker file.
+# Only a folder this script made, which holds the marker file, or an empty one is emptied. The
+# folder itself stays, since VS Code may have it open, and the marker goes last, so that a run that
+# stops halfway can be run again.
 $marker = Join-Path $Folder '.stanza-uat'
 if (Test-Path $Folder) {
-  if (-not (Test-Path $marker)) {
+  $inside = @(Get-ChildItem $Folder -Force)
+  if ($inside.Count -gt 0 -and -not (Test-Path $marker)) {
     throw "$Folder exists but was not made by this script. Remove it yourself, or pass -Folder."
   }
-  Remove-Item $Folder -Recurse -Force
+  foreach ($item in $inside | Where-Object { $_.Name -ne '.stanza-uat' }) {
+    try {
+      Remove-Item $item.FullName -Recurse -Force
+    } catch {
+      throw "Could not remove $($item.FullName): a file in it is open, perhaps a DOCX in Word. Close it and run again."
+    }
+  }
+} else {
+  New-Item -ItemType Directory $Folder | Out-Null
 }
-New-Item -ItemType Directory $Folder | Out-Null
-Set-Content $marker 'Made by scripts/uat-setup.ps1, which removes this folder and makes it again.' -Encoding utf8
+Set-Content $marker 'Made by scripts/uat-setup.ps1, which empties this folder and fills it again.' -Encoding utf8
 
 Copy-Item examples\technical-note (Join-Path $Folder 'technical-note') -Recurse
 Copy-Item examples\risk-register (Join-Path $Folder 'risk-register') -Recurse
