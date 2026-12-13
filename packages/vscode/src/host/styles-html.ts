@@ -289,6 +289,7 @@ ${CHROME_CSS}
   .side-panel .status:empty { display: none; }
   .side-panel .style-checks { margin: 0; padding: 6px 12px; border-left: 3px solid var(--vscode-editorWarning-foreground, #cca700);
     font-size: 12px; }
+  .side-panel .style-checks.error { border-left-color: var(--vscode-editorError-foreground, #f14c4c); }
   .side-panel .style-check { margin: 0 0 4px; }
   .side-panel .style-check-code { font-family: var(--vscode-editor-font-family, monospace); }
   #problems .problem-link { margin: 0 6px 0 0; }

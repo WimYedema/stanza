@@ -488,11 +488,22 @@ function showLooks(): void {
     } else link.disabled = true;
     return link;
   });
-  const count = looks.length === 1 ? '1 check' : `${String(looks.length)} checks`;
+  // The level the project sets shows: an error in the colours of errors, and said (T-7, B-406).
+  const errors = looks.filter((diagnostic) => diagnostic.severity === 'error').length;
+  problems.classList.toggle('error', errors > 0);
+  problems.classList.toggle('warning', errors === 0);
   problems.replaceChildren(
-    el('span', undefined, `${count} of how the stylesheet looks: `),
+    el('span', undefined, `${countOf(looks.length, errors)} of how the stylesheet looks: `),
     ...links,
   );
+}
+
+/** "1 check", "2 checks", or "2 checks, 1 an error". */
+function countOf(all: number, errors: number): string {
+  const count = all === 1 ? '1 check' : `${String(all)} checks`;
+  if (errors === 0) return count;
+  if (all === 1) return '1 error';
+  return `${count}, ${String(errors)} ${errors === 1 ? 'an error' : 'errors'}`;
 }
 
 /** Shows a stylesheet. One with errors is not shown as a stylesheet: it replaces nothing that was shown. */
@@ -506,6 +517,8 @@ function show(text: string): void {
       return;
     }
     problems.hidden = false;
+    problems.classList.remove('error');
+    problems.classList.add('warning');
     problems.textContent = `The stylesheet has errors, so what is shown is the last one without: ${errors
       .slice(0, 3)
       .map((error) => error.message)

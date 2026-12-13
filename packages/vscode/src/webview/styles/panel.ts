@@ -848,13 +848,18 @@ export function createPanel({
       (each) => each.path === prefix || each.path?.startsWith(`${prefix}.`) === true,
     );
     checks.hidden = own.length === 0;
+    checks.classList.toggle(
+      'error',
+      own.some((each) => each.severity === 'error'),
+    );
     checks.replaceChildren(
       ...own.map((each) => {
         const property = each.path === undefined ? '' : each.path.slice(prefix.length + 1);
-        const line = el('p', 'style-check');
+        const line = el('p', `style-check ${each.severity}`);
         line.append(
           el('span', 'style-check-code', each.code),
           ' ',
+          ...(each.severity === 'error' ? [el('strong', undefined, 'Error:'), ' '] : []),
           el('span', undefined, each.message),
         );
         if (property !== '') line.append(' ', el('span', 'muted', `Set ${property}.`));

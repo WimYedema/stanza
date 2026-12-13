@@ -30,7 +30,7 @@ On 2026-12-10 the product owner set the content of release 0.6.0, the data relea
 <!-- stanza: #40fkgxsg9v -->
 ## Theme: Found in the acceptance test of release 0.6.0
 
-The acceptance test of 0.6.0 (the document `release-0-6-0-acceptance-test`), run by the product owner on 2026-12-11. Each item names its test. The cause of the first nine was found in the code; the last three were seen in the test, and their cause is not known yet. The order is a proposal: what stops a feature of the release first. On 2026-12-12 all were done, except B-389 and B-398, which the product owner moved to a later release. The second run (`release-0-6-0-acceptance-test-2`), on 2026-12-12, found B-400 to B-403, done the same day; its two suggestions are B-404 and B-405, under Data.
+The acceptance test of 0.6.0 (the document `release-0-6-0-acceptance-test`), run by the product owner on 2026-12-11. Each item names its test. The cause of the first nine was found in the code; the last three were seen in the test, and their cause is not known yet. The order is a proposal: what stops a feature of the release first. On 2026-12-12 all were done, except B-389 and B-398, which the product owner moved to a later release. The second run (`release-0-6-0-acceptance-test-2`), on 2026-12-12, found B-400 to B-403, done the same day, and B-406, done on 2026-12-13; its three suggestions are B-404, B-405 and B-407, under Data.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
@@ -149,6 +149,13 @@ Asked for in test T-9 of the second acceptance test of 0.6.0, on 2026-12-12. "+ 
 - size: S
 
 Asked for in test T-11 of the second acceptance test of 0.6.0, on 2026-12-12. Under a record heading, `-`  turns at once into the fields of the record (ADR 0137), so typing `deadline: 2027-03-01` reads as filling in a value, not as making a field, and nothing says that the line names no field until the cursor leaves it. Offer to add the field as the name is typed, for example when `:` ends a name that the record type does not have, with the hint "Add field deadline…" (ADR 0127). A proposal for the product owner to decide.
+
+<!-- stanza: #avjmntqmjd -->
+### B-407: Turn into a form skips empty rows
+
+- size: XS
+
+Asked for in test T-10 of the second acceptance test of 0.6.0, on 2026-12-13. Table in the top bar inserts a table with a header row, so a person who wants a form must fill in the header row as one of the fields. Turn into a form (`planTurnIntoForm` in `editor/src/commands/tables.ts`) refuses a row whose label names no field, an empty one too. Leave out rows whose cells are all empty, so that the header row can stay empty.
 
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review

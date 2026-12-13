@@ -105,6 +105,20 @@ describe('the page of the style editor', () => {
       'heading-like-body The heading style "heading-2" looks like body text',
     );
     expect(panel?.querySelector('.style-checks')?.textContent).toContain('Set size.');
+    expect(problems?.classList.contains('warning')).toBe(true);
+
+    // A project that makes the check an error sees it as one, in the bar and the inspector (B-406).
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: 'check-levels', levels: { 'heading-like-body': 'error' } },
+      }),
+    );
+    expect(problems?.classList.contains('error')).toBe(true);
+    expect(problems?.classList.contains('warning')).toBe(false);
+    expect(problems?.textContent).toMatch(/error/);
+    const checks = panel?.querySelector('.style-checks');
+    expect(checks?.classList.contains('error')).toBe(true);
+    expect(checks?.textContent).toContain('Error:');
 
     // A project that turns the check off does not see it.
     window.dispatchEvent(

@@ -2255,3 +2255,13 @@ Built: drawing the document types puts the focus back on the selected section wh
 Test T-6 of the second acceptance test of 0.6.0. Word drew the ⁂ of a break as another sign, a letter with marks above it: Segoe UI, the body font of the example, has no glyph for it. Build ADR 0139, decided with the product owner on 2026-12-12.
 
 Built: `BUILT_IN_BREAK_STYLE` in `core/src/stylesheet.ts` draws `* * *`.
+
+<!-- stanza: #06yb32ppsn -->
+## B-406: The Style editor shows a check the project makes an error as an error
+
+- size: XS
+- done: 2026-12-13
+
+Test T-7 of the second acceptance test of 0.6.0, after B-401. With `heading-like-body: error` in `stanza.yaml`, the Style editor still showed the check as a warning. The level reached it, but its problems line always had the colours of a warning, and the checks in the inspector of a style always a yellow border.
+
+Built: the problems line of the Style editor takes the colours of errors and counts the errors when a check is one (`showLooks` in `webview/styles/main.ts`), and the checks in the inspector of a style get a red border and "Error:" (`showChecks` in `webview/styles/panel.ts`). The product owner accepted it without another acceptance test.
