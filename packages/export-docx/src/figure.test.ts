@@ -46,7 +46,7 @@ describe('a figure in DOCX (ADR 0102)', () => {
     expect(result.diagnostics).toEqual([]);
     const xml = documentXml(result.bytes);
     expect(xml).toContain('<w:pStyle w:val="Figure"/>');
-    expect(xml).toContain('w:name="stanza_k7m2q9x4zb"');
+    expect(xml).toContain('w:name="_stanza_k7m2q9x4zb"');
     expect(xml).toContain('<wp:inline');
     expect(xml).not.toContain('<wp:anchor');
     expect(xml).toContain('descr="A pump"');
