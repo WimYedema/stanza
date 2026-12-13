@@ -914,11 +914,15 @@ describe('exportDocx table of contents', () => {
     expect(documentXml).not.toContain('Three</w:t><w:tab/>');
   });
 
-  it('links each entry to the bookmark of its heading', async () => {
+  it('links each entry to a bookmark of its own in its heading (ADR 0141)', async () => {
     const { documentXml } = await build(body(TOC));
-    expect(documentXml).toContain('w:anchor="_stanza_k7m2q9x4zb"');
-    expect(documentXml).toContain('w:anchor="_stanza_a1b2c3d4e5"');
-    expect(documentXml).toContain('<w:bookmarkStart w:name="_stanza_k7m2q9x4zb" w:id="1"/>');
+    // Word deletes the bookmarks that a table of contents links to when it updates it.
+    expect(documentXml).toContain('w:anchor="_Toc_k7m2q9x4zb"');
+    expect(documentXml).toContain('w:anchor="_Toc_a1b2c3d4e5"');
+    expect(documentXml).not.toContain('w:anchor="_stanza_k7m2q9x4zb"');
+    expect(documentXml).toContain(
+      '<w:bookmarkStart w:name="_stanza_k7m2q9x4zb" w:id="1"/><w:bookmarkStart w:name="_Toc_k7m2q9x4zb" w:id="2"/>',
+    );
   });
 
   it('lets Word find the headings by the outline level of their styles', async () => {

@@ -65,7 +65,7 @@ import {
   WidthType,
   type ParagraphChild,
 } from 'docx';
-import { bookmarkName, rowBookmarkName } from './bookmark-name.js';
+import { bookmarkName, rowBookmarkName, tocBookmarkName } from './bookmark-name.js';
 import { LIST_IDENTIFIERS, entryField } from './fields.js';
 import { MAX_LIST_LEVEL, type ListNumbering } from './list-numbering.js';
 import type { PageGeometry } from './page.js';
@@ -99,6 +99,11 @@ export interface BuildContext {
    * field the list is built from (ADR 0103).
    */
   readonly listed: ReadonlySet<CaptionKind>;
+  /**
+   * The blocks that a table of contents or a list with page numbers links to, which get a second
+   * bookmark for its entries (ADR 0141).
+   */
+  readonly tocTargets: ReadonlySet<NodeId>;
   readonly diagnostics: Diagnostic[];
   /** The blocks of the other documents of the project that a reference may point at. */
   readonly otherTargets: ReadonlyMap<string, ReferenceFile>;
@@ -231,18 +236,30 @@ function paragraphOf(
   style: StyleName,
   ids: readonly NodeId[],
   children: ParagraphChild[],
+  context: BuildContext,
   numbering?: ListPosition,
 ): Paragraph {
   return new Paragraph({
     style: wordStyleId(style),
-    children: inBookmarks(ids, children),
+    children: inBookmarks(ids, children, context),
     ...(numbering !== undefined ? { numbering: { ...numbering, custom: true } } : {}),
   });
 }
 
 /** The first ID is the outermost bookmark. */
-function inBookmarks(ids: readonly NodeId[], children: ParagraphChild[]): ParagraphChild[] {
-  return inNamedBookmarks(ids.map(bookmarkName), children);
+function inBookmarks(
+  ids: readonly NodeId[],
+  children: ParagraphChild[],
+  context: BuildContext,
+): ParagraphChild[] {
+  return inNamedBookmarks(blockBookmarks(ids, context), children);
+}
+
+/** The bookmarks of blocks: each its own, and the one of the entries that list it (ADR 0141). */
+function blockBookmarks(ids: readonly NodeId[], context: BuildContext): string[] {
+  return ids.flatMap((id) =>
+    context.tocTargets.has(id) ? [bookmarkName(id), tocBookmarkName(id)] : [bookmarkName(id)],
+  );
 }
 
 /** The first name is the outermost bookmark. */
@@ -266,7 +283,7 @@ function textBlock(
   const content = inlineChildren(block.content, style, context);
   // The number is literal text, not a Word field, and the heading's style formats it.
   const children = label === undefined ? content : [new TextRun(`${label} `), ...content];
-  return paragraphOf(style, idsOf(block), children);
+  return paragraphOf(style, idsOf(block), children, context);
 }
 
 /** Pixels at 96 per inch, which the library takes for the size of an image. */
@@ -360,7 +377,7 @@ function figureParagraph(
     (keepNext) =>
       new Paragraph({
         style: wordStyleId(style),
-        children: inBookmarks(idsOf(block), [picture]),
+        children: inBookmarks(idsOf(block), [picture], context),
         ...(keepNext ? { keepNext: true } : {}),
       }),
     caption,
@@ -419,7 +436,7 @@ function diagramParagraph(
     (keepNext) =>
       new Paragraph({
         style: wordStyleId(style),
-        children: inBookmarks(idsOf(block), [run]),
+        children: inBookmarks(idsOf(block), [run], context),
         ...(keepNext ? { keepNext: true } : {}),
       }),
     caption,
@@ -443,7 +460,7 @@ function inItem(
 ): Paragraph {
   return new Paragraph({
     style: context.lists.continuationStyle(style, item.listStyle, item.level),
-    children: inBookmarks(ids, children),
+    children: inBookmarks(ids, children, context),
   });
 }
 
@@ -456,7 +473,7 @@ function codeBlock(block: CodeBlock, context: BuildContext, item?: ItemPosition)
         new TextRun({ children: textChildren(line), ...(index > 0 ? { break: 1 } : {}) }),
     );
   return item === undefined
-    ? paragraphOf(style, idsOf(block), runs)
+    ? paragraphOf(style, idsOf(block), runs, context)
     : inItem(style, idsOf(block), runs, item, context);
 }
 
@@ -469,7 +486,7 @@ function breakParagraph(block: Break, context: BuildContext, item?: ItemPosition
   const text = resolveBreakStyle(context.stylesheet, style)?.text;
   const runs = text === undefined ? [] : [new TextRun({ children: textChildren(text) })];
   return item === undefined
-    ? paragraphOf(style, idsOf(block), runs)
+    ? paragraphOf(style, idsOf(block), runs, context)
     : inItem(style, idsOf(block), runs, item, context);
 }
 
@@ -523,12 +540,14 @@ function buildList(
     if (first?.type === 'paragraph') {
       const firstStyle = first.style ?? style;
       const children = inlineChildren(first.content, firstStyle, context);
-      paragraphs.push(paragraphOf(firstStyle, [...pending, ...idsOf(first)], children, position));
+      paragraphs.push(
+        paragraphOf(firstStyle, [...pending, ...idsOf(first)], children, context, position),
+      );
       pending = [];
       next = 1;
     } else {
       // An item that is empty or starts with something other than text still has its marker.
-      paragraphs.push(paragraphOf(style, pending, [], position));
+      paragraphs.push(paragraphOf(style, pending, [], context, position));
       pending = [];
     }
     const here: ItemPosition = { listStyle: style, level };
@@ -656,7 +675,7 @@ function buildTable(
       tableCell(
         cell,
         cellStyle,
-        column === 0 ? idsOf(table).map(bookmarkName) : [],
+        column === 0 ? blockBookmarks(idsOf(table), context) : [],
         width(column),
         context,
         `${path}.header[${String(column)}]`,
@@ -668,7 +687,8 @@ function buildTable(
   // points at carries its own bookmark there (ADR 0121).
   const referred = table.id === undefined ? undefined : context.referredRows.get(table.id);
   const rowBookmarks = (rowIndex: number): string[] => {
-    const own = rowIndex === 0 && table.header.length === 0 ? idsOf(table).map(bookmarkName) : [];
+    const own =
+      rowIndex === 0 && table.header.length === 0 ? blockBookmarks(idsOf(table), context) : [];
     const key = table.form === undefined ? referred?.get(rowIndex) : undefined;
     return key === undefined || table.id === undefined
       ? own

@@ -1,12 +1,20 @@
 import type { NodeId } from '@stanza/core';
 
 /**
- * Bookmarks are hidden, their names starting with `_` (ADR 0140): Word for desktop removes a
- * visible bookmark from a heading or caption when it updates a table of contents or a list of
- * figures, and keeps a hidden one. The prefix also keeps a name from starting with a digit, as an
- * ID can.
+ * Bookmarks are hidden, their names starting with `_` (ADR 0140), so Word's list of bookmarks does
+ * not show one for every block. The prefix also keeps a name from starting with a digit, as an ID
+ * can.
  */
 export const BOOKMARK_PREFIX = '_stanza_';
+
+/**
+ * The bookmark that the entry of a table of contents or of a list of figures or tables links to,
+ * beside the block's own (ADR 0141). When Word updates the list it deletes the bookmarks that the
+ * old entries link to, so they must not be the ones that references and comments need.
+ */
+export function tocBookmarkName(id: NodeId): string {
+  return `_Toc_${id}`;
+}
 
 /** The bookmark of a block with an ID. */
 export function bookmarkName(id: NodeId): string {

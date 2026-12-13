@@ -2347,3 +2347,15 @@ Merged into B-408 and B-409 by the product owner on 2026-12-13: one kind of refe
 Hierarchy and heading breadcrumbs: show the current project's group/document path and the heading ancestors of the cursor, with navigation to ancestors and a way to choose siblings or another document/section. Heading destinations use immutable IDs, not titles or rendered numbers. Reuse the declared outline (ADR 0072) and heading index; keep navigation responsive without rescanning the project on cursor movement. Related to hierarchy authoring in item 194 and the performance goals of item 191. Low priority, requested by the product owner. Principle 6 of `ux-principles` places it in the inspector.
 
 Closed by the product owner on 2026-12-13: the path bar of the document editor (ADR 0105) shows the headings above the cursor and goes to them. Not built, and not asked for now: the group and document of the project in the path, and choosing a sibling section or another document.
+
+<!-- stanza: #gt1vykxv6z -->
+## B-398: Links in a protected DOCX go to the top of the document
+
+- size: S
+- done: 2026-12-13
+
+Test T-11, step 5. A reference to a heading in the DOCX goes to the top of the document in Word, and Word warns that some links are outside the document. The product owner found on 2026-12-12 that it happens only while the document is protected: with the protection taken off, the links work. A build protects a document for comments by default (`review-protection`, ADR 0084). Find what Word does with a link to a bookmark in a protected document, and whether the bookmarks or the links can be written so that it follows them; else say in the guide that links work once the protection is off. In Word online the same file follows its links while protected, so the DOCX is valid and this is how Word for desktop handles a protected document. Left to try: a `HYPERLINK \l` field in place of the `w:hyperlink` element, checked in Word for desktop; if that does not help, the note in the guide.
+
+Put on the backlog for a later release by the product owner on 2026-12-12.
+
+Built: when Word updates a table of contents or a list of figures it deletes the bookmarks the old entries link to, so the entries link to a bookmark of their own, `_Toc_<id>`, and the block's own bookmark stays (ADRs 0140, 0141). Checked by the product owner in Word for desktop, protected.

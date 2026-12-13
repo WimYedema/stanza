@@ -2,6 +2,8 @@ import {
   BUILT_IN_PAGE_TEMPLATE,
   PAGE_TEMPLATE_FIELD,
   TOC_STANZA_KIND,
+  collectCaptionEntries,
+  collectTocEntries,
   numberCaptions,
   numberTargets,
   numberHeadings,
@@ -123,6 +125,28 @@ function listedKinds(document: StanzaDocument, stylesheet: Stylesheet): Readonly
   return kinds;
 }
 
+/**
+ * The blocks that the entries of a table of contents or a list with page numbers link to. Word
+ * rebuilds such a list on open and deletes the bookmarks its old entries linked to, so each of
+ * these blocks gets a second bookmark for the entries (ADR 0141).
+ */
+function tocTargets(document: StanzaDocument, stylesheet: Stylesheet): ReadonlySet<NodeId> {
+  const targets = new Set<NodeId>();
+  if (!stylesheet.tableOfContents.pageNumbers) return targets;
+  const labels = numberHeadings(document, stylesheet).labels;
+  const numbers = numberTargets(document, stylesheet);
+  for (const block of document.blocks) {
+    if (block.type !== 'stanza' || block.kind !== TOC_STANZA_KIND) continue;
+    const { depth, of } = readTocOptions(block.text).options;
+    const entries =
+      of === undefined
+        ? collectTocEntries(document.blocks, labels, depth, numbers)
+        : collectCaptionEntries(document, stylesheet, of);
+    for (const entry of entries) if (entry.id !== undefined) targets.add(entry.id);
+  }
+  return targets;
+}
+
 /** Writes a validated document as a DOCX package with named styles. */
 export async function exportDocx(
   document: StanzaDocument,
@@ -182,6 +206,7 @@ export async function exportDocx(
     captions: numberCaptions(document, stylesheet),
     numbers: numberTargets(document, stylesheet),
     listed: listedKinds(document, stylesheet),
+    tocTargets: tocTargets(document, stylesheet),
     diagnostics,
     otherTargets,
     referredRows: options.referredRows ?? new Map(),

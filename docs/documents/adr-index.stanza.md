@@ -131,6 +131,7 @@ sort: [number]
 | [0030](0030-docx-review-protection.stanza.md) | export-docx | Review protection of a DOCX. |  |
 | [0085](0085-protection-by-destination.stanza.md) | export-docx | The setting \`review-protection\` (\`comments\` or \`none\`), since Word for the web cannot comment on a protected file. | [DOCX review protection](0030-docx-review-protection.stanza.md) |
 | [0140](0140-hidden-bookmarks.stanza.md) | export-docx, import-docx | A block's bookmark in the DOCX is hidden, \`\_stanza\_\<id>\`, since Word for desktop removes a visible one when it updates a table of contents; pulling comments reads the old names too. | [Rename to Stanza](0083-rename-to-stanza.stanza.md), [Pulling review comments from Word](0084-pulling-review-comments.stanza.md) |
+| [0141](0141-table-of-contents-entries-link-to-their.stanza.md) | export-docx | An entry of a table of contents or a list with page numbers links to a bookmark of its own, \`\_Toc\_\<id>\`, beside the block's, since Word deletes the bookmarks the entries link to when it updates the list. | [Hidden bookmarks](0140-hidden-bookmarks.stanza.md) |
 
 <!-- stanza: #3st7e0yx15 -->
 ## Word import

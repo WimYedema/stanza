@@ -117,6 +117,16 @@ describe('a list of figures or tables in DOCX', () => {
     expect(entries(xml)).toEqual(['Figure 1. The "pump" house.', 'Table 1. Measurements.']);
   });
 
+  it('with page numbers links its entries to a bookmark of their own (ADR 0141)', async () => {
+    const xml = await documentXml(BODY, true);
+    // Word deletes the bookmarks that a list links to when it updates the list.
+    expect(xml).toContain('w:anchor="_Toc_aaaaaaaaaa"');
+    expect(xml).not.toContain('w:anchor="_stanza_aaaaaaaaaa"');
+    expect(xml).toMatch(
+      /<w:bookmarkStart w:name="_stanza_aaaaaaaaaa" w:id="\d+"\/><w:bookmarkStart w:name="_Toc_aaaaaaaaaa"/,
+    );
+  });
+
   it('gives a caption no entry field when no list with page numbers lists its kind', async () => {
     const xml = await documentXml(BODY.split('\n').slice(4).join('\n'), true);
     expect(xml).toContain(' TC &quot;Table 1');
