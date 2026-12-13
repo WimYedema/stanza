@@ -19,27 +19,12 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-Set by the product owner on 2026-12-04: the data model of the note `data-model`. The spike (item 279), the ADRs (0108 to 0113) and the data editor's mockup and ADR (0114) are done; next are the build items at the top of the theme "Data: records, tables and forms", in their order. Existing prerequisites still apply.
-
-On 2026-12-09 the product owner put item B-355, the key of a record in its heading, before them; it is done, as are B-356 to B-359; B-360 waits for the hints of B-330.
-
-On 2026-12-10 the product owner put the aids for navigating the code with less context first, B-367 to B-374, found after B-277: scripts that answer "where is it" in one call, and splits of the files of more than 1,100 lines.
-
-On 2026-12-10 the product owner set the content of release 0.6.0, the data release: finish what is there rather than start new themes. In this order: B-364, B-360, B-242 and B-352, then a walk through the extension and Word, and the changelog.
-
-On 2026-12-13, after 0.6.0 was released, the product owner put the items left from its acceptance test first. Proposed order: B-407 and B-404, which are clear; B-398, which needs a check in Word for desktop; then B-389 and B-405, which need a decision of the product owner first.
-
-<!-- stanza: #40fkgxsg9v -->
-## Theme: Found in the acceptance test of release 0.6.0
-
-The acceptance test of 0.6.0 (the document `release-0-6-0-acceptance-test`), run by the product owner on 2026-12-11. Each item names its test. The cause of the first nine was found in the code; the last three were seen in the test, and their cause is not known yet. The order is a proposal: what stops a feature of the release first. On 2026-12-12 all were done, except B-389 and B-398, which the product owner moved to a later release. The second run (`release-0-6-0-acceptance-test-2`), on 2026-12-12, found B-400 to B-403, done the same day, and B-406, done on 2026-12-13; its three suggestions are B-404, B-405 and B-407, under Data.
+Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407 and B-404 are done; next B-398, which needs a check in Word for desktop, then B-389 and B-405, which need a decision of the product owner first. After them the themes below, in their order.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
 
-The rest of the work on data, after the ADRs above. The note `data-model` sets the model: records, record types, keys, the catalogue, document types and views, kept apart from the data. Items 101 and 102 build ADR 0113 (forms); item 99 and the other table items are later properties of a view (ADR 0111).
-
-The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
+The rest of the work on data. The note `data-model` sets the model: records, record types, keys, the catalogue, document types and views, kept apart from the data. ADRs 0108 to 0114 are built, as are records in sections (ADRs 0118 and 0126), released in 0.6.0. What is left: table items, which are later properties of a view (ADR 0111), and what the acceptance test of 0.6.0 asked for.
 
 <!-- stanza: #kpw5jtjg5q -->
 ### B-99: Cell styles chosen by the content of the cell
@@ -265,11 +250,11 @@ Word import: cross-references become references. Word writes a cross-reference a
 Style editor: for each style family, show first the properties that an author is expected to decide, and put the rest under "more"; every property stays settable. For example, `page-break-before` is shown on a level-1 heading, the only heading where it is normally wanted, and is under "more" for other styles. Today every property of a family is shown in its group (`packages/vscode/src/webview/styles/groups.ts`). Builds on the groups by family of ADRs 0037 and 0038. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #by1xr9wmrm -->
-### B-270: "Referred to by" across the project in the Object tab
+### B-270: "Referred to by" across the project in the Properties tab
 
 - size: S
 
-"Referred to by" across the project in the Object tab (ADR 0105, found with item 253): the tab lists the links and computed references to a node from its own document only. References from other documents of the project (ADR 0073) need the host, which has the project snapshot (ADR 0078): a message that asks for the places that refer to an ID, answered from the loaded project, each place a link that opens that document at it.
+"Referred to by" across the project in the Properties tab (the Object tab of ADR 0105, found with item 253): the tab lists the links and computed references to a node from its own document only. References from other documents of the project (ADR 0073) need the host, which has the project snapshot (ADR 0078): a message that asks for the places that refer to an ID, answered from the loaded project, each place a link that opens that document at it.
 
 <!-- stanza: #77fj3nbp6y -->
 ### B-218: Carry the open review threads into a pushed file
@@ -288,7 +273,7 @@ A web address typed in running text, such as `https://example.com`, stays plain 
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
 
-The references inside one document are done (items 116 to 118, 120; item 177 is under Later). A reference is a link whose destination is `#<id>` of a heading or another block that has an ID (no new syntax in the file), with the text kept as written. Targets are headings for now.
+The references inside one document are done (items 116 to 118, 120; item 177 is under Later). A reference is a link whose destination is `#<id>` of a heading or another block that has an ID (no new syntax in the file), with the text kept as written. Targets are any block with an ID: headings, figures, tables and paragraphs, and rows of a table of records (ADR 0121).
 
 <!-- stanza: #3yyzaez3dz -->
 ### B-125: Editor, references to other documents
@@ -471,7 +456,7 @@ VS Code "Publish": create the tag and push it, so that CI does the rest.
 <!-- stanza: #m7a5m0dwsa -->
 ## Theme: Consistency and accuracy
 
-New theme. Item 145, which every other check needs to be usable in an existing repository, is done (ADR 0110); items 292 to 295 built it, in the theme "Data: records, tables and forms".
+Item 145, which every other check needs to be usable in an existing repository, is done (ADR 0110); items 292 to 295 built it, in the theme "Data: records, tables and forms".
 
 <!-- stanza: #v9rnzhs5z0 -->
 ### B-147: Glossary terminology checks, extending item 161
