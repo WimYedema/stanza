@@ -334,11 +334,14 @@ describe('compileStylesheetToCss', () => {
     const fields = '.stanza-document .stanza-t-table.stanza-record-fields';
     expect(rule(text, fields)).toEqual(['list-style: none;', 'border: 0.75pt solid #BFBFBF;']);
     expect(rule(text, `${fields} > li + li`)).toEqual(['border-top: 0.5pt solid #BFBFBF;']);
-    expect(rule(text, `${fields} > li > p`)).toEqual([
+    // A line holds its text and its label (ADR 0137); a line with an empty value keeps its height.
+    expect(rule(text, `${fields} > li`)).toEqual([
       'position: relative;',
+      'margin-left: 0;',
       'padding: 4pt;',
       'padding-left: calc(30% + 4pt);',
       'text-indent: 0;',
+      'min-height: 1lh;',
     ]);
     expect(rule(text, `${fields} .stanza-record-label`)).toEqual([
       'position: absolute;',
@@ -403,7 +406,7 @@ describe('compileStylesheetToCss', () => {
 });
 
 describe('breaks (ADR 0117)', () => {
-  it('draw the built-in ⁂ on the paper, in an empty line of body with its space', () => {
+  it('draw the built-in * * * on the paper, in an empty line of body with its space', () => {
     const text = css(sheet('', '  body: { size: 11, space-after: 6 }\n'));
     expect(rule(text, '.stanza-document .stanza-break')).toEqual([
       'display: block;',
@@ -416,7 +419,7 @@ describe('breaks (ADR 0117)', () => {
       expect.arrayContaining(['font-size: 11pt;', 'margin-bottom: 6pt;', 'height: 1lh;']),
     );
     expect(rule(text, '.stanza-document .stanza-b-break::before')).toEqual([
-      'content: "⁂";',
+      'content: "* * *";',
       'display: block;',
       'width: fit-content;',
       'margin: 0 auto;',

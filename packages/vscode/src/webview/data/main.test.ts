@@ -47,7 +47,10 @@ const MODEL: DataModel = {
       name: 'note',
       example: 'a-new-document.stanza.md',
       documents: 0,
-      sections: [{ heading: 'Context', level: 2, required: true, breaks: [] }],
+      sections: [
+        { heading: 'Context', level: 2, required: true, breaks: [] },
+        { heading: 'Decision', level: 2, required: true, breaks: [] },
+      ],
     },
   ],
   documentTypeNames: ['note'],
@@ -137,19 +140,30 @@ describe('the page of the data editor', () => {
       'Select a section to edit its rule here.',
     );
     document.querySelector<HTMLElement>('.section-item')?.click();
+    // The focus stays on the section drawn again, so Alt+↑ and Alt+↓ can move it (B-384).
+    expect(document.activeElement?.matches('.section-item[aria-selected="true"]')).toBe(true);
+    // And after a move, so that it can be moved again.
+    const altDown = new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true });
+    document.activeElement?.dispatchEvent(altDown);
+    expect(document.querySelector('.section-item .badge.moved')).not.toBeNull();
+    // The answer of the host with what the move does draws the list again.
+    host({ type: 'section-effect', request: 1, effect: { breaks: [], fits: [] } });
+    expect(document.activeElement?.matches('.section-item[aria-selected="true"]')).toBe(true);
+    button('#side', 'Cancel').click();
+    document.querySelector<HTMLElement>('.section-item')?.click();
     document.querySelector<HTMLInputElement>('#side [data-control="Required"]')?.click();
     const section = { heading: 'Context', level: 2, required: false };
     expect(sent.at(-1)).toEqual({
       type: 'preview-section',
-      request: 1,
+      request: 2,
       documentType: 'note',
       index: 0,
       change: { kind: 'set', draft: section },
     });
     // An answer to an older request is ignored.
-    host({ type: 'section-effect', request: 0, effect: { breaks: [], fits: [] } });
-    expect(button('#side', 'Keep the change').disabled).toBe(true);
     host({ type: 'section-effect', request: 1, effect: { breaks: [], fits: [] } });
+    expect(button('#side', 'Keep the change').disabled).toBe(true);
+    host({ type: 'section-effect', request: 2, effect: { breaks: [], fits: [] } });
     button('#side', 'Keep the change').click();
     expect(sent.at(-1)).toEqual({
       type: 'change-section',

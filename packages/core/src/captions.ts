@@ -49,6 +49,26 @@ export function headingWords(stylesheet: Pick<Stylesheet, 'headings'>): HeadingW
 /** What a reference with computed text shows for its target: "Figure 3", or "2.3" for a heading. */
 export interface NumberText {
   readonly text: string;
+  /** The label that `text` starts with, "Figure", for a figure or table (ADR 0136). */
+  readonly label?: string;
+  /** Whether the label is written in lower case inside a sentence (ADR 0136). */
+  readonly lowerInSentence?: boolean;
+}
+
+/** Whether text before a reference ends a sentence, or is none: the start of a block, or ". ". */
+export function startsSentence(before: string): boolean {
+  return before.trim() === '' || /[.?!]\s+$/u.test(before);
+}
+
+/**
+ * The text a reference shows where it stands (ADR 0136): the label of a figure or table in lower
+ * case inside a sentence, "as figure 3 shows", and as the stylesheet writes it at the start of
+ * one. `before` is the text of the block before the reference.
+ */
+export function shownNumberText(number: NumberText, before: string): string {
+  const { text, label } = number;
+  if (label === undefined || number.lowerInSentence !== true || startsSentence(before)) return text;
+  return text.startsWith(label) ? `${label.toLowerCase()}${text.slice(label.length)}` : text;
 }
 
 /** The number of a captioned block. */
@@ -76,13 +96,15 @@ export function drawnText(
   content: readonly Inline[],
   numbers: ReadonlyMap<NodeId, NumberText>,
 ): string {
-  return content
-    .map((inline) =>
-      inline.type === 'number'
-        ? (numbers.get(inline.target)?.text ?? inline.label)
-        : inlineText(inline),
-    )
-    .join('');
+  let drawn = '';
+  for (const inline of content) {
+    if (inline.type !== 'number') drawn += inlineText(inline);
+    else {
+      const number = numbers.get(inline.target);
+      drawn += number === undefined ? inline.label : shownNumberText(number, drawn);
+    }
+  }
+  return drawn;
 }
 
 /**
@@ -113,8 +135,9 @@ export function writtenCaption(block: Block): readonly Inline[] | undefined {
  */
 export function numberCaptions(
   document: Document,
-  stylesheet: Pick<Stylesheet, 'captions'>,
+  stylesheet: Pick<Stylesheet, 'captions' | 'referenceCase'>,
 ): CaptionNumbers {
+  const lowerInSentence = (stylesheet.referenceCase ?? 'sentence') === 'sentence';
   const counts: Record<CaptionKind, number> = { figure: 0, table: 0 };
   const byId = new Map<NodeId, CaptionNumber>();
   const byIndex = document.blocks.map((block): CaptionNumber | undefined => {
@@ -123,7 +146,13 @@ export function numberCaptions(
     counts[kind] += 1;
     const { label, separator } = captionStyle(stylesheet, kind);
     const text = `${label} ${String(counts[kind])}`.trim();
-    const number = { kind, number: counts[kind], text, prefix: `${text}${separator}` };
+    const number = {
+      kind,
+      number: counts[kind],
+      text,
+      prefix: `${text}${separator}`,
+      ...(label.trim() === '' ? {} : { label, lowerInSentence }),
+    };
     if (block.id !== undefined) byId.set(block.id, number);
     return number;
   });

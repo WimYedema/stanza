@@ -677,21 +677,35 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const choice = el('select');
     choice.setAttribute('aria-label', 'Record type');
     for (const type of types) choice.append(option(type.name, type.label));
-    const actions = el('div', 'inspector-actions');
-    actions.append(
-      choice,
-      button(
-        'Turn into a form',
-        () => {
-          const type = types.find((each) => each.name === choice.value);
-          if (type === undefined) return;
-          editor.selectAt(pos);
-          const command: EditorCommand = { type: 'turn-into-form', recordType: type };
-          host.answered(command, editor.run(command));
-        },
-        'Make this table one record: a row per field, the labels in the first column',
-      ),
+    const turn = (type: RecordType): EditorCommand => ({
+      type: 'turn-into-form',
+      recordType: type,
+    });
+    // The first record type whose fields the labels name is chosen; another says why it does not
+    // fit before the button is used, not only in a notice at the cursor.
+    const fitting = types.find((type) => editor.check(turn(type)).ok);
+    if (fitting !== undefined) choice.value = fitting.name;
+    const why = el('p', 'muted');
+    const go = button(
+      'Turn into a form',
+      () => {
+        const type = types.find((each) => each.name === choice.value);
+        if (type === undefined) return;
+        editor.selectAt(pos);
+        host.answered(turn(type), editor.run(turn(type)));
+      },
+      'Make this table one record: a row per field, the labels in the first column',
     );
+    const explain = (): void => {
+      const type = types.find((each) => each.name === choice.value);
+      const result = type === undefined ? undefined : editor.check(turn(type));
+      go.disabled = result?.ok !== true;
+      why.textContent = result === undefined || result.ok ? '' : result.message;
+    };
+    choice.addEventListener('change', explain);
+    explain();
+    const actions = el('div', 'inspector-actions');
+    actions.append(choice, go);
     return section(
       'Form',
       el(
@@ -700,6 +714,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         'A table of two columns whose first column names the fields of a record type can be a form of it.',
       ),
       actions,
+      why,
     );
   }
 
@@ -890,6 +905,23 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         editor.choosePathLevel(documentLevel);
         draw();
       });
+      // And to each level between, such as the table and the row of a cell (B-380).
+      const between = path.slice(1, path.indexOf(level)).filter((each) => each.kind !== 'mark');
+      const ups = between.map((each) => {
+        const link = el('button', 'inspector-level-link', `${each.label} ›`);
+        link.type = 'button';
+        link.title = `Show the properties of ${each.label}`;
+        link.addEventListener('click', () => {
+          editor.choosePathLevel(each);
+          draw();
+        });
+        return link;
+      });
+      // A table of records or one that can be a form shows that from any level inside it (B-380).
+      const table = path
+        .slice(0, path.indexOf(level) + 1)
+        .reverse()
+        .find((each) => each.kind === 'table');
       const sections = [
         styleSection(editor, context, path, level),
         hintSection(hint),
@@ -898,8 +930,8 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         sourceSection(level),
         figureSection(editor, level),
         viewSection(editor, level),
-        formSection(editor, level),
-        recordPart(path, level, diagnostics),
+        formSection(editor, table ?? level),
+        recordPart(path, table ?? level, diagnostics),
         record,
         createDataSetPart(editor, level),
         captionSection(editor, level),
@@ -907,7 +939,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         appearanceSection(level),
         level.pos === undefined ? undefined : checksSection(diagnostics),
       ].filter((part) => part !== undefined);
-      root.replaceChildren(up, heading, ...sections);
+      root.replaceChildren(up, ...ups, heading, ...sections);
     });
   }
 

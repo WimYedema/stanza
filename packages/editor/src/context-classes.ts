@@ -21,6 +21,7 @@ import { breakClass, listItemClass, paragraphClass, tableClass } from '@stanza/c
 import { styleOf } from './block-styles.js';
 import { changedBlocks } from './changed-blocks.js';
 import { RECORDS_META, recordHeadingPositions, type EditorRecords } from './record-sections.js';
+import { CAPTION_NODE } from './schema.js';
 
 /**
  * Puts the classes of ADR 0021 on the blocks of the editor (ADR 0022). A class depends on the
@@ -90,7 +91,8 @@ function blockDecorations(
       case 'figure':
         add(block, pos, styleOf(block) ?? FIGURE_STYLE, paragraphClass);
         break;
-      case 'caption':
+      case CAPTION_NODE.above:
+      case CAPTION_NODE.below:
         add(block, pos, CAPTION_STYLE, paragraphClass);
         break;
       case 'break':

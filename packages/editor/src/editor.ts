@@ -75,7 +75,7 @@ import {
 } from './forms.js';
 import {
   RECORDS_META,
-  RECORD_NAME_CLASS,
+  RECORD_FIELDS_META,
   RECORD_OFFER_CLASS,
   RecordSections,
   recordViewAt,
@@ -232,11 +232,6 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   user-select: none;
 }
 
-/* The name of a field is written in the file and hidden behind its label (ADR 0118). */
-.${SCOPE_CLASS} .${RECORD_NAME_CLASS} {
-  display: none;
-}
-
 .${SCOPE_CLASS} .${RECORD_OFFER_CLASS} {
   display: flex;
   flex-wrap: wrap;
@@ -296,8 +291,9 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   user-select: none;
 }
 
+/* A block of a collapsed section is hidden whatever its style draws: a break sets display (B-386). */
 .${SCOPE_CLASS} .${COLLAPSED_CLASS} {
-  display: none;
+  display: none !important;
 }
 
 .${SCOPE_CLASS} .${HEADING_NUMBER_CLASS} {
@@ -684,7 +680,7 @@ export function stanzaExtensions(
     }),
     FigureView.configure({ images: figureImages, panel: diagramPanel }),
     Forms.configure({ recordTypes, replacing }),
-    RecordSections.configure({ records, stylesheet, replacing }),
+    RecordSections.configure({ records, stylesheet }),
     CaptionNumbers.configure({ stylesheet }),
     SelectionPath.configure({ stylesheet }),
     NumberRefView.configure({ stylesheet, records }),
@@ -763,7 +759,11 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         name: 'stanzaEditingGate',
         addProseMirrorPlugins: () => [
           new Plugin({
-            filterTransaction: (transaction) => !transaction.docChanged || editable || replacing,
+            filterTransaction: (transaction) =>
+              !transaction.docChanged ||
+              editable ||
+              replacing ||
+              transaction.getMeta(RECORD_FIELDS_META) === true,
           }),
         ],
       }),
@@ -782,6 +782,9 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       options.onContextChange?.();
     },
   });
+
+  // The lists of the records become fields (ADR 0137); that is no edit, so it is not undone.
+  if (records !== undefined) editor.view.dispatch(editor.state.tr.setMeta(RECORDS_META, true));
 
   /** Places the review threads in the current text and highlights the ranges found (ADR 0086). */
   let placed: readonly PlacedThread[] = [];
@@ -891,6 +894,14 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     setEditable(value) {
       editable = value;
       editor.setEditable(value, false);
+      // The controls of forms and records are drawn once and kept while their value stays, so
+      // they follow here, or one drawn while the project loaded stays disabled (B-381).
+      const controls = editor.view.dom.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+        `.${FORM_CONTROL_CLASS}, .${RECORD_OFFER_CLASS} button`,
+      );
+      for (const control of controls) {
+        control.disabled = !value;
+      }
     },
     getDocument: () => fromEditorContent(editor.state.doc, meta),
     setMetadata(value) {
@@ -1064,7 +1075,8 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
             (tr) => {
               editor.view.dispatch(tr);
             },
-            command,
+            // A row of a table of records gets its key (B-393).
+            command.type === 'add-row' ? { ...command, recordTypes } : command,
             stylesheet,
             linkSchemes,
           ),

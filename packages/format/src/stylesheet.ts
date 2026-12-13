@@ -17,6 +17,7 @@ import {
   type CaptionKind,
   type CaptionNumbering,
   type CaptionStyle,
+  type ReferenceCase,
   type CharacterStyle,
   type ColorValue,
   type Diagnostic,
@@ -382,7 +383,7 @@ function readCaptions(data: Data, report: Report): CaptionNumbering | undefined 
   if (data[path] === undefined) return undefined;
   const map = data[path] === null ? {} : asMap(data[path], path, report);
   if (map === undefined) return undefined;
-  checkKeys(map, ['figure', 'table'], path, report);
+  checkKeys(map, ['figure', 'table', 'reference-case'], path, report);
   const kind = (name: CaptionKind): CaptionStyle => {
     const fallback = DEFAULT_CAPTIONS[name];
     const here = join(path, name);
@@ -403,6 +404,22 @@ function readCaptions(data: Data, report: Report): CaptionNumbering | undefined 
     };
   };
   return { figure: kind('figure'), table: kind('table') };
+}
+
+/** The case of the label in a reference (ADR 0136): `reference-case` in `captions`. */
+function readReferenceCase(data: Data, report: Report): ReferenceCase | undefined {
+  const captions = data['captions'];
+  if (captions === null || typeof captions !== 'object' || Array.isArray(captions))
+    return undefined;
+  const value = (captions as Data)['reference-case'];
+  if (value === undefined) return undefined;
+  if (value === 'sentence' || value === 'label') return value;
+  report(
+    'invalid-value',
+    'The reference case is "sentence" or "label".',
+    join('captions', 'reference-case'),
+  );
+  return undefined;
 }
 
 /**
@@ -577,6 +594,7 @@ export function parseStylesheet(
       ? undefined
       : readSection(data, 'break-styles', (m, p) => readBreakStyle(m, p, report), report);
   const captions = readCaptions(data, report);
+  const referenceCase = readReferenceCase(data, report);
   const headings = readHeadingWords(data, report);
   const diagrams = readDiagrams(data, report);
   const values = readValueFormats(data, report);
@@ -584,6 +602,7 @@ export function parseStylesheet(
     ...stylesheet,
     ...(breakStyles === undefined ? {} : { breakStyles }),
     ...(captions === undefined ? {} : { captions }),
+    ...(referenceCase === undefined ? {} : { referenceCase }),
     ...(headings === undefined ? {} : { headings }),
     ...(diagrams === undefined ? {} : { diagrams }),
     ...(values === undefined ? {} : { values }),

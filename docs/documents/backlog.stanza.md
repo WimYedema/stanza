@@ -27,6 +27,11 @@ On 2026-12-10 the product owner put the aids for navigating the code with less c
 
 On 2026-12-10 the product owner set the content of release 0.6.0, the data release: finish what is there rather than start new themes. In this order: B-364, B-360, B-242 and B-352, then a walk through the extension and Word, and the changelog.
 
+<!-- stanza: #40fkgxsg9v -->
+## Theme: Found in the acceptance test of release 0.6.0
+
+The acceptance test of 0.6.0 (the document `release-0-6-0-acceptance-test`), run by the product owner on 2026-12-11. Each item names its test. The cause of the first nine was found in the code; the last three were seen in the test, and their cause is not known yet. The order is a proposal: what stops a feature of the release first. On 2026-12-12 all were done, except B-389 and B-398, which the product owner moved to a later release. The second run (`release-0-6-0-acceptance-test-2`), on 2026-12-12, found B-400 to B-403, done the same day, and B-406, done on 2026-12-13; its three suggestions are B-404, B-405 and B-407, under Data.
+
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
 
@@ -119,6 +124,38 @@ What a reference shows: a field of the record it names, in place of its title. O
 - size: S
 
 Record fields drawn as a list: a document type, or the stylesheet, chooses how the fields of a record in a section are drawn (ADR 0118): `table`, the key-value table of today, or `list`, each field as its label in a lead-in style, a tab and its value, with a hanging indent and a tab stop so that the values line up in one column; a label longer than the tab stop is followed by its value on the same line. A tab stop in DOCX and a grid of two columns in CSS. The file stays `- size: M` either way: it holds the name of the field and not its label, and a bold label would be a mark that is easy to break. It can use the lead-in style of B-345 but does not wait for it. Low priority (product owner, 2026-12-09).
+
+<!-- stanza: #xq3sk5r7ew -->
+### B-389: No space between a table and the paragraph after it in the editor
+
+- size: XS
+
+Test T-7. Text typed straight after a table sits very close to it, with no visible margin. Check the space after a table in the editor's CSS against the table style and against Word.
+
+Found on 2026-12-12: the editor draws what Word does. A table has no space of its own in either; the space under it is the space-before of the paragraph after it, which is 0 for `body` in the example stylesheet, and the build writes the paragraph straight after the table (`buildBlocks` in `export-docx/src/content.ts`). Space after a table would be a new property of a table style, such as `space-after`, written as the space-before of the next paragraph or as an empty paragraph in Word: a design for the product owner to decide.
+
+Postponed by the product owner on 2026-12-12 to the release after 0.6.0.
+
+<!-- stanza: #a20p047af3 -->
+### B-404: + Row puts the cursor in the first cell to fill in
+
+- size: XS
+
+Asked for in test T-9 of the second acceptance test of 0.6.0, on 2026-12-12. "+ Row" in a table of records writes the next key into the new row (B-393), but leaves the cursor where it was. Put the cursor in the new row, in the first cell after the key cell, so the person can type at once.
+
+<!-- stanza: #85kydxa78d -->
+### B-405: Adding a field to a record in a section by typing
+
+- size: S
+
+Asked for in test T-11 of the second acceptance test of 0.6.0, on 2026-12-12. Under a record heading, `-`  turns at once into the fields of the record (ADR 0137), so typing `deadline: 2027-03-01` reads as filling in a value, not as making a field, and nothing says that the line names no field until the cursor leaves it. Offer to add the field as the name is typed, for example when `:` ends a name that the record type does not have, with the hint "Add field deadline…" (ADR 0127). A proposal for the product owner to decide.
+
+<!-- stanza: #avjmntqmjd -->
+### B-407: Turn into a form skips empty rows
+
+- size: XS
+
+Asked for in test T-10 of the second acceptance test of 0.6.0, on 2026-12-13. Table in the top bar inserts a table with a header row, so a person who wants a form must fill in the header row as one of the fields. Turn into a form (`planTurnIntoForm` in `editor/src/commands/tables.ts`) refuses a row whose label names no field, an empty one too. Leave out rows whose cells are all empty, so that the header row can stay empty.
 
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review
@@ -253,6 +290,13 @@ Style editor: for each style family, show first the properties that an author is
 
 To decide: carry the open review threads into a pushed file (ADR 0088, item 139). A push now writes a clean copy, so the comments of reviewers leave the file, which surprised the first user, and the push says so. Carrying them would put each open thread of the review documents on its text in the new DOCX (by anchor and quote, as the editor places them; at its block when the text changed; left out and reported when the block is gone), with its author, time, formatted text and replies, and with its Word comment ID (`durableId`), so that the next pull sees the same thread; resolved threads and reactions stay out, and a clean copy remains an option. The `docx` library writes comments with replies, resolved state and durable IDs. The exporter has to start and end comment ranges at characters inside a paragraph. It would be the first thing that goes from Git into a DOCX (ADR 0084), so ADR first. Added 2026-11-24.
 
+<!-- stanza: #fxty7b15ka -->
+### B-391: A typed web address becomes a link
+
+- size: S
+
+A web address typed in running text, such as `https://example.com`, stays plain text; it becomes a link only when made one by hand. Make it a link when the typing after it ends it (a space or Enter), with one Ctrl+Z to take it back, as the other typing shortcuts do (ADR 0023). Asked for in test T-12 of the acceptance test of 0.6.0, on 2026-12-11.
+
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
 
@@ -294,6 +338,15 @@ Document metadata values, first implementation (ADR 0081): implement plain-text 
 - depends-on: B-199
 
 Document metadata values, remaining inline contexts (ADR 0081): extend item 199 to all other supported inline text, including headings, lists and table cells. Keep heading text, table of contents, navigation and export consistent with resolved metadata; preserve adjacent marks, references and source through editing, clipboard and round trips. Values remain plain text; formatting the reference itself is later work. Test missing values, defaults and updates in each affected context. Depends on item 199. Taken out of the current priorities by the product owner, 2026-11-25.
+
+<!-- stanza: #gt1vykxv6z -->
+### B-398: Links in a protected DOCX go to the top of the document
+
+- size: S
+
+Test T-11, step 5. A reference to a heading in the DOCX goes to the top of the document in Word, and Word warns that some links are outside the document. The product owner found on 2026-12-12 that it happens only while the document is protected: with the protection taken off, the links work. A build protects a document for comments by default (`review-protection`, ADR 0084). Find what Word does with a link to a bookmark in a protected document, and whether the bookmarks or the links can be written so that it follows them; else say in the guide that links work once the protection is off. In Word online the same file follows its links while protected, so the DOCX is valid and this is how Word for desktop handles a protected document. Left to try: a `HYPERLINK \l` field in place of the `w:hyperlink` element, checked in Word for desktop; if that does not help, the note in the guide.
+
+Put on the backlog for a later release by the product owner on 2026-12-12.
 
 <!-- stanza: #8z7rczgp9h -->
 ## Theme: Pipeline (CLI, no editor)

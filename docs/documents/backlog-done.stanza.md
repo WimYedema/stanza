@@ -2034,3 +2034,234 @@ Typed numbers and keys become references: text that names a numbered figure, tab
 The labels: "figure" and "table" are the caption labels of the stylesheet (ADR 0102), in any case. "Chapter" names a level-1 heading and "section" a heading of a lower level (product owner, 2026-12-09); they need the words for headings of item 248. Figures, tables and keys can be done without item 248. Keys: a word equal to the key of a row of a typed table, or of a record in a section, of the project (ADRs 0121 and 0118), with its case as written; only keys of letters, an optional hyphen and digits, such as TB3, R-12 or B-158, so that a key such as "low" does not mark every use of the word (product owner, 2026-12-09; a setting per record type can come later). It is the form of a key in a heading (ADR 0126). Not matched: a number in another document ("figure 3 of the design notes", item 247). Asked for by the product owner on 2026-12-09.
 
 Built (ADR 0135): in a block that was typed, pasted or edited, each "figure 3", "table 2", "chapter 4" or "section 2.3" that names a numbered target of the document, and each key of a row of a typed table or of a record whose heading holds its key, gets its own hint "Make reference", and its text a faint dotted underline. The margin keeps one button per block; its menu lists every hint of the block, each with its own conversion and Dismiss. Using one puts a number reference in place of the figure or table text, or of the number after the word of a heading, and makes a key a link to its row or record. A key that two tables have is not offered. The warning `typed-reference-no-target` reports a typed number that names no target, except when "of" follows or the document has no numbered targets of the kind. The list of all matches is left to B-354.
+
+<!-- stanza: #yej47hfmvx -->
+## B-379: Create data set does not appear on a heading
+
+- size: S
+- done: 2026-12-11
+
+Test T-10, and T-17, which could not be run after it. The hint "Create records" and the Properties tab do nothing on a heading such as "R-901: Power cut". Create data set (ADR 0127) is drawn only when the level chosen in the path is a `section` (`createDataSetSection` in `webview/document/data-sections.ts`). With the cursor in a heading, the path leaves out that heading's own section on purpose (`sections` in `editor/src/selection-path.ts`), so the chosen level is the heading as a block, and nothing is drawn. Using the hint puts the cursor in exactly that heading. The unit test passes a `section` level made by hand, so it did not see this. Offer Create data set when the chosen level is a heading block too, with that heading's level, and test it through the path of a real editor.
+
+Built: a heading at the cursor is a block level of the path with its heading level (`editor/src/selection-path.ts`), and Create data set is offered on it as on its section (`createDataSetSection`). The hint now shows the form.
+
+<!-- stanza: #7h3zr0xc95 -->
+## B-380: The Record section and Turn into a form at a cell of a table
+
+- size: S
+- done: 2026-12-11
+
+Tests T-14 and T-15. With the cursor in a cell, the Properties tab shows the cell, since the path chooses the deepest level by default. The Record section of a typed table (`recordSection`, item 310) and Turn into a form (`formSection` in `webview/document/object-tab.ts`) are drawn only when the chosen level is the table, so a person sees them only after choosing ▦ in the path bar. Draw them when the cursor is anywhere in the table: the record of the row at the cursor, and Turn into a form for a table of two columns. The Properties tab also does not show how to go one level up: it has a link back to the document, but none to the row or the table that holds the cell, so the path bar is the only way, and that is not obvious. Give the tab a way to the levels between, such as the path of the chosen level with each level a link.
+
+Built: the Properties tab draws the Record section and the Form section for the table that holds the chosen level, so they show from a cell (`webview/document/object-tab.ts`). Under the link back to the document it has a link to each level between, such as the section, the table and the row.
+
+<!-- stanza: #9fqnv49p7n -->
+## B-381: Choices and check boxes of records stay disabled after the project loads
+
+- size: XS
+- done: 2026-12-11
+
+Test T-22. The size of a backlog item cannot be chosen: its list is greyed out until something near it changes. The editor starts read-only until the project is ready (`editable: message.projectReady` in `webview/document/main.ts`). A choice or yes-no control of a record in a section sets `disabled` from `view.editable` once, when it is drawn (`editor/src/record-sections.ts`), and its widget key is the field and the value, so ProseMirror keeps the disabled control when the editor becomes editable. The controls of forms (`editor/src/forms.ts`) do the same. Draw them again when the editor becomes editable, or read `view.editable` when they are used.
+
+Built: `setEditable` of the editor sets the controls of forms and records, and the buttons under a record, to follow it, since the drawn widgets are kept while their value stays (`editor/src/editor.ts`).
+
+<!-- stanza: #qqenrts9fm -->
+## B-382: A key gets a hint in its own row or record heading
+
+- size: XS
+- done: 2026-12-11
+
+Tests T-14 and T-22. "A-01" in the key column of the actions table, and "B-158" in the heading of the backlog item B-158, are offered "Make reference" to themselves. `typedReferencesIn` (`editor/src/typed-references.ts`) reads every text block, the key cells and record headings included. Leave out the key where it is defined: the key cell of a row of a typed table, and the key part of a record heading (ADR 0126).
+
+Built: `typedReferencesIn` leaves out a key that names the block it is written in: a heading by its ID, the key cell of a row by the row (`editor/src/typed-references.ts`).
+
+<!-- stanza: #035z2vgbfn -->
+## B-383: The Style editor shows no checks of how a stylesheet looks
+
+- size: M
+- done: 2026-12-11
+
+Test T-24. ADR 0130 puts each check at the property to set, "so that the style editor shows it there", but the Style editor parses the stylesheet without the checks (`parseStylesheet(text)` in `webview/styles/main.ts`, without `looks`), and has no place to show a warning. They reach only VS Code's Problems panel, once the file is saved and the project loaded again. From the CLI the checks work: `heading-2` at 10.5 pt, not bold, in ink gives `heading-like-body`. Show the warnings in the Style editor: in its problems and at the property in the style's inspector, updated as the style is edited.
+
+Built: the Style editor parses with the look checks, at the levels of the project, which the host sends as `check-levels` when they change. Its problems line lists the warnings, each a link to its style, and the inspector of a style shows its own with the property to set.
+
+<!-- stanza: #qx4s5faqtm -->
+## B-384: Data editor: Alt+Up and Alt+Down do not move a section
+
+- size: XS
+- done: 2026-12-12
+
+Test T-21. A section of a document type moves by dragging, but not with Alt+Down after it is clicked. Selecting a section draws the list again (`selectSection` in `webview/data/main.ts`) and leaves the focus nowhere, so the key handler on the section's button never runs. Only a move puts the focus back. Keep the focus on the selected section after a click, as the field table does for fields.
+
+Built: selecting a section draws the list again and puts the focus back on the selected section (`selectSection` in `webview/data/main.ts`), so its key handler gets Alt+Up and Alt+Down.
+
+<!-- stanza: #ff83p1bdrw -->
+## B-385: Enter on a selected figure splits it from its caption
+
+- size: S
+- done: 2026-12-12
+
+Test T-2. With a figure selected, Enter puts an empty paragraph between the figure and its caption, and text can be typed there. A caption is a block of its own after the figure (ADR 0102), and Enter on a selected node inserts a paragraph after the node. Enter on a selected figure or table with a caption should put the new paragraph after the caption.
+
+Built: Enter on a selected top-level block puts the new paragraph after the block and its caption, with the cursor in it (`enterOnSelectedBlock` in `editor/src/captions.ts`).
+
+<!-- stanza: #m6v2tk17nc -->
+## B-386: Breaks in a collapsed section stay visible
+
+- size: XS
+- done: 2026-12-12
+
+Test T-6. The blocks of a collapsed section are hidden with `display: none` (`COLLAPSED_CLASS` in `editor/src/editor.ts`), but a break keeps showing. The CSS of a break sets `display: block` (`packages/css/src/compile.ts`), which likely wins over the rule of a collapsed block. Hide a break in a collapsed section too, and test it with a break in the section.
+
+Built: the rule that hides a block of a collapsed section is `display: none !important`, so the display that the style of a break sets does not win over it.
+
+<!-- stanza: #g6gp8j541k -->
+## B-387: Ctrl+B in the Stanza editor also shows or hides VS Code's side bar
+
+- size: XS
+- done: 2026-12-12
+
+Test T-1, and seen before. Ctrl+B makes the text strong and also runs VS Code's own Ctrl+B, which shows or hides the side bar: the extension contributes no key binding for it in its editor. Bind Ctrl+B, Ctrl+I and the other mark keys to commands of the Stanza editor when it is active (`activeCustomEditorId == stanza.editor`), so VS Code does not act on them as well.
+
+Built: Ctrl+B, Ctrl+I and Ctrl+E are bound to `stanza.markKey`, a command that does nothing, while the Stanza editor is active and editable (`host/mark-keys.ts`). The webview has already toggled the mark; VS Code no longer runs its own command for the key.
+
+<!-- stanza: #3tdb629pa2 -->
+## B-388: Following a reference to a row does not show the cursor
+
+- size: XS
+- done: 2026-12-12
+
+Test T-9. Ctrl+click on a reference to a row of a table scrolls to the row, but the cursor cannot be seen there. `revealRow` (`editor/src/editor.ts`) sets the selection in the first cell and does not focus the editor. Whether that is the cause is not known: a reference to a heading goes the same way and was not reported.
+
+Built: `revealBlock` (`webview/document/reveal.ts`) gives the editor the focus after it moves the cursor, for a row and for a block, so the cursor shows where it went. That the missing focus was the cause is likely, not proven: check it again in the next acceptance test.
+
+<!-- stanza: #a9637kdp0r -->
+## B-390: A new field line of a record in a section is cut off
+
+- size: XS
+- done: 2026-12-12
+
+Test T-22. Adding a field with the button under the list of fields of a record adds the line, but the list does not grow enough to show it.
+
+Built: the cause was not the button. The name of a field is hidden and its label is drawn beside the text, so a line with an empty value, such as a new one, had no height of its own. A line of the list of fields now has a height of at least one line (`min-height: 1lh` in `css/src/compile.ts`).
+
+<!-- stanza: #7ct3yzp39d -->
+## B-392: A build with errors accepted by the baseline writes nothing and says nothing
+
+- size: S
+- done: 2026-12-12
+
+Found after tests T-11 and T-16. With errors in a document accepted by the baseline (ADR 0110), `stanza build` says "0 errors", exits 0 and writes no DOCX, without "Nothing was written". The DOCX left in `build` from before stays, so it looks current. The top bar's Export DOCX refuses such a document too, and says so only in the status bar for a few seconds, so the old file was opened in Word instead. Decide whether an error accepted by the baseline still stops a build. Either way the build says which documents it did not write and why, exits with an error when it wrote nothing that was asked for, and Export DOCX says it in a message, as it does when it writes.
+
+Built: as ADR 0110 already says, a diagnostic accepted by the baseline does not stop a build. The export takes a `stops` test from the project, its check levels and its baseline (`project/src/build.ts`), so the document is written. Export DOCX and Open in Word say in a warning message, not only in the status bar, that the DOCX was not written.
+
+<!-- stanza: #tvejq9etwc -->
+## B-393: + Row in a typed table writes the next key
+
+- size: S
+- done: 2026-12-12
+
+Test T-14. A new row of a typed table gets its key only from `stanza format` (B-286), so in the editor it has none, and the Record section shows a record without a key. Write the next key of the sequence into the key cell when "+ Row" adds a row, as Insert record does for a record in a section (ADR 0126). Decided with the product owner on 2026-12-11.
+
+Built: "+ Row" in a table of records writes the next key of the sequence of its key field into the key cell of the new row (`writeNextKey` in `editor/src/commands/tables.ts`); the editor passes the record types with the command.
+
+<!-- stanza: #qadsyws3pk -->
+## B-394: Typing after a choice control changes its hidden value
+
+- size: XS
+- done: 2026-12-12
+
+Test T-22. The cursor can be put after the list of a choice field of a record in a section, such as size; a letter typed there goes into the hidden text of the line, so "M" becomes "Mx" and the list shows "Mx (not allowed)". Keep typing out of a line that is chosen with a control, or move the cursor past it.
+
+Built: text typed in a line whose value is chosen with a list or a check box is refused (`inChosenLine` in `editor/src/record-sections.ts`); a value that is typed still takes the letter.
+
+<!-- stanza: #wtfwt51srb -->
+## B-395: The case of the label in a reference
+
+- size: S
+- done: 2026-12-12
+
+Test T-8. A reference to a figure or table shows the label as the stylesheet writes it, "Figure 3", also inside a sentence. Build ADR 0136, decided with the product owner on 2026-12-11: lower case inside a sentence, the label as written at the start of one, with `reference-case` in the stylesheet's `captions`.
+
+Built ADR 0136: `reference-case` in `captions` (`sentence`, the default, or `label`). A reference to a figure or table writes the label in lower case inside a sentence and as the stylesheet writes it at the start of a block or after ". ", in the build (`shownNumberText` in `core/src/captions.ts`), in a caption list and in the editor.
+
+<!-- stanza: #zqctf2htet -->
+## B-396: The editor's schema keeps a caption next to its block
+
+- size: M
+- done: 2026-12-12
+
+After B-385. A caption is a block that belongs to the figure or table next to it by its position, so any edit can come between them, and only Enter is guarded. Build ADR 0137 for captions: a node type for each side, and a content of the document that lets a caption stand only next to its block. Delete, Backspace, cut, copy and Delete table take the caption along. Decided with the product owner on 2026-12-12, before the release.
+
+Built: `captionAbove` and `captionBelow` in `editor/src/schema.ts`, and the content of the document `(block | captionAbove captionable | captionable captionBelow)*`. A figure, table or view says it has required attributes (`neverFilledIn`), so ProseMirror never fills one in to fit an edit; an edit that cannot be fitted is not made. `deleteWithCaption` and the copy and cut handlers in `editor/src/captions.ts`, and Delete table, take the caption along.
+
+<!-- stanza: #6s73150cny -->
+## B-397: Record fields as nodes, with the name as an attribute
+
+- size: L
+- depends-on: B-396
+- done: 2026-12-12
+
+After B-394. The name of a field and a chosen value are hidden text that the cursor can reach, guarded by a filter of transactions, a move of the cursor and a refusal of typing. Build ADR 0137 for records in sections: the list of fields of a record as a node of fields, the name an attribute, a chosen value an attribute with no text; the list turned into fields and back as records come and go. Decided with the product owner on 2026-12-12, before the release.
+
+Built: `recordFields`, `recordField` and `recordChoice` in `editor/src/schema.ts`. `fieldsTransaction` in `editor/src/record-sections.ts` turns a record's list of plain lines into fields and back, after any change and when the records arrive, keeping the cursor in its line; a line typed into a field becomes one when the cursor leaves it. It is no edit: it is not undone, and a read-only editor makes it too. Enter goes to the next line or after the list, Backspace and Delete never join two lines and remove an empty one, paste goes in as one line of text, and typing over a selected chosen line does nothing. The filter of field names, the move of the cursor out of hidden text and the refusal of typing of B-394 are gone.
+
+<!-- stanza: #45nyjzyf6h -->
+## B-399: Typing on a selected figure puts the text before it
+
+- size: XS
+- done: 2026-12-12
+
+After B-396. Typed text replaced a selected figure, or did nothing when it had a caption. Build ADR 0138, decided with the product owner on 2026-12-12: the text goes into a new paragraph before the block and a caption drawn above it.
+
+Built: `typeBeforeBlock` in `editor/src/captions.ts`, the text input of a selected figure, view, table of contents or break.
+
+<!-- stanza: #y1bmbaqjg9 -->
+## B-400: Turn into a form chooses a record type that fits, and says why another does not
+
+- size: XS
+- done: 2026-12-12
+
+Test T-10 of the second acceptance test of 0.6.0. Turn into a form seemed to do nothing. The list of record types started on the first type, risk, whose fields the labels do not name, and the refusal showed only as a short notice at the cursor in the editor, away from the Properties tab where the person was looking. Once owner was chosen the table did become a form, but further clicks were refused out of sight as "a form already".
+
+Built: the Form section (`formSection` in `webview/document/object-tab.ts`) chooses the first record type for which the command would work, asking the editor with `check`. A chosen type that does not fit turns the button off and says why under it.
+
+<!-- stanza: #m77jm0yqqv -->
+## B-401: The Style editor follows the check levels when stanza.yaml is saved
+
+- size: XS
+- done: 2026-12-12
+
+Test T-7 of the second acceptance test of 0.6.0, after B-383. A level set in `stanza.yaml`, such as `heading-like-body: error`, did not reach an open Style editor: the host sent the levels with the samples, which it reads again only when a document is saved.
+
+Built: saving `stanza.yaml` sends the samples and the levels again (`host/styles-provider.ts`).
+
+<!-- stanza: #dhd7gjvgng -->
+## B-402: A section moved with Alt+Up or Alt+Down keeps the focus
+
+- size: XS
+- done: 2026-12-12
+
+Test T-12 of the second acceptance test of 0.6.0, after B-384. A section of a document type moved once with Alt+Down, and then had to be clicked again: the list is drawn again after the move and again when the host answers with what the move does, and only a click put the focus back.
+
+Built: drawing the document types puts the focus back on the selected section when a section had it (`drawDocumentTypes` in `webview/data/main.ts`), as the table of fields does.
+
+<!-- stanza: #e1nf4p5z28 -->
+## B-403: The built-in break draws \* \* \*, which every font has
+
+- size: XS
+- done: 2026-12-12
+
+Test T-6 of the second acceptance test of 0.6.0. Word drew the ⁂ of a break as another sign, a letter with marks above it: Segoe UI, the body font of the example, has no glyph for it. Build ADR 0139, decided with the product owner on 2026-12-12.
+
+Built: `BUILT_IN_BREAK_STYLE` in `core/src/stylesheet.ts` draws `* * *`.
+
+<!-- stanza: #06yb32ppsn -->
+## B-406: The Style editor shows a check the project makes an error as an error
+
+- size: XS
+- done: 2026-12-13
+
+Test T-7 of the second acceptance test of 0.6.0, after B-401. With `heading-like-body: error` in `stanza.yaml`, the Style editor still showed the check as a warning. The level reached it, but its problems line always had the colours of a warning, and the checks in the inspector of a style always a yellow border.
+
+Built: the problems line of the Style editor takes the colours of errors and counts the errors when a check is one (`showLooks` in `webview/styles/main.ts`), and the checks in the inspector of a style get a red border and "Error:" (`showChecks` in `webview/styles/panel.ts`). The product owner accepted it without another acceptance test.

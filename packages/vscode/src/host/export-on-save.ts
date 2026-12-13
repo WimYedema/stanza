@@ -47,10 +47,11 @@ export class ExportOnSave implements vscode.Disposable {
 
   /**
    * Exports a document of a project in its turn, and returns the DOCX written, or undefined when
-   * nothing was written. The reasons are shown as for a save.
+   * nothing was written. The reasons are shown as for a save; asked for by a command, a message
+   * also says that nothing was written, so an older DOCX is not taken for it (B-392).
    */
-  exportNow(document: vscode.Uri): Promise<vscode.Uri | undefined> {
-    const done = this.queue.then(() => this.export(document));
+  exportNow(document: vscode.Uri, asked = false): Promise<vscode.Uri | undefined> {
+    const done = this.queue.then(() => this.export(document, asked));
     this.queue = done.then(
       () => undefined,
       () => undefined,
@@ -61,7 +62,7 @@ export class ExportOnSave implements vscode.Disposable {
     });
   }
 
-  private async export(document: vscode.Uri): Promise<vscode.Uri | undefined> {
+  private async export(document: vscode.Uri, asked: boolean): Promise<vscode.Uri | undefined> {
     const root = await findRoot(document);
     if (root === undefined) return undefined;
     const path = posix.relative(root.path, document.path);
@@ -90,6 +91,9 @@ export class ExportOnSave implements vscode.Disposable {
           ? 'Stanza: not exported, the project or this document has errors (see Problems)'
           : 'Stanza: not exported, the export found errors (see Problems)';
     vscode.window.setStatusBarMessage(message, STATUS_MS);
+    if (asked && result.written === undefined) {
+      void vscode.window.showWarningMessage(`${message}. The DOCX of ${path} was not written.`);
+    }
     return result.written === undefined ? undefined : uriInProject(root, result.written);
   }
 

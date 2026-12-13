@@ -262,6 +262,94 @@ describe('the Properties tab (ADR 0105)', () => {
     expect(host.openData).toHaveBeenCalledWith({ recordType: 'pair' });
   });
 
+  it('chooses the record type the labels fit, and says why another does not (T-10)', () => {
+    types = [
+      {
+        name: 'other',
+        label: 'Other',
+        fields: [{ name: 'x', label: 'X', type: { kind: 'text' }, required: true }],
+      },
+      {
+        name: 'pair',
+        label: 'Pair',
+        fields: [
+          { name: 'a', label: 'A', type: { kind: 'text' }, required: true },
+          { name: 'one', label: '1', type: { kind: 'text' }, required: false },
+        ],
+      },
+    ];
+    at(2, 0);
+    const select = root.querySelector<HTMLSelectElement>('select[aria-label="Record type"]');
+    if (select === null) throw new Error('No list of record types.');
+    expect(select.value).toBe('pair');
+    expect(button('Turn into a form').disabled).toBe(false);
+    select.value = 'other';
+    select.dispatchEvent(new Event('change'));
+    expect(button('Turn into a form').disabled).toBe(true);
+    expect(root.textContent).toContain('"A", "1" name no field of other.');
+    select.value = 'pair';
+    select.dispatchEvent(new Event('change'));
+    button('Turn into a form').click();
+    expect(host.answered).toHaveBeenLastCalledWith(
+      { type: 'turn-into-form', recordType: types[1] },
+      { ok: true },
+    );
+  });
+
+  it('offers Turn into a form with the cursor in a cell, not only on the table (B-380)', () => {
+    types = [
+      {
+        name: 'pair',
+        label: 'Pair',
+        fields: [
+          { name: 'a', label: 'A', type: { kind: 'text' }, required: true },
+          { name: 'one', label: '1', type: { kind: 'text' }, required: false },
+        ],
+      },
+    ];
+    at(2, 0);
+    expect(level('table').chosen).toBe(false);
+    expect(headings()).toContain('Form');
+    expect(button('Turn into a form')).toBeDefined();
+  });
+
+  it('shows the record of the row at the cursor in a cell of a typed table (B-380)', () => {
+    types = [
+      {
+        name: 'pair',
+        label: 'Pair',
+        fields: [
+          { name: 'a', label: 'A', type: { kind: 'text' }, required: true },
+          { name: 'b', label: 'B', type: { kind: 'text' }, required: false },
+        ],
+      },
+    ];
+    editor.setDocument(
+      parseDocument(
+        TEXT.replace('| A | B |', '<!-- stanza: #t4b8n2q6wk type="pair" -->\n| A | B |'),
+      ).document,
+    );
+    // The text of the table is "A\nB\n1\n2", so offset 4 is in the cell "1".
+    at(2, 4);
+    expect(level('table').chosen).toBe(false);
+    expect(headings()).toContain('Record');
+    expect(root.textContent).toContain('Record 1');
+  });
+
+  it('has a way up to each level between the document and the chosen one (B-380)', () => {
+    at(2, 0);
+    const ups = [...root.querySelectorAll<HTMLButtonElement>('.inspector-level-link')];
+    expect(ups.map((up) => up.textContent)).toEqual([
+      '§ 1 Design ›',
+      'Table ›',
+      'Row 1 ›',
+      'Cell 1 ›',
+    ]);
+    ups[1]?.click();
+    expect(root.querySelector('.inspector-heading')?.textContent).toBe('Table');
+    expect(level('table').chosen).toBe(true);
+  });
+
   it('edits the alt text, decorative and size of a figure, and replaces its image', () => {
     at(4, 1);
     editor.choosePathLevel(level('figure'));

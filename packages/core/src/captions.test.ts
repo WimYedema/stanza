@@ -4,6 +4,8 @@ import {
   CAPTION_STYLE,
   collectCaptionEntries,
   numberCaptions,
+  shownNumberText,
+  startsSentence,
 } from './captions.js';
 import type { Block, Document, Figure, Inline, Table } from './document.js';
 import { validateDocument } from './document-validation.js';
@@ -87,6 +89,26 @@ describe('the numbers of captions (ADR 0102)', () => {
   });
 });
 
+describe('the case of the label in a reference (ADR 0136)', () => {
+  const figure = { text: 'Figure 3', label: 'Figure', lowerInSentence: true };
+
+  it("is the stylesheet's at the start of a block or a sentence, and lower case inside one", () => {
+    expect(startsSentence('')).toBe(true);
+    expect(startsSentence('It rained. ')).toBe(true);
+    expect(startsSentence('Really? ')).toBe(true);
+    expect(startsSentence('As ')).toBe(false);
+    expect(startsSentence('e.g.')).toBe(false);
+    expect(shownNumberText(figure, '')).toBe('Figure 3');
+    expect(shownNumberText(figure, 'Done. ')).toBe('Figure 3');
+    expect(shownNumberText(figure, 'As ')).toBe('figure 3');
+  });
+
+  it("keeps the label as written with the stylesheet's label, and leaves a heading number alone", () => {
+    expect(shownNumberText({ ...figure, lowerInSentence: false }, 'As ')).toBe('Figure 3');
+    expect(shownNumberText({ text: '2.3' }, 'In section ')).toBe('2.3');
+  });
+});
+
 describe('the checks of captions', () => {
   it('accept a caption of a top-level figure or table', () => {
     expect(codes(documentOf(figure('aaaaaaaaaa', 'One'), table('bbbbbbbbbb', 'T')))).toEqual([]);
@@ -152,7 +174,7 @@ describe('the entries of a list of figures', () => {
     );
     expect(entries.map((entry) => entry.text)).toEqual([
       'Figure 1. Whole',
-      'Figure 2. Detail of Figure 1',
+      'Figure 2. Detail of figure 1',
     ]);
   });
 });

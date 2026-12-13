@@ -61,6 +61,8 @@ export type StylesHostMessage =
     }
   /** How many changes the stylesheet has against its saved version; 0 when it is saved. */
   | { readonly type: 'changes'; readonly count: number }
+  /** The levels the project sets for checks in `stanza.yaml` (ADR 0110), for the look checks (B-383). */
+  | { readonly type: 'check-levels'; readonly levels: Readonly<Record<string, CheckLevel>> }
   /**
    * The PNG and JPEG files of the project as data URLs, by path, to choose an image of a cover or a
    * title block and to show it in the preview (ADR 0091).
@@ -144,7 +146,13 @@ const STYLE_KINDS: readonly unknown[] = [
   'break-style',
 ];
 
-const isStyleKind = (value: unknown): value is StyleKind => STYLE_KINDS.includes(value);
+/** A level of a check in `stanza.yaml` (ADR 0110), as core has it. */
+export type CheckLevel = 'error' | 'warning' | 'info' | 'off';
+
+const isCheckLevel = (value: unknown): value is CheckLevel =>
+  value === 'error' || value === 'warning' || value === 'info' || value === 'off';
+
+export const isStyleKind = (value: unknown): value is StyleKind => STYLE_KINDS.includes(value);
 
 const isName = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= 200;
@@ -359,6 +367,12 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
         type: 'usage',
         usage: Object.fromEntries(kinds) as Record<StyleKind, Record<string, StyleUseCount>>,
       };
+    }
+    case 'check-levels': {
+      const levels = value['levels'];
+      return isRecord(levels) && Object.values(levels).every(isCheckLevel)
+        ? { type: 'check-levels', levels: levels as Record<string, CheckLevel> }
+        : undefined;
     }
     case 'changes': {
       const count = value['count'];

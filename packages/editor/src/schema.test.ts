@@ -33,7 +33,8 @@ describe('the schema against the vocabulary of core', () => {
   });
 
   it('has no other attributes, so nothing can carry formatting', () => {
-    const structure = ['doc', 'text', 'listItem', 'tableRow'];
+    // A caption's side is its node (ADR 0137).
+    const structure = ['doc', 'text', 'listItem', 'tableRow', 'captionAbove', 'captionBelow'];
     for (const name of structure) expect(attributesOf(name)).toEqual([]);
     // The table library reads these, and they are always their default value.
     for (const name of ['tableCell', 'tableHeader']) {
@@ -51,11 +52,36 @@ describe('the schema against the vocabulary of core', () => {
       'break',
       'figure',
       'numberRef',
-      'caption',
+      'recordFields',
+      'recordField',
+      'recordChoice',
       'bulletList',
       'orderedList',
     ]);
     expect(Object.keys(schema.nodes).filter((name) => !known.has(name))).toEqual([]);
+    // The fields of a record hold the list's attributes, and a line its name and value (ADR 0137).
+    expect(attributesOf('recordFields')).toEqual(attributesOf('bulletList'));
+    expect(attributesOf('recordField')).toEqual(['name', 'prefix']);
+    expect(attributesOf('recordChoice')).toEqual(['name', 'prefix', 'value']);
+  });
+
+  it('puts a caption only right before or right after a figure, table or view (ADR 0137)', () => {
+    const figure = { type: 'figure', attrs: { src: 'a.png' } };
+    const text = (type: string) => ({ type, content: [{ type: 'text', text: 'T' }] });
+    const valid = (...content: object[]): boolean => {
+      try {
+        schema.nodeFromJSON({ type: 'doc', content }).check();
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    expect(valid(figure, text('captionBelow'), text('paragraph'))).toBe(true);
+    expect(valid(text('captionAbove'), { type: 'table', content: [] })).toBe(true);
+    expect(valid(figure, text('paragraph'), text('captionBelow'))).toBe(false);
+    expect(valid(text('captionAbove'), text('paragraph'), figure)).toBe(false);
+    expect(valid(text('captionAbove'), figure, text('captionBelow'))).toBe(false);
+    expect(valid(text('captionBelow'))).toBe(false);
   });
 
   it('has table cells of paragraphs and lists, and no marks in code', () => {

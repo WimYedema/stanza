@@ -83,9 +83,9 @@ describe('tidyBreaks', () => {
 });
 
 describe('break styles', () => {
-  it('have the built-in break, which draws ⁂, unless the stylesheet declares one', () => {
+  it('have the built-in break, which draws * * *, unless the stylesheet declares one', () => {
     expect(breakStyles(sheet()).get(n('break'))).toBe(BUILT_IN_BREAK_STYLE);
-    expect(resolveBreakStyle(sheet(), n('break'))).toEqual({ name: 'break', text: '⁂' });
+    expect(resolveBreakStyle(sheet(), n('break'))).toEqual({ name: 'break', text: '* * *' });
     const space = withBreaks({ break: {} });
     expect(resolveBreakStyle(space, n('break'))).toEqual({ name: 'break' });
   });

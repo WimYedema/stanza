@@ -1,17 +1,20 @@
 import { Extension } from '@tiptap/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
+  NodeSelection,
   Plugin,
   PluginKey,
   TextSelection,
   type EditorState,
   type Transaction,
 } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { CellSelection } from '@tiptap/pm/tables';
+import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { VIEW_STANZA_KIND, captionStyle, type CaptionKind, type Stylesheet } from '@stanza/core';
 import { editorHeadingLabels } from './heading-labels.js';
 import { numberSuggestionsAt } from './number-suggestions.js';
 import type { EditorRecords } from './record-sections.js';
+import { captionSide, isCaption } from './schema.js';
 
 /**
  * Captions in the editor (ADR 0102). A caption is a node of its own at the top level, drawn where
@@ -20,7 +23,9 @@ import type { EditorRecords } from './record-sections.js';
  * gives it to another block. The file keeps captions after their block; that is only how it is
  * stored. The conversion makes the node the caption of its block, or, when that block is gone, a
  * paragraph of the style `caption`, which the checks report. Its number is drawn in front of it,
- * cannot be edited, and is never stored.
+ * cannot be edited, and is never stored. Each side is a node type of its own, and the schema lets a
+ * caption stand only next to its block (ADR 0137): an edit that would come between them, or leave a
+ * caption behind, is not made, and what removes or copies a selected block takes its caption along.
  */
 
 export const CAPTION_NUMBER_CLASS = 'stanza-caption-number';
@@ -61,8 +66,9 @@ export function captionOwners(doc: EditorNode): ReadonlyMap<number, Owned> {
   const owned = new Map<number, Owned>();
   const taken = new Set<number>();
   doc.forEach((node, _pos, index) => {
-    if (node.type.name !== 'caption') return;
-    const owner = node.attrs['side'] === 'above' ? index + 1 : index - 1;
+    const side = captionSide(node);
+    if (side === undefined) return;
+    const owner = side === 'above' ? index + 1 : index - 1;
     const kind = owner >= 0 && owner < doc.childCount ? kindOf(doc.child(owner)) : undefined;
     if (kind === undefined || taken.has(owner)) return;
     taken.add(owner);
@@ -232,7 +238,7 @@ function enterInCaption(
   // A highlighted "Figure 2" or "Table 1" takes the Enter (item 220).
   if (numberSuggestionsAt(state, stylesheet)?.highlighted !== undefined) return false;
   const { $from, $to } = state.selection;
-  if ($from.depth !== 1 || $from.parent.type.name !== 'caption' || $from.parent !== $to.parent) {
+  if ($from.depth !== 1 || !isCaption($from.parent) || $from.parent !== $to.parent) {
     return false;
   }
   const paragraph = state.schema.nodes['paragraph'];
@@ -248,14 +254,142 @@ function enterInCaption(
   return true;
 }
 
+/**
+ * Enter on a selected block puts a new paragraph after the block and its caption, where the cursor
+ * goes (B-385). Left to the editor, the paragraph would go straight after the block, between the
+ * block and its caption, which the schema refuses (ADR 0137), so Enter would do nothing.
+ */
+export function enterOnSelectedBlock(
+  state: EditorState,
+  dispatch: (tr: Transaction) => void,
+): boolean {
+  const { selection } = state;
+  if (!(selection instanceof NodeSelection) || selection.$from.depth !== 0) return false;
+  const paragraph = state.schema.nodes['paragraph'];
+  if (paragraph === undefined) return false;
+  const after = afterBlockAndCaption(state.doc, selection.$from.index(0));
+  const tr = state.tr.insert(after, paragraph.create());
+  tr.setSelection(TextSelection.create(tr.doc, after + 1)).scrollIntoView();
+  dispatch(tr);
+  return true;
+}
+
+/**
+ * The range of the top-level block at `index` together with its caption, when it has one. The
+ * schema keeps a caption next to its block (ADR 0137), so what removes the block takes this range.
+ */
+export function rangeWithCaption(
+  doc: EditorNode,
+  index: number,
+): { readonly from: number; readonly to: number } | undefined {
+  const caption = captionIndex(doc, index);
+  if (caption === undefined) return undefined;
+  const first = Math.min(index, caption);
+  const last = Math.max(index, caption);
+  let from = 0;
+  for (let child = 0; child < first; child += 1) from += doc.child(child).nodeSize;
+  let to = from;
+  for (let child = first; child <= last; child += 1) to += doc.child(child).nodeSize;
+  return { from, to };
+}
+
+/**
+ * The top-level block that is selected as a whole: a figure or view, or a table whose cells are
+ * all selected, which is how a selected table is held.
+ */
+function selectedBlock(state: EditorState): number | undefined {
+  const { selection } = state;
+  if (selection instanceof NodeSelection && selection.$from.depth === 0) {
+    return selection.$from.index(0);
+  }
+  if (selection instanceof CellSelection && selection.isRowSelection()) {
+    const table = selection.$anchorCell.node(-1);
+    const whole = selection.isColSelection() && selection.$anchorCell.depth === 2;
+    return whole && table.type.name === 'table' ? selection.$anchorCell.index(0) : undefined;
+  }
+  return undefined;
+}
+
+/** The range of a selected top-level block together with its caption, when it has one. */
+export function selectedWithCaption(
+  state: EditorState,
+): { readonly from: number; readonly to: number } | undefined {
+  const index = selectedBlock(state);
+  return index === undefined ? undefined : rangeWithCaption(state.doc, index);
+}
+
+/**
+ * Text typed on a selected block that holds no text, a figure, view or break, goes into a new
+ * paragraph before it, and before its caption when that is drawn above it, with the cursor after
+ * the text (ADR 0138). The block stays, where the editor would replace it with the text, or refuse
+ * the text when the block has a caption.
+ */
+export function typeBeforeBlock(
+  state: EditorState,
+  text: string,
+  dispatch: (tr: Transaction) => void,
+): boolean {
+  const { selection } = state;
+  if (!(selection instanceof NodeSelection) || selection.$from.depth !== 0) return false;
+  if (!selection.node.isAtom || selection.node.isInline) return false;
+  const paragraph = state.schema.nodes['paragraph'];
+  if (paragraph === undefined || text === '') return false;
+  const index = selection.$from.index(0);
+  const at = Math.min(selection.from, rangeWithCaption(state.doc, index)?.from ?? selection.from);
+  const tr = state.tr.insert(at, paragraph.create(null, state.schema.text(text)));
+  tr.setSelection(TextSelection.create(tr.doc, at + 1 + text.length)).scrollIntoView();
+  dispatch(tr);
+  return true;
+}
+
+/** Delete or Backspace on a selected block with a caption removes both (ADR 0137). */
+export function deleteWithCaption(
+  state: EditorState,
+  dispatch: (tr: Transaction) => void,
+): boolean {
+  const range = selectedWithCaption(state);
+  if (range === undefined) return false;
+  dispatch(state.tr.delete(range.from, range.to).scrollIntoView());
+  return true;
+}
+
+/**
+ * Copy and cut of a selected block with a caption take the caption too, so that it is pasted with
+ * its block; alone, the block would be pasted without it and the cut could not remove it.
+ */
+function copyWithCaption(view: EditorView, event: ClipboardEvent, cut: boolean): boolean {
+  const range = selectedWithCaption(view.state);
+  if (range === undefined || event.clipboardData === null) return false;
+  const { dom, text } = view.serializeForClipboard(view.state.doc.slice(range.from, range.to));
+  event.preventDefault();
+  event.clipboardData.clearData();
+  event.clipboardData.setData('text/html', dom.innerHTML);
+  event.clipboardData.setData('text/plain', text);
+  if (cut && view.editable) view.dispatch(view.state.tr.delete(range.from, range.to));
+  return true;
+}
+
 export const CaptionNumbers = Extension.create<CaptionNumbersOptions>({
   name: 'captionNumbers',
   // Before the keys of the editor, which would split the caption.
   priority: 1000,
   addKeyboardShortcuts() {
     return {
-      Enter: ({ editor }) =>
-        enterInCaption(editor.state, this.options.stylesheet(), (tr) => {
+      Enter: ({ editor }) => {
+        const dispatch = (tr: Transaction): void => {
+          editor.view.dispatch(tr);
+        };
+        return (
+          enterInCaption(editor.state, this.options.stylesheet(), dispatch) ||
+          enterOnSelectedBlock(editor.state, dispatch)
+        );
+      },
+      Backspace: ({ editor }) =>
+        deleteWithCaption(editor.state, (tr) => {
+          editor.view.dispatch(tr);
+        }),
+      Delete: ({ editor }) =>
+        deleteWithCaption(editor.state, (tr) => {
           editor.view.dispatch(tr);
         }),
     };
@@ -285,6 +419,15 @@ export const CaptionNumbers = Extension.create<CaptionNumbersOptions>({
         },
         props: {
           decorations: (state) => captionNumbersKey.getState(state),
+          handleTextInput: (view, _from, _to, text) =>
+            view.editable &&
+            typeBeforeBlock(view.state, text, (tr) => {
+              view.dispatch(tr);
+            }),
+          handleDOMEvents: {
+            copy: (view, event) => copyWithCaption(view, event, false),
+            cut: (view, event) => copyWithCaption(view, event, true),
+          },
         },
       }),
     ];

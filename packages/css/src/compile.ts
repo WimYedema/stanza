@@ -278,30 +278,25 @@ class Compiler {
     const list: Declarations = new Map([['list-style', 'none']]);
     if (outerBorder !== undefined) list.set('border', outerBorder);
     rules.push(this.rule([fields], list));
+    // A line holds its text and its label (ADR 0137); the label stands in the column on the left.
     rules.push(
       this.rule(
         [`${fields} > li`],
         new Map([
+          ['position', 'relative'],
           ['margin-left', '0'],
-          ['padding-left', '0'],
+          ['padding', padding],
+          ['padding-left', `calc(${RECORD_LABEL_WIDTH} + ${padding})`],
           ['text-indent', '0'],
+          // The label is beside the text, so a line with an empty value, such as a new one, would
+          // have no height of its own (B-390).
+          ['min-height', '1lh'],
         ]),
       ),
     );
     if (horizontal !== undefined) {
       rules.push(this.rule([`${fields} > li + li`], new Map([['border-top', horizontal]])));
     }
-    rules.push(
-      this.rule(
-        [`${fields} > li > p`],
-        new Map([
-          ['position', 'relative'],
-          ['padding', padding],
-          ['padding-left', `calc(${RECORD_LABEL_WIDTH} + ${padding})`],
-          ['text-indent', '0'],
-        ]),
-      ),
-    );
     const label: Declarations = new Map([
       ['position', 'absolute'],
       ['top', '0'],

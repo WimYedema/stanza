@@ -934,6 +934,49 @@ describe('tables', () => {
     ]);
   });
 
+  it('gives a new row of a table of records the next key of the sequence (B-393)', () => {
+    const typed = build({
+      type: 'table',
+      attrs: { recordType: 'action' },
+      content: [
+        row(cell('tableHeader', 'No.'), cell('tableHeader', 'Action')),
+        row(cell('tableCell', 'A-01'), cell('tableCell', 'Paint')),
+        row(cell('tableCell', 'A-03'), cell('tableCell', 'Fix')),
+      ],
+    });
+    const recordTypes = [
+      {
+        name: 'action',
+        label: 'Action',
+        key: 'number',
+        fields: [
+          {
+            name: 'number',
+            label: 'No.',
+            type: { kind: 'text' as const },
+            required: true,
+            sequence: 'A-00',
+          },
+          { name: 'title', label: 'Action', type: { kind: 'text' as const }, required: true },
+        ],
+      },
+    ];
+    const added = run(select(typed, 'Paint'), { type: 'add-row', where: 'after', recordTypes });
+    expect(added.result).toEqual({ ok: true });
+    const texts = (added.next.doc.firstChild?.children ?? []).map((tableRow) =>
+      tableRow.children.map((child) => child.textContent),
+    );
+    expect(texts).toEqual([
+      ['No.', 'Action'],
+      ['A-01', 'Paint'],
+      ['A-04', ''],
+      ['A-03', 'Fix'],
+    ]);
+    // A plain table, or one without the record types, gets an empty row.
+    const plain = run(select(typed, 'Paint'), { type: 'add-row', where: 'after' });
+    expect(plain.next.doc.firstChild?.child(2).textContent).toBe('');
+  });
+
   it('keeps the header row: nothing above it, and it cannot be deleted', () => {
     const above = run(select(tableDoc(), 'A'), { type: 'add-row', where: 'before' });
     expect(above.result).toMatchObject({ ok: false, reason: 'header-row' });

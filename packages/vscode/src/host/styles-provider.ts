@@ -7,6 +7,7 @@ import {
   breakStyles,
   isStyleName,
   withBuiltInStyles,
+  type CheckLevel,
   type StyleFamily,
   type StyleName,
   type Stylesheet,
@@ -296,6 +297,8 @@ class StylesSession {
   private originUri: vscode.Uri | undefined;
   /** The style whose uses the Uses in project view shows, sent again when documents change. */
   private usesShown: { readonly kind: StyleKind; readonly name: string } | undefined;
+  /** The levels of the checks last sent to the page, as JSON; it starts with none. */
+  private sentLevels = '{}';
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -327,7 +330,11 @@ class StylesSession {
       vscode.workspace.onDidSaveTextDocument((saved) => {
         if (saved.uri.toString() === this.document.uri.toString()) {
           this.enqueue(() => this.sendChanges());
-        } else if (saved.uri.path.endsWith('.stanza.md')) {
+        } else if (
+          saved.uri.path.endsWith('.stanza.md') ||
+          saved.uri.path.endsWith('/stanza.yaml')
+        ) {
+          // The project file holds the levels of the checks, which sendSamples sends (B-383).
           this.enqueue(() => this.sendSamples());
         }
       }),
@@ -443,6 +450,12 @@ class StylesSession {
     const root = await findRoot(this.document.uri);
     if (root === undefined) return;
     const loaded = await loadProject(storageOf(root));
+    // The levels of the checks, when they changed: the page starts with none (B-383).
+    const levels = Object.fromEntries(loaded.settings?.checks ?? new Map<string, CheckLevel>());
+    if (JSON.stringify(levels) !== this.sentLevels) {
+      this.sentLevels = JSON.stringify(levels);
+      await this.post({ type: 'check-levels', levels });
+    }
     const samples = styleSamples(loaded.documents, current.sheet, this.origin);
     await this.post({
       type: 'samples',

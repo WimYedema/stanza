@@ -1,7 +1,22 @@
-import { Mark, Node, mergeAttributes, type Attributes, type Extensions } from '@tiptap/core';
+import {
+  Extension,
+  Mark,
+  Node,
+  mergeAttributes,
+  type Attributes,
+  type Extensions,
+} from '@tiptap/core';
+import type { Schema } from '@tiptap/pm/model';
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table';
-import { BREAK_CLASS, LIST_CLASS, characterClass, markClass } from '@stanza/css';
-import { isStyleName, resolveLink, type LinkSchemes } from '@stanza/core';
+import {
+  BREAK_CLASS,
+  LIST_CLASS,
+  RECORD_FIELDS_CLASS,
+  characterClass,
+  markClass,
+  tableClass,
+} from '@stanza/css';
+import { RESERVED_TABLE_STYLE, isStyleName, resolveLink, type LinkSchemes } from '@stanza/core';
 import { Plugin } from '@tiptap/pm/state';
 
 /**
@@ -52,7 +67,16 @@ const plain = (defaultValue: unknown = null): Attributes[string] => ({
   parseHTML: () => defaultValue,
 });
 
-const Doc = Node.create({ name: 'doc', topNode: true, content: 'block*' });
+/**
+ * The blocks of a document. A caption stands only right before or right after a figure, table or
+ * view, so no edit can put anything between a block and its caption, or leave a caption that belongs
+ * to nothing (ADR 0137).
+ */
+const Doc = Node.create({
+  name: 'doc',
+  topNode: true,
+  content: '(block | captionAbove captionable | captionable captionBelow)*',
+});
 
 const Text = Node.create({ name: 'text', group: 'inline' });
 
@@ -173,7 +197,7 @@ const fromHtml = (attribute: string): Attributes[string] => ({
 
 const StanzaBlock = Node.create({
   name: 'stanzaBlock',
-  group: 'block listItemBlock',
+  group: 'block listItemBlock captionable',
   atom: true,
   addAttributes: () => ({
     id,
@@ -212,7 +236,7 @@ export const MERMAID_ATTRIBUTE = 'data-stanza-mermaid';
 
 const Figure = Node.create({
   name: 'figure',
-  group: 'block',
+  group: 'block captionable',
   atom: true,
   selectable: true,
   draggable: false,
@@ -259,30 +283,141 @@ const Figure = Node.create({
 /** The side of a caption as it travels in the clipboard HTML. */
 export const CAPTION_ATTRIBUTE = 'data-stanza-caption';
 
+/** The side of a caption: before the block it belongs to, or after it. */
+export type CaptionSide = 'above' | 'below';
+
+/** The node of a caption on each side (ADR 0137). */
+export const CAPTION_NODE: Readonly<Record<CaptionSide, string>> = {
+  above: 'captionAbove',
+  below: 'captionBelow',
+};
+
+/** Whether a node is a caption, and on which side of its block. */
+export function captionSide(node: { readonly type: { readonly name: string } } | null | undefined) {
+  const name = node?.type.name;
+  return name === CAPTION_NODE.above ? 'above' : name === CAPTION_NODE.below ? 'below' : undefined;
+}
+
+export const isCaption = (node: { readonly type: { readonly name: string } } | null | undefined) =>
+  captionSide(node) !== undefined;
+
 /**
  * The caption of a figure or table (ADR 0102): text in the style `caption`, before the block it
- * belongs to (`side` is `above`) or after it (`below`). It is not a block of the document: the
- * conversion makes it the caption of its block.
+ * belongs to or after it. It is not a block of the document: the conversion makes it the caption
+ * of its block. Each side is a node of its own, so that the content of the document can say where
+ * a caption may stand: only right before or right after a block that takes one (ADR 0137).
  */
-const Caption = Node.create({
-  name: 'caption',
+const captionNode = (side: CaptionSide): Node =>
+  Node.create({
+    name: CAPTION_NODE[side],
+    group: 'caption',
+    content: 'inline*',
+    defining: true,
+    parseHTML: () =>
+      side === 'above'
+        ? [{ tag: `p[${CAPTION_ATTRIBUTE}="above"]`, priority: 60 }]
+        : [{ tag: `p[${CAPTION_ATTRIBUTE}]` }],
+    renderHTML: () => ['p', { [CAPTION_ATTRIBUTE]: side }, 0],
+  });
+
+/** The name, the written start and the chosen value of a record field in the clipboard HTML. */
+export const FIELD_ATTRIBUTE = 'data-stanza-field';
+export const PREFIX_ATTRIBUTE = 'data-stanza-prefix';
+export const VALUE_ATTRIBUTE = 'data-stanza-value';
+
+/** The nodes of the list of fields of a record in a section (ADR 0137). */
+export const RECORD_FIELDS_NODE = 'recordFields';
+export const RECORD_FIELD_NODE = 'recordField';
+export const RECORD_CHOICE_NODE = 'recordChoice';
+
+/**
+ * The list of fields under the heading of a record in a section (ADR 0137), which the file writes
+ * as a bulleted list of `name: value`. The editor makes one of a record's list, and a list again
+ * when the section stops being a record; it is drawn as a key-value table (ADR 0118).
+ */
+const RecordFields = Node.create({
+  name: RECORD_FIELDS_NODE,
   group: 'block',
-  content: 'inline*',
-  defining: true,
-  addAttributes: () => ({
-    side: {
-      default: 'below',
-      rendered: false,
-      parseHTML: (element) =>
-        element.getAttribute(CAPTION_ATTRIBUTE) === 'above' ? 'above' : 'below',
-    },
-  }),
-  parseHTML: () => [{ tag: `p[${CAPTION_ATTRIBUTE}]` }],
-  renderHTML: ({ node }) => ['p', { [CAPTION_ATTRIBUTE]: String(node.attrs['side']) }, 0],
+  content: 'recordLine+',
+  addAttributes: () => ({ id, style, suppress }),
+  parseHTML: () => [{ tag: `ul[${FIELD_ATTRIBUTE}]`, priority: 60 }],
+  renderHTML: ({ HTMLAttributes }) => [
+    'ul',
+    mergeAttributes(
+      {
+        class: `${RECORD_FIELDS_CLASS} ${tableClass(RESERVED_TABLE_STYLE)}`,
+        [FIELD_ATTRIBUTE]: '',
+      },
+      HTMLAttributes,
+    ),
+    0,
+  ],
 });
 
-/** A reference whose text Stanza computes, "Figure 3" (ADR 0102), drawn by `NumberRefView`. */
-export const NUMBER_REF_CLASS = 'stanza-number-ref';
+/**
+ * A line of fields whose value is typed. The name of a field of the record type is an attribute,
+ * which no edit can change, and the text is the value; `prefix` is the name as it is written, with
+ * its colon and space. A line that names no field of the type has no name, and its text is the
+ * whole line, so that it can be put right.
+ */
+const RecordField = Node.create({
+  name: RECORD_FIELD_NODE,
+  group: 'recordLine',
+  content: 'text*',
+  marks: '',
+  defining: true,
+  addAttributes: () => ({ name: fromHtml(FIELD_ATTRIBUTE), prefix: fromHtml(PREFIX_ATTRIBUTE) }),
+  parseHTML: () => [{ tag: `li[${FIELD_ATTRIBUTE}]` }],
+  renderHTML: ({ node }) => [
+    'li',
+    {
+      [FIELD_ATTRIBUTE]: String(node.attrs['name']),
+      [PREFIX_ATTRIBUTE]: String(node.attrs['prefix']),
+    },
+    0,
+  ],
+});
+
+/** A line of fields whose value is chosen, from a list or with a check box: it holds no text. */
+const RecordChoice = Node.create({
+  name: RECORD_CHOICE_NODE,
+  group: 'recordLine',
+  atom: true,
+  selectable: true,
+  addAttributes: () => ({
+    name: fromHtml(FIELD_ATTRIBUTE),
+    prefix: fromHtml(PREFIX_ATTRIBUTE),
+    value: fromHtml(VALUE_ATTRIBUTE),
+  }),
+  parseHTML: () => [{ tag: `li[${VALUE_ATTRIBUTE}]`, priority: 60 }],
+  renderHTML: ({ node }) => [
+    'li',
+    {
+      [FIELD_ATTRIBUTE]: String(node.attrs['name']),
+      [PREFIX_ATTRIBUTE]: String(node.attrs['prefix']),
+      [VALUE_ATTRIBUTE]: String(node.attrs['value']),
+    },
+    recordLineText(node),
+  ],
+});
+
+/** A value after the name as it is written: an empty value leaves only `name:`. */
+export const joinedLine = (prefix: string, value: string): string =>
+  value === '' ? prefix.trimEnd() : `${prefix}${value}`;
+
+/** The text of a line of fields as the file writes it, `name: value` (ADR 0137). */
+export function recordLineText(node: {
+  readonly type: { readonly name: string };
+  readonly attrs: Readonly<Record<string, unknown>>;
+  readonly textContent: string;
+}): string {
+  const prefix = String(node.attrs['prefix']);
+  if (node.type.name === RECORD_CHOICE_NODE) return joinedLine(prefix, String(node.attrs['value']));
+  return node.attrs['name'] === '' ? node.textContent : joinedLine(prefix, node.textContent);
+}
+
+/** A reference whose text Stanza computes, "Figure 3" (ADR 0102), drawn by `NumberRefView`. */ export const NUMBER_REF_CLASS =
+  'stanza-number-ref';
 export const TARGET_ATTRIBUTE = 'data-stanza-number';
 export const LABEL_ATTRIBUTE = 'data-stanza-label';
 
@@ -318,7 +453,7 @@ const cellAttributes = (): Attributes => ({
 });
 
 const TableNode = Table.configure({ resizable: false }).extend({
-  group: 'block listItemBlock',
+  group: 'block listItemBlock captionable',
   content: 'tableRow*',
   addAttributes: () => ({
     id,
@@ -454,9 +589,38 @@ const Code = Mark.create({
   renderHTML: () => ['code', { class: markClass('code') }, 0],
 });
 
+/** The nodes that a caption belongs to (ADR 0137). */
+export const CAPTIONABLE_NODES = ['figure', 'table', 'stanzaBlock'] as const;
+
+/** The nodes that ProseMirror may not fill in: a block for a caption, a line of fields (ADR 0137). */
+const NEVER_FILLED_IN = [...CAPTIONABLE_NODES, RECORD_FIELD_NODE, RECORD_CHOICE_NODE];
+
+/**
+ * Keeps the editor from making a figure, table, view or line of fields up. An edit that would leave
+ * a caption without its block, or text in a list of fields outside a line, is fitted by ProseMirror,
+ * which fills in a node of any type that needs no attributes: an empty view for the caption to
+ * belong to, or a line with no name. A type with required attributes is never filled in, so these
+ * say they have them; they are still made with their defaults when asked (ADR 0137). An edit that
+ * cannot be fitted without one is then placed elsewhere or not made.
+ */
+export function neverFilledIn(schema: Schema): void {
+  for (const name of NEVER_FILLED_IN) {
+    const type = schema.nodes[name];
+    if (type !== undefined) type.hasRequiredAttrs = () => true;
+  }
+}
+
+const NeverFilledIn = Extension.create({
+  name: 'neverFilledIn',
+  onBeforeCreate() {
+    neverFilledIn(this.editor.schema);
+  },
+});
+
 /** The document schema, with live destinations for project links but no editing commands. */
 export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Extensions {
   return [
+    NeverFilledIn,
     Doc,
     Text,
     NumberRef,
@@ -469,7 +633,11 @@ export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Exten
     Break,
     StanzaBlock,
     Figure,
-    Caption,
+    captionNode('above'),
+    captionNode('below'),
+    RecordFields,
+    RecordField,
+    RecordChoice,
     TableNode,
     TableRow,
     Cell,

@@ -29,7 +29,7 @@ export function registerOpenInWord(exporter: ExportOnSave): vscode.Disposable {
       );
       return;
     }
-    const written = await exporter.exportNow(document);
+    const written = await exporter.exportNow(document, true);
     if (written === undefined) return;
     if (!(await vscode.env.openExternal(written))) {
       void vscode.window.showErrorMessage(

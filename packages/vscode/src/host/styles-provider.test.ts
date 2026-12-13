@@ -542,6 +542,33 @@ describe('the Styles view (ADR 0107)', () => {
     });
   });
 
+  it('sends the levels the project sets for checks, for the checks of how it looks (B-383)', async () => {
+    open(
+      SHEET,
+      FULL,
+      project({
+        [SHEET]: FULL,
+        '/w/p/stanza.yaml': `${PROJECT}checks:\n  heading-like-body: 'off'\n`,
+        '/w/p/documents/a.stanza.md': DOCUMENT,
+      }),
+    );
+    fromWebview(READY);
+    await settled(() => {
+      expect(sentOf('check-levels')).toEqual([
+        { type: 'check-levels', levels: { 'heading-like-body': 'off' } },
+      ]);
+    });
+    // A level changed in stanza.yaml reaches the open Style editor once that file is saved.
+    world.files.set('/w/p/stanza.yaml', `${PROJECT}checks:\n  heading-like-body: error\n`);
+    saveDocument('/w/p/stanza.yaml');
+    await settled(() => {
+      expect(sentOf('check-levels').at(-1)).toEqual({
+        type: 'check-levels',
+        levels: { 'heading-like-body': 'error' },
+      });
+    });
+  });
+
   it('counts a block once, and a use through a base only where the style is not used itself', () => {
     const use = (kind: StyleUse['kind'], file: string, path: string): StyleUse => ({
       kind,
@@ -693,14 +720,14 @@ describe('the Styles view (ADR 0107)', () => {
     });
   });
 
-  it('writes the built-in break on its first change, so that it keeps its ⁂ (ADR 0117)', async () => {
+  it('writes the built-in break on its first change, so that it keeps its * * * (ADR 0117, 0139)', async () => {
     await ready();
     fromWebview({ type: 'set', path: ['break-styles', 'break', 'label'], value: 'Scene' });
     await settled(() => {
       expect(world.text).toContain('break-styles:');
     });
     expect(parseStylesheet(world.text).stylesheet.breakStyles?.get('break' as never)).toEqual({
-      text: '⁂',
+      text: '* * *',
       label: 'Scene',
     });
   });

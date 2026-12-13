@@ -102,6 +102,17 @@ describe('the numbering of captions in the stylesheet', () => {
       ['invalid-value', 'captions.figure.position'],
     ]);
   });
+
+  it('reads the case of the label in a reference, and reports one that is not known (ADR 0136)', () => {
+    expect(parseStylesheet(base).stylesheet.referenceCase).toBeUndefined();
+    const label = parseStylesheet(`${base}\ncaptions:\n  reference-case: label\n`);
+    expect(label.diagnostics).toEqual([]);
+    expect(label.stylesheet.referenceCase).toBe('label');
+    const wrong = parseStylesheet(`${base}\ncaptions:\n  reference-case: upper\n`);
+    expect(wrong.diagnostics.map((d) => [d.code, d.path])).toEqual([
+      ['invalid-value', 'captions.reference-case'],
+    ]);
+  });
 });
 
 describe('the words for numbered headings in the stylesheet (ADR 0133)', () => {

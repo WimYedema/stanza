@@ -1,7 +1,7 @@
 {
   "name": "stanza-workspace",
   "private": true,
-  "version": "0.5.0",
+  "version": "0.6.0",
   "license": "MIT",
   "type": "module",
   "workspaces": [
@@ -23,7 +23,8 @@
     "examples": "node packages/cli/dist/main.js build examples/background-cover && node packages/cli/dist/main.js build examples/banded-cover && node packages/cli/dist/main.js build examples/classic-cover && node packages/cli/dist/main.js build examples/corporate-report && node packages/cli/dist/main.js build examples/imported-report && node packages/cli/dist/main.js build examples/plain-memo && node packages/cli/dist/main.js build examples/technical-note",
     "docs:fix": "node packages/cli/dist/main.js format --assign-ids docs",
     "docs:check": "node packages/cli/dist/main.js validate docs && node packages/cli/dist/main.js format --check --assign-ids docs && node scripts/module-map.mjs --check",
-    "map": "node scripts/module-map.mjs"
+    "map": "node scripts/module-map.mjs",
+    "uat": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/uat-setup.ps1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -21,6 +21,7 @@ import { listStyleOf, styleOf, textStyle } from './block-styles.js';
 import { recordsIn } from './records-source.js';
 import { cellText, formOf } from './forms.js';
 import { captionIndex, captionOwners, editorNumbers } from './captions.js';
+import { isCaption } from './schema.js';
 
 /**
  * The path of the selection (ADR 0105): one level per node from the document down to the mark at
@@ -50,7 +51,7 @@ export interface PathLevel {
   readonly label: string;
   /** Where the node starts in the editor; undefined for the document and for a mark. */
   readonly pos?: number;
-  /** The level of a section's heading. */
+  /** The level of a section's heading, or of a heading that is the block at the cursor. */
   readonly level?: number;
   /** Whether this is the level that is chosen: by default the block at the cursor. */
   readonly chosen: boolean;
@@ -381,6 +382,7 @@ function nodeLevels(
           pos,
           chosen: false,
           ...details,
+          ...(node.type.name === 'heading' ? { level: Number(node.attrs['level']) } : {}),
         });
     }
   };
@@ -388,7 +390,7 @@ function nodeLevels(
   // A caption is drawn with its figure or table, so that is the level above it (ADR 0102).
   const top = $pos.index(0);
   const topNode = $pos.depth === 0 ? selected : $pos.node(1);
-  if (topNode?.type.name === 'caption') {
+  if (isCaption(topNode)) {
     const owner = captionOwners(doc).get(top);
     if (owner !== undefined) {
       let pos = 0;

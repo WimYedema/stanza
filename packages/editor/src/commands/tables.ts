@@ -1,9 +1,9 @@
 /**
  * The commands on tables: insert one, a form of a record type, and the changes of rows and columns.
  */
-import type { RecordType } from '@stanza/core';
+import { nextInSequence, parseSequence, recordField, type RecordType } from '@stanza/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
-import { TextSelection, type EditorState } from '@tiptap/pm/state';
+import { TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import {
   addColumnAfter,
   addColumnBefore,
@@ -18,6 +18,7 @@ import {
 import { FORM_STRUCTURE, cellText, formOf, matchFields } from '../forms.js';
 import { NO_BLOCK, type Plan, done, fromCommand, isRefusal, refuse } from './plan.js';
 import { insertBlock } from './blocks.js';
+import { rangeWithCaption } from '../captions.js';
 import type { EditorCommand } from '../commands.js';
 
 const MAX_COLUMNS = 20;
@@ -145,6 +146,52 @@ export function planTurnIntoForm(state: EditorState, type: RecordType): Plan {
   return done(tr);
 }
 
+/**
+ * Writes the next key of the sequence into the key cell of the row at `index` of the table at
+ * `tableAt`, in a table of records whose key field has one (B-393), as Insert record does for a
+ * record in a section. Other tables, and a row whose key cell has text, are left as they are.
+ */
+function writeNextKey(
+  tr: Transaction,
+  tableAt: number,
+  index: number,
+  types: readonly RecordType[],
+): void {
+  const table = tr.doc.nodeAt(tableAt);
+  const name: unknown = table?.attrs['recordType'];
+  const type = types.find((each) => each.name === name);
+  if (table === null || type?.key === undefined) return;
+  const field = recordField(type, type.key);
+  const sequence = field?.sequence === undefined ? undefined : parseSequence(field.sequence);
+  if (field === undefined || sequence === undefined) return;
+  const header = table.firstChild;
+  if (header === null) return;
+  const column = [...Array(header.childCount).keys()].find((at) => {
+    const text = header.child(at).textContent.trim();
+    return text === field.label || text === field.name;
+  });
+  if (column === undefined || index <= 0 || index >= table.childCount) return;
+  const keys: string[] = [];
+  let cellPos: number | undefined;
+  let pos = tableAt + 1;
+  table.forEach((row, _offset, at) => {
+    let cellAt = pos + 1;
+    row.forEach((cell, _cellOffset, place) => {
+      if (place === column) {
+        if (at === index) cellPos = cell.textContent.trim() === '' ? cellAt : undefined;
+        else if (at > 0) keys.push(cell.textContent.trim());
+      }
+      cellAt += cell.nodeSize;
+    });
+    pos += row.nodeSize;
+  });
+  if (cellPos === undefined) return;
+  const cell = tr.doc.nodeAt(cellPos);
+  const paragraph = cell?.firstChild;
+  if (cell === null || paragraph?.type.name !== 'paragraph') return;
+  tr.insertText(nextInSequence(sequence, keys), cellPos + 2);
+}
+
 const firstRowIsHeader = (table: EditorNode): boolean =>
   table.firstChild?.firstChild?.type.name === 'tableHeader';
 
@@ -163,11 +210,23 @@ export function planTable(state: EditorState, command: EditorCommand): Plan {
     );
   }
   switch (command.type) {
-    case 'add-row':
+    case 'add-row': {
       if (command.where === 'before' && onHeader) {
         return refuse('header-row', 'A row cannot be added above the header row.');
       }
-      return fromCommand(state, command.where === 'before' ? addRowBefore : addRowAfter, fail);
+      const plan = fromCommand(
+        state,
+        command.where === 'before' ? addRowBefore : addRowAfter,
+        fail,
+      );
+      if (isRefusal(plan)) return plan;
+      const row = command.where === 'before' ? rect.top : rect.bottom;
+      const tableAt = rect.tableStart - 1;
+      for (const tr of plan.transactions) {
+        writeNextKey(tr, tableAt, row, command.recordTypes ?? []);
+      }
+      return plan;
+    }
     case 'add-column':
       return fromCommand(
         state,
@@ -183,7 +242,13 @@ export function planTable(state: EditorState, command: EditorCommand): Plan {
         deleteColumn,
         'The last column cannot be deleted. Delete the table.',
       );
-    default:
+    default: {
+      // A table at the top level goes with its caption, which the schema keeps next to it (ADR 0137).
+      const tableAt = rect.tableStart - 1;
+      const $table = state.doc.resolve(tableAt);
+      const range = $table.depth === 0 ? rangeWithCaption(state.doc, $table.index(0)) : undefined;
+      if (range !== undefined) return done(state.tr.delete(range.from, range.to).scrollIntoView());
       return fromCommand(state, deleteTable, fail);
+    }
   }
 }

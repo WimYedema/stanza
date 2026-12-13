@@ -287,6 +287,12 @@ ${CHROME_CSS}
     background: var(--vscode-inputValidation-errorBackground, #5a1d1d); color: var(--vscode-errorForeground, #ffb4b4);
     font-size: 12px; }
   .side-panel .status:empty { display: none; }
+  .side-panel .style-checks { margin: 0; padding: 6px 12px; border-left: 3px solid var(--vscode-editorWarning-foreground, #cca700);
+    font-size: 12px; }
+  .side-panel .style-checks.error { border-left-color: var(--vscode-editorError-foreground, #f14c4c); }
+  .side-panel .style-check { margin: 0 0 4px; }
+  .side-panel .style-check-code { font-family: var(--vscode-editor-font-family, monospace); }
+  #problems .problem-link { margin: 0 6px 0 0; }
   .preview-sheet { margin: 16px auto; background: #ffffff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
   .preview-note { margin: 12pt 0 0; font: italic 11px sans-serif; color: #9d9d9d; }
   #preview-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px;

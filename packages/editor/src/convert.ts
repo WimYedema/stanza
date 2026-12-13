@@ -28,6 +28,7 @@ import {
 import type { JSONContent } from '@tiptap/core';
 import { DEFAULT_CAPTION_POSITIONS, captionOwners, type CaptionPositions } from './captions.js';
 import type { Mark as EditorMark, Node as EditorNode } from '@tiptap/pm/model';
+import { CAPTION_NODE, RECORD_FIELDS_NODE, isCaption, recordLineText } from './schema.js';
 
 /**
  * Conversion between the domain model and the content of the editor (ADR 0022). Both directions are
@@ -176,8 +177,7 @@ function withCaptionJson(block: Block, positions: CaptionPositions): JSONContent
   if (kind === undefined || written === undefined) return [own];
   const side = positions[kind];
   const caption: JSONContent = {
-    type: 'caption',
-    attrs: { side },
+    type: CAPTION_NODE[side],
     content: inlinesJson(written),
   };
   return side === 'above' ? [caption, own] : [own, caption];
@@ -415,6 +415,20 @@ class Reader {
     };
   }
 
+  /** The fields of a record, written as the bulleted list of `name: value` they are (ADR 0137). */
+  private fields(node: EditorNode, path: string): List {
+    const items: { blocks: ListItemBlock[] }[] = [];
+    node.forEach((line) => {
+      const text = recordLineText(line);
+      items.push({
+        blocks: [
+          { type: 'paragraph', content: text === '' ? [] : [{ type: 'text', text, marks: [] }] },
+        ],
+      });
+    });
+    return { type: 'list', kind: 'bulleted', ...this.base(node, path), items };
+  }
+
   itemBlock(node: EditorNode, path: string): ListItemBlock | undefined {
     switch (node.type.name) {
       case 'paragraph':
@@ -426,6 +440,8 @@ class Reader {
       case 'bulletList':
       case 'orderedList':
         return this.list(node, path);
+      case RECORD_FIELDS_NODE:
+        return this.fields(node, path);
       case 'table':
         return this.table(node, path);
       case 'codeBlock': {
@@ -482,7 +498,7 @@ class Reader {
 
   block(node: EditorNode, path: string): Block | undefined {
     if (node.type.name === 'figure') return this.figure(node, path);
-    if (node.type.name === 'caption') {
+    if (isCaption(node)) {
       return { type: 'paragraph', style: CAPTION_STYLE, content: this.inlines(node, path) };
     }
     if (node.type.name !== 'heading') return this.itemBlock(node, path);

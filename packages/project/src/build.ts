@@ -126,6 +126,14 @@ export async function buildProject(
       ...(source !== undefined ? { source } : {}),
       protection: options.protection ?? settings.reviewProtection ?? 'comments',
       ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
+      // An error that the check levels or the baseline accept does not stop it (ADR 0110, B-392).
+      stops: (found) =>
+        hasErrors(
+          applyProjectChecks(
+            { ...loaded.checks, baselineProblems: [], found: inFile(path, found) },
+            new Set([path]),
+          ).shown,
+        ),
     });
     diagnostics.push(...inFile(path, result.diagnostics));
     if (result.bytes !== undefined) {

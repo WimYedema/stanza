@@ -2,11 +2,16 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getSchema } from '@tiptap/core';
 import type { EditorView } from '@tiptap/pm/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
 import { HINT_CLASS, HINT_TEXT_CLASS, type EditorHint } from './hints.js';
+import { toEditorContent } from './convert.js';
+import type { EditorRecords } from './record-sections.js';
+import { schemaExtensions } from './schema.js';
+import { typedReferencesIn } from './typed-references.js';
 
 const stylesheet = parseStylesheet(
   readFileSync(
@@ -134,6 +139,55 @@ describe('typed numbers and keys (ADR 0135)', () => {
     api.dismissHint(figure);
     expect(api.hints().map((hint) => hint.label)).toEqual(['Make reference: section 1.1']);
     expect(figure.key).toBe('typed-reference@figure 1:text:Text. See figure 1 and section 1.1.');
+  });
+
+  it('offers no reference from a key to its own row or record heading (B-382)', () => {
+    const parsed = parseDocument(
+      [
+        '---',
+        'stanza-format: 2',
+        '---',
+        '',
+        '<!-- stanza: #cccccccccc -->',
+        '| No. | Action |',
+        '| --- | --- |',
+        '| TB3 | Paint |',
+        '| TB4 | After TB3 |',
+        '',
+        '<!-- stanza: #ffffffffff -->',
+        '## B-7: Fix the gate',
+        '',
+        '<!-- stanza: #gggggggggg -->',
+        '## B-8: Paint, after B-7',
+        '',
+      ].join('\n'),
+    );
+    expect(parsed.diagnostics).toEqual([]);
+    const doc = getSchema(schemaExtensions()).nodeFromJSON(toEditorContent(parsed.document));
+    const records: EditorRecords = {
+      rule: { type: 'item', level: 2, heading: '{number}: {title}' },
+      recordType: {
+        name: 'item',
+        label: 'Item',
+        key: 'number',
+        fields: [
+          { name: 'number', label: 'No.', type: { kind: 'text' }, required: true },
+          { name: 'title', label: 'Title', type: { kind: 'text' }, required: true },
+        ],
+      },
+      named: [],
+      keys: ['B-7', 'B-8'],
+    };
+    const rows = new Map([
+      ['TB3', 'cccccccccc/TB3'],
+      ['TB4', 'cccccccccc/TB4'],
+    ]);
+    const found = typedReferencesIn(doc, [0, 1, 2], stylesheet, records, rows);
+    // Only the keys that name another row or record, not the cell or heading that holds them.
+    expect(found.map((each) => [each.text, each.target])).toEqual([
+      ['TB3', 'cccccccccc/TB3'],
+      ['B-7', 'ffffffffff'],
+    ]);
   });
 
   it('finds the keys again when the rows change', () => {

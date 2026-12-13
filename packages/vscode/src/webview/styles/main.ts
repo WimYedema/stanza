@@ -1,7 +1,9 @@
 import { parseStylesheet } from '@stanza/format';
 import { compileStylesheetToCss } from '@stanza/css';
 import {
+  levelOf,
   withBuiltInStyles,
+  type CheckLevel,
   type Diagnostic,
   type StyleName,
   type Stylesheet,
@@ -9,6 +11,7 @@ import {
 } from '@stanza/core';
 import { droppedImagesText, type Reason } from '../../shared/protocol.js';
 import {
+  isStyleKind,
   parseStylesHostMessage,
   type StylesHostMessage,
   type StylesWebviewMessage,
@@ -82,6 +85,12 @@ const keep = (change: Partial<Kept>): void => {
 };
 
 let latest: Stylesheet | undefined;
+/** The text last shown, to show it again when the project's levels of the checks come. */
+let latestText: string | undefined;
+/** The levels the project sets for checks (ADR 0110). */
+let checkLevels: ReadonlyMap<string, CheckLevel> = new Map();
+/** The warnings of the stylesheet shown, the checks of how it looks among them (ADR 0130). */
+let looks: readonly Diagnostic[] = [];
 let find = '';
 
 /** The CSS of the stylesheet, for the samples and the preview of the page layout. */
@@ -363,6 +372,7 @@ function inspect(): void {
       builtIn: sample?.builtIn === true,
       ...(sample?.kind === 'table-style' ? { part: samples.selectedPart() ?? 'table' } : {}),
       ...(cell !== undefined && !shownGap ? { mark: cell.mark, openMark: open } : {}),
+      checks: looks,
     },
   );
   // The uses are asked for only while their view is shown, and again each time it is.
@@ -453,9 +463,53 @@ function refuse(title: string, reasons: readonly Reason[]): void {
   });
 }
 
+/**
+ * The warnings of the stylesheet on the problems line, each a link to its style (B-383); the
+ * inspector of a style shows its own at the property to set.
+ */
+function showLooks(): void {
+  problems.hidden = looks.length === 0;
+  if (looks.length === 0) {
+    problems.replaceChildren();
+    return;
+  }
+  const links = looks.map((diagnostic) => {
+    const [section, name] = (diagnostic.path ?? '').split('.');
+    const kind = section?.replace(/s$/, '');
+    const link = el('button', 'problem-link', `${name ?? ''}: ${diagnostic.message}`);
+    link.type = 'button';
+    link.title = diagnostic.code;
+    if (isStyleKind(kind) && name !== undefined) {
+      link.addEventListener('click', () => {
+        showView('styles');
+        showPart('samples');
+        samples.select(kind, name, true);
+      });
+    } else link.disabled = true;
+    return link;
+  });
+  // The level the project sets shows: an error in the colours of errors, and said (T-7, B-406).
+  const errors = looks.filter((diagnostic) => diagnostic.severity === 'error').length;
+  problems.classList.toggle('error', errors > 0);
+  problems.classList.toggle('warning', errors === 0);
+  problems.replaceChildren(
+    el('span', undefined, `${countOf(looks.length, errors)} of how the stylesheet looks: `),
+    ...links,
+  );
+}
+
+/** "1 check", "2 checks", or "2 checks, 1 an error". */
+function countOf(all: number, errors: number): string {
+  const count = all === 1 ? '1 check' : `${String(all)} checks`;
+  if (errors === 0) return count;
+  if (all === 1) return '1 error';
+  return `${count}, ${String(errors)} ${errors === 1 ? 'an error' : 'errors'}`;
+}
+
 /** Shows a stylesheet. One with errors is not shown as a stylesheet: it replaces nothing that was shown. */
 function show(text: string): void {
-  const parsed = parseStylesheet(text);
+  latestText = text;
+  const parsed = parseStylesheet(text, { looks: true });
   const errors = parsed.diagnostics.filter((diagnostic) => diagnostic.severity === 'error');
   if (errors.length > 0) {
     if (latest === undefined) {
@@ -463,6 +517,8 @@ function show(text: string): void {
       return;
     }
     problems.hidden = false;
+    problems.classList.remove('error');
+    problems.classList.add('warning');
     problems.textContent = `The stylesheet has errors, so what is shown is the last one without: ${errors
       .slice(0, 3)
       .map((error) => error.message)
@@ -470,7 +526,11 @@ function show(text: string): void {
     return;
   }
   const first = latest === undefined;
-  problems.hidden = true;
+  looks = parsed.diagnostics.flatMap((diagnostic) => {
+    const level = levelOf(diagnostic, checkLevels);
+    return level === 'off' ? [] : [{ ...diagnostic, severity: level }];
+  });
+  showLooks();
   refused.hidden = true;
   studio.hidden = false;
   latest = parsed.stylesheet;
@@ -542,6 +602,10 @@ function handle(message: StylesHostMessage): void {
       return;
     case 'usage':
       panel.setUsage(message.usage);
+      return;
+    case 'check-levels':
+      checkLevels = new Map(Object.entries(message.levels));
+      if (latestText !== undefined) show(latestText);
       return;
     case 'edit-refused':
       panel.refused(message.message);

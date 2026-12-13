@@ -23,7 +23,7 @@ export function registerExportDocx(exporter: ExportOnSave): vscode.Disposable {
       );
       return;
     }
-    const written = await exporter.exportNow(document);
+    const written = await exporter.exportNow(document, true);
     if (written === undefined) return;
     const local =
       vscode.env.remoteName === undefined && vscode.env.uiKind === vscode.UIKind.Desktop;

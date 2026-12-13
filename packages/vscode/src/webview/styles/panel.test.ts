@@ -629,10 +629,10 @@ describe('a break style (ADR 0117)', () => {
     panel.show(builtInBreak, stylesheet, { builtIn: true });
   });
 
-  it('shows the built-in break, which draws ⁂, under Break styles', () => {
+  it('shows the built-in break, which draws * * *, under Break styles', () => {
     expect(root.hidden).toBe(false);
     expect(root.querySelector('.breadcrumb')?.textContent).toBe('Break styles › break');
-    expect(control('Text', 'input').value).toBe('⁂');
+    expect(control('Text', 'input').value).toBe('* * *');
     expect(rowOf('Text').hidden).toBe(false);
     expect(rowOf('Rule').hidden).toBe(true);
     expect(root.querySelectorAll('.mark-row')).toHaveLength(0);

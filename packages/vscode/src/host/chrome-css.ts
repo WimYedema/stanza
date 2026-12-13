@@ -37,12 +37,15 @@ export const CHROME_CSS = `
     background: var(--vscode-button-hoverBackground, #026ec1); }
   /*
    * A bar of messages under the top bar, one look in both editors: what the editor says, in the
-   * theme's colours; a warning, such as errors in the stylesheet, in the theme's warning colours.
+   * theme's colours; a warning, such as errors in the stylesheet, in the theme's warning colours; a
+   * check the project makes an error, in its error colours.
    */
   .message-bar { padding: 5px 12px; background: var(--vscode-sideBar-background, #252526);
     border-bottom: 1px solid var(--vscode-panel-border, #2b2b2b); color: var(--vscode-foreground, #cccccc);
     font: 12px var(--vscode-font-family, sans-serif); }
   .message-bar.warning { background: var(--vscode-inputValidation-warningBackground, #352a05);
+    color: var(--vscode-foreground, #cccccc); }
+  .message-bar.error { background: var(--vscode-inputValidation-errorBackground, #5a1d1d);
     color: var(--vscode-foreground, #cccccc); }
   .message-bar:empty { display: none; }
   .message-bar button { margin-left: 8px; }

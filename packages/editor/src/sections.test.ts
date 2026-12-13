@@ -4,7 +4,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
-import { createStanzaEditor, type StanzaEditor } from './editor.js';
+import { BREAK_CLASS } from '@stanza/css';
+import { EDITOR_CHROME_CSS, createStanzaEditor, type StanzaEditor } from './editor.js';
 import {
   COLLAPSED_CLASS,
   NOT_SEARCHED,
@@ -85,6 +86,20 @@ describe('collapsed sections (ADR 0125, item 328)', () => {
     expect(hiddenTexts()).toEqual(['First.', '2.1Storage', 'Kept.']);
     expect(element.querySelector(`.${SECTION_COUNT_CLASS}`)?.textContent).toBe('· 3 blocks');
     expect(changed).toHaveBeenLastCalledWith(['bbbbbbbbbb', 'cccccccccc']);
+  });
+
+  it('hides a break in a collapsed section, over the display its style gives it (B-386)', () => {
+    editor.setDocument(
+      parseDocument(TEXT.replace('First.\n', 'First.\n\n***\n\nSecond.\n')).document,
+    );
+    editor.setPosition({ block: 2, offset: 0 });
+    editor.sections('collapse');
+    const drawn = element.querySelector(`.${BREAK_CLASS}`);
+    expect(drawn?.classList.contains(COLLAPSED_CLASS)).toBe(true);
+    // The style of a break sets display with the same weight, so the hidden rule must win.
+    expect(EDITOR_CHROME_CSS).toMatch(
+      new RegExp(`\\.${COLLAPSED_CLASS} \\{\\s*display: none !important;`),
+    );
   });
 
   it('moves a cursor that would be hidden to the heading', () => {

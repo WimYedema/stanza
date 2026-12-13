@@ -170,6 +170,20 @@ describe('buildProject', () => {
     ]);
   });
 
+  it('builds a document whose errors the baseline accepts (ADR 0110, B-392)', async () => {
+    const files = {
+      ...exampleProject(),
+      'documents/bad.stanza.md':
+        '---\nstanza-format: 1\ndocument-number: "N"\n---\n\n<!-- stanza: .caption -->\nA caption of nothing.\n',
+      'stanza-baseline.yaml': 'documents/bad.stanza.md:\n  caption-without-block: 1\n',
+    };
+    const storage = memoryStorage(files);
+    const result = await buildProject(storage, options);
+    expect(result.accepted).toBe(1);
+    expect(result.diagnostics).toEqual([]);
+    expect(result.written).toContain('build/documents/bad.docx');
+  });
+
   it('writes nothing when the project file has an error', async () => {
     const storage = memoryStorage({ ...exampleProject(), 'stanza.yaml': 'stanza-format: 1\n' });
     const result = await buildProject(storage, options);
