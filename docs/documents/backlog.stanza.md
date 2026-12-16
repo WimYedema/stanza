@@ -19,25 +19,87 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-Set by the product owner on 2026-12-04: the data model of the note `data-model`. The spike (item 279), the ADRs (0108 to 0113) and the data editor's mockup and ADR (0114) are done; next are the build items at the top of the theme "Data: records, tables and forms", in their order. Existing prerequisites still apply.
+Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407, B-404 and B-398 are built in pull request #66; next B-389 and B-405, which need a decision of the product owner first.
 
-On 2026-12-09 the product owner put item B-355, the key of a record in its heading, before them; it is done, as are B-356 to B-359; B-360 waits for the hints of B-330.
+The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-410, B-389 and B-405; B-426; B-425, B-429, B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427 and B-204; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
-On 2026-12-10 the product owner put the aids for navigating the code with less context first, B-367 to B-374, found after B-277: scripts that answer "where is it" in one call, and splits of the files of more than 1,100 lines.
-
-On 2026-12-10 the product owner set the content of release 0.6.0, the data release: finish what is there rather than start new themes. In this order: B-364, B-360, B-242 and B-352, then a walk through the extension and Word, and the changelog.
-
-<!-- stanza: #40fkgxsg9v -->
-## Theme: Found in the acceptance test of release 0.6.0
-
-The acceptance test of 0.6.0 (the document `release-0-6-0-acceptance-test`), run by the product owner on 2026-12-11. Each item names its test. The cause of the first nine was found in the code; the last three were seen in the test, and their cause is not known yet. The order is a proposal: what stops a feature of the release first. On 2026-12-12 all were done, except B-389 and B-398, which the product owner moved to a later release. The second run (`release-0-6-0-acceptance-test-2`), on 2026-12-12, found B-400 to B-403, done the same day, and B-406, done on 2026-12-13; its three suggestions are B-404, B-405 and B-407, under Data.
+The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
 
-The rest of the work on data, after the ADRs above. The note `data-model` sets the model: records, record types, keys, the catalogue, document types and views, kept apart from the data. Items 101 and 102 build ADR 0113 (forms); item 99 and the other table items are later properties of a view (ADR 0111).
+The rest of the work on data. The note `data-model` sets the model: records, record types, keys, the catalogue, document types and views, kept apart from the data. ADRs 0108 to 0114 are built, as are records in sections (ADRs 0118 and 0126), released in 0.6.0. What is left: table items, which are later properties of a view (ADR 0111), and what the acceptance test of 0.6.0 asked for. Proposed on 2026-12-16, first: turning a table or the subsections of a section into a data set (B-410 to B-415, GitHub issues #67, #68 and #70).
 
-The build items of ADRs 0108, 0110, 0109, 0111, 0112, 0113 and 0114 come first, in that order: the document types need the levels and the baseline, views and forms need the records, and the data editor shows all of it.
+<!-- stanza: #s79zwndzjx -->
+### B-426: Plain words for data in the editor
+
+- size: S
+
+Release 0.7.0 should get authors to use data without needing to learn its model (product owner, 2026-12-16). The document editor uses the words of the model today: record type, data set, record, field. Where an author works on a page, use the words of the page: a table has columns and rows, a section has properties, a group of such sections is a list ("the list of requirements"), and the choice of what a column holds is "Values: number". The data editor and `stanza.yaml` keep the words of the model, and each place in the document editor that changes `stanza.yaml` says, in a short line, what it wrote there, so the model can be found and is never hidden. Go through the Properties tab, the hints, the messages and the commands, and write the words into `ux-principles`. Before B-411 and B-414, whose words follow it.
+
+<!-- stanza: #zn27nzq00j -->
+### B-410: References in the fields of a record in a section
+
+- size: S
+
+GitHub issue #70, 2026-12-14. A field of a record in a section can hold a reference to a row of a typed table (ADR 0121), `- boundaries: [TB1](#tb00000001/TB1)`, and validation and `stanza format` keep it. Two things lose it. The editor leaves the field list a plain list when a line holds a link mark, since the check in `packages/editor/src/record-sections.ts` reads plain text only, so the record gets no fields in the editor. The DOCX writes the value in the key-value table as plain text, with no hyperlink. Accept a link as the value of a reference field, or of a list of references, in the editor's field list, keep it as a link mark through editing, and write it as a hyperlink to its row in DOCX, as the same reference in a table cell is. Found after release 0.6.0, in the first real use of references between records.
+
+<!-- stanza: #8kc0xp5xm5 -->
+### B-411: A table becomes data from its column menus, design and ADR first
+
+- size: M
+
+GitHub issue #67, 2026-12-14; reworked on 2026-12-16 so that a table becomes data without the author asking for it (product owner, focus of release 0.7.0). A table becomes a data set only by hand today: a record type in `stanza.yaml` whose labels match the headers, `type="…"` in the table's annotation, and an entry of the catalogue. Create data set (ADR 0127) works on headings only.
+
+The way in is what a table already offers. Each header cell of a table without a type gets a menu, with "Values: text ▾" (number, date, month, yes or no, a choice of…, a reference to…), "Required" and "Key". The first choice in it makes the table a data set at once, with defaults and no questions: a record type named after the caption, else the heading above, one field per column with the header as its label and the guessed type of every other column (guessed from all its values, as Add field guesses from one, with a choice when few values repeat in many rows), the first column as the key when its values are all there and all different, else a key column that the table does not show (B-430), and the set `{ source: '<document>#<table id>' }`. A line under the table says what was written to `stanza.yaml`, with Undo. From then on the table has what a typed table has: checked values, + Row with the next key (B-393), references to its rows (ADR 0121) and the Record section.
+
+The same, all at once, is "Create data set" in the Properties tab of a table without a type, which shows the name, the fields and the key before it writes them, and offers a record type that exists when the headers are its labels, as Turn into a form does (ADR 0113). Both work in any document, also one that has a type, since a table's type travels in its annotation (ADR 0108). The ADR decides what a rich cell (ADR 0048) becomes, what a value that does not fit the guessed type does, and how names that are taken are made unique. Writing `stanza.yaml` and Undo as ADR 0127 has them, without the questions. Its words follow B-426.
+
+<!-- stanza: #94m9yhba94 -->
+### B-430: Hidden keys in a table of data, design and ADR first
+
+- size: M
+- depends-on: B-411
+
+A table of data needs a key for references to its rows (ADR 0121) and for + Row (B-393), but most tables that authors write have no column that they think of as one, so making the table data adds an "ID" column they never asked for. That column is the main cost of a data set over a plain table (product owner, 2026-12-16). Two kinds of key: one the author writes and reads, such as `R-12`, which is shown; and one Stanza makes only so that rows have an identity, which is hidden. A key field can say that it is hidden, `hidden: true` on the field in the record type, and a table can override it in its annotation, both ways. A hidden key stays a column in the file, since a pipe table has no other place for a value per row; it is written as the last column, so the file and GitHub read as the table does. The editor and the DOCX leave it out; + Row and paste fill it in, a pasted row whose key the table has already gets a new one, the Record section of the Properties tab shows it, and a reference to a row shows the row's first shown column in the list of `@`. A column menu (B-411) has "Show keys" for the table in the editor, which changes nothing in the file. Only the key can be hidden: hiding other columns is what a view does (ADR 0111). The ADR refines ADRs 0108 and 0121 and decides whether a view shows a hidden key by default.
+
+<!-- stanza: #kdv3hv2h14 -->
+### B-412: Hint: a table that looks like data
+
+- size: XS
+- depends-on: B-411, B-330
+
+The hint of ADR 0132 on a table without a type that has a header row and three or more rows: "Create data set…", which opens the Properties tab at the action of B-411, as ADR 0134 does for headings. Not on a table of two columns whose first column names fields, which is a form (ADR 0113), nor on a table in a cover. Part of GitHub issue #68.
+
+<!-- stanza: #7jme3zf9w8 -->
+### B-413: Records under one section, design and ADR first
+
+- size: M
+
+GitHub issue #67, 2026-12-14. Records in sections (ADR 0118) are every heading of one level in every document of a type, so the subsections of one section, such as the requirements under "Requirements" in a design note, cannot be records while the rest of the document is prose, and Create data set is not offered in a document that has a type (ADR 0127). Proposal: the record type travels with the section, as it does with a table. The annotation of a heading names it, `<!-- stanza: #rq4k2m8x1d records="requirement" -->`, and the headings one level below it, up to the next heading of its level or higher, are records of that type, with a field list and a body as ADR 0118 has them. The set names the section as it names a table, `{ source: 'design.stanza.md#rq4k2m8x1d' }`, and a reference names a record by key as for a row (ADR 0121). A document type's `records` stays as it is, for documents that are all records, such as the backlog. The ADR decides which field holds the body (the first `rich-text` field of the type, or a `body` in the annotation), whether a group level (ADR 0118) is possible here, and what a section of records inside a document type with `records` does: refused, or reported. Alternatives to weigh: `records: { under: <id> }` on the document type, which ties a type to one document; and a list of `records` per document type.
+
+<!-- stanza: #qw9c8r076b -->
+### B-414: Properties on a section, and Create data set on a section with subsections
+
+- size: S
+- depends-on: B-413, B-426
+
+The way in for sections, as the column menu of B-411 is for tables. The Properties tab of any heading has "+ Property", and a section that has a list of `name: value` lines, or whose siblings have one, shows them there. The first property added under a heading makes the headings at its level, under the same parent, the records of B-413 at once, with defaults: a record type named after the parent heading, its fields from the lines of the siblings, and a key only when the headings already start with one (ADR 0126). A line says what was written to `stanza.yaml`, with Undo. Create data set (ADR 0127) on such a section does the same with its questions, in any document; it writes `records="…"` into the parent heading's annotation rather than a document type. The hint of ADR 0134 offers it on such a section in a document that has a type too, where today it offers nothing. The Create data set of today, which makes a document type of a whole document, stays for a document without a type, and the ADR of B-413 says which of the two a heading at the top level offers.
+
+<!-- stanza: #prb0165y8q -->
+### B-415: Turn a table of records into sections, and back
+
+- size: M
+- depends-on: B-411, B-413
+
+A data set often starts as a table and outgrows it: a cell gets a paragraph, then a list. Turn into sections, in the Properties tab of a typed table, writes each row as a section of B-413 under a new heading with the table's caption as its text, with the same record type, the key in the heading (ADR 0126) and the longest text field as the body; Turn into a table does the reverse when no record has a body of more than one paragraph. References to rows (`#<table>/<key>`, ADR 0121) are written to the new section's ID in the project, and the set's `source` follows. One step for Undo in the document; the references in other documents are written and saved, and the action says how many before it does so. After B-411 and B-413.
+
+<!-- stanza: #sz9f6nmnxc -->
+### B-427: Insert a table of a list from the project
+
+- size: S
+
+A view (ADRs 0111 and 0120) shows the items of a list of the project as a table, but there is no button for one: an author must know the block. Add "Table from a list…" to the insert group of the top bar (ADR 0105), which lists the lists of the project by their plain names (B-426), with how many items each has, and inserts a view of the chosen one with its columns as they are, which the Properties tab then changes. This is where an author meets data from the other side: the list of risks from the risk sections, shown as a table in the summary.
 
 <!-- stanza: #kpw5jtjg5q -->
 ### B-99: Cell styles chosen by the content of the cell
@@ -111,13 +173,6 @@ Tables, merge repeated values: `merge-repeats` on a column merges adjacent equal
 
 Tables, merged cells: `colspan` and `rowspan`, probably as a marker on the cell in the `stanza-table` body. ADR first.
 
-<!-- stanza: #88sfbb6kgh -->
-### B-321: What a reference shows: a field of the record it names
-
-- size: M
-
-What a reference shows: a field of the record it names, in place of its title. One mechanism for every place a reference is drawn: a reference field in a view (the column Refines of `adr-index` shows the titles of the ADRs, where their numbers would make the chains easier to follow; ADR 0119), a reference in the body text (item 176: the number or the title of the target) and a metadata value (ADR 0081). Possible forms: a field path in a view (`refines.number`), a default per record type (`shows: number`), or both. The rows written into the file (ADR 0120) follow it. In the body text, an atom in the shape of ADR 0133, `stanza:field:<name>:<target>`. ADR first. Asked for by the product owner on 2026-12-06, after item 319.
-
 <!-- stanza: #b6dnk1gnmg -->
 ### B-361: Record fields drawn as a list
 
@@ -136,19 +191,19 @@ Found on 2026-12-12: the editor draws what Word does. A table has no space of it
 
 Postponed by the product owner on 2026-12-12 to the release after 0.6.0.
 
-<!-- stanza: #a20p047af3 -->
-### B-404: + Row puts the cursor in the first cell to fill in
-
-- size: XS
-
-Asked for in test T-9 of the second acceptance test of 0.6.0, on 2026-12-12. "+ Row" in a table of records writes the next key into the new row (B-393), but leaves the cursor where it was. Put the cursor in the new row, in the first cell after the key cell, so the person can type at once.
-
 <!-- stanza: #85kydxa78d -->
 ### B-405: Adding a field to a record in a section by typing
 
 - size: S
 
 Asked for in test T-11 of the second acceptance test of 0.6.0, on 2026-12-12. Under a record heading, `-`  turns at once into the fields of the record (ADR 0137), so typing `deadline: 2027-03-01` reads as filling in a value, not as making a field, and nothing says that the line names no field until the cursor leaves it. Offer to add the field as the name is typed, for example when `:` ends a name that the record type does not have, with the hint "Add field deadline…" (ADR 0127). A proposal for the product owner to decide.
+
+<!-- stanza: #a20p047af3 -->
+### B-404: + Row puts the cursor in the first cell to fill in
+
+- size: XS
+
+Asked for in test T-9 of the second acceptance test of 0.6.0, on 2026-12-12. "+ Row" in a table of records writes the next key into the new row (B-393), but leaves the cursor where it was. Put the cursor in the new row, in the first cell after the key cell, so the person can type at once.
 
 <!-- stanza: #avjmntqmjd -->
 ### B-407: Turn into a form skips empty rows
@@ -161,6 +216,43 @@ Asked for in test T-10 of the second acceptance test of 0.6.0, on 2026-12-13. Ta
 ## Theme: Editor and review
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
+
+<!-- stanza: #7xjhtmhp5f -->
+### B-423: Title matter written on the page, design and ADR first
+
+- size: M
+
+Authors expect to write a title, the authors, a date and a version at the top of the first page, as in Word. In Stanza these are the document's properties (ADR 0007, ADR 0109), edited in the Properties tab at the first level of the path bar (ADRs 0080 and 0105), and the title block or the cover of the template shows them (ADRs 0019 and 0090), read-only in the editor. Few find it, so authors type a heading and a line "Author: …" into the body, which the template then shows a second time, and the values never reach the DOCX properties, the cover or the header. Proposal: the title matter is edited where it is drawn. The title block and the cover in the editor become editable in place: each token of an entry that names a property of the document (`title`, `authors`, `field:<name>`) is a field that the author types into, with the label of the property as its placeholder when it is empty ("Add authors"). Tab goes to the next field, and Enter or Down from the last one goes to the body. Authors and other lists are typed with commas. A value the build sets, such as `version` and the date of B-29, shows as such and cannot be typed. The file does not change form: the values stay in the front matter, and an edit is one undoable change to the buffer, so the draft, Apply and Cancel of ADR 0080 do not apply here; the Properties tab stays for every property, also the ones the template does not show. A template with neither a title block nor a cover gets no strip of its own in the editor: a new project has title matter by default (B-425), the style editor warns when a template has none (B-429), and the hint of B-428 points to the Properties tab. The ADR refines ADRs 0080 and 0090 and decides how text that does not come from a token is shown, how a property that two entries name is edited, and what the editor does with a token that names a property the document's type does not have. Asked for by the product owner on 2026-12-16 for release 0.7.0.
+
+<!-- stanza: #pj0kp9qww1 -->
+### B-424: Hint: typed title matter becomes the document's properties
+
+- size: S
+- depends-on: B-423, B-330
+
+Hint for authors who type the title matter anyway (ADR 0132). The first block of a document, when it is a level-1 heading or a short paragraph in a title or heading style and the document has no `title`, or one that is the same text: "Make this the document's title", which moves the text to `title` and removes the block where the template shows the title. Lines at the top in the form `Label: value`, as in "Author: J. Doe" or "Version 1.2", or a table of two such columns before the first heading: "Move to the document's properties", which sets the built-in properties they name (title, authors) and opens the Properties tab for the rest, with Add field as ADR 0134 has it for records. The Word import (B-346) lists the same in its report. The detectors run on the content that was written before (B-416) too.
+
+<!-- stanza: #r0pe4w4snq -->
+### B-425: Title matter by default
+
+- size: S
+
+Most documents have a title, so a new project starts with title matter rather than with none (product owner, 2026-12-16). Today the first document of a new project (ADR 0042) has no title on its page and no cover. The default stylesheet's default page template gets a title block with the title, the authors and the date, and the stylesheet gets a second template with a cover from the presets of ADR 0100 and the same title block, so a cover is chosen by choosing that template in the document's properties. This part does not wait for B-423. Once B-423 is built, a new document (ADR 0044) opens with the cursor in its title field, with "Title" as its placeholder. The example `plain-memo` shows the same. Existing projects keep their stylesheet; the check of B-429 tells them.
+
+<!-- stanza: #9d5k0m0fc3 -->
+### B-428: Hint: where the title is, when the template shows none
+
+- size: XS
+- depends-on: B-429, B-330
+
+In a document whose page template has neither a title block nor a cover, the hint of ADR 0132 on the first block says that the title and the other properties of the document are in the Properties tab, and opens it there, as ADR 0134 does. When that block looks like a title (B-424), the hint offers to move it into the properties instead. Not when the template suppresses the check of B-429, which says that its documents have no title matter on purpose. Dismissed per person, as other hints are.
+
+<!-- stanza: #zdm08mxp3h -->
+### B-429: Stylesheet check: a page template without title matter
+
+- size: S
+
+A check of ADR 0130 at the level `warning`: a page template with neither a `title-block` nor a `cover` (ADRs 0019 and 0090), code `no-title-matter`, path `page-templates.<name>`, so the style editor shows it on the template. The message says that documents on this template show their title nowhere on the page, and the style editor offers "Add title block", with the title block of the default stylesheet (B-425), as it offers cover presets (ADR 0100). A letter has title matter too: its title is its subject line, which its title block shows as "Subject: …", so a letter template needs no exception (product owner, 2026-12-16). A template that is right without any, such as a form, can suppress the check with a reason, as a style does (ADR 0130); a short ADR refines ADR 0130 for `suppress` on a page template. Asked for by the product owner on 2026-12-16.
 
 <!-- stanza: #gan6zq2s54 -->
 ### B-376: Hint: a pasted line in a larger size becomes a heading
@@ -262,6 +354,14 @@ Word import: the import of ADR 0043 finds the habits that the hints find in the 
 
 The Hints tab in the inspector, next to the Object, Review and Problems tabs (ADR 0105): the hints of item 330 for the whole document, grouped by kind (headings, lists, captions, references, alignment), each with its count. A hint shows its block and its context; choosing it goes to the block. Each can be applied or dismissed one by one, and a kind all at once, which is one step for Undo. The tab is where the list of item 352 lives, and where a document that comes from Word is cleaned up after the import (item 346). The tab shows a count, as the Problems tab does, and nothing when there are no hints. The ADR of item 330 decides whether hints are checks at the level `info`; if they are, this tab and the Problems tab must not both list them. Asked for by the product owner on 2026-12-09.
 
+<!-- stanza: #c7fgd846an -->
+### B-416: Suggestions for what was written before a feature existed
+
+- size: M
+- depends-on: B-354, B-412
+
+GitHub issue #68, 2026-12-14. The hints of ADR 0132 come only on a block that was typed, pasted or edited, so a document written before a release never gets the hints that release adds: tables that could be data sets, sections that could be records, typed numbers that could be references. The Hints tab of B-354 gets "Look through the document", which runs every detector over every block once and lists what it finds, grouped by kind, with Apply and Dismiss as for the other hints. `stanza hints <project>` prints the same for each document, so a whole project can be looked through after an update. When the extension is updated and a detector is new since the version that last opened the project, a document that has hints of the new kind says so once in the Hints tab ("New in 0.7.0: 3 tables could be data sets"), kept per person, as dismissals are, never in the project. Nothing changes the files until the author applies a hint. The detector for sections that could be records joins when B-414 is built.
+
 <!-- stanza: #et23mm8532 -->
 ### B-353: Word import: cross-references become references
 
@@ -277,11 +377,11 @@ Word import: cross-references become references. Word writes a cross-reference a
 Style editor: for each style family, show first the properties that an author is expected to decide, and put the rest under "more"; every property stays settable. For example, `page-break-before` is shown on a level-1 heading, the only heading where it is normally wanted, and is under "more" for other styles. Today every property of a family is shown in its group (`packages/vscode/src/webview/styles/groups.ts`). Builds on the groups by family of ADRs 0037 and 0038. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 <!-- stanza: #by1xr9wmrm -->
-### B-270: "Referred to by" across the project in the Object tab
+### B-270: "Referred to by" across the project in the Properties tab
 
 - size: S
 
-"Referred to by" across the project in the Object tab (ADR 0105, found with item 253): the tab lists the links and computed references to a node from its own document only. References from other documents of the project (ADR 0073) need the host, which has the project snapshot (ADR 0078): a message that asks for the places that refer to an ID, answered from the loaded project, each place a link that opens that document at it.
+"Referred to by" across the project in the Properties tab (the Object tab of ADR 0105, found with item 253): the tab lists the links and computed references to a node from its own document only. References from other documents of the project (ADR 0073) need the host, which has the project snapshot (ADR 0078): a message that asks for the places that refer to an ID, answered from the loaded project, each place a link that opens that document at it.
 
 <!-- stanza: #77fj3nbp6y -->
 ### B-218: Carry the open review threads into a pushed file
@@ -297,10 +397,38 @@ To decide: carry the open review threads into a pushed file (ADR 0088, item 139)
 
 A web address typed in running text, such as `https://example.com`, stays plain text; it becomes a link only when made one by hand. Make it a link when the typing after it ends it (a space or Enter), with one Ctrl+Z to take it back, as the other typing shortcuts do (ADR 0023). Asked for in test T-12 of the acceptance test of 0.6.0, on 2026-12-11.
 
+<!-- stanza: #s1gnwp4gp0 -->
+### B-417: The path bar lists the sections next to each level
+
+- size: S
+
+GitHub issue #47, 2026-12-09. Each heading in the path bar (ADR 0105) gets a ▾ that lists the headings at its level under the same parent, the one shown marked, and the first level lists the top-level headings; choosing one goes to it, by its ID. B-192 was closed with this left out on 2026-12-13; the issue asks for it. The group and the document of the project in the path stay out, as B-192 has them.
+
+<!-- stanza: #ew7bmb0kcz -->
+### B-418: Ctrl and the mouse wheel zoom the page
+
+- size: XS
+
+GitHub issue #45, 2026-12-09. Ctrl and the mouse wheel, and a pinch on a touchpad, which the webview gets as the same event, zoom the page by the steps of Zoom In and Zoom Out (ADR 0106), in place of VS Code's zoom of the window, which the webview does not get. ADR 0106 has commands only; a short ADR refines it.
+
+<!-- stanza: #mqrqxz1w86 -->
+### B-419: Page breaks that are certain, in the editor
+
+- size: S
+
+GitHub issue #46, 2026-12-09. Some page breaks need no page model: before a heading whose style has `page-break-before`, after a cover, and where a page template changes. Draw a line across the sheet there, with "New page" in the margin, so the author sees where a page starts for certain. Approximate guides every page height, with page numbers, are the open decision of B-173 (ADR 0058) and stay there; this item does not wait for it.
+
+<!-- stanza: #ntvwen8dhv -->
+### B-420: Notes and warnings, design and ADR first
+
+- size: M
+
+GitHub issue #43, 2026-12-08. Authors want a paragraph or two set apart in a frame: a note, a warning, an important point. Today they use a table of one cell, which is a table to the lists of tables and the references. GitHub's alerts are the form to use, since they read as a note on GitHub and as a quote anywhere else: `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`, followed by paragraphs and lists. A block quote is not part of the dialect today (`blockquote-unsupported`). The stylesheet gets a frame style per kind (border, background, padding, and a label such as "Warning" with its own text style), which is the box that ADR 0006 left for later in place of paragraph borders. DOCX: a table of one cell in a table style of its own, kept out of the list of tables and with its rows kept whole, or paragraph borders and shading; a spike in Word decides. The ADR also decides whether a plain block quote, with no kind, comes with it, and the editor command. Asked for by the product owner.
+
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
 
-The references inside one document are done (items 116 to 118, 120; item 177 is under Later). A reference is a link whose destination is `#<id>` of a heading or another block that has an ID (no new syntax in the file), with the text kept as written. Targets are headings for now.
+The references inside one document are done (items 116 to 118, 120; item 177 is under Later). A reference is a link whose destination is `#<id>` of a heading or another block that has an ID (no new syntax in the file), with the text kept as written. Targets are any block with an ID: headings, figures, tables and paragraphs, and rows of a table of records (ADR 0121).
 
 <!-- stanza: #3yyzaez3dz -->
 ### B-125: Editor, references to other documents
@@ -309,35 +437,27 @@ The references inside one document are done (items 116 to 118, 120; item 177 is 
 
 Editor, references to other documents (ADR 0073): the list of headings of "make a reference" (item 118) and of the `@` shorthand (item 120) also offers the headings of the other documents of the project, the current document first and each group marked with its document. The extension host sends them to the webview, as it does the used IDs, and again when a document changes. Added with item 31.
 
-<!-- stanza: #1bnnyb134b -->
-### B-126: Follow and find references
-
-- size: M
-
-Follow and find references: navigation implemented (ADR 0077): Ctrl/Cmd-click with hover/modifier hints and immediate feedback; optional relative Stanza filename checked against the definitive project-wide ID; stale-path warnings and explicit single/bulk fixes; file-only links open the document, never guessing title fragments. Remaining: "Find references" from a small backlinks glyph in the editor gutter beside a heading, visible on hover or while the cursor is inside that heading, with tooltip "Find references to this heading" and optionally a count when the index is ready. Also expose a keyboard command and context-menu action. Open one searchable picker of incoming references, showing the source document, containing heading and a short excerpt; selecting a result navigates to the referring location. Use immutable IDs and the shared project index across documents, including references with stale filename hints. The glyph must not shift content or enter exports. Start without a persistent panel; target previews can follow with item 195. Added with item 31; navigation and backlinks refinements requested by the product owner.
-
 <!-- stanza: #z1bp4jk4cp -->
-### B-127: Appendix numbering: a paragraph style property for the number scheme
+### B-127: Document parts, such as appendices, design and ADR first
 
-- size: S
+- size: L
 
-Appendix numbering: a paragraph style property for the number scheme (`decimal` or `upper-alpha`) and an optional prefix, so that an `appendix-heading` style based on `heading-1` is numbered `A`, `A.1` or `Appendix A`; used by `numberHeadings`, the table of contents, the editor and the DOCX. A decision in the stylesheet, as `numbered` is (ADR 0011), so the content holds no numbers. ADR first. Per document; it does not depend on composing documents. Added with item 32.
+A document can have two or more parts, each with styles of its own: the body, then appendices. Proposed by the product owner on 2026-12-13, in place of a number scheme for appendix headings. A heading of a part style, such as `appendices`, starts a part. A part has its own page layout, with a cover page of its own if it wants one, such as a page that says "Appendices", and its headings are numbered in a scheme of their own that starts again in the part, `A`, `A.1` or `Appendix A`. The table of contents shows the part as a level of its own, and Word gets a section of its own for it. The content holds no numbers: the scheme is a decision of the stylesheet, as `numbered` is (ADR 0011). Builds on the page layouts and covers of ADRs 0019 and 0100. ADR first.
 
-<!-- stanza: #b04ed4bvfw -->
-### B-199: Document metadata values, first implementation
+<!-- stanza: #wee98s9hfb -->
+### B-408: A reference shows a property of its target, design and ADR first
+
+- size: L
+
+One kind of inline reference that shows a property of its target, kept up to date, in place of four items merged on 2026-12-13 (B-176, B-199, B-200 and B-321): a value of the document's own metadata, such as its number (ADR 0081), which since ADR 0109 is a record of its document type's metadata record type; the title of a heading or the caption of a figure or table; and a field of a record that a reference names, also in a view (the column Refines of `adr-index` could show numbers). Document format 2 and the atoms of ADRs 0102 and 0133, `stanza:<property>[:<name>][:<target>]`, are built and carry it. The ADR decides the form of each, whether a title may point into another document, as a number may not, and the default a record type gives, such as `shows: number`. Then build it for top-level paragraphs, with the editor showing the value and the field on hover, and the DOCX the value, and the rows written into a file following it (ADR 0120). An unknown field is a diagnostic; the label is never shown in place of a value.
+
+<!-- stanza: #6pzgvp5s5c -->
+### B-409: References to properties in headings, lists and cells
 
 - size: M
-- depends-on: B-146
+- depends-on: B-408
 
-Document metadata values, first implementation (ADR 0081): implement plain-text metadata references end to end for top-level paragraphs, including semantic model, document format 2 with lossless format-1 compatibility and explicit migration, deterministic parsing/serialization and migration tests, validation with applicable project defaults, editor insertion and live read-only resolved display with field-name hover, and structural DOCX export tests. Keep references in source, not copied values. Until item 200, explicitly diagnose unsupported placements without silently losing or rewriting content. Formatting the reference itself is later work. Depends on item 146. Taken out of the current priorities by the product owner, 2026-11-25.
-
-<!-- stanza: #xf7s5zhnbs -->
-### B-200: Document metadata values, remaining inline contexts
-
-- size: M
-- depends-on: B-199
-
-Document metadata values, remaining inline contexts (ADR 0081): extend item 199 to all other supported inline text, including headings, lists and table cells. Keep heading text, table of contents, navigation and export consistent with resolved metadata; preserve adjacent marks, references and source through editing, clipboard and round trips. Values remain plain text; formatting the reference itself is later work. Test missing values, defaults and updates in each affected context. Depends on item 199. Taken out of the current priorities by the product owner, 2026-11-25.
+B-408 in every other place inline text can be: headings, list items and table cells, with the table of contents, the navigation and the DOCX agreeing, and marks, references and the source kept through editing, the clipboard and round trips. What B-200 asked for.
 
 <!-- stanza: #gt1vykxv6z -->
 ### B-398: Links in a protected DOCX go to the top of the document
@@ -394,6 +514,20 @@ The author in the DOCX file properties: the exporter leaves `dc:creator` as "Un-
 - depends-on: B-179
 
 Link check: an explicit command `stanza check-links` for external addresses and link schemes (item 179), reported as a list. It is not part of `validate` or `build`, which stay offline. Depends on item 179. Taken out of the current priorities by the product owner, 2026-11-25.
+
+<!-- stanza: #74h2n32791 -->
+### B-421: Records read from another repository, design and ADR first
+
+- size: L
+
+GitHub issue #62, 2026-12-10. A tool in another repository, with its own VS Code extension, wants to read a project's records through Stanza's own code, so that both agree on what a file means: the record types, records in sections and in tables, their fields, references and diagnostics. The first use is a panel over this repository's backlog and ADRs. `@stanza/core` and `@stanza/format` are private, at version 0.0.0. Publish a small package with a stable surface, such as `loadProject(storage)` and the records of a set, that runs on Node, in an extension host and later in a browser: `core` does no IO and `project` reads through a storage port, so the surface is mostly there. The ADR decides the package and its name, what is public and what stays inside, how its version follows `stanza-format`, and where it is published, since the CLI is not on a registry today. Writing records (setting a field, moving a record between documents) is a later issue, as the issue says.
+
+<!-- stanza: #qs6r7rcv9b -->
+### B-422: The guide on a `stanza` command that points at a missing checkout
+
+- size: XS
+
+GitHub issue #69, 2026-12-14. After `npm link --workspace @stanza/cli`, moving or removing the checkout leaves a `stanza` command that fails with Node's `MODULE_NOT_FOUND`, before Stanza runs, so Stanza cannot explain it. Add to the README's install section how to see where the global link points (`npm ls -g @stanza/cli`), how to tell a missing checkout from one that is not built (`packages/cli/dist/main.js` missing), and how to remove the link (`npm rm -g @stanza/cli`) and link a built checkout again.
 
 <!-- stanza: #3rsa6m95we -->
 ## Theme: Remote areas and review
@@ -483,7 +617,7 @@ VS Code "Publish": create the tag and push it, so that CI does the rest.
 <!-- stanza: #m7a5m0dwsa -->
 ## Theme: Consistency and accuracy
 
-New theme. Item 145, which every other check needs to be usable in an existing repository, is done (ADR 0110); items 292 to 295 built it, in the theme "Data: records, tables and forms".
+Item 145, which every other check needs to be usable in an existing repository, is done (ADR 0110); items 292 to 295 built it, in the theme "Data: records, tables and forms".
 
 <!-- stanza: #v9rnzhs5z0 -->
 ### B-147: Glossary terminology checks, extending item 161
@@ -539,7 +673,7 @@ Compose documents from single-sourced fragments in other Stanza documents or mar
 
 - size: L
 
-ID-based content inclusion, design and ADR: include an identified fragment from another Stanza document or a marked source-code comment, read-only initially. Consider `![label](relative-file#id)` for inclusion, distinct from `[label](target)` navigation, instead of assuming a `stanza-include` block; settle the dialect, disambiguation from real images and ordinary Markdown/GitHub behavior before implementation. This is a proposed Stanza extension, not existing Markdown transclusion. IDs are authoritative and filenames are checked hints. Define explicit fragment boundaries, including heading-only versus whole-section inclusion; no arbitrary line ranges. Short text may be included inline, while lists, tables and sections require block placement; incompatible placement is a diagnostic. Keep origin visible and provide navigation to the definition; links within included text retain their source context. Settle metadata resolution context with items 146 and 200, nesting and separation of source identity from rendered occurrence identity for repeated inclusions, DOCX bookmarks, reference destinations and review anchors; never duplicate or reassign source IDs to represent appearances. Missing or duplicate targets, inclusion cycles and paths outside the project/repository are diagnostics, never stale cached text. For source comments, retain the marker approach (`// stanza: #<id>`), restricted Markdown fragments (paragraphs, lists, marks, code), project-declared scan globs, a comment-style table per extension and line comments first; inspect marker lines without parsing or executing the language, and assign IDs only on markers. Resolve against the local working tree and index incoming inclusions for Find references (item 126). Discuss with the product owner before any code. Extends the colocation discussion of 2026-11-13 with document composition requested by the product owner.
+ID-based content inclusion, design and ADR: include an identified fragment from another Stanza document or a marked source-code comment, read-only initially. Consider `![label](relative-file#id)` for inclusion, distinct from `[label](target)` navigation, instead of assuming a `stanza-include` block; settle the dialect, disambiguation from real images and ordinary Markdown/GitHub behavior before implementation. This is a proposed Stanza extension, not existing Markdown transclusion. IDs are authoritative and filenames are checked hints. Define explicit fragment boundaries, including heading-only versus whole-section inclusion; no arbitrary line ranges. Short text may be included inline, while lists, tables and sections require block placement; incompatible placement is a diagnostic. Keep origin visible and provide navigation to the definition; links within included text retain their source context. Settle metadata resolution context with item 146 and B-408, nesting and separation of source identity from rendered occurrence identity for repeated inclusions, DOCX bookmarks, reference destinations and review anchors; never duplicate or reassign source IDs to represent appearances. Missing or duplicate targets, inclusion cycles and paths outside the project/repository are diagnostics, never stale cached text. For source comments, retain the marker approach (`// stanza: #<id>`), restricted Markdown fragments (paragraphs, lists, marks, code), project-declared scan globs, a comment-style table per extension and line comments first; inspect marker lines without parsing or executing the language, and assign IDs only on markers. Resolve against the local working tree and index incoming inclusions for the places that refer to a block (B-270). Discuss with the product owner before any code. Extends the colocation discussion of 2026-11-13 with document composition requested by the product owner.
 
 <!-- stanza: #jxtw1rxz99 -->
 ### B-153: Included content, explicit editing and write-back
@@ -577,9 +711,9 @@ Inclusion peek panel: show a read-only preview of the defining Stanza fragment o
 ### B-198: Shared single-sourced values
 
 - size: M
-- depends-on: B-200, B-152
+- depends-on: B-409, B-152
 
-Shared single-sourced values: extend items 199 and 200 to values defined once for multiple documents, such as a product name, limit, version or service level, in project metadata or typed records (item 135). Resolve the value in editor, rendering and export without storing a copied expansion; unknown or missing values are diagnostics. Coordinate source identity, notation and compatibility with the broader inclusion design (item 152), including whether `![label](target)` applies and whether existing metadata tokens should migrate. Depends on items 200 and 152; typed-record sources also depend on item 135.
+Shared single-sourced values: extend B-408 and B-409 to values defined once for multiple documents, such as a product name, limit, version or service level, in project metadata or typed records (item 135). Resolve the value in editor, rendering and export without storing a copied expansion; unknown or missing values are diagnostics. Coordinate source identity, notation and compatibility with the broader inclusion design (item 152), including whether `![label](target)` applies and whether existing metadata tokens should migrate. Depends on B-409 and item 152; typed-record sources also depend on item 135.
 
 <!-- stanza: #95a2e5cddk -->
 ## Later
@@ -639,7 +773,7 @@ Semantic change summary by stable ID.
 
 - size: M
 
-Glossary of referenceable terms.
+Glossary of referenceable terms, refined on 2026-12-16 with GitHub issue #44. A glossary is a data set of a record type that the project marks as its glossary: a term, its definition (rich text) and other forms, in a table (B-411) or in sections (B-413), so it needs no model of its own. In the editor: "Add to glossary" on a selection adds a record with the selected text as its term and puts the cursor in its definition; the definition of a term shows on hover and in the Properties tab. A use of a term is a reference to its record (ADR 0121), so it goes to the definition, and B-408 can show its text. Making links of the uses automatically, and checks of deprecated forms, are B-147; an index of the pages where terms are used is for later, after page numbers of targets (B-377).
 
 <!-- stanza: #t78zf0jh7z -->
 ### B-162: Landscape sections
@@ -697,13 +831,6 @@ Page layout in the editor, undecided (ADR 0058): guides over the sheet, a read-o
 
 Links that open the editor at a line, if VS Code allows it later: check whether a custom editor can be given the selection of a link (see ADR 0063), or whether `vscode://` links with a URI handler are let through by the chat, and then scroll to the block without `Ctrl+G`. Added with item 114.
 
-<!-- stanza: #a7ctx80k1e -->
-### B-176: Computed text of a reference in the document
-
-- size: S
-
-Computed text of a reference in the document: the number or the title of the target, kept up to date, instead of the text as written. Added with item 116. The number is `stanza:number:<id>` (ADRs 0102 and 0133); the title is `stanza:title:<id>`, the text of a heading or the caption of a figure or table, in the shape of ADR 0133. Decide with the product owner whether it may point into another document, as a number may not.
-
 <!-- stanza: #5sdgqeca24 -->
 ### B-177: Editor, find possible references, postponed by the product owner
 
@@ -759,13 +886,6 @@ Charts from data, deferred by the product owner on 2026-11-25; focus on constrai
 - size: XS
 
 Check the name "Stanza" for trademarks: it is also the name of a well-known localisation platform. The rename (ADR 0083) and the Marketplace release settled the names in use: the extension is `ienfald.stanza-docs`, "Stanza Docs", because `stanza` was taken; the npm package names and the CLI command are still to be checked. Low priority. Added after the vision discussion of 2026-11-13.
-
-<!-- stanza: #c67x6v3xqy -->
-### B-192: Hierarchy and heading breadcrumbs
-
-- size: M
-
-Hierarchy and heading breadcrumbs: show the current project's group/document path and the heading ancestors of the cursor, with navigation to ancestors and a way to choose siblings or another document/section. Heading destinations use immutable IDs, not titles or rendered numbers. Reuse the declared outline (ADR 0072) and heading index; keep navigation responsive without rescanning the project on cursor movement. Related to hierarchy authoring in item 194 and the performance goals of item 191. Low priority, requested by the product owner. Principle 6 of `ux-principles` places it in the inspector.
 
 <!-- stanza: #4nvz0dkggk -->
 ### B-201: VS Code document groups and drag-and-drop

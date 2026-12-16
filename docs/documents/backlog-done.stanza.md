@@ -2265,3 +2265,65 @@ Built: `BUILT_IN_BREAK_STYLE` in `core/src/stylesheet.ts` draws `* * *`.
 Test T-7 of the second acceptance test of 0.6.0, after B-401. With `heading-like-body: error` in `stanza.yaml`, the Style editor still showed the check as a warning. The level reached it, but its problems line always had the colours of a warning, and the checks in the inspector of a style always a yellow border.
 
 Built: the problems line of the Style editor takes the colours of errors and counts the errors when a check is one (`showLooks` in `webview/styles/main.ts`), and the checks in the inspector of a style get a red border and "Error:" (`showChecks` in `webview/styles/panel.ts`). The product owner accepted it without another acceptance test.
+
+<!-- stanza: #1bnnyb134b -->
+## B-126: Follow and find references
+
+- size: M
+- done: 2026-12-13
+
+Follow and find references: navigation implemented (ADR 0077): Ctrl/Cmd-click with hover/modifier hints and immediate feedback; optional relative Stanza filename checked against the definitive project-wide ID; stale-path warnings and explicit single/bulk fixes; file-only links open the document, never guessing title fragments. Remaining: "Find references" from a small backlinks glyph in the editor gutter beside a heading, visible on hover or while the cursor is inside that heading, with tooltip "Find references to this heading" and optionally a count when the index is ready. Also expose a keyboard command and context-menu action. Open one searchable picker of incoming references, showing the source document, containing heading and a short excerpt; selecting a result navigates to the referring location. Use immutable IDs and the shared project index across documents, including references with stale filename hints. The glyph must not shift content or enter exports. Start without a persistent panel; target previews can follow with item 195. Added with item 31; navigation and backlinks refinements requested by the product owner.
+
+Dropped by the product owner on 2026-12-13. Following a reference is built (ADR 0077); what was left, a glyph in the margin and a picker of the places that refer to a heading, is mostly a second way to what B-270 shows in the Properties tab, across the project.
+
+<!-- stanza: #a7ctx80k1e -->
+## B-176: Computed text of a reference in the document
+
+- size: S
+- done: 2026-12-13
+
+Computed text of a reference in the document: the number or the title of the target, kept up to date, instead of the text as written. Added with item 116. The number is `stanza:number:<id>` (ADRs 0102 and 0133); the title is `stanza:title:<id>`, the text of a heading or the caption of a figure or table, in the shape of ADR 0133. Decide with the product owner whether it may point into another document, as a number may not.
+
+Merged into B-408 and B-409 by the product owner on 2026-12-13: one kind of reference that shows a property of its target, the metadata of the document, a heading, a figure or a record.
+
+<!-- stanza: #b04ed4bvfw -->
+## B-199: Document metadata values, first implementation
+
+- size: M
+- depends-on: B-146
+- done: 2026-12-13
+
+Document metadata values, first implementation (ADR 0081): implement plain-text metadata references end to end for top-level paragraphs, including semantic model, document format 2 with lossless format-1 compatibility and explicit migration, deterministic parsing/serialization and migration tests, validation with applicable project defaults, editor insertion and live read-only resolved display with field-name hover, and structural DOCX export tests. Keep references in source, not copied values. Until item 200, explicitly diagnose unsupported placements without silently losing or rewriting content. Formatting the reference itself is later work. Depends on item 146. Taken out of the current priorities by the product owner, 2026-11-25.
+
+Merged into B-408 and B-409 by the product owner on 2026-12-13: one kind of reference that shows a property of its target, the metadata of the document, a heading, a figure or a record.
+
+<!-- stanza: #xf7s5zhnbs -->
+## B-200: Document metadata values, remaining inline contexts
+
+- size: M
+- depends-on: B-199
+- done: 2026-12-13
+
+Document metadata values, remaining inline contexts (ADR 0081): extend item 199 to all other supported inline text, including headings, lists and table cells. Keep heading text, table of contents, navigation and export consistent with resolved metadata; preserve adjacent marks, references and source through editing, clipboard and round trips. Values remain plain text; formatting the reference itself is later work. Test missing values, defaults and updates in each affected context. Depends on item 199. Taken out of the current priorities by the product owner, 2026-11-25.
+
+Merged into B-408 and B-409 by the product owner on 2026-12-13: one kind of reference that shows a property of its target, the metadata of the document, a heading, a figure or a record.
+
+<!-- stanza: #88sfbb6kgh -->
+## B-321: What a reference shows: a field of the record it names
+
+- size: M
+- done: 2026-12-13
+
+What a reference shows: a field of the record it names, in place of its title. One mechanism for every place a reference is drawn: a reference field in a view (the column Refines of `adr-index` shows the titles of the ADRs, where their numbers would make the chains easier to follow; ADR 0119), a reference in the body text (item 176: the number or the title of the target) and a metadata value (ADR 0081). Possible forms: a field path in a view (`refines.number`), a default per record type (`shows: number`), or both. The rows written into the file (ADR 0120) follow it. In the body text, an atom in the shape of ADR 0133, `stanza:field:<name>:<target>`. ADR first. Asked for by the product owner on 2026-12-06, after item 319.
+
+Merged into B-408 and B-409 by the product owner on 2026-12-13: one kind of reference that shows a property of its target, the metadata of the document, a heading, a figure or a record.
+
+<!-- stanza: #c67x6v3xqy -->
+## B-192: Hierarchy and heading breadcrumbs
+
+- size: M
+- done: 2026-12-13
+
+Hierarchy and heading breadcrumbs: show the current project's group/document path and the heading ancestors of the cursor, with navigation to ancestors and a way to choose siblings or another document/section. Heading destinations use immutable IDs, not titles or rendered numbers. Reuse the declared outline (ADR 0072) and heading index; keep navigation responsive without rescanning the project on cursor movement. Related to hierarchy authoring in item 194 and the performance goals of item 191. Low priority, requested by the product owner. Principle 6 of `ux-principles` places it in the inspector.
+
+Closed by the product owner on 2026-12-13: the path bar of the document editor (ADR 0105) shows the headings above the cursor and goes to them. Not built, and not asked for now: the group and document of the project in the path, and choosing a sibling section or another document.
