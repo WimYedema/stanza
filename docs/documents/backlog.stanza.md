@@ -21,7 +21,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 
 Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407, B-404 and B-398 are built in pull request #66; next B-389 and B-405, which need a decision of the product owner first.
 
-The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-410 (done 2026-12-16), B-389 and B-405; B-426; B-425, B-429, B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427 and B-204; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
+The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-410 (done 2026-12-16), B-389 and B-405; B-426; B-425, B-429, B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
@@ -107,6 +107,20 @@ Cell styles chosen by the content of the cell: named cell styles (background, an
 - size: S
 
 Tables, column alignment: a per-column alignment (`left`, `right`, `center`) as an attribute of the table in its annotation (ADR 0048), working in both forms of a table, not as per-cell formatting. Check first whether the dialect keeps the alignment markers of a GFM pipe table; if it does, those are the form to use. Compiled to the browser CSS and to the paragraph alignment in DOCX cells, centralised in the exporter. Numbers aligned right is the main use. Typed columns (item 207) can derive it from the type later, and a view (item 280) can set it. Added after the table discussion of 2026-11-13.
+
+<!-- stanza: #tgbaa20z5w -->
+### B-431: Spike: numbers with units, aligned on their decimal mark
+
+- size: S
+
+Something Word makes hard: numbers in a column aligned on their decimal mark, with their unit after them, without a decimal tab set by hand in each column. Proposed with the product owner on 2026-12-16, as a spike for release 0.7.0, before an ADR. The idea: a number field gets a `unit` and a number of `decimals` (the column menu of ADR 0145 guesses them); the file holds the plain number (`12.5`), as a reference field holds its key (ADR 0142); the editor and the build draw the unit, the stylesheet's decimal mark and digit groups (ADR 0111), and right-align the value, padded to the column's longest fraction with figure spaces (U+2007) and, for a whole number, a punctuation space (U+2008), so that with figures of one width the decimal marks and the units line up with no measuring. Check, and write up in `spike-findings`:
+
+- In Word for desktop, Word online and LibreOffice, a right-aligned cell whose text ends in figure spaces: are they kept, or hung past the margin as trailing spaces are? If they are hung, try a no-break space, a decimal tab at a position counted from the right edge, or the right-aligned cell with the padding before a zero-width no-break space.
+- Whether Calibri, Aptos, Arial and Cambria have U+2007 and U+2008 and figures of one width by default, and whether Word can ask a style for figures of one width (`w14:numSpacing`).
+- In the editor: the padding and the unit drawn as decorations, so that the cell's text stays `12.5`, and what the cursor does at them.
+- A unit per value or once in the header ("Mass (kg)"), as a choice of the stylesheet.
+
+Informs B-204, which aligns columns, and an ADR for numbers with units. A unit other than the column's is reported, not converted.
 
 <!-- stanza: #3hbmffex1r -->
 ### B-236: Label column width of cover tables
