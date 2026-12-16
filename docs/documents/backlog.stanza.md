@@ -21,7 +21,9 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 
 Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407, B-404 and B-398 are done; next B-389 and B-405, which need a decision of the product owner first.
 
-The content of the next release, set by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
+The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and title matter written where it is drawn (B-423). A proposed content, for the product owner to decide, in this order: B-410, B-389 and B-405; B-426; B-423, B-425 and B-424; B-411 and B-412; B-413 and B-414; B-354 and B-416; B-427 and B-204; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209, B-161, and B-408 with B-409. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
+
+The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
@@ -29,6 +31,13 @@ The content of the next release, set by the product owner on 2026-12-13, after t
 The rest of the work on data. The note `data-model` sets the model: records, record types, keys, the catalogue, document types and views, kept apart from the data. ADRs 0108 to 0114 are built, as are records in sections (ADRs 0118 and 0126), released in 0.6.0. What is left: table items, which are later properties of a view (ADR 0111), and what the acceptance test of 0.6.0 asked for. Proposed on 2026-12-16, first: turning a table or the subsections of a section into a data set (B-410 to B-415, GitHub issues #67, #68 and #70).
 
 <!-- stanza: #s79zwndzjx -->
+### B-426: Plain words for data in the editor
+
+- size: S
+
+Release 0.7.0 should get authors to use data without needing to learn its model (product owner, 2026-12-16). The document editor uses the words of the model today: record type, data set, record, field. Where an author works on a page, use the words of the page: a table has columns and rows, a section has properties, a group of such sections is a list ("the list of requirements"), and the choice of what a column holds is "Values: number". The data editor and `stanza.yaml` keep the words of the model, and each place in the document editor that changes `stanza.yaml` says, in a short line, what it wrote there, so the model can be found and is never hidden. Go through the Properties tab, the hints, the messages and the commands, and write the words into `ux-principles`. Before B-411 and B-414, whose words follow it.
+
+<!-- stanza: #zn27nzq00j -->
 ### B-410: References in the fields of a record in a section
 
 - size: S
@@ -36,11 +45,15 @@ The rest of the work on data. The note `data-model` sets the model: records, rec
 GitHub issue #70, 2026-12-14. A field of a record in a section can hold a reference to a row of a typed table (ADR 0121), `- boundaries: [TB1](#tb00000001/TB1)`, and validation and `stanza format` keep it. Two things lose it. The editor leaves the field list a plain list when a line holds a link mark, since the check in `packages/editor/src/record-sections.ts` reads plain text only, so the record gets no fields in the editor. The DOCX writes the value in the key-value table as plain text, with no hyperlink. Accept a link as the value of a reference field, or of a list of references, in the editor's field list, keep it as a link mark through editing, and write it as a hyperlink to its row in DOCX, as the same reference in a table cell is. Found after release 0.6.0, in the first real use of references between records.
 
 <!-- stanza: #8kc0xp5xm5 -->
-### B-411: Create data set from a table, design and ADR first
+### B-411: A table becomes data from its column menus, design and ADR first
 
 - size: M
 
-GitHub issue #67, 2026-12-14. A table with a header row becomes a data set only by hand: a record type in `stanza.yaml` whose labels match the headers, `type="…"` in the table's annotation, and an entry of the catalogue. Create data set (ADR 0127) works on headings only. Offer it in the Properties tab on a table that has no type, in any document, also one that has a type, since a table's type travels in its annotation (ADR 0108) and not with the document. What it asks, filled in: a name, from the caption, else from the heading above; for each column, the field's name (from the header, in lowercase words joined by hyphens), its label (the header as written) and its type, guessed from all the values of the column as Add field guesses from one (a number, a date, a month, yes or no, a list when values hold a comma), with a choice when few values repeat in many rows; and the key, the first column when its values are all there and all different, else a new key column with a prefix and a sequence. What it makes: the record type, the set `{ source: '<document>#<table id>' }`, and in the document the annotation and the new key column, if any. When the headers are the labels of a record type that exists, it offers that type in place of a new one, as Turn into a form does (ADR 0113). The ADR decides what a cell that holds more than a line becomes (a rich cell, ADR 0048), and what a value that does not fit the guessed type does: the guess falls back to text, or the value is reported. Writing `stanza.yaml` and Undo as ADR 0127 has them. Asked for by the product owner on 2026-12-16 as the main gap of the data release.
+GitHub issue #67, 2026-12-14; reworked on 2026-12-16 so that a table becomes data without the author asking for it (product owner, focus of release 0.7.0). A table becomes a data set only by hand today: a record type in `stanza.yaml` whose labels match the headers, `type="…"` in the table's annotation, and an entry of the catalogue. Create data set (ADR 0127) works on headings only.
+
+The way in is what a table already offers. Each header cell of a table without a type gets a menu, with "Values: text ▾" (number, date, month, yes or no, a choice of…, a reference to…), "Required" and "Key". The first choice in it makes the table a data set at once, with defaults and no questions: a record type named after the caption, else the heading above, one field per column with the header as its label and the guessed type of every other column (guessed from all its values, as Add field guesses from one, with a choice when few values repeat in many rows), the first column as the key when its values are all there and all different, and the set `{ source: '<document>#<table id>' }`. A line under the table says what was written to `stanza.yaml`, with Undo. From then on the table has what a typed table has: checked values, + Row with the next key (B-393), references to its rows (ADR 0121) and the Record section.
+
+The same, all at once, is "Create data set" in the Properties tab of a table without a type, which shows the name, the fields and the key before it writes them, and offers a record type that exists when the headers are its labels, as Turn into a form does (ADR 0113). Both work in any document, also one that has a type, since a table's type travels in its annotation (ADR 0108). The ADR decides what a rich cell (ADR 0048) becomes, what a value that does not fit the guessed type does, and how names that are taken are made unique. Writing `stanza.yaml` and Undo as ADR 0127 has them, without the questions. Its words follow B-426.
 
 <!-- stanza: #kdv3hv2h14 -->
 ### B-412: Hint: a table that looks like data
@@ -58,12 +71,12 @@ The hint of ADR 0132 on a table without a type that has a header row and three o
 GitHub issue #67, 2026-12-14. Records in sections (ADR 0118) are every heading of one level in every document of a type, so the subsections of one section, such as the requirements under "Requirements" in a design note, cannot be records while the rest of the document is prose, and Create data set is not offered in a document that has a type (ADR 0127). Proposal: the record type travels with the section, as it does with a table. The annotation of a heading names it, `<!-- stanza: #rq4k2m8x1d records="requirement" -->`, and the headings one level below it, up to the next heading of its level or higher, are records of that type, with a field list and a body as ADR 0118 has them. The set names the section as it names a table, `{ source: 'design.stanza.md#rq4k2m8x1d' }`, and a reference names a record by key as for a row (ADR 0121). A document type's `records` stays as it is, for documents that are all records, such as the backlog. The ADR decides which field holds the body (the first `rich-text` field of the type, or a `body` in the annotation), whether a group level (ADR 0118) is possible here, and what a section of records inside a document type with `records` does: refused, or reported. Alternatives to weigh: `records: { under: <id> }` on the document type, which ties a type to one document; and a list of `records` per document type.
 
 <!-- stanza: #qw9c8r076b -->
-### B-414: Create data set on a section with subsections
+### B-414: Properties on a section, and Create data set on a section with subsections
 
 - size: S
-- depends-on: B-413
+- depends-on: B-413, B-426
 
-Create data set (ADR 0127) on a heading whose subsections are records in the making: their headings start with a key (ADR 0126), or each starts with a list of `name: value` lines. In any document, and limited to that section: it writes `records="…"` into the heading's annotation (B-413) rather than a document type, and asks the same name, key prefix and fields from the lines. The hint of ADR 0134 offers it on such a section in a document that has a type too, where today it offers nothing. The Create data set of today, which makes a document type of a whole document, stays for a document without a type, and the ADR of B-413 says which of the two a heading at the top level offers.
+The way in for sections, as the column menu of B-411 is for tables. The Properties tab of any heading has "+ Property", and a section that has a list of `name: value` lines, or whose siblings have one, shows them there. The first property added under a heading makes the headings at its level, under the same parent, the records of B-413 at once, with defaults: a record type named after the parent heading, its fields from the lines of the siblings, and a key only when the headings already start with one (ADR 0126). A line says what was written to `stanza.yaml`, with Undo. Create data set (ADR 0127) on such a section does the same with its questions, in any document; it writes `records="…"` into the parent heading's annotation rather than a document type. The hint of ADR 0134 offers it on such a section in a document that has a type too, where today it offers nothing. The Create data set of today, which makes a document type of a whole document, stays for a document without a type, and the ADR of B-413 says which of the two a heading at the top level offers.
 
 <!-- stanza: #prb0165y8q -->
 ### B-415: Turn a table of records into sections, and back
@@ -72,6 +85,13 @@ Create data set (ADR 0127) on a heading whose subsections are records in the mak
 - depends-on: B-411, B-413
 
 A data set often starts as a table and outgrows it: a cell gets a paragraph, then a list. Turn into sections, in the Properties tab of a typed table, writes each row as a section of B-413 under a new heading with the table's caption as its text, with the same record type, the key in the heading (ADR 0126) and the longest text field as the body; Turn into a table does the reverse when no record has a body of more than one paragraph. References to rows (`#<table>/<key>`, ADR 0121) are written to the new section's ID in the project, and the set's `source` follows. One step for Undo in the document; the references in other documents are written and saved, and the action says how many before it does so. After B-411 and B-413.
+
+<!-- stanza: #sz9f6nmnxc -->
+### B-427: Insert a table of a list from the project
+
+- size: S
+
+A view (ADRs 0111 and 0120) shows the items of a list of the project as a table, but there is no button for one: an author must know the block. Add "Table from a list…" to the insert group of the top bar (ADR 0105), which lists the lists of the project by their plain names (B-426), with how many items each has, and inserts a view of the chosen one with its columns as they are, which the Properties tab then changes. This is where an author meets data from the other side: the list of risks from the risk sections, shown as a table in the summary.
 
 <!-- stanza: #kpw5jtjg5q -->
 ### B-99: Cell styles chosen by the content of the cell
@@ -174,6 +194,29 @@ Asked for in test T-11 of the second acceptance test of 0.6.0, on 2026-12-12. Un
 ## Theme: Editor and review
 
 Placed before the themes "Pipeline (CLI, no editor)" and "Collections and references" by the product owner.
+
+<!-- stanza: #7xjhtmhp5f -->
+### B-423: Title matter written on the page, design and ADR first
+
+- size: M
+
+Authors expect to write a title, the authors, a date and a version at the top of the first page, as in Word. In Stanza these are the document's properties (ADR 0007, ADR 0109), edited in the Properties tab at the first level of the path bar (ADRs 0080 and 0105), and the title block or the cover of the template shows them (ADRs 0019 and 0090), read-only in the editor. Few find it, so authors type a heading and a line "Author: …" into the body, which the template then shows a second time, and the values never reach the DOCX properties, the cover or the header. Proposal: the title matter is edited where it is drawn. The title block and the cover in the editor become editable in place: each token of an entry that names a property of the document (`title`, `authors`, `field:<name>`) is a field that the author types into, with the label of the property as its placeholder when it is empty ("Add authors"). Tab goes to the next field, and Enter or Down from the last one goes to the body. Authors and other lists are typed with commas. A value the build sets, such as `version` and the date of B-29, shows as such and cannot be typed. The file does not change form: the values stay in the front matter, and an edit is one undoable change to the buffer, so the draft, Apply and Cancel of ADR 0080 do not apply here; the Properties tab stays for every property, also the ones the template does not show. A template with neither a title block nor a cover gets, in the editor only, a strip above the sheet with the title and the required properties, marked as not printed. The ADR refines ADRs 0080 and 0090 and decides how text that does not come from a token is shown, how a property that two entries name is edited, and what the editor does with a token that names a property the document's type does not have. Asked for by the product owner on 2026-12-16 for release 0.7.0.
+
+<!-- stanza: #pj0kp9qww1 -->
+### B-424: Hint: typed title matter becomes the document's properties
+
+- size: S
+- depends-on: B-423, B-330
+
+Hint for authors who type the title matter anyway (ADR 0132). The first block of a document, when it is a level-1 heading or a short paragraph in a title or heading style and the document has no `title`, or one that is the same text: "Make this the document's title", which moves the text to `title` and removes the block where the template shows the title. Lines at the top in the form `Label: value`, as in "Author: J. Doe" or "Version 1.2", or a table of two such columns before the first heading: "Move to the document's properties", which sets the built-in properties they name (title, authors) and opens the Properties tab for the rest, with Add field as ADR 0134 has it for records. The Word import (B-346) lists the same in its report. The detectors run on the content that was written before (B-416) too.
+
+<!-- stanza: #r0pe4w4snq -->
+### B-425: New projects and documents start at the title
+
+- size: XS
+- depends-on: B-423
+
+The stylesheet of a new project (ADR 0042) has a title block with the title, the authors and the date, so a new document shows its title matter at once, and a new document (ADR 0044) opens with the cursor in the title field of B-423 rather than in the body, with "Title" as its placeholder. The example `plain-memo` shows the same.
 
 <!-- stanza: #gan6zq2s54 -->
 ### B-376: Hint: a pasted line in a larger size becomes a heading
