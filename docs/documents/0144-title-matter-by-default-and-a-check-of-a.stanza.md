@@ -23,7 +23,7 @@ topic: "Stylesheet and pages"
 <!-- stanza: #frwps6kkwz -->
 # Title matter by default, and a check of a template without it
 
-Backlog items B-425 and B-429, for release 0.7.0. Refines ADR 0042 (starting a project), whose default stylesheet has no cover and no second template, ADR 0090 (the title block) and ADR 0130 (checks of how a stylesheet looks). The product owner decided on 2026-12-16 that most documents have a title, so a new project starts with one, and that a template without title matter gets a warning. Proposed on 2026-12-16; the open points at the end are for the product owner.
+Backlog items B-425 and B-429, for release 0.7.0. Refines ADR 0042 (starting a project), whose default stylesheet has no cover and no second template, ADR 0090 (the title block) and ADR 0130 (checks of how a stylesheet looks). The product owner decided on 2026-12-16 that most documents have a title, so a new project starts with one, and that a template without title matter gets a warning. The product owner chose on 2026-12-16 that the template with a cover is in the default stylesheet, since it is easier to take away what is there than to find what is not, and that the authors' line is left out when there are no authors.
 
 <!-- stanza: #58xffdyzhx -->
 ## Context
@@ -40,6 +40,7 @@ The first document of a new project has no title on its page and no cover: the d
 - The template `page` gets a title block: the title in `title`, and the authors in `title-meta`. When B-29 gives a build date and a version, they join the authors' line.
 - A second template, `page-cover`, is `page` with the classic cover of ADR 0100 and the same title block, so a document gets a cover by choosing that template in its properties.
 - New documents keep `page` as their template.
+- The authors' line is left out of the build when the document has no authors, as ADR 0090 leaves out a paragraph without text. In the editor its placeholder, "Authors", is the hint that it can be filled (ADR 0143); there is no hint of its own.
 
 <!-- stanza: #pgvresgz3n -->
 ### The check
@@ -61,8 +62,7 @@ The first document of a new project has no title on its page and no cover: the d
 - **A cover by default.** A cover is a page of its own, which most short documents do not want; it is one choice of template away.
 - **An error.** A template without title matter can be right; it is a matter of the house style.
 
-<!-- stanza: #72wf4jhvyt -->
-## Open points for the product owner
+<!-- stanza: #tq567e4yh1 -->
+## Open point for the product owner
 
-1. The second template, `page-cover`: in the default stylesheet, or left to "Start from" in the Pages panel? Proposed: in it, so that a cover is a choice in the document's properties.
-1. Is the authors' line shown when the document has no authors? Proposed: no; ADR 0090 leaves out a paragraph without text, and the editor shows its placeholder (ADR 0143).
+1. No hint of its own for an empty authors' line, since the placeholder in the title block is one where the author looks? Proposed: none.

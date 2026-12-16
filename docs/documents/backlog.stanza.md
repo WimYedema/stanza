@@ -56,7 +56,7 @@ Proposed in ADR 0145 on 2026-12-16, for the product owner to decide.
 - size: M
 - depends-on: B-411
 
-A table of data needs a key for references to its rows (ADR 0121) and for + Row (B-393), but most tables that authors write have no column that they think of as one, so making the table data would add an "ID" column they never asked for. That column is the main cost of a data set over a plain table (product owner, 2026-12-16). Stanza already has a key for such tables: a type without a key field gets its own key, a column `key` that `stanza format --assign-ids` fills (ADR 0108). Hide that column in the editor and the DOCX, with "Show keys" in the column menu for the editor only; write a new own key on + Row and on paste of a row whose key the table has; write the column last rather than first, so the file and GitHub read as the table does. A key field the author writes, such as `R-12`, stays shown. Only the key is hidden: hiding other columns is what a view does (ADR 0111). Found while the ADR was written: a `hidden` setting on a key field is not needed, since a key the author writes is one they want to see.
+A table of data needs a key for references to its rows (ADR 0121) and for + Row (B-393), but most tables that authors write have no column that they think of as one, so making the table data would add an "ID" column they never asked for. That column is the main cost of a data set over a plain table (product owner, 2026-12-16). Stanza already has a key for such tables: a type without a key field gets its own key, a column `key` that `stanza format --assign-ids` fills (ADR 0108). Hide that column in the editor and the DOCX, with "Show keys" in the column menu, which draws the keys in the left margin, per person; write a new own key on + Row and on paste of a row whose key the table has; write the column last rather than first, so the file and GitHub read as the table does. A key field the author writes, such as `R-12`, stays shown. Only the key is hidden: hiding other columns is what a view does (ADR 0111). Found while the ADR was written: a `hidden` setting on a key field is not needed, since a key the author writes is one they want to see.
 
 Proposed in ADR 0145 on 2026-12-16, for the product owner to decide.
 
@@ -223,7 +223,7 @@ Placed before the themes "Pipeline (CLI, no editor)" and "Collections and refere
 
 Authors expect to write a title, the authors, a date and a version at the top of the first page, as in Word. In Stanza these are the document's properties (ADR 0007, ADR 0109), edited in the Properties tab at the first level of the path bar (ADRs 0080 and 0105), and the title block or the cover of the template shows them (ADRs 0019 and 0090), read-only in the editor. Few find it, so authors type a heading and a line "Author: …" into the body, which the template then shows a second time, and the values never reach the DOCX properties, the cover or the header. Proposal: the title matter is edited where it is drawn. The title block and the cover in the editor become editable in place: each token of an entry that names a property of the document (`title`, `authors`, `field:<name>`) is a field that the author types into, with the label of the property as its placeholder when it is empty ("Add authors"). Tab goes to the next field, and Enter or Down from the last one goes to the body. Authors and other lists are typed with commas. A value the build sets, such as `version` and the date of B-29, shows as such and cannot be typed. The file does not change form: the values stay in the front matter, and an edit is one undoable change to the buffer, so the draft, Apply and Cancel of ADR 0080 do not apply here; the Properties tab stays for every property, also the ones the template does not show. A template with neither a title block nor a cover gets no strip of its own in the editor: a new project has title matter by default (B-425), the style editor warns when a template has none (B-429), and the hint of B-428 points to the Properties tab. The ADR refines ADRs 0080 and 0090 and decides how text that does not come from a token is shown, how a property that two entries name is edited, and what the editor does with a token that names a property the document's type does not have. Asked for by the product owner on 2026-12-16 for release 0.7.0.
 
-Proposed in ADR 0143 on 2026-12-16, for the product owner to decide.
+Decided in ADR 0143 with the product owner on 2026-12-16; the cover is edited in place too.
 
 <!-- stanza: #pj0kp9qww1 -->
 ### B-424: Hint: typed title matter becomes the document's properties
@@ -233,7 +233,7 @@ Proposed in ADR 0143 on 2026-12-16, for the product owner to decide.
 
 Hint for authors who type the title matter anyway (ADR 0132). The first block of a document, when it is a level-1 heading or a short paragraph in a title or heading style and the document has no `title`, or one that is the same text: "Make this the document's title", which moves the text to `title` and removes the block where the template shows the title. Lines at the top in the form `Label: value`, as in "Author: J. Doe" or "Version 1.2", or a table of two such columns before the first heading: "Move to the document's properties", which sets the built-in properties they name (title, authors) and opens the Properties tab for the rest, with Add field as ADR 0134 has it for records. The Word import (B-346) lists the same in its report. The detectors run on the content that was written before (B-416) too.
 
-Proposed in ADR 0143 on 2026-12-16, for the product owner to decide.
+Decided in ADR 0143 with the product owner on 2026-12-16; the cover is edited in place too.
 
 <!-- stanza: #r0pe4w4snq -->
 ### B-425: Title matter by default
@@ -252,7 +252,7 @@ Proposed in ADR 0144 on 2026-12-16, for the product owner to decide.
 
 In a document whose page template has neither a title block nor a cover, the hint of ADR 0132 on the first block says that the title and the other properties of the document are in the Properties tab, and opens it there, as ADR 0134 does. When that block looks like a title (B-424), the hint offers to move it into the properties instead. Not when the template suppresses the check of B-429, which says that its documents have no title matter on purpose. Dismissed per person, as other hints are.
 
-Proposed in ADR 0143 on 2026-12-16, for the product owner to decide.
+Decided in ADR 0143 with the product owner on 2026-12-16; the cover is edited in place too.
 
 <!-- stanza: #zdm08mxp3h -->
 ### B-429: Stylesheet check: a page template without title matter

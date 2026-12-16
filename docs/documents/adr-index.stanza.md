@@ -33,7 +33,6 @@ sort: [number]
 | Number | Topic | Summary |
 | --- | --- | --- |
 | [0058](0058-page-break-guides.stanza.md) | VS Code extension | Document view: findings on page layout in the editor (open). |
-| [0143](0143-title-matter-written-on-the-page.stanza.md) | VS Code extension | The title block and the cover in the document editor are edited in place: each token that names a property of the document is a field; hints move typed title matter into the properties. |
 | [0144](0144-title-matter-by-default-and-a-check-of-a.stanza.md) | Stylesheet and pages | The stylesheet of a new project has a title block and a template with a cover; a page template with neither gets the stylesheet check \`no-title-matter\`, which a template can suppress with a reason. |
 | [0145](0145-a-table-becomes-data-from-its-columns.stanza.md) | VS Code extension | The column menu of a plain table makes it a table of a record type with defaults, or Create data set with questions; Stanza's own key column is hidden in the editor and the DOCX. |
 

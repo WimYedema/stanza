@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Title matter written on the page"
 type: "adr"
+decided: "2026-12-16"
 items:
   - "B-423"
   - "B-424"
@@ -15,7 +16,7 @@ refines:
   - "0080"
   - "0090"
   - "0132"
-status: "Proposed"
+status: "Accepted"
 summary: "The title block and the cover in the document editor are edited in place: each token that names a property of the document is a field; hints move typed title matter into the properties."
 topic: "VS Code extension"
 ---
@@ -23,7 +24,7 @@ topic: "VS Code extension"
 <!-- stanza: #caqat9qzmb -->
 # Title matter written on the page
 
-Backlog items B-423, B-424 and B-428, for release 0.7.0. Refines ADR 0080 (document properties) and ADR 0090 (the title block), which the editor shows read-only, and ADR 0132 (hints). Proposed on 2026-12-16; the open points at the end are for the product owner.
+Backlog items B-423, B-424 and B-428, for release 0.7.0. Refines ADR 0080 (document properties) and ADR 0090 (the title block), which the editor shows read-only, and ADR 0132 (hints). Decided with the product owner on 2026-12-16, who chose that the cover is edited in place as the title block is, that a field is written when the cursor leaves it, and that the hint removes a typed title the template shows.
 
 <!-- stanza: #gegg55q898 -->
 ## Context
@@ -67,10 +68,3 @@ A field is written when the cursor leaves it, as one change of the front matter,
 - **A title block in the body,** a block the author writes. Every document would repeat its layout, and the template could no longer change it for all (ADR 0090).
 - **An editor-only strip** for a template without title matter. A new project has title matter by default (ADR 0144), and the hint points elsewhere; a strip would show what no page shows.
 - **Writing on each key.** Every key would be a change of the front matter and a step for Undo.
-
-<!-- stanza: #qn9dpfgyj2 -->
-## Open points for the product owner
-
-1. Is the cover editable in place too, or only the title block? Proposed: both.
-1. Is a field written when the cursor leaves it? Proposed: yes, with Escape to put back.
-1. Does the hint of typed title matter remove the block, or leave it for the author? Proposed: remove it where the template shows the title, since it would be shown twice.

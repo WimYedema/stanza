@@ -24,7 +24,7 @@ topic: "VS Code extension"
 <!-- stanza: #0m2w39e0ay -->
 # A table becomes data from its columns
 
-Backlog items B-411, B-412 and B-430, GitHub issue #67, for release 0.7.0. Refines ADR 0108 (record types, typed tables and Stanza's own keys), ADR 0127 (Create data set, on headings only) and ADR 0134 (hints that open the Properties tab). The product owner set the aim on 2026-12-16: authors use data sets without needing to know it. Proposed on 2026-12-16; the open points at the end are for the product owner.
+Backlog items B-411, B-412 and B-430, GitHub issue #67, for release 0.7.0. Refines ADR 0108 (record types, typed tables and Stanza's own keys), ADR 0127 (Create data set, on headings only) and ADR 0134 (hints that open the Properties tab). The product owner set the aim on 2026-12-16: authors use data sets without needing to know it. The product owner chose on 2026-12-16 that the own key moves to the last column, that "Show keys" is per person, drawn in the margin, and that the guess of a choice depends on the size of the table.
 
 <!-- stanza: #1bvrccmn9n -->
 ## Context
@@ -40,7 +40,7 @@ A table becomes a table of a record type only by hand: a record type in `stanza.
 - Each header cell of a table without a type has a menu with what a column can hold: "Values: text", number, date, month, yes or no, a choice of…, a list, a reference to…, and "Required".
 - The first choice in it makes the table a table of a record type, at once and without questions:
   - a record type, named after the table's caption, else the heading above it, made unique with a number;
-  - a field per column, its name from the header in lowercase words joined by hyphens, its label the header as written, and its type the guess of each column from all its values, as Add field guesses from one (ADR 0127), with a choice when at most eight values repeat in at least twice as many rows; the column chosen gets the type chosen;
+  - a field per column, its name from the header in lowercase words joined by hyphens, its label the header as written, and its type the guess of each column from all its values, as Add field guesses from one (ADR 0127), with a choice when the table has at least four rows, at most half as many different values as rows, and at most twelve of them; the column chosen gets the type chosen;
   - the first column as the key when its values are all there, all different and of the form of a key (ADR 0126), else no key field, so the table gets Stanza's own key;
   - the set `{ source: '<document>#<table id>' }`, and `type="…"` in the table's annotation.
 - A line under the table says what was written to `stanza.yaml` and that it was saved, with Undo, which takes back both the table's annotation and the change of `stanza.yaml`. `stanza.yaml` is written as ADR 0127 has it.
@@ -55,9 +55,9 @@ A table without a type, with a header row and three or more rows, that is no for
 <!-- stanza: #2yj2ynp784 -->
 ### Stanza's own key is hidden
 
-- The editor and the DOCX do not show the column `key` of Stanza's own key. "Show keys", in the column menu, shows it in the editor, for this person, and changes nothing in the file.
+- The editor and the DOCX do not show the column `key` of Stanza's own key. "Show keys", in the column menu, draws the key of each row in the left margin beside it, as the editor draws the style tags of blocks there (ADR 0105), so that it reads as no part of the document. It is kept per person and changes nothing in the file.
 - - Row writes a new own key into the row, as `--assign-ids` does, and a pasted row whose own key the table already has gets a new one.
-- `stanza format` writes the column last, not first, so the file and GitHub read as the table does.
+- `stanza format` writes the column last, not first: a reader of the file or of GitHub tells rows apart by the first column, which should be the author's, and the author's columns stay where they were written.
 - The Record section of the Properties tab shows the key, and the list of `@` names a row by its first column that is shown.
 - A key field of the type, such as `R-12`, is shown as before: it is a value the author writes and reads.
 
@@ -75,9 +75,7 @@ A table without a type, with a header row and three or more rows, that is no for
 - **A `hidden` setting on a key field,** so a sequence key can be hidden. Stanza's own key covers the tables with no key of their own; a key the author writes is one they want to see.
 - **A key column made by the conversion,** `R-1` to `R-n`. It adds a column the author did not ask for.
 
-<!-- stanza: #shvkgphy5f -->
-## Open points for the product owner
+<!-- stanza: #jbkf8rrz59 -->
+## Open point for the product owner
 
-1. The guess of a choice: at most eight values, in at least twice as many rows? Proposed: yes.
-1. Stanza's own key moved to the last column, which changes existing files once? Proposed: yes.
-1. "Show keys" per person in the editor only? Proposed: yes.
+1. The guess of a choice: at least four rows, at most half as many different values as rows, and at most twelve values? A wrong guess is one choice in the column menu to put right. Proposed: yes.
