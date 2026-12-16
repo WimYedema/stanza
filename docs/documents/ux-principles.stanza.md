@@ -150,6 +150,35 @@ This does not make the views alike. Each keeps its own content: the samples are 
 
 *Why:* the views (the document, the samples, the marks grid, the page layout, the theme) are ways of looking at one model. When the same thing looks different in two places, people wonder whether it is a different thing. A shared look also means a new view needs no design decisions of its own.
 
+<!-- stanza: #dhmn2n3tyr -->
+### 19. The author's words, not the model's
+
+Where an author writes, the interface uses the words they already have for a thing; the precise words of the model stay where the model itself is edited, the data editor and `stanza.yaml`. Principle 1 still holds for the structure: each concept keeps one home on screen. Only its name is the author's.
+
+- **Name before category.** A thing is called by its own label wherever it has one: "New Risk", "Show all Risks", "Table of Risks". A general word is used only where no label fits.
+- **Borrow before inventing.** A general word is the one that Word, Excel, Notion or Airtable use for the same thing. Where they differ, the one that matches what the author sees on the page wins: a yes or no that is drawn as a check box is a "Checkbox".
+- **One word, one thing.** A word that the document editor already uses for something else is not used again: "list" is a bulleted list, so several values are "Multiple values". When an author's word is taken by something internal, the internal thing gives way: a key is an "ID", so a block's ID is shown as its "Bookmark", as Word calls it.
+- **An action says what it does.** A button or hint starts with a verb and names its result ("Set column types…", "Add properties to these sections…"). A message says what happened and how to put it right.
+- **Whole sentences.** A message is a sentence written around a label, never one put together from pieces, so that a label of any shape reads well and the text can be translated.
+- **The model can be found.** An action that writes `stanza.yaml` says so in a line, in the same plain words, so that an author who wants the model finds it.
+
+The words in use:
+
+<!-- stanza: #qc6gnzbqpm -->
+| The model | The document editor |
+| --- | --- |
+| data set | its label in the plural ("Risks"); "data" only in "Open in data editor" |
+| record type | no word of its own: "Each row is a Risk", "Edit columns…", "Edit properties…" |
+| record | a row of a table; a section with properties |
+| field | a column of a table; a property of a section or a document |
+| type of a field | Type: Text, Number, Date, Month, Checkbox, Choice, Multiple values, Link to… |
+| key | ID |
+| ID of a block | Bookmark |
+| view | "Table of Risks", inserted from "Table of" |
+| form | form |
+
+*Why:* release 0.7.0 aims at authors who use data without needing to learn its model (product owner, 2026-12-16). Authors come with a vocabulary from the tools they know; a word they must learn first is a reason not to try a feature, and a word that means two things makes them doubt both. The model's words are precise and stay right for those who edit the model. Chosen with the product owner on 2026-12-16 (B-426), after a review of the words of Word, Excel, Notion and Airtable.
+
 <!-- stanza: #g7yv7rch1z -->
 ## Layout
 

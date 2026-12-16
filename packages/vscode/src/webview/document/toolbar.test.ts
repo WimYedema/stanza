@@ -285,12 +285,13 @@ describe('the buttons', () => {
     editor.setPosition({ block: 1, offset: 2 });
     built.refresh();
     const record = (): HTMLButtonElement | null =>
-      bar.querySelector<HTMLButtonElement>('[data-group="insert"] button[title^="Insert record"]');
+      bar.querySelector<HTMLButtonElement>('[data-group="insert"] button[title^="Insert a new"]');
     expect(record()?.hidden).toBe(true);
     typed = true;
     built.refresh();
     expect(record()?.hidden).toBe(false);
-    expect(record()?.title).toBe('Insert record of Item');
+    expect(record()?.title).toBe('Insert a new Item after the section at the cursor');
+    expect(record()?.textContent).toBe('New Item');
     record()?.click();
     expect(answered).toHaveBeenCalledWith({ type: 'insert-record', records }, { ok: true });
   });

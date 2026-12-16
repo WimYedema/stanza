@@ -166,7 +166,7 @@ function linkTo(
 ): void {
   if (source === undefined || open === undefined) return;
   element.classList.add(VIEW_RECORD_CLASS);
-  element.title = `Ctrl+click to open the record in ${source.path}`;
+  element.title = `Ctrl+click to open it in ${source.path}`;
   element.addEventListener('mousedown', (event) => {
     if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();

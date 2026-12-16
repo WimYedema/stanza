@@ -103,7 +103,7 @@ describe('a form in the editor (ADR 0113)', () => {
     const labels = cells(FORM_LABEL_CLASS);
     expect(labels.every((cell) => cell.classList.contains(DRAWN_CLASS))).toBe(true);
     expect(labels[0]?.title).toBe(
-      'The label of the field name, drawn from the record type Supplier. Change the type to change it.',
+      'The name of the property name, from the type Supplier. Change the type to change it.',
     );
     const form = (): Element | null | undefined =>
       element.querySelector('table')?.closest(`.${FORM_CLASS}`);
@@ -183,7 +183,7 @@ describe('a form in the editor (ADR 0113)', () => {
     expect(unknown).toEqual({
       ok: false,
       reason: 'invalid-argument',
-      message: '"Colour" names no field of supplier.',
+      message: '"Colour" is not a property of Supplier.',
     });
   });
 });

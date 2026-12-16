@@ -455,7 +455,7 @@ function showHintAction(hint: EditorHint): void {
   problemsTab.refresh();
   const control =
     hint.conversion.action === 'create-data-set'
-      ? '[aria-label="Name of the data set"]'
+      ? '[aria-label="Name of the type"]'
       : 'select[aria-label^="Type of "]';
   objectPanel.querySelector<HTMLElement>(control)?.focus();
 }

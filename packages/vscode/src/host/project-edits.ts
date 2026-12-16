@@ -73,11 +73,11 @@ export async function addRecordField(
 ): Promise<boolean> {
   const refused = await writeProjectFile(root, (text) => addFieldEdit(text, message));
   if (refused !== undefined) {
-    await vscode.window.showWarningMessage(`Stanza: the field was not added. ${refused}`);
+    await vscode.window.showWarningMessage(`Stanza: the property was not set up. ${refused}`);
     return false;
   }
   void vscode.window.showInformationMessage(
-    `Stanza: added the field ${message.name} to ${message.recordType} in stanza.yaml, and saved it.`,
+    `Stanza: set up the property ${message.name} for ${message.recordType} in stanza.yaml, and saved it.`,
   );
   return true;
 }
@@ -101,7 +101,9 @@ export async function createDataSet(
 ): Promise<boolean> {
   const { name } = set;
   const refuse = async (reason: string): Promise<false> => {
-    await vscode.window.showWarningMessage(`Stanza: the data set was not created. ${reason}`);
+    await vscode.window.showWarningMessage(
+      `Stanza: the sections were not given properties. ${reason}`,
+    );
     return false;
   };
   const before = edited.text();
@@ -123,9 +125,9 @@ export async function createDataSet(
     );
   }
   // And after it: what changed, in which files (ADR 0127).
-  const keys = plan.keys.length === 0 ? '' : `, and keys to ${String(plan.keys.length)} headings`;
+  const keys = plan.keys.length === 0 ? '' : `, and IDs to ${String(plan.keys.length)} headings`;
   void vscode.window.showInformationMessage(
-    `Stanza: added the record type, document type and set ${name} to stanza.yaml and saved it; gave this document the type ${name}${keys}.`,
+    `Stanza: set up the type ${name} in stanza.yaml and saved it; gave this document the type ${name}${keys}.`,
   );
   return true;
 }

@@ -85,7 +85,7 @@ function formTable(
 
 export function planInsertForm(state: EditorState, type: RecordType): Plan {
   if (type.fields.length === 0) {
-    return refuse('invalid-argument', `The record type ${type.name} has no fields to fill in.`);
+    return refuse('invalid-argument', `The type ${type.label} has no properties to fill in.`);
   }
   const form = formTable(
     state,
@@ -127,7 +127,7 @@ export function planTurnIntoForm(state: EditorState, type: RecordType): Plan {
   if (unknown.length > 0) {
     return refuse(
       'invalid-argument',
-      `${unknown.map((label) => `"${label}"`).join(', ')} ${unknown.length === 1 ? 'names' : 'name'} no field of ${type.name}.`,
+      `${unknown.map((label) => `"${label}"`).join(', ')} ${unknown.length === 1 ? 'is not a property' : 'are not properties'} of ${type.label}.`,
     );
   }
   const values = new Map(
@@ -206,7 +206,7 @@ export function planTable(state: EditorState, command: EditorCommand): Plan {
   if (formOf(rect.table) !== undefined && command.type !== 'delete-table') {
     return refuse(
       'not-applicable',
-      'A form has a row for each field of its record type; its rows and columns stay as they are.',
+      'A form has a row for each property of its type; its rows and columns stay as they are.',
     );
   }
   switch (command.type) {

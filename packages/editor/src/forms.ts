@@ -239,7 +239,7 @@ function decorations(doc: EditorNode, types: readonly RecordType[]): DecorationS
         class: FORM_CLASS,
         title:
           type === undefined
-            ? `A form of ${String(name)}, which is no record type of the project.`
+            ? `A form of ${String(name)}, which is no type of the project.`
             : `A form of ${type.label}`,
       }),
     );
@@ -254,9 +254,9 @@ function decorations(doc: EditorNode, types: readonly RecordType[]): DecorationS
           contenteditable: 'false',
           title:
             field !== undefined && type !== undefined
-              ? `The label of the field ${field.name}, drawn from the record type ${type.label}. Change the type to change it.`
+              ? `The name of the property ${field.name}, from the type ${type.label}. Change the type to change it.`
               : type !== undefined
-                ? `"${row.label}" names no field of ${type.name}.`
+                ? `"${row.label}" is not a property of ${type.label}.`
                 : 'The label of a field',
         }),
       );

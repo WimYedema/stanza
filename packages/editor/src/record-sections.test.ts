@@ -184,9 +184,9 @@ describe('records in sections in the editor (ADR 0118)', () => {
     );
     const items = all(`ul.${RECORD_FIELDS_CLASS} > li`);
     expect(items.map((item) => item.title)).toEqual([
-      '"colour" is no field of backlog-item.',
+      '"colour" is not a property of Backlog item.',
       'The field title is not written in the list; the heading gives it.',
-      'A line of the fields is "name: value".',
+      'A property is written "name: value".',
     ]);
     expect(all(`.${RECORD_LABEL_CLASS}`)).toHaveLength(0);
   });

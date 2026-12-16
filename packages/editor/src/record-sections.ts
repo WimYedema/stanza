@@ -493,12 +493,12 @@ function decorations(
         // Nothing to mark yet.
       } else if (line.name === undefined) {
         classes.push(FORM_INVALID_CLASS);
-        title = 'A line of the fields is "name: value".';
+        title = 'A property is written "name: value".';
       } else if (field === undefined) {
         classes.push(FORM_INVALID_CLASS);
         title = given.has(line.name)
           ? `The field ${line.name} is not written in the list; the ${line.name === RECORD_TITLE_FIELD || line.name === headingKey(records.rule) ? 'heading' : line.name === records.rule.body ? 'text under the list' : 'heading above'} gives it.`
-          : `"${line.name}" is no field of ${type.name}.`;
+          : `"${line.name}" is not a property of ${type.label}.`;
       } else if (seen.has(field.name)) {
         classes.push(FORM_INVALID_CLASS);
         title = `${field.label} is in the list twice.`;
@@ -652,7 +652,7 @@ function labelElement(view: EditorView, field: RecordField, type: RecordType): H
   label.className = `${RECORD_LABEL_CLASS} ${DRAWN_CLASS}`;
   label.contentEditable = 'false';
   label.textContent = field.label;
-  label.title = `The label of the field ${field.name}, drawn from the record type ${type.label}. Change the type to change it.`;
+  label.title = `The name of the property ${field.name}, from the type ${type.label}. Change the type to change it.`;
   return label;
 }
 
@@ -781,7 +781,7 @@ function offer(state: EditorState, records: EditorRecords | undefined): Decorati
       const bar = owner.createElement('div');
       bar.className = RECORD_OFFER_CLASS;
       bar.contentEditable = 'false';
-      bar.setAttribute('aria-label', 'Fields to fill in');
+      bar.setAttribute('aria-label', 'Properties to fill in');
       for (const field of missing) {
         const button = owner.createElement('button');
         button.type = 'button';

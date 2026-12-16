@@ -34,9 +34,9 @@ function fieldList(block: Block | undefined) {
 }
 
 const CREATE_WHY = {
-  key: 'A heading that starts with a key, such as B-1, reads as an item of a list. As records, the headings at this level get their keys in order, their fields are checked, and views can list them.',
+  key: 'A heading that starts with an ID, such as B-1, reads as an item of a list. With properties, the sections at this level get their IDs in order, their values are checked, and a table can list them.',
   lists:
-    'Headings at this level each have a list of name: value lines, which reads as a list of records. As records, their fields are checked, the headings get keys, and views can list them.',
+    'Sections at this level each start with name: value lines, which read as properties. Set up as properties, their values are checked, the headings get IDs, and a table can list them.',
 } as const;
 
 /** Create records, once per level, on the first heading that was touched or whose list was. */
@@ -60,7 +60,7 @@ function createHints(blocks: readonly Block[], only: (index: number) => boolean)
       kind: 'create-records',
       first: index,
       last: index,
-      label: 'Create records…',
+      label: 'Add properties to these sections…',
       why: keyed ? CREATE_WHY.key : CREATE_WHY.lists,
       conversion: { type: 'open', action: 'create-data-set' },
     });
@@ -88,8 +88,8 @@ function addFieldHints(
       kind: 'add-field',
       first: index + 1,
       last: index + 1,
-      label: unknown.length === 1 ? `Add field ${name}…` : 'Add fields…',
-      why: `${unknown.length === 1 ? `The line ${name}` : `The lines ${unknown.join(', ')}`} name no field of ${records.recordType}. As fields of the record type, the values are kept, checked and shown in views.`,
+      label: unknown.length === 1 ? `Add property ${name}…` : 'Add properties…',
+      why: `${unknown.length === 1 ? `The line ${name} is not a property` : `The lines ${unknown.join(', ')} are not properties`} of ${records.recordType} yet. Set up as properties, their values are kept, checked and shown in tables.`,
       conversion: { type: 'open', action: 'add-field' },
     });
   });

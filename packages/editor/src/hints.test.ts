@@ -267,7 +267,7 @@ describe('record hints (item 360, ADR 0134)', () => {
     const [hint] = shownHints(current.state);
     expect(hint).toMatchObject({
       kind: 'create-records',
-      label: 'Create records…',
+      label: 'Add properties to these sections…',
       conversion: { type: 'open', action: 'create-data-set' },
     });
     if (hint === undefined) throw new Error('No hint.');
@@ -299,6 +299,6 @@ describe('record hints (item 360, ADR 0134)', () => {
     );
     expect(shownHints(current.state)).toEqual([]);
     typeAtEnd(current, 1, 'n');
-    expect(shownHints(current.state).map((hint) => hint.label)).toEqual(['Add field owner…']);
+    expect(shownHints(current.state).map((hint) => hint.label)).toEqual(['Add property owner…']);
   });
 });
