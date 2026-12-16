@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Title matter by default, and a check of a template without it"
 type: "adr"
+decided: "2026-12-16"
 items:
   - "B-425"
   - "B-429"
@@ -15,7 +16,7 @@ refines:
   - "0042"
   - "0090"
   - "0130"
-status: "Proposed"
+status: "Accepted"
 summary: "The stylesheet of a new project has a title block and a template with a cover; a page template with neither gets the stylesheet check `no-title-matter`, which a template can suppress with a reason."
 topic: "Stylesheet and pages"
 ---
@@ -23,7 +24,7 @@ topic: "Stylesheet and pages"
 <!-- stanza: #frwps6kkwz -->
 # Title matter by default, and a check of a template without it
 
-Backlog items B-425 and B-429, for release 0.7.0. Refines ADR 0042 (starting a project), whose default stylesheet has no cover and no second template, ADR 0090 (the title block) and ADR 0130 (checks of how a stylesheet looks). The product owner decided on 2026-12-16 that most documents have a title, so a new project starts with one, and that a template without title matter gets a warning. The product owner chose on 2026-12-16 that the template with a cover is in the default stylesheet, since it is easier to take away what is there than to find what is not, and that the authors' line is left out when there are no authors.
+Backlog items B-425 and B-429, for release 0.7.0. Refines ADR 0042 (starting a project), whose default stylesheet has no cover and no second template, ADR 0090 (the title block) and ADR 0130 (checks of how a stylesheet looks). The product owner decided on 2026-12-16 that most documents have a title, so a new project starts with one, and that a template without title matter gets a warning. The product owner chose on 2026-12-16 that the template with a cover is in the default stylesheet, since it is easier to take away what is there than to find what is not, that the authors' line is left out when there are no authors, and that it gets no hint of its own.
 
 <!-- stanza: #58xffdyzhx -->
 ## Context
@@ -61,8 +62,3 @@ The first document of a new project has no title on its page and no cover: the d
 
 - **A cover by default.** A cover is a page of its own, which most short documents do not want; it is one choice of template away.
 - **An error.** A template without title matter can be right; it is a matter of the house style.
-
-<!-- stanza: #tq567e4yh1 -->
-## Open point for the product owner
-
-1. No hint of its own for an empty authors' line, since the placeholder in the title block is one where the author looks? Proposed: none.

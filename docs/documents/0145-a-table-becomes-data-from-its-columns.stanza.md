@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "A table becomes data from its columns"
 type: "adr"
+decided: "2026-12-16"
 items:
   - "B-411"
   - "B-412"
@@ -16,7 +17,7 @@ refines:
   - "0108"
   - "0127"
   - "0134"
-status: "Proposed"
+status: "Accepted"
 summary: "The column menu of a plain table makes it a table of a record type with defaults, or Create data set with questions; Stanza's own key column is hidden in the editor and the DOCX."
 topic: "VS Code extension"
 ---
@@ -24,7 +25,7 @@ topic: "VS Code extension"
 <!-- stanza: #0m2w39e0ay -->
 # A table becomes data from its columns
 
-Backlog items B-411, B-412 and B-430, GitHub issue #67, for release 0.7.0. Refines ADR 0108 (record types, typed tables and Stanza's own keys), ADR 0127 (Create data set, on headings only) and ADR 0134 (hints that open the Properties tab). The product owner set the aim on 2026-12-16: authors use data sets without needing to know it. The product owner chose on 2026-12-16 that the own key moves to the last column, that "Show keys" is per person, drawn in the margin, and that the guess of a choice depends on the size of the table.
+Backlog items B-411, B-412 and B-430, GitHub issue #67, for release 0.7.0. Refines ADR 0108 (record types, typed tables and Stanza's own keys), ADR 0127 (Create data set, on headings only) and ADR 0134 (hints that open the Properties tab). The product owner set the aim on 2026-12-16: authors use data sets without needing to know it. The product owner chose on 2026-12-16 that the own key moves to the last column, that "Show keys" is per person, drawn in the margin, and that the guess of a choice depends on the size of the table, with the rule below.
 
 <!-- stanza: #1bvrccmn9n -->
 ## Context
@@ -74,8 +75,3 @@ A table without a type, with a header row and three or more rows, that is no for
 - **Create data set only,** with questions. It asks for a decision the author did not come for; it stays for those who want it.
 - **A `hidden` setting on a key field,** so a sequence key can be hidden. Stanza's own key covers the tables with no key of their own; a key the author writes is one they want to see.
 - **A key column made by the conversion,** `R-1` to `R-n`. It adds a column the author did not ask for.
-
-<!-- stanza: #jbkf8rrz59 -->
-## Open point for the product owner
-
-1. The guess of a choice: at least four rows, at most half as many different values as rows, and at most twelve values? A wrong guess is one choice in the column menu to put right. Proposed: yes.

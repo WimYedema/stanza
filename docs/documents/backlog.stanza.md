@@ -48,7 +48,7 @@ The way in is what a table already offers. Each header cell of a table without a
 
 The same, all at once, is "Create data set" in the Properties tab of a table without a type, which shows the name, the fields and the key before it writes them, and offers a record type that exists when the headers are its labels, as Turn into a form does (ADR 0113). Both work in any document, also one that has a type, since a table's type travels in its annotation (ADR 0108). The ADR decides what a rich cell (ADR 0048) becomes, what a value that does not fit the guessed type does, and how names that are taken are made unique. Writing `stanza.yaml` and Undo as ADR 0127 has them, without the questions. Its words follow B-426.
 
-Proposed in ADR 0145 on 2026-12-16, for the product owner to decide.
+Decided in ADR 0145 with the product owner on 2026-12-16.
 
 <!-- stanza: #94m9yhba94 -->
 ### B-430: Hidden keys in a table of data, design and ADR first
@@ -58,7 +58,7 @@ Proposed in ADR 0145 on 2026-12-16, for the product owner to decide.
 
 A table of data needs a key for references to its rows (ADR 0121) and for + Row (B-393), but most tables that authors write have no column that they think of as one, so making the table data would add an "ID" column they never asked for. That column is the main cost of a data set over a plain table (product owner, 2026-12-16). Stanza already has a key for such tables: a type without a key field gets its own key, a column `key` that `stanza format --assign-ids` fills (ADR 0108). Hide that column in the editor and the DOCX, with "Show keys" in the column menu, which draws the keys in the left margin, per person; write a new own key on + Row and on paste of a row whose key the table has; write the column last rather than first, so the file and GitHub read as the table does. A key field the author writes, such as `R-12`, stays shown. Only the key is hidden: hiding other columns is what a view does (ADR 0111). Found while the ADR was written: a `hidden` setting on a key field is not needed, since a key the author writes is one they want to see.
 
-Proposed in ADR 0145 on 2026-12-16, for the product owner to decide.
+Decided in ADR 0145 with the product owner on 2026-12-16.
 
 <!-- stanza: #kdv3hv2h14 -->
 ### B-412: Hint: a table that looks like data
@@ -68,7 +68,7 @@ Proposed in ADR 0145 on 2026-12-16, for the product owner to decide.
 
 The hint of ADR 0132 on a table without a type that has a header row and three or more rows: "Create data set…", which opens the Properties tab at the action of B-411, as ADR 0134 does for headings. Not on a table of two columns whose first column names fields, which is a form (ADR 0113), nor on a table in a cover. Part of GitHub issue #68.
 
-Proposed in ADR 0145 on 2026-12-16, for the product owner to decide.
+Decided in ADR 0145 with the product owner on 2026-12-16.
 
 <!-- stanza: #7jme3zf9w8 -->
 ### B-413: Records under one section, design and ADR first
@@ -242,7 +242,7 @@ Decided in ADR 0143 with the product owner on 2026-12-16; the cover is edited in
 
 Most documents have a title, so a new project starts with title matter rather than with none (product owner, 2026-12-16). Today the first document of a new project (ADR 0042) has no title on its page and no cover. The default stylesheet's default page template gets a title block with the title, the authors and the date, and the stylesheet gets a second template with a cover from the presets of ADR 0100 and the same title block, so a cover is chosen by choosing that template in the document's properties. This part does not wait for B-423. Once B-423 is built, a new document (ADR 0044) opens with the cursor in its title field, with "Title" as its placeholder. The example `plain-memo` shows the same. Existing projects keep their stylesheet; the check of B-429 tells them.
 
-Proposed in ADR 0144 on 2026-12-16, for the product owner to decide.
+Decided in ADR 0144 with the product owner on 2026-12-16.
 
 <!-- stanza: #9d5k0m0fc3 -->
 ### B-428: Hint: where the title is, when the template shows none
@@ -261,7 +261,7 @@ Decided in ADR 0143 with the product owner on 2026-12-16; the cover is edited in
 
 A check of ADR 0130 at the level `warning`: a page template with neither a `title-block` nor a `cover` (ADRs 0019 and 0090), code `no-title-matter`, path `page-templates.<name>`, so the style editor shows it on the template. The message says that documents on this template show their title nowhere on the page, and the style editor offers "Add title block", with the title block of the default stylesheet (B-425), as it offers cover presets (ADR 0100). A letter has title matter too: its title is its subject line, which its title block shows as "Subject: …", so a letter template needs no exception (product owner, 2026-12-16). A template that is right without any, such as a form, can suppress the check with a reason, as a style does (ADR 0130); a short ADR refines ADR 0130 for `suppress` on a page template. Asked for by the product owner on 2026-12-16.
 
-Proposed in ADR 0144 on 2026-12-16, for the product owner to decide.
+Decided in ADR 0144 with the product owner on 2026-12-16.
 
 <!-- stanza: #gan6zq2s54 -->
 ### B-376: Hint: a pasted line in a larger size becomes a heading
