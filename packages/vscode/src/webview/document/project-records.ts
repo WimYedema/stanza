@@ -4,7 +4,7 @@
  * sections of the document's type (ADR 0118).
  */
 import type { RecordType, Stylesheet } from '@stanza/core';
-import type { EditorRecords } from '@stanza/editor';
+import type { EditorRecords, RecordPlace } from '@stanza/editor';
 import type { DataSetView, RecordsView } from '../../shared/protocol.js';
 import { editorRecords } from './records.js';
 import { viewDrawer } from './views.js';
@@ -34,13 +34,38 @@ export class ProjectRecords {
     return true;
   }
 
-  /** The records in sections of this document, for the editor, if its type has them. */
+  /**
+   * The records in sections of this document, for the editor, if its type has them, with where the
+   * records of the project are, for the keys in its reference fields (ADR 0142).
+   */
   current(): EditorRecords | undefined {
-    return editorRecords(this.views, this.recordTypes, this.documentType);
+    const records = editorRecords(this.views, this.recordTypes, this.documentType);
+    if (records === undefined || this.dataSets === undefined) return records;
+    return { ...records, places: recordPlaces(this.dataSets) };
   }
 
   /** What draws the views of the document, once the sets of data are known. */
   drawViews(): ReturnType<typeof viewDrawer> | undefined {
     return this.dataSets === undefined ? undefined : viewDrawer(this.dataSets, this.stylesheet);
   }
+}
+
+/** Where each record of a type with a key is, and its title: the first set that has it wins. */
+export function recordPlaces(
+  sets: readonly DataSetView[],
+): (type: string, key: string) => RecordPlace | undefined {
+  const places = new Map<string, RecordPlace>();
+  for (const set of sets) {
+    for (const record of set.records) {
+      if (record.key === undefined || record.source === undefined) continue;
+      const name = `${set.type.name}\n${record.key}`;
+      if (places.has(name)) continue;
+      const title = record.values['title'];
+      places.set(name, {
+        source: record.source,
+        ...(typeof title === 'string' && title !== '' ? { title } : {}),
+      });
+    }
+  }
+  return (type, key) => places.get(`${type}\n${key}`);
 }

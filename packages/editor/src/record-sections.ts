@@ -21,15 +21,17 @@ import {
   nextInSequence,
   parseSequence,
   readFieldValue,
+  referenceTo,
   resolveTableStyle,
   splitRecordHeading,
   type RawValue,
   type RecordField,
+  type RecordSource,
   type RecordType,
   type RecordsRule,
   type Stylesheet,
 } from '@stanza/core';
-import { RECORD_LABEL_CLASS, paragraphClass } from '@stanza/css';
+import { RECORD_LABEL_CLASS, markClass, paragraphClass } from '@stanza/css';
 import { DRAWN_CLASS } from './drawn.js';
 import { recordsSourceKey } from './records-source.js';
 import {
@@ -68,7 +70,23 @@ export interface EditorRecords {
   readonly named?: readonly string[];
   /** The keys of the records of the set, as the project was last read, for the next number. */
   readonly keys?: readonly string[];
+  /**
+   * Where the record of a type with a key is, and its title, as the project was last read: a key in
+   * a reference field is drawn as a link to it (ADR 0142).
+   */
+  readonly places?: (type: string, key: string) => RecordPlace | undefined;
 }
+
+/** Where a record is, and its title when it has one. */
+export interface RecordPlace {
+  readonly source: RecordSource;
+  readonly title?: string;
+}
+
+/** A key in a reference field that names a record, drawn as a link to it (ADR 0142). */
+export const RECORD_LINK_CLASS = 'stanza-record-link';
+const LINK_TYPE_ATTRIBUTE = 'data-stanza-record-type';
+const LINK_KEY_ATTRIBUTE = 'data-stanza-record-key';
 
 /** The fields a record does not have yet, offered under the record that holds the cursor. */
 export const RECORD_OFFER_CLASS = 'stanza-record-offer';
@@ -119,6 +137,22 @@ function plainText(item: EditorNode): string | undefined {
     paragraph?.type.name === 'paragraph' &&
     paragraph.content.content.every((child) => child.isText && child.marks.length === 0);
   return plain ? paragraph.textContent : undefined;
+}
+
+/**
+ * The text of a line of a reference field whose text has links and no other marks: a written link
+ * in such a field is its key (ADR 0142), so the line is a field that holds its text.
+ */
+function referenceText(item: EditorNode, records: EditorRecords): string | undefined {
+  const paragraph = item.firstChild;
+  if (item.childCount !== 1 || paragraph?.type.name !== 'paragraph') return undefined;
+  const linksOnly = paragraph.content.content.every(
+    (child) => child.isText && child.marks.every((mark) => mark.type.name === 'link'),
+  );
+  if (!linksOnly) return undefined;
+  const line = fieldLine(paragraph.textContent);
+  if (!line.ok || referenceTo(records.recordType, line.name) === undefined) return undefined;
+  return paragraph.textContent;
 }
 
 /** A line of a list, read as the checks read it. */
@@ -280,7 +314,8 @@ function fieldsFor(
 ): EditorNode | undefined {
   const texts: string[] = [];
   for (let index = 0; index < list.childCount; index += 1) {
-    const text = plainText(list.child(index));
+    const item = list.child(index);
+    const text = plainText(item) ?? referenceText(item, records);
     if (text === undefined) return undefined;
     texts.push(text);
   }
@@ -480,6 +515,9 @@ function decorations(
         }
       }
       if (field !== undefined) seen.add(field.name);
+      if (field !== undefined && line.item.type.name === RECORD_FIELD_NODE) {
+        found.push(...keyLinks(line, referenceTo(type, field.name), records));
+      }
       found.push(
         Decoration.node(line.itemPos, itemEnd, {
           class: classes.join(' '),
@@ -499,6 +537,57 @@ function decorations(
     }
   }
   return DecorationSet.create(doc, found);
+}
+
+/**
+ * The keys of a line of a reference field that name a record of the project, drawn as links to it
+ * (ADR 0142): with the record's title on hover, opened with Ctrl or Cmd and a click.
+ */
+function keyLinks(
+  line: LineAt,
+  to: string | undefined,
+  records: EditorRecords,
+): readonly Decoration[] {
+  const { places } = records;
+  if (to === undefined || places === undefined) return [];
+  const found: Decoration[] = [];
+  const text = line.item.textContent;
+  for (const match of text.matchAll(/[^,]+/g)) {
+    const key = match[0].trim();
+    if (key === '') continue;
+    const place = places(to, key);
+    if (place === undefined) continue;
+    const from = line.start + match.index + match[0].indexOf(key);
+    const shown = place.title === undefined ? key : `${key}: ${place.title}`;
+    found.push(
+      Decoration.inline(from, from + key.length, {
+        class: `${markClass('link')} ${RECORD_LINK_CLASS}`,
+        title: `${shown}. Ctrl+click to open it in ${place.source.path}.`,
+        [LINK_TYPE_ATTRIBUTE]: to,
+        [LINK_KEY_ATTRIBUTE]: key,
+      }),
+    );
+  }
+  return found;
+}
+
+/** Opens the record of a key drawn as a link, on Ctrl or Cmd and a click (ADR 0142). */
+function openKeyLink(
+  event: MouseEvent,
+  records: EditorRecords | undefined,
+  open: ((source: RecordSource) => void) | undefined,
+): boolean {
+  if (!event.ctrlKey && !event.metaKey) return false;
+  const target = event.target instanceof Element ? event.target : null;
+  const link = target?.closest(`.${RECORD_LINK_CLASS}`);
+  const type = link?.getAttribute(LINK_TYPE_ATTRIBUTE);
+  const key = link?.getAttribute(LINK_KEY_ATTRIBUTE);
+  if (type == null || key == null || open === undefined) return false;
+  const place = records?.places?.(type, key);
+  if (place === undefined) return false;
+  event.preventDefault();
+  open(place.source);
+  return true;
 }
 
 /** Writes a chosen value into its line. */
@@ -966,6 +1055,8 @@ export interface RecordSectionsOptions {
   /** The records of the document's type, if it has them. */
   readonly records: () => EditorRecords | undefined;
   readonly stylesheet: () => Stylesheet;
+  /** Opens a record where it is, for a key in a reference field (ADR 0142). */
+  readonly openRecord?: (source: RecordSource) => void;
 }
 
 export const RecordSections = Extension.create<RecordSectionsOptions>({
@@ -992,7 +1083,7 @@ export const RecordSections = Extension.create<RecordSectionsOptions>({
     };
   },
   addProseMirrorPlugins() {
-    const { records, stylesheet } = this.options;
+    const { records, stylesheet, openRecord } = this.options;
     return [
       // Which headings are records', for the marks they may carry (B-362).
       new Plugin<() => EditorRecords | undefined>({
@@ -1011,6 +1102,9 @@ export const RecordSections = Extension.create<RecordSectionsOptions>({
         props: {
           nodeViews: { [RECORD_CHOICE_NODE]: choiceView(records) },
           handlePaste: (view, _event, slice) => pasteInFields(view, slice),
+          handleDOMEvents: {
+            mousedown: (_view, event) => openKeyLink(event, records(), openRecord),
+          },
           // Text typed over a selected chosen line would have no line to go in.
           handleTextInput: (view) =>
             view.state.selection instanceof NodeSelection &&

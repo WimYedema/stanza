@@ -680,7 +680,11 @@ export function stanzaExtensions(
     }),
     FigureView.configure({ images: figureImages, panel: diagramPanel }),
     Forms.configure({ recordTypes, replacing }),
-    RecordSections.configure({ records, stylesheet }),
+    RecordSections.configure({
+      records,
+      stylesheet,
+      ...(openRecord !== undefined ? { openRecord } : {}),
+    }),
     CaptionNumbers.configure({ stylesheet }),
     SelectionPath.configure({ stylesheet }),
     NumberRefView.configure({ stylesheet, records }),

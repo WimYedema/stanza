@@ -74,6 +74,16 @@ export function recordField(type: RecordType, name: string): RecordField | undef
   return type.fields.find((field) => field.name === name);
 }
 
+/**
+ * The record type that a field of a type refers to, for a reference or a list of references, or
+ * undefined for any other field (ADR 0142).
+ */
+export function referenceTo(type: RecordType, name: string): string | undefined {
+  const kind = recordField(type, name)?.type;
+  if (kind?.kind === 'reference') return kind.to;
+  return kind?.kind === 'list' && kind.of.kind === 'reference' ? kind.of.to : undefined;
+}
+
 /** `metadata-fields` (ADR 0007) as a record type: `string` is `text`, `list` a list of text. */
 export function metadataRecordType(fields: ReadonlyMap<string, FieldDeclaration>): RecordType {
   return {

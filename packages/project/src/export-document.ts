@@ -2,7 +2,7 @@ import { referredRows, tableRows } from './row-references.js';
 import { applyDefaults, indexProjectReferences, indexReferences } from '@stanza/core';
 import { exportDocx } from '@stanza/export-docx';
 import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
-import { drawDocumentRecords } from './record-drawing.js';
+import { drawDocumentRecords, withRecordLinks } from './record-drawing.js';
 import { drawDocumentViews, viewData } from './views.js';
 import { PROJECT_FILE } from './files.js';
 import type { LoadedProject } from './load.js';
@@ -103,6 +103,7 @@ export async function documentBytes(
       settings.recordTypes ?? [],
       stylesheet.values,
       views.reference,
+      { path: documentPath, place: views.place ?? (() => undefined) },
     ),
     meta: applyDefaults(settings, found.document.meta),
   };
@@ -115,7 +116,7 @@ export async function documentBytes(
     ...(source !== undefined ? { source } : {}),
     protection: options.protection ?? settings.reviewProtection ?? 'comments',
     otherTargets: referenceTargets(loaded.documents)(documentPath),
-    referredRows: referredRows(loaded.documents, tableRows(loaded.data)),
+    referredRows: referredRows(withRecordLinks(loaded, views), tableRows(loaded.data)),
     ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
   });
   // The exporter checks the document again, so its findings repeat those of loading.

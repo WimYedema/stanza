@@ -5,10 +5,13 @@ import {
   readFieldValue,
   recordField,
   recordSections,
+  referenceTo,
   withRecordHeadingStyles,
   type Block,
   type Document,
   type DocumentType,
+  type Inline,
+  type RecordSource,
   type RecordType,
   type ReferenceText,
   type Table,
@@ -16,22 +19,50 @@ import {
   type ValueFormats,
 } from '@stanza/core';
 import { splitList } from '@stanza/format';
+import { hrefOf } from './views.js';
 
 /**
  * Records in sections as a build draws them (ADR 0118): the list of fields of each record becomes a
  * key-value table, a row per field with a value, its label in a header column and its value as a
- * view formats it. The result is for the build only; the file keeps its list.
+ * view formats it. The result is for the build only; the file keeps its list. A value of a reference
+ * field links to its record (ADR 0142).
  */
+
+/** Where the records are, for the links of reference fields (ADR 0142), from a document at `path`. */
+export interface RecordLinks {
+  readonly path: string;
+  readonly place: (type: string, key: string) => RecordSource | undefined;
+}
 
 const textCell = (text: string): TableCell =>
   plainCell(text === '' ? [] : [{ type: 'text', text, marks: [] }]);
 
 /** The key-value table of a list of fields, or undefined when it has no field with a value. */
+/** The keys of a reference field as linked text: each its record's title or key (ADR 0142). */
+function linkedKeys(
+  to: string,
+  keys: readonly string[],
+  reference: ReferenceText | undefined,
+  links: RecordLinks | undefined,
+): Inline[] {
+  return keys.flatMap((key, index): Inline[] => {
+    const text = reference?.(to, key) ?? key;
+    const href = links === undefined ? undefined : hrefOf(links.path, links.place(to, key));
+    const part: Inline = {
+      type: 'text',
+      text,
+      marks: href === undefined ? [] : [{ type: 'link', href }],
+    };
+    return index === 0 ? [part] : [{ type: 'text', text: ', ', marks: [] }, part];
+  });
+}
+
 function fieldTable(
   lines: ReturnType<typeof fieldLines>,
   type: RecordType,
   formats: ValueFormats | undefined,
   reference: ReferenceText | undefined,
+  links: RecordLinks | undefined,
 ): Table | undefined {
   const values = new Map<string, string>();
   for (const line of lines) {
@@ -41,6 +72,11 @@ function fieldTable(
     const text = values.get(field.name);
     if (text === undefined || recordField(type, field.name) === undefined) return [];
     const read = readFieldValue(field.type, field.type.kind === 'list' ? splitList(text) : text);
+    const to = referenceTo(type, field.name);
+    if (read.ok && to !== undefined) {
+      const keys = typeof read.value === 'string' ? [read.value] : read.value;
+      return [[textCell(field.label), plainCell(linkedKeys(to, keys, reference, links))]];
+    }
     const shown = read.ok ? formatValue(field.type, read.value, formats, reference) : text;
     return [[textCell(field.label), textCell(shown)]];
   });
@@ -58,6 +94,7 @@ export function drawDocumentRecords(
   recordTypes: readonly RecordType[],
   formats?: ValueFormats,
   reference?: ReferenceText,
+  links?: RecordLinks,
 ): Document {
   const documentType = documentTypes.find((type) => type.name === document.meta.type);
   const rule = documentType?.records;
@@ -67,7 +104,10 @@ export function drawDocumentRecords(
   const styled = withRecordHeadingStyles(document, documentType);
   for (const section of recordSections(styled, documentType)) {
     if (section.fields === undefined) continue;
-    drawn.set(section.index + 1, fieldTable(fieldLines(section.fields), type, formats, reference));
+    drawn.set(
+      section.index + 1,
+      fieldTable(fieldLines(section.fields), type, formats, reference, links),
+    );
   }
   if (drawn.size === 0) return styled;
   return {
@@ -78,4 +118,31 @@ export function drawDocumentRecords(
       return table === undefined ? [] : [table];
     }),
   };
+}
+
+/**
+ * The documents of a project with the fields of their records drawn and linked, for what needs the
+ * links a build makes: the rows that only a reference field names get their bookmark (ADR 0142).
+ */
+export function withRecordLinks(
+  loaded: {
+    readonly documents: readonly { readonly path: string; readonly document: Document }[];
+    readonly settings:
+      | {
+          readonly documentTypes?: readonly DocumentType[] | undefined;
+          readonly recordTypes?: readonly RecordType[] | undefined;
+        }
+      | undefined;
+  },
+  views: { readonly place?: RecordLinks['place'] },
+): readonly { readonly document: Document }[] {
+  const documentTypes = loaded.settings?.documentTypes ?? [];
+  const recordTypes = loaded.settings?.recordTypes ?? [];
+  const place = views.place ?? (() => undefined);
+  return loaded.documents.map(({ path, document }) => ({
+    document: drawDocumentRecords(document, documentTypes, recordTypes, undefined, undefined, {
+      path,
+      place,
+    }),
+  }));
 }
