@@ -268,6 +268,7 @@ export {
   nextInSequence,
   parseSequence,
   recordField,
+  referenceTo,
   recordKeyFromRandomBytes,
   sequenceNumber,
   validateRecordTypes,

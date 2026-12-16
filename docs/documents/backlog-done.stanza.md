@@ -2327,3 +2327,13 @@ Merged into B-408 and B-409 by the product owner on 2026-12-13: one kind of refe
 Hierarchy and heading breadcrumbs: show the current project's group/document path and the heading ancestors of the cursor, with navigation to ancestors and a way to choose siblings or another document/section. Heading destinations use immutable IDs, not titles or rendered numbers. Reuse the declared outline (ADR 0072) and heading index; keep navigation responsive without rescanning the project on cursor movement. Related to hierarchy authoring in item 194 and the performance goals of item 191. Low priority, requested by the product owner. Principle 6 of `ux-principles` places it in the inspector.
 
 Closed by the product owner on 2026-12-13: the path bar of the document editor (ADR 0105) shows the headings above the cursor and goes to them. Not built, and not asked for now: the group and document of the project in the path, and choosing a sibling section or another document.
+
+<!-- stanza: #zn27nzq00j -->
+## B-410: References in the fields of a record in a section
+
+- size: S
+- done: 2026-12-16
+
+GitHub issue #70, 2026-12-14. A field of a record in a section can hold a reference to a row of a typed table (ADR 0121), `- boundaries: [TB1](#tb00000001/TB1)`, and validation and `stanza format` keep it. Two things lose it. The editor leaves the field list a plain list when a line holds a link mark, since the check in `packages/editor/src/record-sections.ts` reads plain text only, so the record gets no fields in the editor. The DOCX writes the value in the key-value table as plain text, with no hyperlink. Accept a link as the value of a reference field, or of a list of references, in the editor's field list, keep it as a link mark through editing, and write it as a hyperlink to its row in DOCX, as the same reference in a table cell is. Found after release 0.6.0, in the first real use of references between records.
+
+Built (ADR 0142), after the product owner chose on 2026-12-16 that a reference field holds the key and that a typed key becomes a link without a step of its own. The editor draws each key in a reference field that names a record of the project as a link, with the record's title on hover, and Ctrl+click opens the record; a line whose key is written as a link is a field. The build writes each value of a reference field as a hyperlink to its record, and a row that only a field names gets its bookmark. `stanza format` and the editor write a written link in a reference field as its key.

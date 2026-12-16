@@ -7,7 +7,7 @@ import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/forma
 import { RECORD_FIELDS_CLASS, RECORD_LABEL_CLASS, paragraphClass } from '@stanza/css';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
 import { FORM_ACTIVE_CLASS, FORM_INVALID_CLASS, FORM_REQUIRED_CLASS } from './forms.js';
-import { RECORD_OFFER_CLASS, type EditorRecords } from './record-sections.js';
+import { RECORD_LINK_CLASS, RECORD_OFFER_CLASS, type EditorRecords } from './record-sections.js';
 import { COMMANDS_STYLESHEET, COMMANDS_STYLESHEET_TEXT } from './styles.testing.js';
 
 const ITEM: RecordType = {
@@ -385,5 +385,103 @@ describe('records in sections in the editor (ADR 0118)', () => {
     open(BODY, null);
     expect(all(`.${RECORD_LABEL_CLASS}`)).toHaveLength(0);
     expect(all(`ul.${RECORD_FIELDS_CLASS}`)).toHaveLength(0);
+  });
+});
+
+describe('keys in reference fields (ADR 0142)', () => {
+  const SCENARIO: RecordType = {
+    name: 'scenario',
+    label: 'Scenario',
+    key: 'id',
+    fields: [
+      { name: 'id', label: 'ID', type: { kind: 'text' }, required: true },
+      { name: 'title', label: 'Title', type: { kind: 'text' }, required: true },
+      {
+        name: 'boundaries',
+        label: 'Boundaries',
+        type: { kind: 'list', of: { kind: 'reference', to: 'boundary' } },
+        required: false,
+      },
+      { name: 'site', label: 'Site', type: { kind: 'text' }, required: false },
+    ],
+  };
+  const opened: { type: string; path: string; nodeId?: string }[] = [];
+  const SCENARIOS: EditorRecords = {
+    rule: { type: 'scenario', level: 2, heading: '{id}: {title}' },
+    recordType: SCENARIO,
+    places: (type, key) =>
+      type === 'boundary' && (key === 'TB1' || key === 'TB2')
+        ? {
+            source: { path: 'documents/model.stanza.md', nodeId: 'tb00000001' },
+            ...(key === 'TB1' ? { title: 'Public interface' } : {}),
+          }
+        : undefined,
+  };
+  const body = (lines: readonly string[]): string =>
+    [
+      '<!-- stanza: #s000000001 -->',
+      '## S1: Example',
+      '',
+      '<!-- stanza: #s000000002 -->',
+      ...lines,
+      '',
+    ].join('\n');
+
+  function openScenario(lines: readonly string[]): StanzaEditor {
+    const parsed = parseDocument(`${FRONT}${body(lines)}`);
+    expect(parsed.diagnostics).toEqual([]);
+    editor = createStanzaEditor({
+      element,
+      stylesheet: COMMANDS_STYLESHEET.stylesheet,
+      document: parsed.document,
+      recordTypes: [SCENARIO],
+      records: SCENARIOS,
+      onOpenRecord: (source) => opened.push({ type: 'open', ...source }),
+    });
+    return editor;
+  }
+
+  it('makes a line whose key is written as a link a field, written back as the key', () => {
+    const api = openScenario(['- boundaries: [TB1](#tb00000001/TB1), TB2']);
+    expect(all('li[data-stanza-field="boundaries"]')).toHaveLength(1);
+    // The editor writes the record with its key, as stanza format does.
+    expect(text(api)).toContain('- boundaries: TB1, TB2\n');
+  });
+
+  it('keeps a link in a field that is no reference, so the list stays a list', () => {
+    const api = openScenario(['- site: [home](https://example.com)']);
+    expect(all('li[data-stanza-field]')).toHaveLength(0);
+    expect(text(api)).toContain('- site: [home](https://example.com)');
+  });
+
+  it('draws each key that names a record as a link, with its title, and leaves others as text', () => {
+    openScenario(['- boundaries: TB1, TB2, TB9']);
+    const links = all(`.${RECORD_LINK_CLASS}`);
+    expect(links.map((link) => link.textContent)).toEqual(['TB1', 'TB2']);
+    expect(links[0]?.title).toBe(
+      'TB1: Public interface. Ctrl+click to open it in documents/model.stanza.md.',
+    );
+    expect(links[1]?.title).toBe('TB2. Ctrl+click to open it in documents/model.stanza.md.');
+  });
+
+  it('opens the record of a key with Ctrl and a click, and not with a plain click', () => {
+    openScenario(['- boundaries: TB2']);
+    opened.length = 0;
+    const link = all(`.${RECORD_LINK_CLASS}`)[0];
+    // Through the editor's handlers of the event, since jsdom has no layout for its own.
+    const press = (ctrlKey: boolean): boolean => {
+      const view = viewOf();
+      const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, ctrlKey });
+      Object.defineProperty(event, 'target', { value: link });
+      return (
+        view.someProp('handleDOMEvents', (handlers) => handlers.mousedown?.(view, event)) === true
+      );
+    };
+    expect(press(false)).toBe(false);
+    expect(opened).toEqual([]);
+    expect(press(true)).toBe(true);
+    expect(opened).toEqual([
+      { type: 'open', path: 'documents/model.stanza.md', nodeId: 'tb00000001' },
+    ]);
   });
 });

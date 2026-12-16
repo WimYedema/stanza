@@ -7,6 +7,7 @@ import {
   headingKeyField,
   nextInSequence,
   recordField,
+  referenceTo,
   recordSections,
   splitRecordHeading,
   type Block,
@@ -18,6 +19,7 @@ import {
   type Heading,
   type Inline,
   type List,
+  type ListItem,
   type RawValue,
   type RecordSection,
   type RecordType,
@@ -240,6 +242,18 @@ export function completeRecordSections(
       }
     }
 
+    // A written link in a reference field is its key (ADR 0142): the line is written as text.
+    items = items.map((each) => {
+      const { line } = each;
+      if (line?.ok !== true || referenceTo(recordType, line.name) === undefined) return each;
+      if (!hasOnlyLinks(each.item)) return each;
+      const text = line.value === '' ? `${line.name}:` : `${line.name}: ${line.value}`;
+      return {
+        ...each,
+        item: { blocks: [{ type: 'paragraph' as const, content: [plain(text)] }] },
+      };
+    });
+
     const final = items
       .filter(({ line }) => !(line?.ok === true && rank.has(line.name) && line.value === ''))
       .sort((a, b) => {
@@ -272,6 +286,21 @@ export function completeRecordSections(
 }
 
 const plain = (text: string): Inline => ({ type: 'text', text, marks: [] });
+
+/** Whether a list item is one paragraph of text with a link in it and no other marks. */
+function hasOnlyLinks(item: ListItem): boolean {
+  const [only, ...rest] = item.blocks;
+  if (only?.type !== 'paragraph' || rest.length > 0) return false;
+  let linked = false;
+  for (const inline of only.content) {
+    if (inline.type !== 'text') return false;
+    for (const mark of inline.marks) {
+      if (mark.type !== 'link') return false;
+      linked = true;
+    }
+  }
+  return linked;
+}
 
 /** What Create data set is asked for (ADR 0127). */
 export interface RecordSetup {

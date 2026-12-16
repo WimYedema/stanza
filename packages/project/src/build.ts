@@ -3,7 +3,7 @@ import { applyDefaults, isSafeRelativePath, type ReviewProtection } from '@stanz
 import { exportDocx } from '@stanza/export-docx';
 import { applyProjectChecks } from './checks.js';
 import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
-import { drawDocumentRecords } from './record-drawing.js';
+import { drawDocumentRecords, withRecordLinks } from './record-drawing.js';
 import { drawDocumentViews, viewData } from './views.js';
 import { DOCUMENT_SUFFIX } from './files.js';
 import { loadProject } from './load.js';
@@ -100,8 +100,9 @@ export async function buildProject(
     options.revisions,
   );
   const views = viewData(loaded.data);
-  // The rows that references point at get bookmarks (ADR 0121).
-  const rows = referredRows(loaded.documents, tableRows(loaded.data));
+  // The rows that references point at get bookmarks (ADR 0121), also those that only a reference
+  // field of a record names, which the build draws as a link (ADR 0142).
+  const rows = referredRows(withRecordLinks(loaded, views), tableRows(loaded.data));
   for (const { path, document } of built) {
     const source = stamps.get(path);
     // The effective metadata has the project's defaults filled in, and the views are drawn as
@@ -113,6 +114,7 @@ export async function buildProject(
         settings.recordTypes ?? [],
         stylesheet.values,
         views.reference,
+        { path, place: views.place ?? (() => undefined) },
       ),
       meta: applyDefaults(settings, document.meta),
     };

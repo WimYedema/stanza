@@ -206,7 +206,7 @@ function drawBlocks<T extends Block | ListItemBlock>(
  * The link from a document to where a record is: `#id` in the same document, the relative path of
  * another document, with `#id` when the record is a block of it. A record of a data file has none.
  */
-function hrefOf(path: string, source: RecordSource | undefined): string | undefined {
+export function hrefOf(path: string, source: RecordSource | undefined): string | undefined {
   if (source === undefined || source.line !== undefined) return undefined;
   const id =
     source.nodeId === undefined

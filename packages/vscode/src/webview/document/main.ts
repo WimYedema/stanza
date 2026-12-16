@@ -807,6 +807,8 @@ function handle(message: HostMessage): void {
     case 'data-sets':
       project.dataSets = message.sets;
       editor?.setViewDrawer(project.drawViews());
+      // The keys in reference fields link to the records as they now are (ADR 0142).
+      editor?.setRecords(project.current());
       objectTab.refresh();
       return;
     case 'record-types':
@@ -835,6 +837,7 @@ function handle(message: HostMessage): void {
       if (message.dataSets !== undefined) {
         project.dataSets = message.dataSets;
         editor?.setViewDrawer(project.drawViews());
+        editor?.setRecords(project.current());
       }
       projectReady(true);
       toolbar.refresh();
