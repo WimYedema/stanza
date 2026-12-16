@@ -26,7 +26,52 @@ The content of the next release, set by the product owner on 2026-12-13, after t
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
 
-The rest of the work on data. The note `data-model` sets the model: records, record types, keys, the catalogue, document types and views, kept apart from the data. ADRs 0108 to 0114 are built, as are records in sections (ADRs 0118 and 0126), released in 0.6.0. What is left: table items, which are later properties of a view (ADR 0111), and what the acceptance test of 0.6.0 asked for.
+The rest of the work on data. The note `data-model` sets the model: records, record types, keys, the catalogue, document types and views, kept apart from the data. ADRs 0108 to 0114 are built, as are records in sections (ADRs 0118 and 0126), released in 0.6.0. What is left: table items, which are later properties of a view (ADR 0111), and what the acceptance test of 0.6.0 asked for. Proposed on 2026-12-16, first: turning a table or the subsections of a section into a data set (B-410 to B-415, GitHub issues #67, #68 and #70).
+
+<!-- stanza: #s79zwndzjx -->
+### B-410: References in the fields of a record in a section
+
+- size: S
+
+GitHub issue #70, 2026-12-14. A field of a record in a section can hold a reference to a row of a typed table (ADR 0121), `- boundaries: [TB1](#tb00000001/TB1)`, and validation and `stanza format` keep it. Two things lose it. The editor leaves the field list a plain list when a line holds a link mark, since the check in `packages/editor/src/record-sections.ts` reads plain text only, so the record gets no fields in the editor. The DOCX writes the value in the key-value table as plain text, with no hyperlink. Accept a link as the value of a reference field, or of a list of references, in the editor's field list, keep it as a link mark through editing, and write it as a hyperlink to its row in DOCX, as the same reference in a table cell is. Found after release 0.6.0, in the first real use of references between records.
+
+<!-- stanza: #8kc0xp5xm5 -->
+### B-411: Create data set from a table, design and ADR first
+
+- size: M
+
+GitHub issue #67, 2026-12-14. A table with a header row becomes a data set only by hand: a record type in `stanza.yaml` whose labels match the headers, `type="…"` in the table's annotation, and an entry of the catalogue. Create data set (ADR 0127) works on headings only. Offer it in the Properties tab on a table that has no type, in any document, also one that has a type, since a table's type travels in its annotation (ADR 0108) and not with the document. What it asks, filled in: a name, from the caption, else from the heading above; for each column, the field's name (from the header, in lowercase words joined by hyphens), its label (the header as written) and its type, guessed from all the values of the column as Add field guesses from one (a number, a date, a month, yes or no, a list when values hold a comma), with a choice when few values repeat in many rows; and the key, the first column when its values are all there and all different, else a new key column with a prefix and a sequence. What it makes: the record type, the set `{ source: '<document>#<table id>' }`, and in the document the annotation and the new key column, if any. When the headers are the labels of a record type that exists, it offers that type in place of a new one, as Turn into a form does (ADR 0113). The ADR decides what a cell that holds more than a line becomes (a rich cell, ADR 0048), and what a value that does not fit the guessed type does: the guess falls back to text, or the value is reported. Writing `stanza.yaml` and Undo as ADR 0127 has them. Asked for by the product owner on 2026-12-16 as the main gap of the data release.
+
+<!-- stanza: #kdv3hv2h14 -->
+### B-412: Hint: a table that looks like data
+
+- size: XS
+- depends-on: B-411, B-330
+
+The hint of ADR 0132 on a table without a type that has a header row and three or more rows: "Create data set…", which opens the Properties tab at the action of B-411, as ADR 0134 does for headings. Not on a table of two columns whose first column names fields, which is a form (ADR 0113), nor on a table in a cover. Part of GitHub issue #68.
+
+<!-- stanza: #7jme3zf9w8 -->
+### B-413: Records under one section, design and ADR first
+
+- size: M
+
+GitHub issue #67, 2026-12-14. Records in sections (ADR 0118) are every heading of one level in every document of a type, so the subsections of one section, such as the requirements under "Requirements" in a design note, cannot be records while the rest of the document is prose, and Create data set is not offered in a document that has a type (ADR 0127). Proposal: the record type travels with the section, as it does with a table. The annotation of a heading names it, `<!-- stanza: #rq4k2m8x1d records="requirement" -->`, and the headings one level below it, up to the next heading of its level or higher, are records of that type, with a field list and a body as ADR 0118 has them. The set names the section as it names a table, `{ source: 'design.stanza.md#rq4k2m8x1d' }`, and a reference names a record by key as for a row (ADR 0121). A document type's `records` stays as it is, for documents that are all records, such as the backlog. The ADR decides which field holds the body (the first `rich-text` field of the type, or a `body` in the annotation), whether a group level (ADR 0118) is possible here, and what a section of records inside a document type with `records` does: refused, or reported. Alternatives to weigh: `records: { under: <id> }` on the document type, which ties a type to one document; and a list of `records` per document type.
+
+<!-- stanza: #qw9c8r076b -->
+### B-414: Create data set on a section with subsections
+
+- size: S
+- depends-on: B-413
+
+Create data set (ADR 0127) on a heading whose subsections are records in the making: their headings start with a key (ADR 0126), or each starts with a list of `name: value` lines. In any document, and limited to that section: it writes `records="…"` into the heading's annotation (B-413) rather than a document type, and asks the same name, key prefix and fields from the lines. The hint of ADR 0134 offers it on such a section in a document that has a type too, where today it offers nothing. The Create data set of today, which makes a document type of a whole document, stays for a document without a type, and the ADR of B-413 says which of the two a heading at the top level offers.
+
+<!-- stanza: #prb0165y8q -->
+### B-415: Turn a table of records into sections, and back
+
+- size: M
+- depends-on: B-411, B-413
+
+A data set often starts as a table and outgrows it: a cell gets a paragraph, then a list. Turn into sections, in the Properties tab of a typed table, writes each row as a section of B-413 under a new heading with the table's caption as its text, with the same record type, the key in the heading (ADR 0126) and the longest text field as the body; Turn into a table does the reverse when no record has a body of more than one paragraph. References to rows (`#<table>/<key>`, ADR 0121) are written to the new section's ID in the project, and the set's `source` follows. One step for Undo in the document; the references in other documents are written and saved, and the action says how many before it does so. After B-411 and B-413.
 
 <!-- stanza: #kpw5jtjg5q -->
 ### B-99: Cell styles chosen by the content of the cell
@@ -230,6 +275,14 @@ Word import: the import of ADR 0043 finds the habits that the hints find in the 
 
 The Hints tab in the inspector, next to the Object, Review and Problems tabs (ADR 0105): the hints of item 330 for the whole document, grouped by kind (headings, lists, captions, references, alignment), each with its count. A hint shows its block and its context; choosing it goes to the block. Each can be applied or dismissed one by one, and a kind all at once, which is one step for Undo. The tab is where the list of item 352 lives, and where a document that comes from Word is cleaned up after the import (item 346). The tab shows a count, as the Problems tab does, and nothing when there are no hints. The ADR of item 330 decides whether hints are checks at the level `info`; if they are, this tab and the Problems tab must not both list them. Asked for by the product owner on 2026-12-09.
 
+<!-- stanza: #c7fgd846an -->
+### B-416: Suggestions for what was written before a feature existed
+
+- size: M
+- depends-on: B-354, B-412, B-414
+
+GitHub issue #68, 2026-12-14. The hints of ADR 0132 come only on a block that was typed, pasted or edited, so a document written before a release never gets the hints that release adds: tables that could be data sets, sections that could be records, typed numbers that could be references. The Hints tab of B-354 gets "Look through the document", which runs every detector over every block once and lists what it finds, grouped by kind, with Apply and Dismiss as for the other hints. `stanza hints <project>` prints the same for each document, so a whole project can be looked through after an update. When the extension is updated and a detector is new since the version that last opened the project, a document that has hints of the new kind says so once in the Hints tab ("New in 0.7.0: 3 tables could be data sets"), kept per person, as dismissals are, never in the project. Nothing changes the files until the author applies a hint.
+
 <!-- stanza: #et23mm8532 -->
 ### B-353: Word import: cross-references become references
 
@@ -264,6 +317,34 @@ To decide: carry the open review threads into a pushed file (ADR 0088, item 139)
 - size: S
 
 A web address typed in running text, such as `https://example.com`, stays plain text; it becomes a link only when made one by hand. Make it a link when the typing after it ends it (a space or Enter), with one Ctrl+Z to take it back, as the other typing shortcuts do (ADR 0023). Asked for in test T-12 of the acceptance test of 0.6.0, on 2026-12-11.
+
+<!-- stanza: #s1gnwp4gp0 -->
+### B-417: The path bar lists the sections next to each level
+
+- size: S
+
+GitHub issue #47, 2026-12-09. Each heading in the path bar (ADR 0105) gets a ▾ that lists the headings at its level under the same parent, the one shown marked, and the first level lists the top-level headings; choosing one goes to it, by its ID. B-192 was closed with this left out on 2026-12-13; the issue asks for it. The group and the document of the project in the path stay out, as B-192 has them.
+
+<!-- stanza: #ew7bmb0kcz -->
+### B-418: Ctrl and the mouse wheel zoom the page
+
+- size: XS
+
+GitHub issue #45, 2026-12-09. Ctrl and the mouse wheel, and a pinch on a touchpad, which the webview gets as the same event, zoom the page by the steps of Zoom In and Zoom Out (ADR 0106), in place of VS Code's zoom of the window, which the webview does not get. ADR 0106 has commands only; a short ADR refines it.
+
+<!-- stanza: #mqrqxz1w86 -->
+### B-419: Page breaks that are certain, in the editor
+
+- size: S
+
+GitHub issue #46, 2026-12-09. Some page breaks need no page model: before a heading whose style has `page-break-before`, after a cover, and where a page template changes. Draw a line across the sheet there, with "New page" in the margin, so the author sees where a page starts for certain. Approximate guides every page height, with page numbers, are the open decision of B-173 (ADR 0058) and stay there; this item does not wait for it.
+
+<!-- stanza: #ntvwen8dhv -->
+### B-420: Notes and warnings, design and ADR first
+
+- size: M
+
+GitHub issue #43, 2026-12-08. Authors want a paragraph or two set apart in a frame: a note, a warning, an important point. Today they use a table of one cell, which is a table to the lists of tables and the references. GitHub's alerts are the form to use, since they read as a note on GitHub and as a quote anywhere else: `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`, followed by paragraphs and lists. A block quote is not part of the dialect today (`blockquote-unsupported`). The stylesheet gets a frame style per kind (border, background, padding, and a label such as "Warning" with its own text style), which is the box that ADR 0006 left for later in place of paragraph borders. DOCX: a table of one cell in a table style of its own, kept out of the list of tables and with its rows kept whole, or paragraph borders and shading; a spike in Word decides. The ADR also decides whether a plain block quote, with no kind, comes with it, and the editor command. Asked for by the product owner.
 
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
@@ -345,6 +426,20 @@ The author in the DOCX file properties: the exporter leaves `dc:creator` as "Un-
 - depends-on: B-179
 
 Link check: an explicit command `stanza check-links` for external addresses and link schemes (item 179), reported as a list. It is not part of `validate` or `build`, which stay offline. Depends on item 179. Taken out of the current priorities by the product owner, 2026-11-25.
+
+<!-- stanza: #74h2n32791 -->
+### B-421: Records read from another repository, design and ADR first
+
+- size: L
+
+GitHub issue #62, 2026-12-10. A tool in another repository, with its own VS Code extension, wants to read a project's records through Stanza's own code, so that both agree on what a file means: the record types, records in sections and in tables, their fields, references and diagnostics. The first use is a panel over this repository's backlog and ADRs. `@stanza/core` and `@stanza/format` are private, at version 0.0.0. Publish a small package with a stable surface, such as `loadProject(storage)` and the records of a set, that runs on Node, in an extension host and later in a browser: `core` does no IO and `project` reads through a storage port, so the surface is mostly there. The ADR decides the package and its name, what is public and what stays inside, how its version follows `stanza-format`, and where it is published, since the CLI is not on a registry today. Writing records (setting a field, moving a record between documents) is a later issue, as the issue says.
+
+<!-- stanza: #qs6r7rcv9b -->
+### B-422: The guide on a `stanza` command that points at a missing checkout
+
+- size: XS
+
+GitHub issue #69, 2026-12-14. After `npm link --workspace @stanza/cli`, moving or removing the checkout leaves a `stanza` command that fails with Node's `MODULE_NOT_FOUND`, before Stanza runs, so Stanza cannot explain it. Add to the README's install section how to see where the global link points (`npm ls -g @stanza/cli`), how to tell a missing checkout from one that is not built (`packages/cli/dist/main.js` missing), and how to remove the link (`npm rm -g @stanza/cli`) and link a built checkout again.
 
 <!-- stanza: #3rsa6m95we -->
 ## Theme: Remote areas and review
@@ -590,7 +685,7 @@ Semantic change summary by stable ID.
 
 - size: M
 
-Glossary of referenceable terms.
+Glossary of referenceable terms, refined on 2026-12-16 with GitHub issue #44. A glossary is a data set of a record type that the project marks as its glossary: a term, its definition (rich text) and other forms, in a table (B-411) or in sections (B-413), so it needs no model of its own. In the editor: "Add to glossary" on a selection adds a record with the selected text as its term and puts the cursor in its definition; the definition of a term shows on hover and in the Properties tab. A use of a term is a reference to its record (ADR 0121), so it goes to the definition, and B-408 can show its text. Making links of the uses automatically, and checks of deprecated forms, are B-147; an index of the pages where terms are used is for later, after page numbers of targets (B-377).
 
 <!-- stanza: #t78zf0jh7z -->
 ### B-162: Landscape sections
