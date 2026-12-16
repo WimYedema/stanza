@@ -3,7 +3,7 @@ import { loadProject } from './load.js';
 import { memoryStorage } from './memory-storage.testing.js';
 import { addDocument } from './new-document.js';
 import { createProject } from './new-project.js';
-import { parseProject } from '@stanza/format';
+import { parseProject, setBlock } from '@stanza/format';
 
 const bytes = (last: number) => (): Uint8Array =>
   Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8, 9, last]);
@@ -67,12 +67,27 @@ describe('addDocument', () => {
     );
     expect(storage.texts.has('documents/notes.stanza.md')).toBe(true);
   });
-  it('writes a document next to the first one, with its title as a heading with an ID', async () => {
+  it('writes a document next to the first one, without a heading where the template shows the title', async () => {
     const storage = await project();
     const result = await addDocument(storage, { title: 'Meeting Notes', randomBytes: bytes(11) });
     expect(result).toEqual({ ok: true, document: 'documents/meeting-notes.stanza.md' });
     const text = storage.texts.get('documents/meeting-notes.stanza.md') ?? '';
     expect(text).toContain('title: "Meeting Notes"');
+    // The title block of the default stylesheet shows the title (ADR 0144).
+    expect(text).not.toContain('# Meeting Notes');
+    expect(text).toContain('<!-- stanza: #123456789b -->');
+  });
+
+  it('writes the title as a heading with an ID where the template shows no title', async () => {
+    const storage = await project();
+    const sheet = storage.texts.get('styles/default.yaml') ?? '';
+    const edited = setBlock(sheet, ['page-templates', 'page', 'title-block'], undefined);
+    if (!edited.ok) throw new Error(edited.message);
+    storage.texts.set('styles/default.yaml', edited.text);
+    const files = memoryStorage(Object.fromEntries(storage.texts));
+    for (const [path, text] of storage.texts) files.texts.set(path, text);
+    await addDocument(files, { title: 'Meeting Notes', randomBytes: bytes(11) });
+    const text = files.texts.get('documents/meeting-notes.stanza.md') ?? '';
     expect(text).toContain('# Meeting Notes');
     expect(text).toContain('<!-- stanza: #123456789b -->');
   });

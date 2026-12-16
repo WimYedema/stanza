@@ -489,8 +489,26 @@ export function createCoverEditor(
     toggle.addEventListener('change', () => {
       writeTitleBlock(toggle.value === 'none' ? undefined : (titleBlock ?? []), true);
     });
+    // A template with no title matter shows the title nowhere (ADR 0144): offer the title block of
+    // a new project, with the styles it uses.
+    const add =
+      titleBlock === undefined && current.cover === undefined
+        ? [
+            el(
+              'p',
+              'hint',
+              'Documents on this template show their title nowhere on the page. Add title block writes the title and the authors at the top of the first page.',
+            ),
+            button('Add title block', 'Write a title block with the title and the authors', () => {
+              if (current === undefined) return;
+              status.textContent = '';
+              send({ type: 'add-title-block', template: current.name });
+            }),
+          ]
+        : [];
     titleRoot.replaceChildren(
       row('Kind', toggle),
+      ...add,
       ...(titleBlock === undefined
         ? []
         : [

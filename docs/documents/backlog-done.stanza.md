@@ -2347,3 +2347,27 @@ Built (ADR 0142), after the product owner chose on 2026-12-16 that a reference f
 Release 0.7.0 should get authors to use data without needing to learn its model (product owner, 2026-12-16). The document editor uses the words of the model today: record type, data set, record, field. Where an author works on a page, use the words of the page: a table has columns and rows, a section has properties, a group of such sections is a list ("the list of requirements"), and the choice of what a column holds is "Values: number". The data editor and `stanza.yaml` keep the words of the model, and each place in the document editor that changes `stanza.yaml` says, in a short line, what it wrote there, so the model can be found and is never hidden. Go through the Properties tab, the hints, the messages and the commands, and write the words into `ux-principles`. Before B-411 and B-414, whose words follow it.
 
 Built (ADR 0146): principle 19 of `ux-principles`, "The author's words, not the model's", with its rules, the words in use and why, chosen with the product owner after a review of the words of Word, Excel, Notion and Airtable. The Properties tab, the record hints, the toolbar, the editor's titles and the messages after Add property and Add properties to these sections use them. The data editor, `stanza.yaml`, the CLI and the messages of the checks keep the model's words.
+
+<!-- stanza: #r0pe4w4snq -->
+## B-425: Title matter by default
+
+- size: S
+- done: 2026-12-16
+
+Most documents have a title, so a new project starts with title matter rather than with none (product owner, 2026-12-16). Today the first document of a new project (ADR 0042) has no title on its page and no cover. The default stylesheet's default page template gets a title block with the title, the authors and the date, and the stylesheet gets a second template with a cover from the presets of ADR 0100 and the same title block, so a cover is chosen by choosing that template in the document's properties. This part does not wait for B-423. Once B-423 is built, a new document (ADR 0044) opens with the cursor in its title field, with "Title" as its placeholder. The example `plain-memo` shows the same. Existing projects keep their stylesheet; the check of B-429 tells them.
+
+Decided in ADR 0144 with the product owner on 2026-12-16.
+
+Built (ADRs 0144 and 0147): the default stylesheet has the styles `title` and `title-meta`, a title block with the title and the authors on `page`, and a template `page-cover` with the same title block and the classic cover, written with the edits of the style editor so that they are what Add title block and the preset write. The first document of a new project, and a new document without a type whose template has title matter, have no title heading, so the title is printed once. The cursor in the title field of a new document waits for B-423.
+
+<!-- stanza: #zdm08mxp3h -->
+## B-429: Stylesheet check: a page template without title matter
+
+- size: S
+- done: 2026-12-16
+
+A check of ADR 0130 at the level `warning`: a page template with neither a `title-block` nor a `cover` (ADRs 0019 and 0090), code `no-title-matter`, path `page-templates.<name>`, so the style editor shows it on the template. The message says that documents on this template show their title nowhere on the page, and the style editor offers "Add title block", with the title block of the default stylesheet (B-425), as it offers cover presets (ADR 0100). A letter has title matter too: its title is its subject line, which its title block shows as "Subject: …", so a letter template needs no exception (product owner, 2026-12-16). A template that is right without any, such as a form, can suppress the check with a reason, as a style does (ADR 0130); a short ADR refines ADR 0130 for `suppress` on a page template. Asked for by the product owner on 2026-12-16.
+
+Decided in ADR 0144 with the product owner on 2026-12-16.
+
+Built (ADRs 0144 and 0147): the stylesheet check `no-title-matter` at `page-templates.<name>`, `suppress` on a page template, and Add title block in the title block part of the Pages panel, which writes the title block and the styles it uses that the stylesheet lacks (`addTitleBlock` in `format`). The checks count the styles that page styles are based on as page styles, so the classic cover gives no warnings. This repository's docs and the test fixture suppress the check (their documents write their title as a heading), `imported-report` suppresses it on its unused template, and `risk-register` got a title block.

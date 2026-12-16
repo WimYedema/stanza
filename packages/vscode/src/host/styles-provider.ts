@@ -14,6 +14,7 @@ import {
   type VariantMark,
 } from '@stanza/core';
 import {
+  addTitleBlock,
   applyCoverPreset,
   paragraphStyleValue,
   parseStylesheet,
@@ -601,6 +602,9 @@ class StylesSession {
         if (this.accepted) {
           await this.edit(applyCoverPreset(this.text(), message.template, message.preset));
         }
+        return;
+      case 'add-title-block':
+        if (this.accepted) await this.edit(addTitleBlock(this.text(), message.template));
         return;
       case 'add-style':
         if (this.accepted) await this.addStyle(message.kind, message.name, message.basedOn);

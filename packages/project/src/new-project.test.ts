@@ -1,11 +1,18 @@
 import { strFromU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { checkDocumentText } from '@stanza/format';
+import { COVER_PRESETS, TITLE_BLOCK, checkDocumentText, parseStylesheet } from '@stanza/format';
 import { buildProject } from './build.js';
 import { loadProject } from './load.js';
 import { memoryStorage } from './memory-storage.testing.js';
 import { AGENT_INSTRUCTIONS } from './agent-instructions.js';
 import { createProject, slugOf } from './new-project.js';
+
+/** YAML lines indented by a number of spaces. */
+const indent = (text: string, spaces: number): string =>
+  text
+    .split('\n')
+    .map((line) => `${' '.repeat(spaces)}${line}`)
+    .join('\n');
 
 const randomBytes = (): Uint8Array => Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 
@@ -41,7 +48,27 @@ describe('createProject', () => {
     expect(files['stanza.yaml']).toBe(
       "stanza-format: 1\ntitle: 'My Report'\nstylesheet: 'styles/default.yaml'\n",
     );
-    expect(files['documents/my-report.stanza.md']).toContain('# My Report');
+    // The title block shows the title, so the document does not repeat it as a heading (ADR 0144).
+    const document = files['documents/my-report.stanza.md'] ?? '';
+    expect(document).toContain('title: "My Report"');
+    expect(document).not.toContain('# My Report');
+    expect(document).toContain('Start writing here.');
+  });
+
+  it('has a title block on page, and on page-cover the classic cover (ADR 0144)', async () => {
+    const { files } = await created('My Report');
+    const loaded = await loadProject(memoryStorage(files));
+    const templates = loaded.stylesheet?.pageTemplates;
+    const page = templates?.get('page' as never);
+    const covered = templates?.get('page-cover' as never);
+    // The same title block as Add title block writes, and the cover the preset writes.
+    const reference = parseStylesheet(
+      `stanza-format: 1\npage-templates:\n  page:\n    title-block:\n${indent(TITLE_BLOCK, 6)}\n    cover:\n${indent(COVER_PRESETS.find((preset) => preset.id === 'classic')?.cover ?? '', 6)}\n`,
+    ).stylesheet.pageTemplates.get('page' as never);
+    expect(page?.titleBlock).toEqual(reference?.titleBlock);
+    expect(page?.cover).toBeUndefined();
+    expect(covered?.titleBlock).toEqual(reference?.titleBlock);
+    expect(covered?.cover).toEqual(reference?.cover);
   });
 
   it('gives a project that loads without diagnostics', async () => {
@@ -52,7 +79,7 @@ describe('createProject', () => {
     expect(loaded.documents.map((d) => d.path)).toEqual(['documents/my-report.stanza.md']);
   });
 
-  it('gives a first document in canonical form, with an ID on its heading', async () => {
+  it('gives a first document in canonical form, with an ID on its first block', async () => {
     const { files } = await created('My Report');
     const loaded = await loadProject(memoryStorage(files));
     const stylesheet = loaded.stylesheet;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PageTemplate, StyleName, Stylesheet } from '@stanza/core';
-import { parseStylesheet, setBlock } from '@stanza/format';
+import { addTitleBlock, parseStylesheet, setBlock } from '@stanza/format';
 import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { createCoverEditor, heightText, parseHeight, type CoverEditor } from './cover.js';
 
@@ -430,6 +430,21 @@ describe('the cover editor', () => {
     );
     buttonOf('Replace').click();
     expect(sent.at(-1)).toEqual({ type: 'apply-preset', template: 'page', preset: 'classic' });
+  });
+
+  it('offers Add title block on a template with no title matter, and not otherwise (ADR 0144)', () => {
+    buttonOf('Add title block').click();
+    expect(sent.at(-1)).toEqual({ type: 'add-title-block', template: 'page' });
+    expect(editor.element.textContent).toContain(
+      'Documents on this template show their title nowhere on the page.',
+    );
+    // What the host writes, as it writes it.
+    const added = addTitleBlock(text, 'page');
+    if (!added.ok) throw new Error(added.message);
+    show(added.text);
+    expect(() => buttonOf('Add title block')).toThrow();
+    show(ROWS);
+    expect(() => buttonOf('Add title block')).toThrow();
   });
 
   it('draws the stylesheet again after a refusal', () => {

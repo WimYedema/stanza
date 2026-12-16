@@ -121,6 +121,8 @@ page-templates:
     footer:
       style: header-footer
       right: '[1](stanza:page) / [1](stanza:pages)'
+    suppress:
+      no-title-matter: 'Not used by the document, whose template report has a cover.'
 
 table-of-contents:
   page-numbers: false
