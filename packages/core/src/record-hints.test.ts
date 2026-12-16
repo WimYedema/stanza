@@ -26,7 +26,7 @@ describe('findRecordHints: Create records (item 360, ADR 0134)', () => {
     expect(hint).toMatchObject({
       kind: 'create-records',
       first: 0,
-      label: 'Create records…',
+      label: 'Add properties to these sections…',
       conversion: { type: 'open', action: 'create-data-set' },
     });
     expect(kinds(blocks)).toEqual(['create-records@0']);
@@ -69,12 +69,12 @@ describe('findRecordHints: Add field (item 360, ADR 0134)', () => {
         kind: 'add-field',
         first: 1,
         last: 1,
-        label: 'Add field owner…',
+        label: 'Add property owner…',
         conversion: { type: 'open', action: 'add-field' },
       }),
     ]);
     const two = [heading(3, 'B-1: First'), list('owner: Ann', 'team: Pumps')];
-    expect(findRecordHints(two, records)[0]?.label).toBe('Add fields…');
+    expect(findRecordHints(two, records)[0]?.label).toBe('Add properties…');
   });
 
   it('is offered only on a list that was touched, under a heading at the level of the records', () => {

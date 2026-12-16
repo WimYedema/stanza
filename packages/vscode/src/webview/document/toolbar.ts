@@ -686,13 +686,13 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       ? []
       : [
           {
-            text: 'Record',
-            label: `Insert record of ${records.recordType.label}`,
+            text: `New ${records.recordType.label}`,
+            label: `Insert a new ${records.recordType.label} after the section at the cursor`,
             command: { type: 'insert-record', records },
           },
         ];
   };
-  const record = makeButton({ text: 'Record', label: 'Insert record' });
+  const record = makeButton({ text: 'New', label: 'Insert a new section with properties' });
   // The button's own spec has no command: the records are those of the document now.
   record.addEventListener('click', () => {
     const [spec] = recordSpecs();
@@ -810,6 +810,8 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     if (recordSpec !== undefined) {
       record.setAttribute('aria-label', recordSpec.label);
       record.title = recordSpec.label;
+      // The button names the type of the records: "New Risk" (principle 19 of ux-principles).
+      record.textContent = recordSpec.text;
     }
     const now =
       barGroups.map((group) => (applies(group) ? '1' : '0')).join('') +

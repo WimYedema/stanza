@@ -145,7 +145,7 @@ describe('a view in the inspector (ADR 0111)', () => {
 
   it('starts again with another set, and chooses the record of a key-value view', () => {
     const { root, written } = form('data: risks\nlayout: key-value\nfilter: { status: open }');
-    choose(labelled(root, 'Record').querySelector('select'), 'Fire');
+    choose(labelled(root, 'Row with ID').querySelector('select'), 'Fire');
     choose(labelled(root, 'Layout').querySelector('select'), 'grid');
     choose(labelled(root, 'Set').querySelector('select'), 'other');
     expect(written).toEqual([

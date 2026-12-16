@@ -245,7 +245,7 @@ describe('the Properties tab (ADR 0105)', () => {
     editor.choosePathLevel(level('table'));
     tab.refresh();
     expect(headings()).toContain('Form');
-    expect(root.querySelector('select[aria-label="Record type"]')?.textContent).toBe('Pair');
+    expect(root.querySelector('select[aria-label="Type"]')?.textContent).toBe('Pair');
     button('Turn into a form').click();
     expect(host.answered).toHaveBeenCalledWith(
       { type: 'turn-into-form', recordType: types[0] },
@@ -255,10 +255,10 @@ describe('the Properties tab (ADR 0105)', () => {
     tab.refresh();
     expect(root.querySelector('.inspector-heading')?.textContent).toBe('Form');
     const rows = [...root.querySelectorAll('.inspector-row')].map((row) => row.textContent);
-    expect(rows).toContain('Record typePair');
-    // The type has no key field, so the key is the ID of the block.
-    expect(rows).toContain(`Key${level('table').id ?? 'none: the form needs an ID'}`);
-    button('Edit record type').click();
+    expect(rows).toContain('Form ofPair');
+    // The type has no key field, so the ID is the bookmark of the block.
+    expect(rows).toContain(`ID${level('table').id ?? 'none: the form needs a bookmark'}`);
+    button('Edit properties…').click();
     expect(host.openData).toHaveBeenCalledWith({ recordType: 'pair' });
   });
 
@@ -279,14 +279,14 @@ describe('the Properties tab (ADR 0105)', () => {
       },
     ];
     at(2, 0);
-    const select = root.querySelector<HTMLSelectElement>('select[aria-label="Record type"]');
+    const select = root.querySelector<HTMLSelectElement>('select[aria-label="Type"]');
     if (select === null) throw new Error('No list of record types.');
     expect(select.value).toBe('pair');
     expect(button('Turn into a form').disabled).toBe(false);
     select.value = 'other';
     select.dispatchEvent(new Event('change'));
     expect(button('Turn into a form').disabled).toBe(true);
-    expect(root.textContent).toContain('"A", "1" name no field of other.');
+    expect(root.textContent).toContain('"A", "1" are not properties of Other.');
     select.value = 'pair';
     select.dispatchEvent(new Event('change'));
     button('Turn into a form').click();
@@ -332,8 +332,8 @@ describe('the Properties tab (ADR 0105)', () => {
     // The text of the table is "A\nB\n1\n2", so offset 4 is in the cell "1".
     at(2, 4);
     expect(level('table').chosen).toBe(false);
-    expect(headings()).toContain('Record');
-    expect(root.textContent).toContain('Record 1');
+    expect(headings()).toContain('Row');
+    expect(root.textContent).toContain('Row 1');
   });
 
   it('has a way up to each level between the document and the chosen one (B-380)', () => {

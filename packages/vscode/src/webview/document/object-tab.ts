@@ -31,6 +31,7 @@ import {
   documentDataSection,
   recordSection,
   sectionRecordSection,
+  setLabel,
   type DataSectionsHost,
   type NewDataSet,
   type NewField,
@@ -339,7 +340,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const { id } = level;
     if (id === undefined) return [];
     const reference = referenceTo(level);
-    const parts: HTMLElement[] = [row('ID', id)];
+    const parts: HTMLElement[] = [row('Bookmark', id)];
     if (reference !== undefined) {
       const actions = el('div', 'inspector-actions');
       actions.append(
@@ -553,11 +554,11 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const actions = el('div', 'inspector-actions');
     actions.append(
       button(
-        'Show data set',
+        `Show all ${setLabel(set)}`,
         () => {
           host.openData({ set });
         },
-        `Open the set ${set} in the data editor`,
+        `Open ${setLabel(set)} in the data editor`,
       ),
     );
     return section('View', ...parts, actions);
@@ -568,11 +569,11 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const actions = el('div', 'inspector-actions');
     actions.append(
       button(
-        'Edit record type',
+        'Edit properties…',
         () => {
           host.openData({ recordType });
         },
-        `Open the record type ${recordType} in the data editor`,
+        `Open the properties of ${recordType} in the data editor`,
       ),
     );
     return actions;
@@ -597,7 +598,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     diagnostics: readonly Diagnostic[],
   ): HTMLElement | undefined {
     const parts = recordSection(path, level, diagnostics, dataHost());
-    return parts.length === 0 ? undefined : section('Record', ...parts);
+    return parts.length === 0 ? undefined : section('Row', ...parts);
   }
 
   /** A record in a section (ADR 0118): the record that holds the cursor (B-356). */
@@ -605,7 +606,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const record = editor.getRecordAt();
     if (record === undefined) return undefined;
     const problems = editor.getDiagnosticsAt(record.headingPos);
-    return section('Record', ...sectionRecordSection(record, problems, dataHost()));
+    return section('Properties', ...sectionRecordSection(record, problems, dataHost()));
   }
 
   /** Create data set on a heading of a document without a type (ADR 0127). */
@@ -615,7 +616,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const parts = createDataSetSection(document, level, dataHost(), (setup) => {
       host.createDataSet(setup);
     });
-    return parts.length === 0 ? undefined : section('Data set', ...parts);
+    return parts.length === 0 ? undefined : section('Properties for sections', ...parts);
   }
 
   /** The tables of records, forms and views of the document, with their problems (item 310). */
@@ -648,8 +649,12 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       if (type === undefined) {
         return section(
           'Form',
-          row('Record type', form.recordType),
-          el('p', 'error', `${form.recordType} is no record type of the project.`),
+          row('Form of', form.recordType),
+          el(
+            'p',
+            'error',
+            `The project has no type ${form.recordType}. Check the name in the table's settings, or add it in the data editor.`,
+          ),
         );
       }
       const keyField =
@@ -661,21 +666,21 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       const key =
         keyField !== undefined
           ? row(
-              `Key (${keyField.label})`,
+              `ID (${keyField.label})`,
               keyRow?.value === undefined || keyRow.value === '' ? '—' : keyRow.value,
             )
-          : row('Key', level.id ?? 'none: the form needs an ID');
+          : row('ID', level.id ?? 'none: the form needs a bookmark');
       return section(
         'Form',
-        el('p', 'muted', 'One record; the rows are the fields of its record type.'),
-        row('Record type', type.label),
+        el('p', 'muted', `One ${type.label}; each row is one of its properties.`),
+        row('Form of', type.label),
         key,
         editRecordType(type.name),
       );
     }
     if (types.length === 0) return undefined;
     const choice = el('select');
-    choice.setAttribute('aria-label', 'Record type');
+    choice.setAttribute('aria-label', 'Type');
     for (const type of types) choice.append(option(type.name, type.label));
     const turn = (type: RecordType): EditorCommand => ({
       type: 'turn-into-form',
@@ -694,7 +699,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         editor.selectAt(pos);
         host.answered(turn(type), editor.run(turn(type)));
       },
-      'Make this table one record: a row per field, the labels in the first column',
+      'Make this table one item: a row per property, the names in the first column',
     );
     const explain = (): void => {
       const type = types.find((each) => each.name === choice.value);
@@ -711,7 +716,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       el(
         'p',
         'muted',
-        'A table of two columns whose first column names the fields of a record type can be a form of it.',
+        'A table of two columns whose first column names the properties of a type can be a form of it.',
       ),
       actions,
       why,

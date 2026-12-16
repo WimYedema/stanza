@@ -137,20 +137,19 @@ describe('recordSection', () => {
       host(),
     );
     expect(text(parts)).toEqual([
-      'Record typeRisk',
-      'Data setrisks',
-      'Record 2',
+      'Each row is aRisk',
+      'Row 2',
       'No. *R-2text',
       'Titleno columntext',
       'Status *wiltedone of open, closed',
-      'Owner—a key of owner',
+      'Owner—a link to owner',
       '1 problem',
       PROBLEM.message,
-      'Edit record typeShow data set',
+      'Edit columns…Show all risks',
     ]);
-    click(parts, 'Edit record type');
+    click(parts, 'Edit columns…');
     expect(openData).toHaveBeenCalledWith({ recordType: 'risk' });
-    click(parts, 'Show data set');
+    click(parts, 'Show all risks');
     expect(openData).toHaveBeenLastCalledWith({ set: 'risks' });
   });
 
@@ -160,11 +159,13 @@ describe('recordSection', () => {
     const table = path.find((level) => level.kind === 'table');
     if (table === undefined) throw new Error('No table.');
     expect(text(recordSection(path, table, [], host()))).toContain(
-      'Put the cursor in a row to see its record.',
+      'Put the cursor in a row to see its values.',
     );
     expect(
       text(recordSection(path, table, [], { recordTypes: [], dataSets: [], openData })),
-    ).toContain('risk is no record type of the project.');
+    ).toContain(
+      "The project has no type risk. Check the name in the table's settings, or add it in the data editor.",
+    );
   });
 
   it('gives a row of a table of records its place and cells in the path', () => {
@@ -283,17 +284,16 @@ The text of the first item.
     if (record === undefined) throw new Error('No record.');
     const parts = sectionRecordSection(record, [], items());
     expect(text(parts)).toEqual([
-      'Record typeBacklog item',
-      'Data setbacklog',
-      'Record B-7',
+      'Each section is aBacklog item',
+      'Backlog item B-7',
       'Number *B-7text',
       'Title *First itemtext',
       'Size *Mone of S, M',
       'ThemeDatatext',
-      'Textthe text under the listrich-text',
-      'Edit record typeShow data set',
+      'Textthe text under the listtext with paragraphs',
+      'Edit properties…Show all backlog',
     ]);
-    click(parts, 'Show data set');
+    click(parts, 'Show all backlog');
     expect(openData).toHaveBeenLastCalledWith({ set: 'backlog' });
   });
 
@@ -323,9 +323,9 @@ The text of the first item.
       .find((each) => each.getAttribute('aria-label') === 'Type of due');
     expect(select?.value).toBe('month');
     expect(text(parts)).toContain(
-      'Add field writes the field into backlog-item in stanza.yaml and saves it.',
+      'Add property sets it up for every Backlog item in stanza.yaml and saves the file.',
     );
-    click(parts, 'Add field due');
+    click(parts, 'Add property due');
     expect(addField).toHaveBeenCalledWith({
       recordType: 'backlog-item',
       name: 'due',
@@ -348,7 +348,7 @@ The text of the first item.
       backlog.getRecords(),
     );
     expect([...(section?.querySelectorAll('li') ?? [])].map((li) => li.textContent)).toEqual([
-      'Records of Backlog item 2 records in sections · backlog · 1 problem Open',
+      'Backlog item sections 2 sections with properties · backlog · 1 problem Open',
     ]);
   });
 });
@@ -386,9 +386,9 @@ title: "Garden plans"
     const create = vi.fn();
     const parts = createDataSetSection(document, heading, host, create);
     expect(text(parts).join(' ')).toContain(
-      'Adds the record type, document type and set garden-plans to stanza.yaml and saves it. In this document, sets type: garden-plans, and gives 1 heading a key, from G-1. The 2 headings at level 2 become records.',
+      'Sets up the type garden-plans in stanza.yaml and saves it. In this document, sets its type to garden-plans, and gives 1 heading an ID, from G-1. 2 sections at level 2 get properties.',
     );
-    click(parts, 'Create data set');
+    click(parts, 'Add properties to these sections');
     expect(create).toHaveBeenCalledWith({ name: 'garden-plans', level: 2, prefix: 'G-' });
   });
 
@@ -403,7 +403,7 @@ title: "Garden plans"
   it('is offered with the cursor in the heading, where the path has it as a block (B-379)', () => {
     const block = { ...heading, kind: 'block' as const, label: '¶ heading-2' };
     expect(text(createDataSetSection(document, block, host, vi.fn())).join(' ')).toContain(
-      'The 2 headings at level 2 become records.',
+      '2 sections at level 2 get properties.',
     );
     const paragraph = { kind: 'block' as const, label: '¶ body', pos: 3, chosen: true };
     expect(createDataSetSection(document, paragraph, host, vi.fn())).toEqual([]);

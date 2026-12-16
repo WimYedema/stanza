@@ -21,7 +21,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 
 Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407, B-404 and B-398 are built in pull request #66; next B-389 and B-405, which need a decision of the product owner first.
 
-The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-410 (done 2026-12-16), B-389 and B-405; B-426; B-425, B-429, B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
+The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-410 (done 2026-12-16), B-389 and B-405; B-426 (done 2026-12-16); B-425, B-429, B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
@@ -29,13 +29,6 @@ The content first set for the next release, by the product owner on 2026-12-13, 
 ## Theme: Data: records, tables and forms
 
 The rest of the work on data. The note `data-model` sets the model: records, record types, keys, the catalogue, document types and views, kept apart from the data. ADRs 0108 to 0114 are built, as are records in sections (ADRs 0118 and 0126), released in 0.6.0. What is left: table items, which are later properties of a view (ADR 0111), and what the acceptance test of 0.6.0 asked for. Proposed on 2026-12-16, first: turning a table or the subsections of a section into a data set (B-410 to B-415, GitHub issues #67, #68 and #70).
-
-<!-- stanza: #s79zwndzjx -->
-### B-426: Plain words for data in the editor
-
-- size: S
-
-Release 0.7.0 should get authors to use data without needing to learn its model (product owner, 2026-12-16). The document editor uses the words of the model today: record type, data set, record, field. Where an author works on a page, use the words of the page: a table has columns and rows, a section has properties, a group of such sections is a list ("the list of requirements"), and the choice of what a column holds is "Values: number". The data editor and `stanza.yaml` keep the words of the model, and each place in the document editor that changes `stanza.yaml` says, in a short line, what it wrote there, so the model can be found and is never hidden. Go through the Properties tab, the hints, the messages and the commands, and write the words into `ux-principles`. Before B-411 and B-414, whose words follow it.
 
 <!-- stanza: #8kc0xp5xm5 -->
 ### B-411: A table becomes data from its column menus, design and ADR first

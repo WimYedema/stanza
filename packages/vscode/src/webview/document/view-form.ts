@@ -225,7 +225,7 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
       const rest = withoutKey(view);
       host.change(writeViewBlock(key.value === '' ? rest : { ...rest, key: key.value }));
     });
-    parts.push(field('Record', key));
+    parts.push(field('Row with ID', key));
   }
   return parts;
 }

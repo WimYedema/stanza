@@ -99,7 +99,7 @@ describe('the menu of a hint (ADR 0132)', () => {
     const records: EditorHint = {
       ...hint,
       kind: 'create-records',
-      label: 'Create records…',
+      label: 'Add properties to these sections…',
       conversion: { type: 'open', action: 'create-data-set' },
       key: 'create-records:text:B-1: First',
     };
@@ -108,7 +108,9 @@ describe('the menu of a hint (ADR 0132)', () => {
     expect(host.openAction).toHaveBeenCalledWith(records);
     expect(editor.useHint).not.toHaveBeenCalled();
     expect(host.flush).not.toHaveBeenCalled();
-    expect(host.say).toHaveBeenCalledWith('Create records: in the Properties tab.');
+    expect(host.say).toHaveBeenCalledWith(
+      'Add properties to these sections: in the Properties tab.',
+    );
     expect(root.hidden).toBe(true);
   });
 

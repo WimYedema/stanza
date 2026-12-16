@@ -46,8 +46,8 @@ const GUESS_LABELS: Readonly<Record<FieldGuess, string>> = {
   number: 'Number',
   date: 'Date',
   month: 'Month',
-  'yes-no': 'Yes or no',
-  list: 'List of text',
+  'yes-no': 'Checkbox',
+  list: 'Multiple values',
 };
 
 /**
@@ -61,7 +61,9 @@ function newFieldRows(record: RecordView, host: DataSectionsHost): HTMLElement[]
     el(
       'p',
       'inspector-subheading',
-      record.unknown.length === 1 ? 'A line that is no field' : 'Lines that are no field',
+      record.unknown.length === 1
+        ? 'A property that is not set up'
+        : 'Properties that are not set up',
     ),
   ];
   for (const line of record.unknown) {
@@ -80,8 +82,8 @@ function newFieldRows(record: RecordView, host: DataSectionsHost): HTMLElement[]
       el('span', 'value', line.value === '' ? '—' : line.value),
       choice,
       button(
-        `Add field ${line.name}`,
-        `Add the field ${line.name} to ${record.recordType} in stanza.yaml, and save it`,
+        `Add property ${line.name}`,
+        `Set up the property ${line.name} for every ${typeLabel(host, record.recordType)} in stanza.yaml, and save it`,
         () => {
           const guess = FIELD_GUESSES.find((each) => each === choice.value) ?? guessed;
           add({ recordType: record.recordType, name: line.name, guess, at: line.place });
@@ -95,7 +97,7 @@ function newFieldRows(record: RecordView, host: DataSectionsHost): HTMLElement[]
     el(
       'p',
       'muted',
-      `Add field writes the field into ${record.recordType} in stanza.yaml and saves it.`,
+      `Add property sets it up for every ${typeLabel(host, record.recordType)} in stanza.yaml and saves the file.`,
     ),
   );
   return parts;
@@ -148,19 +150,38 @@ function columnsOf(type: RecordType, header: readonly string[]): ReadonlyMap<str
   return columns;
 }
 
-/** What a field takes, said shortly: its kind, the values of a choice, what a reference names. */
+/**
+ * What a property takes, said shortly in the words of the editor (principle 19 of ux-principles):
+ * its type, the values of a choice, what a link goes to.
+ */
 function takes(type: RecordType['fields'][number]['type']): string {
   const value = type.kind === 'list' ? type.of : type;
-  const single =
-    value.kind === 'choice'
-      ? `one of ${value.values.join(', ')}`
-      : value.kind === 'reference'
-        ? `a key of ${value.to}`
-        : value.kind === 'date' && value.month
-          ? 'a date or a month'
-          : value.kind;
-  return type.kind === 'list' ? `a list of ${single}` : single;
+  const many = type.kind === 'list';
+  switch (value.kind) {
+    case 'choice':
+      return `${many ? 'one or more' : 'one'} of ${value.values.join(', ')}`;
+    case 'reference':
+      return `${many ? 'links' : 'a link'} to ${value.to}`;
+    case 'date':
+      return value.month ? 'a date or a month' : 'a date';
+    case 'yes-no':
+      return 'checkbox';
+    case 'rich-text':
+      return 'text with paragraphs';
+    case 'number':
+      return many ? 'multiple numbers' : 'a number';
+    case 'text':
+      return many ? 'multiple values' : 'text';
+  }
 }
+
+/** The label of a type of the project, or its name when the project does not have it. */
+function typeLabel(host: DataSectionsHost, name: string): string {
+  return host.recordTypes.find((each) => each.name === name)?.label ?? name;
+}
+
+/** A set as an author names it: its name with spaces, "risk-register" as "risk register". */
+export const setLabel = (set: string): string => set.replace(/-/g, ' ');
 
 /** The problems of the record at a place: those of the table whose path ends at that place. */
 function problemsAt(diagnostics: readonly Diagnostic[], place: number): readonly Diagnostic[] {
@@ -185,21 +206,25 @@ export function recordSection(
   const set = setOfTable(host.dataSets, table.id);
   const actions = el('div', 'inspector-actions');
   actions.append(
-    button('Edit record type', `Open the record type ${recordType} in the data editor`, () => {
+    button('Edit columns…', `Open the columns of ${recordType} in the data editor`, () => {
       host.openData({ recordType });
     }),
   );
   if (set !== undefined) {
     actions.append(
-      button('Show data set', `Open the set ${set} in the data editor`, () => {
+      button(`Show all ${setLabel(set)}`, `Open ${setLabel(set)} in the data editor`, () => {
         host.openData({ set });
       }),
     );
   }
   if (type === undefined) {
     return [
-      row('Record type', recordType),
-      el('p', 'error', `${recordType} is no record type of the project.`),
+      row('Each row is a', recordType),
+      el(
+        'p',
+        'error',
+        `The project has no type ${recordType}. Check the name in the table's settings, or add it in the data editor.`,
+      ),
       actions,
     ];
   }
@@ -207,13 +232,12 @@ export function recordSection(
     (level) => level.kind === 'row' && level.index !== undefined && level.cells !== undefined,
   );
   const place = current?.index ?? 0;
-  const parts: HTMLElement[] = [row('Record type', type.label)];
-  if (set !== undefined) parts.push(row('Data set', set));
+  const parts: HTMLElement[] = [row('Each row is a', type.label)];
   if (current === undefined || place === 0) {
-    parts.push(el('p', 'muted', 'Put the cursor in a row to see its record.'), actions);
+    parts.push(el('p', 'muted', 'Put the cursor in a row to see its values.'), actions);
     return parts;
   }
-  parts.push(el('p', 'inspector-subheading', `Record ${String(place)}`));
+  parts.push(el('p', 'inspector-subheading', `Row ${String(place)}`));
   const columns = columnsOf(type, table.header ?? []);
   for (const field of type.fields) {
     const column = columns.get(field.name);
@@ -253,28 +277,35 @@ export function sectionRecordSection(
   const set = setOfTable(host.dataSets, record.headingId);
   const actions = el('div', 'inspector-actions');
   actions.append(
-    button('Edit record type', `Open the record type ${recordType} in the data editor`, () => {
+    button('Edit properties…', `Open the properties of ${recordType} in the data editor`, () => {
       host.openData({ recordType });
     }),
   );
   if (set !== undefined) {
     actions.append(
-      button('Show data set', `Open the set ${set} in the data editor`, () => {
+      button(`Show all ${setLabel(set)}`, `Open ${setLabel(set)} in the data editor`, () => {
         host.openData({ set });
       }),
     );
   }
   if (type === undefined) {
     return [
-      row('Record type', recordType),
-      el('p', 'error', `${recordType} is no record type of the project.`),
+      row('Each section is a', recordType),
+      el(
+        'p',
+        'error',
+        `The project has no type ${recordType}. Check the document's type, or add it in the data editor.`,
+      ),
       actions,
     ];
   }
-  const parts: HTMLElement[] = [row('Record type', type.label)];
-  if (set !== undefined) parts.push(row('Data set', set));
+  const parts: HTMLElement[] = [row('Each section is a', type.label)];
   parts.push(
-    el('p', 'inspector-subheading', record.key === undefined ? 'Record' : `Record ${record.key}`),
+    el(
+      'p',
+      'inspector-subheading',
+      record.key === undefined ? type.label : `${type.label} ${record.key}`,
+    ),
   );
   const written = new Map(record.fields.map((field) => [field.name, field.value]));
   for (const field of type.fields) {
@@ -378,9 +409,9 @@ function sectionRecordBlocks(
   }
   return [
     {
-      label: `Records of ${type?.label ?? first.recordType}`,
+      label: `${type?.label ?? first.recordType} sections`,
       about: [
-        `${plural(records.length, 'record')} in sections`,
+        `${plural(records.length, 'section')} with properties`,
         ...(set === undefined ? [] : [set]),
       ].join(' · '),
       problems: count,
@@ -475,15 +506,15 @@ export function createDataSetSection(
     return [];
   }
   const name = el('input');
-  name.setAttribute('aria-label', 'Name of the data set');
+  name.setAttribute('aria-label', 'Name of the type');
   name.value = dataSetName(document.meta.title);
   const prefix = el('input');
   prefix.setAttribute('aria-label', 'Prefix of the keys');
   prefix.value = keyPrefix(heading.text ?? '', name.value);
   const said = el('p', 'muted');
   const go = button(
-    'Create data set',
-    'Make a record type, document type and set in stanza.yaml, and save it',
+    'Add properties to these sections',
+    'Set up a type for these sections in stanza.yaml, and save it',
     () => {
       create({ name: name.value.trim(), level, prefix: prefix.value.trim() });
     },
@@ -508,21 +539,21 @@ export function createDataSetSection(
     const given =
       plan.keys.length === 0
         ? ''
-        : `, and gives ${count(plan.keys.length, 'heading')} a key, from ${plan.keys[0] ?? ''}`;
+        : `, and gives ${count(plan.keys.length, 'heading')} an ID, from ${plan.keys[0] ?? ''}`;
     said.textContent =
-      `Adds the record type, document type and set ${wanted} to stanza.yaml and saves it. ` +
-      `In this document, sets type: ${wanted}${given}. ` +
-      `The ${count(plan.headings, 'heading')} at level ${String(level)} become records.`;
+      `Sets up the type ${wanted} in stanza.yaml and saves it. ` +
+      `In this document, sets its type to ${wanted}${given}. ` +
+      `${count(plan.headings, 'section')} at level ${String(level)} get properties.`;
   };
   name.addEventListener('input', update);
   prefix.addEventListener('input', update);
   update();
   const form = el('div', 'inspector-new-field');
-  form.append(el('span', 'term', 'Name'), name, el('span', 'term', 'Key prefix'), prefix);
+  form.append(el('span', 'term', 'Name'), name, el('span', 'term', 'ID prefix'), prefix);
   const actions = el('div', 'inspector-actions');
   actions.append(go);
   return [
-    el('p', 'muted', 'Make the headings at this level records of a data set, with a key in each.'),
+    el('p', 'muted', 'Give the sections at this level properties, and an ID in each heading.'),
     form,
     said,
     actions,
