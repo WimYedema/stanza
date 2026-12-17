@@ -10,6 +10,7 @@ import {
   plainCell,
   plainCellInlines,
   type Block,
+  type ColumnAlign,
   type CellBlock,
   type Diagnostic,
   type Document,
@@ -320,7 +321,7 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
         emit(parseList(state, token));
         break;
       case 'table_open':
-        emit(parseTable(state, token));
+        emit(parseTable(state));
         break;
       case 'fence':
         state.pos += 1;
@@ -513,12 +514,13 @@ function annotateBlock(
       token,
     );
   }
-  if (annotation.widths === undefined) return identify(block, annotation);
-  if (block.type !== 'table') {
+  const aligned = withAlign(state, block, annotation.align, token);
+  if (annotation.widths === undefined) return identify(aligned, annotation);
+  if (aligned.type !== 'table') {
     report(state, 'warning', 'widths-not-table', 'Widths apply to tables only.', token);
-    return identify(block, annotation);
+    return identify(aligned, annotation);
   }
-  if (annotation.widths.length !== block.header.length) {
+  if (annotation.widths.length !== aligned.header.length) {
     report(
       state,
       'warning',
@@ -526,9 +528,38 @@ function annotateBlock(
       'The number of widths differs from the number of columns.',
       token,
     );
-    return identify(block, annotation);
+    return identify(aligned, annotation);
   }
-  return { ...identify(block, annotation), widths: annotation.widths };
+  return { ...identify(aligned, annotation), widths: annotation.widths };
+}
+
+/**
+ * A table with the alignment of its annotation (ADR 0154), which comes before the markers of its
+ * delimiter row; a block that is no table, or a count that is not the count of columns, is
+ * reported and the alignment left out.
+ */
+function withAlign(
+  state: State,
+  block: Block,
+  align: readonly ColumnAlign[] | undefined,
+  token: Token,
+): Block {
+  if (align === undefined) return block;
+  if (block.type !== 'table') {
+    report(state, 'warning', 'align-not-table', 'Align applies to tables only.', token);
+    return block;
+  }
+  if (align.length !== block.header.length) {
+    report(
+      state,
+      'warning',
+      'align-mismatch',
+      'The number of words of align differs from the number of columns.',
+      token,
+    );
+    return block;
+  }
+  return { ...block, align };
 }
 
 function parseList(state: State, open: Token): Block {
@@ -553,13 +584,13 @@ function parseList(state: State, open: Token): Block {
   return { type: 'list', kind, items };
 }
 
-function parseTable(state: State, open: Token): Block {
+function parseTable(state: State): Block {
   state.pos += 1;
   const header: TableCell[][] = [];
   const rows: TableCell[][] = [];
   let inHead = false;
   let current: TableCell[] | undefined;
-  let aligned = false;
+  const markers: ColumnAlign[] = [];
 
   while (state.pos < state.tokens.length) {
     const token = state.tokens[state.pos];
@@ -581,27 +612,26 @@ function parseTable(state: State, open: Token): Block {
         break;
       case 'th_open':
       case 'td_open':
-        if (token.attrGet('style') !== null) aligned = true;
+        if (inHead) markers.push(markerOf(String(token.attrGet('style') ?? '')));
         current?.push(plainCell(inlineRuns(state, state.tokens[state.pos], token)));
         state.pos += 2; // the inline token and the cell's closing token
         break;
     }
   }
 
-  if (aligned) {
-    report(
-      state,
-      'warning',
-      'table-alignment-unsupported',
-      'Column alignment is not supported.',
-      open,
-    );
-  }
   const columns = header[0]?.length ?? 0;
   // The Markdown parser already drops cells beyond the header, as GitHub does.
   const fit = (row: TableCell[]): TableCell[] =>
     Array.from({ length: columns }, (_, i) => row[i] ?? plainCell([]));
-  return { type: 'table', header: fit(header[0] ?? []), rows: rows.map(fit) };
+  // The markers of the delimiter row (`---:`) are read into the alignment, which the formatter
+  // writes in the annotation (ADR 0154).
+  const align = markers.length === columns && markers.some((each) => each !== 'default');
+  return {
+    type: 'table',
+    header: fit(header[0] ?? []),
+    rows: rows.map(fit),
+    ...(align ? { align: markers } : {}),
+  };
 }
 
 function fenceBlock(state: State, token: Token): Block {
@@ -862,4 +892,10 @@ export function parseInlineText(
   return block?.type === 'table' && block.rows[0]?.[0] !== undefined
     ? plainCellInlines(block.rows[0][0])
     : undefined;
+}
+
+/** The alignment that markdown-it gives a cell of a pipe table, as `text-align:right`. */
+function markerOf(style: string | null): ColumnAlign {
+  const found = /text-align:\s*(left|center|right)/u.exec(style ?? '')?.[1];
+  return found === 'left' || found === 'center' || found === 'right' ? found : 'default';
 }

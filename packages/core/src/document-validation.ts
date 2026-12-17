@@ -254,6 +254,15 @@ export function validateDocument(
         id,
       );
     }
+    if (table.align !== undefined && table.align.length !== columns) {
+      report(
+        'error',
+        'table-align-mismatch',
+        `There are ${String(table.align.length)} words of align for ${String(columns)} columns.`,
+        path,
+        id,
+      );
+    }
     table.header.forEach((cell, index) => {
       checkCell(cell, cellStyle, `${path}.header[${String(index)}]`);
     });

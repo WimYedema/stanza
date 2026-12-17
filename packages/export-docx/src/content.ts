@@ -25,6 +25,7 @@ import {
   resolveBreakStyle,
   resolveTableStyle,
   type Block,
+  type ColumnAlign,
   type Break,
   type CodeBlock,
   type CaptionKind,
@@ -50,6 +51,7 @@ import {
   type TableCell as TableCellBlock,
 } from '@stanza/core';
 import {
+  AlignmentType,
   Bookmark,
   ExternalHyperlink,
   ImageRun,
@@ -594,6 +596,13 @@ function percent(weight: number, total: number): `${number}%` {
   return `${String(Math.round((weight / total) * 10000) / 100)}%` as `${number}%`;
 }
 
+/** The alignment of a paragraph of a cell, for the alignment of its column (ADR 0154). */
+const CELL_ALIGNMENTS = {
+  left: AlignmentType.LEFT,
+  center: AlignmentType.CENTER,
+  right: AlignmentType.RIGHT,
+} as const;
+
 function tableCell(
   cell: TableCellBlock,
   style: StyleName,
@@ -602,7 +611,10 @@ function tableCell(
   context: BuildContext,
   path: string,
   runContext?: RunContext,
+  align: ColumnAlign = 'default',
 ): TableCell {
+  // The alignment of the column (ADR 0154) is the paragraphs' own; their lists keep their style's.
+  const aligned = align === 'default' ? {} : { alignment: CELL_ALIGNMENTS[align] };
   const paragraphs = cell.blocks.flatMap((block, index): Paragraph[] => {
     if (block.type === 'list') {
       // The lists of a cell are numbered like any other, from the stylesheet's list styles.
@@ -614,12 +626,16 @@ function tableCell(
       index === 0 ? bookmarks : [],
       inlineChildren(block.content, style, context, runContext),
     );
-    return [new Paragraph({ style: wordStyleId(style), children })];
+    return [new Paragraph({ style: wordStyleId(style), ...aligned, children })];
   });
   // Word needs a paragraph in every cell.
   if (paragraphs.length === 0) {
     paragraphs.push(
-      new Paragraph({ style: wordStyleId(style), children: inNamedBookmarks(bookmarks, []) }),
+      new Paragraph({
+        style: wordStyleId(style),
+        ...aligned,
+        children: inNamedBookmarks(bookmarks, []),
+      }),
     );
   }
   return new TableCell({
@@ -680,6 +696,7 @@ function buildTable(
         context,
         `${path}.header[${String(column)}]`,
         runContext,
+        table.align?.[column],
       ),
     ),
   });
@@ -707,6 +724,7 @@ function buildTable(
             context,
             `${path}.rows[${String(rowIndex)}][${String(column)}]`,
             column === 0 && table.headerColumn === true ? runContext : undefined,
+            table.align?.[column],
           ),
         ),
       }),

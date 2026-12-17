@@ -72,10 +72,18 @@ export interface ListItem {
   readonly blocks: readonly ListItemBlock[];
 }
 
+/** How a column of a table is aligned (ADR 0154). */
+export type ColumnAlign = 'left' | 'center' | 'right' | 'default';
+
 export interface Table extends BlockBase {
   readonly type: 'table';
   /** Relative column weights; absent means autofit. */
   readonly widths?: readonly number[];
+  /**
+   * The alignment of each column, `align="…"` in its annotation (ADR 0154); `default` leaves it to
+   * the paragraph style, or right for a number field. Absent means all are `default`.
+   */
+  readonly align?: readonly ColumnAlign[];
   /** The record type of its rows, `type="…"` in its annotation (ADR 0108). */
   readonly recordType?: string;
   /**

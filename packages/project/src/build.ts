@@ -9,6 +9,7 @@ import { DOCUMENT_SUFFIX } from './files.js';
 import { loadProject } from './load.js';
 import { referenceTargets } from './reference-links.js';
 import { readBuildInformation, withBuildValues, type BuildInformation } from './build-values.js';
+import { withColumnAlignments } from './column-alignments.js';
 import { sourceStamps, type SourceRevisions } from './revisions.js';
 import type { ProjectStorage } from './storage.js';
 
@@ -118,7 +119,10 @@ export async function buildProject(
     const effective = {
       ...drawDocumentRecords(
         withoutOwnKeys(
-          drawDocumentViews(document, views, stylesheet.values),
+          withColumnAlignments(
+            drawDocumentViews(document, views, stylesheet.values),
+            settings.recordTypes ?? [],
+          ),
           settings.recordTypes ?? [],
         ),
         settings.documentTypes ?? [],

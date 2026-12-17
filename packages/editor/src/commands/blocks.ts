@@ -5,6 +5,7 @@
 import {
   breakStyles,
   maxHeadingLevel,
+  type ColumnAlign,
   type HeadingLevel,
   type StyleName,
   type Stylesheet,
@@ -358,6 +359,42 @@ export function planSetView(state: EditorState, text: string): Plan {
   const tr = state.tr.setNodeMarkup(selected.pos, undefined, { ...selected.node.attrs, text });
   tr.setSelection(NodeSelection.create(tr.doc, selected.pos));
   return done(tr);
+}
+
+/**
+ * Sets the alignment of a column of the table with an ID (ADR 0154), from the column's menu: the
+ * other columns keep theirs, and a table whose columns are all `default` has no `align`.
+ */
+export function planColumnAlign(
+  state: EditorState,
+  table: string,
+  column: number,
+  align: ColumnAlign,
+): Plan {
+  let found: { node: EditorNode; pos: number } | undefined;
+  state.doc.descendants((node, pos) => {
+    if (found !== undefined) return false;
+    if (node.type.name === 'table' && node.attrs['id'] === table) {
+      found = { node, pos };
+      return false;
+    }
+    return true;
+  });
+  if (found === undefined) return refuse('not-applicable', 'The table is not in the document.');
+  const columns = found.node.firstChild?.childCount ?? 0;
+  if (!Number.isInteger(column) || column < 0 || column >= columns) {
+    return refuse('invalid-argument', 'The table has no such column.');
+  }
+  const before: unknown = found.node.attrs['align'];
+  const current = Array.isArray(before) ? (before as ColumnAlign[]) : [];
+  const next = Array.from({ length: columns }, (_, index) =>
+    index === column ? align : (current[index] ?? 'default'),
+  );
+  const value = next.every((each) => each === 'default') ? null : next;
+  if (JSON.stringify(value) === JSON.stringify(before ?? null)) {
+    return refuse('not-applicable', 'The column is aligned so already.');
+  }
+  return done(state.tr.setNodeMarkup(found.pos, undefined, { ...found.node.attrs, align: value }));
 }
 
 const KIND = /^[a-z][a-z0-9-]*$/;

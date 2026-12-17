@@ -286,6 +286,20 @@ describe('exportDocx', () => {
     expect(documentXml).not.toContain('bookmark');
   });
 
+  it('aligns the paragraphs of the cells of a column (ADR 0154)', async () => {
+    const { documentXml } = await build(
+      '<!-- stanza: align="- right" -->\n| Name | Cost |\n| --- | --- |\n| Fire | 12 |\n',
+    );
+    const cells = [...documentXml.matchAll(/<w:tc>.*?<\/w:tc>/gs)].map((match) => match[0]);
+    expect(cells).toHaveLength(4);
+    expect(cells.map((cell) => cell.includes('<w:jc w:val="right"/>'))).toEqual([
+      false,
+      true,
+      false,
+      true,
+    ]);
+  });
+
   it('writes the title and authors into the core properties', async () => {
     const { coreXml } = await build(
       'Text.\n',

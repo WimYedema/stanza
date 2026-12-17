@@ -7,6 +7,7 @@ import {
   type HeadingLevel,
   type RecordType,
   type StyleName,
+  type ColumnAlign,
   type Stylesheet,
   type VariantMark,
 } from '@stanza/core';
@@ -41,6 +42,7 @@ import {
   planMoveLevel,
   planParagraph,
   planSetView,
+  planColumnAlign,
   planStanzaBlock,
   planStyle,
 } from './commands/blocks.js';
@@ -145,6 +147,13 @@ export type EditorCommand =
    * The view keeps its ID, style and caption.
    */
   | { readonly type: 'set-view'; readonly text: string }
+  /** The alignment of a column of the table with an ID, from its menu (ADR 0154). */
+  | {
+      readonly type: 'set-column-align';
+      readonly table: string;
+      readonly column: number;
+      readonly align: ColumnAlign;
+    }
   /**
    * A row, which in a table of records gets the next key of its type's sequence (B-393); the
    * editor gives the record types.
@@ -275,6 +284,8 @@ function plan(
       return planSetFigure(state, command);
     case 'set-view':
       return planSetView(state, command.text);
+    case 'set-column-align':
+      return planColumnAlign(state, command.table, command.column, command.align);
     case 'insert-caption':
       return planInsertCaption(state, stylesheet);
     default:
