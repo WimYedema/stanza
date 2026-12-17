@@ -18,13 +18,21 @@ export {
 export {
   editProjectData,
   editProjectDataSteps,
+  editRecordTypeFile,
+  recordTypeFileText,
   type DataChange,
   type DataEdit,
   type DataEditFailure,
   type DataPart,
   type DataStep,
   type DataValue,
+  type TypeFileContext,
 } from './edit-project-data.js';
+export {
+  editProjectFiles,
+  type ProjectFiles,
+  type ProjectFilesEdit,
+} from './edit-project-files.js';
 export { checkDocumentText, checkParsedDocument, type CheckResult } from './check.js';
 export { DOCUMENT_FORMAT_VERSION, FORMAT_VERSION } from './front-matter.js';
 export {
@@ -35,7 +43,7 @@ export {
   type LegacyRewrite,
 } from './legacy.js';
 export { blockStartLines, parseCellMarkdown, parseDocument, type ParseResult } from './parse.js';
-export { parseProject, type ProjectParseResult } from './project.js';
+export { parseProject, type ProjectParseOptions, type ProjectParseResult } from './project.js';
 export {
   completeRecordTable,
   completeRecordTables,
@@ -63,6 +71,7 @@ export {
   type DataFileOptions,
 } from './data-files.js';
 export { completeDataRecords, writeDataFile } from './data-file-write.js';
+export { parseRecordTypeFile, type RecordTypeFileResult } from './data-settings.js';
 export { completeForm, formProblems, formRecord, formRows, type FormRow } from './forms.js';
 export { decodeUtf8 } from './utf8.js';
 export {

@@ -21,7 +21,6 @@ import {
   LEGACY_FORMAT_MESSAGE,
   checkParsedDocument,
   parseDocument,
-  parseProject,
   parseStylesheet,
   type ParseResult,
 } from '@stanza/format';
@@ -35,6 +34,7 @@ import { hasErrors, inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { DOCUMENT_SUFFIX, PROJECT_FILE, findDocuments, readText } from './files.js';
 import { LEGACY_PROJECT_FILE } from './migrate.js';
 import type { ProjectStorage } from './storage.js';
+import { parseProjectWithTypes } from './type-files.js';
 
 export interface LoadedDocument {
   /** Relative to the project root, with `/` separators. */
@@ -122,9 +122,11 @@ export async function loadProjectConfiguration(
     await explainLegacyProject(storage, diagnostics);
     return stopped();
   }
-  const project = parseProject(projectText);
-  diagnostics.push(...inFile(PROJECT_FILE, project.diagnostics));
-  if (hasErrors(project.diagnostics)) return stopped();
+  // The record types in files of their own are part of the project file (ADR 0151).
+  const read = await parseProjectWithTypes(storage, projectText);
+  diagnostics.push(...read.diagnostics);
+  if (hasErrors(read.diagnostics)) return stopped();
+  const { project } = read;
   const { settings } = project;
 
   const stylesheetText = await readText(storage, settings.stylesheet, diagnostics);

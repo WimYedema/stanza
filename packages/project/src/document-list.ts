@@ -1,6 +1,7 @@
 import { editDocumentList, parseProject, type DocumentListEdit } from '@stanza/format';
 import { findDocuments, PROJECT_FILE } from './files.js';
 import type { ProjectStorage } from './storage.js';
+import { readTypeFiles } from './type-files.js';
 
 export interface DocumentListPlan {
   readonly before: string;
@@ -13,12 +14,13 @@ export async function planDocumentAppend(
   path: string,
 ): Promise<DocumentListPlan> {
   const before = await storage.readText(PROJECT_FILE);
-  const parsed = parseProject(before);
+  const { types } = await readTypeFiles(storage);
+  const parsed = parseProject(before, { types });
   if (parsed.diagnostics.some((d) => d.severity === 'error')) {
     throw new Error('Fix the errors in stanza.yaml before adding a document.');
   }
   if (parsed.settings.documents === undefined) return { before, after: before };
-  const edit = editDocumentList(before, { kind: 'append', path });
+  const edit = editDocumentList(before, { kind: 'append', path }, { types });
   if (!edit.ok) throw new Error(edit.message);
   return { before, after: edit.text };
 }
@@ -47,10 +49,12 @@ export async function applyDocumentListPlan(
 /** Captures the same deterministic discovery order used when the outline is implicit. */
 export async function initializeDocumentList(storage: ProjectStorage): Promise<DocumentListEdit> {
   const before = await storage.readText(PROJECT_FILE);
-  const edit = editDocumentList(before, {
-    kind: 'initialize',
-    paths: await findDocuments(storage),
-  });
+  const { types } = await readTypeFiles(storage);
+  const edit = editDocumentList(
+    before,
+    { kind: 'initialize', paths: await findDocuments(storage) },
+    { types },
+  );
   if (edit.ok) await applyDocumentListPlan(storage, { before, after: edit.text });
   return edit;
 }

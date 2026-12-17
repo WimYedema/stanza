@@ -99,6 +99,7 @@ const CODES = {
   'invalid-link-scheme': reading(),
   'unknown-page-template': reading(),
   'invalid-record-type': reading(),
+  'duplicate-record-type': reading(),
   'invalid-data-set': reading(),
   'invalid-source': reading(),
   'invalid-check': reading(),

@@ -20,7 +20,6 @@ import {
   dataFileFormat,
   decodeUtf8,
   parseDocument,
-  parseProject,
   serializeDocument,
   readDataFile,
   writeDataFile,
@@ -30,6 +29,7 @@ import { inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { DOCUMENT_SUFFIX, PROJECT_FILE, findDocuments, readText } from './files.js';
 import { loadProject } from './load.js';
 import type { ProjectStorage } from './storage.js';
+import { parseProjectWithTypes } from './type-files.js';
 import { hasView, viewData, writeDocumentViews, type ViewData } from './views.js';
 
 export interface FormatOptions {
@@ -309,10 +309,11 @@ async function projectSettings(storage: ProjectStorage): Promise<FormatSettings>
   } catch {
     return { recordTypes: [], documentTypes: [], data: [] };
   }
-  const parsed = parseProject(text);
-  if (parsed.diagnostics.some((d) => d.severity === 'error')) {
+  const read = await parseProjectWithTypes(storage, text);
+  if (read.diagnostics.some((d) => d.severity === 'error')) {
     return { recordTypes: [], documentTypes: [], data: [] };
   }
+  const parsed = read.project;
   const recordTypes = parsed.settings.recordTypes ?? [];
   const documentTypes = parsed.settings.documentTypes ?? [];
   const data = parsed.settings.data ?? [];

@@ -4,26 +4,68 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   editProjectDataSteps,
+  editProjectFiles,
   parseDocument,
   parseProject,
+  parseRecordTypeFile,
   planRecordSetup,
   planTableData,
   serializeDocument,
   withTableData,
+  type DataStep,
   type TableDataPlan,
 } from '@stanza/format';
 import { loadProject, type LoadedProject, type ProjectStorage } from '@stanza/project';
 import type { FieldDraft } from '../shared/data-protocol.js';
 import { placedViews, recordSets } from './data-model.js';
 import {
-  addFieldEdit,
+  addFieldSteps,
   changedType,
-  createDataSetEdit,
+  createDataSetSteps,
   fieldDeclaration,
-  tableDataEdit,
+  tableDataSteps,
   fieldEffect,
   fieldSteps,
 } from './field-change.js';
+
+/** A project file with no type files of their own. */
+const only = (project: string) => ({ project, types: new Map<string, string>() });
+
+/** The steps made over a project file with no type files; it fails the test when refused. */
+function applied(project: string, steps: readonly DataStep[]) {
+  const edit = editProjectFiles(only(project), steps);
+  if (!edit.ok) throw new Error(edit.message);
+  return edit;
+}
+
+/** The record type a type file holds. */
+function typeIn(name: string, text: string | undefined) {
+  const read = parseRecordTypeFile(name, text ?? '');
+  expect(read.diagnostics).toEqual([]);
+  return read.type;
+}
+
+/** A project in memory, read only. */
+function memoryOf(files: ReadonlyMap<string, string>): ProjectStorage {
+  return {
+    readText: (path) => {
+      const text = files.get(path);
+      return text === undefined ? Promise.reject(new Error(path)) : Promise.resolve(text);
+    },
+    readBytes: (path) => Promise.reject(new Error(path)),
+    list: (directory) =>
+      Promise.resolve(
+        [...files.keys()]
+          .filter((path) => (directory === '' ? true : path.startsWith(`${directory}/`)))
+          .map((path) => (directory === '' ? path : path.slice(directory.length + 1)))
+          .map((path) => path.split('/'))
+          .map((parts) => ({ name: parts[0] ?? '', directory: parts.length > 1 }))
+          .filter((entry, index, all) => all.findIndex((e) => e.name === entry.name) === index),
+      ),
+    writeFile: () => Promise.reject(new Error('read only')),
+    writeText: () => Promise.reject(new Error('read only')),
+  };
+}
 
 const EXAMPLE = fileURLToPath(new URL('../../../../examples/risk-register', import.meta.url));
 
@@ -110,7 +152,7 @@ describe('fieldEffect', () => {
     const risk = settings?.recordTypes?.find((type) => type.name === 'risk');
     if (settings === undefined || risk === undefined) throw new Error('No risk.');
     return fieldEffect(
-      text,
+      only(text),
       project,
       recordSets(project, settings),
       placedViews(project),
@@ -157,18 +199,36 @@ record-types:
 `;
 
   it('adds the field with its guessed type at its place, and keeps the comment', () => {
-    const edit = addFieldEdit(text, { recordType: 'item', name: 'due', guess: 'month', at: 2 });
-    if (!edit.ok) throw new Error(edit.message);
-    expect(edit.text).toContain('# The items.');
-    const { settings } = parseProject(edit.text);
+    const edit = applied(
+      text,
+      addFieldSteps({ recordType: 'item', name: 'due', guess: 'month', at: 2 }),
+    );
+    expect(edit.types.size).toBe(0);
+    expect(edit.project).toContain('# The items.');
+    const { settings } = parseProject(edit.project);
     const item = settings.recordTypes?.find((type) => type.name === 'item');
     expect(item?.fields.map((field) => field.name)).toEqual(['number', 'title', 'due', 'text']);
     expect(item?.fields[2]?.type).toEqual({ kind: 'date', month: true });
   });
 
   it('refuses a field that the type has', () => {
-    expect(addFieldEdit(text, { recordType: 'item', name: 'title', guess: 'text', at: 0 }).ok).toBe(
-      false,
+    const steps = addFieldSteps({ recordType: 'item', name: 'title', guess: 'text', at: 0 });
+    expect(editProjectFiles(only(text), steps).ok).toBe(false);
+  });
+
+  it('adds the field to the file of a type of its own (ADR 0151)', () => {
+    const files = {
+      project: 'stanza-format: 1\nstylesheet: styles/default.yaml\n',
+      types: new Map([['item', '# An item.\nfields:\n  title: { type: text }\n']]),
+    };
+    const edit = editProjectFiles(
+      files,
+      addFieldSteps({ recordType: 'item', name: 'due', guess: 'month', at: 1 }),
+    );
+    if (!edit.ok) throw new Error(edit.message);
+    expect(edit.project).toBe(files.project);
+    expect(edit.types.get('item')).toBe(
+      '# An item.\nfields:\n  title: { type: text }\n  due: { type: date, month: true }\n',
     );
   });
 });
@@ -202,16 +262,15 @@ The north wall first.
       level: 2,
       prefix: 'T-',
     });
-    const edit = createDataSetEdit(settings, {
-      name: 'plans',
-      level: 2,
-      prefix: 'T-',
-      fields: plan.fields,
-    });
-    if (!edit.ok) throw new Error(edit.message);
-    expect(edit.text).toContain('# The look.');
-    const parsed = parseProject(edit.text).settings;
-    const type = parsed.recordTypes?.find((each) => each.name === 'plans');
+    const edit = applied(
+      settings,
+      createDataSetSteps({ name: 'plans', level: 2, prefix: 'T-', fields: plan.fields }),
+    );
+    expect(edit.project).toContain('# The look.');
+    // The type is a file of its own; the document type and set are in stanza.yaml (ADR 0151).
+    expect([...edit.created]).toEqual(['plans']);
+    expect(edit.project).not.toContain('record-types');
+    const type = typeIn('plans', edit.types.get('plans'));
     expect(type?.key).toBe('number');
     expect(type?.fields.map((field) => field.name)).toEqual([
       'number',
@@ -221,29 +280,12 @@ The north wall first.
       'text',
     ]);
     const files = new Map([
-      ['stanza.yaml', edit.text],
+      ['stanza.yaml', edit.project],
+      ['types/plans.yaml', edit.types.get('plans') ?? ''],
       ['plans.stanza.md', serializeDocument(plan.document)],
       ['styles/register.yaml', await readFile(join(EXAMPLE, 'styles/register.yaml'), 'utf8')],
     ]);
-    const memory: ProjectStorage = {
-      readText: (path) => {
-        const text = files.get(path);
-        return text === undefined ? Promise.reject(new Error(path)) : Promise.resolve(text);
-      },
-      readBytes: (path) => Promise.reject(new Error(path)),
-      list: (directory) =>
-        Promise.resolve(
-          [...files.keys()]
-            .filter((path) => (directory === '' ? true : path.startsWith(`${directory}/`)))
-            .map((path) => (directory === '' ? path : path.slice(directory.length + 1)))
-            .map((path) => path.split('/'))
-            .map((parts) => ({ name: parts[0] ?? '', directory: parts.length > 1 }))
-            .filter((entry, index, all) => all.findIndex((e) => e.name === entry.name) === index),
-        ),
-      writeFile: () => Promise.reject(new Error('read only')),
-      writeText: () => Promise.reject(new Error('read only')),
-    };
-    const project = await loadProject(memory);
+    const project = await loadProject(memoryOf(files));
     const problems = project.diagnostics.filter((each) => each.severity === 'error');
     expect(problems).toEqual([]);
     const set = project.data.find((each) => each.name === 'plans')?.set;
@@ -274,8 +316,7 @@ ${rows}
   if ('refused' in plan) throw new Error(plan.refused);
   const settings =
     'stanza-format: 1\nstylesheet: styles/register.yaml\ndocuments:\n  - plan.stanza.md\n';
-  const edit = tableDataEdit(settings, plan);
-  if (!edit.ok) throw new Error(edit.message);
+  const edit = applied(settings, tableDataSteps(plan));
   const keys = ['k1', 'k2', 'k3', 'k4'];
   const typed = serializeDocument({
     ...parsed,
@@ -290,53 +331,40 @@ ${rows}
     ),
   });
   const files = new Map([
-    ['stanza.yaml', edit.text],
+    ['stanza.yaml', edit.project],
+    ...[...edit.types].map(([name, text]): [string, string] => [`types/${name}.yaml`, text]),
     ['plan.stanza.md', typed],
     ['styles/register.yaml', await readFile(join(EXAMPLE, 'styles/register.yaml'), 'utf8')],
   ]);
-  const memory: ProjectStorage = {
-    readText: (path) => {
-      const text = files.get(path);
-      return text === undefined ? Promise.reject(new Error(path)) : Promise.resolve(text);
-    },
-    readBytes: (path) => Promise.reject(new Error(path)),
-    list: (directory) =>
-      Promise.resolve(
-        [...files.keys()]
-          .filter((path) => (directory === '' ? true : path.startsWith(`${directory}/`)))
-          .map((path) => (directory === '' ? path : path.slice(directory.length + 1)))
-          .map((path) => path.split('/'))
-          .map((parts) => ({ name: parts[0] ?? '', directory: parts.length > 1 }))
-          .filter((entry, index, all) => all.findIndex((e) => e.name === entry.name) === index),
-      ),
-    writeFile: () => Promise.reject(new Error('read only')),
-    writeText: () => Promise.reject(new Error('read only')),
-  };
-  return { project: await loadProject(memory), plan, typed };
+  return { project: await loadProject(memoryOf(files)), plan, typed };
 }
 
 describe('the edit of a table that becomes data (ADR 0145)', () => {
-  it('writes the record type with its label, key and fields, and no set', () => {
+  it('writes the record type with its label, key and fields to its own file, and no set', () => {
     const settings = 'stanza-format: 1\nstylesheet: styles/default.yaml\n';
-    const edit = tableDataEdit(settings, {
-      name: 'risks',
-      label: 'Risks',
-      key: 'id',
-      fields: [
-        { name: 'id', label: 'ID', type: { kind: 'text' }, required: true },
-        {
-          name: 'status',
-          label: 'Status',
-          type: { kind: 'choice', values: ['open', 'closed'] },
-          required: false,
-        },
-        { name: 'due', label: 'Due', type: { kind: 'date', month: true }, required: false },
-      ],
-    });
-    if (!edit.ok) throw new Error(edit.message);
-    const { settings: read, diagnostics } = parseProject(edit.text);
-    expect(diagnostics).toEqual([]);
-    const type = read.recordTypes?.find((each) => each.name === 'risks');
+    const edit = applied(
+      settings,
+      tableDataSteps({
+        name: 'risks',
+        label: 'Risks',
+        key: 'id',
+        fields: [
+          { name: 'id', label: 'ID', type: { kind: 'text' }, required: true },
+          {
+            name: 'status',
+            label: 'Status',
+            type: { kind: 'choice', values: ['open', 'closed'] },
+            required: false,
+          },
+          { name: 'due', label: 'Due', type: { kind: 'date', month: true }, required: false },
+        ],
+      }),
+    );
+    // The type is a file of its own, and the table names its set by its type: stanza.yaml is as it
+    // was (ADR 0151).
+    expect(edit.project).toBe(settings);
+    expect([...edit.created]).toEqual(['risks']);
+    const type = typeIn('risks', edit.types.get('risks'));
     expect(type?.label).toBe('Risks');
     expect(type?.key).toBe('id');
     expect(
@@ -346,8 +374,6 @@ describe('the edit of a table that becomes data (ADR 0145)', () => {
       ['status', 'Status', { kind: 'choice', values: ['open', 'closed'] }, false],
       ['due', 'Due', { kind: 'date', month: true }, false],
     ]);
-    // The table names its set by its type: the catalogue gets no entry (ADR 0151).
-    expect(read.data).toBeUndefined();
   });
 
   it('gives a project that reads the table as records, with the first column as the ID', async () => {
@@ -372,12 +398,14 @@ describe('the edit of a table that becomes data (ADR 0145)', () => {
   });
 
   it("writes no key for a type with Stanza's own key", () => {
-    const edit = tableDataEdit('stanza-format: 1\n', {
-      name: 'notes',
-      label: 'Notes',
-      fields: [{ name: 'note', label: 'Note', type: { kind: 'text' }, required: false }],
-    });
-    if (!edit.ok) throw new Error(edit.message);
-    expect(parseProject(edit.text).settings.recordTypes?.[0]?.key).toBeUndefined();
+    const edit = applied(
+      'stanza-format: 1\nstylesheet: styles/default.yaml\n',
+      tableDataSteps({
+        name: 'notes',
+        label: 'Notes',
+        fields: [{ name: 'note', label: 'Note', type: { kind: 'text' }, required: false }],
+      }),
+    );
+    expect(typeIn('notes', edit.types.get('notes'))?.key).toBeUndefined();
   });
 });

@@ -29,14 +29,6 @@ record-types:
       name: { type: text, required: true }
       team: { type: text }
       budget: { label: 'Budget (EUR)', type: number }
-  action:
-    key: number
-    fields:
-      number: { label: 'No.', type: text, required: true, sequence: 'A-00' }
-      title: { label: 'Action', type: text, required: true }
-      risk: { type: reference, to: risk }
-      due: { type: date }
-      done: { type: yes-no }
 
 data:
   risks: { source: 'data/risks.yaml', type: risk, owned: true }

@@ -9,7 +9,9 @@ import {
   type YAMLMap,
   type YAMLSeq,
 } from 'yaml';
-import { parseProject } from './project.js';
+import { validateProjectSettings, type Diagnostic, type ProjectSettings } from '@stanza/core';
+import { parseRecordTypeFile } from './data-settings.js';
+import { parseProject, type ProjectParseOptions } from './project.js';
 
 /**
  * Edits of the text of the data part of `stanza.yaml` (ADR 0114): record types, their fields and
@@ -296,10 +298,30 @@ function childOf(parent: unknown, segment: Segment): Found | undefined {
   return undefined;
 }
 
-function find(root: YAMLMap, path: Path): Found | undefined {
-  let node: unknown = root;
+/**
+ * The top of the text being edited: the mapping of `stanza.yaml`, or that of a record type in a
+ * file of its own (ADR 0151), which stands at `base`, its path in `stanza.yaml`. Paths are written
+ * as in `stanza.yaml` either way.
+ */
+interface Root {
+  readonly map: YAMLMap;
+  readonly base: Path;
+}
+
+/** The path within the text, or undefined for a path outside what the text holds. */
+function local(root: Root, path: Path): Path | undefined {
+  if (path.length < root.base.length) return undefined;
+  return root.base.every((segment, index) => path[index] === segment)
+    ? path.slice(root.base.length)
+    : undefined;
+}
+
+function find(root: Root, path: Path): Found | undefined {
+  const inside = local(root, path);
+  if (inside === undefined) return undefined;
+  let node: unknown = root.map;
   let found: Found | undefined;
-  for (const segment of path) {
+  for (const segment of inside) {
     found = childOf(node, segment);
     if (found === undefined) return undefined;
     node = found.node;
@@ -308,8 +330,8 @@ function find(root: YAMLMap, path: Path): Found | undefined {
 }
 
 /** The node at a path, or the root for the empty path. */
-const nodeAt = (root: YAMLMap, path: Path): unknown =>
-  path.length === 0 ? root : find(root, path)?.node;
+const nodeAt = (root: Root, path: Path): unknown =>
+  local(root, path)?.length === 0 ? root.map : find(root, path)?.node;
 
 const isEmptyValue = (node: unknown): boolean =>
   node === undefined ||
@@ -320,7 +342,7 @@ const isEmptyValue = (node: unknown): boolean =>
 // ---- Planning edits -------------------------------------------------------------------------
 
 /** Replaces the value at `path`, which is there: a value of a pair or an item of a list. */
-function planReplace(text: string, root: YAMLMap, path: Path, value: DataValue): Edit {
+function planReplace(text: string, root: Root, path: Path, value: DataValue): Edit {
   const found = find(root, path);
   if (found === undefined) throw layout();
   const { node, parent, pair } = found;
@@ -371,7 +393,7 @@ const wrap = (segment: Segment, value: DataValue): DataValue =>
  */
 function planInsert(
   text: string,
-  root: YAMLMap,
+  root: Root,
   parentPath: Path,
   segment: Segment,
   value: DataValue,
@@ -388,7 +410,7 @@ function planInsert(
     return planInsert(text, root, above, last, wrap(segment, value));
   }
   if (isEmptyValue(parent)) {
-    if (parent === root) throw layout();
+    if (parent === root.map) throw layout();
     return planReplace(text, root, parentPath, wrap(segment, value));
   }
   if (!isMap(parent) && !isSeq(parent)) throw layout();
@@ -431,7 +453,7 @@ function planInsert(
  * Removes the pair or item at `path`. Its lines go with the comment that ends them; the comments
  * above stay (ADR 0035). A collection with nothing left is written `{}` or `[]`.
  */
-function planRemove(text: string, root: YAMLMap, path: Path): Edit | undefined {
+function planRemove(text: string, root: Root, path: Path): Edit | undefined {
   const found = find(root, path);
   if (found === undefined) return undefined;
   const { parent, index } = found;
@@ -457,7 +479,7 @@ function planRemove(text: string, root: YAMLMap, path: Path): Edit | undefined {
  * Moves the pair or item at `path` to place `to` among its siblings. In a block, its lines move
  * with the comment lines right above it; the blank lines between items stay where they are.
  */
-function planMove(text: string, root: YAMLMap, path: Path, to: number): Edit | undefined {
+function planMove(text: string, root: Root, path: Path, to: number): Edit | undefined {
   const found = find(root, path);
   if (found === undefined) throw layout();
   const { parent, index } = found;
@@ -485,7 +507,7 @@ function planMove(text: string, root: YAMLMap, path: Path, to: number): Edit | u
 }
 
 /** Gives the key of the pair at `path`, or the value of the item, a new name. */
-function planRename(root: YAMLMap, path: Path, name: string): Edit {
+function planRename(root: Root, path: Path, name: string): Edit {
   const found = find(root, path);
   if (found === undefined) throw layout();
   const target = found.pair === undefined ? found.node : found.pair.key;
@@ -516,7 +538,7 @@ const describePart = (part: DataPart): string => {
 };
 
 /** Where the values of a choice field are: on the field, or in `of` for a list of choices. */
-function valuesPath(root: YAMLMap, recordType: string, field: string): Path {
+function valuesPath(root: Root, recordType: string, field: string): Path {
   const fieldPath = ['record-types', recordType, 'fields', field];
   const declaration = nodeAt(root, fieldPath);
   if (!isMap(declaration)) {
@@ -527,7 +549,7 @@ function valuesPath(root: YAMLMap, recordType: string, field: string): Path {
   return [...fieldPath, 'of', 'values'];
 }
 
-function indexOfValue(root: YAMLMap, values: Path, value: string): number | undefined {
+function indexOfValue(root: Root, values: Path, value: string): number | undefined {
   const list = nodeAt(root, values);
   if (!isSeq(list)) return undefined;
   const index = list.items.findIndex((item) => wordOf(item) === value);
@@ -535,7 +557,7 @@ function indexOfValue(root: YAMLMap, values: Path, value: string): number | unde
 }
 
 /** The path of the collection that holds the part, and the part's key or index in it. */
-function placeOf(root: YAMLMap, part: DataPart): { parent: Path; segment: Segment } {
+function placeOf(root: Root, part: DataPart): { parent: Path; segment: Segment } {
   switch (part.part) {
     case 'record-type':
       return { parent: ['record-types'], segment: part.recordType };
@@ -568,10 +590,11 @@ const NAMED: ReadonlySet<DataPart['part']> = new Set([
   'data-set',
 ]);
 
-function plan(text: string, root: YAMLMap, part: DataPart, change: DataChange): Edit[] {
+function plan(text: string, root: Root, part: DataPart, change: DataChange): Edit[] {
   const { parent, segment } = placeOf(root, part);
   const path = [...parent, segment];
-  const exists = find(root, path) !== undefined;
+  // A type in a file of its own is the whole file.
+  const exists = local(root, path)?.length === 0 || find(root, path) !== undefined;
   const what = describePart(part);
   const missing = (): Refusal =>
     new Refusal('not-found', `There is no ${what.replace(/^the /, '')}.`);
@@ -651,9 +674,15 @@ function applyEdits(text: string, edits: readonly Edit[]): string {
   return result;
 }
 
-const errorsOf = (text: string): { key: string; message: string; path: string | undefined }[] =>
-  parseProject(text)
-    .diagnostics.filter((diagnostic) => diagnostic.severity === 'error')
+type Problem = {
+  readonly key: string;
+  readonly message: string;
+  readonly path: string | undefined;
+};
+
+const problemsOf = (diagnostics: readonly Diagnostic[]): Problem[] =>
+  diagnostics
+    .filter((diagnostic) => diagnostic.severity === 'error')
     .map((diagnostic) => ({
       key: [diagnostic.code, diagnostic.path ?? '', diagnostic.message].join('\u0000'),
       message: diagnostic.message,
@@ -671,10 +700,15 @@ export interface DataStep {
  * about the change stay as they are, with their comments; the line ending of the file is kept. A
  * change that would give the file an error it did not have is refused (`invalid-result`), as are a
  * text that is not YAML, a part that is not there or is there already, and a layout that cannot be
- * edited without guessing.
+ * edited without guessing. The record types in files of their own are read with the file.
  */
-export function editProjectData(source: string, part: DataPart, change: DataChange): DataEdit {
-  return editProjectDataSteps(source, [{ part, change }]);
+export function editProjectData(
+  source: string,
+  part: DataPart,
+  change: DataChange,
+  options: ProjectParseOptions = {},
+): DataEdit {
+  return editProjectDataSteps(source, [{ part, change }], options);
 }
 
 /**
@@ -682,7 +716,64 @@ export function editProjectData(source: string, part: DataPart, change: DataChan
  * left, and only the result is checked, so steps that are invalid one by one can be made together,
  * such as renaming the key field of a type and its `key`.
  */
-export function editProjectDataSteps(source: string, steps: readonly DataStep[]): DataEdit {
+export function editProjectDataSteps(
+  source: string,
+  steps: readonly DataStep[],
+  options: ProjectParseOptions = {},
+): DataEdit {
+  return editSteps(source, steps, {
+    file: 'stanza.yaml',
+    base: [],
+    problems: (text) => problemsOf(parseProject(text, options).diagnostics),
+  });
+}
+
+/**
+ * The record types of the project, with which a record type in a file of its own is checked: the
+ * others, and the rest of the project file that names them.
+ */
+export type TypeFileContext = ProjectSettings;
+
+/**
+ * Changes a record type in a file of its own, `types/<name>.yaml` (ADR 0151), as
+ * {@link editProjectDataSteps} changes one in `stanza.yaml`: the steps name its parts as there.
+ * A change that would give the type, or the project with it, an error it did not have is refused.
+ */
+export function editRecordTypeFile(
+  source: string,
+  name: string,
+  steps: readonly DataStep[],
+  context: TypeFileContext,
+): DataEdit {
+  const others = (context.recordTypes ?? []).filter((type) => type.name !== name);
+  return editSteps(source, steps, {
+    file: `types/${name}.yaml`,
+    base: ['record-types', name],
+    problems: (text) => {
+      const read = parseRecordTypeFile(name, text);
+      if (read.type === undefined) return problemsOf(read.diagnostics);
+      const settings = { ...context, recordTypes: [...others, read.type] };
+      return problemsOf([...read.diagnostics, ...validateProjectSettings(settings)]);
+    },
+  });
+}
+
+/** The text of a new file of a record type of its own: what an entry of `record-types` holds. */
+export function recordTypeFileText(
+  name: string,
+  value: { readonly [key: string]: DataValue },
+): string {
+  return `${blockLines(0, ['record-types', name], value).join('\n')}\n`;
+}
+
+interface Target {
+  /** The file's name, for the refusals. */
+  readonly file: string;
+  readonly base: Path;
+  readonly problems: (text: string) => readonly Problem[];
+}
+
+function editSteps(source: string, steps: readonly DataStep[], target: Target): DataEdit {
   const crlf = source.includes('\r\n');
   const text = crlf ? source.replaceAll('\r\n', '\n') : source;
   try {
@@ -693,25 +784,25 @@ export function editProjectDataSteps(source: string, steps: readonly DataStep[])
         if (next === text) {
           throw new Refusal(
             'invalid-project',
-            'stanza.yaml is not valid YAML, so it was not changed.',
+            `${target.file} is not valid YAML, so it was not changed.`,
           );
         }
         throw layout();
       }
-      const root = document.contents;
-      if (!isMap(root) || root.flow === true) throw layout();
-      const edits = plan(next, root, part, change);
+      const map = document.contents;
+      if (!isMap(map) || map.flow === true) throw layout();
+      const edits = plan(next, { map, base: target.base }, part, change);
       if (edits.length > 0) next = applyEdits(next, edits);
     }
     if (next === text) return { ok: true, text: source };
     if (parseDocument(next).errors.length > 0) throw layout();
-    const known = new Set(errorsOf(text).map((error) => error.key));
-    const added = errorsOf(next).find((error) => !known.has(error.key));
+    const known = new Set(target.problems(text).map((error) => error.key));
+    const added = target.problems(next).find((error) => !known.has(error.key));
     if (added !== undefined) {
       const where = added.path === undefined ? '' : ` [${added.path}]`;
       throw new Refusal(
         'invalid-result',
-        `The change would make stanza.yaml invalid: ${added.message}${where}`,
+        `The change would make ${target.file} invalid: ${added.message}${where}`,
       );
     }
     return { ok: true, text: crlf ? next.replaceAll('\n', '\r\n') : next };

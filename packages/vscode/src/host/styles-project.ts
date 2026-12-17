@@ -1,6 +1,5 @@
 import * as vscode from 'vscode';
-import { PROJECT_FILE } from '@stanza/project';
-import { parseProject } from '@stanza/format';
+import { PROJECT_FILE, parseProjectWithTypes } from '@stanza/project';
 import type { Reason } from '../shared/protocol.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 
@@ -29,15 +28,14 @@ export async function locateStylesheet(file: vscode.Uri): Promise<StylesheetLoca
   } catch {
     return no('The project file cannot be read', `${PROJECT_FILE} could not be read.`);
   }
-  const project = parseProject(text);
-  const errors = project.diagnostics.filter((diagnostic) => diagnostic.severity === 'error');
+  // The record types in files of their own are read with it (ADR 0151).
+  const { project, diagnostics } = await parseProjectWithTypes(storageOf(root), text);
+  const errors = diagnostics.filter((diagnostic) => diagnostic.severity === 'error');
   if (errors.length > 0) {
     return {
       ok: false,
       title: 'The project has errors',
-      reasons: errors
-        .slice(0, 10)
-        .map((error) => ({ message: `${PROJECT_FILE}: ${error.message}` })),
+      reasons: errors.slice(0, 10).map((error) => ({ message: `${error.file}: ${error.message}` })),
     };
   }
   const path = project.settings.stylesheet;

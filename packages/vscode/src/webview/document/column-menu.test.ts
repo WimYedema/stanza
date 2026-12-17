@@ -119,7 +119,9 @@ describe('Set column types', () => {
     const root = document.createElement('div');
     root.append(...tableSetUpSection(TABLE, plan, [PERSON], (each) => made.push(each)));
     document.body.append(root);
-    expect(root.textContent).toContain('Writes the type risks and its 2 columns to stanza.yaml');
+    expect(root.textContent).toContain(
+      'Writes the type risks and its 2 columns to types/risks.yaml',
+    );
     expect(root.textContent).toContain('The column ID is the ID of each row.');
     const status = root.querySelector<HTMLSelectElement>('select[aria-label="Type of Status"]');
     const options = [...(status?.options ?? [])].map((option) => option.text);

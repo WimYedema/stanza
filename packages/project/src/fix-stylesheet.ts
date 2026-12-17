@@ -1,7 +1,8 @@
-import { moveValuesToTokens, parseProject } from '@stanza/format';
-import { hasErrors, inFile, type ProjectDiagnostic } from './diagnostics.js';
+import { moveValuesToTokens } from '@stanza/format';
+import { hasErrors, type ProjectDiagnostic } from './diagnostics.js';
 import { PROJECT_FILE, readText } from './files.js';
 import type { ProjectStorage } from './storage.js';
+import { parseProjectWithTypes } from './type-files.js';
 
 export interface FixStylesheetOptions {
   /** Report what would change and write nothing. */
@@ -39,9 +40,9 @@ export async function useTokensInStylesheet(
 
   const projectText = await readText(storage, PROJECT_FILE, diagnostics);
   if (projectText === undefined) return none();
-  const project = parseProject(projectText);
-  if (hasErrors(project.diagnostics)) {
-    diagnostics.push(...inFile(PROJECT_FILE, project.diagnostics));
+  const { project, diagnostics: problems } = await parseProjectWithTypes(storage, projectText);
+  if (hasErrors(problems)) {
+    diagnostics.push(...problems);
     return none();
   }
   const path = project.settings.stylesheet;
