@@ -588,12 +588,15 @@ export function ownData(
  * Set column types (ADR 0145), for a table without a type: the plan of the table as data, to be
  * changed before anything is written. A type for each column, and whether it is required; the
  * name; and which column is the ID, or Stanza's own, hidden. Says what it writes to `stanza.yaml`.
+ * A record type of the project whose fields the headers name is offered first, in place of a new
+ * one: then only a set is written.
  */
 export function tableSetUpSection(
   table: Table,
   plan: TableDataPlan,
   recordTypes: readonly RecordType[],
   make: (plan: TableDataPlan) => void,
+  existing?: { readonly type: RecordType; readonly set: string; readonly use: () => void },
 ): HTMLElement[] {
   let name = plan.name;
   const fields = plan.fields.map((field) => ({ ...field }));
@@ -681,5 +684,39 @@ export function tableSetUpSection(
   const actions = el('div', 'inspector-actions');
   actions.append(go);
   refresh();
-  return [intro, nameRow, ...columns, keyRow, problem, said, actions];
+  const setUp = [nameRow, ...columns, keyRow, problem, said, actions];
+  if (existing === undefined) return [intro, ...setUp];
+  const { type } = existing;
+  const each = el('select');
+  each.setAttribute('aria-label', 'Each row is a');
+  const old = el('option', undefined, type.label);
+  old.value = type.name;
+  const fresh = el('option', undefined, 'New type');
+  fresh.value = '';
+  each.append(old, fresh);
+  const useSaid = el(
+    'p',
+    'muted',
+    `Adds the set ${existing.set} to stanza.yaml and saves it. The headers are the properties of ${type.label}, which the project has.`,
+  );
+  const use = button(
+    `Make each row a ${type.label}`,
+    `Give the table the type ${type.name}, and add its set to stanza.yaml`,
+    existing.use,
+  );
+  const useActions = el('div', 'inspector-actions');
+  useActions.append(use);
+  const choose = (): void => {
+    const old = each.value !== '';
+    for (const part of setUp) part.hidden = old;
+    // The problem line stays hidden while there is no problem.
+    if (!old) refresh();
+    useSaid.hidden = !old;
+    useActions.hidden = !old;
+  };
+  each.addEventListener('change', choose);
+  choose();
+  const eachRow = el('div', 'inspector-row');
+  eachRow.append(el('span', 'term', 'Each row is a'), each);
+  return [intro, eachRow, useSaid, useActions, ...setUp];
 }

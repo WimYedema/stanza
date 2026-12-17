@@ -706,6 +706,14 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseWebviewMessage({ ...create, prefix: 'T-1' })).toBeUndefined();
   });
 
+  it('makes a table data of a type that exists, with the name of its set (ADR 0145)', () => {
+    const use = { type: 'use-table-type', table: 'tb00000001', recordType: 'risk', set: 'risk-2' };
+    expect(parseWebviewMessage(use)).toEqual(use);
+    expect(parseWebviewMessage({ ...use, set: 'Risk 2' })).toBeUndefined();
+    expect(parseWebviewMessage({ ...use, recordType: undefined })).toBeUndefined();
+    expect(parseWebviewMessage({ ...use, table: 'not an id' })).toBeUndefined();
+  });
+
   it('makes a table data with fields whose names and types it checks (ADR 0145)', () => {
     const make = {
       type: 'make-table-data',

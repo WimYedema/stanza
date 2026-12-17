@@ -43,7 +43,13 @@ import type { OpenTimer } from './startup-times.js';
 import { reasonOf } from './errors.js';
 import { WorkQueue } from './work-queue.js';
 import { watchFiles } from './watch-files.js';
-import { addRecordField, createDataSet, makeTableData, storeDiagram } from './project-edits.js';
+import {
+  addRecordField,
+  createDataSet,
+  makeTableData,
+  storeDiagram,
+  useTableType,
+} from './project-edits.js';
 import { inlineDiagnostics, metadataFields, usedIds } from './project-views.js';
 
 /** The timings of measured actions, and in how many runs each did something (ADR 0101). */
@@ -319,6 +325,9 @@ export class EditorSession {
       case 'make-table-data':
         await this.makeTableData(message);
         return;
+      case 'use-table-type':
+        await this.useTableType(message.table, message.recordType, message.set);
+        return;
       case 'open-data-editor':
         // From a document editor: the data editor offers Back to document (ADR 0114).
         await vscode.commands.executeCommand(OPEN_DATA_EDITOR_COMMAND, {
@@ -475,6 +484,30 @@ export class EditorSession {
     const { table, name, label, fields, key } = message;
     const setup = { name, label, fields, ...(key !== undefined ? { key } : {}) };
     if (!(await makeTableData(root, edited, { id: table, document }, setup, reread))) return;
+    await reread();
+  }
+
+  /** Makes a table data of a record type of the project (ADR 0145), and checks it again. */
+  private async useTableType(table: string, name: string, set: string): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    const { settings } = await this.diagnostics.configuration(root);
+    const recordType = (settings?.recordTypes ?? []).find((type) => type.name === name);
+    if (recordType === undefined) {
+      await vscode.window.showWarningMessage(
+        `Stanza: the table was not made data. The project has no type ${name}.`,
+      );
+      return;
+    }
+    const edited = { text: () => this.text(), apply: (text: string) => this.apply(text, false) };
+    const document = posix.relative(root.path, this.document.uri.path);
+    const reread = async (): Promise<void> => {
+      await this.diagnostics.refresh(root);
+      await this.refresh();
+    };
+    if (!(await useTableType(root, edited, { id: table, document }, { recordType, set }, reread))) {
+      return;
+    }
     await reread();
   }
 

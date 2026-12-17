@@ -482,6 +482,12 @@ const objectTab = createObjectTab(objectPanel, {
   makeTableData: (id, plan) => {
     makeTableData(id, undefined, plan);
   },
+  useTableType: (id, recordType, set) => {
+    if (editor === undefined || !ready) return;
+    // The host types the table in the text it has, so the last edits go first.
+    outgoing.flush();
+    send({ type: 'use-table-type', table: id, recordType, set });
+  },
   createDataSet: (setup) => {
     send({ type: 'create-data-set', ...setup });
   },
