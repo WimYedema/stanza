@@ -306,7 +306,30 @@ function applyEdits(text: string, edits: readonly Edit[]): string {
   return result;
 }
 
-const errorsOf = (text: string): { key: string; message: string; path: string | undefined }[] =>
+interface StylesheetError {
+  readonly key: string;
+  readonly message: string;
+  readonly path: string | undefined;
+}
+
+/**
+ * The errors of the last texts checked (B-308). Edits in a row check the text each one made
+ * before the next one changes it, so the text before an edit is mostly the last one checked: a
+ * preset of ADR 0100 makes a dozen edits, and parsed every text twice.
+ */
+const lastChecked: { text: string; errors: readonly StylesheetError[] }[] = [];
+const CHECKED_KEPT = 2;
+
+function errorsOf(text: string): readonly StylesheetError[] {
+  const kept = lastChecked.find((entry) => entry.text === text);
+  if (kept !== undefined) return kept.errors;
+  const errors = checkedErrors(text);
+  lastChecked.unshift({ text, errors });
+  lastChecked.length = Math.min(lastChecked.length, CHECKED_KEPT);
+  return errors;
+}
+
+const checkedErrors = (text: string): StylesheetError[] =>
   parseStylesheet(text)
     .diagnostics.filter((diagnostic) => diagnostic.severity === 'error')
     .map((diagnostic) => ({

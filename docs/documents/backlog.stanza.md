@@ -470,8 +470,11 @@ B-408 in every other place inline text can be: headings, list items and table ce
 ### B-308: The test "applies to the stylesheets of the example projects"
 
 - size: S
+- done: 2026-12-17
 
 Important, not urgent (product owner, 2026-12-05): the test "applies to the stylesheets of the example projects" in `packages/format/src/cover-presets.test.ts` takes 4 to 6 seconds alone and timed out at 30 seconds once in `npm run check`, when all test files run in parallel; the next run passed. Find out why it is slow (it applies every preset to every example stylesheet) and make it fast, or else give it a longer timeout, so that `npm run check` does not fail at random.
+
+Built: it was slow because each edit of a stylesheet checks the whole stylesheet before and after it, and a preset makes about a dozen edits, each checking again the text the one before had just checked. The edits of `format` now keep the errors of the last two texts they checked, which takes about a third off; and the test is one test per example stylesheet, each under half a second, so none comes near the timeout when all files run at once. Before: 3.3 s in one test; after: about 2.1 s in eight.
 
 <!-- stanza: #bx4rc7evty -->
 ### B-29: Build info: version, date, and revision from Git

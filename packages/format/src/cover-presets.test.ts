@@ -67,27 +67,30 @@ describe('cover presets (ADR 0100)', () => {
     expect(applyCoverPreset(MINIMAL, 'missing', 'band').ok).toBe(false);
   });
 
-  it('applies to the stylesheets of the example projects', () => {
-    const root = new URL('../../../examples/', import.meta.url);
-    for (const example of readdirSync(root)) {
-      let files: string[];
-      try {
-        files = readdirSync(new URL(`${example}/styles/`, root));
-      } catch {
-        continue;
-      }
-      for (const file of files) {
-        const text = readFileSync(new URL(`${example}/styles/${file}`, root), 'utf8').replaceAll(
-          '\r\n',
-          '\n',
-        );
-        const template = [...parseStylesheet(text).stylesheet.pageTemplates.keys()][0];
-        if (template === undefined) continue;
-        for (const preset of COVER_PRESETS) {
-          const applied = applyCoverPreset(text, template, preset.id);
-          expect(applied.ok && errors(applied.text)).toEqual([]);
-        }
-      }
+  // One test per stylesheet, so that none of them runs long enough to time out when all test files
+  // run at once (B-308).
+  const examples = new URL('../../../examples/', import.meta.url);
+  const stylesheets = readdirSync(examples).flatMap((example) => {
+    let files: string[];
+    try {
+      files = readdirSync(new URL(`${example}/styles/`, examples));
+    } catch {
+      return [];
+    }
+    return files.map((file) => `${example}/styles/${file}`);
+  });
+
+  it('finds the stylesheets of the example projects', () => {
+    expect(stylesheets.length).toBeGreaterThan(0);
+  });
+
+  it.each(stylesheets)('applies to the example stylesheet %s', (path) => {
+    const text = readFileSync(new URL(path, examples), 'utf8').replaceAll('\r\n', '\n');
+    const template = [...parseStylesheet(text).stylesheet.pageTemplates.keys()][0];
+    if (template === undefined) return;
+    for (const preset of COVER_PRESETS) {
+      const applied = applyCoverPreset(text, template, preset.id);
+      expect(applied.ok && errors(applied.text)).toEqual([]);
     }
   });
 });
