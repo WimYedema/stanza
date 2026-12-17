@@ -706,6 +706,40 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseWebviewMessage({ ...create, prefix: 'T-1' })).toBeUndefined();
   });
 
+  it('makes a table data with fields whose names and types it checks (ADR 0145)', () => {
+    const make = {
+      type: 'make-table-data',
+      table: 'tb00000001',
+      name: 'risks',
+      label: 'Risks',
+      fields: [
+        { name: 'id', label: 'ID', type: { kind: 'text' }, required: true },
+        {
+          name: 'owner',
+          label: 'Owner',
+          type: { kind: 'reference', to: 'person' },
+          required: false,
+        },
+      ],
+      key: 'id',
+    };
+    expect(parseWebviewMessage(make)).toEqual(make);
+    expect(parseWebviewMessage({ ...make, key: 'nothing' })).toBeUndefined();
+    expect(parseWebviewMessage({ ...make, table: 'not an id' })).toBeUndefined();
+    expect(
+      parseWebviewMessage({
+        ...make,
+        fields: [{ name: 'Id', label: 'ID', type: { kind: 'text' }, required: true }],
+      }),
+    ).toBeUndefined();
+    expect(
+      parseWebviewMessage({
+        ...make,
+        fields: [{ name: 'id', label: 'ID', type: { kind: 'odd' }, required: true }],
+      }),
+    ).toBeUndefined();
+  });
+
   it('opens a record only inside the project', () => {
     const block = { type: 'open-record', path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a' };
     expect(parseWebviewMessage(block)).toEqual(block);

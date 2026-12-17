@@ -7,7 +7,10 @@ import {
   parseDocument,
   parseProject,
   planRecordSetup,
+  planTableData,
   serializeDocument,
+  withTableData,
+  type TableDataPlan,
 } from '@stanza/format';
 import { loadProject, type LoadedProject, type ProjectStorage } from '@stanza/project';
 import type { FieldDraft } from '../shared/data-protocol.js';
@@ -17,6 +20,7 @@ import {
   changedType,
   createDataSetEdit,
   fieldDeclaration,
+  tableDataEdit,
   fieldEffect,
   fieldSteps,
 } from './field-change.js';
@@ -244,5 +248,137 @@ The north wall first.
     expect(problems).toEqual([]);
     const set = project.data.find((each) => each.name === 'plans')?.set;
     expect(set?.records.map(({ record }) => record.values.get('number'))).toEqual(['T-2', 'T-3']);
+  });
+});
+
+async function tableProject(rows: string): Promise<{
+  project: LoadedProject;
+  plan: TableDataPlan;
+  typed: string;
+}> {
+  const document = `---
+stanza-format: 1
+title: "Plan"
+---
+
+<!-- stanza: #hd00000001 -->
+# Risks
+
+<!-- stanza: #tb00000001 -->
+${rows}
+`;
+  const parsed = parseDocument(document).document;
+  const table = parsed.blocks.find((block) => block.type === 'table');
+  if (table?.type !== 'table') throw new Error('No table.');
+  const plan = planTableData(table, { heading: 'Risks', taken: new Set() });
+  if ('refused' in plan) throw new Error(plan.refused);
+  const settings =
+    'stanza-format: 1\nstylesheet: styles/register.yaml\ndocuments:\n  - plan.stanza.md\n';
+  const edit = tableDataEdit(settings, { ...plan, source: 'plan.stanza.md#tb00000001' });
+  if (!edit.ok) throw new Error(edit.message);
+  const keys = ['k1', 'k2', 'k3', 'k4'];
+  const typed = serializeDocument({
+    ...parsed,
+    blocks: parsed.blocks.map((block) =>
+      block.type === 'table'
+        ? withTableData(
+            block,
+            plan.name,
+            plan.key === undefined ? (): string => keys.shift() ?? 'none' : undefined,
+          )
+        : block,
+    ),
+  });
+  const files = new Map([
+    ['stanza.yaml', edit.text],
+    ['plan.stanza.md', typed],
+    ['styles/register.yaml', await readFile(join(EXAMPLE, 'styles/register.yaml'), 'utf8')],
+  ]);
+  const memory: ProjectStorage = {
+    readText: (path) => {
+      const text = files.get(path);
+      return text === undefined ? Promise.reject(new Error(path)) : Promise.resolve(text);
+    },
+    readBytes: (path) => Promise.reject(new Error(path)),
+    list: (directory) =>
+      Promise.resolve(
+        [...files.keys()]
+          .filter((path) => (directory === '' ? true : path.startsWith(`${directory}/`)))
+          .map((path) => (directory === '' ? path : path.slice(directory.length + 1)))
+          .map((path) => path.split('/'))
+          .map((parts) => ({ name: parts[0] ?? '', directory: parts.length > 1 }))
+          .filter((entry, index, all) => all.findIndex((e) => e.name === entry.name) === index),
+      ),
+    writeFile: () => Promise.reject(new Error('read only')),
+    writeText: () => Promise.reject(new Error('read only')),
+  };
+  return { project: await loadProject(memory), plan, typed };
+}
+
+describe('the edit of a table that becomes data (ADR 0145)', () => {
+  it('writes the record type with its label, key and fields, and the set of the table', () => {
+    const settings = 'stanza-format: 1\nstylesheet: styles/default.yaml\n';
+    const edit = tableDataEdit(settings, {
+      name: 'risks',
+      label: 'Risks',
+      key: 'id',
+      fields: [
+        { name: 'id', label: 'ID', type: { kind: 'text' }, required: true },
+        {
+          name: 'status',
+          label: 'Status',
+          type: { kind: 'choice', values: ['open', 'closed'] },
+          required: false,
+        },
+        { name: 'due', label: 'Due', type: { kind: 'date', month: true }, required: false },
+      ],
+      source: 'documents/plan.stanza.md#tb00000001',
+    });
+    if (!edit.ok) throw new Error(edit.message);
+    const { settings: read, diagnostics } = parseProject(edit.text);
+    expect(diagnostics).toEqual([]);
+    const type = read.recordTypes?.find((each) => each.name === 'risks');
+    expect(type?.label).toBe('Risks');
+    expect(type?.key).toBe('id');
+    expect(
+      type?.fields.map((field) => [field.name, field.label, field.type, field.required]),
+    ).toEqual([
+      ['id', 'ID', { kind: 'text' }, true],
+      ['status', 'Status', { kind: 'choice', values: ['open', 'closed'] }, false],
+      ['due', 'Due', { kind: 'date', month: true }, false],
+    ]);
+    expect(edit.text).toContain("source: 'documents/plan.stanza.md#tb00000001'");
+  });
+
+  it('gives a project that reads the table as records, with the first column as the ID', async () => {
+    const { project, plan, typed } = await tableProject(
+      '| ID | Name | Status |\n| --- | --- | --- |\n| R-1 | Fire | open |\n| R-2 | Flood | closed |\n| R-3 | Theft | open |\n| R-4 | Storm | open |',
+    );
+    expect(project.diagnostics.filter((each) => each.severity === 'error')).toEqual([]);
+    const set = project.data.find((each) => each.name === 'risks')?.set;
+    expect(set?.records.map(({ key }) => key)).toEqual(['R-1', 'R-2', 'R-3', 'R-4']);
+    expect(plan.fields[2]?.type).toEqual({ kind: 'choice', values: ['open', 'closed'] });
+    expect(typed).toContain('<!-- stanza: #tb00000001 type="risks" -->');
+  });
+
+  it("gives a project that reads the table as records, with Stanza's own keys", async () => {
+    const { project, plan } = await tableProject(
+      '| Name | Status |\n| --- | --- |\n| Fire | open |\n| Flood | closed |\n| Theft | open |\n| Storm | open |',
+    );
+    expect(plan.key).toBeUndefined();
+    expect(project.diagnostics.filter((each) => each.severity === 'error')).toEqual([]);
+    const set = project.data.find((each) => each.name === 'risks')?.set;
+    expect(set?.records.map(({ key }) => key)).toEqual(['k1', 'k2', 'k3', 'k4']);
+  });
+
+  it("writes no key for a type with Stanza's own key", () => {
+    const edit = tableDataEdit('stanza-format: 1\n', {
+      name: 'notes',
+      label: 'Notes',
+      fields: [{ name: 'note', label: 'Note', type: { kind: 'text' }, required: false }],
+      source: 'notes.stanza.md#tb00000002',
+    });
+    if (!edit.ok) throw new Error(edit.message);
+    expect(parseProject(edit.text).settings.recordTypes?.[0]?.key).toBeUndefined();
   });
 });

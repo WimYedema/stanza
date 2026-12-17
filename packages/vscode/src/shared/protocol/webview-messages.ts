@@ -3,6 +3,7 @@
  * webview sends is untrusted, so the host checks it.
  */
 import { BASE64, MAX_NAME_LENGTH, NODE_ID, isRecord } from './checks.js';
+import { parseFieldType, type FieldDraft } from '../data-protocol.js';
 import { type ThreadPlaceView, parseThreadPlace } from './review.js';
 import {
   FIELD_GUESSES,
@@ -76,6 +77,18 @@ export type WebviewMessage =
       readonly name: string;
       readonly level: number;
       readonly prefix: string;
+    }
+  /**
+   * Makes a table data (ADR 0145): the record type and its fields as planned, and the set of the
+   * table, in `stanza.yaml`, and the type in the table's annotation.
+   */
+  | {
+      readonly type: 'make-table-data';
+      readonly table: string;
+      readonly name: string;
+      readonly label: string;
+      readonly fields: readonly FieldDraft[];
+      readonly key?: string;
     }
   | { readonly type: 'format' }
   /** Updates the paths of the links to `href` that moved, as the quick fix of the check does. */
@@ -228,6 +241,41 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       }
       if (typeof prefix !== 'string' || !/^[A-Za-z]{1,20}-?$/.test(prefix)) return undefined;
       return { type: 'create-data-set', name, level, prefix };
+    }
+    case 'make-table-data': {
+      const { table, name, label, fields, key } = value;
+      const isName = (text: unknown): text is string =>
+        typeof text === 'string' &&
+        text.length <= MAX_NAME_LENGTH &&
+        /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(text);
+      if (typeof table !== 'string' || !NODE_ID.test(table) || !isName(name)) return undefined;
+      if (typeof label !== 'string' || label.length === 0 || label.length > MAX_NAME_LENGTH) {
+        return undefined;
+      }
+      if (!Array.isArray(fields) || fields.length === 0 || fields.length > 100) return undefined;
+      const drafts: FieldDraft[] = [];
+      for (const field of fields as unknown[]) {
+        if (typeof field !== 'object' || field === null) return undefined;
+        const draft = field as Record<string, unknown>;
+        const type = parseFieldType(draft['type']);
+        const fieldLabel = draft['label'];
+        if (!isName(draft['name']) || type === undefined || typeof fieldLabel !== 'string') {
+          return undefined;
+        }
+        if (fieldLabel.length > MAX_NAME_LENGTH || typeof draft['required'] !== 'boolean') {
+          return undefined;
+        }
+        drafts.push({ name: draft['name'], label: fieldLabel, type, required: draft['required'] });
+      }
+      if (key !== undefined && !drafts.some((draft) => draft.name === key)) return undefined;
+      return {
+        type: 'make-table-data',
+        table,
+        name,
+        label,
+        fields: drafts,
+        ...(typeof key === 'string' ? { key } : {}),
+      };
     }
     case 'open-record': {
       const source = parseRecordSource(value);

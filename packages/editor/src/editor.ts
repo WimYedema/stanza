@@ -1,3 +1,4 @@
+import { ColumnMenu, type ColumnMenuRequest } from './column-menu.js';
 import { Editor, Extension, getMarkAttributes, type Extensions } from '@tiptap/core';
 import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state';
 import type { Node as EditorNode } from '@tiptap/pm/model';
@@ -445,6 +446,11 @@ export interface StanzaEditorOptions {
   readonly drawView?: ViewDrawer;
   /** Called when a row of a view is opened with Ctrl or Cmd and a click, with its record's source. */
   readonly onOpenRecord?: (source: RecordSource) => void;
+  /**
+   * Opens the menu of a column of a table without a type (ADR 0145), from the button in its header
+   * cell. Without it, header cells have no button.
+   */
+  readonly onColumnMenu?: (request: ColumnMenuRequest) => void;
   /** The record types of the project, for its forms (ADR 0113). */
   readonly recordTypes?: readonly RecordType[];
   /** The records in the sections of the document, when its type has them (ADR 0118). */
@@ -781,6 +787,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
           options.onCollapsedSections?.(ids);
         },
       }),
+      ColumnMenu.configure({ open: options.onColumnMenu, editable: () => editable }),
       Extension.create({
         name: 'stanzaEditingGate',
         addProseMirrorPlugins: () => [

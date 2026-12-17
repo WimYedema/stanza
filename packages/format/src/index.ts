@@ -87,3 +87,14 @@ export {
   type RecordSetup,
   type RecordSetupPlan,
 } from './record-sections.js';
+export {
+  guessColumnType,
+  isPlanName,
+  nameOf,
+  planTableData,
+  withTableData,
+  withoutTableData,
+  type ColumnChoice,
+  type PlannedField,
+  type TableDataPlan,
+} from './table-data.js';

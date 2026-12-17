@@ -1,25 +1,38 @@
 /**
  * The changes of project files that the document editor asks for: diagram pictures, record fields,
- * data sets (ADR 0104, ADR 0127).
+ * data sets, tables that become data (ADR 0104, ADR 0127, ADR 0145).
  */
+import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import {
   diagramHash,
   isNodeId,
   mermaidConfig,
+  nodeIdFromRandomBytes,
   readImageInfo,
   readSvgSize,
   resolveDiagramTheme,
   withBuiltInStyles,
 } from '@stanza/core';
-import { parseDocument, planRecordSetup, serializeDocument } from '@stanza/format';
+import {
+  parseDocument,
+  planRecordSetup,
+  serializeDocument,
+  withTableData,
+  withoutTableData,
+} from '@stanza/format';
 import { storeDiagramPicture } from '@stanza/project';
 import type { WebviewMessage } from '../shared/protocol.js';
 import { reasonOf } from './errors.js';
-import { addFieldEdit, createDataSetEdit } from './field-change.js';
+import {
+  addFieldEdit,
+  createDataSetEdit,
+  tableDataEdit,
+  type TableDataSetup,
+} from './field-change.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { storageOf, uriInProject } from './project-files.js';
-import { writeProjectFile } from './record-setup.js';
+import { restoreProjectFile, writeProjectFile, writeProjectFileKept } from './record-setup.js';
 import { reviewText } from './review.js';
 
 /**
@@ -129,5 +142,85 @@ export async function createDataSet(
   void vscode.window.showInformationMessage(
     `Stanza: set up the type ${name} in stanza.yaml and saved it; gave this document the type ${name}${keys}.`,
   );
+  return true;
+}
+
+/** The document with the type of one of its tables set, or taken off with undefined. */
+/** The document with a table's type set, or taken off with the key column it was given. */
+function withTableType(
+  text: string,
+  id: string,
+  change: { readonly type: string; readonly keys: boolean } | { readonly keyAdded: boolean },
+): string | undefined {
+  const { document } = parseDocument(text);
+  const at = document.blocks.findIndex((block) => block.type === 'table' && block.id === id);
+  const table = document.blocks[at];
+  if (table?.type !== 'table') return undefined;
+  const changed =
+    'type' in change
+      ? withTableData(
+          table,
+          change.type,
+          change.keys ? (): string => nodeIdFromRandomBytes(randomBytes(10)) : undefined,
+        )
+      : withoutTableData(table, change.keyAdded);
+  const blocks = document.blocks.map((block, index) => (index === at ? changed : block));
+  return serializeDocument({ ...document, blocks });
+}
+
+/**
+ * A table becomes data (ADR 0145): the record type and the set in `stanza.yaml`, saved, then
+ * `type="…"` in the table's annotation, as one edit of the document. A message says what was
+ * written, with Undo, which takes back both while neither changed since. Says whether it did.
+ */
+export async function makeTableData(
+  root: vscode.Uri,
+  edited: EditedText,
+  table: { readonly id: string; readonly document: string },
+  setup: Omit<TableDataSetup, 'source'>,
+  /** Called after Undo, to read the project again. */
+  undone: () => Promise<void>,
+): Promise<boolean> {
+  const refuse = async (reason: string): Promise<false> => {
+    await vscode.window.showWarningMessage(`Stanza: the table was not made data. ${reason}`);
+    return false;
+  };
+  const before = edited.text();
+  if (!reviewText(before).ok) {
+    return refuse('Format the document first (Stanza: Format), so that only the table changes.');
+  }
+  const current = parseDocument(before).document.blocks.find(
+    (block) => block.type === 'table' && block.id === table.id,
+  );
+  if (current?.type !== 'table') return refuse('The table is not in the document any more.');
+  if (current.recordType !== undefined || current.form !== undefined) {
+    return refuse('The table is data already.');
+  }
+  // A type without a key field gets Stanza's own key in each row (ADR 0108).
+  const keys = setup.key === undefined;
+  const typed = withTableType(before, table.id, { type: setup.name, keys });
+  if (typed === undefined) return refuse('The table is not in the document any more.');
+  const written = await writeProjectFileKept(root, (text) =>
+    tableDataEdit(text, { ...setup, source: `${table.document}#${table.id}` }),
+  );
+  if ('refused' in written) return refuse(written.refused);
+  if (edited.text() !== before || !(await edited.apply(typed))) {
+    return refuse(
+      `stanza.yaml now has ${setup.name}, but the document changed meanwhile: add type="${setup.name}" to the table by hand.`,
+    );
+  }
+  void vscode.window
+    .showInformationMessage(
+      `Stanza: set up the type ${setup.label} and its ${String(setup.fields.length)} columns in stanza.yaml and saved it; each row of the table is a ${setup.label}.`,
+      'Undo',
+    )
+    .then(async (chosen) => {
+      if (chosen !== 'Undo') return;
+      const reason = await restoreProjectFile(root, written);
+      const untyped = withTableType(edited.text(), table.id, { keyAdded: keys });
+      if (untyped !== undefined) await edited.apply(untyped);
+      await undone();
+      if (reason !== undefined) await vscode.window.showWarningMessage(`Stanza: ${reason}`);
+    });
   return true;
 }

@@ -1,0 +1,153 @@
+import type { RecordFieldType, RecordType, Table } from '@stanza/core';
+import type { ColumnMenuRequest } from '@stanza/editor';
+import { cellText, type ColumnChoice } from '@stanza/format';
+
+/**
+ * The menu of a column of a table without a type (ADR 0145), at the button of its header cell:
+ * what the column holds, in the words of the editor (principle 19 of `ux-principles`), and whether
+ * a value is required. The first choice makes the table data, with the defaults of the rest; Set
+ * column types shows the plan first, in the Properties tab.
+ */
+
+export interface ColumnMenuHost {
+  /** The table, as the editor holds it now. */
+  table(id: string): Table | undefined;
+  /** The record types of the project, which a column can link to. */
+  recordTypes(): readonly RecordType[];
+  /** Makes the table data with the choice made in the menu. */
+  choose(request: ColumnMenuRequest, choice: ColumnChoice): void;
+  /** Opens Set column types in the Properties tab, for the table. */
+  setUp(request: ColumnMenuRequest): void;
+  /** Gives the focus back to the editor. */
+  back(): void;
+}
+
+export interface ColumnMenu {
+  open(request: ColumnMenuRequest): void;
+  close(): void;
+}
+
+/** A choice of the menu: its words and the type it gives the column. */
+export interface ColumnTypeItem {
+  readonly label: string;
+  readonly type: RecordFieldType;
+}
+
+/**
+ * What a column can hold, as the menu offers it: the types of a value, a choice of the values the
+ * column has, and a link to each record type of the project.
+ */
+export function columnTypeItems(
+  values: readonly string[],
+  recordTypes: readonly RecordType[],
+): ColumnTypeItem[] {
+  const distinct = [
+    ...new Set(values.map((value) => value.trim()).filter((value) => value !== '')),
+  ];
+  return [
+    { label: 'Text', type: { kind: 'text' } },
+    { label: 'Number', type: { kind: 'number' } },
+    { label: 'Date', type: { kind: 'date', month: false } },
+    { label: 'Month', type: { kind: 'date', month: true } },
+    { label: 'Checkbox', type: { kind: 'yes-no' } },
+    ...(distinct.length === 0
+      ? []
+      : [
+          {
+            label: `Choice: ${distinct.slice(0, 3).join(', ')}${distinct.length > 3 ? ', …' : ''}`,
+            type: { kind: 'choice', values: distinct } as const,
+          },
+        ]),
+    { label: 'Multiple values', type: { kind: 'list', of: { kind: 'text' } } },
+    ...recordTypes.map((recordType): ColumnTypeItem => ({
+      label: `Link to ${recordType.label}`,
+      type: { kind: 'reference', to: recordType.name },
+    })),
+  ];
+}
+
+export function createColumnMenu(root: HTMLElement, host: ColumnMenuHost): ColumnMenu {
+  root.setAttribute('role', 'menu');
+  let current: ColumnMenuRequest | undefined;
+
+  function close(back: boolean): void {
+    root.hidden = true;
+    root.replaceChildren();
+    current = undefined;
+    if (back) host.back();
+  }
+
+  const item = (text: string, run: () => void, title?: string): HTMLButtonElement => {
+    const made = document.createElement('button');
+    made.type = 'button';
+    made.setAttribute('role', 'menuitem');
+    made.textContent = text;
+    if (title !== undefined) made.title = title;
+    made.addEventListener('click', run);
+    return made;
+  };
+
+  root.addEventListener('keydown', (event) => {
+    if (current === undefined) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      close(true);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const buttons = [...root.querySelectorAll('button')];
+      const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      buttons[(at + step + buttons.length) % buttons.length]?.focus();
+    }
+  });
+  root.addEventListener('focusout', (event) => {
+    if (!(event.relatedTarget instanceof Node && root.contains(event.relatedTarget))) close(false);
+  });
+
+  return {
+    open(request) {
+      const table = host.table(request.table);
+      if (table === undefined) return;
+      current = request;
+      const values = table.rows.map((row) => cellText(row[request.column] ?? { blocks: [] }));
+      const name = request.header === '' ? `column ${String(request.column + 1)}` : request.header;
+      const about = document.createElement('p');
+      about.className = 'hint';
+      about.textContent = `What "${name}" holds. Choosing makes each row of the table checked, with + Row and links to its rows.`;
+      const choose = (choice: ColumnChoice): void => {
+        close(false);
+        host.choose(request, choice);
+      };
+      const types = columnTypeItems(values, host.recordTypes()).map((each) =>
+        item(each.label, () => {
+          choose({ column: request.column, type: each.type });
+        }),
+      );
+      const required = item(
+        'Required',
+        () => {
+          choose({ column: request.column, required: true });
+        },
+        'Every row must have a value in this column',
+      );
+      const setUp = item(
+        'Set column types…',
+        () => {
+          close(false);
+          host.setUp(request);
+        },
+        'See and change every column, the name and the ID before anything is written',
+      );
+      const line = (): HTMLHRElement => document.createElement('hr');
+      root.replaceChildren(about, ...types, line(), required, line(), setUp);
+      root.hidden = false;
+      const box = request.anchor.getBoundingClientRect();
+      root.style.left = `${String(Math.max(4, Math.min(box.left, window.innerWidth - 330)))}px`;
+      root.style.top = `${String(box.bottom + 2)}px`;
+      types[0]?.focus();
+    },
+    close() {
+      close(false);
+    },
+  };
+}

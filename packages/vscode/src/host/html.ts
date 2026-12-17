@@ -122,15 +122,21 @@ ${CHROME_CSS}
   #numbers li[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
   #numbers .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
   /* The menu of a hint (ADR 0132), at its button in the margin, as VS Code's quick fix menu is. */
-  #hint-menu { position: fixed; z-index: 5; width: min(320px, 90vw); padding: 4px 0; background: var(--vscode-editorWidget-background, #252526);
+  #hint-menu, #column-menu { position: fixed; z-index: 5; width: min(320px, 90vw); padding: 4px 0; background: var(--vscode-editorWidget-background, #252526);
     color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc)); font: 13px var(--vscode-font-family, sans-serif); border: 1px solid var(--vscode-widget-border, #454545);
     box-shadow: 0 4px 12px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); }
-  #hint-menu p { margin: 0; padding: 4px 10px 6px; }
-  #hint-menu .hint { padding: 4px 10px 2px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
-  #hint-menu button { display: flex; justify-content: space-between; width: 100%; padding: 3px 10px; border: 0; background: transparent;
+  #hint-menu p, #column-menu p { margin: 0; padding: 4px 10px 6px; }
+  #hint-menu .hint, #column-menu .hint { padding: 4px 10px 2px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
+  #hint-menu button, #column-menu button { display: flex; justify-content: space-between; width: 100%; padding: 3px 10px; border: 0; background: transparent;
     color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  #hint-menu button:hover, #hint-menu button:focus { outline: none; background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
-  #hint-menu kbd { font: 11px var(--vscode-font-family, sans-serif); opacity: 0.7; }
+  #hint-menu button:hover, #hint-menu button:focus, #column-menu button:hover, #column-menu button:focus { outline: none; background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
+  #column-menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--vscode-menu-separatorBackground, #454545); }
+  /* The button of a header cell that opens the menu of its column (ADR 0145). */
+  th { position: relative; }
+  .stanza-column-menu { position: absolute; top: 2px; right: 2px; padding: 0 4px; border: 0; border-radius: 3px; background: transparent;
+    color: inherit; opacity: 0.35; font: 11px var(--vscode-font-family, sans-serif); cursor: pointer; }
+  th:hover .stanza-column-menu, .stanza-column-menu:focus { opacity: 0.9; background: var(--vscode-toolbar-hoverBackground, rgba(90,93,94,0.31)); }
+  #hint-menu kbd, #column-menu kbd { font: 11px var(--vscode-font-family, sans-serif); opacity: 0.7; }
   #references ul { margin: 0; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
   #references li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
@@ -270,6 +276,7 @@ ${CHROME_CSS}
   <div id="figures" hidden></div>
   <div id="numbers" hidden></div>
 <div id="hint-menu" hidden></div>
+<div id="column-menu" hidden></div>
   <div id="desk" class="paper" data-vscode-context='{"webviewSection": "editor"}'>
     <div id="sheets">
       <div id="cover" class="sheet" hidden></div>

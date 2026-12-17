@@ -235,3 +235,34 @@ export function createDataSetEdit(text: string, setup: DataSetFromDocument): Dat
   ];
   return editProjectDataSteps(text, steps);
 }
+
+/** What a table that becomes data writes into `stanza.yaml` (ADR 0145). */
+export interface TableDataSetup {
+  readonly name: string;
+  readonly label: string;
+  readonly fields: readonly FieldDraft[];
+  readonly key?: string;
+  /** The document and the ID of the table, `documents/plan.stanza.md#tb00000001`. */
+  readonly source: string;
+}
+
+/**
+ * The edit of the project file that makes a table data (ADR 0145): the record type, with its label
+ * and its key when it has one, a field per column; and the set of the table.
+ */
+export function tableDataEdit(text: string, setup: TableDataSetup): DataEdit {
+  const fields: Record<string, DataValue> = {};
+  for (const field of setup.fields) fields[field.name] = fieldDeclaration(field);
+  const type: Record<string, DataValue> = {
+    label: setup.label,
+    ...(setup.key !== undefined ? { key: setup.key } : {}),
+    fields,
+  };
+  return editProjectDataSteps(text, [
+    { part: { part: 'record-type', recordType: setup.name }, change: { kind: 'add', value: type } },
+    {
+      part: { part: 'data-set', set: setup.name },
+      change: { kind: 'add', value: { source: setup.source } },
+    },
+  ]);
+}
