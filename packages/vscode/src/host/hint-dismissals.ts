@@ -25,3 +25,25 @@ export async function keepDismissedHints(
 ): Promise<void> {
   await state.update(stateKey(uri), keys.length === 0 ? undefined : [...keys]);
 }
+
+/**
+ * The version of Stanza that last opened a document whose new hints were said (ADR 0152), kept for
+ * the person as dismissals are. A document kept before 0.7.0, which had no such record, counts as
+ * opened by 0.6.0, the release before the notice came.
+ */
+const seenKey = (uri: vscode.Uri): string => `stanza.hintsSeen:${uri.toString()}`;
+export const HINTS_SEEN_BEFORE = '0.6.0';
+
+export function hintsSeen(state: vscode.Memento, uri: vscode.Uri): string {
+  const kept: unknown = state.get(seenKey(uri));
+  return typeof kept === 'string' && /^\d+\.\d+\.\d+/u.test(kept) ? kept : HINTS_SEEN_BEFORE;
+}
+
+/** Keeps that this version said the new hints of a document, so that it says them once. */
+export async function keepHintsSeen(
+  state: vscode.Memento,
+  uri: vscode.Uri,
+  version: string,
+): Promise<void> {
+  await state.update(seenKey(uri), version);
+}

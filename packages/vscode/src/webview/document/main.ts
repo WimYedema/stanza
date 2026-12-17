@@ -625,6 +625,12 @@ const hintsTab = createHintsTab(hintsPanel, {
     inspector.setHidden('hints', hidden);
   },
   visible: () => inspector.visible('hints'),
+  marked: (marked) => {
+    inspector.setMarked('hints', marked);
+  },
+  seen: () => {
+    send({ type: 'new-hints-seen' });
+  },
 });
 refreshHintsTab = () => {
   hintsTab.refresh();
@@ -982,6 +988,9 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   // The sections that were collapsed when the document was last open (ADR 0125).
   if (kept.sections.length > 0) editor.setCollapsedSections(kept.sections);
   hintMenu.start(message.dismissedHints ?? []);
+  if (message.newHints !== undefined) {
+    hintsTab.news(message.newHints.version, message.newHints.kinds);
+  }
   step('editor');
   pages.update({
     stylesheet: sheet.stylesheet,

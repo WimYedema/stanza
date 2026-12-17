@@ -81,6 +81,11 @@ export type HostMessage =
       readonly dismissedHints?: readonly string[];
       /** Whether this person has Show keys on (ADR 0145). */
       readonly showKeys?: true;
+      /**
+       * The kinds of hint that came since this person last opened the document with Stanza, and
+       * the version now, which the Hints tab says once (ADR 0152).
+       */
+      readonly newHints?: { readonly version: string; readonly kinds: readonly string[] };
       /** The headings of the other documents, when the project is read already (B-125). */
       readonly otherHeadings?: readonly OtherDocumentHeadings[];
     }
@@ -218,6 +223,15 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       if (dismissedHints !== undefined && !isStringList(dismissedHints)) return undefined;
       const showKeys: unknown = value['showKeys'];
       if (showKeys !== undefined && showKeys !== true) return undefined;
+      const newHints: unknown = value['newHints'];
+      const readNewHints =
+        isRecord(newHints) &&
+        typeof newHints['version'] === 'string' &&
+        newHints['version'].length <= 40 &&
+        isStringList(newHints['kinds'])
+          ? { version: newHints['version'], kinds: newHints['kinds'] }
+          : undefined;
+      if (newHints !== undefined && readNewHints === undefined) return undefined;
       const otherHeadings = parseOtherHeadings(value['otherHeadings']);
       if (value['otherHeadings'] !== undefined && otherHeadings === undefined) return undefined;
       return {
@@ -234,6 +248,7 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         ...(records !== undefined ? { records } : {}),
         ...(dismissedHints !== undefined ? { dismissedHints } : {}),
         ...(showKeys === true ? { showKeys } : {}),
+        ...(readNewHints !== undefined ? { newHints: readNewHints } : {}),
         ...(otherHeadings !== undefined ? { otherHeadings } : {}),
       };
     }

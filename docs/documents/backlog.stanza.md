@@ -372,8 +372,11 @@ Built (ADR 0152): the Hints tab, after the Problems tab, lists every hint of the
 
 - size: M
 - depends-on: B-354, B-412
+- done: 2026-12-17
 
 GitHub issue #68, 2026-12-14. The hints of ADR 0132 come only on a block that was typed, pasted or edited, so a document written before a release never gets the hints that release adds: tables that could be data sets, sections that could be records, typed numbers that could be references. The Hints tab of B-354 gets "Look through the document", which runs every detector over every block once and lists what it finds, grouped by kind, with Apply and Dismiss as for the other hints. `stanza hints <project>` prints the same for each document, so a whole project can be looked through after an update. When the extension is updated and a detector is new since the version that last opened the project, a document that has hints of the new kind says so once in the Hints tab ("New in 0.7.0: 3 tables could be data sets"), kept per person, as dismissals are, never in the project. Nothing changes the files until the author applies a hint. The detector for sections that could be records joins when B-414 is built.
+
+Built (ADR 0152), on B-354: the Hints tab already lists every hint of a document, so it needs no "Look through the document". `stanza hints [project]` prints a line for each hint, `file:line: kind: label`, and how many, and exits 0; `--file` narrows it. Each kind of hint names the release it came in (`HINT_SINCE` in `core`): the headings, records, properties and typed references of 0.6.0, and the title matter and tables of 0.7.0. VS Code keeps, per person and document, the version that last said the new hints; a document kept before 0.7.0 counts as opened by 0.6.0. When a newer version opens a document that has hints of a newer kind, the Hints tab is marked until it is shown, and then says once "New in 0.7.0: Tables that could have column types (3)". The detector for sections that could be records joins with B-414.
 
 <!-- stanza: #et23mm8532 -->
 ### B-353: Word import: cross-references become references

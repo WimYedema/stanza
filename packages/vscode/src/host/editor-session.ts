@@ -5,7 +5,13 @@
 import { randomBytes } from 'node:crypto';
 import { posix } from 'node:path';
 import * as vscode from 'vscode';
-import { DEFAULT_VALUE_FORMATS, formatDate, gitVersion, type ImageAsset } from '@stanza/core';
+import {
+  DEFAULT_VALUE_FORMATS,
+  formatDate,
+  gitVersion,
+  newHintKinds,
+  type ImageAsset,
+} from '@stanza/core';
 import { parseDocument, serializeDocument } from '@stanza/format';
 import { plainDataSets, type LoadedProject } from '@stanza/project';
 import {
@@ -35,7 +41,7 @@ import { findRoot, storageOf, uriInProject } from './project-files.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { normalized, reviewText, type Review } from './review.js';
 import { ReviewRoundView } from './review-round-view.js';
-import { dismissedHints, keepDismissedHints } from './hint-dismissals.js';
+import { dismissedHints, hintsSeen, keepDismissedHints, keepHintsSeen } from './hint-dismissals.js';
 import { keepKeysShown, keysShown } from './show-keys.js';
 import { ReviewThreads } from './review-threads.js';
 import { SentValues } from './sent-values.js';
@@ -299,6 +305,9 @@ export class EditorSession {
         return;
       case 'dismissed-hints':
         await keepDismissedHints(this.context.workspaceState, this.document.uri, message.keys);
+        return;
+      case 'new-hints-seen':
+        await keepHintsSeen(this.context.workspaceState, this.document.uri, this.version());
         return;
       case 'show-keys':
         await keepKeysShown(this.context.workspaceState, message.shown);
@@ -674,6 +683,12 @@ export class EditorSession {
     sent.forget('images');
     sent.remember('figureImages', {});
     const dismissed = dismissedHints(this.context.workspaceState, this.document.uri);
+    // The kinds of hint new since this person last opened the document (ADR 0152).
+    const version = this.version();
+    const newKinds = newHintKinds(
+      hintsSeen(this.context.workspaceState, this.document.uri),
+      version,
+    );
     this.shown = 'editor';
     this.timer.initSent();
     await this.post({
@@ -691,6 +706,7 @@ export class EditorSession {
       ...(dismissed.length > 0 ? { dismissedHints: dismissed } : {}),
       ...(others.length > 0 ? { otherHeadings: others } : {}),
       ...(keysShown(this.context.workspaceState) ? { showKeys: true } : {}),
+      ...(newKinds.length > 0 ? { newHints: { version, kinds: [...newKinds] } } : {}),
     });
     await this.postImages(configuration.images);
     let loaded: LoadedProject;
@@ -826,6 +842,18 @@ export class EditorSession {
             ...(state.date !== undefined ? { date: formatDate(state.date, pattern) } : {}),
           };
     await this.postChanged('buildValues', values, { type: 'build-values', values });
+  }
+
+  /** The version of the extension, which the notice of new hints names (ADR 0152). */
+  private version(): string {
+    // The extension is there in VS Code; a host without it says no version.
+    const json: unknown = (this.context.extension as vscode.Extension<unknown> | undefined)
+      ?.packageJSON;
+    const found =
+      typeof json === 'object' && json !== null
+        ? (json as Record<string, unknown>)['version']
+        : undefined;
+    return typeof found === 'string' ? found : '0.0.0';
   }
 
   /** Checks the project again, and tells the webview what changed of what it was sent. */

@@ -249,6 +249,7 @@ describe('parseHostMessage', () => {
       text: 'a',
     });
     expect(parseHostMessage({ type: 'used-ids', ids: [] })).toEqual({ type: 'used-ids', ids: [] });
+    expect(parseWebviewMessage({ type: 'new-hints-seen' })).toEqual({ type: 'new-hints-seen' });
     const documents = [
       {
         path: 'documents/a.stanza.md',

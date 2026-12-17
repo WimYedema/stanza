@@ -221,6 +221,8 @@ ${CHROME_CSS}
   #inspector .problems .problem-text { flex: 1 1 100%; overflow-wrap: anywhere; }
   #inspector .problems .problem-icon { flex: 0 0 auto; width: 1em; text-align: center; }
   #inspector .hint-list { margin: 0; padding: 0; list-style: none; }
+  #inspector .hint-news { margin: 0 0 10px; padding: 6px 8px; border-left: 3px solid var(--vscode-textLink-foreground, #3794ff); }
+  .inspector-new::after { content: ' •'; color: var(--vscode-textLink-foreground, #3794ff); }
   #inspector .hint-entry { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 8px; }
   #inspector .hint-place { flex: 1 1 100%; padding: 0; border: 0; background: transparent; color: inherit;
     font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }

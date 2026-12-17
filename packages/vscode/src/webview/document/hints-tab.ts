@@ -28,6 +28,10 @@ export interface HintsTabHost {
   hidden(hidden: boolean): void;
   /** Whether the tab can be seen; its list is drawn only then. */
   visible(): boolean;
+  /** Marks the tab's title, or takes the mark off, while it has news not seen (ADR 0152). */
+  marked(marked: boolean): void;
+  /** Tells the host that the news of the document was said, so that it is not said again. */
+  seen(): void;
 }
 
 export interface HintsTab {
@@ -35,6 +39,11 @@ export interface HintsTab {
   schedule(): void;
   /** Looks for hints now, and draws them if the tab can be seen. */
   refresh(): void;
+  /**
+   * The kinds of hint that came since the person last opened the document, and the version now:
+   * the tab says once which of the document's hints are of them (ADR 0152).
+   */
+  news(version: string, kinds: readonly string[]): void;
 }
 
 /** The groups of the tab, each a kind or kinds of hint, in the author's words (ADR 0146). */
@@ -65,12 +74,34 @@ export function createHintsTab(root: HTMLElement, host: HintsTabHost): HintsTab 
   let showDismissed = false;
   let waiting: ReturnType<typeof setTimeout> | undefined;
   let drawn: string | undefined;
+  /** What is new since the last version that opened the document, until it is said. */
+  let news: { readonly version: string; readonly kinds: ReadonlySet<string> } | undefined;
+  /** What the tab says of it, once it has drawn it. */
+  let said: string | undefined;
+
+  /** The open hints of the kinds that are new, by group, as the notice says them. */
+  const newGroups = (): string[] => {
+    if (news === undefined) return [];
+    const kinds = news.kinds;
+    const fresh = found.filter((each) => !each.dismissed && kinds.has(each.hint.kind));
+    const labels = [...new Set(fresh.map((each) => groupOf(each.hint.kind)))];
+    return labels.map((label) => {
+      const n = fresh.filter((each) => groupOf(each.hint.kind) === label).length;
+      return `${label} (${String(n)})`;
+    });
+  };
 
   const look = (): void => {
     found = host.editor()?.documentHints() ?? [];
     const open = found.filter((each) => !each.dismissed).length;
     host.count(open);
     host.hidden(found.length === 0);
+    // A document with nothing new to say is done with the news at once.
+    if (news !== undefined && newGroups().length === 0) {
+      news = undefined;
+      host.marked(false);
+      host.seen();
+    }
   };
 
   function go(hint: EditorHint): void {
@@ -164,10 +195,20 @@ export function createHintsTab(root: HTMLElement, host: HintsTabHost): HintsTab 
     const key = JSON.stringify([
       found.map((each) => [each.hint.key, each.hint.from, each.dismissed, each.excerpt]),
       showDismissed,
+      news !== undefined,
+      said,
     ]);
     if (key === drawn) return;
     drawn = key;
     const parts: HTMLElement[] = [];
+    if (news !== undefined) {
+      // Said once, when the tab is seen; then the mark goes and the host keeps that it was said.
+      said = `New in ${news.version}: ${newGroups().join(', ')}. These hints are for what was written before they came.`;
+      news = undefined;
+      host.marked(false);
+      host.seen();
+    }
+    if (said !== undefined) parts.push(el('p', 'hint-news', said));
     if (open.length === 0) {
       parts.push(el('p', 'muted', 'No hints are open in this document.'));
     }
@@ -237,5 +278,11 @@ export function createHintsTab(root: HTMLElement, host: HintsTabHost): HintsTab 
       waiting = setTimeout(refresh, LOOK_DELAY_MS);
     },
     refresh,
+    news(version, kinds) {
+      news = { version, kinds: new Set(kinds) };
+      said = undefined;
+      host.marked(true);
+      refresh();
+    },
   };
 }
