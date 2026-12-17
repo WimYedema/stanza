@@ -5,7 +5,7 @@ type: "adr"
 decided: "2026-12-13"
 items:
   - "B-389"
-number: "0147"
+number: "0149"
 packages:
   - "core"
   - "format"

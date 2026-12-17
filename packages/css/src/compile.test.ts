@@ -314,7 +314,7 @@ describe('compileStylesheetToCss', () => {
     ).toEqual(['font-weight: 700;']);
   });
 
-  it('puts the space after a table under it, or under its caption below it (ADR 0147)', () => {
+  it('puts the space after a table under it, or under its caption below it (ADR 0149)', () => {
     const text = css(
       sheet(
         'tokens:\n  colors:\n    rule: "#BFBFBF"',

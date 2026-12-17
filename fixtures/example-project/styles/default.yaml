@@ -156,6 +156,8 @@ page-templates:
       style: header-footer
       left: '[](stanza:section)'
       right: 'Page [1](stanza:page) of [1](stanza:pages)'
+    suppress:
+      no-title-matter: 'The documents write their title as their first heading.'
 
   page-letter:
     size: Letter

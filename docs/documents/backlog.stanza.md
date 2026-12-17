@@ -21,7 +21,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 
 Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407, B-404, B-398, B-389 and B-405 are done.
 
-The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-410 (done 2026-12-16), B-389 (done 2026-12-13) and B-405 (done 2026-12-17); B-426 (done 2026-12-16); B-425, B-429, B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
+The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-410 (done 2026-12-16), B-389 (done 2026-12-13) and B-405 (done 2026-12-17); B-426 (done 2026-12-16); B-425 and B-429 (done 2026-12-16), B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
@@ -210,15 +210,6 @@ Hint for authors who type the title matter anyway (ADR 0132). The first block of
 
 Decided in ADR 0143 with the product owner on 2026-12-16; the cover is edited in place too.
 
-<!-- stanza: #r0pe4w4snq -->
-### B-425: Title matter by default
-
-- size: S
-
-Most documents have a title, so a new project starts with title matter rather than with none (product owner, 2026-12-16). Today the first document of a new project (ADR 0042) has no title on its page and no cover. The default stylesheet's default page template gets a title block with the title, the authors and the date, and the stylesheet gets a second template with a cover from the presets of ADR 0100 and the same title block, so a cover is chosen by choosing that template in the document's properties. This part does not wait for B-423. Once B-423 is built, a new document (ADR 0044) opens with the cursor in its title field, with "Title" as its placeholder. The example `plain-memo` shows the same. Existing projects keep their stylesheet; the check of B-429 tells them.
-
-Decided in ADR 0144 with the product owner on 2026-12-16.
-
 <!-- stanza: #9d5k0m0fc3 -->
 ### B-428: Hint: where the title is, when the template shows none
 
@@ -228,15 +219,6 @@ Decided in ADR 0144 with the product owner on 2026-12-16.
 In a document whose page template has neither a title block nor a cover, the hint of ADR 0132 on the first block says that the title and the other properties of the document are in the Properties tab, and opens it there, as ADR 0134 does. When that block looks like a title (B-424), the hint offers to move it into the properties instead. Not when the template suppresses the check of B-429, which says that its documents have no title matter on purpose. Dismissed per person, as other hints are.
 
 Decided in ADR 0143 with the product owner on 2026-12-16; the cover is edited in place too.
-
-<!-- stanza: #zdm08mxp3h -->
-### B-429: Stylesheet check: a page template without title matter
-
-- size: S
-
-A check of ADR 0130 at the level `warning`: a page template with neither a `title-block` nor a `cover` (ADRs 0019 and 0090), code `no-title-matter`, path `page-templates.<name>`, so the style editor shows it on the template. The message says that documents on this template show their title nowhere on the page, and the style editor offers "Add title block", with the title block of the default stylesheet (B-425), as it offers cover presets (ADR 0100). A letter has title matter too: its title is its subject line, which its title block shows as "Subject: …", so a letter template needs no exception (product owner, 2026-12-16). A template that is right without any, such as a form, can suppress the check with a reason, as a style does (ADR 0130); a short ADR refines ADR 0130 for `suppress` on a page template. Asked for by the product owner on 2026-12-16.
-
-Decided in ADR 0144 with the product owner on 2026-12-16.
 
 <!-- stanza: #gan6zq2s54 -->
 ### B-376: Hint: a pasted line in a larger size becomes a heading

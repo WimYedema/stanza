@@ -1,8 +1,10 @@
 import {
+  hasTitleMatter,
   newDocumentFileName,
   nextDocumentKey,
   nodeIdFromRandomBytes,
   recordField,
+  resolvePageTemplate,
   type Block,
   type Document,
   type HeadingLevel,
@@ -79,7 +81,7 @@ export async function addDocument(
   let key: string | undefined;
   if (options.type === undefined) {
     path = `${DOCUMENTS_DIR}/${slugOf(title)}${DOCUMENT_SUFFIX}`;
-    text = firstDocument(title, newId());
+    text = firstDocument(title, newId(), await titleShown(storage));
   } else {
     const loaded = await loadProject(storage);
     if (loaded.settings === undefined || loaded.stylesheet === undefined) {
@@ -118,4 +120,16 @@ export async function addDocument(
   await storage.writeText(path, text);
   await applyDocumentListPlan(storage, plan);
   return { ok: true, document: path, ...(key !== undefined ? { key } : {}) };
+}
+
+/**
+ * Whether a new document's page template shows its title (ADR 0144): the template the project's
+ * defaults choose, else `page`. False when the project cannot be read, so the title is a heading.
+ */
+async function titleShown(storage: ProjectStorage): Promise<boolean> {
+  const loaded = await loadProject(storage);
+  if (loaded.settings === undefined || loaded.stylesheet === undefined) return false;
+  const name = loaded.settings.defaults.pageTemplate;
+  const template = resolvePageTemplate(loaded.stylesheet, name);
+  return template !== undefined && hasTitleMatter(template);
 }

@@ -197,7 +197,7 @@ class Compiler {
     const { outer, insideHorizontal, insideVertical } = style.border ?? {};
     const outerBorder = outer === undefined ? undefined : border(outer.widthPt, outer.color);
     if (outerBorder !== undefined) whole.set('border', outerBorder);
-    // The space under the table, or under its caption below it (ADR 0147); margins overlap with
+    // The space under the table, or under its caption below it (ADR 0149); margins overlap with
     // the space before of the next paragraph, as the build takes the larger of the two.
     if (style.spaceAfterPt !== undefined) whole.set('margin-bottom', pt(style.spaceAfterPt));
     rules.push(this.rule([table], whole));

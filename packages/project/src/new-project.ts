@@ -30,16 +30,21 @@ export const slugOf = titleSlug;
 
 const yamlSingleQuoted = (text: string): string => `'${text.replaceAll("'", "''")}'`;
 
-export function firstDocument(title: string, id: NodeId): string {
+/**
+ * The first text of a new document without a type. Its title is a heading unless its page template
+ * shows the title already, in a title block or on a cover (ADR 0144), where a heading would print it
+ * twice; the ID goes to the first block.
+ */
+export function firstDocument(title: string, id: NodeId, titleShown = false): string {
+  const start = 'Start writing here.';
   const document: Document = {
     meta: { title, fields: {} },
-    blocks: [
-      { type: 'heading', level: 1, id, content: [{ type: 'text', text: title, marks: [] }] },
-      {
-        type: 'paragraph',
-        content: [{ type: 'text', text: 'Start writing here.', marks: [] }],
-      },
-    ],
+    blocks: titleShown
+      ? [{ type: 'paragraph', id, content: [{ type: 'text', text: start, marks: [] }] }]
+      : [
+          { type: 'heading', level: 1, id, content: [{ type: 'text', text: title, marks: [] }] },
+          { type: 'paragraph', content: [{ type: 'text', text: start, marks: [] }] },
+        ],
   };
   return serializeDocument(document);
 }
@@ -74,7 +79,8 @@ export async function createProject(
       `stanza-format: 1\ntitle: ${yamlSingleQuoted(title)}\nstylesheet: ${yamlSingleQuoted(STYLESHEET_PATH)}\n`,
     ],
     [STYLESHEET_PATH, DEFAULT_STYLESHEET],
-    [document, firstDocument(title, nodeIdFromRandomBytes(options.randomBytes()))],
+    // The default stylesheet has a title block, so the title is not a heading too (ADR 0144).
+    [document, firstDocument(title, nodeIdFromRandomBytes(options.randomBytes()), true)],
   ];
 
   const existing: string[] = [];

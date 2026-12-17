@@ -121,6 +121,8 @@ export type StylesWebviewMessage =
   | { readonly type: 'set-block'; readonly path: readonly string[]; readonly source: string | null }
   /** Makes a cover preset the cover of a page template, with what it uses (ADR 0100). */
   | { readonly type: 'apply-preset'; readonly template: string; readonly preset: string }
+  /** Writes the title block of a new project into a template without title matter (ADR 0144). */
+  | { readonly type: 'add-title-block'; readonly template: string }
   /** Adds an empty style, based on another of its kind or on none (ADR 0053). */
   | {
       readonly type: 'add-style';
@@ -228,6 +230,10 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
       return isName(template) && isName(preset)
         ? { type: 'apply-preset', template, preset }
         : undefined;
+    }
+    case 'add-title-block': {
+      const { template } = value;
+      return isName(template) ? { type: 'add-title-block', template } : undefined;
     }
     case 'add-style': {
       const { kind, name, basedOn } = value;

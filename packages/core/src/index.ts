@@ -167,6 +167,7 @@ export {
   PAGE_SIZES,
   PAGE_SIZE_NAMES,
   PAGE_TEMPLATE_FIELD,
+  hasTitleMatter,
   resolvePageTemplate,
 } from './page-template.js';
 export { numberHeadings, type HeadingNumbers } from './heading-numbering.js';

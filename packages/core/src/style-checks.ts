@@ -1,6 +1,7 @@
 import { isCheck } from './check-codes.js';
 import type { Diagnostic } from './diagnostic.js';
 import { BODY_STYLE, CODE_STYLE, LIST_STYLES, defaultHeadingStyle } from './default-styles.js';
+import { hasTitleMatter } from './page-template.js';
 import {
   breakStyles,
   resolveParagraphStyle,
@@ -222,12 +223,22 @@ export function checkStylesheetLooks(stylesheet: Stylesheet): readonly Diagnosti
     }
   }
 
+  // A template whose documents show their title nowhere on the page (ADR 0144).
+  for (const [name, template] of stylesheet.pageTemplates) {
+    if (hasTitleMatter(template)) continue;
+    warn(
+      'no-title-matter',
+      `Documents on the page template "${name}" show their title nowhere on the page, since it has neither a title block nor a cover. Add a title block, or suppress this for a template that needs none, such as a form.`,
+      `page-templates.${name}`,
+    );
+  }
+
   return diagnostics;
 }
 
 /**
- * The styles of the page around the text: of headers, footers, covers and title blocks, paragraph
- * and table styles both. Authors seldom type in them, so marks and header rows are not checked.
+ * The styles of the page around the text: of headers, footers, covers and title blocks, and the
+ * styles they are based on, paragraph and table styles both. Authors seldom type in them, so marks and header rows are not checked.
  */
 function pageStyles(stylesheet: Stylesheet): ReadonlySet<StyleName> {
   const names = new Set<StyleName>();
@@ -248,6 +259,13 @@ function pageStyles(stylesheet: Stylesheet): ReadonlySet<StyleName> {
     else if (cover?.kind === 'rows') for (const row of cover.rows) row.content.forEach(entry);
     else if (cover !== undefined) grid(cover);
   }
+  // A style that page styles are based on is of the page too, as the cover presets have one that
+  // only their centred styles use (ADR 0144); the reserved styles stay styles of running text.
+  for (const name of [...names]) {
+    for (const base of styleLineage(stylesheet.paragraphStyles, name)) {
+      if (!ROLES.has(base.name)) names.add(base.name);
+    }
+  }
   return names;
 }
 
@@ -260,13 +278,14 @@ function cellStyles(stylesheet: Stylesheet): ReadonlySet<StyleName> {
   );
 }
 
-/** The sections of a stylesheet whose styles can suppress a check. */
+/** The sections of a stylesheet whose styles, and page templates, can suppress a check. */
 function suppressing(stylesheet: Stylesheet): readonly (readonly [string, StyleSuppressions])[] {
   const sections = [
     ['paragraph-styles', stylesheet.paragraphStyles],
     ['character-styles', stylesheet.characterStyles],
     ['table-styles', stylesheet.tableStyles],
     ['break-styles', breakStyles(stylesheet)],
+    ['page-templates', stylesheet.pageTemplates],
   ] as const;
   return sections.flatMap(([section, styles]) =>
     [...styles].flatMap(([name, style]) =>

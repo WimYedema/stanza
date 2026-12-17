@@ -58,7 +58,7 @@ export const RECORD_FIELDS_CLASS = 'stanza-record-fields';
 
 /**
  * The attribute that says on which side of its block a caption stands, `above` or `below`
- * (ADR 0137); the space after a table goes under a caption below it (ADR 0147).
+ * (ADR 0137); the space after a table goes under a caption below it (ADR 0149).
  */
 export const CAPTION_ATTRIBUTE = 'data-stanza-caption';
 

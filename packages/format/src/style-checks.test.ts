@@ -55,7 +55,8 @@ describe('the checks of how a stylesheet looks (ADR 0130)', () => {
           'page-templates:\n  page:\n    size: A4\n    margins: { top: 72, right: 72, bottom: 72, left: 72 }\n    header: { style: small, left: x }\n',
         ).replace('table: { header-row', 'table: { cell-style: cell, header-row'),
       ),
-    ).toEqual([]);
+      // The template is here for its header; it has no title matter (ADR 0144).
+    ).toEqual(['no-title-matter page-templates.page']);
   });
 
   it('warns of a heading like body text, two levels alike, and headings that are not kept', () => {
@@ -164,5 +165,34 @@ describe('suppress on a style (ADR 0130)', () => {
       code: 'invalid-type',
       path: 'paragraph-styles.body.suppress.headings-alike',
     });
+  });
+});
+
+describe('a page template without title matter (ADR 0144)', () => {
+  const page = (body: string): string => `page-templates:\n  page:\n${body}`;
+  const titleBlock = "    title-block:\n      - text: '[](stanza:title)'\n";
+  const cover = "    cover:\n      - text: '[](stanza:title)'\n";
+
+  it('warns of a template with neither a title block nor a cover, at the template', () => {
+    expect(found(sheet({}, page('    size: A4\n')))).toEqual([
+      'no-title-matter page-templates.page',
+    ]);
+  });
+
+  it('finds nothing in a template with a title block or a cover', () => {
+    expect(found(sheet({}, page(titleBlock)))).toEqual([]);
+    expect(found(sheet({}, page(cover)))).toEqual([]);
+  });
+
+  it('lets a template suppress it with a reason, and warns of a suppression it does not need', () => {
+    const form = "    suppress:\n      no-title-matter: 'A form: its title is in its first row.'\n";
+    expect(found(sheet({}, page(`    size: A4\n${form}`)))).toEqual([]);
+    expect(found(sheet({}, page(`${titleBlock}${form}`)))).toEqual([
+      'unused-suppression page-templates.page.suppress.no-title-matter',
+    ]);
+    expect(found(sheet({}, page('    suppress:\n      no-title-matter:\n')))).toEqual([
+      'no-title-matter page-templates.page',
+      'suppression-without-reason page-templates.page.suppress.no-title-matter',
+    ]);
   });
 });

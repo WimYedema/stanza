@@ -1,6 +1,7 @@
 /**
  * The stylesheet of a new project (ADR 0042): a plain look with the styles that the model reserves,
- * the headings numbered, a grid table, and an A4 page with a header and a page number. It is text so
+ * the headings numbered, a grid table, and an A4 page with a header, a page number and a title
+ * block; a second template, page-cover, adds the classic cover (ADR 0144). It is text so
  * that it can be edited by hand, and its comments say where to start.
  */
 export const DEFAULT_STYLESHEET = `stanza-format: 1
@@ -13,6 +14,10 @@ tokens:
     muted: '#7F7F7F'
     rule: '#BFBFBF'
     surface: '#F2F2F2'
+    cover-accent: '#1F4E79'
+    cover-deep: '#0F2A3F'
+    cover-muted: '#5F6B7A'
+    cover-light: '#FFFFFF'
   fonts:
     body: ['Calibri', 'Arial']
     mono: ['Consolas', 'Courier New']
@@ -110,6 +115,46 @@ paragraph-styles:
   toc-3:
     based-on: toc-1
     indent-left: 36
+  # The title block at the top of the first page shows the title and the authors in these.
+  title:
+    based-on: body
+    size: 24
+    bold: true
+    color: heading
+    space-after: 4
+    line-spacing: { multiple: 1 }
+    keep-with-next: true
+  title-meta:
+    based-on: body
+    color: muted
+    space-after: 18
+  # The cover of the template page-cover.
+  cover-title:
+    based-on: body
+    size: 30
+    bold: true
+    color: cover-accent
+    space-after: 8
+    line-spacing: { multiple: 1 }
+  cover-subtitle:
+    based-on: body
+    size: 15
+    color: cover-muted
+    space-after: 0
+  cover-meta:
+    based-on: body
+    size: 11
+    color: cover-muted
+    space-after: 2
+  cover-title-centre:
+    based-on: cover-title
+    alignment: center
+  cover-subtitle-centre:
+    based-on: cover-subtitle
+    alignment: center
+  cover-meta-centre:
+    based-on: cover-meta
+    alignment: center
 
 # A character style marks a few words, for example <span class="marker">like this</span>.
 character-styles:
@@ -137,6 +182,7 @@ table-styles:
     border:
       inside-vertical: { width: 0.5, color: rule }
 
+# A document chooses its template in its properties: page, or page-cover for a cover page.
 page-templates:
   page:
     size: A4
@@ -147,6 +193,43 @@ page-templates:
     footer:
       style: header-footer
       right: 'Page [1](stanza:page) of [1](stanza:pages)'
+    title-block:
+      - style: title
+        text: '[Untitled](stanza:title)'
+      - style: title-meta
+        text: '[](stanza:authors)'
+  page-cover:
+    size: A4
+    margins: { top: 72, right: 72, bottom: 72, left: 72 }
+    header:
+      style: header-footer
+      left: '[](stanza:title)'
+    footer:
+      style: header-footer
+      right: 'Page [1](stanza:page) of [1](stanza:pages)'
+    title-block:
+      - style: title
+        text: '[Untitled](stanza:title)'
+      - style: title-meta
+        text: '[](stanza:authors)'
+    cover:
+      rows:
+        - height: 1fr
+        - height: 2fr
+          content:
+            - style: cover-title-centre
+              text: '[Untitled](stanza:title)'
+            - style: cover-subtitle-centre
+              text: '[](stanza:field:subtitle)'
+        - height: 2fr
+          content:
+            - style: cover-meta-centre
+              text: '[](stanza:authors)'
+        - height: 1fr
+          valign: bottom
+          content:
+            - style: cover-meta-centre
+              text: '[](stanza:field:date)'
 
 table-of-contents:
   page-numbers: true

@@ -217,6 +217,8 @@ const CODES = {
   'heading-space-reversed': check('warning'),
   'heading-not-kept': check('warning'),
   'page-break-before-style': check('warning'),
+  // A page template with neither a title block nor a cover (ADR 0144).
+  'no-title-matter': check('warning'),
 
   // Checks of data (ADRs 0108, 0112).
   'unknown-record-type': check(),

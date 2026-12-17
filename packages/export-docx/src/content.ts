@@ -734,13 +734,13 @@ function buildTable(
   return built;
 }
 
-/** The space after each built table whose style sets one (ADR 0147). */
+/** The space after each built table whose style sets one (ADR 0149). */
 const spaceAfter = new WeakMap<Table, number>();
 /** The captions that stand below their block, which the space after a table goes under. */
 const captionsBelow = new WeakSet<Paragraph>();
 
 /**
- * Word has no space after a table (ADR 0147): the paragraph after a table, or after its caption
+ * Word has no space after a table (ADR 0149): the paragraph after a table, or after its caption
  * below it, gets it as its space before, or the space before of its own style when that is larger.
  */
 function giveSpaceAfterTables(children: readonly Child[], context: BuildContext): Child[] {

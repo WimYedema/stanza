@@ -24,6 +24,14 @@ export const MIN_TEXT_AREA_PT = 50;
 export const PAGE_TEMPLATE_FIELD = 'page-template';
 
 /**
+ * Whether a page template has title matter, a title block or a cover, which shows the title of a
+ * document on its page (ADR 0144).
+ */
+export function hasTitleMatter(template: PageTemplate): boolean {
+  return (template.titleBlock?.length ?? 0) > 0 || template.cover !== undefined;
+}
+
+/**
  * The page template for a name. Without a name it is the template called `page`, or the built-in
  * page when the stylesheet has none. A name the stylesheet does not declare gives undefined.
  */

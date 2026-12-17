@@ -104,7 +104,7 @@ export const TEXT_PROPERTIES: readonly TextProperty[] = [
 
 export const PARAGRAPH_PROPERTIES: readonly ParagraphProperty[] = [
   paragraph('space-before', 'spaceBeforePt', pt('non-negative')),
-  // A table style has space after too (ADR 0147).
+  // A table style has space after too (ADR 0149).
   {
     ...paragraph('space-after', 'spaceAfterPt', pt('non-negative')),
     places: ['paragraph-style', 'table-style'],

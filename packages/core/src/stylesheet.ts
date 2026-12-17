@@ -109,7 +109,7 @@ export interface TableStyle {
   readonly headerRow?: HeaderRow;
   readonly bandedRows?: BandedRows;
   readonly cellPaddingPt?: number;
-  /** The space under the table, or under its caption below it (ADR 0147). */
+  /** The space under the table, or under its caption below it (ADR 0149). */
   readonly spaceAfterPt?: number;
 }
 
@@ -321,6 +321,8 @@ export interface PageTemplate {
   readonly cover?: Cover;
   /** The entries of a cover, written before the content of the body. */
   readonly titleBlock?: readonly CoverEntry[];
+  /** The checks of the stylesheet that the template suppresses, code to reason (ADR 0144). */
+  readonly suppress?: StyleSuppressions;
 }
 
 export interface Stylesheet {

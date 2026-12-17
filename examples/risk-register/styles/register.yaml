@@ -96,6 +96,16 @@ paragraph-styles:
     size: 9
     color: muted
     space-after: 0
+  title:
+    based-on: body
+    size: 24
+    bold: true
+    space-after: 4
+    line-spacing: { multiple: 1 }
+    keep-with-next: true
+  title-meta:
+    based-on: body
+    space-after: 18
 
 table-styles:
   table:
@@ -120,6 +130,11 @@ page-templates:
     footer:
       style: header-footer
       right: '[1](stanza:page) / [1](stanza:pages)'
+    title-block:
+      - style: title
+        text: '[Untitled](stanza:title)'
+      - style: title-meta
+        text: '[](stanza:authors)'
 
 table-of-contents:
   page-numbers: false

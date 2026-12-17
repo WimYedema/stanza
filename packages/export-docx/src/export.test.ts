@@ -533,7 +533,7 @@ describe('exportDocx tables', () => {
     expect(tables[1]).toMatch(/<w:tblW [^>]*w:w="84.05%"/);
   });
 
-  describe('space after (ADR 0147)', () => {
+  describe('space after (ADR 0149)', () => {
     const spaced = parseStylesheet(
       STYLESHEET_TEXT.replace(/(cell-padding: 4\r?\n {4})space-after: 6/, '$1space-after: 9'),
     ).stylesheet;
