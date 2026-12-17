@@ -492,8 +492,11 @@ Revision history table from Git: version, date and change, taken from the tags o
 ### B-53: VS Code commands in the Command Palette
 
 - size: S
+- done: 2026-12-17
 
 VS Code commands in the Command Palette: build the project (one DOCX per document into `build/`), export the current document to DOCX, validate, format, and assign IDs, with their results in the Problems panel or an output channel. Export on save moved to item 65. The exporter and the command line exist already (items 16 and 26); this makes them available without a terminal. Low priority.
+
+Built: "Stanza: Format" and "Stanza: Assign IDs" on the document in front, which change its open text as one edit that is not saved and that Undo takes back, and write nothing to the disk; "Stanza: Build Project", which offers to save the project's changed files first and writes one DOCX per document into `build/`, with the build's diagnostics in the Stanza output channel; and "Stanza: Validate Project", which refreshes the Problems panel and says how many errors and warnings it found. Export DOCX was there already (item 271). The refusals that say "Format the document first (Stanza: Format)" now name a command that exists.
 
 <!-- stanza: #f77t59nnz4 -->
 ### B-213: The author in the DOCX file properties
