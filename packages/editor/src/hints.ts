@@ -390,6 +390,64 @@ function draw(
 export const shownHints = (state: EditorState): readonly EditorHint[] =>
   hintsKey.getState(state)?.hints ?? [];
 
+/** What the detectors read besides the document. */
+interface HintsContext {
+  readonly stylesheet: Stylesheet;
+  readonly context: RecordHintContext;
+  readonly records: EditorRecords | undefined;
+  readonly rowKeys: ReadonlyMap<string, string>;
+  readonly title: TitleHintContext | undefined;
+}
+
+/** A hint of the whole document, and whether this person dismissed it (ADR 0152). */
+export interface DocumentHint {
+  readonly hint: EditorHint;
+  readonly dismissed: boolean;
+  /** The first words of its block, or the text the hint is about. */
+  readonly excerpt: string;
+}
+
+/** How long an excerpt of a block is, in characters. */
+const EXCERPT_LENGTH = 60;
+
+/** The first words of a block, cut at a word near the length of an excerpt. */
+function excerptOf(text: string): string {
+  const plain = text.replace(/\s+/gu, ' ').trim();
+  if (plain.length <= EXCERPT_LENGTH) return plain;
+  const cut = plain.slice(0, EXCERPT_LENGTH);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > EXCERPT_LENGTH / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/**
+ * Every hint of the document, all detectors over all blocks, not only those touched in the session
+ * (ADR 0152), for the Hints tab, each with whether it was dismissed, in the order of the text.
+ */
+export function documentHints(state: EditorState): readonly DocumentHint[] {
+  const plugin = hintsKey.get(state);
+  const read = (plugin?.spec as { context?: () => HintsContext } | undefined)?.context;
+  if (read === undefined) return [];
+  const { stylesheet, context, records, rowKeys, title } = read();
+  const dismissed = hintsKey.getState(state)?.dismissed ?? new Set<string>();
+  const all = detect(
+    state.doc,
+    blockStarts(state.doc),
+    new Set(),
+    stylesheet,
+    context,
+    records,
+    rowKeys,
+    title,
+  );
+  return all.map((hint) => {
+    const text =
+      hint.span === undefined
+        ? (state.doc.nodeAt(hint.from)?.textContent ?? '')
+        : state.doc.textBetween(hint.span.from, hint.span.to, ' ');
+    return { hint, dismissed: dismissed.has(hint.key), excerpt: excerptOf(text) };
+  });
+}
+
 /**
  * The hint at the cursor: one about the text the cursor is in, or else the first hint of the
  * block at the cursor, if it has one.
@@ -474,9 +532,15 @@ function referenceFor(
  * looks.
  */
 export function useHint(state: EditorState, hint: EditorHint): Transaction | undefined {
-  const current = shownHints(state).find(
-    (shown) => shown.key === hint.key && shown.span?.from === hint.span?.from,
-  );
+  const same = (shown: EditorHint): boolean =>
+    shown.key === hint.key && shown.span?.from === hint.span?.from;
+  // A hint of the Hints tab need not be on the page (ADR 0152): it is checked against the hints
+  // of the whole document as it is now.
+  const current =
+    shownHints(state).find(same) ??
+    documentHints(state)
+      .map((each) => each.hint)
+      .find((each) => same(each) && each.from === hint.from);
   if (current?.conversion.type === 'reference' && current.span !== undefined) {
     return referenceFor(state, current.span, current.conversion);
   }
@@ -558,6 +622,14 @@ export const Hints = Extension.create<HintsOptions>({
     return [
       new Plugin<State>({
         key: hintsKey,
+        // What the detectors need, for the hints of the whole document (ADR 0152).
+        context: (): HintsContext => ({
+          stylesheet: stylesheet(),
+          context: recordContext(typed(), records()),
+          records: records(),
+          rowKeys: rowKeys(),
+          title: titleMatter(),
+        }),
         state: {
           init: (_config, state) => ({
             touched: [],

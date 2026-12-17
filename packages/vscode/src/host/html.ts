@@ -220,6 +220,13 @@ ${CHROME_CSS}
   #inspector .problems .problem-link:hover { text-decoration: underline; }
   #inspector .problems .problem-text { flex: 1 1 100%; overflow-wrap: anywhere; }
   #inspector .problems .problem-icon { flex: 0 0 auto; width: 1em; text-align: center; }
+  #inspector .hint-list { margin: 0; padding: 0; list-style: none; }
+  #inspector .hint-entry { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 8px; }
+  #inspector .hint-place { flex: 1 1 100%; padding: 0; border: 0; background: transparent; color: inherit;
+    font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+  #inspector .hint-place:hover { text-decoration: underline; }
+  #inspector .hint-label { flex: 1 1 auto; color: var(--vscode-descriptionForeground, #9d9d9d); }
+  #inspector .hint-actions { display: flex; gap: 8px; }
   #inspector .problems .problem-link, #inspector .problems .problem-text { flex-basis: calc(100% - 1em - 8px); }
   #inspector .problems .problem-code { color: var(--vscode-descriptionForeground, #a9a9a9); font-size: 11px; }
   #editor .reference-hover { text-decoration: underline dotted; text-underline-offset: 3px; }

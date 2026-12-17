@@ -69,3 +69,4 @@ export { HINT_ACTIVE_CLASS, HINT_CLASS, type EditorHint } from './hints.js';
 export { COLUMN_MENU_CLASS, type ColumnMenuRequest } from './column-menu.js';
 export { OWN_KEY_CLASS, ROW_KEY_CLASS, ownKeyColumnOf } from './own-keys.js';
 export { ALIGN_CLASS, ColumnAlignment, alignClasses, columnAlignCss } from './column-align.js';
+export type { DocumentHint } from './hints.js';

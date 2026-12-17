@@ -31,6 +31,8 @@ export interface HintMenu {
   dismiss(hint: EditorHint): void;
   /** The dismissed keys the host kept, when a document is opened; those whose block is gone go. */
   start(keys: readonly string[]): void;
+  /** Takes back the dismissal of a hint, from the Hints tab (ADR 0152). */
+  restore(key: string): void;
 }
 
 /** What the live region says when the cursor comes to a block with a hint. */
@@ -168,6 +170,13 @@ export function createHintMenu(root: HTMLElement, host: HintMenuHost, mac: boole
       if (editor === undefined) return;
       dismissed = [...editor.setDismissedHints(keys)];
       if (dismissed.length !== keys.length) host.keep(dismissed);
+    },
+    restore(key) {
+      const editor = host.editor();
+      if (editor === undefined || !dismissed.includes(key)) return;
+      dismissed = [...editor.setDismissedHints(dismissed.filter((each) => each !== key))];
+      host.keep(dismissed);
+      host.say('The hint is back.');
     },
   };
 }
