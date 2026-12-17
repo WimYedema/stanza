@@ -230,9 +230,9 @@ export async function exportDocx(
   const stamp = options.source === undefined ? undefined : finishedStamp(options.source);
   const file = new Document({
     ...(title !== undefined ? { title } : {}),
-    ...(authors !== undefined
-      ? { creator: authors.join('; '), lastModifiedBy: authors.join('; ') }
-      : {}),
+    // The authors, or nothing: without them, the docx library writes "Un-named" (B-213).
+    creator: (authors ?? []).join('; '),
+    lastModifiedBy: (authors ?? []).join('; '),
     ...(options.source !== undefined && stamp !== undefined
       ? { customProperties: stampProperties(options.source, stamp) }
       : {}),

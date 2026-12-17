@@ -296,6 +296,13 @@ describe('exportDocx', () => {
     expect(coreXml).toContain('<dc:creator>A; B</dc:creator>');
   });
 
+  it('writes no author into the core properties of a document without authors (B-213)', async () => {
+    const { coreXml } = await build('Text.\n');
+    expect(coreXml).not.toContain('Un-named');
+    expect(coreXml).not.toMatch(/<dc:creator>[^<]/);
+    expect(coreXml).not.toMatch(/<cp:lastModifiedBy>[^<]/);
+  });
+
   it('protects the document so that a reviewer can only add comments, with no password', async () => {
     const { settingsXml } = await build('Text.\n');
     const protection = '<w:documentProtection w:edit="comments" w:enforcement="1"/>';
