@@ -29,6 +29,19 @@ export type Column =
 const fold = (text: string): string => text.trim().toLowerCase();
 
 /**
+ * The column of Stanza's own key in a table of a type without a key field (ADR 0108), which the
+ * editor and the DOCX do not show (ADR 0145); undefined when the type has a key field or the
+ * table has no such column.
+ */
+export function ownKeyColumn(table: Table, type: RecordType): number | undefined {
+  if (type.key !== undefined) return undefined;
+  const at = matchColumns(table.header.map(cellText), type).findIndex(
+    (column) => column.kind === 'key',
+  );
+  return at < 0 ? undefined : at;
+}
+
+/**
  * Matches a header to a field: its name first, then its label, both ignoring case and spaces at
  * the ends; `key` is Stanza's own key. Headers are matched once each, in order.
  */
@@ -161,18 +174,25 @@ export function referableRows(
       records: tableRecords(table, type),
       writesKeys: true,
     });
-    const titleField = type.fields.find(
-      (field) => field.name !== type.key && field.type.kind === 'text',
+    // A row with Stanza's own key, which is not shown, goes by its first column (ADR 0145).
+    const own = type.key === undefined;
+    const firstShown = matchColumns(table.header.map(cellText), type).find(
+      (column) => column.kind === 'field',
     );
+    const titleField =
+      own && firstShown?.kind === 'field'
+        ? firstShown.field
+        : type.fields.find((field) => field.name !== type.key && field.type.kind === 'text');
     for (const record of set.records) {
       if (record.key === undefined) continue;
       const title = titleField === undefined ? undefined : record.values.get(titleField.name);
       rows.push({
         table: table.id,
         key: record.key,
-        title: typeof title === 'string' ? title : '',
+        title: typeof title === 'string' ? title : typeof title === 'number' ? String(title) : '',
         type: type.name,
         label: type.label,
+        ...(own ? { ownKey: true as const } : {}),
       });
     }
   }

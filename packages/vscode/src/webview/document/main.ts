@@ -210,6 +210,11 @@ const columnMenu = createColumnMenu(element('column-menu'), {
   back: () => {
     editor?.focus();
   },
+  keysShown: () => editor?.keysShown() ?? false,
+  showKeys: (shown) => {
+    editor?.setShowKeys(shown);
+    send({ type: 'show-keys', shown });
+  },
 });
 
 /** A top-level table of the document as the editor holds it, with the heading above it. */
@@ -829,6 +834,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     onReferenceTrigger: () => {
       references.open({ replaces: '@' });
     },
+    showKeys: message.showKeys === true,
     onColumnMenu: (request) => {
       columnMenu.open(request);
     },

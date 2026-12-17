@@ -13,12 +13,13 @@ import {
   type TableCell,
 } from '@stanza/core';
 import { completeForm } from './forms.js';
-import { cellText, matchColumns } from './records.js';
+import { cellText, matchColumns, ownKeyColumn } from './records.js';
 
 /**
  * What `stanza format` writes into a table of a record type (ADR 0108): the labels of the fields
  * in its header, and, with `--assign-ids`, a key of Stanza's own for each row of a type without a
- * key field and the next number of a sequence for a row without one.
+ * key field and the next number of a sequence for a row without one. The column of Stanza's own
+ * key is written last, so that the file reads as the table does without it (ADR 0145).
  */
 
 const textCell = (text: string): TableCell =>
@@ -63,6 +64,32 @@ function withColumnInFront(table: Table, header: string, values: readonly string
   };
 }
 
+/** A column put last, its width the smallest of the others so the rest keep their share. */
+function withColumnLast(table: Table, header: string, values: readonly string[]): Table {
+  return {
+    ...table,
+    header: [...table.header, textCell(header)],
+    rows: table.rows.map((row, index) => [...row, textCell(values[index] ?? '')]),
+    ...(table.widths !== undefined ? { widths: [...table.widths, Math.min(...table.widths)] } : {}),
+  };
+}
+
+/** The table with a column moved to the end, its cells and its width with it. */
+export function withColumnMovedLast(table: Table, column: number): Table {
+  const last = <T>(items: readonly T[]): T[] => {
+    const moved = items[column];
+    return moved === undefined
+      ? [...items]
+      : [...items.slice(0, column), ...items.slice(column + 1), moved];
+  };
+  return {
+    ...table,
+    header: last(table.header),
+    rows: table.rows.map(last),
+    ...(table.widths !== undefined ? { widths: last(table.widths) } : {}),
+  };
+}
+
 /**
  * The keys of records in order, the missing ones filled (ADR 0108): the next number of the key
  * field's sequence, or a random key of Stanza's own when the type has no key field. A key field
@@ -95,10 +122,14 @@ export function completeRecordTable(
   type: RecordType,
   options: CompleteTableOptions,
 ): CompletedTable {
-  const columns = matchColumns(table.header.map(cellText), type);
+  // Stanza's own key goes last (ADR 0145); tables that had it in front get it moved, once.
+  const own = ownKeyColumn(table, type);
+  const ordered =
+    own !== undefined && own !== table.header.length - 1 ? withColumnMovedLast(table, own) : table;
+  const columns = matchColumns(ordered.header.map(cellText), type);
   let result: Table = {
-    ...table,
-    header: table.header.map((cell, index) => {
+    ...ordered,
+    header: ordered.header.map((cell, index) => {
       const column = columns[index];
       return column?.kind === 'field' && cellText(cell) !== column.field.label
         ? textCell(column.field.label)
@@ -121,7 +152,10 @@ export function completeRecordTable(
   if (keys === 0) return { table: result, keys: 0 };
 
   if (keyIndex === -1) {
-    result = withColumnInFront(result, keyField?.label ?? KEY_FIELD_NAME, filled);
+    result =
+      keyField === undefined
+        ? withColumnLast(result, KEY_FIELD_NAME, filled)
+        : withColumnInFront(result, keyField.label, filled);
   } else {
     result = {
       ...result,

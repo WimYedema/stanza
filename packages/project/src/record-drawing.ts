@@ -11,6 +11,7 @@ import {
   type Document,
   type DocumentType,
   type Inline,
+  type ListItemBlock,
   type RecordSource,
   type RecordType,
   type ReferenceText,
@@ -18,7 +19,7 @@ import {
   type TableCell,
   type ValueFormats,
 } from '@stanza/core';
-import { splitList } from '@stanza/format';
+import { ownKeyColumn, splitList } from '@stanza/format';
 import { hrefOf } from './views.js';
 
 /**
@@ -118,6 +119,36 @@ export function drawDocumentRecords(
       return table === undefined ? [] : [table];
     }),
   };
+}
+
+/**
+ * The document without the column of Stanza's own key in its tables of data (ADR 0145), for a
+ * build: a reader of the DOCX does not see the key, as the author in the editor does not. The rows
+ * keep their place, which is what the bookmarks of references to them go by (ADR 0121).
+ */
+export function withoutOwnKeys(document: Document, recordTypes: readonly RecordType[]): Document {
+  const types = new Map(recordTypes.map((type) => [type.name, type]));
+  const strip = <T extends Block | ListItemBlock>(blocks: readonly T[]): T[] =>
+    blocks.map((block): T => {
+      if (block.type === 'list') {
+        return {
+          ...block,
+          items: block.items.map((item) => ({ ...item, blocks: strip(item.blocks) })),
+        };
+      }
+      if (block.type !== 'table' || block.recordType === undefined) return block;
+      const type = types.get(block.recordType);
+      const column = type === undefined ? undefined : ownKeyColumn(block, type);
+      if (column === undefined) return block;
+      const without = <C>(cells: readonly C[]): C[] => cells.filter((_cell, at) => at !== column);
+      return {
+        ...block,
+        header: without(block.header),
+        rows: block.rows.map(without),
+        ...(block.widths !== undefined ? { widths: without(block.widths) } : {}),
+      };
+    });
+  return { ...document, blocks: strip(document.blocks) };
 }
 
 /**

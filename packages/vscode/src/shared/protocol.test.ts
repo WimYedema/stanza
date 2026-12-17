@@ -706,6 +706,24 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseWebviewMessage({ ...create, prefix: 'T-1' })).toBeUndefined();
   });
 
+  it('keeps Show keys, and tells it in init (ADR 0145)', () => {
+    expect(parseWebviewMessage({ type: 'show-keys', shown: true })).toEqual({
+      type: 'show-keys',
+      shown: true,
+    });
+    expect(parseWebviewMessage({ type: 'show-keys', shown: 'yes' })).toBeUndefined();
+    const init = {
+      type: 'init',
+      documentText: '',
+      stylesheetText: '',
+      defaults: {},
+      usedIds: [],
+      projectReady: true,
+    };
+    expect(parseHostMessage({ ...init, showKeys: true })).toEqual({ ...init, showKeys: true });
+    expect(parseHostMessage({ ...init, showKeys: false })).toBeUndefined();
+  });
+
   it('makes a table data of a type that exists, with the name of its set (ADR 0145)', () => {
     const use = { type: 'use-table-type', table: 'tb00000001', recordType: 'risk', set: 'risk-2' };
     expect(parseWebviewMessage(use)).toEqual(use);

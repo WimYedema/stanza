@@ -143,16 +143,16 @@ describe('withTableData and withoutTableData', () => {
     expect(withTableData(plain, 'risks')).toEqual({ ...plain, recordType: 'risks' });
   });
 
-  it("gives each row of a type without a key field a key of Stanza's own, in front", () => {
+  it("gives each row of a type without a key field a key of Stanza's own, at the end", () => {
     const keys = ['k1', 'k2'];
     const typed = withTableData(plain, 'risks', () => keys.shift() ?? 'none');
     expect(typed.recordType).toBe('risks');
-    expect(typed.header.map(text)).toEqual(['key', 'Name', 'Status']);
+    expect(typed.header.map(text)).toEqual(['Name', 'Status', 'key']);
     expect(typed.rows.map((row) => row.map(text))).toEqual([
-      ['k1', 'Fire', 'open'],
-      ['k2', 'Flood', 'closed'],
+      ['Fire', 'open', 'k1'],
+      ['Flood', 'closed', 'k2'],
     ]);
-    expect(typed.widths).toEqual([1, 3, 1]);
+    expect(typed.widths).toEqual([3, 1, 1]);
     expect(withoutTableData(typed, true)).toEqual(plain);
     // A key column the table had before is not taken away.
     expect(withoutTableData(typed, false).header).toHaveLength(3);

@@ -6,7 +6,8 @@ import { cellText, type ColumnChoice } from '@stanza/format';
  * The menu of a column of a table without a type (ADR 0145), at the button of its header cell:
  * what the column holds, in the words of the editor (principle 19 of `ux-principles`), and whether
  * a value is required. The first choice makes the table data, with the defaults of the rest; Set
- * column types shows the plan first, in the Properties tab.
+ * column types shows the plan first, in the Properties tab. A table of data with Stanza's own key
+ * has the menu for Show keys, which draws the keys in the margin (ADR 0145).
  */
 
 export interface ColumnMenuHost {
@@ -20,6 +21,10 @@ export interface ColumnMenuHost {
   setUp(request: ColumnMenuRequest): void;
   /** Gives the focus back to the editor. */
   back(): void;
+  /** Whether Show keys is on. */
+  keysShown(): boolean;
+  /** Turns Show keys on or off, for this person. */
+  showKeys(shown: boolean): void;
 }
 
 export interface ColumnMenu {
@@ -109,6 +114,30 @@ export function createColumnMenu(root: HTMLElement, host: ColumnMenuHost): Colum
       const table = host.table(request.table);
       if (table === undefined) return;
       current = request;
+      const box = request.anchor.getBoundingClientRect();
+      const place = (): void => {
+        root.hidden = false;
+        root.style.left = `${String(Math.max(4, Math.min(box.left, window.innerWidth - 330)))}px`;
+        root.style.top = `${String(box.bottom + 2)}px`;
+      };
+      if (table.recordType !== undefined) {
+        // A table of data: its own keys, which it does not show (ADR 0145).
+        const shown = host.keysShown();
+        const toggle = item(
+          shown ? 'Hide keys' : 'Show keys',
+          () => {
+            close(true);
+            host.showKeys(!shown);
+          },
+          shown
+            ? 'Stop drawing the ID of each row in the margin'
+            : 'Draw the ID that Stanza gave each row in the margin beside it; the document does not show it',
+        );
+        root.replaceChildren(toggle);
+        place();
+        toggle.focus();
+        return;
+      }
       const values = table.rows.map((row) => cellText(row[request.column] ?? { blocks: [] }));
       const name = request.header === '' ? `column ${String(request.column + 1)}` : request.header;
       const about = document.createElement('p');
@@ -140,10 +169,7 @@ export function createColumnMenu(root: HTMLElement, host: ColumnMenuHost): Colum
       );
       const line = (): HTMLHRElement => document.createElement('hr');
       root.replaceChildren(about, ...types, line(), required, line(), setUp);
-      root.hidden = false;
-      const box = request.anchor.getBoundingClientRect();
-      root.style.left = `${String(Math.max(4, Math.min(box.left, window.innerWidth - 330)))}px`;
-      root.style.top = `${String(box.bottom + 2)}px`;
+      place();
       types[0]?.focus();
     },
     close() {

@@ -45,9 +45,12 @@ type Entry =
   | { readonly kind: 'block'; readonly suggestion: ReferenceSuggestion }
   | { readonly kind: 'row'; readonly suggestion: RowSuggestion };
 
-/** How a row is listed: its key, and its title when it has one. */
+/**
+ * How a row is listed: its key, and its title when it has one; a row with Stanza's own key, which
+ * the table does not show, by its title alone (ADR 0145).
+ */
 const rowText = (row: RowSuggestion): string =>
-  row.title === '' ? row.key : `${row.key} · ${row.title}`;
+  row.title === '' ? row.key : row.ownKey === true ? row.title : `${row.key} · ${row.title}`;
 
 /**
  * How a heading, figure or table is listed. A numbered heading shows its number first, "2.3
@@ -93,9 +96,11 @@ export function createReferencePicker(
   function commandOf(entry: Entry): EditorCommand {
     const replacing = replaces !== undefined ? { replaces } : {};
     if (entry.kind === 'row') {
-      // A row is named by its key, which is what is inserted when nothing is selected.
-      const { target, key } = entry.suggestion;
-      return { type: 'set-reference', id: target, text: key, ...replacing };
+      // A row is named by its key, which is what is inserted when nothing is selected; a row
+      // with Stanza's own key by its title, as the table shows it (ADR 0145).
+      const { target, key, title, ownKey } = entry.suggestion;
+      const text = ownKey === true && title !== '' ? title : key;
+      return { type: 'set-reference', id: target, text, ...replacing };
     }
     const { suggestion } = entry;
     // A figure or table gets a reference whose text Stanza computes, "Figure 3" (ADR 0102).

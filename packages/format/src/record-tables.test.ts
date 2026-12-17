@@ -86,19 +86,32 @@ describe('completeRecordTable', () => {
     expect(done.keys).toBe(0);
   });
 
-  it('adds a key column in front, with a width, when the type has no key field', () => {
+  it('adds a key column last, with a width, when the type has no key field (ADR 0145)', () => {
     const t = {
       ...table('| Risk | Owner |\n| --- | --- |\n| A | B |\n| C | D |'),
       widths: [30, 70],
     };
     const done = completeRecordTable(t, risk, { generateKey: counter() });
     expect(grid(done.table)).toEqual([
-      ['key', 'Risk', 'Owner'],
-      ['k000000001', 'A', 'B'],
-      ['k000000002', 'C', 'D'],
+      ['Risk', 'Owner', 'key'],
+      ['A', 'B', 'k000000001'],
+      ['C', 'D', 'k000000002'],
     ]);
-    expect(done.table.widths).toEqual([30, 30, 70]);
+    expect(done.table.widths).toEqual([30, 70, 30]);
     expect(done.keys).toBe(2);
+  });
+
+  it("moves Stanza's own key to the end, with its width, also without keys to write", () => {
+    const t = {
+      ...table('| key | Risk |\n| --- | --- |\n| k000000001 | A |'),
+      widths: [10, 90],
+    };
+    const done = completeRecordTable(t, risk, {});
+    expect(grid(done.table)).toEqual([
+      ['Risk', 'key'],
+      ['A', 'k000000001'],
+    ]);
+    expect(done.table.widths).toEqual([90, 10]);
   });
 
   it('fills only the empty cells of a key column, and never reuses a key', () => {
@@ -150,8 +163,8 @@ describe('completeRecordTables', () => {
     const done = completeRecordTables(document, [risk], { generateKey: counter() });
     expect(done.keys).toBe(2);
     const text = serializeDocument(done.document);
-    expect(text).toContain('| key | Risk |\n| --- | --- |\n| k000000001 | A |');
-    expect(text).toContain('  | key | Risk |\n  | --- | --- |\n  | k000000002 | B |');
+    expect(text).toContain('| Risk | key |\n| --- | --- |\n| A | k000000001 |');
+    expect(text).toContain('  | Risk | key |\n  | --- | --- |\n  | B | k000000002 |');
     expect(text).toContain('type="nothing" -->\n| title |');
     expect(text).toContain('#rk7c2m9x4d -->\n| title |');
   });

@@ -247,6 +247,18 @@ export function recordSection(
   }
   parts.push(el('p', 'inspector-subheading', `Row ${String(place)}`));
   const columns = columnsOf(type, table.header ?? []);
+  // Stanza's own key, which the table does not show (ADR 0145).
+  if (type.key === undefined) {
+    const own = (table.header ?? []).findIndex((header) => header.trim().toLowerCase() === 'key');
+    const key = own < 0 ? undefined : current.cells?.[own];
+    parts.push(
+      row(
+        'ID',
+        key === undefined || key === '' ? 'none yet' : key,
+        "Stanza's own, not shown in the table",
+      ),
+    );
+  }
   for (const field of type.fields) {
     const column = columns.get(field.name);
     const value = column === undefined ? undefined : current.cells?.[column];

@@ -48,26 +48,44 @@ describe('columnTypeItems', () => {
 });
 
 describe('the column menu', () => {
-  function opened() {
+  function opened(table: Table = TABLE, shown = false) {
     const root = document.createElement('div');
     document.body.append(root);
     const anchor = document.createElement('button');
     document.body.append(anchor);
     const choose = vi.fn();
     const setUp = vi.fn();
+    const showKeys = vi.fn();
     const menu = createColumnMenu(root, {
-      table: () => TABLE,
+      table: () => table,
       recordTypes: () => [PERSON],
       choose,
       setUp,
       back: () => undefined,
+      keysShown: () => shown,
+      showKeys,
     });
     const request: ColumnMenuRequest = { table: 'tb00000001', column: 1, header: 'Status', anchor };
     menu.open(request);
     const item = (label: string): HTMLButtonElement | undefined =>
       [...root.querySelectorAll('button')].find((button) => button.textContent === label);
-    return { root, choose, setUp, request, item };
+    return { root, choose, setUp, showKeys, request, item };
   }
+
+  it('offers Show keys, and only that, on a table of data (ADR 0145)', () => {
+    const typed: Table = { ...TABLE, recordType: 'risk' };
+    const off = opened(typed);
+    expect([...off.root.querySelectorAll('button')].map((each) => each.textContent)).toEqual([
+      'Show keys',
+    ]);
+    off.item('Show keys')?.click();
+    expect(off.showKeys).toHaveBeenCalledWith(true);
+    expect(off.choose).not.toHaveBeenCalled();
+    document.body.replaceChildren();
+    const on = opened(typed, true);
+    on.item('Hide keys')?.click();
+    expect(on.showKeys).toHaveBeenCalledWith(false);
+  });
 
   it('makes the table data with the type chosen for the column', () => {
     const { root, choose, request, item } = opened();

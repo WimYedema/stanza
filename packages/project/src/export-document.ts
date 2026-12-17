@@ -2,7 +2,7 @@ import { referredRows, tableRows } from './row-references.js';
 import { applyDefaults, indexProjectReferences, indexReferences } from '@stanza/core';
 import { exportDocx } from '@stanza/export-docx';
 import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
-import { drawDocumentRecords, withRecordLinks } from './record-drawing.js';
+import { drawDocumentRecords, withRecordLinks, withoutOwnKeys } from './record-drawing.js';
 import { drawDocumentViews, viewData } from './views.js';
 import { PROJECT_FILE } from './files.js';
 import type { LoadedProject } from './load.js';
@@ -98,7 +98,10 @@ export async function documentBytes(
   const views = viewData(loaded.data);
   const effective = {
     ...drawDocumentRecords(
-      drawDocumentViews(found.document, views, stylesheet.values),
+      withoutOwnKeys(
+        drawDocumentViews(found.document, views, stylesheet.values),
+        settings.recordTypes ?? [],
+      ),
       settings.documentTypes ?? [],
       settings.recordTypes ?? [],
       stylesheet.values,

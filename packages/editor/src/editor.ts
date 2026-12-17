@@ -1,4 +1,5 @@
 import { ColumnMenu, type ColumnMenuRequest } from './column-menu.js';
+import { OWN_KEY_CLASS, OwnKeys, ROW_KEY_CLASS, keysShown, setShowKeys } from './own-keys.js';
 import { Editor, Extension, getMarkAttributes, type Extensions } from '@tiptap/core';
 import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state';
 import type { Node as EditorNode } from '@tiptap/pm/model';
@@ -258,6 +259,21 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   display: none;
 }
 
+/* Stanza's own key is no part of the document (ADR 0145); Show keys draws it in the margin. */
+.${SCOPE_CLASS} .${OWN_KEY_CLASS} {
+  display: none;
+}
+
+.${SCOPE_CLASS} .${ROW_KEY_CLASS} {
+  position: absolute;
+  transform: translateX(calc(-100% - 14px));
+  font: 8pt ui-monospace, monospace;
+  color: #8a8a8a;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: none;
+}
+
 .${SCOPE_CLASS} .${FORM_CONTROL_CLASS} {
   font: inherit;
   margin: 0;
@@ -451,6 +467,11 @@ export interface StanzaEditorOptions {
    * cell. Without it, header cells have no button.
    */
   readonly onColumnMenu?: (request: ColumnMenuRequest) => void;
+  /**
+   * Whether the keys of Stanza's own, which tables of data do not show, are drawn in the margin
+   * beside their rows (ADR 0145); kept per person.
+   */
+  readonly showKeys?: boolean;
   /** The record types of the project, for its forms (ADR 0113). */
   readonly recordTypes?: readonly RecordType[];
   /** The records in the sections of the document, when its type has them (ADR 0118). */
@@ -486,6 +507,10 @@ export interface StanzaEditor {
   setViewDrawer(drawer: ViewDrawer | undefined): void;
   /** Draws the forms again with the record types of the project as they are now (ADR 0113). */
   setRecordTypes(types: readonly RecordType[]): void;
+  /** Turns Show keys on or off: the own keys of the rows of tables of data, in the margin. */
+  setShowKeys(shown: boolean): void;
+  /** Whether Show keys is on. */
+  keysShown(): boolean;
   /** Draws the records in the sections again, for the document's type as it is now (ADR 0118). */
   setRecords(records: EditorRecords | undefined): void;
   /** The record in a section that holds the cursor, when the document's type has records. */
@@ -787,7 +812,16 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
           options.onCollapsedSections?.(ids);
         },
       }),
-      ColumnMenu.configure({ open: options.onColumnMenu, editable: () => editable }),
+      ColumnMenu.configure({
+        open: options.onColumnMenu,
+        editable: () => editable,
+        recordTypes: () => recordTypes,
+      }),
+      OwnKeys.configure({
+        recordTypes: () => recordTypes,
+        shown: options.showKeys === true,
+        replacing: () => replacing,
+      }),
       Extension.create({
         name: 'stanzaEditingGate',
         addProseMirrorPlugins: () => [
@@ -898,6 +932,10 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       viewDrawer = drawer;
       editor.view.dispatch(editor.state.tr.setMeta('views', true));
     },
+    setShowKeys(shown) {
+      editor.view.dispatch(setShowKeys(editor.state, shown));
+    },
+    keysShown: () => keysShown(editor.state),
     setRecordTypes(types) {
       recordTypes = types;
       editor.view.dispatch(editor.state.tr.setMeta(RECORD_TYPES_META, true));
