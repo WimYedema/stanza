@@ -59,4 +59,10 @@ node packages/cli/dist/main.js build fixtures/example-project --date 2026-03-04
 
 The extension does not install a CLI on PATH. After building, optionally run `npm link --workspace @stanza/cli` in this checkout to make `stanza` available, or invoke Node with the absolute path to `packages/cli/dist/main.js` from any project folder. These local invocations need no network after setup; do not fetch a similarly named package from a registry.
 
+If `stanza` fails with Node's `Cannot find module` (`MODULE_NOT_FOUND`) before Stanza prints anything, the global link points at a checkout that has moved, been removed or not been built. Stanza cannot say so itself, since it never starts. To mend it:
+
+1. `npm ls -g @stanza/cli` shows where the link points.
+2. If that folder is gone, the checkout moved or was removed. If it is there but `packages/cli/dist/main.js` is missing, the checkout is not built: run `npm install` and `npm run build` in it, and `stanza` works again.
+3. Otherwise remove the link with `npm rm -g @stanza/cli`, and link again from a built checkout with `npm link --workspace @stanza/cli`.
+
 For surgical edits, repeat `--file` with project-relative document paths on `validate` or project-directory `format`. Use `format --check` to check layout without writing and `validate --max-diagnostics 50` to bound output without changing totals or failure status. See [the CLI workflow](packages/cli/README.md) for examples and the scope of each check.

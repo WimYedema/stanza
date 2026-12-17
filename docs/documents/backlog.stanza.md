@@ -536,8 +536,11 @@ GitHub issue #62, 2026-12-10. A tool in another repository, with its own VS Code
 ### B-422: The guide on a `stanza` command that points at a missing checkout
 
 - size: XS
+- done: 2026-12-17
 
 GitHub issue #69, 2026-12-14. After `npm link --workspace @stanza/cli`, moving or removing the checkout leaves a `stanza` command that fails with Node's `MODULE_NOT_FOUND`, before Stanza runs, so Stanza cannot explain it. Add to the README's install section how to see where the global link points (`npm ls -g @stanza/cli`), how to tell a missing checkout from one that is not built (`packages/cli/dist/main.js` missing), and how to remove the link (`npm rm -g @stanza/cli`) and link a built checkout again.
+
+Built: a paragraph and three steps in the README's section on the command line: what the error looks like, `npm ls -g @stanza/cli` to see where the link points, how to tell a missing checkout from one that is not built, and `npm rm -g @stanza/cli` with `npm link --workspace @stanza/cli` to link a built checkout again.
 
 <!-- stanza: #3bgaf4bn1t -->
 ### B-432: Docs that merge without conflicts
