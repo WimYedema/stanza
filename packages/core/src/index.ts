@@ -17,6 +17,7 @@ export type {
   CodeBlock,
   CodeMark,
   Document,
+  BuildValues,
   DocumentMeta,
   Break,
   EmphasisMark,
@@ -560,3 +561,4 @@ export {
   type ViewSort,
   type ViewTable,
 } from './views.js';
+export { DRAFT, gitVersion, type GitBuildState } from './build-info.js';

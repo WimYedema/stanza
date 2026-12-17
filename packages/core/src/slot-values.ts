@@ -17,7 +17,14 @@ export function slotValue(
       return meta.authors?.join(', ');
     case 'classification':
       return meta.classification;
-    // The version comes from build information, which does not exist yet.
+    // The version and the date come from the build (ADR 0153); the version of the front matter
+    // until there is one, as in the editor.
+    case 'version': {
+      const own = meta.fields['version'];
+      return meta.build?.version ?? (typeof own === 'string' ? own : undefined);
+    }
+    case 'date':
+      return meta.build?.date;
     default:
       return undefined;
   }

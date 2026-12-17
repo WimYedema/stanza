@@ -492,8 +492,11 @@ Built: it was slow because each edit of a stylesheet checks the whole stylesheet
 ### B-29: Build info: version, date, and revision from Git
 
 - size: S
+- done: 2026-12-17
 
 Build info: version, date, and revision from Git (tag, commit date, draft marker), with overrides from the project file and CLI flags, feeding the header and cover tokens. Low priority: tokens stay empty until then.
+
+Built (ADR 0153): the token `version`, and a new token `date`, of headers, footers, covers and title blocks. The version is `--doc-version` on `stanza build`, else `version` in the front matter, else from Git: the tag on the commit without its `v` when the project's files have no changes, else the last tag before it and " draft", else "draft"; only tags that start with a digit, or `v` and a digit, count. The date is `--date`, else the date of the commit in UTC, in the stylesheet's date pattern; never the clock. The command line reads Git with `git`, export on save and Push for Review with VS Code's Git, and the document editor draws both as the build would. The tags before the commit come from the first 1000 commits in VS Code.
 
 <!-- stanza: #0yfa7vjap0 -->
 ### B-209: Revision history table from Git

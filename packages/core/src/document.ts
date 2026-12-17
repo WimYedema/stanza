@@ -16,6 +16,17 @@ export interface DocumentMeta {
   readonly type?: string;
   /** Project-specific entries with kebab-case keys. */
   readonly fields: Readonly<Record<string, MetaValue>>;
+  /**
+   * What the build sets (ADR 0153), never read from the front matter: the version of the document,
+   * and the date of the build as the stylesheet writes dates.
+   */
+  readonly build?: BuildValues;
+}
+
+/** The version and the date of a build (ADR 0153), as the tokens `version` and `date` show them. */
+export interface BuildValues {
+  readonly version?: string;
+  readonly date?: string;
 }
 
 export interface Document {

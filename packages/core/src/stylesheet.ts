@@ -146,11 +146,15 @@ export interface PageMargins {
   readonly leftPt: number;
 }
 
-/** The values a slot can show (ADR 0017, ADR 0019). The last three are Word fields. */
+/**
+ * The values a slot can show (ADR 0017, ADR 0019). The last three are Word fields; the version and
+ * the date come from the build (ADR 0153).
+ */
 export const SLOT_TOKENS = [
   'title',
   'authors',
   'version',
+  'date',
   'classification',
   'page',
   'pages',

@@ -54,6 +54,9 @@ export interface OtherDocumentHeadings {
   }[];
 }
 
+/** The longest version or date a build value may be. */
+const MAX_BUILD_VALUE = 200;
+
 export type HostMessage =
   /**
    * Starts the editor with a document, the stylesheet, the defaults of the project, which the
@@ -129,6 +132,11 @@ export type HostMessage =
   | { readonly type: 'used-ids'; readonly ids: readonly string[] }
   /** The headings of the other documents of the project, for the list of references (B-125). */
   | { readonly type: 'other-headings'; readonly documents: readonly OtherDocumentHeadings[] }
+  /** The version and the date a build would give the tokens, from Git (ADR 0153). */
+  | {
+      readonly type: 'build-values';
+      readonly values: { readonly version?: string; readonly date?: string };
+    }
   /** Scroll to a top-level block of the document and put the cursor at its start. */
   /** Scrolls to a top-level block, or to a row of the body of the table there (ADR 0121). */
   | { readonly type: 'reveal'; readonly block: number; readonly row?: number }
@@ -303,6 +311,21 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     case 'other-headings': {
       const documents = parseOtherHeadings(value['documents']);
       return documents === undefined ? undefined : { type: 'other-headings', documents };
+    }
+    case 'build-values': {
+      const values = value['values'];
+      if (!isRecord(values)) return undefined;
+      const { version, date } = values;
+      const short = (text: unknown): boolean =>
+        text === undefined || (typeof text === 'string' && text.length <= MAX_BUILD_VALUE);
+      if (!short(version) || !short(date)) return undefined;
+      return {
+        type: 'build-values',
+        values: {
+          ...(typeof version === 'string' ? { version } : {}),
+          ...(typeof date === 'string' ? { date } : {}),
+        },
+      };
     }
     case 'measure-actions': {
       const runs = value['runs'];

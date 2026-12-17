@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { changedPaths, gitRevisions, type RunGit } from './git-revisions.js';
+import {
+  changedPaths,
+  decorationTags,
+  gitBuildState,
+  gitRevisions,
+  type RunGit,
+} from './git-revisions.js';
 
 /** A Git that answers each command from a table, and fails for anything else. */
 function fakeGit(answers: Readonly<Record<string, string | undefined>>): RunGit {
@@ -44,5 +50,44 @@ describe('changedPaths', () => {
       'old.stanza.md',
       'other.md',
     ]);
+  });
+});
+
+describe('gitBuildState (ADR 0153)', () => {
+  const state: Readonly<Record<string, string | undefined>> = {
+    'rev-parse --verify HEAD': `${COMMIT}\n`,
+    'tag --points-at HEAD': '',
+    'log --simplify-by-decoration --decorate=full --format=%D HEAD':
+      'HEAD -> refs/heads/main, refs/remotes/origin/main\ntag: refs/tags/nightly\ntag: refs/tags/v1.1, tag: refs/tags/v1.1-rc\n\ntag: refs/tags/v1.0\n',
+    'status --porcelain=v1 -z --untracked-files=all -- .': '',
+    // 2026-12-15T09:20:30Z
+    'log -1 --format=%ct HEAD': '1797326430\n',
+  };
+
+  it('gives the tags of the commit, those before it, the nearest first, and its date', async () => {
+    expect(await gitBuildState('/x', fakeGit(state))()).toEqual({
+      tags: [],
+      earlierTags: ['nightly', 'v1.1', 'v1.1-rc', 'v1.0'],
+      changed: false,
+      date: '2026-12-15',
+    });
+    const tagged = { ...state, 'tag --points-at HEAD': 'v1.2\nrelease\n' };
+    expect((await gitBuildState('/x', fakeGit(tagged))())?.tags).toEqual(['v1.2', 'release']);
+  });
+
+  it('says the project has changes when Git says so, or cannot say', async () => {
+    const changed = { ...state, 'status --porcelain=v1 -z --untracked-files=all -- .': ' M a\0' };
+    expect((await gitBuildState('/x', fakeGit(changed))())?.changed).toBe(true);
+    const unknown = { ...state, 'status --porcelain=v1 -z --untracked-files=all -- .': undefined };
+    expect((await gitBuildState('/x', fakeGit(unknown))())?.changed).toBe(true);
+  });
+
+  it('gives nothing outside a repository or without a commit', async () => {
+    const empty = { ...state, 'rev-parse --verify HEAD': undefined };
+    expect(await gitBuildState('/x', fakeGit(empty))()).toBeUndefined();
+  });
+
+  it('reads the tags of the decorations only', () => {
+    expect(decorationTags('HEAD -> refs/heads/main, tag: refs/tags/v2\n')).toEqual(['v2']);
   });
 });

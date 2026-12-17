@@ -36,6 +36,12 @@ export {
 } from './review-push.js';
 export type { SourceRevisions } from './revisions.js';
 export {
+  readBuildInformation,
+  withBuildValues,
+  type BuildInformation,
+  type ReadBuildInformation,
+} from './build-values.js';
+export {
   formatDocuments,
   formatProject,
   type FormatOptions,

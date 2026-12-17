@@ -1127,6 +1127,9 @@ function handle(message: HostMessage): void {
     case 'other-headings':
       otherDocuments = asOtherHeadings(message.documents);
       return;
+    case 'build-values':
+      pages.update({ build: message.values });
+      return;
     case 'reveal':
       // The host counts the blocks of the document, where a block and its caption are one.
       if (editor !== undefined) {

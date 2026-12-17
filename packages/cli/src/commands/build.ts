@@ -3,7 +3,7 @@
  */
 import { isSafeRelativePath } from '@stanza/core';
 import { DEFAULT_BUILD_DATE, buildProject, type ProjectStorage } from '@stanza/project';
-import { gitRevisions } from '../git-revisions.js';
+import { gitBuildState, gitRevisions } from '../git-revisions.js';
 import { cliVersion, docxVersion } from '../versions.js';
 import { exitCode, parseDate, plural, summary, usageError, formatDiagnostic } from './common.js';
 import type { Io } from '../run.js';
@@ -13,7 +13,12 @@ export async function buildCommand(
   io: Io,
   storage: ProjectStorage,
   root: string,
-  values: { readonly date?: string; readonly out?: string; readonly protection?: string },
+  values: {
+    readonly date?: string;
+    readonly out?: string;
+    readonly protection?: string;
+    readonly 'doc-version'?: string;
+  },
 ): Promise<number> {
   const usage = (message: string): number => usageError(io, message);
   const timestamp = values.date === undefined ? DEFAULT_BUILD_DATE : parseDate(values.date);
@@ -24,6 +29,8 @@ export async function buildCommand(
   if (!isSafeRelativePath(outDir)) {
     return usage('--out must be a relative path with "/" separators and no "..".');
   }
+  const version = values['doc-version']?.trim();
+  if (version === '') return usage('--doc-version needs a version, such as 1.2.');
   const protection = values.protection;
   if (protection !== undefined && protection !== 'comments' && protection !== 'none') {
     return usage('--protection must be comments or none.');
@@ -33,6 +40,12 @@ export async function buildCommand(
     timestamp,
     ...(protection !== undefined ? { protection } : {}),
     revisions: (io.revisions ?? gitRevisions)(root),
+    // The version and the date of the tokens (ADR 0153): the options, else Git, never the clock.
+    information: {
+      ...(version !== undefined ? { version } : {}),
+      ...(values.date !== undefined ? { date: timestamp.toISOString().slice(0, 10) } : {}),
+      git: (io.buildState ?? gitBuildState)(root),
+    },
   });
   io.stdout(result.diagnostics.map(formatDiagnostic).join(''));
   io.stdout(summary(result.documents, result.diagnostics, result));

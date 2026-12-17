@@ -16,7 +16,7 @@ import {
 } from '@stanza/project';
 import { replaceText } from './declare-variant.js';
 import { reasonOf } from './errors.js';
-import { vscodeGitRevisions } from './git-revisions.js';
+import { vscodeGitBuildState, vscodeGitRevisions } from './git-revisions.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { activeFile, findRoot, projectRoot, storageOf, uriInProject } from './project-files.js';
 
@@ -170,6 +170,8 @@ async function buildInFront(diagnostics: ProjectDiagnostics, log: vscode.OutputC
           outDir: OUT_DIR,
           timestamp: DEFAULT_BUILD_DATE,
           revisions: vscodeGitRevisions(root),
+          // The version and the date of the tokens, from Git (ADR 0153).
+          information: { git: vscodeGitBuildState(root) },
         });
         for (const each of result.diagnostics) {
           log.appendLine(`${each.file}: ${each.severity}: ${each.message}`);

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import type { SourceRevision } from '@stanza/core';
+import type { GitBuildState, SourceRevision } from '@stanza/core';
 import type { SourceRevisions } from '@stanza/project';
 
 /** Runs Git in a directory and gives its output, or undefined when Git fails or is missing. */
@@ -87,5 +87,51 @@ export function gitRevisions(root: string, git: RunGit = runGit): SourceRevision
       });
     }
     return revisions;
+  };
+}
+
+/** The tags in the decorations that `git log --format=%D --decorate=full` gives, in order. */
+export function decorationTags(output: string): string[] {
+  return output
+    .split(/[\n,]/u)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.startsWith('tag: refs/tags/'))
+    .map((entry) => entry.slice('tag: refs/tags/'.length));
+}
+
+/**
+ * What Git says of the commit that is built, for the version and the date of the build (ADR 0153):
+ * its tags, the tags before it, the nearest first, whether the project's files have changes, and
+ * its date. Undefined outside a repository, in one without commits, or without Git.
+ */
+export function gitBuildState(
+  root: string,
+  git: RunGit = runGit,
+): () => Promise<GitBuildState | undefined> {
+  return async () => {
+    const head = await git(root, ['rev-parse', '--verify', 'HEAD']);
+    if (head === undefined) return undefined;
+    const [ownOut, logOut, statusOut, dateOut] = await Promise.all([
+      git(root, ['tag', '--points-at', 'HEAD']),
+      git(root, ['log', '--simplify-by-decoration', '--decorate=full', '--format=%D', 'HEAD']),
+      git(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', '.']),
+      git(root, ['log', '-1', '--format=%ct', 'HEAD']),
+    ]);
+    const tags = (ownOut ?? '')
+      .split('\n')
+      .map((tag) => tag.trim())
+      .filter((tag) => tag !== '');
+    // The date in UTC, as VS Code's Git gives it, so that both give the same date.
+    const seconds = Number(dateOut?.trim());
+    const date =
+      dateOut === undefined || !Number.isFinite(seconds) || dateOut.trim() === ''
+        ? undefined
+        : new Date(seconds * 1000).toISOString().slice(0, 10);
+    return {
+      tags,
+      earlierTags: decorationTags(logOut ?? ''),
+      changed: statusOut === undefined || statusOut !== '',
+      ...(date !== undefined ? { date } : {}),
+    };
   };
 }

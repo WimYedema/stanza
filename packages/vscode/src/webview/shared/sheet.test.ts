@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PAGE_SIZES } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
-import { createSheet, sectionOf, sheetCss, templateOf, type Sheet } from './sheet.js';
+import { createSheet, sectionOf, sheetCss, templateOf, withBuild, type Sheet } from './sheet.js';
 
 const stylesheet = parseStylesheet(
   readFileSync(
@@ -259,5 +259,17 @@ describe('createSheet', () => {
     show('title: "T"\n');
     sheet.update({ document: documentOf('title: "T"\n', '# Changed\n').document });
     expect(slots(footer)[0]).toBe('1 Changed');
+  });
+});
+
+describe('withBuild (ADR 0153)', () => {
+  it('gives the version from Git unless the front matter has one, and the date', () => {
+    const build = { version: '1.1 draft', date: '15-12-2026' };
+    expect(withBuild({ fields: {} }, build).build).toEqual(build);
+    expect(withBuild({ fields: { version: '2.0' } }, build).build).toEqual({
+      version: '2.0',
+      date: '15-12-2026',
+    });
+    expect(withBuild({ fields: {} }, undefined)).toEqual({ fields: {} });
   });
 });

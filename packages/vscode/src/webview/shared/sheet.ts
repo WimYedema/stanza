@@ -58,6 +58,29 @@ export interface SheetInput {
    * image that is not here is shown as a placeholder with its path.
    */
   readonly images?: ReadonlyMap<string, string>;
+  /** The version and the date the build would give, from Git (ADR 0153). */
+  readonly build?: BuildValuesView;
+}
+
+/** The version from Git and the date of the commit, as the stylesheet writes dates (ADR 0153). */
+export interface BuildValuesView {
+  readonly version?: string;
+  readonly date?: string;
+}
+
+/**
+ * The metadata with the values a build would give: the version of the front matter before the one
+ * from Git, as the build has it (ADR 0153).
+ */
+export function withBuild(meta: DocumentMeta, build: BuildValuesView | undefined): DocumentMeta {
+  if (build === undefined) return meta;
+  const own = meta.fields['version'];
+  const version = typeof own === 'string' ? own : build.version;
+  const values = {
+    ...(version !== undefined ? { version } : {}),
+    ...(build.date !== undefined ? { date: build.date } : {}),
+  };
+  return Object.keys(values).length === 0 ? meta : { ...meta, build: values };
 }
 
 /**
@@ -491,7 +514,7 @@ export function createSheet(elements: SheetElements): Sheet {
       const { stylesheet, defaults, document: current } = state;
       const images = state.images ?? new Map<string, string>();
       if (stylesheet === undefined || defaults === undefined || current === undefined) return;
-      const meta = applyDefaults({ defaults }, current.meta);
+      const meta = withBuild(applyDefaults({ defaults }, current.meta), state.build);
       const template = templateOf(stylesheet, meta);
       const css = sheetCss(template);
       if (style.textContent !== css) style.textContent = css;

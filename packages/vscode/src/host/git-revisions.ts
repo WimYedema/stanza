@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { SourceRevision } from '@stanza/core';
+import type { GitBuildState, SourceRevision } from '@stanza/core';
 import type { SourceRevisions } from '@stanza/project';
 import { uriInProject } from './project-files.js';
 
@@ -18,6 +18,19 @@ interface GitRepository {
   status(): Promise<void>;
   /** The text of a file at a commit. */
   show(ref: string, path: string): Promise<string>;
+  /** The refs of the repository; tags have the type 2. Not in older versions of VS Code. */
+  getRefs?(query: { readonly pattern?: string }): Promise<readonly GitRef[]>;
+  /** The commits before a ref, the newest first. */
+  log?(options: { readonly maxEntries?: number }): Promise<readonly GitCommit[]>;
+}
+interface GitRef {
+  readonly type: number;
+  readonly name?: string;
+  readonly commit?: string;
+}
+interface GitCommit {
+  readonly hash: string;
+  readonly commitDate?: Date;
 }
 interface GitApi {
   getRepository(uri: vscode.Uri): GitRepository | null;
@@ -82,3 +95,54 @@ export function vscodeGitSource(
     }
   };
 }
+
+/** The type of a tag among the refs of VS Code's Git. */
+const TAG_REF = 2;
+/** How far back the tags before the commit are looked for. */
+const LOG_ENTRIES = 1000;
+
+/**
+ * What VS Code's Git says of the commit that is built, for the version and the date of the build
+ * (ADR 0153), as `git` says it on the command line: the tags of the commit, those before it, the
+ * nearest first, whether the project's files have changes, and the date of the commit. Undefined
+ * without Git, a repository or a commit, or with a Git extension too old to list tags.
+ */
+export function vscodeGitBuildState(root: vscode.Uri): () => Promise<GitBuildState | undefined> {
+  return async () => {
+    const repository = (await gitApi())?.getRepository(root) ?? undefined;
+    if (repository?.getRefs === undefined || repository.log === undefined) return undefined;
+    await repository.status();
+    const commit = repository.state.HEAD?.commit;
+    if (commit === undefined) return undefined;
+    let refs: readonly GitRef[];
+    let commits: readonly GitCommit[];
+    try {
+      [refs, commits] = await Promise.all([
+        repository.getRefs({ pattern: 'refs/tags' }),
+        repository.log({ maxEntries: LOG_ENTRIES }),
+      ]);
+    } catch {
+      return undefined;
+    }
+    const tagsOf = new Map<string, string[]>();
+    for (const ref of refs) {
+      if (ref.type !== TAG_REF || ref.name === undefined || ref.commit === undefined) continue;
+      tagsOf.set(ref.commit, [...(tagsOf.get(ref.commit) ?? []), ref.name]);
+    }
+    const prefix = `${root.toString()}/`;
+    const { workingTreeChanges, indexChanges, untrackedChanges = [] } = repository.state;
+    const changed = [...workingTreeChanges, ...indexChanges, ...untrackedChanges].some((change) =>
+      change.uri.toString().startsWith(prefix),
+    );
+    const date = commits[0]?.hash === commit ? commits[0].commitDate : undefined;
+    return {
+      tags: tagsOf.get(commit) ?? [],
+      earlierTags: commits.flatMap((each) => tagsOf.get(each.hash) ?? []),
+      changed,
+      ...(date !== undefined ? { date: dateOf(date) } : {}),
+    };
+  };
+}
+
+/** A date as `YYYY-MM-DD` in UTC, as the command line takes it, so that both give the same date. */
+const dateOf = (date: Date): string => date.toISOString().slice(0, 10);
