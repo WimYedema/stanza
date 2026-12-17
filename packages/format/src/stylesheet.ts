@@ -56,6 +56,7 @@ import {
   reportLegacyFormat,
   readName,
   readNumber,
+  readSuppress,
   readYamlRoot,
   type Data,
   type Mutable,
@@ -207,28 +208,6 @@ function readVariants(
     variants[mark] = readText(props, join(here, mark), report);
   }
   return variants;
-}
-
-/**
- * The checks a style suppresses, code to reason (ADR 0130). A code with no value has an empty
- * reason, which the checks report, as for a block.
- */
-function readSuppress(map: Data, path: string, report: Report): StyleSuppressions | undefined {
-  if (map['suppress'] === undefined) return undefined;
-  const here = join(path, 'suppress');
-  const declared = asMap(map['suppress'], here, report);
-  if (declared === undefined) return undefined;
-  const suppress = new Map<string, string>();
-  for (const [code, reason] of Object.entries(declared)) {
-    if (reason === null || typeof reason === 'string') suppress.set(code, reason ?? '');
-    else
-      report(
-        'invalid-type',
-        `Expected the reason as text, found ${describe(reason)}.`,
-        join(here, code),
-      );
-  }
-  return suppress;
 }
 
 /** The `suppress` of a style, as a field to spread into it. */

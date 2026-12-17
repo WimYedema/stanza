@@ -29,6 +29,7 @@ import {
   readName,
   readNumber,
   readString,
+  readSuppress,
   type Data,
   type Mutable,
   type Report,
@@ -373,7 +374,12 @@ function readHeaderFooter(map: Data, path: string, report: Report): HeaderFooter
  * title block, reporting what is wrong.
  */
 export function readPageTemplate(map: Data, path: string, report: Report): PageTemplate {
-  checkKeys(map, ['size', 'margins', 'header', 'footer', 'cover', 'title-block'], path, report);
+  checkKeys(
+    map,
+    ['size', 'margins', 'header', 'footer', 'cover', 'title-block', 'suppress'],
+    path,
+    report,
+  );
   let size: PageSize = BUILT_IN_PAGE_TEMPLATE.size;
   const given = map['size'];
   if (given !== undefined) {
@@ -402,6 +408,8 @@ export function readPageTemplate(map: Data, path: string, report: Report): PageT
     map['title-block'] === undefined
       ? undefined
       : readEntries(map['title-block'], join(path, 'title-block'), report);
+  // The checks it suppresses, with reasons, as a style can (ADR 0144).
+  const suppress = readSuppress(map, path, report);
   return {
     size,
     margins,
@@ -409,5 +417,6 @@ export function readPageTemplate(map: Data, path: string, report: Report): PageT
     ...slots('footer'),
     ...(cover !== undefined ? { cover } : {}),
     ...(titleBlock !== undefined ? { titleBlock } : {}),
+    ...(suppress !== undefined ? { suppress } : {}),
   };
 }

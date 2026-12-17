@@ -1,4 +1,10 @@
-import { isStyleName, type ColorValue, type Diagnostic, type StyleName } from '@stanza/core';
+import {
+  isStyleName,
+  type ColorValue,
+  type Diagnostic,
+  type StyleName,
+  type StyleSuppressions,
+} from '@stanza/core';
 import { parseDocument } from 'yaml';
 import { FORMAT_VERSION } from './front-matter.js';
 import { LEGACY_FORMAT_CODE, LEGACY_FORMAT_KEY, LEGACY_FORMAT_MESSAGE } from './legacy.js';
@@ -177,4 +183,30 @@ export function readColor(
   report: Report,
 ): ColorValue | undefined {
   return map[key] === undefined ? undefined : colorOf(map[key], join(path, key), report);
+}
+
+/**
+ * The checks a style or a page template suppresses, code to reason (ADRs 0130, 0144). A code with
+ * no value has an empty reason, which the checks report, as for a block.
+ */
+export function readSuppress(
+  map: Data,
+  path: string,
+  report: Report,
+): StyleSuppressions | undefined {
+  if (map['suppress'] === undefined) return undefined;
+  const here = join(path, 'suppress');
+  const declared = asMap(map['suppress'], here, report);
+  if (declared === undefined) return undefined;
+  const suppress = new Map<string, string>();
+  for (const [code, reason] of Object.entries(declared)) {
+    if (reason === null || typeof reason === 'string') suppress.set(code, reason ?? '');
+    else
+      report(
+        'invalid-type',
+        `Expected the reason as text, found ${describe(reason)}.`,
+        join(here, code),
+      );
+  }
+  return suppress;
 }

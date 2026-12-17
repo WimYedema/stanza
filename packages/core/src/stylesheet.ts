@@ -319,6 +319,8 @@ export interface PageTemplate {
   readonly cover?: Cover;
   /** The entries of a cover, written before the content of the body. */
   readonly titleBlock?: readonly CoverEntry[];
+  /** The checks of the stylesheet that the template suppresses, code to reason (ADR 0144). */
+  readonly suppress?: StyleSuppressions;
 }
 
 export interface Stylesheet {

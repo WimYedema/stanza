@@ -182,6 +182,8 @@ page-templates:
     footer:
       style: header-footer
       right: '[1](stanza:page) / [1](stanza:pages)'
+    suppress:
+      no-title-matter: 'Not used by the document, whose template report has a cover.'
   report:
     size: A4
     margins: { top: 56.7, right: 56.7, bottom: 56.7, left: 93.55 }

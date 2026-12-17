@@ -151,6 +151,8 @@ page-templates:
     footer:
       style: header-footer
       right: 'Page [1](stanza:page) of [1](stanza:pages)'
+    suppress:
+      no-title-matter: 'The documents write their title as their first heading, which GitHub shows.'
 
 table-of-contents:
   page-numbers: true

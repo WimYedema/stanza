@@ -196,6 +196,11 @@ describe('parseStylesHostMessage', () => {
       parseStylesWebviewMessage({ type: 'apply-preset', template: 'page', preset: 'band' }),
     ).toEqual({ type: 'apply-preset', template: 'page', preset: 'band' });
     expect(parseStylesWebviewMessage({ type: 'apply-preset', template: 'page' })).toBeUndefined();
+    expect(parseStylesWebviewMessage({ type: 'add-title-block', template: 'page' })).toEqual({
+      type: 'add-title-block',
+      template: 'page',
+    });
+    expect(parseStylesWebviewMessage({ type: 'add-title-block' })).toBeUndefined();
     expect(parseStylesHostMessage(layout)).toEqual(layout);
   });
 
