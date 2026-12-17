@@ -361,8 +361,11 @@ Word import: the import of ADR 0043 finds the habits that the hints find in the 
 
 - size: M
 - depends-on: B-330
+- done: 2026-12-17
 
 The Hints tab in the inspector, next to the Object, Review and Problems tabs (ADR 0105): the hints of item 330 for the whole document, grouped by kind (headings, lists, captions, references, alignment), each with its count. A hint shows its block and its context; choosing it goes to the block. Each can be applied or dismissed one by one, and a kind all at once, which is one step for Undo. The tab is where the list of item 352 lives, and where a document that comes from Word is cleaned up after the import (item 346). The tab shows a count, as the Problems tab does, and nothing when there are no hints. The ADR of item 330 decides whether hints are checks at the level `info`; if they are, this tab and the Problems tab must not both list them. Asked for by the product owner on 2026-12-09.
+
+Built (ADR 0152): the Hints tab, after the Problems tab, lists every hint of the document, all detectors over all blocks, not only those touched in the session. It looks again 400 ms after an edit and when it is shown, never on each key, and draws its list only while it can be seen. Hints are grouped by kind in the editor's words (Headings, Title and properties, Tables that could have column types, Sections that could have properties, References), each group with its count, Apply all and Dismiss all; each hint with the first words of its block, which goes to it, and Apply (Open for one that opens the Properties tab) and Dismiss. Apply all applies from the end of the document, looking again after each, and sends one change, so one Undo takes it back. Dismissed hints are under Show dismissed, with Restore. The tab has the count of open hints and is hidden when there are none. `stanza hints` and the notice of new hints after an update are B-416.
 
 <!-- stanza: #c7fgd846an -->
 ### B-416: Suggestions for what was written before a feature existed

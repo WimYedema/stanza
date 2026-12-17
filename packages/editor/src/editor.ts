@@ -112,6 +112,8 @@ import {
   Hints,
   blockHints,
   dismissHint,
+  documentHints,
+  type DocumentHint,
   hintAtCursor,
   keptDismissals,
   refreshHints,
@@ -653,6 +655,8 @@ export interface StanzaEditor {
   useHint(hint: EditorHint): boolean;
   /** Dismisses a hint: it goes, and stays gone for its block. */
   dismissHint(hint: EditorHint): void;
+  /** Every hint of the document, with whether it was dismissed, for the Hints tab (ADR 0152). */
+  documentHints(): readonly DocumentHint[];
   /**
    * The dismissed hints of the document, by their keys, as the host keeps them. Gives the keys whose
    * block is still in the document; the others can be dropped (ADR 0132).
@@ -1122,6 +1126,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     dismissHint(hint) {
       editor.view.dispatch(dismissHint(editor.state, hint));
     },
+    documentHints: () => documentHints(editor.state),
     setDismissedHints(keys) {
       const kept = keptDismissals(editor.state.doc, keys);
       editor.view.dispatch(setDismissedHints(editor.state, kept));

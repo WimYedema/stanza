@@ -65,6 +65,11 @@ export interface Inspector {
   layout(): void;
   /** Shows a count on a tab and on its rail button, or none when it is zero (item 255). */
   setCount(id: string, count: number): void;
+  /**
+   * Hides a tab and its rail button, or shows them again, as the Hints tab is not shown when there
+   * are none (ADR 0152). A hidden tab that was shown gives way to the first tab.
+   */
+  setHidden(id: string, hidden: boolean): void;
 }
 
 interface Tab {
@@ -304,6 +309,17 @@ export function createInspector(options: InspectorOptions): Inspector {
     show,
     visible: (id) => current()?.id === id && (folded ? drawer : state.open),
     layout,
+    setHidden(id, hidden) {
+      const tab = tabs.find((each) => each.id === id);
+      if (tab === undefined || tab.button.hidden === hidden) return;
+      tab.button.hidden = hidden;
+      tab.rail.hidden = hidden;
+      const first = tabs.find((each) => !each.button.hidden);
+      if (hidden && state.tab === id && first !== undefined) {
+        save({ tab: first.id });
+        draw();
+      }
+    },
     setCount(id, count) {
       const tab = tabs.find((each) => each.id === id);
       if (tab === undefined) return;

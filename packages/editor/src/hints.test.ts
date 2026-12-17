@@ -12,6 +12,7 @@ import {
   HINT_ACTIVE_CLASS,
   HINT_CLASS,
   dismissHint,
+  documentHints,
   hintAtCursor,
   keptDismissals,
   setDismissedHints,
@@ -300,5 +301,32 @@ describe('record hints (item 360, ADR 0134)', () => {
     expect(shownHints(current.state)).toEqual([]);
     typeAtEnd(current, 1, 'n');
     expect(shownHints(current.state).map((hint) => hint.label)).toEqual(['Add property owner…']);
+  });
+});
+
+describe('the hints of the whole document (ADR 0152)', () => {
+  it('finds the hints of a document that was only opened, with an excerpt of each block', () => {
+    const current = open(
+      heading(1, 'Findings'),
+      paragraph('Water damage', true),
+      paragraph('Text.'),
+      paragraph('Fire risk', true),
+    );
+    expect(shownHints(current.state)).toEqual([]);
+    expect(
+      documentHints(current.state).map((each) => [each.hint.label, each.excerpt, each.dismissed]),
+    ).toEqual([
+      ['Make heading 1.1', 'Water damage', false],
+      // Each is numbered as the document is now; applied from the end, they become 1.1 and 1.2.
+      ['Make heading 1.1', 'Fire risk', false],
+    ]);
+  });
+
+  it('says which were dismissed, and keeps them', () => {
+    const current = open(heading(1, 'Findings'), paragraph('Water damage', true));
+    const [first] = documentHints(current.state);
+    if (first === undefined) throw new Error('No hint.');
+    current.view.dispatch(dismissHint(current.state, first.hint));
+    expect(documentHints(current.state).map((each) => each.dismissed)).toEqual([true]);
   });
 });

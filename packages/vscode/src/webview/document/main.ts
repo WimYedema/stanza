@@ -69,6 +69,7 @@ import { createReferencePicker } from './reference-picker.js';
 import { installReferenceNavigation } from './reference-navigation.js';
 import { revealBlock } from './reveal.js';
 import { createReviewTab } from './review-tab.js';
+import { createHintsTab } from './hints-tab.js';
 import { createProblemsTab } from './problems-tab.js';
 import { createReviewRoundBar } from './review-round-bar.js';
 import { createSheet, templateOf } from '../shared/sheet.js';
@@ -472,6 +473,8 @@ const keepState = (): void => {
 };
 /** The inspector on the right (ADR 0105), with its Properties tab. */
 const objectPanel = document.createElement('div');
+/** Draws the Hints tab again, once it exists; the inspector calls it while its tabs are added. */
+let refreshHintsTab = (): void => undefined;
 const inspector = createInspector({
   root: element('inspector'),
   top: element('top'),
@@ -483,6 +486,7 @@ const inspector = createInspector({
   changed: () => {
     objectTab.refresh();
     problemsTab.refresh();
+    refreshHintsTab();
   },
 });
 /** Draws the records again, after their rule, their record type or the document's type changed. */
@@ -595,6 +599,38 @@ inspector.addTab('object', 'Properties', objectPanel, 'ⓘ');
 const reviewPanel = document.createElement('div');
 inspector.addTab('review', 'Review', reviewPanel, '✎');
 inspector.addTab('problems', 'Problems', problemsPanel, '⚠');
+/** The Hints tab (ADR 0152): every hint of the document, hidden when there are none. */
+const hintsPanel = document.createElement('div');
+const hintsTab = createHintsTab(hintsPanel, {
+  editor: () => editor,
+  use: (hint) => {
+    hintMenu.use(hint);
+  },
+  dismiss: (hint) => {
+    hintMenu.dismiss(hint);
+  },
+  restore: (key) => {
+    hintMenu.restore(key);
+  },
+  flush: () => {
+    outgoing.flush();
+  },
+  say: (text) => {
+    say(text);
+  },
+  count: (count) => {
+    inspector.setCount('hints', count);
+  },
+  hidden: (hidden) => {
+    inspector.setHidden('hints', hidden);
+  },
+  visible: () => inspector.visible('hints'),
+});
+refreshHintsTab = () => {
+  hintsTab.refresh();
+};
+inspector.addTab('hints', 'Hints', hintsPanel, '💡');
+inspector.setHidden('hints', true);
 
 /**
  * Shows the properties of the document in the Properties tab (item 257), as when the document is
@@ -885,6 +921,8 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       outgoing.later(() => {
         if (editor !== undefined) onChange(editor.getDocument());
       });
+      // The Hints tab looks again a moment after the document changed (ADR 0152).
+      hintsTab.schedule();
     },
     // The typed characters of a shortcut are an edit of their own, which Undo leaves (ADR 0128).
     onShortcutTyped: () => {
@@ -957,6 +995,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   pathBar.refresh();
   objectTab.refresh();
   problemsTab.refresh();
+  hintsTab.refresh();
   inspector.layout();
   step('toolbar and panels');
   timing.paint('visible');
