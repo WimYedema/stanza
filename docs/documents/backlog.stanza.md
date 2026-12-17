@@ -398,8 +398,11 @@ To decide: carry the open review threads into a pushed file (ADR 0088, item 139)
 ### B-391: A typed web address becomes a link
 
 - size: S
+- done: 2026-12-17
 
 A web address typed in running text, such as `https://example.com`, stays plain text; it becomes a link only when made one by hand. Make it a link when the typing after it ends it (a space or Enter), with one Ctrl+Z to take it back, as the other typing shortcuts do (ADR 0023). Asked for in test T-12 of the acceptance test of 0.6.0, on 2026-12-11.
+
+Built: a typing shortcut of ADR 0128. An address that starts with `http://`, `https://` or `www.` (which gets `https://`) and has a host with a dot, or `localhost`, becomes a link when a space or Enter ends it, after a space, a bracket or the start of the block. The punctuation after it, and a closing bracket it did not open, stay outside. Not in code, and not on text that is a link already. The address is an edit of its own before the link, so one Ctrl+Z takes the link back, and Backspace straight after does too.
 
 <!-- stanza: #s1gnwp4gp0 -->
 ### B-417: The path bar lists the sections next to each level

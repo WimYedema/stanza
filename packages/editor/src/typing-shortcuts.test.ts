@@ -330,3 +330,63 @@ describe('taking a shortcut back (ADR 0128)', () => {
     expect(typed).toHaveLength(1);
   });
 });
+
+describe('typed web addresses (B-391)', () => {
+  /** The text of the first block, with the address of each link after it in brackets. */
+  const linked = (current: Editor): string => {
+    const first = blocks(current)[0] as
+      | { content?: { text?: string; marks?: { type: string; attrs?: { href?: string } }[] }[] }
+      | undefined;
+    return (first?.content ?? [])
+      .map((run) => {
+        const href = run.marks?.find((mark) => mark.type === 'link')?.attrs?.href;
+        return href === undefined ? (run.text ?? '') : `[${run.text ?? ''}](${href})`;
+      })
+      .join('');
+  };
+
+  it('makes a link of an address that a space ends, and what follows is no link', () => {
+    const current = open(empty);
+    type(current, 'See https://example.com/a?b=1 now');
+    expect(linked(current)).toBe('See [https://example.com/a?b=1](https://example.com/a?b=1) now');
+  });
+
+  it('leaves the punctuation after it out, and makes https of www', () => {
+    const current = open(empty);
+    type(current, 'At www.example.com. Or (https://example.com/x) ');
+    expect(linked(current)).toBe(
+      'At [www.example.com](https://www.example.com). Or ([https://example.com/x](https://example.com/x)) ',
+    );
+  });
+
+  it('makes a link of an address that Enter ends, and Enter splits the block', () => {
+    const current = open(paragraph('Go to https://example.com'));
+    atEndOfFirst(current);
+    press('Enter');
+    expect(linked(current)).toBe('Go to [https://example.com](https://example.com)');
+    expect(blocks(current)).toHaveLength(2);
+  });
+
+  it('takes the link back with Backspace straight after, and keeps the space', () => {
+    const current = open(empty);
+    type(current, 'https://example.com ');
+    press('Backspace');
+    expect(linked(current)).toBe('https://example.com ');
+  });
+
+  it('keeps as text what is no address, and an address in code', () => {
+    const current = open(empty);
+    type(current, 'http://nohost and https:// and file.txt ');
+    expect(linked(current)).toBe('http://nohost and https:// and file.txt ');
+    const code = open({ type: 'codeBlock' });
+    type(code, 'https://example.com ');
+    expect(JSON.stringify(blocks(code))).not.toContain('link');
+  });
+
+  it('says the editor typed the address before it made the link, for one step of Undo', () => {
+    const current = open(empty);
+    type(current, 'https://example.com ');
+    expect(typed).toHaveLength(1);
+    expect(JSON.stringify(typed[0])).not.toContain('"link"');
+  });
+});
