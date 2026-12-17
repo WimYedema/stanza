@@ -14,6 +14,7 @@ import {
   resolveDiagramTheme,
   withBuiltInStyles,
   type RecordType,
+  type Table,
 } from '@stanza/core';
 import {
   parseDocument,
@@ -30,7 +31,6 @@ import {
   addFieldEdit,
   createDataSetEdit,
   tableDataEdit,
-  tableSetEdit,
   type TableDataSetup,
 } from './field-change.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
@@ -148,39 +148,44 @@ export async function createDataSet(
   return true;
 }
 
-/** The document with the type of one of its tables set, or taken off with undefined. */
-/** The document with a table's type set, or taken off with the key column it was given. */
+/** The document with a table's type and set given, or taken off with the key column it was given. */
 function withTableType(
   text: string,
   id: string,
-  change: { readonly type: string; readonly keys: boolean } | { readonly keyAdded: boolean },
+  change:
+    | { readonly type: string; readonly keys: boolean; readonly set?: string }
+    | { readonly keyAdded: boolean },
 ): string | undefined {
   const { document } = parseDocument(text);
   const at = document.blocks.findIndex((block) => block.type === 'table' && block.id === id);
   const table = document.blocks[at];
   if (table?.type !== 'table') return undefined;
-  const changed =
-    'type' in change
-      ? withTableData(
-          table,
-          change.type,
-          change.keys ? (): string => nodeIdFromRandomBytes(randomBytes(10)) : undefined,
-        )
-      : withoutTableData(table, change.keyAdded);
+  let changed: Table;
+  if ('type' in change) {
+    const typed = withTableData(
+      table,
+      change.type,
+      change.keys ? (): string => nodeIdFromRandomBytes(randomBytes(10)) : undefined,
+    );
+    changed = change.set === undefined ? typed : { ...typed, set: change.set };
+  } else {
+    changed = withoutTableData(table, change.keyAdded);
+  }
   const blocks = document.blocks.map((block, index) => (index === at ? changed : block));
   return serializeDocument({ ...document, blocks });
 }
 
 /**
- * A table becomes data (ADR 0145): the record type and the set in `stanza.yaml`, saved, then
- * `type="…"` in the table's annotation, as one edit of the document. A message says what was
- * written, with Undo, which takes back both while neither changed since. Says whether it did.
+ * A table becomes data (ADR 0145): the record type in `stanza.yaml`, saved, then `type="…"` in the
+ * table's annotation, which names its set (ADR 0151), as one edit of the document. A message says
+ * what was written, with Undo, which takes back both while neither changed since. Says whether it
+ * did.
  */
 export async function makeTableData(
   root: vscode.Uri,
   edited: EditedText,
-  table: { readonly id: string; readonly document: string },
-  setup: Omit<TableDataSetup, 'source'>,
+  table: { readonly id: string },
+  setup: TableDataSetup,
   /** Called after Undo, to read the project again. */
   undone: () => Promise<void>,
 ): Promise<boolean> {
@@ -188,44 +193,48 @@ export async function makeTableData(
     type: setup.name,
     // A type without a key field gets Stanza's own key in each row (ADR 0108).
     keys: setup.key === undefined,
-    edit: (text, source) => tableDataEdit(text, { ...setup, source }),
+    edit: (text) => tableDataEdit(text, setup),
     said: `set up the type ${setup.label} and its ${String(setup.fields.length)} columns in stanza.yaml and saved it; each row of the table is a ${setup.label}.`,
   });
 }
 
 /**
  * A table becomes data of a record type that exists, whose fields its headers name (ADR 0145):
- * the set of the table in `stanza.yaml`, saved, and the type in its annotation, with Undo.
+ * the type in its annotation, and the set its rows join, or one of their own, which `set="…"`
+ * names (ADR 0151). Nothing is written to `stanza.yaml`. A message offers Undo.
  */
 export async function useTableType(
   root: vscode.Uri,
   edited: EditedText,
-  table: { readonly id: string; readonly document: string },
-  use: { readonly recordType: RecordType; readonly set: string },
+  table: { readonly id: string },
+  use: { readonly recordType: RecordType; readonly set?: string },
   undone: () => Promise<void>,
 ): Promise<boolean> {
   const { recordType, set } = use;
   return typeTable(root, edited, table, undone, {
     type: recordType.name,
     keys: recordType.key === undefined,
-    edit: (text, source) => tableSetEdit(text, { name: set, source }),
-    said: `added the set ${set} to stanza.yaml and saved it; each row of the table is a ${recordType.label}.`,
+    ...(set !== undefined ? { set } : {}),
+    said: `each row of the table is a ${recordType.label}, in the set ${set ?? recordType.name}.`,
   });
 }
 
-/** What `typeTable` writes: the type, the edit of `stanza.yaml`, and what it says it did. */
+/** What `typeTable` writes: the type and set, the edit of `stanza.yaml`, and what it says it did. */
 interface TableTyping {
   readonly type: string;
   /** Whether each row gets a key of Stanza's own, as a type without a key field needs. */
   readonly keys: boolean;
-  readonly edit: (text: string, source: string) => DataEdit;
+  /** The set of the table's rows, when it is not the one named after the type. */
+  readonly set?: string;
+  /** The change of `stanza.yaml`, if any. */
+  readonly edit?: (text: string) => DataEdit;
   readonly said: string;
 }
 
 async function typeTable(
   root: vscode.Uri,
   edited: EditedText,
-  table: { readonly id: string; readonly document: string },
+  table: { readonly id: string },
   undone: () => Promise<void>,
   typing: TableTyping,
 ): Promise<boolean> {
@@ -245,22 +254,27 @@ async function typeTable(
     return refuse('The table is data already.');
   }
   const { type, keys } = typing;
-  const typed = withTableType(before, table.id, { type, keys });
+  const typed = withTableType(before, table.id, {
+    type,
+    keys,
+    ...(typing.set !== undefined ? { set: typing.set } : {}),
+  });
   if (typed === undefined) return refuse('The table is not in the document any more.');
-  const written = await writeProjectFileKept(root, (text) =>
-    typing.edit(text, `${table.document}#${table.id}`),
-  );
-  if ('refused' in written) return refuse(written.refused);
+  const change = typing.edit;
+  const written = change === undefined ? undefined : await writeProjectFileKept(root, change);
+  if (written !== undefined && 'refused' in written) return refuse(written.refused);
   if (edited.text() !== before || !(await edited.apply(typed))) {
     return refuse(
-      `stanza.yaml is changed, but the document changed meanwhile: add type="${type}" to the table by hand.`,
+      written === undefined
+        ? 'The document changed meanwhile.'
+        : `stanza.yaml is changed, but the document changed meanwhile: add type="${type}" to the table by hand.`,
     );
   }
   void vscode.window
     .showInformationMessage(`Stanza: ${typing.said}`, 'Undo')
     .then(async (chosen) => {
       if (chosen !== 'Undo') return;
-      const reason = await restoreProjectFile(root, written);
+      const reason = written === undefined ? undefined : await restoreProjectFile(root, written);
       const untyped = withTableType(edited.text(), table.id, { keyAdded: keys });
       if (untyped !== undefined) await edited.apply(untyped);
       await undone();

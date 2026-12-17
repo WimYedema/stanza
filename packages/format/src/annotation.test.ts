@@ -26,6 +26,7 @@ describe('parseAnnotation', () => {
     ['invalid style', '<!-- stanza: .Bad_Style -->', 'error', 'annotation-invalid-style'],
     ['invalid widths', '<!-- stanza: widths="a b" -->', 'error', 'annotation-invalid-widths'],
     ['invalid type', '<!-- stanza: type="Risk Type" -->', 'error', 'annotation-invalid-type'],
+    ['invalid set', '<!-- stanza: set="Risk Set" -->', 'error', 'annotation-invalid-set'],
     ['unknown key', '<!-- stanza: color="red" -->', 'warning', 'annotation-unknown-key'],
     ['stray token', '<!-- stanza: nonsense -->', 'warning', 'annotation-unexpected-token'],
     ['duplicate id', `<!-- stanza: #${ID} #n3d8w5r1ya -->`, 'warning', 'annotation-duplicate'],
@@ -48,6 +49,14 @@ describe('formatAnnotation', () => {
     expect(annotation?.annotation).toEqual({ id: ID, recordType: 'risk', widths: [1, 2] });
     expect(formatAnnotation(annotation?.annotation ?? {})).toBe(
       `<!-- stanza: #${ID} type="risk" widths="1 2" -->`,
+    );
+  });
+
+  it('reads and writes the set of a table after its record type (ADR 0151)', () => {
+    const annotation = parseAnnotation(`<!-- stanza: set="actions" type="action" #${ID} -->`, 1);
+    expect(annotation?.annotation).toEqual({ id: ID, recordType: 'action', set: 'actions' });
+    expect(formatAnnotation(annotation?.annotation ?? {})).toBe(
+      `<!-- stanza: #${ID} type="action" set="actions" -->`,
     );
   });
 

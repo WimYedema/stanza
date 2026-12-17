@@ -63,7 +63,8 @@ function project(document: string, stylesheetValues = '', risks = RISKS) {
 
 const problems = async (document: string) =>
   (await loadProject(project(document))).diagnostics
-    .filter((d) => d.code !== 'missing-id')
+    // The catalogue here names its tables, as projects before ADR 0151 do.
+    .filter((d) => d.code !== 'missing-id' && d.code !== 'set-in-catalogue')
     .map((d) => `${d.file}: ${d.severity} ${d.code}${d.path !== undefined ? ` @${d.path}` : ''}`);
 
 /** The text of the document part of the built report, cell by cell, with the table look. */

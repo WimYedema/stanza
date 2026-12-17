@@ -15,7 +15,7 @@ export const BLOCK_ATTRIBUTES = {
   paragraph: ['id', 'style', 'suppress'],
   figure: ['id', 'style', 'suppress', 'src', 'mermaid', 'alt', 'decorative', 'size'],
   list: ['id', 'style', 'suppress', 'kind'],
-  table: ['id', 'style', 'suppress', 'widths', 'recordType', 'form'],
+  table: ['id', 'style', 'suppress', 'widths', 'recordType', 'set', 'form'],
   code: ['id', 'style', 'suppress', 'language'],
   stanza: ['id', 'style', 'suppress', 'kind', 'text', 'written'],
   break: ['id', 'style', 'suppress'],

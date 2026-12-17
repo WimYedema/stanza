@@ -25,7 +25,13 @@ import { describeAppearance } from './appearance.js';
 import { el, option, redrawKeepingFocus } from '../shared/dom.js';
 import { styleGroups, styleValue } from './toolbar.js';
 import type { DataSetView } from '../../shared/protocol.js';
-import { readViewBlock, recordTypeOfHeaders, setNameOf, type TableDataPlan } from '@stanza/format';
+import {
+  nameOf,
+  readViewBlock,
+  recordTypeOfHeaders,
+  setNameOf,
+  type TableDataPlan,
+} from '@stanza/format';
 import { viewForm } from './view-form.js';
 import {
   createDataSetSection,
@@ -85,7 +91,7 @@ export interface ObjectTabHost {
   /** Makes a table data with a plan set up in the tab (ADR 0145). */
   makeTableData(id: string, plan: TableDataPlan): void;
   /** Makes a table data of a record type that exists, with its set (ADR 0145). */
-  useTableType(id: string, recordType: string, set: string): void;
+  useTableType(id: string, recordType: string, set?: string): void;
   /** Asks the host for another image for the selected figure. */
   replaceImage(): void;
   /** Opens the source of the selected diagram under its drawing (item 268). */
@@ -635,17 +641,26 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
    * Set column types, for a table without a type that has a header row and rows (ADR 0145). Not
    * for a table that can be a form, which the form part offers.
    */
-  function tableSetUpPart(level: PathLevel): HTMLElement | undefined {
+  function tableSetUpPart(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
     if (level.kind !== 'table' || level.id === undefined || level.form !== undefined)
       return undefined;
     const found = host.tablePlan(level.id);
     if (found === undefined || 'refused' in found.plan) return undefined;
     const id = level.id;
     const type = recordTypeOfHeaders(found.table, host.recordTypes());
-    const set =
+    const sets = host.dataSets();
+    const taken = new Set(sets.map((each) => each.name));
+    // The sets of tables of the type that the rows can join; a set named after the type that is
+    // no such set, as one of the catalogue, leaves them a set of their own (ADR 0151).
+    const join =
       type === undefined
-        ? undefined
-        : setNameOf(type.name, new Set(host.dataSets().map((each) => each.name)));
+        ? []
+        : sets
+            .filter((each) => each.tables === true && each.type.name === type.name)
+            .map((each) => each.name);
+    const mustOwn = type !== undefined && join.length === 0 && taken.has(type.name);
+    const title = editor.getDocument().document?.meta.title ?? '';
+    const own = setNameOf(nameOf(title) || (type?.name ?? 'rows'), taken);
     return section(
       'Columns',
       ...tableSetUpSection(
@@ -655,12 +670,15 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         (plan) => {
           host.makeTableData(id, plan);
         },
-        type === undefined || set === undefined
+        type === undefined
           ? undefined
           : {
               type,
-              set,
-              use: () => {
+              join,
+              own,
+              mustOwn,
+              taken,
+              use: (set) => {
                 host.useTableType(id, type.name, set);
               },
             },
@@ -988,7 +1006,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         recordPart(path, table ?? level, diagnostics),
         record,
         createDataSetPart(editor, level),
-        tableSetUpPart(table ?? level),
+        tableSetUpPart(editor, table ?? level),
         captionSection(editor, level),
         ...identitySection(editor, level),
         appearanceSection(level),

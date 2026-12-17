@@ -462,6 +462,7 @@ const TableNode = Table.configure({ resizable: false }).extend({
     suppress,
     widths: plain(),
     recordType: plain(),
+    set: plain(),
     form: plain(),
   }),
   // The library's own view writes a wrapper, column groups and inline widths.

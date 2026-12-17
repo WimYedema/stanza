@@ -10,6 +10,7 @@ import {
   type Diagnostic,
   type Document,
   type ListItemBlock,
+  type NodeId,
   type ProjectSettings,
   type RecordType,
   type Table,
@@ -30,12 +31,24 @@ import type { ProjectStorage } from './storage.js';
 /**
  * The sets of data of a project (ADR 0108): the sets the catalogue names, read from their tables
  * and files and checked against their types, and the typed tables that it does not name, which
- * are checked too. References are checked across all of them.
+ * are the set their annotation names, or the set named after their type (ADR 0151). A form the
+ * catalogue does not name is a set of its own. References are checked across all of them.
  */
 
 /** Where the records of a set are: a table, a data file, or the documents of a type (ADR 0109). */
 export type SetSource =
   | DataSource
+  /**
+   * Typed tables that the catalogue does not name, in the set their annotation or their type
+   * names (ADR 0151): the tables in the order of the documents, and the table of each record.
+   */
+  | {
+      readonly kind: 'tables';
+      readonly type: string;
+      readonly tables: readonly { readonly document: string; readonly id: NodeId }[];
+      /** The index in `tables` of the table of each record, in order. */
+      readonly of: readonly number[];
+    }
   | { readonly kind: 'documents'; readonly type: string; readonly paths: readonly string[] }
   /** The sections of documents of some types (ADR 0118), with the document of each record. */
   | {
@@ -93,7 +106,9 @@ function located(
       ? inDocuments(name, source.paths, diagnostics)
       : source.kind === 'sections'
         ? inSections(name, source.paths, diagnostics)
-        : inFile(file, diagnostics);
+        : source.kind === 'tables'
+          ? inTables(name, source, diagnostics)
+          : inFile(file, diagnostics);
   return moved.map((diagnostic, index) => {
     const raw = diagnostics[index];
     const place = raw === undefined ? undefined : placeIn(name, raw);
@@ -165,6 +180,37 @@ function inSections(
       message,
       file,
       ...(rest.nodeId === undefined && path !== undefined ? { path } : {}),
+    };
+  });
+}
+
+/**
+ * The diagnostics of a set of tables, each moved to the document of its record's table, with the
+ * place of the record counted in its table, as the row of a table of one set is (ADR 0151).
+ */
+function inTables(
+  name: string,
+  source: Extract<SetSource, { kind: 'tables' }>,
+  diagnostics: readonly Diagnostic[],
+): ProjectDiagnostic[] {
+  // The place of each record in its own table, from 1.
+  const counted = new Map<number, number>();
+  const within = source.of.map((table) => {
+    const place = (counted.get(table) ?? 0) + 1;
+    counted.set(table, place);
+    return place;
+  });
+  return diagnostics.map((diagnostic) => {
+    const place = placeIn(name, diagnostic);
+    const table = place === undefined ? undefined : source.tables[source.of[place - 1] ?? -1];
+    if (place === undefined || table === undefined) {
+      return { ...diagnostic, file: source.tables[0]?.document ?? PROJECT_FILE };
+    }
+    const rest = diagnostic.path?.slice(`${name}.${String(place)}`.length) ?? '';
+    return {
+      ...diagnostic,
+      file: table.document,
+      path: `${name}.${String(within[place - 1] ?? place)}${rest}`,
     };
   });
 }
@@ -350,6 +396,20 @@ export async function loadData(
         }
         continue;
       }
+      // A typed table names its set itself (ADR 0151): the entry is not needed.
+      if (table.recordType !== undefined && entry.type === undefined) {
+        const message =
+          entry.name === table.recordType
+            ? `The set "${entry.name}" is a table of the type ${entry.name}, which names its set by its type; the entry can be taken out of the catalogue.`
+            : `The set "${entry.name}" is a typed table, which can name its set itself: give the table set="${entry.name}" and take the entry out of the catalogue.`;
+        diagnostics.push({
+          file: PROJECT_FILE,
+          severity: 'info',
+          code: 'set-in-catalogue',
+          message,
+          path: `data.${entry.name}`,
+        });
+      }
       const read = recordsOf(table, type);
       const reading = inFile(source.document, read.problems);
       diagnostics.push(...reading);
@@ -385,25 +445,80 @@ export async function loadData(
     add(entry.name, true, source, source.path, type, read.records, entry.owned === true, reading);
   }
 
-  // A typed table that the catalogue does not name is still a set of records of its type.
+  // The typed tables that the catalogue does not name are the set their annotation names, or
+  // the set named after their type (ADR 0151); a form is a set of its own.
+  const catalogue = new Set((settings.data ?? []).map((entry) => entry.name));
+  const groups = new Map<
+    string,
+    { type: RecordType; tables: { path: string; table: Table & { id: NodeId } }[] }
+  >();
   for (const { path, document } of documents) {
     for (const table of tablesOf(document.blocks)) {
       // A table without an ID is reported by the checks of the document (ADR 0024).
       const typeName = typeOfTable(table);
-      if (typeName === undefined || table.id === undefined) continue;
-      const name = `${path}#${table.id}`;
-      if (named.has(name)) continue;
+      const id = table.id;
+      if (typeName === undefined || id === undefined) continue;
+      if (named.has(`${path}#${id}`)) continue;
       const type = types.get(typeName);
       if (type === undefined) {
-        unknownType(path, typeName, { nodeId: table.id });
+        unknownType(path, typeName, { nodeId: id });
         continue;
       }
-      const source: DataSource = { kind: 'table', document: path, id: table.id };
-      const read = recordsOf(table, type);
-      const reading = inFile(path, read.problems);
-      diagnostics.push(...reading);
-      add(name, false, source, path, type, read.records, true, reading);
+      if (table.form !== undefined) {
+        const source: DataSource = { kind: 'table', document: path, id };
+        const read = recordsOf(table, type);
+        const reading = inFile(path, read.problems);
+        diagnostics.push(...reading);
+        add(`${path}#${id}`, false, source, path, type, read.records, true, reading);
+        continue;
+      }
+      const setName = table.set ?? typeName;
+      if (catalogue.has(setName)) {
+        diagnostics.push({
+          file: path,
+          severity: 'error',
+          code: 'invalid-data-set',
+          message: `The set "${setName}" of this table is named in ${PROJECT_FILE} too; take it out of the catalogue, or give the table set="…" with another name.`,
+          nodeId: id,
+        });
+        continue;
+      }
+      const group = groups.get(setName);
+      if (group !== undefined && group.type !== type) {
+        diagnostics.push({
+          file: path,
+          severity: 'error',
+          code: 'invalid-data-set',
+          message: `The set "${setName}" holds rows of the type ${group.type.name}, and this table is of ${type.name}; give it set="…" with another name.`,
+          nodeId: id,
+        });
+        continue;
+      }
+      const tables = group?.tables ?? [];
+      tables.push({ path, table: { ...table, id } });
+      if (group === undefined) groups.set(setName, { type, tables });
     }
+  }
+  for (const [setName, { type, tables }] of groups) {
+    const records: DataRecord[] = [];
+    const of: number[] = [];
+    const reading: ProjectDiagnostic[] = [];
+    tables.forEach(({ path, table }, index) => {
+      const read = recordsOf(table, type);
+      records.push(...read.records);
+      of.push(...read.records.map(() => index));
+      reading.push(...inFile(path, read.problems));
+    });
+    diagnostics.push(...reading);
+    const source: SetSource = {
+      kind: 'tables',
+      type: type.name,
+      tables: tables.map(({ path, table }) => ({ document: path, id: table.id })),
+      of,
+    };
+    const file = tables[0]?.path ?? PROJECT_FILE;
+    // A view can show the set by its name, as one of the catalogue (ADR 0151).
+    add(setName, true, source, file, type, records, true, reading);
   }
 
   for (const documentType of documentTypes) {

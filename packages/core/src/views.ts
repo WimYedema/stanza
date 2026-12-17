@@ -612,8 +612,13 @@ export interface PlainRecord {
 /** A set of data, read and checked, as plain data that can be sent as JSON. */
 export interface PlainDataSet {
   readonly name: string;
-  /** True when the catalogue names the set, so that a view can show it. */
+  /** True when the set has a name a view can show it by: in the catalogue or in its tables. */
   readonly catalogued: boolean;
+  /**
+   * True when the set is typed tables that the catalogue does not name, named by their annotation
+   * or their type (ADR 0151), so that another table joins it by its annotation alone.
+   */
+  readonly tables?: true;
   /** True when its records have errors of their own (ADR 0108). */
   readonly hasErrors: boolean;
   readonly type: RecordType;
@@ -625,6 +630,7 @@ export function plainDataSet(
   set: CheckedSet,
   options: {
     readonly catalogued: boolean;
+    readonly tables?: true;
     readonly hasErrors: boolean;
     readonly source: (record: CheckedRecord) => RecordSource | undefined;
   },
@@ -632,6 +638,7 @@ export function plainDataSet(
   return {
     name: set.name,
     catalogued: options.catalogued,
+    ...(options.tables === true ? { tables: true } : {}),
     hasErrors: options.hasErrors,
     type: set.type,
     records: set.records.map((record) => {

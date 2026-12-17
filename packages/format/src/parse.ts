@@ -451,16 +451,27 @@ function annotate(
   pending: { annotation: Annotation; token: Token },
 ): Block {
   const { token } = pending;
-  const { recordType, form, ...rest } = pending.annotation;
+  const { recordType, set, form, ...rest } = pending.annotation;
   const annotated = annotateBlock(state, block, { annotation: rest, token });
-  if (recordType === undefined && form === undefined) return annotated;
+  if (recordType === undefined && form === undefined && set === undefined) return annotated;
   if (annotated.type !== 'table') {
     report(state, 'warning', 'type-not-table', 'A record type applies to tables only.', token);
     return annotated;
   }
+  // A set is of the rows of a typed table (ADR 0151).
+  if (set !== undefined && recordType === undefined) {
+    report(
+      state,
+      'warning',
+      'set-without-type',
+      `set="${set}" names the set of the rows of a typed table; give the table type="…" too.`,
+      token,
+    );
+  }
   return {
     ...annotated,
     ...(recordType !== undefined ? { recordType } : {}),
+    ...(recordType !== undefined && set !== undefined ? { set } : {}),
     ...(form !== undefined ? { form } : {}),
   };
 }

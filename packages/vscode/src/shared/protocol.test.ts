@@ -728,6 +728,8 @@ describe('the data of views (ADR 0111)', () => {
     const use = { type: 'use-table-type', table: 'tb00000001', recordType: 'risk', set: 'risk-2' };
     expect(parseWebviewMessage(use)).toEqual(use);
     expect(parseWebviewMessage({ ...use, set: 'Risk 2' })).toBeUndefined();
+    const joining = { type: use.type, table: use.table, recordType: use.recordType };
+    expect(parseWebviewMessage(joining)).toEqual(joining);
     expect(parseWebviewMessage({ ...use, recordType: undefined })).toBeUndefined();
     expect(parseWebviewMessage({ ...use, table: 'not an id' })).toBeUndefined();
   });

@@ -101,7 +101,7 @@ sort: [name]
 
 The actions are kept in this table. Its rows are records of the type `action`, and each names the risk it is for.
 
-<!-- stanza: #ac7k2m9x4b type="action" -->
+<!-- stanza: #ac7k2m9x4b type="action" set="actions" -->
 | No. | Action | Risk | Due | Done |
 | --- | --- | --- | --- | --- |
 | A-01 | Raise the threshold of the basement door | R-001 | 2027-02-15 | no |

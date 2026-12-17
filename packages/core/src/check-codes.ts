@@ -49,6 +49,7 @@ const CODES = {
   'annotation-invalid-size': reading(),
   'annotation-invalid-decorative': reading(),
   'annotation-invalid-type': reading(),
+  'annotation-invalid-set': reading(),
   'annotation-invalid-suppress': reading(),
   'annotation-duplicate': reading('warning'),
   'annotation-unknown-key': reading('warning'),
@@ -59,6 +60,8 @@ const CODES = {
   'widths-not-table': reading('warning'),
   'widths-mismatch': reading('warning'),
   'type-not-table': reading('warning'),
+  // set="…" on a table without type="…" (ADR 0151).
+  'set-without-type': reading('warning'),
   'unsupported-block': reading(),
   'unsupported-inline': reading('warning'),
   'blockquote-unsupported': reading('warning'),
@@ -229,6 +232,8 @@ const CODES = {
   'unknown-reference': check(),
   'reference-by-place': check('warning'),
   'header-mismatch': check('warning'),
+  // An entry of the catalogue for a typed table, which its annotation could name (ADR 0151).
+  'set-in-catalogue': check('info'),
   'form-not-two-columns': check(),
   'form-row-unknown': check(),
   'form-row-missing': check(),

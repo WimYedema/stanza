@@ -52,6 +52,14 @@ function parse(body: string): Document {
 }
 
 describe('toEditorContent', () => {
+  it('keeps the set of a typed table both ways (ADR 0151)', () => {
+    const text = '<!-- stanza: type="risk" set="old-risks" -->\n| A | B |\n| - | - |\n| 1 | 2 |\n';
+    const document = parse(text);
+    const content = toEditorContent(document);
+    expect(content.content?.[0]?.attrs).toEqual({ recordType: 'risk', set: 'old-risks' });
+    expect(viaEditor(document)).toEqual(document);
+  });
+
   it('writes a heading, a table and a code block with their attributes', () => {
     const document = parse(
       '<!-- stanza: #k7m2q9x4zb .note -->\n## Title\n\n<!-- stanza: type="risk" widths="30 70" -->\n| A | B |\n| - | - |\n| 1 | 2 |\n\n```ts\nlet x;\n```\n',

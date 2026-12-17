@@ -68,6 +68,11 @@ export interface Table extends BlockBase {
   /** The record type of its rows, `type="…"` in its annotation (ADR 0108). */
   readonly recordType?: string;
   /**
+   * The set its rows belong to, `set="…"` in its annotation (ADR 0151); without it, the rows of a
+   * typed table are in the set named after their type.
+   */
+  readonly set?: string;
+  /**
    * The record type of a form, `form="…"` in its annotation (ADR 0113): the table is one record,
    * a row per field with its label and its value, the first field in the header row.
    */

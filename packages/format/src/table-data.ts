@@ -206,10 +206,13 @@ export function withTableData(table: Table, name: string, generateKey?: () => st
   };
 }
 
-/** The table without its type, and without the key column that `withTableData` put at the end. */
+/**
+ * The table without its type and its set, and without the key column that `withTableData` put at
+ * the end.
+ */
 export function withoutTableData(table: Table, keyAdded: boolean): Table {
   const untyped = Object.fromEntries(
-    Object.entries(table).filter(([field]) => field !== 'recordType'),
+    Object.entries(table).filter(([field]) => field !== 'recordType' && field !== 'set'),
   ) as unknown as Table;
   const last = table.header.length - 1;
   if (!keyAdded || cellText(table.header[last] ?? { blocks: [] }) !== KEY_FIELD_NAME)

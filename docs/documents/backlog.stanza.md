@@ -62,8 +62,11 @@ Decided in ADR 0145 with the product owner on 2026-12-16.
 
 - size: M
 - depends-on: B-411
+- done: 2026-12-17
 
 Decided in ADR 0151 with the product owner on 2026-12-17. A typed table names its set in its annotation: tables with `set="<name>"` are the set of that name, and the typed tables of one type without `set` are the set named after the type, as the documents of a type are one set (ADR 0109); the keys of a set differ across its tables. A view can show a set with `data: <name>`, the data editor lists it, and references to its rows work as before (ADR 0121). A set named both by `set` and in the catalogue is an error. Set column types (B-411) writes the type and no entry in `data`, and its Undo takes only the type back; when it gives a table a type that another table has (the choice of an existing type, left from B-411), it asks whether the rows join that set or are a set of their own, and writes `set="…"`, the document's name by default, for the latter. A check at the level `info` says which entries of the catalogue name a typed table that the annotation could name. Before B-430 and B-413 write more entries.
+
+Built (ADR 0151): tables of one set are one data set of the kind `tables`, whose problems are shown at the row of the table they are in; the data editor reads "2 tables of the type X, in a, b". The default name of a set of their own comes from the document's title, as the webview does not know the file's path. The `actions` of the risk-register example name their set in the table and no longer in `stanza.yaml`.
 
 <!-- stanza: #wf7bjhdyvg -->
 ### B-434: Record types in files of their own

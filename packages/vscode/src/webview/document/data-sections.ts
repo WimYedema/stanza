@@ -23,7 +23,7 @@ import {
 import { columnTypeItems } from './column-menu.js';
 import type { PathLevel, RecordView } from '@stanza/editor';
 import type { DataSetView } from '../../shared/protocol.js';
-import { el } from '../shared/dom.js';
+import { el, option } from '../shared/dom.js';
 
 /**
  * The data of a document in the inspector (item 310), in place of a Data tab: the record of the
@@ -608,7 +608,19 @@ export function tableSetUpSection(
   plan: TableDataPlan,
   recordTypes: readonly RecordType[],
   make: (plan: TableDataPlan) => void,
-  existing?: { readonly type: RecordType; readonly set: string; readonly use: () => void },
+  existing?: {
+    readonly type: RecordType;
+    /** The sets of tables of the type that the rows can join (ADR 0151). */
+    readonly join: readonly string[];
+    /** The name offered for a set of their own. */
+    readonly own: string;
+    /** True when the rows cannot be in the set named after the type, as a catalogue set has it. */
+    readonly mustOwn: boolean;
+    /** The names of the project's sets. */
+    readonly taken: ReadonlySet<string>;
+    /** Makes the table data of the type, with the set it names, if any. */
+    readonly use: (set?: string) => void;
+  },
 ): HTMLElement[] {
   let name = plan.name;
   const fields = plan.fields.map((field) => ({ ...field }));
@@ -706,29 +718,69 @@ export function tableSetUpSection(
   const fresh = el('option', undefined, 'New type');
   fresh.value = '';
   each.append(old, fresh);
-  const useSaid = el(
-    'p',
-    'muted',
-    `Adds the set ${existing.set} to stanza.yaml and saves it. The headers are the properties of ${type.label}, which the project has.`,
-  );
+  // Where the rows go (ADR 0151): the set of other tables of the type, or one of their own.
+  const goes = el('select');
+  goes.setAttribute('aria-label', 'The rows go to');
+  for (const name of existing.join) goes.append(option(name, `the set ${name}`));
+  goes.append(option('', 'a set of their own'));
+  const ownName = el('input');
+  ownName.setAttribute('aria-label', 'Name of their set');
+  ownName.value = existing.own;
+  const asked = existing.join.length > 0 || existing.mustOwn;
+  const goesRow = el('div', 'inspector-row');
+  goesRow.append(el('span', 'term', 'The rows go to'), goes);
+  const ownRow = el('div', 'inspector-row');
+  ownRow.append(el('span', 'term', 'Set'), ownName);
+  const useSaid = el('p', 'muted');
+  const useProblem = el('p', 'error');
+  // The set the rows go to, and whether it is written as set="…".
+  const chosen = (): { readonly name: string; readonly written: boolean } =>
+    goes.value === '' || !asked
+      ? { name: asked ? ownName.value.trim() : type.name, written: asked }
+      : { name: goes.value, written: goes.value !== type.name };
   const use = button(
     `Make each row a ${type.label}`,
-    `Give the table the type ${type.name}, and add its set to stanza.yaml`,
-    existing.use,
+    `Give the table the type ${type.name}`,
+    () => {
+      const set = chosen();
+      existing.use(set.written ? set.name : undefined);
+    },
   );
   const useActions = el('div', 'inspector-actions');
   useActions.append(use);
+  const explain = (): void => {
+    const set = chosen();
+    const bad = !isPlanName(set.name)
+      ? 'The name of the set is lowercase words joined by hyphens.'
+      : set.written && goes.value === '' && existing.taken.has(set.name)
+        ? `The project already has a set ${set.name}.`
+        : undefined;
+    useProblem.textContent = bad ?? '';
+    useProblem.hidden = bad === undefined;
+    use.disabled = bad !== undefined;
+    ownRow.hidden = !asked || goes.value !== '';
+    useSaid.textContent = `The headers are the properties of ${type.label}, which the project has. The rows are in the set ${set.name}${set.written ? `, which the table names with set="${set.name}"` : ''}; nothing is written to stanza.yaml.`;
+  };
+  goes.addEventListener('change', explain);
+  ownName.addEventListener('input', explain);
   const choose = (): void => {
     const old = each.value !== '';
     for (const part of setUp) part.hidden = old;
     // The problem line stays hidden while there is no problem.
     if (!old) refresh();
+    goesRow.hidden = !old || existing.join.length === 0;
     useSaid.hidden = !old;
     useActions.hidden = !old;
+    if (old) explain();
+    else {
+      ownRow.hidden = true;
+      useProblem.hidden = true;
+    }
   };
   each.addEventListener('change', choose);
+  if (existing.join.length === 0) goes.value = '';
   choose();
   const eachRow = el('div', 'inspector-row');
   eachRow.append(el('span', 'term', 'Each row is a'), each);
-  return [intro, eachRow, useSaid, useActions, ...setUp];
+  return [intro, eachRow, goesRow, ownRow, useProblem, useSaid, useActions, ...setUp];
 }

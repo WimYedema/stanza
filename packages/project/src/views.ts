@@ -48,6 +48,13 @@ function sourceOf(loaded: LoadedDataSet, record: CheckedRecord): RecordSource | 
     const row = record.record.row !== undefined ? record.key : undefined;
     return { path: source.document, nodeId: source.id, ...(row !== undefined ? { row } : {}) };
   }
+  if (source.kind === 'tables') {
+    // A row of one of the set's tables (ADR 0151).
+    const table = source.tables[source.of[record.place - 1] ?? -1];
+    if (table === undefined) return undefined;
+    const row = record.record.row !== undefined ? record.key : undefined;
+    return { path: table.document, nodeId: table.id, ...(row !== undefined ? { row } : {}) };
+  }
   if (source.kind === 'documents') {
     const path = source.paths[record.place - 1];
     return path === undefined ? undefined : { path };
@@ -363,6 +370,7 @@ export function plainDataSets(data: readonly LoadedDataSet[]): readonly PlainDat
   return data.map((loaded) =>
     plainDataSet(loaded.set, {
       catalogued: loaded.catalogued,
+      ...(loaded.source.kind === 'tables' ? { tables: true as const } : {}),
       hasErrors: loaded.hasErrors,
       source: (record) => sourceOf(loaded, record),
     }),

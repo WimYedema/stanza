@@ -75,7 +75,8 @@ describe('loading the data of a project (ADR 0108)', () => {
       ['risks', true, 'risks.stanza.md', 2],
       ['regions', true, 'data/regions.csv', 2],
       ['sales', true, 'data/sales.csv', 2],
-      ['risks.stanza.md#ac7c2m9x4b', false, 'risks.stanza.md', 2],
+      // A typed table the catalogue does not name is the set of its type (ADR 0151).
+      ['action', true, 'risks.stanza.md', 2],
     ]);
     expect(Object.fromEntries(loaded.data[2]?.set.records[0]?.values ?? [])).toEqual({
       number: 'S-1',
@@ -83,6 +84,8 @@ describe('loading the data of a project (ADR 0108)', () => {
       amount: '1234.5',
     });
     expect(await dataProblems(goodFiles)).toEqual([
+      // The entry of a typed table is not needed (ADR 0151).
+      'stanza.yaml: set-in-catalogue',
       'risks.stanza.md: value-not-allowed',
       'data/sales.csv: unknown-reference@3',
       'risks.stanza.md: unknown-reference',
@@ -96,6 +99,7 @@ describe('loading the data of a project (ADR 0108)', () => {
     };
     const problems = await dataProblems(files);
     expect(problems.filter((p) => p.startsWith('stanza.yaml'))).toEqual([
+      'stanza.yaml: set-in-catalogue',
       'stanza.yaml: invalid-source',
       'stanza.yaml: invalid-source',
       'stanza.yaml: data-file-unreadable',
@@ -125,6 +129,86 @@ describe('loading the data of a project (ADR 0108)', () => {
     );
     expect(await dataProblems({ ...actions, 'stanza.yaml': catalogue(', owned: true') })).toContain(
       'data/actions.yaml: missing-key@1',
+    );
+  });
+});
+
+describe('sets named in their tables (ADR 0151)', () => {
+  const plain = settings.replace(/\ndata:\n[\s\S]*$/, '\n');
+  const actions = (id: string, rows: string, annotation = '') => `---
+stanza-format: 1
+title: Actions
+---
+
+<!-- stanza: #${id} type="action"${annotation} -->
+| key | Title |
+| --- | --- |
+${rows}
+`;
+  const load = (files: Record<string, string>) =>
+    loadProject(project({ 'stanza.yaml': plain, ...files }));
+
+  it('makes the typed tables of a type one set, named after it, across documents', async () => {
+    const loaded = await load({
+      'one.stanza.md': actions('ac7c2m9x4a', '| a1b2 | Raise the wall |'),
+      'two.stanza.md': actions('ac7c2m9x4b', '| c3d4 | Buy pumps |\n| e5f6 | Test |'),
+    });
+    const set = loaded.data.find((each) => each.name === 'action');
+    expect(set?.catalogued).toBe(true);
+    expect(set?.set.records.map((record) => record.key)).toEqual(['a1b2', 'c3d4', 'e5f6']);
+    expect(set?.source).toEqual({
+      kind: 'tables',
+      type: 'action',
+      tables: [
+        { document: 'one.stanza.md', id: 'ac7c2m9x4a' },
+        { document: 'two.stanza.md', id: 'ac7c2m9x4b' },
+      ],
+      of: [0, 1, 1],
+    });
+  });
+
+  it('reports a key that two tables of the set have, at the row of the later table', async () => {
+    const loaded = await load({
+      'one.stanza.md': actions('ac7c2m9x4a', '| a1b2 | Raise the wall |'),
+      'two.stanza.md': actions('ac7c2m9x4b', '| c3d4 | Buy pumps |\n| a1b2 | Again |'),
+    });
+    const duplicate = loaded.diagnostics.find((d) => d.code === 'duplicate-key');
+    expect(duplicate).toMatchObject({ file: 'two.stanza.md', nodeId: 'ac7c2m9x4b' });
+    // The place is the row in its own table, as the Properties tab counts it.
+    expect(duplicate?.path).toBe('action.2');
+  });
+
+  it('keeps a table with set="…" apart, in the set of that name', async () => {
+    const loaded = await load({
+      'one.stanza.md': actions('ac7c2m9x4a', '| a1b2 | Raise the wall |'),
+      'two.stanza.md': actions('ac7c2m9x4b', '| a1b2 | Buy pumps |', ' set="two-actions"'),
+    });
+    expect(loaded.data.map((each) => each.name)).toEqual(
+      expect.arrayContaining(['action', 'two-actions']),
+    );
+    expect(loaded.diagnostics.some((d) => d.code === 'duplicate-key')).toBe(false);
+  });
+
+  it('refuses a set that the catalogue names too, or that holds rows of two types', async () => {
+    const named = await loadProject(
+      project({
+        'stanza.yaml': `${plain}data:\n  action: { source: 'data/actions.yaml', type: action }\n`,
+        'data/actions.yaml': '- title: Raise the wall\n',
+        'one.stanza.md': actions('ac7c2m9x4a', '| a1b2 | Raise the wall |'),
+      }),
+    );
+    expect(named.diagnostics).toContainEqual(
+      expect.objectContaining({ file: 'one.stanza.md', code: 'invalid-data-set' }),
+    );
+    const mixed = await load({
+      'one.stanza.md': actions('ac7c2m9x4a', '| a1b2 | Raise the wall |', ' set="mixed"'),
+      'two.stanza.md': actions('rk7c2m9x4a', '| r1 | Flood |', ' set="mixed"').replace(
+        'type="action"',
+        'type="risk"',
+      ),
+    });
+    expect(mixed.diagnostics).toContainEqual(
+      expect.objectContaining({ file: 'two.stanza.md', code: 'invalid-data-set' }),
     );
   });
 });

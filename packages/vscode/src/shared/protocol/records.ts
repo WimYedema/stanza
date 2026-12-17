@@ -43,6 +43,8 @@ export interface RecordSourceView {
 export interface DataSetView {
   readonly name: string;
   readonly catalogued: boolean;
+  /** Set when typed tables name the set, by their annotation or their type (ADR 0151). */
+  readonly tables?: true;
   readonly hasErrors: boolean;
   readonly type: RecordTypeView;
   readonly records: readonly {
@@ -162,10 +164,11 @@ export const parseRecords = (value: unknown): RecordsView[] | undefined =>
 
 export function isDataSetView(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  const { name, catalogued, hasErrors, type, records } = value;
+  const { name, catalogued, tables, hasErrors, type, records } = value;
   return (
     typeof name === 'string' &&
     typeof catalogued === 'boolean' &&
+    (tables === undefined || tables === true) &&
     typeof hasErrors === 'boolean' &&
     isRecordTypeView(type) &&
     Array.isArray(records) &&

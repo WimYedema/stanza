@@ -15,6 +15,8 @@ export interface Annotation {
   readonly widths?: readonly number[];
   /** The record type of a table's rows (ADR 0108). */
   readonly recordType?: string;
+  /** The set of a typed table's rows (ADR 0151). */
+  readonly set?: string;
   /** The record type of a form (ADR 0113). */
   readonly form?: string;
   /** The size of a figure; `full` is not recorded (ADR 0102). */
@@ -54,6 +56,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
   let style: StyleName | undefined;
   let widths: readonly number[] | undefined;
   let recordType: string | undefined;
+  let set: string | undefined;
   let form: string | undefined;
   let size: 'half' | undefined;
   let decorative: true | undefined;
@@ -84,6 +87,10 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
         const value = pair[2] ?? '';
         if (isRecordName(value)) recordType = value;
         else report('error', 'annotation-invalid-type', `Invalid record type name "${value}".`);
+      } else if (pair?.[1] === 'set') {
+        const value = pair[2] ?? '';
+        if (isRecordName(value)) set = value;
+        else report('error', 'annotation-invalid-set', `Invalid set name "${value}".`);
       } else if (pair?.[1] === 'form') {
         const value = pair[2] ?? '';
         if (isRecordName(value)) form = value;
@@ -126,6 +133,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
     ...(style !== undefined ? { style } : {}),
     ...(widths !== undefined ? { widths } : {}),
     ...(recordType !== undefined ? { recordType } : {}),
+    ...(set !== undefined ? { set } : {}),
     ...(form !== undefined ? { form } : {}),
     ...(size !== undefined ? { size } : {}),
     ...(decorative !== undefined ? { decorative } : {}),
@@ -143,6 +151,7 @@ export function formatAnnotation(annotation: Annotation): string | undefined {
   if (annotation.id !== undefined) parts.push(`#${annotation.id}`);
   if (annotation.style !== undefined) parts.push(`.${annotation.style}`);
   if (annotation.recordType !== undefined) parts.push(`type="${annotation.recordType}"`);
+  if (annotation.set !== undefined) parts.push(`set="${annotation.set}"`);
   if (annotation.form !== undefined) parts.push(`form="${annotation.form}"`);
   if (annotation.widths !== undefined) parts.push(`widths="${annotation.widths.join(' ')}"`);
   if (annotation.size !== undefined) parts.push(`size="${annotation.size}"`);

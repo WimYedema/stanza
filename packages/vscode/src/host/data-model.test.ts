@@ -58,7 +58,8 @@ describe('dataModel', () => {
     });
     expect(owners).toMatchObject({ group: 'files', access: 'read-only' });
     expect(actions).toMatchObject({ group: 'tables', typeFrom: 'annotation', type: 'action' });
-    expect(actions?.source).toBe('documents/register.stanza.md#ac7k2m9x4b');
+    // The table names its set; the catalogue has no entry for it (ADR 0151).
+    expect(actions?.source).toBe('a table of the type action, in documents/register.stanza.md');
     expect(risks?.records[0]).toMatchObject({
       place: 1,
       key: 'R-001',
@@ -211,14 +212,14 @@ describe('dataModel', () => {
     const project = await readFile(join(EXAMPLE, 'stanza.yaml'), 'utf8');
     const { sets } = await model({
       'stanza.yaml': project.replace(
-        "  actions: { source: 'documents/register.stanza.md#ac7k2m9x4b' }",
-        "  actions: { source: 'documents/register.stanza.md#zz0000zz00' }",
+        'data:\n',
+        "data:\n  missing: { source: 'documents/register.stanza.md#zz0000zz00' }\n",
       ),
     });
-    const actions = sets.find((set) => set.name === 'actions');
-    expect(actions?.records).toEqual([]);
-    expect(actions?.problems.map((problem) => problem.code)).toEqual(['invalid-source']);
-    expect(actions?.problems[0]?.source).toEqual({ path: 'stanza.yaml' });
+    const missing = sets.find((set) => set.name === 'missing');
+    expect(missing?.records).toEqual([]);
+    expect(missing?.problems.map((problem) => problem.code)).toEqual(['invalid-source']);
+    expect(missing?.problems[0]?.source).toEqual({ path: 'stanza.yaml' });
   });
 });
 

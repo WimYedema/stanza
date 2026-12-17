@@ -480,19 +480,18 @@ export class EditorSession {
     const root = this.root;
     if (root === undefined) return;
     const edited = { text: () => this.text(), apply: (text: string) => this.apply(text, false) };
-    const document = posix.relative(root.path, this.document.uri.path);
     const reread = async (): Promise<void> => {
       await this.diagnostics.refresh(root);
       await this.refresh();
     };
     const { table, name, label, fields, key } = message;
     const setup = { name, label, fields, ...(key !== undefined ? { key } : {}) };
-    if (!(await makeTableData(root, edited, { id: table, document }, setup, reread))) return;
+    if (!(await makeTableData(root, edited, { id: table }, setup, reread))) return;
     await reread();
   }
 
   /** Makes a table data of a record type of the project (ADR 0145), and checks it again. */
-  private async useTableType(table: string, name: string, set: string): Promise<void> {
+  private async useTableType(table: string, name: string, set: string | undefined): Promise<void> {
     const root = this.root;
     if (root === undefined) return;
     const { settings } = await this.diagnostics.configuration(root);
@@ -504,14 +503,12 @@ export class EditorSession {
       return;
     }
     const edited = { text: () => this.text(), apply: (text: string) => this.apply(text, false) };
-    const document = posix.relative(root.path, this.document.uri.path);
     const reread = async (): Promise<void> => {
       await this.diagnostics.refresh(root);
       await this.refresh();
     };
-    if (!(await useTableType(root, edited, { id: table, document }, { recordType, set }, reread))) {
-      return;
-    }
+    const use = { recordType, ...(set !== undefined ? { set } : {}) };
+    if (!(await useTableType(root, edited, { id: table }, use, reread))) return;
     await reread();
   }
 
