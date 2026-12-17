@@ -206,20 +206,26 @@ Built (ADR 0143): in the document editor, each token of the cover and the title 
 
 - size: S
 - depends-on: B-423, B-330
+- done: 2026-12-17
 
 Hint for authors who type the title matter anyway (ADR 0132). The first block of a document, when it is a level-1 heading or a short paragraph in a title or heading style and the document has no `title`, or one that is the same text: "Make this the document's title", which moves the text to `title` and removes the block where the template shows the title. Lines at the top in the form `Label: value`, as in "Author: J. Doe" or "Version 1.2", or a table of two such columns before the first heading: "Move to the document's properties", which sets the built-in properties they name (title, authors) and opens the Properties tab for the rest, with Add field as ADR 0134 has it for records. The Word import (B-346) lists the same in its report. The detectors run on the content that was written before (B-416) too.
 
 Decided in ADR 0143 with the product owner on 2026-12-16; the cover is edited in place too.
+
+Built (ADR 0143): the hint "Make this the document's title" on a first block that is a level 1 heading, or a paragraph in a style based on `title`, when the document has no title or the same one; using it sets the title and, where the template shows the title, takes the block out, as one edit and one step for Undo. The hint "Move to the document's properties" on `Label: value` lines at the top, after a typed title and before the first heading, whose labels name a property (title, author or authors, classification, and the project's fields by label or name); using it sets them and takes the lines out. The top blocks are read whichever of them was touched. Left for later: a table of two columns at the top, lines whose labels name no property (now the hint stops at the first, which stays), the Word import's report (B-346), and looking through what was written before (B-416).
 
 <!-- stanza: #9d5k0m0fc3 -->
 ### B-428: Hint: where the title is, when the template shows none
 
 - size: XS
 - depends-on: B-429, B-330
+- done: 2026-12-17
 
 In a document whose page template has neither a title block nor a cover, the hint of ADR 0132 on the first block says that the title and the other properties of the document are in the Properties tab, and opens it there, as ADR 0134 does. When that block looks like a title (B-424), the hint offers to move it into the properties instead. Not when the template suppresses the check of B-429, which says that its documents have no title matter on purpose. Dismissed per person, as other hints are.
 
 Decided in ADR 0143 with the product owner on 2026-12-16; the cover is edited in place too.
+
+Built (ADR 0143): in a document whose page template has no title matter and does not suppress `no-title-matter`, the hint "Title and properties…" on the first block opens the Properties tab at the document's title. Where the first block is a typed title, the hint of B-424 is offered instead.
 
 <!-- stanza: #gan6zq2s54 -->
 ### B-376: Hint: a pasted line in a larger size becomes a heading

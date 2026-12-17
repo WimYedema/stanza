@@ -9,13 +9,18 @@ import { ownData } from './data-sections.js';
 import { parseDocument, parseStylesheet, referableRows, serializeDocument } from '@stanza/format';
 import {
   DEFAULT_PAGE_TEMPLATE_NAME,
+  applyDefaults,
   diagramImageKey,
+  hasTitleMatter,
   type Diagnostic,
   type DocumentMeta,
   type Document,
   type FieldDeclaration,
+  type ProjectDefaults,
   type StyleName,
   type Stylesheet,
+  type TitleHintContext,
+  type TitleProperty,
 } from '@stanza/core';
 import {
   droppedImagesText,
@@ -52,7 +57,7 @@ import { revealBlock } from './reveal.js';
 import { createReviewTab } from './review-tab.js';
 import { createProblemsTab } from './problems-tab.js';
 import { createReviewRoundBar } from './review-round-bar.js';
-import { createSheet } from '../shared/sheet.js';
+import { createSheet, templateOf } from '../shared/sheet.js';
 import { createPathBar, isPathBarKey } from './path-bar.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
 import { createObjectTab } from './object-tab.js';
@@ -113,6 +118,9 @@ let metadataPending = false;
 let metadataFrom: 'panel' | 'fields' = 'panel';
 /** The declarations of the project's fields, for the labels of the fields on the page. */
 let projectFields: ReadonlyMap<string, FieldDeclaration> | undefined;
+/** The stylesheet and the project's defaults as last received, for the hints of title matter. */
+let shownStylesheet: Stylesheet | undefined;
+let projectDefaults: ProjectDefaults = {};
 
 const fieldMap = (
   fields: readonly MetadataField[] | undefined,
@@ -459,6 +467,11 @@ chooseDocumentAroundText(element('desk'), element, showDocumentProperties);
  */
 function showHintAction(hint: EditorHint): void {
   if (editor === undefined || hint.conversion.type !== 'open') return;
+  // Where the title and the other properties are, when the page shows none (ADR 0143).
+  if (hint.conversion.action === 'document-properties') {
+    showDocumentProperties(true);
+    return;
+  }
   editor.selectAt(hint.from + 1);
   pathBar.refresh();
   inspector.show('object');
@@ -587,7 +600,36 @@ function onChange(result: ReturnType<StanzaEditor['getDocument']>): void {
   }
   if (!outgoing.change(serializeDocument(result.document))) return;
   pages.update({ document: result.document });
+  // A hint can move typed title matter into the properties (ADR 0143): the tab shows them.
+  if (result.document.meta !== shownMeta) {
+    shownMeta = result.document.meta;
+    metadata.update({ meta: shownMeta }, true);
+  }
   updateRowKeys(result.document);
+}
+
+/** The metadata the Properties tab was last told of from the editor's content. */
+let shownMeta: DocumentMeta | undefined;
+
+/**
+ * What the hints of title matter need (ADR 0143): whether the document's page template shows the
+ * title, whether it suppresses the check of a template without one, and the properties a typed
+ * label can name: the built-in ones and the project's fields, by label and by name.
+ */
+function titleHintContext(meta: DocumentMeta): Omit<TitleHintContext, 'title'> | undefined {
+  if (shownStylesheet === undefined) return undefined;
+  const template = templateOf(shownStylesheet, applyDefaults({ defaults: projectDefaults }, meta));
+  const properties = new Map<string, TitleProperty>();
+  for (const [name, declaration] of projectFields ?? []) {
+    const property = { key: `field:${name}`, list: declaration.type === 'list' };
+    properties.set(name.toLowerCase(), property);
+    if (declaration.label !== undefined) properties.set(declaration.label.toLowerCase(), property);
+  }
+  return {
+    showsTitle: hasTitleMatter(template),
+    quiet: template.suppress?.has('no-title-matter') === true,
+    properties,
+  };
 }
 
 /** The keys of the rows of the document's tables, which typed text can name (ADR 0135). */
@@ -641,9 +683,12 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   editing.hidden = false;
   step('properties');
   rowKeys = rowKeysOf(parsed.document, project.recordTypes);
+  shownStylesheet = sheet.stylesheet;
+  projectDefaults = message.defaults;
   editor = createStanzaEditor({
     element: element('editor'),
     stylesheet: sheet.stylesheet,
+    titleMatter: titleHintContext,
     document: parsed.document,
     ...(message.linkSchemes !== undefined ? { linkSchemes: message.linkSchemes } : {}),
     // The text of an edit is worked out after the screen is drawn (item 242).
@@ -795,6 +840,7 @@ function stylesheetChanged(message: Extract<HostMessage, { type: 'stylesheet' }>
   const problems = editor?.setStylesheet(sheet.stylesheet) ?? [];
   say(problems.map((d) => d.message).join(' '));
   if (editor !== undefined && problems.every((d) => d.severity !== 'error')) {
+    shownStylesheet = sheet.stylesheet;
     pages.update({ stylesheet: sheet.stylesheet });
     objectTab.refresh();
     problemsTab.refresh();
@@ -898,6 +944,7 @@ function handle(message: HostMessage): void {
       return;
     }
     case 'defaults':
+      projectDefaults = message.defaults;
       pages.update({ defaults: message.defaults });
       metadata.update({ defaults: message.defaults });
       return;

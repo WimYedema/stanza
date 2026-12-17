@@ -1,6 +1,7 @@
 import { inlineText, type Block, type HeadingLevel } from './document.js';
 import { numberHeadings } from './heading-numbering.js';
 import type { Stylesheet } from './stylesheet.js';
+import type { MetaPatch } from './title-hints.js';
 import type { TypedReferenceKind } from './typed-references.js';
 
 /**
@@ -11,10 +12,18 @@ import type { TypedReferenceKind } from './typed-references.js';
  */
 
 /** The kinds of hint, which a dismissal names. */
-export type HintKind = 'bold-line-heading' | 'create-records' | 'add-field' | 'typed-reference';
+export type HintKind =
+  | 'bold-line-heading'
+  | 'create-records'
+  | 'add-field'
+  | 'typed-reference'
+  // Title matter written by hand (ADR 0143).
+  | 'typed-title'
+  | 'typed-properties'
+  | 'no-title-matter';
 
 /** The actions of the Properties tab that a hint can open (ADR 0134). */
-export type HintAction = 'create-data-set' | 'add-field';
+export type HintAction = 'create-data-set' | 'add-field' | 'document-properties';
 
 /**
  * What using a hint does: change its blocks, such as into a heading, or open the Properties tab at
@@ -23,6 +32,11 @@ export type HintAction = 'create-data-set' | 'add-field';
 export type HintConversion =
   | { readonly type: 'heading'; readonly level: HeadingLevel }
   | { readonly type: 'open'; readonly action: HintAction }
+  /**
+   * Typed title matter that becomes properties of the document (ADR 0143): `patch` sets them, and the
+   * blocks of the hint go when `remove`.
+   */
+  | { readonly type: 'properties'; readonly patch: MetaPatch; readonly remove: boolean }
   /**
    * Typed text that becomes a reference to `target` (ADR 0135): a number reference in place of
    * "figure 3", or of the number after the word of a heading (`word` long); a key a link.

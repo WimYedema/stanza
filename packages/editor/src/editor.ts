@@ -2,6 +2,7 @@ import { Editor, Extension, getMarkAttributes, type Extensions } from '@tiptap/c
 import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
+  applyMetaPatch,
   nodeIdFromRandomBytes,
   withBuiltInStyles,
   type Diagnostic,
@@ -11,6 +12,7 @@ import {
   type LinkSchemes,
   type RecordSource,
   type RecordType,
+  type TitleHintContext,
 } from '@stanza/core';
 import {
   FORM_LABEL_CLASS,
@@ -452,6 +454,11 @@ export interface StanzaEditorOptions {
   /** Called the first time the cursor comes to a block with a hint, for the live region. */
   readonly onHintReached?: (hint: EditorHint) => void;
   /**
+   * What the hints of title matter know of the page template and the project's properties (ADR
+   * 0143), for the document's metadata; the editor adds the document's title. None when left out.
+   */
+  readonly titleMatter?: (meta: DocumentMeta) => Omit<TitleHintContext, 'title'> | undefined;
+  /**
    * The keys of the rows of the document's typed tables, with the target of a reference to each
    * (ADR 0135); `setRowKeys` changes them.
    */
@@ -668,7 +675,7 @@ export function stanzaExtensions(
   records: () => EditorRecords | undefined = () => undefined,
   shortcutTyped: () => void = () => undefined,
   hints: Pick<HintsOptions, 'open' | 'reached' | 'typed'> &
-    Partial<Pick<HintsOptions, 'rowKeys'>> = {
+    Partial<Pick<HintsOptions, 'rowKeys' | 'titleMatter'>> = {
     open: () => undefined,
     reached: () => undefined,
     typed: () => false,
@@ -762,6 +769,11 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
           reached: (hint) => options.onHintReached?.(hint),
           typed: () => meta.type !== undefined,
           rowKeys: () => rowKeys,
+          titleMatter: () => {
+            const context = options.titleMatter?.(meta);
+            if (context === undefined) return undefined;
+            return meta.title === undefined ? context : { ...context, title: meta.title };
+          },
         },
       ),
       Sections.configure({
@@ -1046,6 +1058,15 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       if (!editable) return false;
       const tr = useHint(editor.state, hint);
       if (tr === undefined) return false;
+      // Typed title matter moves into the properties: they change with the blocks, as one edit.
+      if (hint.conversion.type === 'properties') {
+        meta = applyMetaPatch(meta, hint.conversion.patch);
+        if (!tr.docChanged) {
+          options.onChange?.(fromEditorContent(editor.state.doc, meta));
+          editor.view.dispatch(refreshHints(editor.state));
+          return true;
+        }
+      }
       editor.view.dispatch(tr);
       return true;
     },

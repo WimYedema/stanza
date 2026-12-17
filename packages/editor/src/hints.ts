@@ -5,6 +5,7 @@ import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
   findHints,
   findRecordHints,
+  findTitleHints,
   isStyleName,
   type Block,
   type HeadingLevel,
@@ -14,6 +15,7 @@ import {
   type Mark,
   type RecordHintContext,
   type Stylesheet,
+  type TitleHintContext,
 } from '@stanza/core';
 import { blockStarts, diffBlocks } from './change-marks.js';
 import { changedBlocks } from './changed-blocks.js';
@@ -176,6 +178,9 @@ function recordContext(typed: boolean, records: EditorRecords | undefined): Reco
   };
 }
 
+/** The blocks at the top that the title matter is read from, at most (ADR 0143). */
+const TOP_BLOCKS = 12;
+
 function detect(
   doc: EditorNode,
   touched: readonly number[],
@@ -184,13 +189,26 @@ function detect(
   context: RecordHintContext,
   records: EditorRecords | undefined,
   rowKeys: ReadonlyMap<string, string>,
+  title: TitleHintContext | undefined,
 ): EditorHint[] {
   if (touched.length === 0) return [];
   const starts = blockStarts(doc);
   const looked = new Set(touched.map((pos) => doc.resolve(pos).index(0)));
   const only = (index: number): boolean => looked.has(index);
-  const blocks = blocksOf(doc, looked);
-  const found = [...findHints(blocks, stylesheet, only), ...findRecordHints(blocks, context, only)];
+  // The title matter is read at the top, before the first heading, whichever block was touched.
+  const read = new Set(looked);
+  if (title !== undefined) {
+    for (let index = 0; index < Math.min(doc.childCount, TOP_BLOCKS); index += 1) {
+      read.add(index);
+      if (index > 0 && doc.child(index).type.name === 'heading') break;
+    }
+  }
+  const blocks = blocksOf(doc, read);
+  const found = [
+    ...findHints(blocks, stylesheet, only),
+    ...findRecordHints(blocks, context, only),
+    ...(title === undefined ? [] : findTitleHints(blocks, stylesheet, title, only)),
+  ];
   found.sort((a, b) => a.first - b.first);
   const typed = typedReferencesIn(doc, looked, stylesheet, records, rowKeys).flatMap(
     (reference): EditorHint[] => {
@@ -436,6 +454,17 @@ export function useHint(state: EditorState, hint: EditorHint): Transaction | und
   if (current?.conversion.type === 'reference' && current.span !== undefined) {
     return referenceFor(state, current.span, current.conversion);
   }
+  // Typed title matter goes when it moves into the properties, which the editor sets (ADR 0143).
+  if (current?.conversion.type === 'properties') {
+    const tr = state.tr;
+    if (!current.conversion.remove) return tr;
+    const paragraph = state.schema.nodes['paragraph'];
+    const all = current.from === 0 && current.to === state.doc.content.size;
+    if (all && paragraph !== undefined)
+      tr.replaceWith(0, state.doc.content.size, paragraph.create());
+    else tr.delete(current.from, current.to);
+    return tr;
+  }
   if (current?.conversion.type !== 'heading') return undefined;
   const heading = state.schema.nodes['heading'];
   const strong = state.schema.marks['strong'];
@@ -465,6 +494,8 @@ export interface HintsOptions {
   readonly records: () => EditorRecords | undefined;
   /** The keys of the rows of the document's typed tables, with the target of each (ADR 0135). */
   readonly rowKeys: () => ReadonlyMap<string, string>;
+  /** What the hints of title matter need (ADR 0143), or undefined for none. */
+  readonly titleMatter: () => TitleHintContext | undefined;
 }
 
 export const Hints = Extension.create<HintsOptions>({
@@ -479,6 +510,7 @@ export const Hints = Extension.create<HintsOptions>({
     typed: () => false,
     records: () => undefined,
     rowKeys: () => new Map(),
+    titleMatter: () => undefined,
   }),
   addKeyboardShortcuts() {
     return {
@@ -491,7 +523,8 @@ export const Hints = Extension.create<HintsOptions>({
     };
   },
   addProseMirrorPlugins() {
-    const { stylesheet, replacing, open, reached, typed, records, rowKeys } = this.options;
+    const { stylesheet, replacing, open, reached, typed, records, rowKeys, titleMatter } =
+      this.options;
     const announced = new Set<string>();
     const opener = (_view: EditorView, hint: EditorHint): void => {
       open(hint);
@@ -533,6 +566,7 @@ export const Hints = Extension.create<HintsOptions>({
                     recordContext(typed(), records()),
                     records(),
                     rowKeys(),
+                    titleMatter(),
                   )
                 : previous.hints;
             if (hints.length === 0 && previous.hints.length === 0) {
