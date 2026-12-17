@@ -23,6 +23,7 @@ import { registerNewDocument } from './new-document-command.js';
 import { registerDocumentListCommands } from './document-list-commands.js';
 import { registerNewProject } from './new-project-command.js';
 import { registerOpenInWord } from './open-in-word-command.js';
+import { registerPaletteCommands } from './palette-commands.js';
 import { registerPushReview } from './push-review-command.js';
 import { registerStanzaTree } from './stanza-tree.js';
 import { ProjectDiagnostics } from './project-diagnostics.js';
@@ -49,6 +50,7 @@ export function activate(context: vscode.ExtensionContext): void {
     editors,
     registerOpenInWord(exporter),
     registerExportDocx(exporter),
+    ...registerPaletteCommands(diagnostics, log),
     registerPushReview(context.workspaceState),
     ...registerDeclareVariant(diagnostics, saves),
     ...registerWriteViews(diagnostics),

@@ -173,6 +173,22 @@
         "title": "Stanza: Export DOCX"
       },
       {
+        "command": "stanza.format",
+        "title": "Stanza: Format"
+      },
+      {
+        "command": "stanza.assignIds",
+        "title": "Stanza: Assign IDs"
+      },
+      {
+        "command": "stanza.buildProject",
+        "title": "Stanza: Build Project"
+      },
+      {
+        "command": "stanza.validateProject",
+        "title": "Stanza: Validate Project"
+      },
+      {
         "command": "stanza.zoom",
         "title": "Stanza: Zoom"
       },
