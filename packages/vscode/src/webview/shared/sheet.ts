@@ -22,6 +22,7 @@ import {
   inlineText,
   type Block,
   type CoverAlignment,
+  type CoverEntry,
   type CoverGrid,
   type CoverItem,
   type Document,
@@ -59,6 +60,16 @@ export interface SheetInput {
   readonly images?: ReadonlyMap<string, string>;
 }
 
+/**
+ * Draws the parts of an entry of the cover or the title block into its element, for the document
+ * editor, where the tokens that name a property of the document are fields (ADR 0143). `drawn`
+ * runs after each drawing, so that a field that had the focus gets it back.
+ */
+export interface EntryFields {
+  draw(parts: readonly SlotPart[], meta: DocumentMeta, into: HTMLElement): void;
+  drawn(): void;
+}
+
 export interface SheetElements {
   readonly cover: HTMLElement;
   /** The title block above the text (ADR 0090): from the template, not part of the document. */
@@ -67,6 +78,8 @@ export interface SheetElements {
   readonly footer: HTMLElement;
   /** The nonce of the content security policy, for the style element of the page geometry. */
   readonly nonce?: string;
+  /** Fields for the tokens of the cover and the title block (ADR 0143), in the document editor. */
+  readonly fields?: EntryFields;
 }
 
 export interface Sheet {
@@ -193,11 +206,18 @@ const textOf = (block: Block): string =>
   block.type === 'paragraph' ? block.content.map(inlineText).join('') : '';
 
 /** A paragraph or a table of a cover, with the classes of its styles, as the editor writes them. */
-function blockElement(block: Block, stylesheet: Stylesheet): HTMLElement | undefined {
+function blockElement(
+  block: Block,
+  stylesheet: Stylesheet,
+  entry?: Exclude<CoverEntry, { kind: 'image' }>,
+  fields?: { readonly fields: EntryFields; readonly meta: DocumentMeta },
+): HTMLElement | undefined {
   if (block.type === 'paragraph') {
     const paragraph = document.createElement('p');
     paragraph.className = paragraphClass(block.style ?? BODY_STYLE);
-    paragraph.textContent = textOf(block);
+    if (fields !== undefined && entry?.kind === 'paragraph') {
+      fields.fields.draw(entry.text, fields.meta, paragraph);
+    } else paragraph.textContent = textOf(block);
     return paragraph;
   }
   if (block.type !== 'table') return undefined;
@@ -206,8 +226,19 @@ function blockElement(block: Block, stylesheet: Stylesheet): HTMLElement | undef
   const table = document.createElement('table');
   table.className = tableClass(style);
   const body = table.createTBody();
-  for (const row of block.rows) {
+  for (const [index, row] of block.rows.entries()) {
     const tr = body.insertRow();
+    // With fields, the rows are those of the entry, all of them (ADR 0143).
+    const source = fields !== undefined && entry?.kind === 'table' ? entry.rows[index] : undefined;
+    if (source !== undefined && fields !== undefined) {
+      const label = tr.insertCell();
+      label.className = paragraphClass(cellStyle ?? BODY_STYLE);
+      label.textContent = source.label;
+      const value = tr.insertCell();
+      value.className = paragraphClass(cellStyle ?? BODY_STYLE);
+      fields.fields.draw(source.value, fields.meta, value);
+      continue;
+    }
     for (const cell of row) {
       const td = tr.insertCell();
       td.className = paragraphClass(cellStyle ?? BODY_STYLE);
@@ -254,10 +285,13 @@ function itemElements(
   items: readonly CoverItem[],
   stylesheet: Stylesheet,
   images: ReadonlyMap<string, string>,
+  fields?: { readonly fields: EntryFields; readonly meta: DocumentMeta },
 ): HTMLElement[] {
   return items.flatMap((item) => {
     const element =
-      item.kind === 'image' ? imageElement(item, images) : blockElement(item.block, stylesheet);
+      item.kind === 'image'
+        ? imageElement(item, images)
+        : blockElement(item.block, stylesheet, item.entry, fields);
     return element === undefined ? [] : [element];
   });
 }
@@ -281,6 +315,8 @@ export function drawCover(
   images: ReadonlyMap<string, string>,
   /** Draws a grid even when it is empty, for the style editor (ADR 0096). */
   editing = false,
+  /** Fields for its tokens, in the document editor (ADR 0143). */
+  fields?: EntryFields,
 ): void {
   root.replaceChildren();
   root.style.padding = '';
@@ -298,14 +334,17 @@ export function drawCover(
     root.style.backgroundImage = `url("${background}")`;
     root.style.backgroundSize = '100% 100%';
   }
+  const options = { keepEmpty: fields !== undefined };
+  const withFields = fields === undefined ? undefined : { fields, meta };
   if (cover.kind === 'list') {
-    const rows = fillCover(cover, meta);
+    const rows = fillCover(cover, meta, options);
     root.hidden = rows === undefined;
     root.append(
       ...itemElements(
         (rows ?? []).flatMap((row) => row.items),
         stylesheet,
         images,
+        withFields,
       ),
     );
     return;
@@ -318,6 +357,7 @@ export function drawCover(
     stylesheet,
     images,
     editing,
+    fields,
   );
   root.hidden = layout === undefined;
   if (layout === undefined) return;
@@ -344,8 +384,9 @@ export function drawGrid(
   stylesheet: Stylesheet,
   images: ReadonlyMap<string, string>,
   editing = false,
+  fields?: EntryFields,
 ): HTMLElement | undefined {
-  const filled = fillGrid(grid, meta);
+  const filled = fillGrid(grid, meta, { keepEmpty: fields !== undefined });
   const areas =
     filled ??
     (editing
@@ -363,6 +404,7 @@ export function drawGrid(
     stylesheet,
     images,
     editing ? EDITING_ROW_PT : undefined,
+    fields === undefined ? undefined : { fields, meta },
   );
 }
 
@@ -375,6 +417,7 @@ function gridElement(
   images: ReadonlyMap<string, string>,
   /** The least height of a row that grows, if any. */
   leastRowPt?: number,
+  fields?: { readonly fields: EntryFields; readonly meta: DocumentMeta },
 ): HTMLElement {
   const layout = document.createElement('div');
   layout.className = 'cover-grid';
@@ -412,7 +455,7 @@ function gridElement(
           ? background.hex
           : stylesheet.tokens.colors.get(background.name);
     if (fill !== undefined) element.style.backgroundColor = fill;
-    element.append(...itemElements(area.items, stylesheet, images));
+    element.append(...itemElements(area.items, stylesheet, images, fields));
     layout.append(element);
   }
   return layout;
@@ -425,9 +468,12 @@ export function drawTitleBlock(
   meta: DocumentMeta,
   stylesheet: Stylesheet,
   images: ReadonlyMap<string, string>,
+  fields?: EntryFields,
 ): void {
-  const items = fillEntries(template.titleBlock ?? [], meta);
-  root.replaceChildren(...itemElements(items, stylesheet, images));
+  const items = fillEntries(template.titleBlock ?? [], meta, { keepEmpty: fields !== undefined });
+  root.replaceChildren(
+    ...itemElements(items, stylesheet, images, fields === undefined ? undefined : { fields, meta }),
+  );
   root.hidden = items.length === 0;
 }
 
@@ -458,10 +504,11 @@ export function createSheet(elements: SheetElements): Sheet {
       };
       drawBand(elements.header, template.header, meta, section, bands);
       drawBand(elements.footer, template.footer, meta, section, bands);
-      drawCover(elements.cover, template, meta, stylesheet, images);
+      drawCover(elements.cover, template, meta, stylesheet, images, false, elements.fields);
       if (elements.titleBlock !== undefined) {
-        drawTitleBlock(elements.titleBlock, template, meta, stylesheet, images);
+        drawTitleBlock(elements.titleBlock, template, meta, stylesheet, images, elements.fields);
       }
+      elements.fields?.drawn();
     },
   };
 }

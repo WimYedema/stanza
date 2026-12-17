@@ -164,6 +164,13 @@ ${CHROME_CSS}
     color: var(--vscode-textLink-foreground, #3794ff); cursor: pointer; overflow-wrap: anywhere; }
   #inspector .inspector-level-link:hover { text-decoration: underline; }
   #cover, #title-block, #header, #footer { cursor: pointer; }
+  /* Title matter written on the page (ADR 0143): a field takes the look of its entry. */
+  .title-field { cursor: text; outline: none; border-radius: 2px; min-width: 1ch; display: inline-block;
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, currentColor 25%, transparent); }
+  .title-field:hover { box-shadow: inset 0 -1px 0 color-mix(in srgb, currentColor 55%, transparent); }
+  .title-field:focus { box-shadow: 0 0 0 1px var(--vscode-focusBorder, #007fd4); }
+  .title-field:empty::before { content: attr(data-placeholder); opacity: 0.45; }
+  .title-field-fixed { cursor: default; opacity: 0.7; }
   #inspector .metadata fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   #inspector .metadata section { border-top: 1px solid var(--vscode-panel-border, #454545); padding: 4px 0; }
   #inspector .metadata h3 { margin: 3px 0 4px; font-size: 13px; }
