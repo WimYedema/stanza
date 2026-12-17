@@ -76,6 +76,7 @@ import {
 import {
   RECORDS_META,
   RECORD_FIELDS_META,
+  RECORD_NEW_LINE_CLASS,
   RECORD_OFFER_CLASS,
   RecordSections,
   recordViewAt,
@@ -265,6 +266,15 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 
 .${SCOPE_CLASS} .${FORM_INVALID_CLASS} {
   box-shadow: inset 3px 0 0 #f14c4c;
+}
+
+/* What to write in an empty line of properties (ADR 0148), as a placeholder that takes no room. */
+.${SCOPE_CLASS} .${RECORD_NEW_LINE_CLASS}::before {
+  content: 'name: value';
+  float: left;
+  height: 0;
+  color: #888888;
+  pointer-events: none;
 }
 
 .${SCOPE_CLASS} .${SECTION_CONTROL_CLASS} {

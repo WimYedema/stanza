@@ -19,9 +19,9 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407, B-404 and B-398 are built in pull request #66; next B-389 and B-405, which need a decision of the product owner first.
+Set by the product owner on 2026-12-13, after release 0.6.0: the items left from its acceptance test first. B-407, B-404, B-398, B-389 and B-405 are done.
 
-The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-410 (done 2026-12-16), B-389 and B-405; B-426 (done 2026-12-16); B-425 and B-429 (done 2026-12-16), B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
+The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-410 (done 2026-12-16), B-389 (done 2026-12-13) and B-405 (done 2026-12-17); B-426 (done 2026-12-16); B-425 and B-429 (done 2026-12-16), B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
@@ -185,38 +185,6 @@ Tables, merged cells: `colspan` and `rowspan`, probably as a marker on the cell 
 - size: S
 
 Record fields drawn as a list: a document type, or the stylesheet, chooses how the fields of a record in a section are drawn (ADR 0118): `table`, the key-value table of today, or `list`, each field as its label in a lead-in style, a tab and its value, with a hanging indent and a tab stop so that the values line up in one column; a label longer than the tab stop is followed by its value on the same line. A tab stop in DOCX and a grid of two columns in CSS. The file stays `- size: M` either way: it holds the name of the field and not its label, and a bold label would be a mark that is easy to break. It can use the lead-in style of B-345 but does not wait for it. Low priority (product owner, 2026-12-09).
-
-<!-- stanza: #xq3sk5r7ew -->
-### B-389: No space between a table and the paragraph after it in the editor
-
-- size: XS
-
-Test T-7. Text typed straight after a table sits very close to it, with no visible margin. Check the space after a table in the editor's CSS against the table style and against Word.
-
-Found on 2026-12-12: the editor draws what Word does. A table has no space of its own in either; the space under it is the space-before of the paragraph after it, which is 0 for `body` in the example stylesheet, and the build writes the paragraph straight after the table (`buildBlocks` in `export-docx/src/content.ts`). Space after a table would be a new property of a table style, such as `space-after`, written as the space-before of the next paragraph or as an empty paragraph in Word: a design for the product owner to decide.
-
-Postponed by the product owner on 2026-12-12 to the release after 0.6.0.
-
-<!-- stanza: #85kydxa78d -->
-### B-405: Adding a field to a record in a section by typing
-
-- size: S
-
-Asked for in test T-11 of the second acceptance test of 0.6.0, on 2026-12-12. Under a record heading, `-`  turns at once into the fields of the record (ADR 0137), so typing `deadline: 2027-03-01` reads as filling in a value, not as making a field, and nothing says that the line names no field until the cursor leaves it. Offer to add the field as the name is typed, for example when `:` ends a name that the record type does not have, with the hint "Add field deadline…" (ADR 0127). A proposal for the product owner to decide.
-
-<!-- stanza: #a20p047af3 -->
-### B-404: + Row puts the cursor in the first cell to fill in
-
-- size: XS
-
-Asked for in test T-9 of the second acceptance test of 0.6.0, on 2026-12-12. "+ Row" in a table of records writes the next key into the new row (B-393), but leaves the cursor where it was. Put the cursor in the new row, in the first cell after the key cell, so the person can type at once.
-
-<!-- stanza: #avjmntqmjd -->
-### B-407: Turn into a form skips empty rows
-
-- size: XS
-
-Asked for in test T-10 of the second acceptance test of 0.6.0, on 2026-12-13. Table in the top bar inserts a table with a header row, so a person who wants a form must fill in the header row as one of the fields. Turn into a form (`planTurnIntoForm` in `editor/src/commands/tables.ts`) refuses a row whose label names no field, an empty one too. Leave out rows whose cells are all empty, so that the header row can stay empty.
 
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review
@@ -456,15 +424,6 @@ One kind of inline reference that shows a property of its target, kept up to dat
 - depends-on: B-408
 
 B-408 in every other place inline text can be: headings, list items and table cells, with the table of contents, the navigation and the DOCX agreeing, and marks, references and the source kept through editing, the clipboard and round trips. What B-200 asked for.
-
-<!-- stanza: #gt1vykxv6z -->
-### B-398: Links in a protected DOCX go to the top of the document
-
-- size: S
-
-Test T-11, step 5. A reference to a heading in the DOCX goes to the top of the document in Word, and Word warns that some links are outside the document. The product owner found on 2026-12-12 that it happens only while the document is protected: with the protection taken off, the links work. A build protects a document for comments by default (`review-protection`, ADR 0084). Find what Word does with a link to a bookmark in a protected document, and whether the bookmarks or the links can be written so that it follows them; else say in the guide that links work once the protection is off. In Word online the same file follows its links while protected, so the DOCX is valid and this is how Word for desktop handles a protected document. Left to try: a `HYPERLINK \l` field in place of the `w:hyperlink` element, checked in Word for desktop; if that does not help, the note in the guide.
-
-Put on the backlog for a later release by the product owner on 2026-12-12.
 
 <!-- stanza: #8z7rczgp9h -->
 ## Theme: Pipeline (CLI, no editor)

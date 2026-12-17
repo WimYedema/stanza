@@ -219,6 +219,7 @@ export function specsOf(kind: StyleKind, family: Family): readonly Spec[] {
   return [
     table('Table', ['cell-style'], typeAt('table-style', 'cell-style'), (s) => s.cellStyle),
     table('Table', ['cell-padding'], typeAt('table-style', 'cell-padding'), (s) => s.cellPaddingPt),
+    table('Table', ['space-after'], typeAt('table-style', 'space-after'), (s) => s.spaceAfterPt),
     table('Borders', ['border', 'outer'], BORDER, (s) => s.border?.outer),
     table('Borders', ['border', 'inside-horizontal'], BORDER, (s) => s.border?.insideHorizontal),
     table('Borders', ['border', 'inside-vertical'], BORDER, (s) => s.border?.insideVertical),

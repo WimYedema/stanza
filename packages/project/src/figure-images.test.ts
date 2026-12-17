@@ -103,7 +103,7 @@ describe('the images of figures (ADR 0102)', () => {
     const docx = unzipSync(bytes ?? new Uint8Array());
     const xml = strFromU8(docx['word/document.xml'] ?? new Uint8Array());
     expect(xml).toContain('<w:pStyle w:val="Figure"/>');
-    expect(xml).toContain('<w:bookmarkStart w:name="stanza_k7m2q9x4zb"');
+    expect(xml).toContain('<w:bookmarkStart w:name="_stanza_k7m2q9x4zb"');
     // The stylesheet has no figure style, so the built-in one is written: centred.
     const styles = strFromU8(docx['word/styles.xml'] ?? new Uint8Array());
     expect(styles).toMatch(/w:styleId="Figure".*?<w:jc w:val="center"\/>/s);

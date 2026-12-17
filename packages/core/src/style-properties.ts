@@ -104,7 +104,11 @@ export const TEXT_PROPERTIES: readonly TextProperty[] = [
 
 export const PARAGRAPH_PROPERTIES: readonly ParagraphProperty[] = [
   paragraph('space-before', 'spaceBeforePt', pt('non-negative')),
-  paragraph('space-after', 'spaceAfterPt', pt('non-negative')),
+  // A table style has space after too (ADR 0149).
+  {
+    ...paragraph('space-after', 'spaceAfterPt', pt('non-negative')),
+    places: ['paragraph-style', 'table-style'],
+  },
   paragraph('indent-left', 'indentLeftPt', pt('non-negative')),
   paragraph('first-line-indent', 'firstLineIndentPt', pt('any')),
   paragraph('line-spacing', 'lineSpacing', { kind: 'line-spacing' }),

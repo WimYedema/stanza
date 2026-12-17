@@ -60,6 +60,7 @@ describe('the list of style properties', () => {
       'based-on',
       'label',
       'suppress',
+      'space-after',
       'cell-style',
       'border',
       'header-row',

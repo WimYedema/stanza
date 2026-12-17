@@ -91,6 +91,9 @@ const LINK_KEY_ATTRIBUTE = 'data-stanza-record-key';
 /** The fields a record does not have yet, offered under the record that holds the cursor. */
 export const RECORD_OFFER_CLASS = 'stanza-record-offer';
 
+/** An empty line that names no field, drawn with `name: value` in grey (ADR 0148). */
+export const RECORD_NEW_LINE_CLASS = 'stanza-record-new-line';
+
 /**
  * The meta of a transaction that turns lists into fields and back (ADR 0137): it changes how the
  * editor holds the document, not the document, so a read-only editor makes it too.
@@ -489,8 +492,16 @@ function decorations(
       let title: string | undefined;
       // A line typed into a field is made one when the cursor leaves it; till then it is text.
       const typing = !line.held && listFields(records).some((each) => each.name === line.name);
+      // An empty line, as + New property adds, shows what to write in it (ADR 0148).
+      const empty =
+        line.name === undefined &&
+        line.item.type.name === RECORD_FIELD_NODE &&
+        line.item.content.size === 0;
       if (typing) {
         // Nothing to mark yet.
+      } else if (empty) {
+        classes.push(RECORD_NEW_LINE_CLASS);
+        title = 'Write a property as "name: value".';
       } else if (line.name === undefined) {
         classes.push(FORM_INVALID_CLASS);
         title = 'A property is written "name: value".';
@@ -761,14 +772,50 @@ function addField(
   view.focus();
 }
 
-/** The offer of the fields that the record at the cursor does not have, under its list. */
+/**
+ * Adds an empty line that names no field at the end of a record's list, or the list with it, with
+ * the cursor in it (ADR 0148): what is typed there is a property of the author's, which the hint
+ * Add property offers to the type.
+ */
+function addNewLine(view: EditorView, records: EditorRecords, headingPos: number): void {
+  const { state } = view;
+  const { schema } = state;
+  const record = recordsOf(state.doc, records).find((each) => each.headingPos === headingPos);
+  if (record === undefined) return;
+  const tr = state.tr;
+  if (record.list === undefined || record.listPos === undefined) {
+    const at = headingPos + record.heading.nodeSize;
+    const line = schemaNode(schema, RECORD_FIELD_NODE).create({ name: '', prefix: '' });
+    tr.insert(at, schemaNode(schema, RECORD_FIELDS_NODE).create(null, line));
+    tr.setSelection(TextSelection.create(tr.doc, at + 2));
+  } else if (isFields(record.list)) {
+    const at = record.listPos + record.list.nodeSize - 1;
+    tr.insert(at, schemaNode(schema, RECORD_FIELD_NODE).create({ name: '', prefix: '' }));
+    tr.setSelection(TextSelection.create(tr.doc, at + 1));
+  } else {
+    // A list that stays a list takes an empty item.
+    const at = record.listPos + record.list.nodeSize - 1;
+    const item = schemaNode(schema, 'listItem').create(
+      null,
+      schemaNode(schema, 'paragraph').create(),
+    );
+    tr.insert(at, item);
+    tr.setSelection(TextSelection.create(tr.doc, at + 2));
+  }
+  view.dispatch(tr.scrollIntoView());
+  view.focus();
+}
+
+/**
+ * The offer under the list of the record at the cursor: the fields it does not have, and
+ * + New property for one its type does not have (ADR 0148).
+ */
 function offer(state: EditorState, records: EditorRecords | undefined): Decoration | undefined {
   if (records === undefined) return undefined;
   const record = recordAtCursor(state, records);
   if (record === undefined) return undefined;
   const have = new Set(record.lines.map((line) => line.name));
   const missing = listFields(records).filter((field) => !have.has(field.name));
-  if (missing.length === 0) return undefined;
   const at =
     record.list !== undefined && record.listPos !== undefined
       ? record.listPos + record.list.nodeSize
@@ -799,6 +846,18 @@ function offer(state: EditorState, records: EditorRecords | undefined): Decorati
         });
         bar.append(button);
       }
+      const own = owner.createElement('button');
+      own.type = 'button';
+      own.textContent = '+ New property';
+      own.title = 'Add a line for a property of your own, written as "name: value".';
+      own.disabled = !view.editable;
+      own.addEventListener('mousedown', (event) => {
+        event.preventDefault();
+      });
+      own.addEventListener('click', () => {
+        addNewLine(view, records, headingPos);
+      });
+      bar.append(own);
       return bar;
     },
     {

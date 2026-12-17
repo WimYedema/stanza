@@ -112,6 +112,7 @@ sort: [number]
 | [0131](0131-numbered-heading-levels-need-not-look-di.stanza.md) | core, project | \`headings-alike\` does not warn when both levels are numbered; the default stylesheet numbers every heading level and stops making them smaller below level 4. | [Checks of how a stylesheet looks](0130-checks-of-how-a-stylesheet-looks.stanza.md) |
 | [0144](0144-title-matter-by-default-and-a-check-of-a.stanza.md) | core, format, project, vscode | The stylesheet of a new project has a title block and a template with a cover; a page template with neither gets the stylesheet check \`no-title-matter\`, which a template can suppress with a reason. | [Starting a project](0042-starting-a-project.stanza.md), [Title block](0090-title-block.stanza.md), [Checks of how a stylesheet looks](0130-checks-of-how-a-stylesheet-looks.stanza.md) |
 | [0147](0147-a-new-document-s-title-and-the-bases-of.stanza.md) | core, project | A new document without a type has no title heading when its page template shows the title; the checks of how a stylesheet looks count the styles that page styles are based on as page styles. | [Adding a document to a project](0044-new-document.stanza.md), [Checks of how a stylesheet looks](0130-checks-of-how-a-stylesheet-looks.stanza.md), [Title matter by default, and a check of a template without it](0144-title-matter-by-default-and-a-check-of-a.stanza.md) |
+| [0149](0149-space-after-a-table.stanza.md) | core, format, css, export-docx, vscode | A table style may set \`space-after\`, the space under a table and its caption below; Word gets it as the space before the paragraph after the table. | [DOCX tables and page breaks in styles](0012-docx-tables.stanza.md), [The list of style properties](0033-style-property-list.stanza.md) |
 
 <!-- stanza: #bnpyan4abm -->
 ## DOCX export
@@ -133,6 +134,8 @@ sort: [number]
 | [0013](0013-docx-blocks-in-list-items.stanza.md) | export-docx | Code blocks and tables in list items, in DOCX. | [DOCX lists](0010-docx-lists.stanza.md), [DOCX tables and page breaks in styles](0012-docx-tables.stanza.md) |
 | [0030](0030-docx-review-protection.stanza.md) | export-docx | Review protection of a DOCX. |  |
 | [0085](0085-protection-by-destination.stanza.md) | export-docx | The setting \`review-protection\` (\`comments\` or \`none\`), since Word for the web cannot comment on a protected file. | [DOCX review protection](0030-docx-review-protection.stanza.md) |
+| [0140](0140-hidden-bookmarks.stanza.md) | export-docx, import-docx | A block's bookmark in the DOCX is hidden, \`\_stanza\_\<id>\`, since Word for desktop removes a visible one when it updates a table of contents; pulling comments reads the old names too. | [Rename to Stanza](0083-rename-to-stanza.stanza.md), [Pulling review comments from Word](0084-pulling-review-comments.stanza.md) |
+| [0141](0141-table-of-contents-entries-link-to-their.stanza.md) | export-docx | An entry of a table of contents or a list with page numbers links to a bookmark of its own, \`\_Toc\_\<id>\`, beside the block's, since Word deletes the bookmarks the entries link to when it updates the list. | [Hidden bookmarks](0140-hidden-bookmarks.stanza.md) |
 
 <!-- stanza: #3st7e0yx15 -->
 ## Word import
@@ -227,6 +230,7 @@ sort: [number]
 | [0137](0137-the-editor-s-schema-keeps-captions-and-f.stanza.md) | editor, css | The schema of the editor lets a caption stand only next to its block and holds the name of a record field as an attribute, so no edit can put text where the document has none. | [Figures and captions](0102-figures-and-captions.stanza.md), [Records in sections](0118-records-in-sections.stanza.md) |
 | [0138](0138-typing-on-a-selected-figure.stanza.md) | editor | Text typed on a selected figure, view or break goes into a new paragraph before it, and before a caption drawn above it; the block stays. | [The editor's schema keeps captions and field names in place](0137-the-editor-s-schema-keeps-captions-and-f.stanza.md) |
 | [0139](0139-a-plain-break-that-every-font-draws.stanza.md) | core | The built-in break style draws \* \* \* instead of ⁂, since Word draws ⁂ as another sign in fonts that lack it. | [Paragraphs and breaks](0117-paragraphs-and-breaks.stanza.md) |
+| [0148](0148-new-property-under-a-record-s-list.stanza.md) | editor | The buttons under the properties of a section in a data set end with + New property, which adds an empty line for a property the type does not have; the hint Add property then offers it to the type. | [Records in sections](0118-records-in-sections.stanza.md), [The editor's schema keeps captions and field names in place](0137-the-editor-s-schema-keeps-captions-and-f.stanza.md), [The words of the document editor for data](0146-the-words-of-the-document-editor-for-dat.stanza.md) |
 
 <!-- stanza: #k6p6yfn39x -->
 ## VS Code extension

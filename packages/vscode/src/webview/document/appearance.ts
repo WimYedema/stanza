@@ -47,6 +47,9 @@ export function tableRows(sheet: Stylesheet, name: StyleName): Rows {
   if (resolved.cellPaddingPt !== undefined) {
     rows.push(['Cell padding', `${String(resolved.cellPaddingPt)} pt`]);
   }
+  if (resolved.spaceAfterPt !== undefined) {
+    rows.push(['Space after', `${String(resolved.spaceAfterPt)} pt`]);
+  }
   const { border, headerRow } = resolved;
   if (border?.outer !== undefined) rows.push(['Outer border', borderText(border.outer)]);
   if (border?.insideHorizontal !== undefined) {

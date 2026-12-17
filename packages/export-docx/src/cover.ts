@@ -302,6 +302,7 @@ export function buildCover(
     captions: NO_CAPTIONS,
     numbers: new Map(),
     listed: new Set(),
+    tocTargets: new Set(),
   };
   if (cover.kind === 'list') {
     const items = fillCover(cover, meta)?.flatMap((row) => row.items) ?? [];
@@ -353,6 +354,7 @@ export function buildTitleBlock(
     captions: NO_CAPTIONS,
     numbers: new Map(),
     listed: new Set(),
+    tocTargets: new Set(),
   };
   return itemChildren(items, images, context.page.textWidthTwips / 20, here);
 }

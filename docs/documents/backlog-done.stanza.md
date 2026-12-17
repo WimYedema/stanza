@@ -2371,3 +2371,59 @@ A check of ADR 0130 at the level `warning`: a page template with neither a `titl
 Decided in ADR 0144 with the product owner on 2026-12-16.
 
 Built (ADRs 0144 and 0147): the stylesheet check `no-title-matter` at `page-templates.<name>`, `suppress` on a page template, and Add title block in the title block part of the Pages panel, which writes the title block and the styles it uses that the stylesheet lacks (`addTitleBlock` in `format`). The checks count the styles that page styles are based on as page styles, so the classic cover gives no warnings. This repository's docs and the test fixture suppress the check (their documents write their title as a heading), `imported-report` suppresses it on its unused template, and `risk-register` got a title block.
+
+<!-- stanza: #avjmntqmjd -->
+## B-407: Turn into a form skips empty rows
+
+- size: XS
+- done: 2026-12-13
+
+Asked for in test T-10 of the second acceptance test of 0.6.0, on 2026-12-13. Table in the top bar inserts a table with a header row, so a person who wants a form must fill in the header row as one of the fields. Turn into a form (`planTurnIntoForm` in `editor/src/commands/tables.ts`) refuses a row whose label names no field, an empty one too. Leave out rows whose cells are all empty, so that the header row can stay empty.
+
+Built: `planTurnIntoForm` in `editor/src/commands/tables.ts` leaves out rows whose cells are all empty, such as the empty header row of a new table, and refuses a table with nothing in it, with a reason.
+
+<!-- stanza: #a20p047af3 -->
+## B-404: + Row puts the cursor in the first cell to fill in
+
+- size: XS
+- done: 2026-12-13
+
+Asked for in test T-9 of the second acceptance test of 0.6.0, on 2026-12-12. "+ Row" in a table of records writes the next key into the new row (B-393), but leaves the cursor where it was. Put the cursor in the new row, in the first cell after the key cell, so the person can type at once.
+
+Built: after "+ Row" the cursor goes to the first empty cell of the new row (`toFirstEmptyCell` in `editor/src/commands/tables.ts`): the cell after the key in a table of records, which B-393 fills in, the first cell in any other table. The top bar keeps the focus in the editor, so typing goes there.
+
+<!-- stanza: #gt1vykxv6z -->
+## B-398: Links in a protected DOCX go to the top of the document
+
+- size: S
+- done: 2026-12-13
+
+Test T-11, step 5. A reference to a heading in the DOCX goes to the top of the document in Word, and Word warns that some links are outside the document. The product owner found on 2026-12-12 that it happens only while the document is protected: with the protection taken off, the links work. A build protects a document for comments by default (`review-protection`, ADR 0084). Find what Word does with a link to a bookmark in a protected document, and whether the bookmarks or the links can be written so that it follows them; else say in the guide that links work once the protection is off. In Word online the same file follows its links while protected, so the DOCX is valid and this is how Word for desktop handles a protected document. Left to try: a `HYPERLINK \l` field in place of the `w:hyperlink` element, checked in Word for desktop; if that does not help, the note in the guide.
+
+Put on the backlog for a later release by the product owner on 2026-12-12.
+
+Built: when Word updates a table of contents or a list of figures it deletes the bookmarks the old entries link to, so the entries link to a bookmark of their own, `_Toc_<id>`, and the block's own bookmark stays (ADRs 0140, 0141). Checked by the product owner in Word for desktop, protected.
+
+<!-- stanza: #xq3sk5r7ew -->
+## B-389: No space between a table and the paragraph after it in the editor
+
+- size: XS
+- done: 2026-12-13
+
+Test T-7. Text typed straight after a table sits very close to it, with no visible margin. Check the space after a table in the editor's CSS against the table style and against Word.
+
+Found on 2026-12-12: the editor draws what Word does. A table has no space of its own in either; the space under it is the space-before of the paragraph after it, which is 0 for `body` in the example stylesheet, and the build writes the paragraph straight after the table (`buildBlocks` in `export-docx/src/content.ts`). Space after a table would be a new property of a table style, such as `space-after`, written as the space-before of the next paragraph or as an empty paragraph in Word: a design for the product owner to decide.
+
+Postponed by the product owner on 2026-12-12 to the release after 0.6.0.
+
+Built: a table style may set `space-after`, drawn under the table, or under its caption below, in the editor and written in Word as the space before of the next paragraph (ADR 0149). The default stylesheet and the examples set it.
+
+<!-- stanza: #85kydxa78d -->
+## B-405: Adding a field to a record in a section by typing
+
+- size: S
+- done: 2026-12-17
+
+Asked for in test T-11 of the second acceptance test of 0.6.0, on 2026-12-12. Under a record heading, `-`  turns at once into the fields of the record (ADR 0137), so typing `deadline: 2027-03-01` reads as filling in a value, not as making a field, and nothing says that the line names no field until the cursor leaves it. Offer to add the field as the name is typed, for example when `:` ends a name that the record type does not have, with the hint "Add field deadline…" (ADR 0127). A proposal for the product owner to decide.
+
+Built: the buttons under the properties of a section end with + New property, which adds an empty line that shows `name: value`; typed, the hint Add property offers it to the type (ADR 0148). Adding a line by typing `-`  under the list was turned down by the product owner on 2026-12-17: it would surprise authors.

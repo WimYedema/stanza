@@ -165,6 +165,16 @@ describe('readReview', () => {
     expect(read.ok && read.review.comments[0]).toMatchObject({ block: A, blocks: [A, B] });
   });
 
+  it('reads the hidden _stanza_ bookmarks that a build writes (ADR 0140)', () => {
+    const bytes = buildDocx({
+      body: block(1, A, range(0, run('Kept')), '_stanza') + block(2, B, run('Old'), 'stanza'),
+      comments: comment(0, 'Placed by the hidden bookmark.'),
+    });
+    const read = readReview(bytes);
+    expect(read.ok && read.review.bookmarks).toEqual([A, B]);
+    expect(read.ok && read.review.comments[0]?.block).toBe(A);
+  });
+
   it('reads phrase_ bookmarks of files exported before the rename', () => {
     const bytes = buildDocx({
       body: block(1, A, range(0, run('Old')), 'phrase'),

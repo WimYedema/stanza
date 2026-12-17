@@ -109,6 +109,8 @@ export interface TableStyle {
   readonly headerRow?: HeaderRow;
   readonly bandedRows?: BandedRows;
   readonly cellPaddingPt?: number;
+  /** The space under the table, or under its caption below it (ADR 0149). */
+  readonly spaceAfterPt?: number;
 }
 
 /**

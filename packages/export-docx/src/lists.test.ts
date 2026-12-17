@@ -102,7 +102,7 @@ describe('a list of figures or tables in DOCX', () => {
   it('lists the captions of its kind as they are drawn, linked to their blocks', async () => {
     const xml = await documentXml(BODY, false);
     expect(entries(xml)).toEqual(['Figure 1. The "pump" house.', 'Table 1. Measurements.']);
-    expect(xml).toContain('w:anchor="stanza_aaaaaaaaaa"');
+    expect(xml).toContain('w:anchor="_stanza_aaaaaaaaaa"');
     expect(xml).not.toContain('TC ');
     expect(xml).not.toContain('\\f F');
   });
@@ -115,6 +115,16 @@ describe('a list of figures or tables in DOCX', () => {
     expect(xml).toContain(' TC &quot;Table 1. Measurements.&quot; \\f T \\l 1 ');
     expect(xml).toContain('w:dirty="true"');
     expect(entries(xml)).toEqual(['Figure 1. The "pump" house.', 'Table 1. Measurements.']);
+  });
+
+  it('with page numbers links its entries to a bookmark of their own (ADR 0141)', async () => {
+    const xml = await documentXml(BODY, true);
+    // Word deletes the bookmarks that a list links to when it updates the list.
+    expect(xml).toContain('w:anchor="_Toc_aaaaaaaaaa"');
+    expect(xml).not.toContain('w:anchor="_stanza_aaaaaaaaaa"');
+    expect(xml).toMatch(
+      /<w:bookmarkStart w:name="_stanza_aaaaaaaaaa" w:id="\d+"\/><w:bookmarkStart w:name="_Toc_aaaaaaaaaa"/,
+    );
   });
 
   it('gives a caption no entry field when no list with page numbers lists its kind', async () => {

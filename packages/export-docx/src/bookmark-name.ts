@@ -1,8 +1,24 @@
 import type { NodeId } from '@stanza/core';
 
-/** Word bookmark names must start with a letter, and IDs can start with a digit. */
+/**
+ * Bookmarks are hidden, their names starting with `_` (ADR 0140), so Word's list of bookmarks does
+ * not show one for every block. The prefix also keeps a name from starting with a digit, as an ID
+ * can.
+ */
+export const BOOKMARK_PREFIX = '_stanza_';
+
+/**
+ * The bookmark that the entry of a table of contents or of a list of figures or tables links to,
+ * beside the block's own (ADR 0141). When Word updates the list it deletes the bookmarks that the
+ * old entries link to, so they must not be the ones that references and comments need.
+ */
+export function tocBookmarkName(id: NodeId): string {
+  return `_Toc_${id}`;
+}
+
+/** The bookmark of a block with an ID. */
 export function bookmarkName(id: NodeId): string {
-  return `stanza_${id}`;
+  return `${BOOKMARK_PREFIX}${id}`;
 }
 
 /**
@@ -16,5 +32,5 @@ export function rowBookmarkName(table: string, key: string): string {
     hash ^= key.charCodeAt(index);
     hash = Math.imul(hash, 0x01000193) >>> 0;
   }
-  return `stanza_${table}_${hash.toString(16).padStart(8, '0')}`;
+  return `${BOOKMARK_PREFIX}${table}_${hash.toString(16).padStart(8, '0')}`;
 }

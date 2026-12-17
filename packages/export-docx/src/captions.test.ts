@@ -101,7 +101,7 @@ describe('references with computed text in DOCX (ADR 0102)', () => {
         `${anchor}: ${[...inner.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join('')}`,
     );
     // Inside a sentence the label is in lower case (ADR 0136).
-    expect(links).toEqual(['stanza_aaaaaaaaaa: figure 2', 'stanza_bbbbbbbbbb: figure 1']);
+    expect(links).toEqual(['_stanza_aaaaaaaaaa: figure 2', '_stanza_bbbbbbbbbb: figure 1']);
   });
 
   it('write the label as the stylesheet does at the start of a sentence, or always with label (ADR 0136)', async () => {
@@ -130,7 +130,7 @@ describe('references with computed text in DOCX (ADR 0102)', () => {
         'See section ![number](stanza:number:dddddddddd).\n',
     );
     expect(xml).toMatch(
-      /<w:hyperlink[^>]*w:anchor="stanza_dddddddddd"[^>]*>.*?<w:t[^>]*>1\.1<\/w:t>.*?<\/w:hyperlink>/s,
+      /<w:hyperlink[^>]*w:anchor="_stanza_dddddddddd"[^>]*>.*?<w:t[^>]*>1\.1<\/w:t>.*?<\/w:hyperlink>/s,
     );
     expect(paragraphs(xml).at(-1)).toBe('Normal: See section 1.1.');
     // A caption draws the number too.

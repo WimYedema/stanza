@@ -126,6 +126,7 @@ table-styles:
       bold: true
       background: surface
     cell-padding: 4
+    space-after: 6
 
   title-table:
     cell-style: title-cell

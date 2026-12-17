@@ -19,7 +19,7 @@ import {
   TextRun,
   type ParagraphChild,
 } from 'docx';
-import { bookmarkName } from './bookmark-name.js';
+import { bookmarkName, tocBookmarkName } from './bookmark-name.js';
 import type { BuildContext } from './content.js';
 import { LIST_IDENTIFIERS, listFieldEnd, listFieldStart } from './fields.js';
 import { wordStyleId } from './style-ids.js';
@@ -48,7 +48,13 @@ function buildCaptionList(
     const linked =
       entry.id === undefined
         ? text
-        : [new InternalHyperlink({ anchor: bookmarkName(entry.id), children: text })];
+        : [
+            new InternalHyperlink({
+              // Word rebuilds a list with page numbers, and deletes the bookmarks it linked to.
+              anchor: pageNumbers ? tocBookmarkName(entry.id) : bookmarkName(entry.id),
+              children: text,
+            }),
+          ];
     return new Paragraph({
       style: wordStyleId(TABLE_OF_FIGURES_STYLE),
       ...(pageNumbers
@@ -108,7 +114,7 @@ export function buildToc(
       cachedEntries: entries.map((entry) => ({
         title: entry.text,
         level: entry.level,
-        ...(entry.id !== undefined ? { href: bookmarkName(entry.id) } : {}),
+        ...(entry.id !== undefined ? { href: tocBookmarkName(entry.id) } : {}),
       })),
     }),
   ];

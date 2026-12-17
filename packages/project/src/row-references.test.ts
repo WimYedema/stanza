@@ -103,7 +103,7 @@ describe('references to rows of tables (ADR 0121)', () => {
           new Uint8Array(),
       );
     const risks = xml('build/documents/risks.docx');
-    const names = [...risks.matchAll(/w:name="(stanza_rk7c2m9x4a_[0-9a-f]{8})"/g)].map(
+    const names = [...risks.matchAll(/w:name="(_stanza_rk7c2m9x4a_[0-9a-f]{8})"/g)].map(
       ([, name]) => name,
     );
     // Flood, from the report, and Fire, from the risks themselves; not the store.

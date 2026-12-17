@@ -159,10 +159,10 @@ describe('exportDocx', () => {
     const { documentXml, relsXml } = await build(
       '<!-- stanza: #k7m2q9x4zb -->\n# Target\n\nSee [the **big** part](#k7m2q9x4zb) and [a cell](#k7m2q9x4zb).\n\n| H |\n| --- |\n| [in a cell](#k7m2q9x4zb) |\n',
     );
-    expect(documentXml.match(/<w:hyperlink [^>]*w:anchor="stanza_k7m2q9x4zb"/g)).toHaveLength(3);
+    expect(documentXml.match(/<w:hyperlink [^>]*w:anchor="_stanza_k7m2q9x4zb"/g)).toHaveLength(3);
     expect(documentXml).not.toMatch(/<w:hyperlink [^>]*r:id=/);
     expect(relsXml).not.toContain('Target="#');
-    expect(documentXml).toContain('<w:bookmarkStart w:name="stanza_k7m2q9x4zb"');
+    expect(documentXml).toContain('<w:bookmarkStart w:name="_stanza_k7m2q9x4zb"');
     expect(documentXml).toContain('<w:rStyle w:val="NormalLink"/>');
   });
 
@@ -197,8 +197,8 @@ describe('exportDocx', () => {
       const xml = strFromU8(
         unzipSync(result.bytes ?? new Uint8Array())['word/document.xml'] ?? new Uint8Array(),
       );
-      expect(xml).toContain('w:anchor="stanza_k7m2q9x4zb">');
-      expect(xml).toMatch(/w:anchor="stanza_a1b2c3d4e5" r:id="rId\d+"/);
+      expect(xml).toContain('w:anchor="_stanza_k7m2q9x4zb">');
+      expect(xml).toMatch(/w:anchor="_stanza_a1b2c3d4e5" r:id="rId\d+"/);
       expect(xml.match(/<w:hyperlink /g)).toHaveLength(2);
     });
 
@@ -258,7 +258,7 @@ describe('exportDocx', () => {
   it('wraps the content of a block that has an ID in a bookmark named after it', async () => {
     const { documentXml } = await build(`${heading('Title')}Text.\n`);
     expect(documentXml).toMatch(
-      /<w:p><w:pPr><w:pStyle w:val="Heading1"\/><\/w:pPr><w:bookmarkStart [^>]*w:name="stanza_k7m2q9x4zb"[^>]*w:id="1"[^>]*\/><w:r>.*<\/w:r><w:bookmarkEnd w:id="1"\/><\/w:p>/,
+      /<w:p><w:pPr><w:pStyle w:val="Heading1"\/><\/w:pPr><w:bookmarkStart [^>]*w:name="_stanza_k7m2q9x4zb"[^>]*w:id="1"[^>]*\/><w:r>.*<\/w:r><w:bookmarkEnd w:id="1"\/><\/w:p>/,
     );
     expect(documentXml.match(/<w:bookmarkStart /g)).toHaveLength(1);
   });
@@ -269,8 +269,8 @@ describe('exportDocx', () => {
     );
     const starts = [...documentXml.matchAll(/<w:bookmarkStart [^>]*>/g)].map((m) => m[0]);
     expect(starts).toHaveLength(3);
-    expect(starts[0]).toContain('w:name="stanza_0123456789"');
-    expect(starts[1]).toContain('w:name="stanza_a1b2c3d4e5"');
+    expect(starts[0]).toContain('w:name="_stanza_0123456789"');
+    expect(starts[1]).toContain('w:name="_stanza_a1b2c3d4e5"');
     expect(starts.map((tag) => /w:id="(\d+)"/.exec(tag)?.[1])).toEqual(['1', '2', '3']);
     expect(documentXml.match(/<w:bookmarkEnd w:id="[123]"\/>/g)).toHaveLength(3);
   });
@@ -372,7 +372,7 @@ describe('exportDocx heading numbers', () => {
   it('puts the number inside the bookmark of the heading', async () => {
     const { documentXml } = await build(heading('Title'));
     expect(documentXml).toMatch(
-      /<w:bookmarkStart [^>]*stanza_k7m2q9x4zb[^>]*\/><w:r><w:t xml:space="preserve">1 <\/w:t><\/w:r>/,
+      /<w:bookmarkStart [^>]*_stanza_k7m2q9x4zb[^>]*\/><w:r><w:t xml:space="preserve">1 <\/w:t><\/w:r>/,
     );
   });
 
@@ -516,7 +516,7 @@ describe('exportDocx tables', () => {
     const { documentXml } = await build(`<!-- stanza: #k7m2q9x4zb -->\n${TABLE}`);
     expect(documentXml.match(/<w:bookmarkStart /g)).toHaveLength(1);
     expect(documentXml).toMatch(
-      /<w:bookmarkStart [^>]*stanza_k7m2q9x4zb[^>]*\/><w:r><w:t[^>]*>Name<\/w:t><\/w:r><w:bookmarkEnd/,
+      /<w:bookmarkStart [^>]*_stanza_k7m2q9x4zb[^>]*\/><w:r><w:t[^>]*>Name<\/w:t><\/w:r><w:bookmarkEnd/,
     );
   });
 
@@ -533,17 +533,63 @@ describe('exportDocx tables', () => {
     expect(tables[1]).toMatch(/<w:tblW [^>]*w:w="84.05%"/);
   });
 
+  describe('space after (ADR 0149)', () => {
+    const spaced = parseStylesheet(
+      STYLESHEET_TEXT.replace(/(cell-padding: 4\r?\n {4})space-after: 6/, '$1space-after: 9'),
+    ).stylesheet;
+    const unspaced = parseStylesheet(
+      STYLESHEET_TEXT.replace(/(cell-padding: 4\r?\n) {4}space-after: 6\r?\n/, '$1'),
+    ).stylesheet;
+    const after = (xml: string): string => /<\/w:tbl>(<w:p>.*?<\/w:p>)/s.exec(xml)?.[1] ?? '';
+
+    it('is the space before of the paragraph after the table', async () => {
+      const { documentXml } = await build(`${TABLE}\nAfter.\n`, spaced);
+      expect(after(documentXml)).toContain(
+        '<w:pPr><w:pStyle w:val="Normal"/><w:spacing w:before="180"/></w:pPr>',
+      );
+    });
+
+    it('keeps the larger space before of a heading after the table', async () => {
+      const { documentXml } = await build(`${TABLE}\n## Next\n`, spaced);
+      expect(after(documentXml)).toMatch(/<w:spacing w:before="(\d+)"\/>/);
+      const before = Number(/<w:spacing w:before="(\d+)"\/>/.exec(after(documentXml))?.[1]);
+      expect(before).toBeGreaterThan(180);
+    });
+
+    it('goes under a caption below the table', async () => {
+      const { documentXml } = await build(
+        `${TABLE}\n<!-- stanza: .caption -->\nMeasurements.\n\nAfter.\n`,
+        {
+          ...spaced,
+          captions: {
+            figure: { label: 'Figure', separator: '. ', position: 'below' },
+            table: { label: 'Table', separator: '. ', position: 'below' },
+          },
+        },
+      );
+      const caption = after(documentXml);
+      expect(caption).toContain('Measurements.');
+      expect(caption).not.toContain('<w:spacing');
+      expect(documentXml).toMatch(/<w:spacing w:before="180"\/><\/w:pPr><w:r><w:t[^>]*>After\./);
+    });
+
+    it('is not written by a table style without it', async () => {
+      const { documentXml } = await build(`${TABLE}\nAfter.\n`, unspaced);
+      expect(documentXml).not.toContain('<w:spacing w:before');
+    });
+  });
+
   it('separates tables that touch, and ends the document with a paragraph', async () => {
     const { documentXml } = await build(`${TABLE}\n| X |\n| --- |\n| y |\n`);
     expect(documentXml).toMatch(
-      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><\/w:pPr><\/w:p><w:tbl>/,
+      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><w:spacing w:before="120"\/><\/w:pPr><\/w:p><w:tbl>/,
     );
     expect(documentXml).toMatch(
-      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><\/w:pPr><\/w:p><w:sectPr>/,
+      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><w:spacing w:before="120"\/><\/w:pPr><\/w:p><w:sectPr>/,
     );
     const text = await build(`${TABLE}\nAfter.\n`);
     expect(text.documentXml).not.toMatch(
-      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><\/w:pPr><\/w:p>/,
+      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><w:spacing w:before="120"\/><\/w:pPr><\/w:p>/,
     );
   });
 });
@@ -830,7 +876,7 @@ describe('exportDocx lists', () => {
   it('puts the ID of a list in a bookmark on its first paragraph only', async () => {
     const { documentXml } = await build('<!-- stanza: #k7m2q9x4zb -->\n- one\n- two\n');
     expect(documentXml.match(/<w:bookmarkStart /g)).toHaveLength(1);
-    expect(documentXml).toMatch(/<w:numPr>.*?<\/w:pPr><w:bookmarkStart [^>]*stanza_k7m2q9x4zb/);
+    expect(documentXml).toMatch(/<w:numPr>.*?<\/w:pPr><w:bookmarkStart [^>]*_stanza_k7m2q9x4zb/);
   });
 
   it('indents a code block in a list item under the text, in the style of the block', async () => {
@@ -862,7 +908,7 @@ describe('exportDocx lists', () => {
   it('ends a document that ends with a table in a list item with a paragraph', async () => {
     const { documentXml } = await build('- one\n\n  | A |\n  | --- |\n  | b |\n');
     expect(documentXml).toMatch(
-      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><\/w:pPr><\/w:p><w:sectPr>/,
+      /<\/w:tbl><w:p><w:pPr><w:pStyle w:val="Normal"\/><w:spacing w:before="120"\/><\/w:pPr><\/w:p><w:sectPr>/,
     );
   });
 
@@ -914,11 +960,15 @@ describe('exportDocx table of contents', () => {
     expect(documentXml).not.toContain('Three</w:t><w:tab/>');
   });
 
-  it('links each entry to the bookmark of its heading', async () => {
+  it('links each entry to a bookmark of its own in its heading (ADR 0141)', async () => {
     const { documentXml } = await build(body(TOC));
-    expect(documentXml).toContain('w:anchor="stanza_k7m2q9x4zb"');
-    expect(documentXml).toContain('w:anchor="stanza_a1b2c3d4e5"');
-    expect(documentXml).toContain('<w:bookmarkStart w:name="stanza_k7m2q9x4zb" w:id="1"/>');
+    // Word deletes the bookmarks that a table of contents links to when it updates it.
+    expect(documentXml).toContain('w:anchor="_Toc_k7m2q9x4zb"');
+    expect(documentXml).toContain('w:anchor="_Toc_a1b2c3d4e5"');
+    expect(documentXml).not.toContain('w:anchor="_stanza_k7m2q9x4zb"');
+    expect(documentXml).toContain(
+      '<w:bookmarkStart w:name="_stanza_k7m2q9x4zb" w:id="1"/><w:bookmarkStart w:name="_Toc_k7m2q9x4zb" w:id="2"/>',
+    );
   });
 
   it('lets Word find the headings by the outline level of their styles', async () => {
@@ -953,7 +1003,7 @@ describe('exportDocx table of contents', () => {
     expect(documentXml).not.toContain('TOC \\h');
     expect(documentXml).not.toContain('<w:tab ');
     expect(documentXml).toContain('<w:pStyle w:val="TOC2"/>');
-    expect(documentXml).toContain('w:anchor="stanza_a1b2c3d4e5"');
+    expect(documentXml).toContain('w:anchor="_stanza_a1b2c3d4e5"');
     expect(documentXml).toContain('1.1 Two');
   });
 

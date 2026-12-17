@@ -972,9 +972,16 @@ describe('tables', () => {
       ['A-04', ''],
       ['A-03', 'Fix'],
     ]);
-    // A plain table, or one without the record types, gets an empty row.
+    // The cursor goes to the first cell to fill in, after the key (B-404).
+    const cellOf = (state: EditorState): [number, number] => {
+      const { $from } = state.selection;
+      return [$from.index(1), $from.index(2)];
+    };
+    expect(cellOf(added.next)).toEqual([2, 1]);
+    // A plain table, or one without the record types, gets an empty row, the cursor in its first cell.
     const plain = run(select(typed, 'Paint'), { type: 'add-row', where: 'after' });
     expect(plain.next.doc.firstChild?.child(2).textContent).toBe('');
+    expect(cellOf(plain.next)).toEqual([2, 0]);
   });
 
   it('keeps the header row: nothing above it, and it cannot be deleted', () => {

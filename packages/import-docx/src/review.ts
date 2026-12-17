@@ -91,10 +91,11 @@ export type ReadReviewResult =
   | { readonly ok: false; readonly reason: ReadFailure; readonly message: string };
 
 /**
- * Bookmarks are `stanza_<id>`; `phrase_<id>` is read too, so files sent out for review before the
- * rename to Stanza stay readable (ADR 0083).
+ * Bookmarks are `_stanza_<id>`, hidden so that Word keeps them when it updates a table of contents
+ * (ADR 0140). `stanza_<id>` and `phrase_<id>` are read too, so files sent out for review before
+ * that, or before the rename to Stanza (ADR 0083), stay readable.
  */
-const BOOKMARK = /^(?:stanza|phrase)_(.+)$/;
+const BOOKMARK = /^_?(?:stanza|phrase)_(.+)$/;
 
 function blockOf(name: string | undefined): NodeId | undefined {
   const id = BOOKMARK.exec(name ?? '')?.[1];
