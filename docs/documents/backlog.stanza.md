@@ -19,7 +19,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
+The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
@@ -50,6 +50,22 @@ Decided in ADR 0145 with the product owner on 2026-12-16.
 A table of data needs a key for references to its rows (ADR 0121) and for + Row (B-393), but most tables that authors write have no column that they think of as one, so making the table data would add an "ID" column they never asked for. That column is the main cost of a data set over a plain table (product owner, 2026-12-16). Stanza already has a key for such tables: a type without a key field gets its own key, a column `key` that `stanza format --assign-ids` fills (ADR 0108). Hide that column in the editor and the DOCX, with "Show keys" in the column menu, which draws the keys in the left margin, per person; write a new own key on + Row and on paste of a row whose key the table has; write the column last rather than first, so the file and GitHub read as the table does. A key field the author writes, such as `R-12`, stays shown. Only the key is hidden: hiding other columns is what a view does (ADR 0111). Found while the ADR was written: a `hidden` setting on a key field is not needed, since a key the author writes is one they want to see.
 
 Decided in ADR 0145 with the product owner on 2026-12-16.
+
+<!-- stanza: #9z55pmymqf -->
+### B-433: Typed tables need no entry in the catalogue
+
+- size: M
+- depends-on: B-411
+
+Decided in ADR 0151 with the product owner on 2026-12-17. A typed table names its set in its annotation: tables with `set="<name>"` are the set of that name, and the typed tables of one type without `set` are the set named after the type, as the documents of a type are one set (ADR 0109); the keys of a set differ across its tables. A view can show a set with `data: <name>`, the data editor lists it, and references to its rows work as before (ADR 0121). A set named both by `set` and in the catalogue is an error. Set column types (B-411) writes the type and no entry in `data`, and its Undo takes only the type back; when it gives a table a type that another table has (the choice of an existing type, left from B-411), it asks whether the rows join that set or are a set of their own, and writes `set="…"`, the document's name by default, for the latter. A check at the level `info` says which entries of the catalogue name a typed table that the annotation could name. Before B-430 and B-413 write more entries.
+
+<!-- stanza: #wf7bjhdyvg -->
+### B-434: Record types in files of their own
+
+- size: M
+- depends-on: B-433
+
+Decided in ADR 0151 with the product owner on 2026-12-17. A record type may be `types/<name>.yaml` next to `stanza.yaml`, with what an entry of `record-types` holds. Loading reads `types/` in the order of the names, reports a name in both places as an error at both, and a file whose name is no record name. Stanza writes a type it makes (Set column types, Create data set of ADR 0127) to its own file; the editors that change a type (Add field, the data editor, the Properties tab) write to the file it is in. `stanza new project` makes no `types/` until a type is made. After release 0.7.0.
 
 <!-- stanza: #kdv3hv2h14 -->
 ### B-412: Hint: a table that looks like data
