@@ -176,3 +176,4 @@ export {
   type ProjectWithTypes,
   type TypeFiles,
 } from './type-files.js';
+export { documentHints, projectHints, type ProjectHint } from './document-hints.js';

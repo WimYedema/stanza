@@ -41,6 +41,9 @@ let dismissed: string[];
 const flush = vi.fn();
 const count = vi.fn();
 const hidden = vi.fn();
+const marked = vi.fn();
+const seen = vi.fn();
+let visible = true;
 
 beforeEach(() => {
   root = document.createElement('div');
@@ -50,6 +53,9 @@ beforeEach(() => {
   flush.mockClear();
   count.mockClear();
   hidden.mockClear();
+  marked.mockClear();
+  seen.mockClear();
+  visible = true;
   editor = createStanzaEditor({ element, stylesheet, document: parseDocument(TEXT).document });
   editor.setEditable(true);
   tab = createHintsTab(root, {
@@ -69,7 +75,9 @@ beforeEach(() => {
     say: () => undefined,
     count,
     hidden,
-    visible: () => true,
+    visible: () => visible,
+    marked,
+    seen,
   });
   tab.refresh();
 });
@@ -123,5 +131,30 @@ describe('the Hints tab (ADR 0152)', () => {
     expect(dismissed).toHaveLength(2);
     expect(count).toHaveBeenLastCalledWith(0);
     expect(texts('.hint-place')).toEqual([]);
+  });
+});
+
+describe('what is new since the last version (ADR 0152)', () => {
+  it('marks the tab, says it once when it is shown, and tells the host', () => {
+    visible = false;
+    tab.news('0.7.0', ['bold-line-heading']);
+    expect(marked).toHaveBeenLastCalledWith(true);
+    expect(seen).not.toHaveBeenCalled();
+    visible = true;
+    tab.refresh();
+    expect(root.querySelector('.hint-news')?.textContent).toBe(
+      'New in 0.7.0: Headings (2). These hints are for what was written before they came.',
+    );
+    expect(marked).toHaveBeenLastCalledWith(false);
+    expect(seen).toHaveBeenCalledTimes(1);
+    tab.refresh();
+    expect(seen).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing, and is done at once, when no hint of the new kinds is in the document', () => {
+    tab.news('0.7.0', ['table-data']);
+    expect(root.querySelector('.hint-news')).toBeNull();
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(marked).toHaveBeenLastCalledWith(false);
   });
 });

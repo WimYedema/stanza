@@ -607,7 +607,7 @@ describe('stanza usage', () => {
     ],
     [['build', '--check'], '--check applies to format, migrate and diagrams only'],
     [['validate', '--check'], '--check applies to format, migrate and diagrams only'],
-    [['build', '--file', 'a.stanza.md'], '--file applies to validate and format only'],
+    [['build', '--file', 'a.stanza.md'], '--file applies to validate, hints and format only'],
     [['validate', '--file', '../a.stanza.md'], '--file must name a relative'],
     [['validate', '--file', 'styles/default.yaml'], '--file must name a relative'],
     [['format', 'a.stanza.md', '--file', 'a.stanza.md'], '--file needs a project directory'],
@@ -1154,5 +1154,26 @@ describe('stanza review inspect', () => {
     expect(written).toContain('Status: open.');
     const built = await stanza('build', 'project');
     expect(built.out).toContain('Wrote 2 files to build/.');
+  });
+});
+
+describe('stanza hints (ADR 0152)', () => {
+  it('lists the hints of each document with its line, and exits 0 whatever it finds', async () => {
+    const file = join(work, 'project', 'documents', 'introduction.stanza.md');
+    writeFileSync(file, `${readFileSync(file, 'utf8')}\n**A bold line**\n`);
+    const before = readFileSync(file, 'utf8');
+    const result = await stanza('hints', 'project');
+    expect(result.code).toBe(0);
+    expect(result.out).toMatch(
+      /^documents\/introduction\.stanza\.md:\d+: bold-line-heading: Make heading/m,
+    );
+    expect(result.out).toMatch(/\d+ hints? in \d+ documents?\. Use them in the Hints tab/);
+    expect(readFileSync(file, 'utf8')).toBe(before);
+  });
+
+  it('narrows to the files named, and says when there are none', async () => {
+    const result = await stanza('hints', 'project', '--file', 'documents/reference.stanza.md');
+    expect(result.code).toBe(0);
+    expect(result.out).not.toContain('introduction');
   });
 });

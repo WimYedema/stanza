@@ -70,6 +70,8 @@ export interface Inspector {
    * are none (ADR 0152). A hidden tab that was shown gives way to the first tab.
    */
   setHidden(id: string, hidden: boolean): void;
+  /** Marks a tab, and its rail button, as having news not seen yet (ADR 0152). */
+  setMarked(id: string, marked: boolean): void;
 }
 
 interface Tab {
@@ -309,6 +311,12 @@ export function createInspector(options: InspectorOptions): Inspector {
     show,
     visible: (id) => current()?.id === id && (folded ? drawer : state.open),
     layout,
+    setMarked(id, marked) {
+      const tab = tabs.find((each) => each.id === id);
+      if (tab === undefined) return;
+      for (const button of [tab.button, tab.rail]) button.classList.toggle('inspector-new', marked);
+      tab.button.title = marked ? `${tab.label}: new hints since the last version` : tab.label;
+    },
     setHidden(id, hidden) {
       const tab = tabs.find((each) => each.id === id);
       if (tab === undefined || tab.button.hidden === hidden) return;

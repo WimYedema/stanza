@@ -144,6 +144,8 @@ export type WebviewMessage =
   | { readonly type: 'zoom-shown'; readonly zoom: ZoomSettingView; readonly percent: number }
   /** The hints dismissed in this document, all of them, for the workspace to keep (ADR 0132). */
   | { readonly type: 'dismissed-hints'; readonly keys: readonly string[] }
+  /** The Hints tab said the new hints of the document (ADR 0152): they are not said again. */
+  | { readonly type: 'new-hints-seen' }
   /** Show keys turned on or off (ADR 0145), which this person's workspace keeps. */
   | { readonly type: 'show-keys'; readonly shown: boolean }
   /**
@@ -186,6 +188,8 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
         ? { type: 'zoom-shown', zoom, percent }
         : undefined;
     }
+    case 'new-hints-seen':
+      return { type: 'new-hints-seen' };
     case 'dismissed-hints': {
       const keys: unknown = value['keys'];
       return Array.isArray(keys) &&

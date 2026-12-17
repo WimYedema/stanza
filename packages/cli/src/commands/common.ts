@@ -12,6 +12,9 @@ export const USAGE = `Usage: stanza <command> [project] [options]
 Commands:
   validate [project]   Check the project and report problems.
   build [project]      Check the project and write one DOCX file per document.
+  hints [project]      List the hints of each document, as the Hints tab of the editor does:
+                       what could be a heading, a reference, a table with column types. It
+                       changes nothing, and exits 0. --file narrows it to documents.
   format [path]        Rewrite documents in canonical form. The path is a project, or a
                        single ${DOCUMENT_SUFFIX} file. A document that holds something the
                        model cannot keep is reported and left as it is.

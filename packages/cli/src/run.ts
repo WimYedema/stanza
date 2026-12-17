@@ -13,6 +13,7 @@ import { diagrams } from './commands/diagrams.js';
 import { formatCommand } from './commands/format.js';
 import { migrateCommand } from './commands/migrate.js';
 import { validateCommand } from './commands/validate.js';
+import { hintsCommand } from './commands/hints.js';
 import { buildCommand } from './commands/build.js';
 
 export interface Io {
@@ -85,6 +86,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
   const [command, project = '.', ...extra] = positionals;
   if (
     command !== 'validate' &&
+    command !== 'hints' &&
     command !== 'build' &&
     command !== 'format' &&
     command !== 'import' &&
@@ -133,8 +135,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       ? undefined
       : [...new Set(values.file.map((file) => file.replace(/\\/g, '/')))].sort();
   if (files !== undefined) {
-    if (command !== 'validate' && command !== 'format') {
-      return usage('--file applies to validate and format only.');
+    if (command !== 'validate' && command !== 'format' && command !== 'hints') {
+      return usage('--file applies to validate, hints and format only.');
     }
     if (project.endsWith(DOCUMENT_SUFFIX)) return usage('--file needs a project directory.');
     if (files.some((file) => !isSafeRelativePath(file) || !file.endsWith(DOCUMENT_SUFFIX))) {
@@ -227,6 +229,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
   if (command === 'validate') {
     return validateCommand(io, storage, { files, updatingBaseline, maxDiagnostics, maxWarnings });
   }
+  if (command === 'hints') return hintsCommand(io, storage, files);
 
   return buildCommand(io, storage, root, values);
 }
