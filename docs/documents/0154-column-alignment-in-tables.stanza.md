@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Column alignment in tables"
 type: "adr"
+decided: "2026-12-17"
 items:
   - "B-204"
 number: "0154"
@@ -15,7 +16,7 @@ packages:
 refines:
   - "0048"
   - "0001"
-status: "Proposed"
+status: "Accepted"
 summary: "A table's column alignment is `align=\"…\"` in its annotation, one of `left`, `center`, `right` or `-` per column, in both forms of a table; the alignment markers of a pipe table are read into it; a column of a number field is right-aligned unless `align` says otherwise."
 topic: "Format and domain"
 ---
@@ -23,7 +24,7 @@ topic: "Format and domain"
 <!-- stanza: #g9jmbf3mn2 -->
 # Column alignment in tables
 
-Backlog item B-204. Refines ADR 0048, which keeps what is about the table as a whole in its annotation, and ADR 0001, which reports the alignment markers of a pipe table as not supported.
+Backlog item B-204. Refines ADR 0048, which keeps what is about the table as a whole in its annotation, and ADR 0001, which reports the alignment markers of a pipe table as not supported. Decided with the product owner on 2026-12-17.
 
 <!-- stanza: #y7ay1pnbpx -->
 ## Context
