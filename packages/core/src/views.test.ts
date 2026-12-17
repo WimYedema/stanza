@@ -98,6 +98,14 @@ describe('reading a view (ADR 0111)', () => {
     });
   });
 
+  it('reads written: false, keeps nothing for true, and reports any other value (ADR 0150)', () => {
+    expect(view({ data: 'risks', written: false })).toMatchObject({ written: false });
+    expect(view({ data: 'risks', written: true })).not.toHaveProperty('written');
+    expect(codes(readView({ data: 'risks', written: 'no' }).diagnostics)).toEqual([
+      'invalid-view @written',
+    ]);
+  });
+
   it('reports what is not a view as invalid-view, and leaves it out', () => {
     expect(codes(readView(null).diagnostics)).toEqual(['invalid-view']);
     expect(readView('risks').view).toBeUndefined();

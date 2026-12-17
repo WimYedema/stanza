@@ -233,9 +233,13 @@ describe('fieldSources (B-364)', () => {
       fieldSources(settings, 'backlog-item', field).map(
         (each) => `${each.documentType}: ${each.kind}`,
       );
-    expect(of('theme')).toEqual(['backlog: group', 'backlog-done: fields']);
-    expect(of('text')).toEqual(['backlog: body', 'backlog-done: body']);
-    expect(of('number')).toEqual(['backlog: key', 'backlog-done: key']);
+    expect(of('theme')).toEqual([
+      'backlog: group',
+      'backlog-done: fields',
+      'release-notes: fields',
+    ]);
+    expect(of('text')).toEqual(['backlog: body', 'backlog-done: body', 'release-notes: body']);
+    expect(of('number')).toEqual(['backlog: key', 'backlog-done: key', 'release-notes: key']);
     expect(of('size')).toEqual([]);
     expect(fieldSources(settings, 'adr', 'number')).toEqual([]);
   });

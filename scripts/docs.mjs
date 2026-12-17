@@ -1,5 +1,5 @@
 // Prints a backlog item or an ADR without reading the backlog or the ADR index whole (B-368).
-// Usage: node scripts/docs.mjs B-277          the item, from either backlog file, with the titles
+// Usage: node scripts/docs.mjs B-277          the item, from the backlog files, with the titles
 //                                             of what it depends on and the ADRs that name it
 //        node scripts/docs.mjs 0126 [--full]  the ADR, what it refines and what refines it, each
 //                                             way transitively, one line each; --full adds the text
@@ -42,12 +42,20 @@ function frontMatter(text) {
   return fields;
 }
 
-/** The items of both backlog files, by key: heading, fields, text and whether it is done. */
+/**
+ * The items of the backlog, `backlog-done` and the release notes, by key: heading, fields, text,
+ * the file and whether it is done. An open item with a `done` field is done and not yet released
+ * (ADR 0150).
+ */
 function backlog() {
   const items = new Map();
-  for (const [file, done] of [
+  const notes = readdirSync(documents).filter((file) =>
+    /^release-notes-.*\.stanza\.md$/.test(file),
+  );
+  for (const [file, moved] of [
     ['backlog.stanza.md', false],
     ['backlog-done.stanza.md', true],
+    ...notes.map((note) => [note, true]),
   ]) {
     const text = read(file);
     const heading = /^(#{2,3}) (B-\d+): (.*)$/gm;
@@ -60,7 +68,8 @@ function backlog() {
       const fields = Object.fromEntries(
         [...body.matchAll(/^- ([\w-]+): (.*)$/gm)].map((field) => [field[1], field[2]]),
       );
-      items.set(start[2], { key: start[2], title: start[3], body, fields, done, index });
+      const done = moved || fields.done !== undefined;
+      items.set(start[2], { key: start[2], title: start[3], body, fields, done, file, index });
     }
   }
   return items;
@@ -114,10 +123,8 @@ function chain(all, start, step) {
 function showItem(key) {
   const item = backlog().get(key);
   if (item === undefined) return fail(`No backlog item ${key}.`);
-  console.log(
-    `${item.done ? '##' : '###'} ${item.key}: ${item.title}${item.done ? ' (done)' : ''}`,
-  );
-  console.log(`(${item.done ? 'backlog-done' : 'backlog'}.stanza.md)\n\n${item.body}`);
+  console.log(`${item.key}: ${item.title}${item.done ? ' (done)' : ''}`);
+  console.log(`(${item.file})\n\n${item.body}`);
   const items = backlog();
   const depends = (item.fields['depends-on'] ?? '').split(/,\s*/).filter(Boolean);
   if (depends.length > 0) {
