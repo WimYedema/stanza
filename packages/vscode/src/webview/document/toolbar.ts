@@ -360,6 +360,19 @@ export interface ToolbarHost {
   recordTypes?(): readonly RecordType[];
   /** The records in the sections of the document, when its type has them (ADR 0118). */
   records?(): EditorRecords | undefined;
+  /** The lists of the project that a view can show as a table (ADR 0111), with their rows (B-427). */
+  projectLists?(): readonly ProjectList[];
+}
+
+/** A list of the project, as Table from a list offers it: its name and how many rows it has. */
+export interface ProjectList {
+  readonly name: string;
+  readonly rows: number;
+}
+
+/** The text of the view that shows a list as a table, with the columns of its type (ADR 0111). */
+export function listViewText(name: string): string {
+  return `data: ${name}`;
 }
 
 export interface Toolbar {
@@ -679,6 +692,24 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   const forms = createMenuButton('Form ▾', 'Form', () => [{ entries: formEntries() }]);
   forms.button.hidden = true;
   insert.element.append(forms.button);
+  // A view of a list of the project, as a table (B-427): where an author meets data from the
+  // other side, such as the risks of the risk sections shown in a summary.
+  const listSpecs = (): ButtonSpec[] =>
+    (host.projectLists?.() ?? []).map((list) => {
+      const label = `${list.name} (${String(list.rows)} ${list.rows === 1 ? 'row' : 'rows'})`;
+      return {
+        text: label,
+        label,
+        command: { type: 'insert-stanza-block', kind: 'view', text: listViewText(list.name) },
+      };
+    });
+  const listEntries = (): MenuEntry[] => listSpecs().map(entry);
+  // Shown only in a project with lists.
+  const fromList = createMenuButton('Table from a list ▾', 'Table from a list', () => [
+    { entries: listEntries() },
+  ]);
+  fromList.button.hidden = true;
+  insert.element.append(fromList.button);
   // A record in a section, in a document whose type has records (ADR 0118).
   const recordSpecs = (): ButtonSpec[] => {
     const records = host.records?.();
@@ -703,7 +734,12 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   const insertEntries = (): MenuEntry[] => [...insert.entries(), ...recordSpecs().map(entry)];
   const insertAll: BuiltGroup = {
     ...insert,
-    entries: () => [...insertEntries(), ...CONTENTS.map(entry), ...formSpecs().map(entry)],
+    entries: () => [
+      ...insertEntries(),
+      ...CONTENTS.map(entry),
+      ...formSpecs().map(entry),
+      ...listEntries(),
+    ],
   };
   // The Insert menu stands for the insert group while it is folded.
   const insertMenuGroup = newGroup('insert-menu');
@@ -711,6 +747,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     { entries: insertEntries() },
     { label: 'Contents', entries: CONTENTS.map(entry) },
     ...(formSpecs().length > 0 ? [{ label: 'Form', entries: formEntries() }] : []),
+    ...(listSpecs().length > 0 ? [{ label: 'Table from a list', entries: listEntries() }] : []),
   ]);
   insertMenuGroup.append(insertMenu.button);
   insertMenuGroup.hidden = true;
@@ -792,7 +829,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       folded.add(group.name);
       show();
     }
-    for (const menu of [more, insertMenu, contents, forms]) menu.close();
+    for (const menu of [more, insertMenu, contents, forms, fromList]) menu.close();
   };
 
   /** Which groups apply at the cursor, to fit again only when that changes. */
@@ -805,6 +842,8 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     if (editor === undefined) return;
     const formed = formSpecs().length > 0;
     forms.button.hidden = !formed;
+    const listed = listSpecs().length > 0;
+    fromList.button.hidden = !listed;
     const [recordSpec] = recordSpecs();
     record.hidden = recordSpec === undefined;
     if (recordSpec !== undefined) {
@@ -816,6 +855,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     const now =
       barGroups.map((group) => (applies(group) ? '1' : '0')).join('') +
       String(formed) +
+      String(listed) +
       String(recordSpec !== undefined);
     if (now !== applying) {
       applying = now;

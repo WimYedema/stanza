@@ -116,8 +116,11 @@ A data set often starts as a table and outgrows it: a cell gets a paragraph, the
 ### B-427: Insert a table of a list from the project
 
 - size: S
+- done: 2026-12-17
 
 A view (ADRs 0111 and 0120) shows the items of a list of the project as a table, but there is no button for one: an author must know the block. Add "Table from a list…" to the insert group of the top bar (ADR 0105), which lists the lists of the project by their plain names (B-426), with how many items each has, and inserts a view of the chosen one with its columns as they are, which the Properties tab then changes. This is where an author meets data from the other side: the list of risks from the risk sections, shown as a table in the summary.
+
+Built: "Table from a list ▾" in the insert group of the top bar, and in the Insert menu when the group is folded, shown in a project with named lists. It lists each list a view can show (one the catalogue names, or a set named by its tables, ADR 0151) by its name with its number of rows, and inserts a view with `data: <name>` and the columns of its type, selected so that the Properties tab changes it. A list's name is the name of its set, as "Show all risks" uses it (ADR 0146).
 
 <!-- stanza: #kpw5jtjg5q -->
 ### B-99: Cell styles chosen by the content of the cell
