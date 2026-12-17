@@ -62,3 +62,45 @@ export function paragraphGroups(family: Family): readonly GroupSpec[] {
       ];
   }
 }
+
+/**
+ * The properties each family shows first, the ones its authors decide (ADR 0155); the others of the
+ * family are under More. Page break before is first on `heading-1` alone.
+ */
+const FIRST: Readonly<Partial<Record<Family, readonly string[]>>> = {
+  paragraphs: [
+    'font',
+    'size',
+    'bold',
+    'italic',
+    'color',
+    'space-before',
+    'space-after',
+    'line-spacing',
+    'alignment',
+  ],
+  headings: [
+    'font',
+    'size',
+    'bold',
+    'color',
+    'space-before',
+    'space-after',
+    'keep-with-next',
+    'numbered',
+  ],
+  lists: ['indent-left', 'first-line-indent', 'space-before', 'space-after'],
+  characters: ['bold', 'italic', 'color', 'font'],
+};
+
+/**
+ * Whether a property of a paragraph or character style is under More (ADR 0155): one that its
+ * family does not show first. The styles of other kinds show all of theirs.
+ */
+export function underMore(kind: string, family: Family, name: string, key: string): boolean {
+  if (kind !== 'paragraph-style' && kind !== 'character-style') return false;
+  const first = FIRST[kind === 'character-style' ? 'characters' : family] ?? FIRST.paragraphs;
+  if (first === undefined) return false;
+  if (key === 'page-break-before' && name === 'heading-1') return false;
+  return !first.includes(key);
+}
