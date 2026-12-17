@@ -5,7 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import { posix } from 'node:path';
 import * as vscode from 'vscode';
-import type { ImageAsset } from '@stanza/core';
+import { DEFAULT_VALUE_FORMATS, formatDate, gitVersion, type ImageAsset } from '@stanza/core';
 import { parseDocument, serializeDocument } from '@stanza/format';
 import { plainDataSets, type LoadedProject } from '@stanza/project';
 import {
@@ -52,6 +52,7 @@ import {
   useTableType,
 } from './project-edits.js';
 import { inlineDiagnostics, metadataFields, otherHeadings, usedIds } from './project-views.js';
+import { vscodeGitBuildState } from './git-revisions.js';
 
 /** The timings of measured actions, and in how many runs each did something (ADR 0101). */
 export interface MeasuredActions {
@@ -663,6 +664,7 @@ export class EditorSession {
     sent.remember('stylesheet', stylesheetText);
     sent.remember('usedIds', knownIds);
     sent.remember('otherHeadings', others);
+    sent.remember('buildValues', {});
     sent.remember('defaults', settings.defaults);
     sent.remember('fields', fields);
     sent.remember('linkSchemes', settings.linkSchemes ?? {});
@@ -735,6 +737,7 @@ export class EditorSession {
         ...(others.length > 0 ? { otherHeadings: others } : {}),
       });
     }
+    await this.postBuildValues(root, loaded);
     await this.postRecords(loaded);
     await this.postFigureImages(loaded, own);
     await this.postDiagnostics(loaded, own, true);
@@ -811,6 +814,20 @@ export class EditorSession {
     await this.postChanged('otherHeadings', documents, { type: 'other-headings', documents });
   }
 
+  /** The version and the date a build would give, from Git, when they changed (ADR 0153). */
+  private async postBuildValues(root: vscode.Uri, loaded: LoadedProject): Promise<void> {
+    const state = await vscodeGitBuildState(root)();
+    const pattern = (loaded.stylesheet?.values ?? DEFAULT_VALUE_FORMATS).date;
+    const values =
+      state === undefined
+        ? {}
+        : {
+            version: gitVersion(state),
+            ...(state.date !== undefined ? { date: formatDate(state.date, pattern) } : {}),
+          };
+    await this.postChanged('buildValues', values, { type: 'build-values', values });
+  }
+
   /** Checks the project again, and tells the webview what changed of what it was sent. */
   private async refresh(): Promise<void> {
     const where = this.where();
@@ -828,6 +845,7 @@ export class EditorSession {
     const ids = usedIds(loaded, own);
     await this.postChanged('usedIds', ids, { type: 'used-ids', ids });
     await this.postOtherHeadings(loaded, own);
+    await this.postBuildValues(root, loaded);
     const { defaults } = settings;
     await this.postChanged('defaults', defaults, { type: 'defaults', defaults });
     const schemes = settings.linkSchemes ?? {};

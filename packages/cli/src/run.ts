@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { isSafeRelativePath } from '@stanza/core';
+import { isSafeRelativePath, type GitBuildState } from '@stanza/core';
 import { DOCUMENT_SUFFIX, type ProjectStorage, type SourceRevisions } from '@stanza/project';
 import type { DrawerResult } from './mermaid-drawer.js';
 import { nodeRemove, nodeStorage } from './node-storage.js';
@@ -27,6 +27,8 @@ export interface Io {
   readonly readBytes?: (path: string) => Promise<Uint8Array>;
   /** Where the documents of a project stand in Git; from `git` unless a test replaces it. */
   readonly revisions?: (root: string) => SourceRevisions;
+  /** What Git says of the commit that is built (ADR 0153); from `git` unless a test replaces it. */
+  readonly buildState?: (root: string) => () => Promise<GitBuildState | undefined>;
   /** The source of a document at a commit; from `git` unless a test replaces it. */
   readonly sourceAt?: (
     root: string,
@@ -50,6 +52,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         out: { type: 'string' },
         date: { type: 'string' },
         protection: { type: 'string' },
+        'doc-version': { type: 'string' },
         check: { type: 'boolean' },
         'assign-ids': { type: 'boolean' },
         'fix-stylesheet': { type: 'boolean' },
@@ -110,6 +113,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       values.out !== undefined ||
       values.protection !== undefined ||
       values.date !== undefined ||
+      values['doc-version'] !== undefined ||
       values.check === true ||
       values.file !== undefined ||
       values['max-diagnostics'] !== undefined ||
@@ -162,9 +166,12 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
   }
   if (
     command !== 'build' &&
-    (values.out !== undefined || values.date !== undefined || values.protection !== undefined)
+    (values.out !== undefined ||
+      values.date !== undefined ||
+      values.protection !== undefined ||
+      values['doc-version'] !== undefined)
   ) {
-    return usage('--out, --date and --protection apply to build only.');
+    return usage('--out, --date, --doc-version and --protection apply to build only.');
   }
   if (
     command !== 'format' &&

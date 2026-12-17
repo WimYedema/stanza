@@ -36,7 +36,8 @@ const BUILT_IN_LABELS: Readonly<Record<string, string>> = {
 
 /** What sets a token that is not typed into, for its title. */
 const SET_BY: Readonly<Record<string, string>> = {
-  version: 'The version is set by the build.',
+  version: 'The version is set by the build, from the tags of Git, unless the document gives one.',
+  date: 'The date is set by the build: the date of the commit, or the one it is given.',
   page: 'The page number is set by Word.',
   pages: 'The number of pages is set by Word.',
   section: 'The section is the first level 1 heading of the document.',

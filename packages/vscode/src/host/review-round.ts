@@ -15,7 +15,7 @@ import {
   type ReviewRoundStatus,
 } from '@stanza/project';
 import { documentListStorage } from './document-list-commands.js';
-import { vscodeGitRevisions, vscodeGitSource } from './git-revisions.js';
+import { vscodeGitBuildState, vscodeGitRevisions, vscodeGitSource } from './git-revisions.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import { reasonOf } from './errors.js';
 
@@ -119,7 +119,11 @@ export async function pushDocument(
   try {
     const storage = storageOf(root);
     const loaded = await loadProject(storage);
-    const options = { timestamp: DEFAULT_BUILD_DATE, revisions: vscodeGitRevisions(root) };
+    const options = {
+      timestamp: DEFAULT_BUILD_DATE,
+      revisions: vscodeGitRevisions(root),
+      information: { git: vscodeGitBuildState(root) },
+    };
     const newFile = async (): Promise<vscode.Uri> => {
       const names = new Set((await vscode.workspace.fs.readDirectory(folder)).map(([n]) => n));
       return vscode.Uri.joinPath(

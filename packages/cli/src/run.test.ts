@@ -597,8 +597,14 @@ describe('stanza usage', () => {
     [['publish'], 'unknown command "publish"'],
     [['validate', 'a', 'b'], 'unexpected argument "b"'],
     [['validate', '--nope'], 'nope'],
-    [['validate', '--out', 'x'], '--out, --date and --protection apply to build only'],
-    [['format', '--date', '2026-03-04'], '--out, --date and --protection apply to build only'],
+    [
+      ['validate', '--out', 'x'],
+      '--out, --date, --doc-version and --protection apply to build only',
+    ],
+    [
+      ['format', '--date', '2026-03-04'],
+      '--out, --date, --doc-version and --protection apply to build only',
+    ],
     [['build', '--check'], '--check applies to format, migrate and diagrams only'],
     [['validate', '--check'], '--check applies to format, migrate and diagrams only'],
     [['build', '--file', 'a.stanza.md'], '--file applies to validate and format only'],

@@ -8,6 +8,7 @@ import { drawDocumentViews, viewData } from './views.js';
 import { DOCUMENT_SUFFIX } from './files.js';
 import { loadProject } from './load.js';
 import { referenceTargets } from './reference-links.js';
+import { readBuildInformation, withBuildValues, type BuildInformation } from './build-values.js';
 import { sourceStamps, type SourceRevisions } from './revisions.js';
 import type { ProjectStorage } from './storage.js';
 
@@ -21,6 +22,11 @@ export interface BuildOptions {
    * (ADR 0084). Without it the packages are stamped with their path and source only.
    */
   readonly revisions?: SourceRevisions;
+  /**
+   * Where the version and the date of the tokens come from (ADR 0153). Without it they stay empty,
+   * unless a document gives its own version.
+   */
+  readonly information?: BuildInformation;
   /**
    * The protection of the packages for this build, in place of the project's `review-protection`
    * (ADR 0085), such as `none` for a copy that goes to SharePoint.
@@ -100,6 +106,8 @@ export async function buildProject(
     options.revisions,
   );
   const views = viewData(loaded.data);
+  // Git is read once for the build, not for each document (ADR 0153).
+  const information = await readBuildInformation(options.information);
   // The rows that references point at get bookmarks (ADR 0121), also those that only a reference
   // field of a record names, which the build draws as a link (ADR 0142).
   const rows = referredRows(withRecordLinks(loaded, views), tableRows(loaded.data));
@@ -119,7 +127,7 @@ export async function buildProject(
         views.reference,
         { path, place: views.place ?? (() => undefined) },
       ),
-      meta: applyDefaults(settings, document.meta),
+      meta: withBuildValues(applyDefaults(settings, document.meta), information, stylesheet.values),
     };
     const result = await exportDocx(effective, stylesheet, {
       timestamp: options.timestamp,

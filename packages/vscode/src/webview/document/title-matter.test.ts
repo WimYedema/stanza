@@ -118,7 +118,9 @@ describe('the fields of the title matter', () => {
     const fixed = heading?.querySelector(`.${FIXED_CLASS}`);
     expect(fixed?.textContent).toBe('Draft');
     expect(fixed?.getAttribute('contenteditable')).toBeNull();
-    expect(fixed?.getAttribute('title')).toBe('The version is set by the build.');
+    expect(fixed?.getAttribute('title')).toBe(
+      'The version is set by the build, from the tags of Git, unless the document gives one.',
+    );
   });
 
   it('writes a field when the cursor leaves it, and only when it changed', () => {

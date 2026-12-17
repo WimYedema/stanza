@@ -66,6 +66,9 @@ Options for build:
                        zone. The default is 1980-01-01, so that output is always the same.
   --protection <kind>  comments (reviewers can only comment) or none (Word for the web can
                        comment), in place of review-protection in the project file.
+  --doc-version <text> The version the documents show, in place of the one in their front
+                       matter and the one from Git: the tag of the commit, or the last tag and
+                       "draft". The date they show is --date, else the date of the commit.
 
 Options for review push:
   --new                Write a new file beside the one that is there, named with the day,

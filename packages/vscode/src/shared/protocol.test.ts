@@ -272,6 +272,13 @@ describe('parseHostMessage', () => {
         ],
       }),
     ).toBeUndefined();
+    expect(
+      parseHostMessage({
+        type: 'build-values',
+        values: { version: '1.2 draft', date: '15-12-2026' },
+      }),
+    ).toEqual({ type: 'build-values', values: { version: '1.2 draft', date: '15-12-2026' } });
+    expect(parseHostMessage({ type: 'build-values', values: { version: 3 } })).toBeUndefined();
     const images = {
       'assets/logo.png': 'data:image/png;base64,iVBORw0KGgo=',
       'assets/mark.jpg': 'data:image/jpeg;base64,/9j/4AAQ',

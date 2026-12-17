@@ -7,7 +7,7 @@ import {
   type ExportDocumentResult,
 } from '@stanza/project';
 import { groupByFile } from './diagnostics.js';
-import { vscodeGitRevisions } from './git-revisions.js';
+import { vscodeGitBuildState, vscodeGitRevisions } from './git-revisions.js';
 import { toDiagnostic, type ProjectDiagnostics } from './project-diagnostics.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import { reasonOf, detailOf } from './errors.js';
@@ -74,6 +74,8 @@ export class ExportOnSave implements vscode.Disposable {
         outDir: OUT_DIR,
         timestamp: DEFAULT_BUILD_DATE,
         revisions: vscodeGitRevisions(root),
+        // The version and the date of the tokens, from Git (ADR 0153).
+        information: { git: vscodeGitBuildState(root) },
       });
     } catch (error) {
       const reason = reasonOf(error);
