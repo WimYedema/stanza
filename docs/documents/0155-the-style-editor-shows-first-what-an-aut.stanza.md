@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "The style editor shows first what an author decides"
 type: "adr"
+decided: "2026-12-17"
 items:
   - "B-343"
 number: "0155"
@@ -9,7 +10,7 @@ packages:
   - "vscode"
 refines:
   - "0038"
-status: "Proposed"
+status: "Accepted"
 summary: "The style editor shows first, for each family of styles, the properties an author is expected to decide, and puts the rest under More, which opens by itself when one of them is set."
 topic: "VS Code extension"
 ---
@@ -17,7 +18,7 @@ topic: "VS Code extension"
 <!-- stanza: #cgx6ms06b8 -->
 # The style editor shows first what an author decides
 
-Backlog item B-343. Refines ADR 0038, which groups the properties of a paragraph style by family and shows all of them.
+Backlog item B-343. Refines ADR 0038, which groups the properties of a paragraph style by family and shows all of them. Decided with the product owner on 2026-12-17.
 
 <!-- stanza: #tdxvwjkavv -->
 ## Context
