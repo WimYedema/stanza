@@ -249,6 +249,29 @@ describe('parseHostMessage', () => {
       text: 'a',
     });
     expect(parseHostMessage({ type: 'used-ids', ids: [] })).toEqual({ type: 'used-ids', ids: [] });
+    const documents = [
+      {
+        path: 'documents/a.stanza.md',
+        title: 'A',
+        headings: [{ id: 'k7m2q9x4zb', kind: 'heading', level: 1, text: 'One', number: '1' }],
+      },
+    ];
+    expect(parseHostMessage({ type: 'other-headings', documents })).toEqual({
+      type: 'other-headings',
+      documents,
+    });
+    expect(
+      parseHostMessage({
+        type: 'other-headings',
+        documents: [
+          {
+            path: 'a',
+            title: 'A',
+            headings: [{ id: 'bad', kind: 'heading', level: 1, text: 'x' }],
+          },
+        ],
+      }),
+    ).toBeUndefined();
     const images = {
       'assets/logo.png': 'data:image/png;base64,iVBORw0KGgo=',
       'assets/mark.jpg': 'data:image/jpeg;base64,/9j/4AAQ',

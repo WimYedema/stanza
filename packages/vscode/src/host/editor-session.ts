@@ -51,7 +51,7 @@ import {
   storeDiagram,
   useTableType,
 } from './project-edits.js';
-import { inlineDiagnostics, metadataFields, usedIds } from './project-views.js';
+import { inlineDiagnostics, metadataFields, otherHeadings, usedIds } from './project-views.js';
 
 /** The timings of measured actions, and in how many runs each did something (ADR 0101). */
 export interface MeasuredActions {
@@ -649,6 +649,8 @@ export class EditorSession {
         ? undefined
         : snapshot;
     const knownIds = cached === undefined ? [] : usedIds(cached, own);
+    // The headings of the other documents go with the IDs, for the list of references (B-125).
+    const others = cached === undefined ? [] : otherHeadings(cached, own);
     this.timer.hostStep('used IDs');
     const fields = metadataFields(settings);
     // The record types are in the settings, so they go with the document (ADR 0113).
@@ -660,6 +662,7 @@ export class EditorSession {
     const sent = this.sent;
     sent.remember('stylesheet', stylesheetText);
     sent.remember('usedIds', knownIds);
+    sent.remember('otherHeadings', others);
     sent.remember('defaults', settings.defaults);
     sent.remember('fields', fields);
     sent.remember('linkSchemes', settings.linkSchemes ?? {});
@@ -684,6 +687,7 @@ export class EditorSession {
       ...(recordTypes.length > 0 ? { recordTypes } : {}),
       ...(records.length > 0 ? { records } : {}),
       ...(dismissed.length > 0 ? { dismissedHints: dismissed } : {}),
+      ...(others.length > 0 ? { otherHeadings: others } : {}),
       ...(keysShown(this.context.workspaceState) ? { showKeys: true } : {}),
     });
     await this.postImages(configuration.images);
@@ -722,7 +726,14 @@ export class EditorSession {
       const sets = plainDataSets(loaded.data);
       sent.remember('usedIds', ids);
       sent.remember('dataSets', sets);
-      await this.post({ type: 'project-ready', usedIds: ids, dataSets: sets });
+      const others = otherHeadings(loaded, own);
+      sent.remember('otherHeadings', others);
+      await this.post({
+        type: 'project-ready',
+        usedIds: ids,
+        dataSets: sets,
+        ...(others.length > 0 ? { otherHeadings: others } : {}),
+      });
     }
     await this.postRecords(loaded);
     await this.postFigureImages(loaded, own);
@@ -794,6 +805,12 @@ export class EditorSession {
     await this.postChanged('figureImages', urls, { type: 'figure-images', images: urls });
   }
 
+  /** The headings of the other documents, for the list of references, when they changed (B-125). */
+  private async postOtherHeadings(loaded: LoadedProject, own: string): Promise<void> {
+    const documents = otherHeadings(loaded, own);
+    await this.postChanged('otherHeadings', documents, { type: 'other-headings', documents });
+  }
+
   /** Checks the project again, and tells the webview what changed of what it was sent. */
   private async refresh(): Promise<void> {
     const where = this.where();
@@ -810,6 +827,7 @@ export class EditorSession {
     await this.postFigureImages(loaded, own);
     const ids = usedIds(loaded, own);
     await this.postChanged('usedIds', ids, { type: 'used-ids', ids });
+    await this.postOtherHeadings(loaded, own);
     const { defaults } = settings;
     await this.postChanged('defaults', defaults, { type: 'defaults', defaults });
     const schemes = settings.linkSchemes ?? {};

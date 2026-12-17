@@ -438,8 +438,11 @@ The references inside one document are done (items 116 to 118, 120; item 177 is 
 ### B-125: Editor, references to other documents
 
 - size: M
+- done: 2026-12-17
 
 Editor, references to other documents (ADR 0073): the list of headings of "make a reference" (item 118) and of the `@` shorthand (item 120) also offers the headings of the other documents of the project, the current document first and each group marked with its document. The extension host sends them to the webview, as it does the used IDs, and again when a document changes. Added with item 31.
+
+Built (ADR 0073): the host sends the headings of the other documents of the project, with their numbers, each document named by its title or else its path, and again when they change. Make reference and `@` list them after the headings of this document, a group per document in the order of the project, under "This document" and each title; a search keeps the documents with a match, and when nothing matches everything is listed. A heading of another document gets the same `#id` reference. Figures and tables of other documents are not offered: their computed text (ADR 0102) is for later.
 
 <!-- stanza: #z1bp4jk4cp -->
 ### B-127: Document parts, such as appendices, design and ADR first

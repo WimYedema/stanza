@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Document, RowCandidate } from '@stanza/core';
+import type { Document, NodeId, OtherDocumentHeadings, RowCandidate } from '@stanza/core';
 import type { CommandResult, EditorCommand, StanzaEditor } from '@stanza/editor';
 import { parseDocument, parseStylesheet } from '@stanza/format';
 import { createReferencePicker, type ReferencePicker } from './reference-picker.js';
@@ -373,5 +373,60 @@ describe('rows of tables of record types (item 322)', () => {
     input().value = 'action: 07';
     input().dispatchEvent(new Event('input'));
     expect(options()).toEqual(['A-07']);
+  });
+});
+
+describe('the headings of the other documents (B-125)', () => {
+  const others: OtherDocumentHeadings[] = [
+    {
+      path: 'documents/design.stanza.md',
+      title: 'Design',
+      headings: [
+        { id: 'eeeeeeeeee' as NodeId, kind: 'heading', level: 1, text: 'Pumps' },
+        { id: 'ffffffffff' as NodeId, kind: 'heading', level: 2, text: 'Secrets of the pumps' },
+      ],
+    },
+  ];
+  const withOthers = (): ReferencePicker =>
+    createReferencePicker(root, { editor: () => editor, answered, otherHeadings: () => others });
+
+  it('lists them after this document, a group named by its title', () => {
+    withOthers().open();
+    expect(items()).toEqual([
+      'This document',
+      'Threat Model',
+      'S1 \u2014 Unauthorised sign-in',
+      'I5 \u2014 Secrets exposed in documents',
+      'T6 \u2014 Pipeline changes',
+      'Design',
+      'Pumps',
+      'Secrets of the pumps',
+    ]);
+  });
+
+  it('keeps the matches of each document, and makes a reference to a heading elsewhere', () => {
+    withOthers().open();
+    input().value = 'secrets';
+    input().dispatchEvent(new Event('input'));
+    expect(items()).toEqual([
+      'This document',
+      'I5 \u2014 Secrets exposed in documents',
+      'Design',
+      'Secrets of the pumps',
+    ]);
+    key('ArrowDown');
+    key('Enter');
+    expect(run).toHaveBeenCalledWith({
+      type: 'set-reference',
+      id: 'ffffffffff',
+      text: 'Secrets of the pumps',
+    });
+  });
+
+  it('opens for @ in a document with no headings when another document has some', () => {
+    document_ = parseDocument('---\nstanza-format: 1\n---\n\nText.\n').document;
+    withOthers().open({ replaces: '@' });
+    expect(root.hidden).toBe(false);
+    expect(items()).toEqual(['Design', 'Pumps', 'Secrets of the pumps']);
   });
 });

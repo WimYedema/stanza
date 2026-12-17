@@ -1,6 +1,8 @@
 import {
+  ROWS_PER_GROUP,
   referenceGroups,
   type Document,
+  type OtherDocumentHeadings,
   type ReferenceGroup,
   type ReferenceSuggestion,
   type RowCandidate,
@@ -9,7 +11,8 @@ import {
 import type { CommandResult, EditorCommand, StanzaEditor } from '@stanza/editor';
 
 /**
- * The list for "Make reference" (ADR 0069): the headings of the document, the best match for the
+ * The list for "Make reference" (ADR 0069): the headings of the document, and after them those of
+ * the other documents of the project, a group each (ADR 0073, B-125); the best match for the
  * selected text first, to pick one and turn the selection into a reference to it. With nothing
  * selected the reference is inserted at the cursor. It is built from the document in the editor,
  * saved or not, so it needs nothing from the extension host.
@@ -27,6 +30,8 @@ export interface ReferencePickerHost {
   answered(command: EditorCommand, result: CommandResult): void;
   /** The rows of the document's tables of record types that a reference can point at. */
   rows?(document: Document): readonly RowCandidate[];
+  /** The headings of the other documents of the project, as the host last sent them (B-125). */
+  otherHeadings?(): readonly OtherDocumentHeadings[];
 }
 
 export interface ReferencePicker {
@@ -82,6 +87,7 @@ export function createReferencePicker(
 
   let headings: Document | undefined;
   let rows: readonly RowCandidate[] = [];
+  let others: readonly OtherDocumentHeadings[] = [];
   let selected = '';
   let replaces: string | undefined;
   let shown: readonly Entry[] = [];
@@ -136,7 +142,14 @@ export function createReferencePicker(
 
   function groupsNow(): readonly ReferenceGroup[] {
     if (headings === undefined) return [];
-    return referenceGroups(headings, rows, input.value, host.editor()?.getStylesheet());
+    return referenceGroups(
+      headings,
+      rows,
+      input.value,
+      host.editor()?.getStylesheet(),
+      ROWS_PER_GROUP,
+      others,
+    );
   }
 
   function option(entry: Entry, index: number): HTMLElement {
@@ -170,10 +183,14 @@ export function createReferencePicker(
     const groups = groupsNow();
     const entries: Entry[] = [];
     const items: HTMLElement[] = [];
-    // Groups are named only when there are rows to set apart from the headings.
-    const named = groups.some((group) => group.kind === 'rows');
+    // Groups are named only when there are rows or other documents to set apart from the headings.
+    const elsewhere = groups.some(
+      (group) => group.kind === 'blocks' && group.document !== undefined,
+    );
+    const named = elsewhere || groups.some((group) => group.kind === 'rows');
     for (const group of groups) {
-      if (named) items.push(note('group', group.label));
+      const own = group.kind === 'blocks' && group.document === undefined;
+      if (named) items.push(note('group', own && elsewhere ? 'This document' : group.label));
       for (const suggestion of group.suggestions) {
         const entry: Entry =
           group.kind === 'rows'
@@ -194,10 +211,10 @@ export function createReferencePicker(
       looking && shown.length > 0 && shown.every((entry) => entry.suggestion.match === undefined);
     if (headings === undefined) hint.textContent = 'The document cannot be read now.';
     // When nothing matches everything is listed, so an empty list means there is nothing at all.
-    else if (shown.length === 0) hint.textContent = 'This document has no headings to refer to.';
+    else if (shown.length === 0) hint.textContent = 'This project has no headings to refer to.';
     else if (none) {
       hint.textContent =
-        rows.length > 0
+        rows.length > 0 || others.length > 0
           ? 'Nothing matches. Everything is listed.'
           : 'No heading matches. All headings are listed.';
     } else if (selected === '')
@@ -233,8 +250,14 @@ export function createReferencePicker(
       if (editor === undefined) return;
       headings = editor.getDocument().document;
       rows = headings === undefined ? [] : (host.rows?.(headings) ?? []);
+      others = host.otherHeadings?.() ?? [];
       if (options?.replaces !== undefined) {
-        if (headings === undefined || referenceGroups(headings, rows, '').length === 0) return;
+        if (
+          headings === undefined ||
+          referenceGroups(headings, rows, '', {}, ROWS_PER_GROUP, others).length === 0
+        ) {
+          return;
+        }
       }
       replaces = options?.replaces;
       selected = editor.getSelectedText().replace(/\s+/g, ' ').trim();

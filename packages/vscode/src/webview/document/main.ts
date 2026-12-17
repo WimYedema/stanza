@@ -25,6 +25,7 @@ import {
   type DocumentMeta,
   type Document,
   type FieldDeclaration,
+  type OtherDocumentHeadings,
   type ProjectDefaults,
   type StyleName,
   type Stylesheet,
@@ -40,6 +41,7 @@ import {
   type HostMessage,
   type InlineFix,
   type MetadataField,
+  type OtherDocumentHeadings as HostOtherHeadings,
   type Reason,
   type WebviewMessage,
 } from '../../shared/protocol.js';
@@ -101,6 +103,12 @@ const nonce =
 
 let editor: StanzaEditor | undefined;
 let usedIds = new Set<string>();
+/** The headings of the other documents of the project, for the list of references (B-125). */
+let otherDocuments: readonly OtherDocumentHeadings[] = [];
+/** The headings as the host sent them, whose IDs the parser of the message checked. */
+const asOtherHeadings = (
+  documents: readonly HostOtherHeadings[] | undefined,
+): readonly OtherDocumentHeadings[] => (documents ?? []) as readonly OtherDocumentHeadings[];
 /** The images of the figures, and the drawings of diagrams not stored yet (ADR 0102, item 268). */
 const figureImages = new FigureImages((images) => {
   editor?.setFigureImages(images);
@@ -193,6 +201,7 @@ const references = createReferencePicker(element('references'), {
   answered,
   // The rows of its tables of record types, from the document as it is in the editor (item 322).
   rows: (document) => referableRows(document, project.recordTypes),
+  otherHeadings: () => otherDocuments,
 });
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
 /** On a Mac, Ctrl+. is Cmd+. (ADR 0132). */
@@ -791,6 +800,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   editor?.destroy();
   element('editor').replaceChildren();
   usedIds = new Set(message.usedIds);
+  otherDocuments = asOtherHeadings(message.otherHeadings);
   removedFromOutside = 0;
   outgoing.text = serializeDocument(parsed.document);
   metadataPending = false;
@@ -1036,6 +1046,7 @@ function handle(message: HostMessage): void {
       return;
     case 'project-ready':
       usedIds = new Set(message.usedIds);
+      otherDocuments = asOtherHeadings(message.otherHeadings);
       if (message.dataSets !== undefined) {
         project.dataSets = message.dataSets;
         editor?.setViewDrawer(project.drawViews());
@@ -1076,6 +1087,9 @@ function handle(message: HostMessage): void {
       return;
     case 'used-ids':
       usedIds = new Set(message.ids);
+      return;
+    case 'other-headings':
+      otherDocuments = asOtherHeadings(message.documents);
       return;
     case 'reveal':
       // The host counts the blocks of the document, where a block and its caption are one.
