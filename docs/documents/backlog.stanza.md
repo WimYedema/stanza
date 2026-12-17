@@ -418,8 +418,11 @@ GitHub issue #47, 2026-12-09. Each heading in the path bar (ADR 0105) gets a ▾
 ### B-418: Ctrl and the mouse wheel zoom the page
 
 - size: XS
+- done: 2026-12-17
 
 GitHub issue #45, 2026-12-09. Ctrl and the mouse wheel, and a pinch on a touchpad, which the webview gets as the same event, zoom the page by the steps of Zoom In and Zoom Out (ADR 0106), in place of VS Code's zoom of the window, which the webview does not get. ADR 0106 has commands only; a short ADR refines it.
+
+Built (ADR 0156): Ctrl and the wheel over the desk of the document editor, and a pinch, which the webview gets the same way, zoom the page by the steps of Zoom In and Zoom Out and keep VS Code's window as it is. A notch of a mouse wheel is one step; the small deltas of a pinch add up to a step every 50 pixels; one event takes at most one step. The point under the pointer stays where it is. Outside the desk, Ctrl and the wheel do as before.
 
 <!-- stanza: #mqrqxz1w86 -->
 ### B-419: Page breaks that are certain, in the editor

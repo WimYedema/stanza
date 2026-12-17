@@ -75,7 +75,14 @@ import { createPathBar, isPathBarKey } from './path-bar.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
 import { createObjectTab } from './object-tab.js';
 import { buildToolbar } from './toolbar.js';
-import { createZoom, parseSections, parseViewState, type ViewState } from './view.js';
+import {
+  anchoredScroll,
+  createZoom,
+  parseSections,
+  parseViewState,
+  wheelSteps,
+  type ViewState,
+} from './view.js';
 import { showRefused } from '../shared/views.js';
 
 /**
@@ -673,6 +680,30 @@ const zoom = createZoom(element('desk'), element('page'), kept.view, (state, per
   keepState();
   send({ type: 'zoom-shown', zoom: state.zoom, percent });
 });
+// Ctrl and the mouse wheel, and a pinch, zoom the page about the pointer (ADR 0156), and not
+// VS Code's window. Outside the desk they do as before.
+const wheelStep = wheelSteps();
+element('desk').addEventListener(
+  'wheel',
+  (event) => {
+    if (!event.ctrlKey) return;
+    event.preventDefault();
+    const step = wheelStep(event);
+    if (step === undefined) return;
+    const desk = element('desk');
+    const box = desk.getBoundingClientRect();
+    const top = box.top + window.scrollY;
+    const before = zoom.factor();
+    zoom.set(step);
+    const after = zoom.factor();
+    if (after === before) return;
+    window.scrollTo({
+      top: anchoredScroll(window.scrollY, event.clientY, top, before, after),
+    });
+    desk.scrollLeft = anchoredScroll(desk.scrollLeft, event.clientX - box.left, 0, before, after);
+  },
+  { passive: false },
+);
 const reviewTab = createReviewTab({
   panel: reviewPanel,
   round: reviewRound.element,
