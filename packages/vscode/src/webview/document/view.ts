@@ -120,3 +120,52 @@ export function createZoom(
     factor: () => factor,
   };
 }
+
+/**
+ * How far the wheel goes, in pixels, before Ctrl and the wheel take a step of the zoom (ADR 0156). A
+ * notch of a mouse wheel is about 100, so it takes one step; a pinch on a touchpad sends many small
+ * deltas, which add up.
+ */
+export const WHEEL_STEP_PX = 50;
+
+/** The pixels of a line and of a page, for a wheel that counts in those. */
+const LINE_PX = 40;
+const PAGE_PX = 800;
+
+/**
+ * Adds up the wheel's deltas, and says when they come to a step: `in` when the wheel goes up or the
+ * fingers apart, `out` when it goes down. One event takes at most one step.
+ */
+export function wheelSteps(): (event: {
+  readonly deltaY: number;
+  readonly deltaMode: number;
+}) => 'in' | 'out' | undefined {
+  let total = 0;
+  return ({ deltaY, deltaMode }) => {
+    const pixels = deltaY * (deltaMode === 1 ? LINE_PX : deltaMode === 2 ? PAGE_PX : 1);
+    // A turn of the other way starts again, so that it is not eaten by what was left.
+    if (Math.sign(pixels) !== Math.sign(total)) total = 0;
+    total += pixels;
+    if (Math.abs(total) < WHEEL_STEP_PX) return undefined;
+    const step = total < 0 ? 'in' : 'out';
+    total = 0;
+    return step;
+  };
+}
+
+/**
+ * The scroll that keeps the point under the pointer where it is when the zoom changes from one
+ * factor to another: `scroll` is the scroll before, `pointer` the pointer's place in the scrolled
+ * area's view, and `start` where the zoomed content starts in the scrolled area.
+ */
+export function anchoredScroll(
+  scroll: number,
+  pointer: number,
+  start: number,
+  before: number,
+  after: number,
+): number {
+  if (before <= 0) return scroll;
+  const unzoomed = (scroll + pointer - start) / before;
+  return Math.max(0, unzoomed * after + start - pointer);
+}

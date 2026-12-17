@@ -2,10 +2,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_VIEW,
+  anchoredScroll,
   createZoom,
   fitFactor,
   parseViewState,
   stepFrom,
+  wheelSteps,
   type ViewState,
 } from './view.js';
 
@@ -89,5 +91,43 @@ describe('the zoom of the desk', () => {
     expect(shown).toHaveBeenLastCalledWith({ zoom: 'fit' }, 75);
     zoom.set('in');
     expect(shown).toHaveBeenLastCalledWith({ zoom: 100 }, 100);
+  });
+});
+
+describe('Ctrl and the mouse wheel (ADR 0156)', () => {
+  const pixels = (deltaY: number) => ({ deltaY, deltaMode: 0 });
+
+  it('takes one step for a notch of a mouse wheel, up to zoom in and down to zoom out', () => {
+    const step = wheelSteps();
+    expect(step(pixels(-100))).toBe('in');
+    expect(step(pixels(100))).toBe('out');
+    // A wheel that counts lines takes a step a line too.
+    expect(step({ deltaY: 3, deltaMode: 1 })).toBe('out');
+  });
+
+  it('adds up the small deltas of a pinch, and starts again when it turns', () => {
+    const step = wheelSteps();
+    const taken = [-10, -10, -10, -10, -10, -10, -30, -20].map((delta) => step(pixels(delta)));
+    expect(taken).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'in',
+      undefined,
+      undefined,
+      'in',
+    ]);
+    expect(step(pixels(-40))).toBeUndefined();
+    expect(step(pixels(40))).toBeUndefined();
+    expect(step(pixels(20))).toBe('out');
+  });
+
+  it('keeps the point under the pointer where it is', () => {
+    // At 100%, the pointer is 300 px down a view scrolled by 1000, over content that starts at 50.
+    const after = anchoredScroll(1000, 300, 50, 1, 1.5);
+    // The point was 1250 into the content; at 150% it is 1875 in, and is still 300 down the view.
+    expect(after + 300 - 50).toBe(1250 * 1.5);
+    expect(anchoredScroll(0, 300, 0, 1.5, 1)).toBe(0);
   });
 });
