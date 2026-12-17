@@ -502,8 +502,11 @@ VS Code commands in the Command Palette: build the project (one DOCX per documen
 ### B-213: The author in the DOCX file properties
 
 - size: XS
+- done: 2026-12-17
 
 The author in the DOCX file properties: the exporter leaves `dc:creator` as "Un-named". Write the authors from the document metadata, joined, or nothing when there are none; deterministic, like the rest of the output. Found in the spike of item 203, 2026-11-21.
+
+Built: the core properties get the authors joined with "; " as before, and an empty creator and last modified by when there are none, where the docx library wrote "Un-named".
 
 <!-- stanza: #efe87bj9a5 -->
 ### B-151: Link check: an explicit command `stanza check-links` for external addresses
