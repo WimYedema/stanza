@@ -20,10 +20,25 @@ import { plainCell } from './table-cell.js';
 const text = (value: string): Text => ({ type: 'text', text: value, marks: [] });
 const cell = (value: string) => plainCell([text(value)]);
 
-/** An entry of a cover with the metadata filled in: a block, or an image. */
+/**
+ * An entry of a cover with the metadata filled in: a block, or an image. A block keeps the entry it
+ * was filled from, so that the document editor can make its tokens fields (ADR 0143).
+ */
 export type CoverItem =
-  | { readonly kind: 'block'; readonly block: Block }
+  | {
+      readonly kind: 'block';
+      readonly block: Block;
+      readonly entry?: Exclude<CoverEntry, { kind: 'image' }>;
+    }
   | { readonly kind: 'image'; readonly image: CoverImage };
+
+/**
+ * How entries are filled. The document editor keeps the empty ones, so that their fields can be
+ * typed into (ADR 0143); the build leaves them out.
+ */
+export interface FillOptions {
+  readonly keepEmpty?: boolean;
+}
 
 /** A row of a cover with the metadata filled in. A list cover is one row that grows. */
 export interface FilledCoverRow {
@@ -43,33 +58,42 @@ export const COVER_END_RESERVE_PT = 2;
  * a row without a value are left out, and so is a table without rows. A cover table has no header
  * row. An image is never empty.
  */
-function fillEntry(entry: CoverEntry, meta: DocumentMeta): CoverItem | undefined {
+function fillEntry(
+  entry: CoverEntry,
+  meta: DocumentMeta,
+  options: FillOptions,
+): CoverItem | undefined {
   if (entry.kind === 'image') return { kind: 'image', image: entry };
   if (entry.kind === 'paragraph') {
     const content = slotText(entry.text, meta);
-    if (content === '') return undefined;
+    if (content === '' && options.keepEmpty !== true) return undefined;
     return {
       kind: 'block',
+      entry,
       block: {
         type: 'paragraph',
         ...(entry.style !== undefined ? { style: entry.style } : {}),
-        content: [text(content)],
+        content: content === '' ? [] : [text(content)],
       },
     };
   }
   const rows = entry.rows.flatMap((row) => {
     const value = slotText(row.value, meta);
-    return value === '' ? [] : [[cell(row.label), cell(value)]];
+    return value === '' && options.keepEmpty !== true ? [] : [[cell(row.label), cell(value)]];
   });
   return rows.length === 0
     ? undefined
-    : { kind: 'block', block: { type: 'table', style: entry.style, header: [], rows } };
+    : { kind: 'block', entry, block: { type: 'table', style: entry.style, header: [], rows } };
 }
 
-/** The entries with the metadata filled in, in order, without the empty ones. */
-export const fillEntries = (entries: readonly CoverEntry[], meta: DocumentMeta): CoverItem[] =>
+/** The entries with the metadata filled in, in order, without the empty ones unless kept. */
+export const fillEntries = (
+  entries: readonly CoverEntry[],
+  meta: DocumentMeta,
+  options: FillOptions = {},
+): CoverItem[] =>
   entries.flatMap((entry) => {
-    const item = fillEntry(entry, meta);
+    const item = fillEntry(entry, meta, options);
     return item === undefined ? [] : [item];
   });
 
@@ -77,9 +101,13 @@ export const fillEntries = (entries: readonly CoverEntry[], meta: DocumentMeta):
  * The entries of a list cover with the metadata filled in, as one row that grows, or undefined when
  * no entry is left, so that the cover is not written.
  */
-export function fillCover(cover: Cover, meta: DocumentMeta): readonly FilledCoverRow[] | undefined {
+export function fillCover(
+  cover: Cover,
+  meta: DocumentMeta,
+  options: FillOptions = {},
+): readonly FilledCoverRow[] | undefined {
   const entries = coverEntries(cover);
-  const items = fillEntries(entries, meta);
+  const items = fillEntries(entries, meta, options);
   return items.length > 0 ? [{ height: { kind: 'auto' }, valign: 'top', items }] : undefined;
 }
 
@@ -172,14 +200,18 @@ export interface FilledArea extends PlacedArea {
  * The areas of a grid with the metadata filled in, or undefined when no entry is left, so that the
  * cover is not written. Empty areas stay, since they hold their place.
  */
-export function fillGrid(grid: CoverGrid, meta: DocumentMeta): readonly FilledArea[] | undefined {
+export function fillGrid(
+  grid: CoverGrid,
+  meta: DocumentMeta,
+  options: FillOptions = {},
+): readonly FilledArea[] | undefined {
   const areas = placeAreas(grid.areas, grid.columns.length).areas.map((placed) => {
     const area = grid.area[placed.name];
     return {
       ...placed,
       valign: area?.valign ?? 'top',
       ...(area?.background !== undefined ? { background: area.background } : {}),
-      items: area === undefined ? [] : fillEntries(area.content, meta),
+      items: area === undefined ? [] : fillEntries(area.content, meta, options),
     };
   });
   return areas.some((area) => area.items.length > 0) ? areas : undefined;

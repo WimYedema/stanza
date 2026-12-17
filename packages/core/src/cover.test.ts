@@ -7,6 +7,7 @@ import {
   coverRowHeightsPt,
   coverGrid,
   fillCover,
+  fillEntries,
   fillGrid,
   titleBlockBlocks,
 } from './cover.js';
@@ -97,6 +98,28 @@ describe('cover rows', () => {
     text: [token('title')],
   };
   const missing: CoverEntry = { kind: 'paragraph', text: [field('none')] };
+
+  it('keeps the empty entries for the document editor, each with its entry (ADR 0143)', () => {
+    const table: CoverEntry = {
+      kind: 'table',
+      style: style('table'),
+      rows: [
+        { label: 'Site', value: [field('none')] },
+        { label: 'Title', value: [token('title')] },
+      ],
+    };
+    // The build leaves out what is empty.
+    expect(fillEntries([missing, table], meta).map((item) => item.kind)).toEqual(['block']);
+    const kept = fillEntries([missing, title, table], meta, { keepEmpty: true });
+    expect(kept.map((item) => (item.kind === 'block' ? item.entry : undefined))).toEqual([
+      missing,
+      title,
+      table,
+    ]);
+    const rows =
+      kept[2]?.kind === 'block' && kept[2].block.type === 'table' ? kept[2].block.rows : [];
+    expect(rows).toHaveLength(2);
+  });
 
   it('keeps every row of a grid, with empty ones, and leaves images in place', () => {
     const rows = fillGrid(

@@ -11,6 +11,7 @@ import {
   DEFAULT_PAGE_TEMPLATE_NAME,
   diagramImageKey,
   type Diagnostic,
+  type DocumentMeta,
   type Document,
   type FieldDeclaration,
   type StyleName,
@@ -37,6 +38,7 @@ import { inlineDiagnostics } from './inline-diagnostics.js';
 import { createChangesBar } from './changes.js';
 import { createNotices } from './notices.js';
 import { createMetadataPanel } from './metadata.js';
+import { createTitleMatterFields, withProperty } from './title-matter.js';
 import { createFigurePrompt } from './figure-prompt.js';
 import { chooseDocumentAroundText } from './around-text.js';
 import { createDiagrams } from './diagrams.js';
@@ -107,6 +109,10 @@ let removedFromOutside = 0;
 let documentChanges = 0;
 let ready = false;
 let metadataPending = false;
+/** Where the properties edit that waits came from: the Properties tab, or a field on the page. */
+let metadataFrom: 'panel' | 'fields' = 'panel';
+/** The declarations of the project's fields, for the labels of the fields on the page. */
+let projectFields: ReadonlyMap<string, FieldDeclaration> | undefined;
 
 const fieldMap = (
   fields: readonly MetadataField[] | undefined,
@@ -271,25 +277,30 @@ element('editor').addEventListener('dblclick', (event) => {
 });
 /** The properties of the document, in the Properties tab when the document is chosen (item 257). */
 const metadataPanel = document.createElement('section');
+/**
+ * Sends new properties to the host as one edit of the front matter (ADR 0080): from the Properties
+ * tab, or from a field of the title matter (ADR 0143). Returns why not, when it cannot.
+ */
+function sendMetadata(meta: DocumentMeta, from: 'panel' | 'fields'): string | undefined {
+  const result = editor?.getDocument();
+  if (!ready || metadataPending || result?.document === undefined) {
+    return 'The document is not ready for a properties edit.';
+  }
+  const text = serializeDocument({ ...result.document, meta });
+  if (outgoing.text.length > MAX_TEXT_LENGTH || text.length > MAX_TEXT_LENGTH) {
+    return `Properties cannot be applied: the document exceeds ${String(MAX_TEXT_LENGTH)} characters.`;
+  }
+  outgoing.flush();
+  metadataPending = true;
+  metadataFrom = from;
+  setReady(ready);
+  send({ type: 'metadata-change', before: outgoing.text, text });
+  return undefined;
+}
 const metadata = createMetadataPanel(metadataPanel, {
   apply: (meta) => {
-    const result = editor?.getDocument();
-    if (!ready || result?.document === undefined) {
-      metadata.complete({ ok: false, message: 'The document is not ready for a properties edit.' });
-      return;
-    }
-    const text = serializeDocument({ ...result.document, meta });
-    if (outgoing.text.length > MAX_TEXT_LENGTH || text.length > MAX_TEXT_LENGTH) {
-      metadata.complete({
-        ok: false,
-        message: `Properties cannot be applied: the document exceeds ${String(MAX_TEXT_LENGTH)} characters.`,
-      });
-      return;
-    }
-    outgoing.flush();
-    metadataPending = true;
-    setReady(ready);
-    send({ type: 'metadata-change', before: outgoing.text, text });
+    const refused = sendMetadata(meta, 'panel');
+    if (refused !== undefined) metadata.complete({ ok: false, message: refused });
   },
   openProject: () => {
     send({ type: 'open-project' });
@@ -481,11 +492,27 @@ const changes = createChangesBar(element('changes'), {
     showChanges();
   },
 });
+/** The title matter written on the page (ADR 0143): the fields of the cover and the title block. */
+const titleMatter = createTitleMatterFields({
+  fields: () => projectFields,
+  editable: () => ready && !metadataPending && editor !== undefined,
+  write: (key, value) => {
+    const current = editor?.getDocument().document;
+    if (current === undefined) return;
+    const refused = sendMetadata(withProperty(current.meta, key, value, projectFields), 'fields');
+    if (refused !== undefined) say(refused);
+  },
+  toBody: () => {
+    editor?.setPosition({ block: 0, offset: 0 });
+    editor?.focus();
+  },
+});
 const pages = createSheet({
   cover: element('cover'),
   titleBlock: element('title-block'),
   header: element('header'),
   footer: element('footer'),
+  fields: titleMatter,
   ...(nonce !== undefined ? { nonce } : {}),
 });
 /**
@@ -606,7 +633,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   metadata.complete({ ok: true, meta: parsed.document.meta });
   metadata.update({
     defaults: message.defaults,
-    fields: fieldMap(message.fields),
+    fields: (projectFields = fieldMap(message.fields)),
     templates: templateNames(sheet.stylesheet),
   });
   say('');
@@ -749,8 +776,11 @@ function metadataResult(message: Extract<HostMessage, { type: 'metadata-result' 
     pathBar.refresh();
     outgoing.text = message.text;
     pages.update({ document: parsed.document });
-    metadata.complete({ ok: true, meta: parsed.document.meta });
-  } else metadata.complete({ ok: false, message: message.message });
+    // A field on the page leaves a draft of the Properties tab as it is.
+    if (metadataFrom === 'fields') metadata.update({ meta: parsed.document.meta }, true);
+    else metadata.complete({ ok: true, meta: parsed.document.meta });
+  } else if (metadataFrom === 'fields') say(message.message);
+  else metadata.complete({ ok: false, message: message.message });
   setReady(ready);
 }
 
@@ -846,7 +876,7 @@ function handle(message: HostMessage): void {
       externalText(message);
       return;
     case 'metadata-fields':
-      metadata.update({ fields: fieldMap(message.fields) });
+      metadata.update({ fields: (projectFields = fieldMap(message.fields)) });
       return;
     case 'metadata-result':
       metadataResult(message);

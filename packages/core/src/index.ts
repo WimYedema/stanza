@@ -208,6 +208,7 @@ export {
   fillEntries,
   titleBlockBlocks,
   type CoverItem,
+  type FillOptions,
   type FilledArea,
   type FilledCoverRow,
   type GridShape,
