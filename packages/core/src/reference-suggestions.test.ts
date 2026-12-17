@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Block, Document } from './document.js';
 import { isNodeId, type NodeId } from './ids.js';
-import { referenceGroups, suggestReferences, type RowCandidate } from './reference-suggestions.js';
+import {
+  documentHeadings,
+  referenceGroups,
+  suggestReferences,
+  type OtherDocumentHeadings,
+  type ReferenceSuggestion,
+  type RowCandidate,
+} from './reference-suggestions.js';
 import { plainStyle, sheet } from './stylesheet.testing.js';
 
 function id(value: string): NodeId {
@@ -220,6 +227,71 @@ describe('referenceGroups (item 322)', () => {
       'Headings, figures and tables',
       'Action',
       'Risk',
+    ]);
+  });
+});
+
+describe('referenceGroups with the headings of other documents (B-125)', () => {
+  const elsewhere = (key: string, level: 1 | 2, text: string): ReferenceSuggestion => ({
+    id: id(key),
+    kind: 'heading',
+    level,
+    text,
+  });
+  const own: Document = { meta: { fields: {} }, blocks: [heading('k7m2q9x4zb', 'Overview', 1)] };
+  const others: OtherDocumentHeadings[] = [
+    {
+      path: 'documents/design.stanza.md',
+      title: 'Design',
+      headings: [
+        elsewhere('d1d1d1d1d1', 1, 'Pumps'),
+        elsewhere('d2d2d2d2d2', 2, 'Overview of pumps'),
+      ],
+    },
+    {
+      path: 'documents/plan.stanza.md',
+      title: 'Plan',
+      headings: [elsewhere('p1p1p1p1p1', 1, 'Dates')],
+    },
+  ];
+  const summary = (query: string) =>
+    referenceGroups(own, [], query, {}, 3, others).map((group) => [
+      group.label,
+      group.kind === 'blocks' ? (group.document ?? '') : '',
+      group.suggestions.map((suggestion) =>
+        'key' in suggestion ? suggestion.key : suggestion.text,
+      ),
+    ]);
+
+  it('lists this document first, then each other document by its title, in order', () => {
+    expect(summary('')).toEqual([
+      ['Headings, figures and tables', '', ['Overview']],
+      ['Design', 'documents/design.stanza.md', ['Pumps', 'Overview of pumps']],
+      ['Plan', 'documents/plan.stanza.md', ['Dates']],
+    ]);
+  });
+
+  it('keeps only the documents with a match when something matches', () => {
+    expect(summary('pumps')).toEqual([
+      ['Design', 'documents/design.stanza.md', ['Pumps', 'Overview of pumps']],
+    ]);
+    expect(summary('overview')).toEqual([
+      ['Headings, figures and tables', '', ['Overview']],
+      ['Design', 'documents/design.stanza.md', ['Overview of pumps']],
+    ]);
+  });
+
+  it('lists everything when nothing matches', () => {
+    expect(summary('zzz').map(([label]) => label)).toEqual([
+      'Headings, figures and tables',
+      'Design',
+      'Plan',
+    ]);
+  });
+
+  it('gives the headings of a document with their numbers, and no figures or tables', () => {
+    expect(documentHeadings(own).map((each) => [each.kind, each.text])).toEqual([
+      ['heading', 'Overview'],
     ]);
   });
 });

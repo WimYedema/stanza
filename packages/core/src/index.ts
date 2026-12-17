@@ -143,8 +143,10 @@ export {
 } from './reference-links.js';
 export {
   ROWS_PER_GROUP,
+  documentHeadings,
   referenceGroups,
   suggestReferences,
+  type OtherDocumentHeadings,
   type ReferenceGroup,
   type ReferenceSuggestion,
   type RowCandidate,

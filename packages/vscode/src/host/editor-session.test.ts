@@ -155,6 +155,14 @@ describe('starting', () => {
           type: 'project-ready',
           usedIds: ['a1b2c3d4e5'],
           dataSets: [],
+          // The headings of the other document, for the list of references (B-125).
+          otherHeadings: [
+            {
+              path: 'documents/other.stanza.md',
+              title: 'T',
+              headings: [{ id: 'a1b2c3d4e5', kind: 'heading', level: 1, text: 'Other' }],
+            },
+          ],
         });
       });
     } finally {
@@ -271,6 +279,14 @@ describe('starting', () => {
         type: 'project-ready',
         usedIds: ['a1b2c3d4e5'],
         dataSets: [],
+        // The headings of the other document, for the list of references (B-125).
+        otherHeadings: [
+          {
+            path: 'documents/other.stanza.md',
+            title: 'T',
+            headings: [{ id: 'a1b2c3d4e5', kind: 'heading', level: 1, text: 'Other' }],
+          },
+        ],
       });
     });
   });

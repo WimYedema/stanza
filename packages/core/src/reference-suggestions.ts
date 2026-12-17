@@ -158,6 +158,8 @@ export type ReferenceGroup =
       readonly label: string;
       readonly suggestions: readonly ReferenceSuggestion[];
       readonly more: 0;
+      /** The path of the other document of the project that the headings are in (B-125). */
+      readonly document?: string;
     }
   | {
       readonly kind: 'rows';
@@ -212,6 +214,47 @@ function narrowing(
 }
 
 /**
+ * The headings of another document of the project, which a reference can point at as it points at
+ * the headings of its own document (ADR 0073, B-125), and the title that names their group.
+ */
+export interface OtherDocumentHeadings {
+  readonly path: string;
+  readonly title: string;
+  readonly headings: readonly ReferenceSuggestion[];
+}
+
+/** The headings of a document with their numbers, for the lists of the other documents (B-125). */
+export function documentHeadings(
+  document: Document,
+  stylesheet: Pick<Stylesheet, 'captions'> = {},
+): readonly ReferenceSuggestion[] {
+  return suggestReferences(document, '', stylesheet).filter(
+    (suggestion) => suggestion.kind === 'heading',
+  );
+}
+
+/** The headings of another document that match what was looked for, best first, as for this one. */
+function matchedHeadings(
+  headings: readonly ReferenceSuggestion[],
+  wanted: string,
+): readonly ReferenceSuggestion[] {
+  if (wanted === '') return headings;
+  const rank = (suggestion: ReferenceSuggestion): number =>
+    suggestion.match === undefined ? MATCH_ORDER.length : MATCH_ORDER.indexOf(suggestion.match);
+  return headings
+    .flatMap((heading) => {
+      const match = better(
+        matchOf(heading.text, wanted),
+        heading.number === undefined
+          ? undefined
+          : matchOf(`${heading.number} ${heading.text}`, wanted),
+      );
+      return match === undefined ? [] : [{ ...heading, match }];
+    })
+    .sort((a, b) => rank(a) - rank(b));
+}
+
+/**
  * The list of "Make reference" (item 322): the headings, figures and tables of the document as
  * one group, as `suggestReferences` gives them, then a group per record type with the rows of its
  * tables. Search first: what is looked for, often the selected text, puts an exact key first, then
@@ -226,6 +269,7 @@ export function referenceGroups(
   query: string,
   stylesheet: Pick<Stylesheet, 'captions'> = {},
   perGroup = ROWS_PER_GROUP,
+  others: readonly OtherDocumentHeadings[] = [],
 ): readonly ReferenceGroup[] {
   const narrowed = narrowing(rows, query);
   const wanted = normalized(narrowed?.query ?? query);
@@ -248,7 +292,13 @@ export function referenceGroups(
   const rowsMatch = [...byType.values()].some((list) =>
     list.some((row) => row.match !== undefined),
   );
-  const looking = wanted !== '' && (blocksMatch || rowsMatch);
+  // The headings of the other documents, which a narrowing to a record type leaves out (B-125).
+  const elsewhere =
+    narrowed === undefined
+      ? others.map((other) => ({ other, matched: matchedHeadings(other.headings, wanted) }))
+      : [];
+  const elsewhereMatch = wanted !== '' && elsewhere.some(({ matched }) => matched.length > 0);
+  const looking = wanted !== '' && (blocksMatch || rowsMatch || elsewhereMatch);
 
   const groups: { readonly group: ReferenceGroup; readonly best: number }[] = [];
   if (blocks.length > 0 && (!looking || blocksMatch)) {
@@ -284,6 +334,23 @@ export function referenceGroups(
         more: Math.max(0, found.length - perGroup),
       },
       best: Math.min(...found.map(rank)),
+    });
+  }
+  // The other documents come after this one's blocks and its rows, in the order of the project,
+  // and only with a match when something matched; with nothing looked for, all of their headings.
+  for (const [index, { other, matched }] of elsewhere.entries()) {
+    // When nothing matched anywhere, everything is listed, as for this document.
+    const headings = looking ? matched : other.headings;
+    if (headings.length === 0) continue;
+    groups.push({
+      group: {
+        kind: 'blocks',
+        label: other.title,
+        suggestions: headings,
+        more: 0,
+        document: other.path,
+      },
+      best: UNMATCHED + 1 + index,
     });
   }
   // Also stable: with nothing looked for, the document's blocks come first, then the types.

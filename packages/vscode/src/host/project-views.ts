@@ -1,7 +1,7 @@
 /** What the document editor's webview is sent of the loaded project, as plain data. */
-import { collectBlockIds, type ProjectSettings } from '@stanza/core';
+import { collectBlockIds, documentHeadings, type ProjectSettings } from '@stanza/core';
 import type { LoadedProject } from '@stanza/project';
-import type { InlineDiagnostic, MetadataField } from '../shared/protocol.js';
+import type { InlineDiagnostic, MetadataField, OtherDocumentHeadings } from '../shared/protocol.js';
 
 /** The fields of the metadata of the project's documents, for the properties panel. */
 export const metadataFields = (settings: ProjectSettings): readonly MetadataField[] | undefined =>
@@ -15,6 +15,28 @@ export function usedIds(loaded: LoadedProject, own: string): readonly string[] {
     .filter((entry) => entry.path !== own)
     .flatMap((entry) => collectBlockIds(entry.document).map((block) => block.id))
     .sort();
+}
+
+/**
+ * The headings of the other documents of the project, in its order, for the list of references
+ * (ADR 0073, B-125): each document by its title, or by its path when it has none.
+ */
+export function otherHeadings(loaded: LoadedProject, own: string): OtherDocumentHeadings[] {
+  const stylesheet = loaded.stylesheet ?? {};
+  return loaded.documents
+    .filter((entry) => entry.path !== own)
+    .map((entry) => ({
+      path: entry.path,
+      title: entry.document.meta.title ?? entry.path,
+      headings: documentHeadings(entry.document, stylesheet).map((heading) => ({
+        id: heading.id,
+        kind: 'heading' as const,
+        level: heading.level,
+        text: heading.text,
+        ...(heading.number !== undefined ? { number: heading.number } : {}),
+      })),
+    }))
+    .filter((entry) => entry.headings.length > 0);
 }
 
 /** What the checks of the project say about one of its documents, for the editor to show. */

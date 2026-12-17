@@ -2,7 +2,7 @@
  * The messages from the extension host to the document editor's webview, and their parser, which
  * the webview runs on what it receives.
  */
-import { isRecord, isStringList } from './checks.js';
+import { NODE_ID, isRecord, isStringList } from './checks.js';
 import { type DroppedImage, parseImages } from './images.js';
 import {
   type ReviewRoundView,
@@ -38,6 +38,22 @@ import {
   parseMetadataFields,
 } from './document.js';
 
+/**
+ * The headings of another document of the project, as plain data (B-125): what core's
+ * `OtherDocumentHeadings` holds, for the list of references.
+ */
+export interface OtherDocumentHeadings {
+  readonly path: string;
+  readonly title: string;
+  readonly headings: readonly {
+    readonly id: string;
+    readonly kind: 'heading';
+    readonly level: 1 | 2 | 3 | 4 | 5 | 6;
+    readonly text: string;
+    readonly number?: string;
+  }[];
+}
+
 export type HostMessage =
   /**
    * Starts the editor with a document, the stylesheet, the defaults of the project, which the
@@ -62,6 +78,8 @@ export type HostMessage =
       readonly dismissedHints?: readonly string[];
       /** Whether this person has Show keys on (ADR 0145). */
       readonly showKeys?: true;
+      /** The headings of the other documents, when the project is read already (B-125). */
+      readonly otherHeadings?: readonly OtherDocumentHeadings[];
     }
   | { readonly type: 'record-types'; readonly types: readonly RecordTypeView[] }
   | { readonly type: 'records'; readonly records: readonly RecordsView[] }
@@ -78,6 +96,8 @@ export type HostMessage =
       readonly usedIds: readonly string[];
       /** The sets of data for the views (ADR 0111). */
       readonly dataSets?: readonly DataSetView[];
+      /** The headings of the other documents, for the list of references (B-125). */
+      readonly otherHeadings?: readonly OtherDocumentHeadings[];
     }
   /**
    * The document changed in another way, for example by Git or in the text editor. The blocks that
@@ -107,6 +127,8 @@ export type HostMessage =
     }
   | { readonly type: 'defaults'; readonly defaults: Defaults }
   | { readonly type: 'used-ids'; readonly ids: readonly string[] }
+  /** The headings of the other documents of the project, for the list of references (B-125). */
+  | { readonly type: 'other-headings'; readonly documents: readonly OtherDocumentHeadings[] }
   /** Scroll to a top-level block of the document and put the cursor at its start. */
   /** Scrolls to a top-level block, or to a row of the body of the table there (ADR 0121). */
   | { readonly type: 'reveal'; readonly block: number; readonly row?: number }
@@ -188,6 +210,8 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       if (dismissedHints !== undefined && !isStringList(dismissedHints)) return undefined;
       const showKeys: unknown = value['showKeys'];
       if (showKeys !== undefined && showKeys !== true) return undefined;
+      const otherHeadings = parseOtherHeadings(value['otherHeadings']);
+      if (value['otherHeadings'] !== undefined && otherHeadings === undefined) return undefined;
       return {
         type: 'init',
         documentText,
@@ -202,6 +226,7 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         ...(records !== undefined ? { records } : {}),
         ...(dismissedHints !== undefined ? { dismissedHints } : {}),
         ...(showKeys === true ? { showKeys } : {}),
+        ...(otherHeadings !== undefined ? { otherHeadings } : {}),
       };
     }
     case 'records': {
@@ -233,10 +258,17 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     case 'project-ready': {
       const { usedIds, dataSets } = value;
       if (!isStringList(usedIds)) return undefined;
-      if (dataSets === undefined) return { type: 'project-ready', usedIds };
-      return Array.isArray(dataSets) && dataSets.every(isDataSetView)
-        ? { type: 'project-ready', usedIds, dataSets: dataSets as DataSetView[] }
-        : undefined;
+      if (dataSets !== undefined && !(Array.isArray(dataSets) && dataSets.every(isDataSetView))) {
+        return undefined;
+      }
+      const otherHeadings = parseOtherHeadings(value['otherHeadings']);
+      if (value['otherHeadings'] !== undefined && otherHeadings === undefined) return undefined;
+      return {
+        type: 'project-ready',
+        usedIds,
+        ...(dataSets !== undefined ? { dataSets: dataSets as DataSetView[] } : {}),
+        ...(otherHeadings !== undefined ? { otherHeadings } : {}),
+      };
     }
     case 'defaults': {
       const defaults = parseDefaults(value['defaults']);
@@ -267,6 +299,10 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     case 'used-ids': {
       const ids = value['ids'];
       return isStringList(ids) ? { type: 'used-ids', ids } : undefined;
+    }
+    case 'other-headings': {
+      const documents = parseOtherHeadings(value['documents']);
+      return documents === undefined ? undefined : { type: 'other-headings', documents };
     }
     case 'measure-actions': {
       const runs = value['runs'];
@@ -366,4 +402,40 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     default:
       return undefined;
   }
+}
+
+/** A heading of another document as the host sends it: an ID, a level, a text and its number. */
+function isOtherHeading(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { id, kind, level, text, number } = value;
+  return (
+    typeof id === 'string' &&
+    NODE_ID.test(id) &&
+    kind === 'heading' &&
+    typeof level === 'number' &&
+    Number.isInteger(level) &&
+    level >= 1 &&
+    level <= 6 &&
+    typeof text === 'string' &&
+    (number === undefined || typeof number === 'string')
+  );
+}
+
+/** The headings of another document: its path, its title and its headings. */
+function isOtherHeadings(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { path, title, headings } = value;
+  return (
+    typeof path === 'string' &&
+    typeof title === 'string' &&
+    Array.isArray(headings) &&
+    headings.every(isOtherHeading)
+  );
+}
+
+/** The headings of the other documents, or undefined when they are not that. */
+function parseOtherHeadings(value: unknown): readonly OtherDocumentHeadings[] | undefined {
+  return Array.isArray(value) && value.every(isOtherHeadings)
+    ? (value as OtherDocumentHeadings[])
+    : undefined;
 }
