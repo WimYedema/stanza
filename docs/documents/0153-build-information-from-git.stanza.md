@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Build information from Git"
 type: "adr"
+decided: "2026-12-17"
 items:
   - "B-29"
 number: "0153"
@@ -13,7 +14,7 @@ packages:
 refines:
   - "0084"
   - "0019"
-status: "Proposed"
+status: "Accepted"
 summary: "The `version` and a new `date` token of headers, footers and covers come from the project's Git: the tag at the commit, or the last tag with a draft marker; the date is the commit's, never the clock; the front matter and `--doc-version` override them."
 topic: "Project and CLI"
 ---
@@ -21,7 +22,7 @@ topic: "Project and CLI"
 <!-- stanza: #fp9bqjha1f -->
 # Build information from Git
 
-Backlog item B-29. Refines ADR 0084, which reads the revision of each document from Git for its stamp, and ADR 0019, the tokens of the header and footer.
+Backlog item B-29. Refines ADR 0084, which reads the revision of each document from Git for its stamp, and ADR 0019, the tokens of the header and footer. Decided with the product owner on 2026-12-17.
 
 <!-- stanza: #av3zsbp0dj -->
 ## Context
