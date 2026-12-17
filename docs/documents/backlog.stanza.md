@@ -486,6 +486,14 @@ GitHub issue #62, 2026-12-10. A tool in another repository, with its own VS Code
 
 GitHub issue #69, 2026-12-14. After `npm link --workspace @stanza/cli`, moving or removing the checkout leaves a `stanza` command that fails with Node's `MODULE_NOT_FOUND`, before Stanza runs, so Stanza cannot explain it. Add to the README's install section how to see where the global link points (`npm ls -g @stanza/cli`), how to tell a missing checkout from one that is not built (`packages/cli/dist/main.js` missing), and how to remove the link (`npm rm -g @stanza/cli`) and link a built checkout again.
 
+<!-- stanza: #3bgaf4bn1t -->
+### B-432: Docs that merge without conflicts
+
+- size: S
+- done: 2026-12-17
+
+Every pull request conflicted with every other in `backlog-done`, the priorities and the ADR index, and two pull requests took the same ADR number. Decided in ADR 0150 with the product owner on 2026-12-17: a done item stays in place until the release moves it to the release notes (`scripts/release-notes.mjs`), the priorities do not say what is done, the ADR index is not written into its file (a view with `written: false`), and ADR numbers that clash are caught by the checks and renumbered by `scripts/adr-renumber.mjs`.
+
 <!-- stanza: #3rsa6m95we -->
 ## Theme: Remote areas and review
 

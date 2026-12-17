@@ -56,6 +56,9 @@ document-types:
       heading: '{number}: {title}'
   backlog-done:
     records: { type: backlog-item, level: 2, body: text, heading: '{number}: {title}' }
+  # The items done for a release, moved from the backlog when it is released (ADR 0150).
+  release-notes:
+    records: { type: backlog-item, level: 2, body: text, heading: '{number}: {title}' }
 data:
   adrs: { documents: adr }
-  backlog: { sections: [backlog, backlog-done] }
+  backlog: { sections: [backlog, backlog-done, release-notes] }

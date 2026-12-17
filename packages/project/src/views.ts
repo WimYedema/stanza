@@ -258,6 +258,12 @@ function withWritten(
   formats: ValueFormats | undefined,
 ): StanzaBlock {
   const { view, table, diagnostics } = drawn(block, data, formats);
+  // A view that says its rows are not written has none in the file (ADR 0150).
+  if (view?.written === false) {
+    return Object.fromEntries(
+      Object.entries(block).filter(([name]) => name !== 'written'),
+    ) as StanzaBlock;
+  }
   // A view with an error, or of a set with errors, keeps the rows written last.
   if (
     view === undefined ||

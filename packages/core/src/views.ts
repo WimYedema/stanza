@@ -46,9 +46,11 @@ export interface ViewDefinition {
   readonly sort: readonly ViewSort[];
   /** For a key-value view: the key of the one record to show. */
   readonly key?: string;
+  /** False when its rows are not written into the file (ADR 0150): drawn only. */
+  readonly written?: false;
 }
 
-const VIEW_KEYS = ['data', 'layout', 'fields', 'filter', 'sort', 'key'] as const;
+const VIEW_KEYS = ['data', 'layout', 'fields', 'filter', 'sort', 'key', 'written'] as const;
 
 const kind = (value: unknown): string =>
   value === null
@@ -174,6 +176,13 @@ export function readView(body: unknown): {
     }
   }
 
+  // Whether the rows are written into the file (ADR 0150); true is the default and is not kept.
+  let written: false | undefined;
+  if (map.written === false) written = false;
+  else if (map.written !== undefined && map.written !== true) {
+    invalid(`"written" is true or false; found ${kind(map.written)}.`, 'written');
+  }
+
   if (data === undefined) return { view: undefined, diagnostics };
   return {
     view: {
@@ -183,6 +192,7 @@ export function readView(body: unknown): {
       filter,
       sort,
       ...(key !== undefined ? { key } : {}),
+      ...(written !== undefined ? { written } : {}),
     },
     diagnostics,
   };

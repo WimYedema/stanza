@@ -267,6 +267,22 @@ describe('views written into the file (ADR 0120)', () => {
     expect(storage.texts.get('documents/report.stanza.md')).toBe(report(OPEN, WRITTEN));
   });
 
+  it('are not written, and not checked, for a view with written: false (ADR 0150)', async () => {
+    const drawnOnly = view(
+      'a1b2c3d4e5',
+      'data: risks\nwritten: false\nfields: [name, status]\nfilter: { status: open }\n',
+    );
+    expect(await outOfDate(report(drawnOnly))).toEqual([]);
+    const unchanged = await formatProject(project(report(drawnOnly)), { check: true });
+    expect(unchanged.files.find((f) => f.path === 'documents/report.stanza.md')?.status).toBe(
+      'unchanged',
+    );
+    // Rows written before go when the file is formatted.
+    const storage = project(report(drawnOnly, WRITTEN));
+    await formatProject(storage, { check: false });
+    expect(storage.texts.get('documents/report.stanza.md')).toBe(report(drawnOnly));
+  });
+
   it('are kept as they were by a view that cannot be drawn', async () => {
     const unknown = report(view('a1b2c3d4e5', 'data: hazards\n'), WRITTEN);
     expect(await outOfDate(unknown)).toEqual([]);
