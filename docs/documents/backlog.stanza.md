@@ -73,8 +73,11 @@ Built (ADR 0151): tables of one set are one data set of the kind `tables`, whose
 
 - size: M
 - depends-on: B-433
+- done: 2026-12-17
 
 Decided in ADR 0151 with the product owner on 2026-12-17. A record type may be `types/<name>.yaml` next to `stanza.yaml`, with what an entry of `record-types` holds. Loading reads `types/` in the order of the names, reports a name in both places as an error at both, and a file whose name is no record name. Stanza writes a type it makes (Set column types, Create data set of ADR 0127) to its own file; the editors that change a type (Add field, the data editor, the Properties tab) write to the file it is in. `stanza new project` makes no `types/` until a type is made. After release 0.7.0.
+
+Built (ADR 0151): `parseProject` takes the types of `types/`, which `loadProject` reads, and the problems of a type in its file are given at its file, with the path in it. The steps of a change go through `editProjectFiles`, which sends each to the file its type is in and writes a new type to a file of its own: Set column types, Create data set, Add property and the data editor use it. The data editor keeps a type file it changed unsaved, as a data file, and saves it with `stanza.yaml`; it makes no type. The document list commands and Edit styles read `types/` too. The `action` type of the risk-register example is `types/action.yaml`.
 
 <!-- stanza: #kdv3hv2h14 -->
 ### B-412: Hint: a table that looks like data

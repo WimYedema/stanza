@@ -4,7 +4,7 @@ import {
   type SectionRule,
   type TypedDocument,
 } from '@stanza/core';
-import { editProjectDataSteps, type DataStep, type DataValue } from '@stanza/format';
+import { editProjectFiles, type DataStep, type DataValue, type ProjectFiles } from '@stanza/format';
 import type {
   SectionChange,
   SectionContentView,
@@ -83,13 +83,13 @@ export function sectionSteps(type: DocumentType, index: number, change: SectionC
  * `stanza.yaml` invalid.
  */
 export function sectionEffect(
-  text: string,
+  files: ProjectFiles,
   documents: readonly TypedDocument[],
   type: DocumentType,
   index: number,
   change: SectionChange,
 ): SectionEffectView {
-  const edit = editProjectDataSteps(text, sectionSteps(type, index, change));
+  const edit = editProjectFiles(files, sectionSteps(type, index, change));
   const effect = documentTypeChangeEffect(
     type,
     changedDocumentType(type, index, change),

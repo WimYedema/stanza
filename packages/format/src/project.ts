@@ -13,6 +13,7 @@ import {
   type ProjectDefaults,
   type ProjectSettings,
   type LinkSchemes,
+  type RecordType,
   type ReviewProtection,
 } from '@stanza/core';
 import {
@@ -198,8 +199,43 @@ function readChecks(data: Data, report: Report): ReadonlyMap<string, CheckLevel>
   return levels;
 }
 
-/** Reads a project file. Problems in the file are reported and the rest is still read. */
-export function parseProject(source: string): ProjectParseResult {
+/** The record types of the project file, then those of their own files that it does not have. */
+function withTypeFiles(
+  own: readonly RecordType[] | undefined,
+  files: readonly RecordType[],
+  report: Report,
+): readonly RecordType[] | undefined {
+  if (files.length === 0) return own;
+  const names = new Set((own ?? []).map((type) => type.name));
+  for (const type of files) {
+    if (names.has(type.name)) {
+      report(
+        'duplicate-record-type',
+        `The record type "${type.name}" is also in types/${type.name}.yaml; a type is in one place.`,
+        join('record-types', type.name),
+      );
+    }
+  }
+  return [...(own ?? []), ...files.filter((type) => !names.has(type.name))];
+}
+
+/** What a project file is read with, from outside it. */
+export interface ProjectParseOptions {
+  /**
+   * The record types in files of their own (ADR 0151), in the order of their names. They follow
+   * those of `record-types`; one with the name of a type there is left out, and reported.
+   */
+  readonly types?: readonly RecordType[];
+}
+
+/**
+ * Reads a project file. Problems in the file are reported and the rest is still read. The record
+ * types in files of their own are needed for the meaning of the rest, such as a set of their type.
+ */
+export function parseProject(
+  source: string,
+  options: ProjectParseOptions = {},
+): ProjectParseResult {
   const diagnostics: Diagnostic[] = [];
   const report: Report = (code, message, path) => {
     diagnostics.push({ severity: 'error', code, message, path });
@@ -240,7 +276,7 @@ export function parseProject(source: string): ProjectParseResult {
   const documents = readDocuments(data, report);
   const linkSchemes = readLinkSchemes(data, report);
   const reviewProtection = readReviewProtection(data, report);
-  const recordTypes = readRecordTypes(data, report);
+  const recordTypes = withTypeFiles(readRecordTypes(data, report), options.types ?? [], report);
   const catalogue = readCatalogue(data, report);
   const documentTypes = readDocumentTypes(data, report);
   const checks = readChecks(data, report);

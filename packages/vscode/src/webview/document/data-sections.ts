@@ -91,7 +91,7 @@ function newFieldRows(record: RecordView, host: DataSectionsHost): HTMLElement[]
       choice,
       button(
         `Add property ${line.name}`,
-        `Set up the property ${line.name} for every ${typeLabel(host, record.recordType)} in stanza.yaml, and save it`,
+        `Set up the property ${line.name} for every ${typeLabel(host, record.recordType)} where its type is written, and save it`,
         () => {
           const guess = FIELD_GUESSES.find((each) => each === choice.value) ?? guessed;
           add({ recordType: record.recordType, name: line.name, guess, at: line.place });
@@ -100,12 +100,12 @@ function newFieldRows(record: RecordView, host: DataSectionsHost): HTMLElement[]
     );
     parts.push(wrap);
   }
-  // Saying it before the click: the project file changes on disk (ADR 0127).
+  // Saying it before the click: the file of the type changes on disk (ADR 0127, ADR 0151).
   parts.push(
     el(
       'p',
       'muted',
-      `Add property sets it up for every ${typeLabel(host, record.recordType)} in stanza.yaml and saves the file.`,
+      `Add property sets it up for every ${typeLabel(host, record.recordType)} in the file its type is in, stanza.yaml or types/, and saves the file.`,
     ),
   );
   return parts;
@@ -534,7 +534,7 @@ export function createDataSetSection(
   const said = el('p', 'muted');
   const go = button(
     'Add properties to these sections',
-    'Set up a type for these sections in stanza.yaml, and save it',
+    'Set up a type for these sections in a file of its own and in stanza.yaml, and save them',
     () => {
       create({ name: name.value.trim(), level, prefix: prefix.value.trim() });
     },
@@ -561,7 +561,7 @@ export function createDataSetSection(
         ? ''
         : `, and gives ${count(plan.keys.length, 'heading')} an ID, from ${plan.keys[0] ?? ''}`;
     said.textContent =
-      `Sets up the type ${wanted} in stanza.yaml and saves it. ` +
+      `Sets up the type ${wanted} in types/${wanted}.yaml, and its sections and set in stanza.yaml, and saves them. ` +
       `In this document, sets its type to ${wanted}${given}. ` +
       `${count(plan.headings, 'section')} at level ${String(level)} get properties.`;
   };
@@ -637,7 +637,7 @@ export function tableSetUpSection(
   const problem = el('p', 'error');
   const go = button(
     'Set column types',
-    'Write the type and its columns to stanza.yaml, and make each row of the table one',
+    'Write the type and its columns to a file of its own, and make each row of the table one',
     () => {
       make({ name, label: plan.label, fields, ...(key !== undefined ? { key } : {}) });
     },
@@ -647,7 +647,7 @@ export function tableSetUpSection(
     problem.textContent = bad ?? '';
     problem.hidden = bad === undefined;
     go.disabled = bad !== undefined;
-    said.textContent = `Writes the type ${name} and its ${String(fields.length)} columns to stanza.yaml and saves it. ${key === undefined ? 'Each row gets an ID of Stanza\u2019s own, in a new first column.' : `The column ${fields.find((field) => field.name === key)?.label ?? key} is the ID of each row.`}`;
+    said.textContent = `Writes the type ${name} and its ${String(fields.length)} columns to types/${name}.yaml and saves it. ${key === undefined ? 'Each row gets an ID of Stanza\u2019s own, in a new first column.' : `The column ${fields.find((field) => field.name === key)?.label ?? key} is the ID of each row.`}`;
   };
   nameInput.addEventListener('input', () => {
     name = nameInput.value.trim();

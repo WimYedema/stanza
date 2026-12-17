@@ -138,10 +138,17 @@ describe('shared project snapshots', () => {
   });
 
   it('surfaces load failures and allows a later retry', async () => {
-    vi.spyOn(vscode.workspace.fs, 'readDirectory').mockRejectedValueOnce(
-      new Error('Cannot list project'),
-    );
+    const readDirectory = vscode.workspace.fs.readDirectory.bind(vscode.workspace.fs);
+    // The folder of the record types is listed first, and is not needed (ADR 0151).
+    const spy = vi
+      .spyOn(vscode.workspace.fs, 'readDirectory')
+      .mockImplementation((uri) =>
+        uri.path.endsWith('/types')
+          ? readDirectory(uri)
+          : Promise.reject(new Error('Cannot list project')),
+      );
     await expect(diagnostics.load(ROOT)).rejects.toThrow('Cannot list project');
+    spy.mockRestore();
     expect(diagnostics.current(ROOT)).toBeUndefined();
     expect((await diagnostics.load(ROOT)).documents).toHaveLength(2);
   });

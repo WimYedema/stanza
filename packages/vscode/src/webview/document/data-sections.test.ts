@@ -323,7 +323,7 @@ The text of the first item.
       .find((each) => each.getAttribute('aria-label') === 'Type of due');
     expect(select?.value).toBe('month');
     expect(text(parts)).toContain(
-      'Add property sets it up for every Backlog item in stanza.yaml and saves the file.',
+      'Add property sets it up for every Backlog item in the file its type is in, stanza.yaml or types/, and saves the file.',
     );
     click(parts, 'Add property due');
     expect(addField).toHaveBeenCalledWith({
@@ -386,7 +386,7 @@ title: "Garden plans"
     const create = vi.fn();
     const parts = createDataSetSection(document, heading, host, create);
     expect(text(parts).join(' ')).toContain(
-      'Sets up the type garden-plans in stanza.yaml and saves it. In this document, sets its type to garden-plans, and gives 1 heading an ID, from G-1. 2 sections at level 2 get properties.',
+      'Sets up the type garden-plans in types/garden-plans.yaml, and its sections and set in stanza.yaml, and saves them. In this document, sets its type to garden-plans, and gives 1 heading an ID, from G-1. 2 sections at level 2 get properties.',
     );
     click(parts, 'Add properties to these sections');
     expect(create).toHaveBeenCalledWith({ name: 'garden-plans', level: 2, prefix: 'G-' });

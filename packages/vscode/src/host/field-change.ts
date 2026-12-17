@@ -10,11 +10,10 @@ import {
   type ValueType,
 } from '@stanza/core';
 import {
-  editProjectData,
-  editProjectDataSteps,
+  editProjectFiles,
   SETUP_FIELDS,
-  type DataEdit,
   type DataStep,
+  type ProjectFiles,
   type DataValue,
   type RecordSetup,
 } from '@stanza/format';
@@ -128,7 +127,7 @@ export function fieldSteps(
  * cannot be kept, when it would make `stanza.yaml` invalid.
  */
 export function fieldEffect(
-  text: string,
+  files: ProjectFiles,
   project: LoadedProject,
   sets: readonly RecordSet[],
   views: readonly PlacedView[],
@@ -136,7 +135,7 @@ export function fieldEffect(
   field: string,
   draft: FieldDraft | undefined,
 ): FieldEffectView {
-  const edit = editProjectDataSteps(text, fieldSteps(type, field, draft));
+  const edit = editProjectFiles(files, fieldSteps(type, field, draft));
   const effect = recordTypeChangeEffect(type, changedType(type, field, draft), sets, views);
   return {
     sets: effect.sets.map((each) => {
@@ -175,19 +174,20 @@ export interface FieldFromLine {
   readonly at: number;
 }
 
-/** The edit of the project file that adds a field made from a line (ADR 0127). */
-export function addFieldEdit(text: string, field: FieldFromLine): DataEdit {
+/** The step that adds a field made from a line (ADR 0127), to the file its type is in. */
+export function addFieldSteps(field: FieldFromLine): DataStep[] {
   const value = fieldDeclaration({
     name: field.name,
     label: defaultLabel(field.name),
     type: guessedFieldType(field.guess),
     required: false,
   });
-  return editProjectData(
-    text,
-    { part: 'field', recordType: field.recordType, field: field.name },
-    { kind: 'add', value, at: field.at },
-  );
+  return [
+    {
+      part: { part: 'field', recordType: field.recordType, field: field.name },
+      change: { kind: 'add', value, at: field.at },
+    },
+  ];
 }
 
 /** What Create data set writes into `stanza.yaml` (ADR 0127). */
@@ -197,11 +197,12 @@ export interface DataSetFromDocument extends RecordSetup {
 }
 
 /**
- * The edit of the project file that Create data set makes (ADR 0127): the record type with its
- * key in a sequence of the prefix, its title, the fields found and its text; the document type
- * whose records it is, with the key in the heading; and the set of the documents of that type.
+ * The steps that Create data set makes (ADR 0127): the record type with its key in a sequence of
+ * the prefix, its title, the fields found and its text, in a file of its own (ADR 0151); the
+ * document type whose records it is, with the key in the heading; and the set of the documents of
+ * that type.
  */
-export function createDataSetEdit(text: string, setup: DataSetFromDocument): DataEdit {
+export function createDataSetSteps(setup: DataSetFromDocument): DataStep[] {
   const { key, title, body } = SETUP_FIELDS;
   const fields: Record<string, DataValue> = {
     [key]: { type: 'text', sequence: `${setup.prefix}0`, required: true },
@@ -233,7 +234,7 @@ export function createDataSetEdit(text: string, setup: DataSetFromDocument): Dat
       change: { kind: 'add', value: { sections: [setup.name] } },
     },
   ];
-  return editProjectDataSteps(text, steps);
+  return steps;
 }
 
 /** What a table that becomes data writes into `stanza.yaml` (ADR 0145). */
@@ -245,11 +246,11 @@ export interface TableDataSetup {
 }
 
 /**
- * The edit of the project file that makes a table data (ADR 0145): the record type, with its label
- * and its key when it has one, a field per column. The table names its set itself, by its type, so
- * the catalogue gets no entry (ADR 0151).
+ * The step that makes a table data (ADR 0145): the record type, with its label and its key when it
+ * has one, a field per column, in a file of its own. The table names its set itself, by its type,
+ * so the catalogue gets no entry (ADR 0151).
  */
-export function tableDataEdit(text: string, setup: TableDataSetup): DataEdit {
+export function tableDataSteps(setup: TableDataSetup): DataStep[] {
   const fields: Record<string, DataValue> = {};
   for (const field of setup.fields) fields[field.name] = fieldDeclaration(field);
   const type: Record<string, DataValue> = {
@@ -257,7 +258,7 @@ export function tableDataEdit(text: string, setup: TableDataSetup): DataEdit {
     ...(setup.key !== undefined ? { key: setup.key } : {}),
     fields,
   };
-  return editProjectDataSteps(text, [
+  return [
     { part: { part: 'record-type', recordType: setup.name }, change: { kind: 'add', value: type } },
-  ]);
+  ];
 }

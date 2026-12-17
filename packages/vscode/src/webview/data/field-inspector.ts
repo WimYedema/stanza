@@ -434,7 +434,11 @@ export function fieldInspector(
 
   if (changed) {
     root.append(...effectSection(effect, actions));
-    const keep = button('Keep the change', 'Write the change to stanza.yaml', actions.keep);
+    const keep = button(
+      'Keep the change',
+      'Write the change to the file the type is in',
+      actions.keep,
+    );
     keep.disabled = effect === undefined || effect.refused !== undefined;
     const row = el('div', 'actions');
     row.append(keep, button('Cancel', 'Leave the field as it is', actions.cancel));

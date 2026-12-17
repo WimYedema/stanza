@@ -9,7 +9,7 @@ import {
   type YAMLSeq,
 } from 'yaml';
 import { findPair } from './edit-stylesheet.js';
-import { parseProject } from './project.js';
+import { parseProject, type ProjectParseOptions } from './project.js';
 
 export type DocumentListChange =
   | { readonly kind: 'initialize'; readonly paths: readonly string[] }
@@ -53,9 +53,16 @@ function findDocument(
   return undefined;
 }
 
-/** Edits only the documents pair; existing YAML nodes carry their comments through moves. */
-export function editDocumentList(source: string, change: DocumentListChange): DocumentListEdit {
-  const parsed = parseProject(source);
+/**
+ * Edits only the documents pair; existing YAML nodes carry their comments through moves. The
+ * record types in files of their own are read with the file (ADR 0151).
+ */
+export function editDocumentList(
+  source: string,
+  change: DocumentListChange,
+  options: ProjectParseOptions = {},
+): DocumentListEdit {
+  const parsed = parseProject(source, options);
   if (parsed.diagnostics.some((d) => d.severity === 'error')) {
     return refused('Fix the errors in stanza.yaml before editing its document list.');
   }
@@ -137,7 +144,10 @@ export function editDocumentList(source: string, change: DocumentListChange): Do
       : start !== undefined && end !== undefined
         ? source.slice(0, start) + replacement + source.slice(end)
         : undefined;
-  if (text === undefined || parseProject(text).diagnostics.some((d) => d.severity === 'error')) {
+  if (
+    text === undefined ||
+    parseProject(text, options).diagnostics.some((d) => d.severity === 'error')
+  ) {
     return refused('The document list cannot be edited in this YAML layout. Edit it in text.');
   }
   return { ok: true, text };

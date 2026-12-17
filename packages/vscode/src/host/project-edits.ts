@@ -22,20 +22,20 @@ import {
   serializeDocument,
   withTableData,
   withoutTableData,
-  type DataEdit,
+  type DataStep,
 } from '@stanza/format';
-import { storeDiagramPicture } from '@stanza/project';
+import { storeDiagramPicture, typeFilePath } from '@stanza/project';
 import type { WebviewMessage } from '../shared/protocol.js';
 import { reasonOf } from './errors.js';
 import {
-  addFieldEdit,
-  createDataSetEdit,
-  tableDataEdit,
+  addFieldSteps,
+  createDataSetSteps,
+  tableDataSteps,
   type TableDataSetup,
 } from './field-change.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { storageOf, uriInProject } from './project-files.js';
-import { restoreProjectFile, writeProjectFile, writeProjectFileKept } from './record-setup.js';
+import { restoreProjectFiles, writeProjectFilesKept, type WrittenFile } from './record-setup.js';
 import { reviewText } from './review.js';
 
 /**
@@ -79,21 +79,27 @@ export async function storeDiagram(
   return true;
 }
 
+/** The files a change wrote, as a message names them. */
+const named = (files: readonly WrittenFile[]): string =>
+  files.map((file) => file.path).join(' and ');
+
 /**
- * Adds a field to a record type in `stanza.yaml`, saved, and says what changed (ADR 0127). Says
- * whether it was added.
+ * Adds a field to a record type, in the file it is in (ADR 0151), saved, and says what changed
+ * (ADR 0127). Says whether it was added.
  */
 export async function addRecordField(
   root: vscode.Uri,
   message: Extract<WebviewMessage, { type: 'add-record-field' }>,
 ): Promise<boolean> {
-  const refused = await writeProjectFile(root, (text) => addFieldEdit(text, message));
-  if (refused !== undefined) {
-    await vscode.window.showWarningMessage(`Stanza: the property was not set up. ${refused}`);
+  const written = await writeProjectFilesKept(root, () => addFieldSteps(message));
+  if ('refused' in written) {
+    await vscode.window.showWarningMessage(
+      `Stanza: the property was not set up. ${written.refused}`,
+    );
     return false;
   }
   void vscode.window.showInformationMessage(
-    `Stanza: set up the property ${message.name} for ${message.recordType} in stanza.yaml, and saved it.`,
+    `Stanza: set up the property ${message.name} for ${message.recordType} in ${named(written.files)}, and saved it.`,
   );
   return true;
 }
@@ -131,19 +137,19 @@ export async function createDataSet(
     return refuse(`The document already has the type ${document.meta.type}.`);
   }
   const plan = planRecordSetup(document, set);
-  const refused = await writeProjectFile(root, (text) =>
-    createDataSetEdit(text, { ...set, fields: plan.fields }),
+  const written = await writeProjectFilesKept(root, () =>
+    createDataSetSteps({ ...set, fields: plan.fields }),
   );
-  if (refused !== undefined) return refuse(refused);
+  if ('refused' in written) return refuse(written.refused);
   if (edited.text() !== before || !(await edited.apply(serializeDocument(plan.document)))) {
     return refuse(
-      `stanza.yaml now has ${name}, but the document changed meanwhile: set its type to ${name} by hand.`,
+      `The project has ${name} now, but the document changed meanwhile: set its type to ${name} by hand.`,
     );
   }
   // And after it: what changed, in which files (ADR 0127).
   const keys = plan.keys.length === 0 ? '' : `, and IDs to ${String(plan.keys.length)} headings`;
   void vscode.window.showInformationMessage(
-    `Stanza: set up the type ${name} in stanza.yaml and saved it; gave this document the type ${name}${keys}.`,
+    `Stanza: set up the type ${name} in ${named(written.files)} and saved them; gave this document the type ${name}${keys}.`,
   );
   return true;
 }
@@ -193,8 +199,8 @@ export async function makeTableData(
     type: setup.name,
     // A type without a key field gets Stanza's own key in each row (ADR 0108).
     keys: setup.key === undefined,
-    edit: (text) => tableDataEdit(text, setup),
-    said: `set up the type ${setup.label} and its ${String(setup.fields.length)} columns in stanza.yaml and saved it; each row of the table is a ${setup.label}.`,
+    steps: tableDataSteps(setup),
+    said: `set up the type ${setup.label} and its ${String(setup.fields.length)} columns in ${typeFilePath(setup.name)} and saved it; each row of the table is a ${setup.label}.`,
   });
 }
 
@@ -219,15 +225,15 @@ export async function useTableType(
   });
 }
 
-/** What `typeTable` writes: the type and set, the edit of `stanza.yaml`, and what it says it did. */
+/** What `typeTable` writes: the type and set, the edit of the project, and what it says it did. */
 interface TableTyping {
   readonly type: string;
   /** Whether each row gets a key of Stanza's own, as a type without a key field needs. */
   readonly keys: boolean;
   /** The set of the table's rows, when it is not the one named after the type. */
   readonly set?: string;
-  /** The change of `stanza.yaml`, if any. */
-  readonly edit?: (text: string) => DataEdit;
+  /** The change of the project's files, if any. */
+  readonly steps?: readonly DataStep[];
   readonly said: string;
 }
 
@@ -260,21 +266,22 @@ async function typeTable(
     ...(typing.set !== undefined ? { set: typing.set } : {}),
   });
   if (typed === undefined) return refuse('The table is not in the document any more.');
-  const change = typing.edit;
-  const written = change === undefined ? undefined : await writeProjectFileKept(root, change);
+  const { steps } = typing;
+  const written = steps === undefined ? undefined : await writeProjectFilesKept(root, () => steps);
   if (written !== undefined && 'refused' in written) return refuse(written.refused);
   if (edited.text() !== before || !(await edited.apply(typed))) {
     return refuse(
       written === undefined
         ? 'The document changed meanwhile.'
-        : `stanza.yaml is changed, but the document changed meanwhile: add type="${type}" to the table by hand.`,
+        : `${named(written.files)} changed, but the document changed meanwhile: add type="${type}" to the table by hand.`,
     );
   }
   void vscode.window
     .showInformationMessage(`Stanza: ${typing.said}`, 'Undo')
     .then(async (chosen) => {
       if (chosen !== 'Undo') return;
-      const reason = written === undefined ? undefined : await restoreProjectFile(root, written);
+      const reason =
+        written === undefined ? undefined : await restoreProjectFiles(root, written.files);
       const untyped = withTableType(edited.text(), table.id, { keyAdded: keys });
       if (untyped !== undefined) await edited.apply(untyped);
       await undone();

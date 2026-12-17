@@ -183,7 +183,7 @@ describe('sectionEffect', () => {
     const type = noteType(project);
     // Context at level 3 is missing from both documents.
     const breaks = sectionEffect(
-      PROJECT,
+      { project: PROJECT, types: new Map() },
       project.documents,
       type,
       0,
@@ -199,9 +199,21 @@ describe('sectionEffect', () => {
     expect(breaks.refused).toBeUndefined();
     // The second document has another problem, so an optional Outcome does not make it fit.
     expect(
-      sectionEffect(PROJECT, project.documents, type, 2, set({ ...OUTCOME, required: false })),
+      sectionEffect(
+        { project: PROJECT, types: new Map() },
+        project.documents,
+        type,
+        2,
+        set({ ...OUTCOME, required: false }),
+      ),
     ).toEqual({ breaks: [], fits: [] });
-    const removed = sectionEffect(PROJECT, project.documents, type, 0, REMOVE);
+    const removed = sectionEffect(
+      { project: PROJECT, types: new Map() },
+      project.documents,
+      type,
+      0,
+      REMOVE,
+    );
     expect(removed.breaks).toEqual([]);
     expect(removed.fits).toEqual([]);
   });
@@ -213,7 +225,7 @@ describe('sectionEffect', () => {
     });
     expect(
       sectionEffect(
-        PROJECT,
+        { project: PROJECT, types: new Map() },
         project.documents,
         noteType(project),
         2,
@@ -225,7 +237,7 @@ describe('sectionEffect', () => {
   it('refuses a heading that the type has already at that level, as stanza.yaml would be invalid', async () => {
     const project = await load();
     const effect = sectionEffect(
-      PROJECT,
+      { project: PROJECT, types: new Map() },
       project.documents,
       noteType(project),
       2,
@@ -238,7 +250,13 @@ describe('sectionEffect', () => {
     const project = await load();
     // Outcome before Context: the first document has them the other way round.
     expect(
-      sectionEffect(PROJECT, project.documents, noteType(project), 2, { kind: 'move', to: 0 }),
+      sectionEffect(
+        { project: PROJECT, types: new Map() },
+        project.documents,
+        noteType(project),
+        2,
+        { kind: 'move', to: 0 },
+      ),
     ).toEqual({
       breaks: [
         {

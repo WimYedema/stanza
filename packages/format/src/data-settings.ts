@@ -1,6 +1,9 @@
 import {
   defaultLabel,
+  isRecordName,
+  METADATA_RECORD_TYPE,
   type CsvReadOptions,
+  type Diagnostic,
   type DataSetEntry,
   type RecordField,
   type RecordFieldType,
@@ -18,6 +21,7 @@ import {
   type Data,
   type Mutable,
   type Report,
+  readYamlRoot,
 } from './yaml-decode.js';
 
 /**
@@ -222,6 +226,35 @@ function readCsvOptions(
     report('invalid-value', 'The delimiter and the decimal mark must differ.', path);
   }
   return result;
+}
+
+/** A record type read from a file of its own, with the problems of the file. */
+export interface RecordTypeFileResult {
+  readonly type: RecordType | undefined;
+  readonly diagnostics: readonly Diagnostic[];
+}
+
+/**
+ * A record type in a file of its own, `types/<name>.yaml` (ADR 0151): what an entry of
+ * `record-types` holds, at the top of the file, with the file's name as the type's name. The paths
+ * of its problems start in the file.
+ */
+export function parseRecordTypeFile(name: string, source: string): RecordTypeFileResult {
+  const diagnostics: Diagnostic[] = [];
+  if (!isRecordName(name) || name === METADATA_RECORD_TYPE) {
+    diagnostics.push({
+      severity: 'error',
+      code: 'invalid-record-type',
+      message: `"${name}" is no name of a record type: the name of the file is the name of its type, in lowercase words with hyphens.`,
+    });
+    return { type: undefined, diagnostics };
+  }
+  const root = readYamlRoot(source, diagnostics);
+  if (root === undefined) return { type: undefined, diagnostics };
+  const report: Report = (code, message, path) => {
+    diagnostics.push({ severity: 'error', code, message, ...(path === '' ? {} : { path }) });
+  };
+  return { type: readRecordType(name, root, '', report), diagnostics };
 }
 
 /** `data`, the catalogue: each set by its name, in the order of the file. */

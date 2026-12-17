@@ -1,7 +1,12 @@
 import * as vscode from 'vscode';
 import type { OutlineEntry } from '@stanza/core';
 import { editDocumentList, parseProject, type DocumentListChange } from '@stanza/format';
-import { initializeDocumentList, PROJECT_FILE, type ProjectStorage } from '@stanza/project';
+import {
+  initializeDocumentList,
+  PROJECT_FILE,
+  readTypeFiles,
+  type ProjectStorage,
+} from '@stanza/project';
 import { replaceText } from './declare-variant.js';
 import { findRoot, projectRoot, storageOf, uriInProject } from './project-files.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
@@ -105,7 +110,9 @@ async function changeList(
   if (expected !== undefined && before !== expected) {
     throw new Error('stanza.yaml changed. Choose the destination group again.');
   }
-  const edit = editDocumentList(before, change);
+  // The record types in files of their own are read with the project file (ADR 0151).
+  const { types } = await readTypeFiles(storage);
+  const edit = editDocumentList(before, change, { types });
   if (!edit.ok) throw new Error(edit.message);
   if ((await storage.readText(PROJECT_FILE)) !== before) {
     throw new Error('stanza.yaml changed. Request the edit again.');
@@ -156,7 +163,7 @@ export function registerDocumentListCommands(diagnostics: ProjectDiagnostics): v
         if (target === undefined) throw new Error('Choose a document in the Stanza view.');
         const storage = storageOf(target.root);
         const before = await storage.readText(PROJECT_FILE);
-        const project = parseProject(before);
+        const project = parseProject(before, { types: (await readTypeFiles(storage)).types });
         if (project.diagnostics.length > 0) throw new Error('Fix the errors in stanza.yaml first.');
         if (project.settings.documents === undefined) {
           throw new Error('Initialize the document list before editing it.');

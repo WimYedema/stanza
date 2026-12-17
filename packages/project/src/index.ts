@@ -162,3 +162,11 @@ export {
   type DrawnPicture,
   type PlannedDiagram,
 } from './draw-diagrams.js';
+export {
+  TYPES_FOLDER,
+  parseProjectWithTypes,
+  readTypeFiles,
+  typeFilePath,
+  type ProjectWithTypes,
+  type TypeFiles,
+} from './type-files.js';

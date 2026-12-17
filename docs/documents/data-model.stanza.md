@@ -21,7 +21,7 @@ Decided with the product owner on 2026-12-04. Each is described in the section n
 - A form is one record; a table is several. Both can be shown as a table (The model).
 - Most tables are not data. A table is a collection only when it is given a record type (The model).
 - Stanza owns the formats. Weftwork is a user of Stanza, through a library: the `core`, `format` and `project` packages. It may treat as read-only what Stanza writes (Other users).
-- Record types are written in Stanza's own YAML, grown from `metadata-fields` (ADR 0007), in `stanza.yaml` for now (The model).
+- Record types are written in Stanza's own YAML, grown from `metadata-fields` (ADR 0007), in `stanza.yaml` or each in a file of its own, `types/<name>.yaml`, where Stanza writes the types it makes (ADR 0151) (The model).
 - A field can be rich text, also in a grid (The model).
 - Values are stored in one canonical form; the view formats them. Looks belong to the view and the stylesheet, not to the type (The model).
 - Every record has a key: a key field of the type, which can be numbered in sequence, or a key that Stanza assigns. A reference by place to a record of a read-only file is warned about (Keys).
