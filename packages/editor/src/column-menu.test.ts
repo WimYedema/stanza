@@ -54,9 +54,9 @@ const buttons = (): HTMLButtonElement[] => [
 ];
 
 describe('the column menu', () => {
-  it('has a button in each header cell of a table without a type, and none in a typed one', () => {
+  it('has a button in each header cell of a table, with a type or not (ADR 0154)', () => {
     open(TABLES);
-    expect(buttons()).toHaveLength(2);
+    expect(buttons()).toHaveLength(4);
     expect(buttons().every((button) => button.closest('th') !== null)).toBe(true);
     expect(buttons()[1]?.title).toBe('What the column "Status" holds');
   });

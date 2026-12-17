@@ -8,6 +8,7 @@ import { PROJECT_FILE } from './files.js';
 import type { LoadedProject } from './load.js';
 import { referenceTargets } from './reference-links.js';
 import { readBuildInformation, withBuildValues } from './build-values.js';
+import { withColumnAlignments } from './column-alignments.js';
 import { sourceStamps } from './revisions.js';
 import type { ProjectStorage } from './storage.js';
 import { outDirProblem, outputPath, type BuildOptions } from './build.js';
@@ -100,7 +101,10 @@ export async function documentBytes(
   const effective = {
     ...drawDocumentRecords(
       withoutOwnKeys(
-        drawDocumentViews(found.document, views, stylesheet.values),
+        withColumnAlignments(
+          drawDocumentViews(found.document, views, stylesheet.values),
+          settings.recordTypes ?? [],
+        ),
         settings.recordTypes ?? [],
       ),
       settings.documentTypes ?? [],

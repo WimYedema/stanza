@@ -146,6 +146,7 @@ export function withoutOwnKeys(document: Document, recordTypes: readonly RecordT
         header: without(block.header),
         rows: block.rows.map(without),
         ...(block.widths !== undefined ? { widths: without(block.widths) } : {}),
+        ...(block.align !== undefined ? { align: without(block.align) } : {}),
       };
     });
   return { ...document, blocks: strip(document.blocks) };

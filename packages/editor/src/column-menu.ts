@@ -25,6 +25,10 @@ export interface ColumnMenuRequest {
   /** The text of the column's header. */
   readonly header: string;
   readonly anchor: HTMLElement;
+  /** Whether the table is data with Stanza's own key, which Show keys draws (ADR 0145). */
+  readonly ownKeys: boolean;
+  /** Whether the table is data: it has a record type (ADR 0108). */
+  readonly typed: boolean;
 }
 
 export interface ColumnMenuOptions {
@@ -39,8 +43,9 @@ export interface ColumnMenuOptions {
 const KEY = new PluginKey<DecorationSet>('column-menu');
 
 /**
- * The buttons of the header cells of the top-level tables that have no type, and of those of a
- * type with Stanza's own key, except on its column.
+ * The buttons of the header cells of the top-level tables with an ID: of those without a type, for
+ * their column types, and of those with one, for the alignment of their columns (ADR 0154) and
+ * Show keys, except on the column of Stanza's own key.
  */
 function buttons(
   doc: EditorNode,
@@ -52,8 +57,8 @@ function buttons(
     if (table.type.name !== 'table') return;
     const id: unknown = table.attrs['id'];
     if (typeof id !== 'string' || table.attrs['form'] != null) return;
-    const own = table.attrs['recordType'] == null ? undefined : ownKeyColumnOf(table, types);
-    if (table.attrs['recordType'] != null && own === undefined) return;
+    const typed = table.attrs['recordType'] != null;
+    const own = typed ? ownKeyColumnOf(table, types) : undefined;
     const header = table.firstChild;
     if (header === null || header.firstChild?.type.name !== 'tableHeader') return;
     let cellPos = tablePos + 2;
@@ -79,7 +84,14 @@ function buttons(
             });
             button.addEventListener('click', (event) => {
               event.preventDefault();
-              open({ table: id, column, header: text, anchor: button });
+              open({
+                table: id,
+                column,
+                header: text,
+                anchor: button,
+                ownKeys: own !== undefined,
+                typed,
+              });
             });
             return button;
           },

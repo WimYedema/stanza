@@ -218,7 +218,6 @@ describe('unsupported constructs are reported, not dropped silently', () => {
     ['a link title', '[a](https://x.org "title")', ['link-title-unsupported']],
     ['a heading in a list', '- # Heading', ['heading-in-list']],
     ['a list start number', '3. three', ['list-start-unsupported']],
-    ['table alignment', '| A |\n| :-: |\n| 1 |', ['table-alignment-unsupported']],
     ['extra fence info', '```ts title=x\ncode\n```', ['fence-info-ignored']],
     ['a stanza block without a kind', '```stanza-\nx\n```', ['stanza-block-kind-missing']],
   ])('%s', (_label, body, expected) => {

@@ -136,8 +136,11 @@ Cell styles chosen by the content of the cell: named cell styles (background, an
 ### B-204: Tables, column alignment
 
 - size: S
+- done: 2026-12-17
 
 Tables, column alignment: a per-column alignment (`left`, `right`, `center`) as an attribute of the table in its annotation (ADR 0048), working in both forms of a table, not as per-cell formatting. Check first whether the dialect keeps the alignment markers of a GFM pipe table; if it does, those are the form to use. Compiled to the browser CSS and to the paragraph alignment in DOCX cells, centralised in the exporter. Numbers aligned right is the main use. Typed columns (item 207) can derive it from the type later, and a view (item 280) can set it. Added after the table discussion of 2026-11-13.
+
+Built (ADR 0154): `align="…"` in the annotation of a table, a word per column (`left`, `center`, `right`, or `-` for the paragraph style), in both forms of a table; a count that is not the count of columns is reported. The markers of a pipe table (`:--`, `--:`, `:-:`) are read into it, and `stanza format` writes them as `align` with plain `---`; the warning `table-alignment-unsupported` is gone. A column of a number field of a typed table is right unless `align` says otherwise, in the editor and the build. The editor draws it with a class per table and rules per column; the DOCX aligns the paragraphs of each cell of the column, not its lists. The column menu has Align left, center and right, and Align as the style does, on every table with an ID, typed or not, and marks the one the column has.
 
 <!-- stanza: #tgbaa20z5w -->
 ### B-431: Spike: numbers with units, aligned on their decimal mark

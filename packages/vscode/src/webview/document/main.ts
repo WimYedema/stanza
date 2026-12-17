@@ -1,6 +1,7 @@
 import {
   BREAK_REPEATED_NOTICE,
   NOT_SEARCHED,
+  columnAlignCss,
   createStanzaEditor,
   type EditorHint,
   type StanzaEditor,
@@ -107,6 +108,14 @@ const refused = element('refused');
 const notices = element('notices');
 const nonce =
   document.querySelector('meta[name="stanza-nonce"]')?.getAttribute('content') ?? undefined;
+
+// The rules for the alignment of the columns of tables (ADR 0154), which the editor names by class.
+{
+  const aligned = document.createElement('style');
+  if (nonce !== undefined) aligned.setAttribute('nonce', nonce);
+  aligned.textContent = columnAlignCss();
+  document.head.append(aligned);
+}
 
 let editor: StanzaEditor | undefined;
 let usedIds = new Set<string>();
@@ -225,6 +234,17 @@ const columnMenu = createColumnMenu(element('column-menu'), {
   },
   back: () => {
     editor?.focus();
+  },
+  align: (request, align) => {
+    if (editor === undefined) return;
+    const command = {
+      type: 'set-column-align',
+      table: request.table,
+      column: request.column,
+      align,
+    } as const;
+    answered(command, editor.run(command));
+    editor.focus();
   },
   keysShown: () => editor?.keysShown() ?? false,
   showKeys: (shown) => {

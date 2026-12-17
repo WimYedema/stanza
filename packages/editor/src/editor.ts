@@ -1,3 +1,4 @@
+import { COLUMN_ALIGNMENT_META, ColumnAlignment } from './column-align.js';
 import { ColumnMenu, type ColumnMenuRequest } from './column-menu.js';
 import { OWN_KEY_CLASS, OwnKeys, ROW_KEY_CLASS, keysShown, setShowKeys } from './own-keys.js';
 import { Editor, Extension, getMarkAttributes, type Extensions } from '@tiptap/core';
@@ -817,6 +818,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         editable: () => editable,
         recordTypes: () => recordTypes,
       }),
+      ColumnAlignment.configure({ recordTypes: () => recordTypes }),
       OwnKeys.configure({
         recordTypes: () => recordTypes,
         shown: options.showKeys === true,
@@ -938,7 +940,9 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     keysShown: () => keysShown(editor.state),
     setRecordTypes(types) {
       recordTypes = types;
-      editor.view.dispatch(editor.state.tr.setMeta(RECORD_TYPES_META, true));
+      editor.view.dispatch(
+        editor.state.tr.setMeta(RECORD_TYPES_META, true).setMeta(COLUMN_ALIGNMENT_META, true),
+      );
     },
     setRecords(value) {
       records = value;

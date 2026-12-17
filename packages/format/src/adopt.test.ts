@@ -111,7 +111,6 @@ describe('adoptMarkdown', () => {
         'hard-break-unsupported': 'info',
         'image-unsupported': 'info',
         'link-title-unsupported': 'info',
-        'table-alignment-unsupported': 'info',
         'list-start-unsupported': 'info',
       });
     });

@@ -1,4 +1,4 @@
-import type { RecordFieldType, RecordType, Table } from '@stanza/core';
+import type { ColumnAlign, RecordFieldType, RecordType, Table } from '@stanza/core';
 import type { ColumnMenuRequest } from '@stanza/editor';
 import { cellText, type ColumnChoice } from '@stanza/format';
 
@@ -6,8 +6,9 @@ import { cellText, type ColumnChoice } from '@stanza/format';
  * The menu of a column of a table without a type (ADR 0145), at the button of its header cell:
  * what the column holds, in the words of the editor (principle 19 of `ux-principles`), and whether
  * a value is required. The first choice makes the table data, with the defaults of the rest; Set
- * column types shows the plan first, in the Properties tab. A table of data with Stanza's own key
- * has the menu for Show keys, which draws the keys in the margin (ADR 0145).
+ * column types shows the plan first, in the Properties tab. Every table has the alignment of the
+ * column (ADR 0154); a table of data with Stanza's own key has Show keys, which draws the keys in
+ * the margin (ADR 0145).
  */
 
 export interface ColumnMenuHost {
@@ -25,7 +26,17 @@ export interface ColumnMenuHost {
   keysShown(): boolean;
   /** Turns Show keys on or off, for this person. */
   showKeys(shown: boolean): void;
+  /** Aligns a column of the table (ADR 0154). */
+  align(request: ColumnMenuRequest, align: ColumnAlign): void;
 }
+
+/** The choices of the alignment of a column, in the words of the editor (ADR 0154). */
+export const ALIGN_ITEMS: readonly (readonly [ColumnAlign, string])[] = [
+  ['left', 'Align left'],
+  ['center', 'Align center'],
+  ['right', 'Align right'],
+  ['default', 'Align as the style does'],
+];
 
 export interface ColumnMenu {
   open(request: ColumnMenuRequest): void;
@@ -120,22 +131,45 @@ export function createColumnMenu(root: HTMLElement, host: ColumnMenuHost): Colum
         root.style.left = `${String(Math.max(4, Math.min(box.left, window.innerWidth - 330)))}px`;
         root.style.top = `${String(box.bottom + 2)}px`;
       };
-      if (table.recordType !== undefined) {
-        // A table of data: its own keys, which it does not show (ADR 0145).
-        const shown = host.keysShown();
-        const toggle = item(
-          shown ? 'Hide keys' : 'Show keys',
+      // The alignment of the column (ADR 0154), which every table has; the one it has now is marked.
+      const now = table.align?.[request.column] ?? 'default';
+      const aligns = ALIGN_ITEMS.map(([align, label]) => {
+        const button = item(
+          now === align ? `${label} ✓` : label,
           () => {
             close(true);
-            host.showKeys(!shown);
+            host.align(request, align);
           },
-          shown
-            ? 'Stop drawing the ID of each row in the margin'
-            : 'Draw the ID that Stanza gave each row in the margin beside it; the document does not show it',
+          align === 'default'
+            ? 'Align the column as the paragraph style does; a number column of a table of data is right'
+            : `${label} every cell of the column`,
         );
-        root.replaceChildren(toggle);
+        button.setAttribute('aria-checked', String(now === align));
+        button.setAttribute('role', 'menuitemradio');
+        return button;
+      });
+      const line = (): HTMLHRElement => document.createElement('hr');
+      if (request.typed) {
+        // A table of data: the alignment, and its own keys, which it does not show (ADR 0145).
+        const shown = host.keysShown();
+        const toggle = request.ownKeys
+          ? [
+              line(),
+              item(
+                shown ? 'Hide keys' : 'Show keys',
+                () => {
+                  close(true);
+                  host.showKeys(!shown);
+                },
+                shown
+                  ? 'Stop drawing the ID of each row in the margin'
+                  : 'Draw the ID that Stanza gave each row in the margin beside it; the document does not show it',
+              ),
+            ]
+          : [];
+        root.replaceChildren(...aligns, ...toggle);
         place();
-        toggle.focus();
+        aligns[0]?.focus();
         return;
       }
       const values = table.rows.map((row) => cellText(row[request.column] ?? { blocks: [] }));
@@ -167,8 +201,7 @@ export function createColumnMenu(root: HTMLElement, host: ColumnMenuHost): Colum
         },
         'See and change every column, the name and the ID before anything is written',
       );
-      const line = (): HTMLHRElement => document.createElement('hr');
-      root.replaceChildren(about, ...types, line(), required, line(), setUp);
+      root.replaceChildren(about, ...types, line(), required, line(), setUp, line(), ...aligns);
       place();
       types[0]?.focus();
     },

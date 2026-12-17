@@ -48,7 +48,7 @@ describe('columnTypeItems', () => {
 });
 
 describe('the column menu', () => {
-  function opened(table: Table = TABLE, shown = false) {
+  function opened(table: Table = TABLE, shown = false, ownKeys = true) {
     const root = document.createElement('div');
     document.body.append(root);
     const anchor = document.createElement('button');
@@ -56,6 +56,7 @@ describe('the column menu', () => {
     const choose = vi.fn();
     const setUp = vi.fn();
     const showKeys = vi.fn();
+    const align = vi.fn();
     const menu = createColumnMenu(root, {
       table: () => table,
       recordTypes: () => [PERSON],
@@ -64,18 +65,30 @@ describe('the column menu', () => {
       back: () => undefined,
       keysShown: () => shown,
       showKeys,
+      align,
     });
-    const request: ColumnMenuRequest = { table: 'tb00000001', column: 1, header: 'Status', anchor };
+    const request: ColumnMenuRequest = {
+      table: 'tb00000001',
+      column: 1,
+      header: 'Status',
+      anchor,
+      ownKeys,
+      typed: table.recordType !== undefined,
+    };
     menu.open(request);
     const item = (label: string): HTMLButtonElement | undefined =>
       [...root.querySelectorAll('button')].find((button) => button.textContent === label);
-    return { root, choose, setUp, showKeys, request, item };
+    return { root, choose, setUp, showKeys, align, request, item };
   }
 
-  it('offers Show keys, and only that, on a table of data (ADR 0145)', () => {
+  it('offers the alignment and Show keys on a table of data (ADR 0145, ADR 0154)', () => {
     const typed: Table = { ...TABLE, recordType: 'risk' };
     const off = opened(typed);
     expect([...off.root.querySelectorAll('button')].map((each) => each.textContent)).toEqual([
+      'Align left',
+      'Align center',
+      'Align right',
+      'Align as the style does ✓',
       'Show keys',
     ]);
     off.item('Show keys')?.click();
@@ -85,6 +98,18 @@ describe('the column menu', () => {
     const on = opened(typed, true);
     on.item('Hide keys')?.click();
     expect(on.showKeys).toHaveBeenCalledWith(false);
+    document.body.replaceChildren();
+    // A table of data whose ID is a column the author writes has no Show keys.
+    const keyed = opened(typed, false, false);
+    expect(keyed.item('Show keys')).toBeUndefined();
+  });
+
+  it('aligns a column, and marks the alignment it has (ADR 0154)', () => {
+    const aligned: Table = { ...TABLE, align: ['default', 'right'] };
+    const { item, align, request } = opened(aligned);
+    expect(item('Align right ✓')?.getAttribute('aria-checked')).toBe('true');
+    item('Align center')?.click();
+    expect(align).toHaveBeenCalledWith(request, 'center');
   });
 
   it('makes the table data with the type chosen for the column', () => {

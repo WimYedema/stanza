@@ -3,6 +3,7 @@ import {
   isRecordName,
   isStyleName,
   type BlockSuppression,
+  type ColumnAlign,
   type Diagnostic,
   type NodeId,
   type StyleName,
@@ -13,6 +14,7 @@ export interface Annotation {
   readonly style?: StyleName;
   /** Relative column weights of a table. */
   readonly widths?: readonly number[];
+  readonly align?: readonly ColumnAlign[];
   /** The record type of a table's rows (ADR 0108). */
   readonly recordType?: string;
   /** The set of a typed table's rows (ADR 0151). */
@@ -55,6 +57,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
   let id: NodeId | undefined;
   let style: StyleName | undefined;
   let widths: readonly number[] | undefined;
+  let align: readonly ColumnAlign[] | undefined;
   let recordType: string | undefined;
   let set: string | undefined;
   let form: string | undefined;
@@ -83,6 +86,17 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
         const numbers = (pair[2] ?? '').split(/\s+/).map(Number);
         if (numbers.every((n) => Number.isFinite(n) && n > 0)) widths = numbers;
         else report('error', 'annotation-invalid-widths', 'Widths must be positive numbers.');
+      } else if (pair?.[1] === 'align') {
+        const words = (pair[2] ?? '').trim().split(/\s+/);
+        const read = words.map((word) => (word === '-' ? 'default' : word));
+        if (words[0] !== '' && read.every(isColumnAlign)) align = read;
+        else {
+          report(
+            'error',
+            'annotation-invalid-align',
+            'Align is a word per column: left, center, right, or - for the paragraph style.',
+          );
+        }
       } else if (pair?.[1] === 'type') {
         const value = pair[2] ?? '';
         if (isRecordName(value)) recordType = value;
@@ -132,6 +146,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
     ...(id !== undefined ? { id } : {}),
     ...(style !== undefined ? { style } : {}),
     ...(widths !== undefined ? { widths } : {}),
+    ...(align !== undefined ? { align } : {}),
     ...(recordType !== undefined ? { recordType } : {}),
     ...(set !== undefined ? { set } : {}),
     ...(form !== undefined ? { form } : {}),
@@ -154,6 +169,10 @@ export function formatAnnotation(annotation: Annotation): string | undefined {
   if (annotation.set !== undefined) parts.push(`set="${annotation.set}"`);
   if (annotation.form !== undefined) parts.push(`form="${annotation.form}"`);
   if (annotation.widths !== undefined) parts.push(`widths="${annotation.widths.join(' ')}"`);
+  if (annotation.align !== undefined && annotation.align.some((each) => each !== 'default')) {
+    const words = annotation.align.map((each) => (each === 'default' ? '-' : each));
+    parts.push(`align="${words.join(' ')}"`);
+  }
   if (annotation.size !== undefined) parts.push(`size="${annotation.size}"`);
   if (annotation.decorative !== undefined) parts.push('decorative="true"');
   if (annotation.alt !== undefined) parts.push(`alt="${escapeValue(annotation.alt)}"`);
@@ -224,3 +243,8 @@ function unescapeValue(value: string): string {
   const named: Record<string, string> = { amp: '&', quot: '"', lt: '<', gt: '>' };
   return value.replace(/&(amp|quot|lt|gt);/g, (_, name: string) => named[name] ?? '');
 }
+
+const COLUMN_ALIGNS: readonly string[] = ['left', 'center', 'right', 'default'];
+
+/** Whether a word is the alignment of a column (ADR 0154). */
+const isColumnAlign = (word: string): word is ColumnAlign => COLUMN_ALIGNS.includes(word);

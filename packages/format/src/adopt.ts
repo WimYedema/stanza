@@ -56,7 +56,6 @@ const CODES: Readonly<Record<string, { severity: 'info' | 'warning'; message: st
   'hard-break-unsupported': { severity: 'info', message: 'Hard line breaks became a space.' },
   'image-unsupported': { severity: 'info', message: 'Images were replaced by their alt text.' },
   'link-title-unsupported': { severity: 'info', message: 'Link titles were left out.' },
-  'table-alignment-unsupported': { severity: 'info', message: 'Column alignment was left out.' },
   'list-start-unsupported': {
     severity: 'info',
     message: 'A numbered list that did not start at 1 now does.',

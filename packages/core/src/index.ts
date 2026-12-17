@@ -40,6 +40,7 @@ export type {
   StrongMark,
   StyleMark,
   Table,
+  ColumnAlign,
   TableCell,
   Text,
 } from './document.js';
@@ -562,3 +563,4 @@ export {
   type ViewTable,
 } from './views.js';
 export { DRAFT, gitVersion, type GitBuildState } from './build-info.js';
+export { alignColumns, columnAlignments } from './column-align.js';
