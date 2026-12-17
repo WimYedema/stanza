@@ -39,7 +39,7 @@ import {
   type Row,
   type OpenToken,
 } from './controls.js';
-import { paragraphGroups } from './groups.js';
+import { paragraphGroups, underMore } from './groups.js';
 import { borderText, titleOf, valueText } from '../shared/style-properties.js';
 import { TABLE_PARTS, partTitle, type TablePart } from './table-parts.js';
 
@@ -150,6 +150,9 @@ const typeAt = (place: PropertyPlace, key: string): PropertyType => {
 };
 
 const BORDER: PropertyType = { kind: 'border' };
+
+/** The group of + Set a property for the properties under More (ADR 0155). */
+const MORE_GROUP = 'More';
 
 /** The text properties of a style, a header row or a variant, read by `text`. */
 function textSpecs(
@@ -312,6 +315,8 @@ export function createPanel({
   const adding = new Set<string>();
   /** Whether the properties nobody sets are shown; kept when another style is selected. */
   let showUnset = false;
+  /** Whether More is open (ADR 0155); once opened it stays open for the session. */
+  let showMore = false;
   /** The mark of a cell of the marks grid that the panel shows the style for (ADR 0107). */
   let focusMark: VariantMark | undefined;
   /** The part of a table style shown (ADR 0107). */
@@ -334,6 +339,9 @@ export function createPanel({
   const unsetToggle = el('button', 'link-button');
   unsetToggle.type = 'button';
   const unsetRows = el('div', 'unset');
+  const moreToggle = el('button', 'link-button');
+  moreToggle.type = 'button';
+  const moreRows = el('div', 'unset more');
   const marks = el('div', 'marks');
   const uses = el('p', 'uses');
   const partLinks = el('div', 'part-links');
@@ -350,6 +358,8 @@ export function createPanel({
     inheritedNone,
     unsetToggle,
     unsetRows,
+    moreToggle,
+    moreRows,
   );
   const marksTitle = el('h2');
   const marksSection = section(marksTitle, marks);
@@ -505,6 +515,10 @@ export function createPanel({
   });
   unsetToggle.addEventListener('click', () => {
     showUnset = !showUnset;
+    update();
+  });
+  moreToggle.addEventListener('click', () => {
+    showMore = !showMore;
     update();
   });
 
@@ -763,7 +777,11 @@ export function createPanel({
     built = specsOf(current.kind, current.family).map(buildSpec);
     setsRows.replaceChildren(...built.map((each) => each.edit.node));
     inheritedRows.replaceChildren(...built.map((each) => each.inherited));
-    unsetRows.replaceChildren(...built.map((each) => each.unset));
+    const style = current;
+    const isMore = (each: Built): boolean =>
+      underMore(style.kind, style.family, style.name, each.spec.path[0] ?? '');
+    unsetRows.replaceChildren(...built.filter((each) => !isMore(each)).map((each) => each.unset));
+    moreRows.replaceChildren(...built.filter(isMore).map((each) => each.unset));
     buildHead();
     buildMarks();
     buildParts();
@@ -771,6 +789,11 @@ export function createPanel({
 
   function update(): void {
     if (current === undefined) return;
+    const style = current;
+    // A property that the style's family does not show first is under More (ADR 0155), unless it
+    // is set or inherited, which is shown as it is.
+    const more = (each: Built): boolean =>
+      underMore(style.kind, style.family, style.name, each.spec.path[0] ?? '');
     drawCrumb();
     for (const line of marks.querySelectorAll<HTMLElement>('.mark-row')) {
       line.classList.toggle('focused', line.dataset['mark'] === focusMark);
@@ -783,6 +806,7 @@ export function createPanel({
     let setCount = 0;
     let inheritedCount = 0;
     let unsetCount = 0;
+    let moreCount = 0;
     const groups = new Map<string, HTMLOptionElement[]>();
     for (const each of built) {
       if (group !== undefined && each.spec.group !== group) {
@@ -805,16 +829,32 @@ export function createPanel({
         each.inheritedFrom.title = `Select ${state.inherited.from}`;
       }
       const nobody = !editing && state.inherited === undefined;
-      each.unset.hidden = !nobody || !showUnset;
+      const hiddenMore = nobody && more(each);
+      each.unset.hidden = !nobody || !showUnset || (hiddenMore && !showMore);
       if (editing) setCount += 1;
       if (fromBase) inheritedCount += 1;
       if (nobody) unsetCount += 1;
+      if (hiddenMore) moreCount += 1;
       if (!editing) {
-        const list = groups.get(each.spec.group) ?? [];
+        const title = more(each) ? MORE_GROUP : each.spec.group;
+        const list = groups.get(title) ?? [];
         list.push(option(each.id, each.spec.title));
-        groups.set(each.spec.group, list);
+        groups.set(title, list);
       }
     }
+    // More is the last group of + Set a property.
+    const moreOptions = groups.get(MORE_GROUP);
+    if (moreOptions !== undefined) {
+      groups.delete(MORE_GROUP);
+      groups.set(MORE_GROUP, moreOptions);
+    }
+    moreToggle.hidden = !showUnset || moreCount === 0;
+    moreToggle.textContent = showMore
+      ? `Hide the ${String(moreCount)} more`
+      : `More (${String(moreCount)})`;
+    moreToggle.title =
+      'Properties that styles of this kind seldom set; every one of them can still be set';
+    moreToggle.setAttribute('aria-expanded', String(showMore));
     setsNone.hidden = setCount > 0;
     inheritedNone.hidden = inheritedCount > 0;
     setProperty.replaceChildren(

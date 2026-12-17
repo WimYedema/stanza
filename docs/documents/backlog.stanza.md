@@ -380,8 +380,11 @@ Word import: cross-references become references. Word writes a cross-reference a
 ### B-343: Style editor: show what the author should decide
 
 - size: M
+- done: 2026-12-17
 
 Style editor: for each style family, show first the properties that an author is expected to decide, and put the rest under "more"; every property stays settable. For example, `page-break-before` is shown on a level-1 heading, the only heading where it is normally wanted, and is under "more" for other styles. Today every property of a family is shown in its group (`packages/vscode/src/webview/styles/groups.ts`). Builds on the groups by family of ADRs 0037 and 0038. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+Built (ADR 0155): the panel already shows what a style sets and what it inherits, and keeps the rest behind "+ Set a property" and "Show the N properties nobody sets". Of that rest, the properties that a family does not show first, by the table of ADR 0155, are now under More: the last group of + Set a property, and a link "More (n)" under the properties nobody sets, which keeps its place for the session. A property that is set or inherited is shown as before, wherever it is. Page break before is first on `heading-1` alone. Table, break and page styles show all of theirs.
 
 <!-- stanza: #by1xr9wmrm -->
 ### B-270: "Referred to by" across the project in the Properties tab

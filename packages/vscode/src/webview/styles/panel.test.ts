@@ -4,6 +4,7 @@ import { DEFAULT_VARIANTS, parseStylesheet } from '@stanza/format';
 import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { entriesOf, type Entry } from './families.js';
 import { createPanel, specsOf, type Panel } from './panel.js';
+import { underMore } from './groups.js';
 
 const stylesheet = parseStylesheet(`stanza-format: 1
 tokens:
@@ -551,11 +552,19 @@ describe('what a style sets, inherits and leaves to nobody (ADR 0107)', () => {
     expect(selectStyle).toHaveBeenCalledWith('paragraph-style', 'body');
   });
 
-  it('keeps the properties nobody sets behind one link', () => {
+  it('keeps the properties nobody sets behind one link, and the rare ones under More', () => {
     expect(shown('.unset-row')).toEqual([]);
     const count = specsOf('paragraph-style', 'headings').length - 5;
     expect(toggle().textContent).toBe(`Show the ${String(count)} properties nobody sets`);
     toggle().click();
+    // A heading's italic is under More (ADR 0155), which opens with its own link.
+    const more = root.querySelector<HTMLButtonElement>('.inspector-section .more')
+      ?.previousElementSibling as HTMLButtonElement | null;
+    const first = shown('.unset-row');
+    expect(first).not.toContain('Italic');
+    expect(first).toContain('Color');
+    expect(more?.textContent).toBe(`More (${String(count - first.length)})`);
+    more?.click();
     expect(shown('.unset-row')).toHaveLength(count);
     expect(shown('.unset-row')).toContain('Italic');
     expect(toggle().textContent).toBe(`Hide the ${String(count)} properties nobody sets`);
@@ -563,11 +572,24 @@ describe('what a style sets, inherits and leaves to nobody (ADR 0107)', () => {
     expect(shown('.unset-row').length).toBeGreaterThan(0);
   });
 
+  it('puts Page break before first on heading-1 alone, and lists all of a family once', () => {
+    for (const family of ['paragraphs', 'headings', 'lists'] as const) {
+      const keys = specsOf('paragraph-style', family).map((spec) => spec.path[0] ?? '');
+      expect(
+        keys.filter((key) => !underMore('paragraph-style', family, 'x', key)).length,
+      ).toBeGreaterThan(0);
+    }
+    expect(underMore('paragraph-style', 'headings', 'heading-1', 'page-break-before')).toBe(false);
+    expect(underMore('paragraph-style', 'headings', 'heading-2', 'page-break-before')).toBe(true);
+    expect(underMore('character-style', 'characters', 'strong', 'size')).toBe(true);
+    expect(underMore('table-style', 'tables', 'grid', 'cell-style')).toBe(false);
+  });
+
   it('starts setting a property from Set a property, from Set here and from Set', () => {
     const select = root.querySelector<HTMLSelectElement>('select.set-property');
     if (select === null) throw new Error('No Set a property.');
     const groups = [...select.querySelectorAll('optgroup')].map((group) => group.label);
-    expect(groups).toEqual(['Text', 'Spacing and alignment', 'Flow', 'Numbering']);
+    expect(groups).toEqual(['Text', 'Spacing and alignment', 'Flow', 'Numbering', 'More']);
     expect([...select.options].map((o) => o.value)).not.toContain('size');
     change(select, 'italic');
     expect(shown('.sets > .row')).toEqual(['Size', 'Bold', 'Italic']);
