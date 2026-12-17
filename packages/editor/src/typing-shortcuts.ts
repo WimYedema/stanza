@@ -74,6 +74,12 @@ export const TypingShortcuts = Extension.create<TypingShortcutsOptions>({
     const { stylesheet, notice, typed } = this.options;
     return {
       Enter: () => {
+        // A web address that Enter ends becomes a link, and Enter then does what it does (B-391).
+        const address = planWebAddressAtCursor(editor.state);
+        if (address !== undefined) {
+          convert(editor.view, address, stylesheet(), notice, typed, storage, false);
+          return false;
+        }
         const plan = planOnEnter(editor.state);
         if (plan === undefined) return false;
         return convert(editor.view, plan, stylesheet(), notice, typed, storage, false);
@@ -175,12 +181,12 @@ function convert(
   if (
     plan.select !== undefined &&
     plan.command !== 'break' &&
-    plan.command.type === 'toggle-mark'
+    (plan.command.type === 'toggle-mark' || plan.command.type === 'set-link')
   ) {
     // The cursor goes after the marked text, and what is typed next is without the mark.
     const end = tr.mapping.map(state.selection.from, -1);
     tr.setSelection(TextSelection.create(tr.doc, end));
-    const mark = state.schema.marks[plan.command.mark];
+    const mark = state.schema.marks[plan.command.type === 'set-link' ? 'link' : plan.command.mark];
     if (mark !== undefined) tr.removeStoredMark(mark);
   }
   if (!wasTyped) typed();
@@ -224,6 +230,11 @@ function planOnText(state: EditorState, pos: number, text: string): Plan | undef
   if (!block.isTextblock || block.type.name === 'codeBlock') return undefined;
   const before = textBefore(block, $pos.parentOffset);
   const start = $pos.start();
+  // A web address that a space ends becomes a link (B-391).
+  if (/^\s$/u.test(text)) {
+    const address = planWebAddress(state, pos, before);
+    if (address !== undefined) return address;
+  }
   if (text === ' ' && block.type.name === 'paragraph') {
     const withSpace = [start, pos + 1] as const;
     const heading = /^(#{1,6})$/u.exec(before);
@@ -343,4 +354,58 @@ function planOnEnter(state: EditorState): Plan | undefined {
   }
   if (text === '***' || text === '---') return { deletes: [all], command: 'break' };
   return undefined;
+}
+
+/**
+ * The web address at the end of `before`, as typed in running text: `http://` or `https://` and
+ * a host, or `www.` and a host, after a space, an opening bracket or the start of the block. The
+ * punctuation that ends a sentence or a bracket around it is not part of it.
+ */
+export function webAddressAtEnd(
+  before: string,
+): { readonly start: number; readonly text: string; readonly href: string } | undefined {
+  const found = /(?:^|[\s(<[])((?:https?:\/\/|www\.)[^\s<>]+)$/u.exec(before);
+  const whole = found?.[1];
+  if (found === null || whole === undefined) return undefined;
+  let text = whole.replace(/[.,;:!?'"\]>]+$/u, '');
+  // A closing bracket belongs to the address only when the address opened one.
+  while (
+    text.endsWith(')') &&
+    (text.match(/\(/gu) ?? []).length < (text.match(/\)/gu) ?? []).length
+  ) {
+    text = text.slice(0, -1).replace(/[.,;:!?'"]+$/u, '');
+  }
+  const host = /^(?:https?:\/\/|www\.)([^/?#\s]+)/u.exec(text)?.[1] ?? '';
+  // A host has a dot, as in example.com, or is localhost.
+  if (!host.includes('.') && !/^localhost(?::\d+)?$/u.test(host)) return undefined;
+  if (host.startsWith('.') || host.endsWith('.')) return undefined;
+  const start = before.length - whole.length;
+  return { start, text, href: text.startsWith('www.') ? `https://${text}` : text };
+}
+
+/** What a space or Enter typed at `pos` makes of a web address that it ends, if anything. */
+function planWebAddress(state: EditorState, pos: number, before: string): Plan | undefined {
+  const $pos = state.doc.resolve(pos);
+  if ($pos.marks().some((mark) => mark.type.name === 'code')) return undefined;
+  const found = webAddressAtEnd(before);
+  if (found === undefined) return undefined;
+  const from = $pos.start() + found.start;
+  const to = from + found.text.length;
+  // Text that holds an inline node, is code, or is a link already stays as it is.
+  if (state.doc.textBetween(from, to, undefined, '￼').includes('￼')) return undefined;
+  for (const name of ['code', 'link']) {
+    const mark = state.schema.marks[name];
+    if (mark !== undefined && state.doc.rangeHasMark(from, to, mark)) return undefined;
+  }
+  return { deletes: [], command: { type: 'set-link', href: found.href }, select: [from, to] };
+}
+
+/** The web address before the cursor that Enter ends, in a block that is no code block. */
+function planWebAddressAtCursor(state: EditorState): Plan | undefined {
+  const { selection } = state;
+  if (!selection.empty) return undefined;
+  const { $from } = selection;
+  const block = $from.parent;
+  if (!block.isTextblock || block.type.name === 'codeBlock') return undefined;
+  return planWebAddress(state, $from.pos, textBefore(block, $from.parentOffset));
 }
