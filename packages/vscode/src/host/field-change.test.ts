@@ -21,7 +21,6 @@ import {
   createDataSetEdit,
   fieldDeclaration,
   tableDataEdit,
-  tableSetEdit,
   fieldEffect,
   fieldSteps,
 } from './field-change.js';
@@ -275,7 +274,7 @@ ${rows}
   if ('refused' in plan) throw new Error(plan.refused);
   const settings =
     'stanza-format: 1\nstylesheet: styles/register.yaml\ndocuments:\n  - plan.stanza.md\n';
-  const edit = tableDataEdit(settings, { ...plan, source: 'plan.stanza.md#tb00000001' });
+  const edit = tableDataEdit(settings, plan);
   if (!edit.ok) throw new Error(edit.message);
   const keys = ['k1', 'k2', 'k3', 'k4'];
   const typed = serializeDocument({
@@ -317,7 +316,7 @@ ${rows}
 }
 
 describe('the edit of a table that becomes data (ADR 0145)', () => {
-  it('writes the record type with its label, key and fields, and the set of the table', () => {
+  it('writes the record type with its label, key and fields, and no set', () => {
     const settings = 'stanza-format: 1\nstylesheet: styles/default.yaml\n';
     const edit = tableDataEdit(settings, {
       name: 'risks',
@@ -333,7 +332,6 @@ describe('the edit of a table that becomes data (ADR 0145)', () => {
         },
         { name: 'due', label: 'Due', type: { kind: 'date', month: true }, required: false },
       ],
-      source: 'documents/plan.stanza.md#tb00000001',
     });
     if (!edit.ok) throw new Error(edit.message);
     const { settings: read, diagnostics } = parseProject(edit.text);
@@ -348,7 +346,8 @@ describe('the edit of a table that becomes data (ADR 0145)', () => {
       ['status', 'Status', { kind: 'choice', values: ['open', 'closed'] }, false],
       ['due', 'Due', { kind: 'date', month: true }, false],
     ]);
-    expect(edit.text).toContain("source: 'documents/plan.stanza.md#tb00000001'");
+    // The table names its set by its type: the catalogue gets no entry (ADR 0151).
+    expect(read.data).toBeUndefined();
   });
 
   it('gives a project that reads the table as records, with the first column as the ID', async () => {
@@ -377,33 +376,8 @@ describe('the edit of a table that becomes data (ADR 0145)', () => {
       name: 'notes',
       label: 'Notes',
       fields: [{ name: 'note', label: 'Note', type: { kind: 'text' }, required: false }],
-      source: 'notes.stanza.md#tb00000002',
     });
     if (!edit.ok) throw new Error(edit.message);
     expect(parseProject(edit.text).settings.recordTypes?.[0]?.key).toBeUndefined();
-  });
-
-  it('writes only the set for a type the project has', () => {
-    const settings = [
-      'stanza-format: 1',
-      'stylesheet: styles/default.yaml',
-      'record-types:',
-      '  risk:',
-      '    fields:',
-      "      title: { label: 'Risk', type: text }",
-      'data:',
-      "  risk: { source: 'register.stanza.md#tb00000001' }",
-      '',
-    ].join('\n');
-    const edit = tableSetEdit(settings, { name: 'risk-2', source: 'plan.stanza.md#tb00000002' });
-    if (!edit.ok) throw new Error(edit.message);
-    const { settings: read, diagnostics } = parseProject(edit.text);
-    expect(diagnostics).toEqual([]);
-    expect(read.recordTypes?.map((type) => type.name)).toEqual(['risk']);
-    expect(read.data?.map((set) => set.name)).toEqual(['risk', 'risk-2']);
-    expect(edit.text).toContain("source: 'plan.stanza.md#tb00000002'");
-    expect(tableSetEdit(settings, { name: 'risk', source: 'x.stanza.md#tb00000003' }).ok).toBe(
-      false,
-    );
   });
 });

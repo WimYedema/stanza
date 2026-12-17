@@ -153,28 +153,60 @@ describe('Set column types', () => {
     const plan = planTableData(TABLE, { taken: new Set() });
     if ('refused' in plan) throw new Error(plan.refused);
     const use = vi.fn();
-    const root = document.createElement('div');
-    root.append(
-      ...tableSetUpSection(TABLE, plan, [PERSON], () => undefined, {
-        type: PERSON,
-        set: 'person-2',
-        use,
-      }),
-    );
-    document.body.append(root);
-    const each = root.querySelector<HTMLSelectElement>('select[aria-label="Each row is a"]');
+    const open = (join: readonly string[], mustOwn = false) => {
+      document.body.replaceChildren();
+      const root = document.createElement('div');
+      root.append(
+        ...tableSetUpSection(TABLE, plan, [PERSON], () => undefined, {
+          type: PERSON,
+          join,
+          own: 'register',
+          mustOwn,
+          taken: new Set(['person', 'register-2']),
+          use,
+        }),
+      );
+      document.body.append(root);
+      const buttonOf = (text: string): HTMLButtonElement | undefined =>
+        [...root.querySelectorAll('button')].find((button) => button.textContent === text);
+      const control = (label: string): HTMLInputElement | null =>
+        root.querySelector<HTMLInputElement>(`[aria-label="${label}"]`);
+      return { root, buttonOf, control };
+    };
+    // No other table of the type: no question, the rows are in the set named after it.
+    const alone = open([]);
+    expect(alone.control('Each row is a')?.value).toBe('person');
+    expect(alone.root.textContent).toContain('nothing is written to stanza.yaml');
+    expect(alone.buttonOf('Set column types')?.closest('[hidden]')).not.toBeNull();
+    alone.buttonOf('Make each row a Person')?.click();
+    expect(use).toHaveBeenLastCalledWith(undefined);
+    // Other tables of the type: their set, or one of their own, which the table names.
+    const joining = open(['person']);
+    joining.buttonOf('Make each row a Person')?.click();
+    expect(use).toHaveBeenLastCalledWith(undefined);
+    const goes = joining.control('The rows go to');
+    if (goes === null) throw new Error('No choice of set.');
+    goes.value = '';
+    goes.dispatchEvent(new Event('change'));
+    expect(joining.root.textContent).toContain('set="register"');
+    joining.buttonOf('Make each row a Person')?.click();
+    expect(use).toHaveBeenLastCalledWith('register');
+    const name = joining.control('Name of their set');
+    if (name === null) throw new Error('No name of the set.');
+    name.value = 'register-2';
+    name.dispatchEvent(new Event('input'));
+    expect(joining.buttonOf('Make each row a Person')?.disabled).toBe(true);
+    // A set of the catalogue has the type's name: the rows get a set of their own.
+    const owning = open([], true);
+    owning.buttonOf('Make each row a Person')?.click();
+    expect(use).toHaveBeenLastCalledWith('register');
+    // A new type after all.
+    const each = owning.control('Each row is a');
     if (each === null) throw new Error('No choice of type.');
-    expect(each.value).toBe('person');
-    expect(root.textContent).toContain('Adds the set person-2 to stanza.yaml and saves it.');
-    const buttonOf = (text: string): HTMLButtonElement | undefined =>
-      [...root.querySelectorAll('button')].find((button) => button.textContent === text);
-    expect(buttonOf('Set column types')?.closest('[hidden]')).not.toBeNull();
-    buttonOf('Make each row a Person')?.click();
-    expect(use).toHaveBeenCalledTimes(1);
     each.value = '';
     each.dispatchEvent(new Event('change'));
-    expect(buttonOf('Set column types')?.closest('[hidden]')).toBeNull();
-    expect(buttonOf('Make each row a Person')?.closest('[hidden]')).not.toBeNull();
+    expect(owning.buttonOf('Set column types')?.closest('[hidden]')).toBeNull();
+    expect(owning.buttonOf('Make each row a Person')?.closest('[hidden]')).not.toBeNull();
   });
 
   it('refuses a name that is no name', () => {

@@ -41,4 +41,3 @@ record-types:
 data:
   risks: { source: 'data/risks.yaml', type: risk, owned: true }
   owners: { source: 'data/owners.csv', type: owner, read: { delimiter: ';', decimal: ',' } }
-  actions: { source: 'documents/register.stanza.md#ac7k2m9x4b' }

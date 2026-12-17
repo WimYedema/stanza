@@ -142,6 +142,7 @@ export function recordSets(project: LoadedProject, settings: ProjectSettings): R
       records: loaded.set.records.map((record) => record.record),
       writesKeys:
         loaded.source.kind === 'table' ||
+        loaded.source.kind === 'tables' ||
         loaded.source.kind === 'sections' ||
         entry?.owned === true,
     };
@@ -176,7 +177,7 @@ function nextSetKey(loaded: LoadedDataSet): string | undefined {
 }
 
 function groupOf(loaded: LoadedDataSet): SetGroup {
-  return loaded.source.kind === 'table'
+  return loaded.source.kind === 'table' || loaded.source.kind === 'tables'
     ? 'tables'
     : loaded.source.kind === 'file'
       ? 'files'
@@ -186,6 +187,13 @@ function groupOf(loaded: LoadedDataSet): SetGroup {
 function sourceText(loaded: LoadedDataSet): string {
   const { source } = loaded;
   if (source.kind === 'table') return `${source.document}#${source.id}`;
+  if (source.kind === 'tables') {
+    // Named in the tables' annotations, or after their type (ADR 0151).
+    const documents = [...new Set(source.tables.map((table) => table.document))];
+    const tables =
+      source.tables.length === 1 ? 'a table' : `${String(source.tables.length)} tables`;
+    return `${tables} of the type ${source.type}, in ${documents.join(', ')}`;
+  }
   if (source.kind === 'file') return source.path;
   if (source.kind === 'sections')
     return `sections of documents of the type ${source.types.join(', ')}`;
@@ -197,6 +205,10 @@ export function recordSource(loaded: LoadedDataSet, place: number): SourcePlace 
   const record = loaded.set.records[place - 1];
   if (source.kind === 'table') {
     return { path: source.document, nodeId: record?.record.nodeId ?? source.id };
+  }
+  if (source.kind === 'tables') {
+    const table = source.tables[source.of[place - 1] ?? -1];
+    return table === undefined ? undefined : { path: table.document, nodeId: table.id };
   }
   if (source.kind === 'documents') {
     const path = source.paths[place - 1];
@@ -221,8 +233,12 @@ const problemSource = (diagnostic: FileDiagnostic): SourcePlace => ({
 function fieldOf(loaded: LoadedDataSet, problem: SetProblem): string | undefined {
   const path = problem.diagnostic.path;
   if (path === undefined) return undefined;
-  const prefix = `${loaded.name}.${String(problem.place ?? '')}.`;
-  if (path.startsWith(prefix)) return path.slice(prefix.length);
+  // `<set>.<place>.<field>`; the place of a record of a set of tables is counted in its table.
+  if (problem.place !== undefined && path.startsWith(`${loaded.name}.`)) {
+    const rest = path.slice(loaded.name.length + 1);
+    const dot = rest.indexOf('.');
+    return dot < 0 ? undefined : rest.slice(dot + 1);
+  }
   return loaded.source.kind === 'documents' ? path : undefined;
 }
 

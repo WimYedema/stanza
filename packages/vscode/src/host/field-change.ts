@@ -242,29 +242,12 @@ export interface TableDataSetup {
   readonly label: string;
   readonly fields: readonly FieldDraft[];
   readonly key?: string;
-  /** The document and the ID of the table, `documents/plan.stanza.md#tb00000001`. */
-  readonly source: string;
-}
-
-/**
- * The edit of the project file that makes a table one of a record type that exists (ADR 0145):
- * only the set of the table.
- */
-export function tableSetEdit(
-  text: string,
-  set: { readonly name: string; readonly source: string },
-): DataEdit {
-  return editProjectDataSteps(text, [
-    {
-      part: { part: 'data-set', set: set.name },
-      change: { kind: 'add', value: { source: set.source } },
-    },
-  ]);
 }
 
 /**
  * The edit of the project file that makes a table data (ADR 0145): the record type, with its label
- * and its key when it has one, a field per column; and the set of the table.
+ * and its key when it has one, a field per column. The table names its set itself, by its type, so
+ * the catalogue gets no entry (ADR 0151).
  */
 export function tableDataEdit(text: string, setup: TableDataSetup): DataEdit {
   const fields: Record<string, DataValue> = {};
@@ -276,9 +259,5 @@ export function tableDataEdit(text: string, setup: TableDataSetup): DataEdit {
   };
   return editProjectDataSteps(text, [
     { part: { part: 'record-type', recordType: setup.name }, change: { kind: 'add', value: type } },
-    {
-      part: { part: 'data-set', set: setup.name },
-      change: { kind: 'add', value: { source: setup.source } },
-    },
   ]);
 }

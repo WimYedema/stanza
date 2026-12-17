@@ -19,18 +19,27 @@ export type TableRows = ReadonlyMap<NodeId, ReadonlyMap<string, number>>;
  */
 export function tableRows(data: readonly LoadedDataSet[]): TableRows {
   const rows = new Map<NodeId, Map<string, number>>();
+  const keep = (table: NodeId, key: string | undefined, row: number | undefined): void => {
+    const keys = rows.get(table) ?? new Map<string, number>();
+    rows.set(table, keys);
+    if (key !== undefined && row !== undefined && !keys.has(key)) keys.set(key, row);
+  };
   for (const loaded of data) {
-    if (loaded.source.kind !== 'table' || rows.has(loaded.source.id)) continue;
+    const { source } = loaded;
     const records = loaded.set.records;
     if (records.some((record) => record.record.row === undefined)) continue;
-    const keys = new Map<string, number>();
-    for (const record of records) {
-      const row = record.record.row;
-      if (record.key !== undefined && row !== undefined && !keys.has(record.key)) {
-        keys.set(record.key, row);
-      }
+    if (source.kind === 'table') {
+      if (rows.has(source.id)) continue;
+      rows.set(source.id, new Map());
+      for (const record of records) keep(source.id, record.key, record.record.row);
+    } else if (source.kind === 'tables') {
+      // The rows of each of the set's tables (ADR 0151).
+      for (const table of source.tables) if (!rows.has(table.id)) rows.set(table.id, new Map());
+      records.forEach((record, index) => {
+        const table = source.tables[source.of[index] ?? -1];
+        if (table !== undefined) keep(table.id, record.key, record.record.row);
+      });
     }
-    rows.set(loaded.source.id, keys);
   }
   return rows;
 }

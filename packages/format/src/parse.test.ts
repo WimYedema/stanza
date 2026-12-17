@@ -126,6 +126,21 @@ describe('blocks', () => {
     expect(codes('<!-- stanza: type="risk" -->\nText')).toEqual(['type-not-table']);
   });
 
+  it('keeps the set of a typed table, and warns about one without a type (ADR 0151)', () => {
+    const rows = '| Risk | Owner |\n| --- | --- |\n| Flood | Ann |';
+    const parsed = parseBody(`<!-- stanza: type="risk" set="old-risks" -->\n${rows}`);
+    expect(parsed.diagnostics).toEqual([]);
+    expect(parsed.document.blocks[0]).toEqual(
+      expect.objectContaining({ recordType: 'risk', set: 'old-risks' }),
+    );
+    expect(serializeDocument(parsed.document)).toContain(
+      '<!-- stanza: type="risk" set="old-risks" -->\n| Risk',
+    );
+    const untyped = parseBody(`<!-- stanza: set="old-risks" -->\n${rows}`);
+    expect(untyped.diagnostics.map((d) => d.code)).toEqual(['set-without-type']);
+    expect(untyped.document.blocks[0]).not.toHaveProperty('set');
+  });
+
   it('keeps the record type of a form, and warns about it on another block (ADR 0113)', () => {
     const form =
       '<!-- stanza: form="supplier" -->\n| Name | Kestrel |\n| --- | --- |\n| Country | Nordland |';
