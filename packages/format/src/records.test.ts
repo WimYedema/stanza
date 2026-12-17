@@ -119,4 +119,38 @@ describe('referableRows (ADR 0121)', () => {
       },
     ]);
   });
+
+  it("names a row with Stanza's own key by its first column shown (ADR 0145)", () => {
+    const note: RecordType = {
+      name: 'note',
+      label: 'Note',
+      fields: [
+        { name: 'title', label: 'Title', type: { kind: 'text' }, required: false },
+        { name: 'size', label: 'Size', type: { kind: 'number' }, required: false },
+      ],
+    };
+    const { document } = parseDocument(
+      [
+        '---',
+        'stanza-format: 1',
+        '---',
+        '',
+        '<!-- stanza: #nt7k2m9x4b type="note" -->',
+        '| Size | Title | key |',
+        '| --- | --- | --- |',
+        '| 12 | Fire | k7m2q9x4zb |',
+        '',
+      ].join('\n'),
+    );
+    expect(referableRows(document, [note])).toEqual([
+      {
+        table: 'nt7k2m9x4b',
+        key: 'k7m2q9x4zb',
+        title: '12',
+        type: 'note',
+        label: 'Note',
+        ownKey: true,
+      },
+    ]);
+  });
 });

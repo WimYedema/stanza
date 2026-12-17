@@ -60,6 +60,8 @@ export type HostMessage =
       readonly records?: readonly RecordsView[];
       /** The hints dismissed in this document, by their keys, as this person's workspace keeps them (ADR 0132). */
       readonly dismissedHints?: readonly string[];
+      /** Whether this person has Show keys on (ADR 0145). */
+      readonly showKeys?: true;
     }
   | { readonly type: 'record-types'; readonly types: readonly RecordTypeView[] }
   | { readonly type: 'records'; readonly records: readonly RecordsView[] }
@@ -184,6 +186,8 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       if (value['records'] !== undefined && records === undefined) return undefined;
       const dismissedHints: unknown = value['dismissedHints'];
       if (dismissedHints !== undefined && !isStringList(dismissedHints)) return undefined;
+      const showKeys: unknown = value['showKeys'];
+      if (showKeys !== undefined && showKeys !== true) return undefined;
       return {
         type: 'init',
         documentText,
@@ -197,6 +201,7 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         ...(recordTypes !== undefined ? { recordTypes } : {}),
         ...(records !== undefined ? { records } : {}),
         ...(dismissedHints !== undefined ? { dismissedHints } : {}),
+        ...(showKeys === true ? { showKeys } : {}),
       };
     }
     case 'records': {

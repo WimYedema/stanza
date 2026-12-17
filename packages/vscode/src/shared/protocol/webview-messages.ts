@@ -144,6 +144,8 @@ export type WebviewMessage =
   | { readonly type: 'zoom-shown'; readonly zoom: ZoomSettingView; readonly percent: number }
   /** The hints dismissed in this document, all of them, for the workspace to keep (ADR 0132). */
   | { readonly type: 'dismissed-hints'; readonly keys: readonly string[] }
+  /** Show keys turned on or off (ADR 0145), which this person's workspace keeps. */
+  | { readonly type: 'show-keys'; readonly shown: boolean }
   /**
    * A diagram that the editor drew (ADR 0104, item 268): its source, the configuration Mermaid drew
    * it with as JSON, the SVG, and the PNG in base64. The host stores the pictures when that
@@ -191,6 +193,10 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
         keys.every((key) => typeof key === 'string' && key.length <= MAX_HINT_KEY_LENGTH)
         ? { type: 'dismissed-hints', keys: keys as string[] }
         : undefined;
+    }
+    case 'show-keys': {
+      const shown = value['shown'];
+      return typeof shown === 'boolean' ? { type: 'show-keys', shown } : undefined;
     }
     case 'pick-figure-image': {
       const purpose = value['purpose'];

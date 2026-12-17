@@ -40,12 +40,14 @@ export {
   completeRecordTable,
   completeRecordTables,
   headerMismatches,
+  withColumnMovedLast,
   type CompleteTableOptions,
   type CompletedTable,
 } from './record-tables.js';
 export {
   cellText,
   matchColumns,
+  ownKeyColumn,
   splitList,
   tableRecords,
   type Column,

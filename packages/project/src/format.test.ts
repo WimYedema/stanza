@@ -379,7 +379,7 @@ record-types:
     expect(storage.texts.size).toBe(0);
     await formatProject(storage, { check: false, generateId });
     expect(storage.texts.get('a.stanza.md')).toContain(
-      '| key | Risk |\n| --- | --- |\n| k7m2q9x4zb | Flood |',
+      '| Risk | key |\n| --- | --- |\n| Flood | k7m2q9x4zb |',
     );
   });
 

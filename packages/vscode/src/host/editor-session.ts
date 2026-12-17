@@ -36,6 +36,7 @@ import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { normalized, reviewText, type Review } from './review.js';
 import { ReviewRoundView } from './review-round-view.js';
 import { dismissedHints, keepDismissedHints } from './hint-dismissals.js';
+import { keepKeysShown, keysShown } from './show-keys.js';
 import { ReviewThreads } from './review-threads.js';
 import { SentValues } from './sent-values.js';
 import { chunkUris } from './webview-chunks.js';
@@ -297,6 +298,9 @@ export class EditorSession {
         return;
       case 'dismissed-hints':
         await keepDismissedHints(this.context.workspaceState, this.document.uri, message.keys);
+        return;
+      case 'show-keys':
+        await keepKeysShown(this.context.workspaceState, message.shown);
         return;
       case 'zoom-shown':
         this.zoomShown = { zoom: message.zoom, percent: message.percent };
@@ -683,6 +687,7 @@ export class EditorSession {
       ...(recordTypes.length > 0 ? { recordTypes } : {}),
       ...(records.length > 0 ? { records } : {}),
       ...(dismissed.length > 0 ? { dismissedHints: dismissed } : {}),
+      ...(keysShown(this.context.workspaceState) ? { showKeys: true } : {}),
     });
     await this.postImages(configuration.images);
     let loaded: LoadedProject;

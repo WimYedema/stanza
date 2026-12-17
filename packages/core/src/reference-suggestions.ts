@@ -131,8 +131,13 @@ export function suggestReferences(
 export interface RowCandidate {
   readonly table: NodeId;
   readonly key: string;
-  /** The first text field of its type that is not the key; empty when it has none. */
+  /**
+   * The first text field of its type that is not the key; empty when it has none. A row with
+   * Stanza's own key has the value of the first column shown instead (ADR 0145).
+   */
   readonly title: string;
+  /** Set when the key is Stanza's own, which the table does not show: the row goes by its title. */
+  readonly ownKey?: true;
   /** The name of its record type, and its label, which names its group. */
   readonly type: string;
   readonly label: string;

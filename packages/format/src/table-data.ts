@@ -186,8 +186,9 @@ const keyCell = (text: string): TableCell =>
 
 /**
  * The table as data of the type `name` (ADR 0145). With `generateKey`, which a type without a key
- * field needs, each row gets a key of Stanza's own in a column `key` in front, as `stanza format`
- * writes it (ADR 0108), so that the rows are records at once and not errors until a format.
+ * field needs, each row gets a key of Stanza's own in a column `key` at the end, as `stanza format`
+ * writes it (ADR 0108, ADR 0145), so that the rows are records at once and not errors until a
+ * format. The editor and the DOCX do not show that column.
  */
 export function withTableData(table: Table, name: string, generateKey?: () => string): Table {
   const typed: Table = { ...table, recordType: name };
@@ -199,22 +200,24 @@ export function withTableData(table: Table, name: string, generateKey?: () => st
   );
   return {
     ...typed,
-    header: [keyCell(KEY_FIELD_NAME), ...table.header],
-    rows: table.rows.map((row, index) => [keyCell(filled[index] ?? ''), ...row]),
-    ...(table.widths !== undefined ? { widths: [Math.min(...table.widths), ...table.widths] } : {}),
+    header: [...table.header, keyCell(KEY_FIELD_NAME)],
+    rows: table.rows.map((row, index) => [...row, keyCell(filled[index] ?? '')]),
+    ...(table.widths !== undefined ? { widths: [...table.widths, Math.min(...table.widths)] } : {}),
   };
 }
 
-/** The table without its type, and without the key column that `withTableData` put in front. */
+/** The table without its type, and without the key column that `withTableData` put at the end. */
 export function withoutTableData(table: Table, keyAdded: boolean): Table {
   const untyped = Object.fromEntries(
     Object.entries(table).filter(([field]) => field !== 'recordType'),
   ) as unknown as Table;
-  if (!keyAdded || cellText(table.header[0] ?? { blocks: [] }) !== KEY_FIELD_NAME) return untyped;
+  const last = table.header.length - 1;
+  if (!keyAdded || cellText(table.header[last] ?? { blocks: [] }) !== KEY_FIELD_NAME)
+    return untyped;
   return {
     ...untyped,
-    header: table.header.slice(1),
-    rows: table.rows.map((row) => row.slice(1)),
-    ...(table.widths !== undefined ? { widths: table.widths.slice(1) } : {}),
+    header: table.header.slice(0, last),
+    rows: table.rows.map((row) => row.slice(0, last)),
+    ...(table.widths !== undefined ? { widths: table.widths.slice(0, last) } : {}),
   };
 }

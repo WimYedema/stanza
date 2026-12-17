@@ -67,3 +67,4 @@ export { DRAWN_CLASS, DRAWN_WASH } from './drawn.js';
 export { BREAK_REPEATED_MESSAGE, BREAK_REPEATED_NOTICE } from './breaks.js';
 export { HINT_ACTIVE_CLASS, HINT_CLASS, type EditorHint } from './hints.js';
 export { COLUMN_MENU_CLASS, type ColumnMenuRequest } from './column-menu.js';
+export { OWN_KEY_CLASS, ROW_KEY_CLASS, ownKeyColumnOf } from './own-keys.js';

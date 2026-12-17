@@ -49,8 +49,11 @@ Built (ADR 0145): a menu ▾ in each header cell of a top-level table without a 
 
 - size: M
 - depends-on: B-411
+- done: 2026-12-17
 
 A table of data needs a key for references to its rows (ADR 0121) and for + Row (B-393), but most tables that authors write have no column that they think of as one, so making the table data would add an "ID" column they never asked for. That column is the main cost of a data set over a plain table (product owner, 2026-12-16). Stanza already has a key for such tables: a type without a key field gets its own key, a column `key` that `stanza format --assign-ids` fills (ADR 0108). Hide that column in the editor and the DOCX, with "Show keys" in the column menu, which draws the keys in the left margin, per person; write a new own key on + Row and on paste of a row whose key the table has; write the column last rather than first, so the file and GitHub read as the table does. A key field the author writes, such as `R-12`, stays shown. Only the key is hidden: hiding other columns is what a view does (ADR 0111). Found while the ADR was written: a `hidden` setting on a key field is not needed, since a key the author writes is one they want to see.
+
+Built (ADR 0145): the editor does not show the cells of the column `key` of a table whose type has no key field, and the cursor goes past them. The DOCX leaves the column out; the rows keep their bookmarks, which go by their place. A change that touches such a table gives each row whose key is empty or repeats one above it a new key, so + Row and a pasted row get theirs; text loaded from outside is left as it is. The column menu of such a table has Show keys or Hide keys, kept per person in the workspace state; on, the key of each row is drawn in the margin beside it. `stanza format`, and making a table data, write the column last, and move it there in a table that has it elsewhere. The Record section shows the key as ID. In the `@` list a row with Stanza's own key goes by the value of its first column shown, and a reference to it gets that text, not the key.
 
 Decided in ADR 0145 with the product owner on 2026-12-16.
 

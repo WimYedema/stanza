@@ -20,6 +20,7 @@ import {
 import type { ProjectDiagnostic } from './diagnostics.js';
 import { DOCUMENT_SUFFIX } from './files.js';
 import { loadProject, type LoadedProject } from './load.js';
+import { withoutOwnKeys } from './record-drawing.js';
 import { referenceTargets } from './reference-links.js';
 import { inspectReview, type ReviewInspection } from './review.js';
 import type { ProjectStorage } from './storage.js';
@@ -336,7 +337,10 @@ async function builtParagraphs(
   if (settings === undefined || stylesheet === undefined) return 'the project is not in order';
   const document = parseDocument(source).document;
   const exported = await exportDocx(
-    { ...document, meta: applyDefaults(settings, document.meta) },
+    {
+      ...withoutOwnKeys(document, settings.recordTypes ?? []),
+      meta: applyDefaults(settings, document.meta),
+    },
     stylesheet,
     {
       timestamp: DEFAULT_BUILD_DATE,
