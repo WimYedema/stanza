@@ -90,3 +90,40 @@ describe('findHints: a bold line becomes a heading (item 331)', () => {
     expect(findHints(blocks, stylesheet, (index) => index === 1).map((h) => h.first)).toEqual([1]);
   });
 });
+
+describe('findHints: a table that reads as data (ADR 0145)', () => {
+  const cell = { blocks: [] };
+  const table = (rows: number, extra: object = {}): Block => ({
+    type: 'table',
+    header: [cell, cell, cell],
+    rows: Array.from({ length: rows }, () => [cell, cell, cell]),
+    ...extra,
+  });
+
+  it('offers Set column types on a table with a header row and three rows or more', () => {
+    expect(findHints([table(3)], stylesheet)).toEqual([
+      expect.objectContaining({
+        kind: 'table-data',
+        label: 'Set column types…',
+        conversion: { type: 'open', action: 'set-column-types' },
+      }),
+    ]);
+  });
+
+  it('offers nothing for a table with fewer rows, two columns, no header row, a type or a form', () => {
+    expect(findHints([table(2)], stylesheet)).toEqual([]);
+    const pairs = {
+      type: 'table',
+      header: [cell, cell],
+      rows: [
+        [cell, cell],
+        [cell, cell],
+        [cell, cell],
+      ],
+    };
+    expect(findHints([pairs as Block], stylesheet)).toEqual([]);
+    expect(findHints([{ ...table(3), header: [] } as Block], stylesheet)).toEqual([]);
+    expect(findHints([table(3, { recordType: 'risk' })], stylesheet)).toEqual([]);
+    expect(findHints([table(3, { form: 'risk' })], stylesheet)).toEqual([]);
+  });
+});

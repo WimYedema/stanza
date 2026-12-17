@@ -32,6 +32,7 @@ The rest of the work on data. The note `data-model` sets the model: records, rec
 ### B-411: A table becomes data from its column menus, design and ADR first
 
 - size: M
+- done: 2026-12-17
 
 GitHub issue #67, 2026-12-14; reworked on 2026-12-16 so that a table becomes data without the author asking for it (product owner, focus of release 0.7.0). A table becomes a data set only by hand today: a record type in `stanza.yaml` whose labels match the headers, `type="…"` in the table's annotation, and an entry of the catalogue. Create data set (ADR 0127) works on headings only.
 
@@ -40,6 +41,8 @@ The way in is what a table already offers. Each header cell of a table without a
 The same, all at once, is "Create data set" in the Properties tab of a table without a type, which shows the name, the fields and the key before it writes them, and offers a record type that exists when the headers are its labels, as Turn into a form does (ADR 0113). Both work in any document, also one that has a type, since a table's type travels in its annotation (ADR 0108). The ADR decides what a rich cell (ADR 0048) becomes, what a value that does not fit the guessed type does, and how names that are taken are made unique. Writing `stanza.yaml` and Undo as ADR 0127 has them, without the questions. Its words follow B-426.
 
 Decided in ADR 0145 with the product owner on 2026-12-16.
+
+Built (ADR 0145): a menu ▾ in each header cell of a top-level table without a type or form. Its first choice makes the table data at once with the defaults of `planTableData` in `format`: the name from the caption, else the heading above; a column of cells with more than a line is rich text; the first column is the ID when its values all have the form of a key (`R-12`) and are all different. Set column types…, in the menu and in the Properties tab of the table, shows the name, the type of each column, Required and the ID before it writes them. Its words follow ADR 0146: "Set column types", not "Create data set"; "Checkbox" and "Link to", not "yes or no" and "a reference to". Departures from the item, to be confirmed: the line with Undo is a VS Code notification, not a line under the table, since `stanza.yaml` is saved and Undo puts back both files; and a record type that exists is not offered yet. Until B-430, a table without an ID column gets Stanza's own key in a first column `key`, written at once so that the rows are records and not errors until a format; B-430 hides it and writes it last.
 
 <!-- stanza: #94m9yhba94 -->
 ### B-430: Hidden keys in a table of data, design and ADR first
@@ -56,10 +59,13 @@ Decided in ADR 0145 with the product owner on 2026-12-16.
 
 - size: XS
 - depends-on: B-411, B-330
+- done: 2026-12-17
 
 The hint of ADR 0132 on a table without a type that has a header row and three or more rows: "Create data set…", which opens the Properties tab at the action of B-411, as ADR 0134 does for headings. Not on a table of two columns whose first column names fields, which is a form (ADR 0113), nor on a table in a cover. Part of GitHub issue #68.
 
 Decided in ADR 0145 with the product owner on 2026-12-16.
+
+Built (ADR 0145): the hint "Set column types…" on a top-level table without a type or form that has a header row, three rows or more and three columns or more. It opens Set column types in the Properties tab. A table of two columns gets no hint, since it may be a form, and the hint does not see the record types to tell; its column menus still make it data. A cover is not in the document, so it gets no hint.
 
 <!-- stanza: #7jme3zf9w8 -->
 ### B-413: Records under one section, design and ADR first

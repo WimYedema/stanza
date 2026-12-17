@@ -20,10 +20,13 @@ export type HintKind =
   // Title matter written by hand (ADR 0143).
   | 'typed-title'
   | 'typed-properties'
-  | 'no-title-matter';
+  | 'no-title-matter'
+  // A table that reads as data (ADR 0145).
+  | 'table-data';
 
 /** The actions of the Properties tab that a hint can open (ADR 0134). */
-export type HintAction = 'create-data-set' | 'add-field' | 'document-properties';
+export type HintAction =
+  'create-data-set' | 'add-field' | 'document-properties' | 'set-column-types';
 
 /**
  * What using a hint does: change its blocks, such as into a heading, or open the Properties tab at
@@ -82,6 +85,24 @@ function boldLine(block: Block): string | undefined {
   return text;
 }
 
+/** A table reads as data with this many rows or more, under a header row (ADR 0145). */
+export const DATA_TABLE_ROWS = 3;
+
+/**
+ * Whether a block is a table without a type that reads as data: a header row and enough rows.
+ * A table of two columns may be a form, one record with a row per field (ADR 0113), so it gets
+ * no hint; its column menus still make it data.
+ */
+function readsAsData(block: Block): boolean {
+  return (
+    block.type === 'table' &&
+    block.recordType === undefined &&
+    block.form === undefined &&
+    block.header.length > 2 &&
+    block.rows.length >= DATA_TABLE_ROWS
+  );
+}
+
 /** The level of a new heading at a block: one below the nearest heading above, or 1. */
 function levelAt(blocks: readonly Block[], index: number): HeadingLevel {
   for (let above = index - 1; above >= 0; above -= 1) {
@@ -118,6 +139,16 @@ export function findHints(
 ): Hint[] {
   const hints: Hint[] = [];
   blocks.forEach((block, index) => {
+    if (only(index) && readsAsData(block)) {
+      hints.push({
+        kind: 'table-data',
+        first: index,
+        last: index,
+        label: 'Set column types…',
+        why: 'This table reads as a list of items. With column types, each row is checked, + Row fills in the next, and its rows can be linked to.',
+        conversion: { type: 'open', action: 'set-column-types' },
+      });
+    }
     if (!only(index) || boldLine(block) === undefined) return;
     const level = levelAt(blocks, index);
     const number = numberAt(blocks, index, level, stylesheet);

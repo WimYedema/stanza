@@ -43,7 +43,7 @@ import type { OpenTimer } from './startup-times.js';
 import { reasonOf } from './errors.js';
 import { WorkQueue } from './work-queue.js';
 import { watchFiles } from './watch-files.js';
-import { addRecordField, createDataSet, storeDiagram } from './project-edits.js';
+import { addRecordField, createDataSet, makeTableData, storeDiagram } from './project-edits.js';
 import { inlineDiagnostics, metadataFields, usedIds } from './project-views.js';
 
 /** The timings of measured actions, and in how many runs each did something (ADR 0101). */
@@ -316,6 +316,9 @@ export class EditorSession {
       case 'create-data-set':
         await this.createDataSet(message.name, message.level, message.prefix);
         return;
+      case 'make-table-data':
+        await this.makeTableData(message);
+        return;
       case 'open-data-editor':
         // From a document editor: the data editor offers Back to document (ADR 0114).
         await vscode.commands.executeCommand(OPEN_DATA_EDITOR_COMMAND, {
@@ -455,6 +458,24 @@ export class EditorSession {
     if (!(await createDataSet(root, edited, { name, level, prefix }))) return;
     await this.diagnostics.refresh(root);
     await this.refresh();
+  }
+
+  /** Makes a table of this document data (ADR 0145), and checks the project again. */
+  private async makeTableData(
+    message: Extract<WebviewMessage, { type: 'make-table-data' }>,
+  ): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    const edited = { text: () => this.text(), apply: (text: string) => this.apply(text, false) };
+    const document = posix.relative(root.path, this.document.uri.path);
+    const reread = async (): Promise<void> => {
+      await this.diagnostics.refresh(root);
+      await this.refresh();
+    };
+    const { table, name, label, fields, key } = message;
+    const setup = { name, label, fields, ...(key !== undefined ? { key } : {}) };
+    if (!(await makeTableData(root, edited, { id: table, document }, setup, reread))) return;
+    await reread();
   }
 
   private async applyMetadata(before: string, text: string): Promise<void> {

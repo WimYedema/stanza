@@ -6,12 +6,21 @@ import {
   type StanzaEditor,
 } from '@stanza/editor';
 import { ownData } from './data-sections.js';
-import { parseDocument, parseStylesheet, referableRows, serializeDocument } from '@stanza/format';
+import {
+  parseDocument,
+  parseStylesheet,
+  planTableData,
+  referableRows,
+  serializeDocument,
+  type ColumnChoice,
+  type TableDataPlan,
+} from '@stanza/format';
 import {
   DEFAULT_PAGE_TEMPLATE_NAME,
   applyDefaults,
   diagramImageKey,
   hasTitleMatter,
+  inlineText,
   type Diagnostic,
   type DocumentMeta,
   type Document,
@@ -21,6 +30,7 @@ import {
   type Stylesheet,
   type TitleHintContext,
   type TitleProperty,
+  type Table,
 } from '@stanza/core';
 import {
   droppedImagesText,
@@ -44,6 +54,7 @@ import { createChangesBar } from './changes.js';
 import { createNotices } from './notices.js';
 import { createMetadataPanel } from './metadata.js';
 import { createTitleMatterFields, withProperty } from './title-matter.js';
+import { createColumnMenu } from './column-menu.js';
 import { createFigurePrompt } from './figure-prompt.js';
 import { chooseDocumentAroundText } from './around-text.js';
 import { createDiagrams } from './diagrams.js';
@@ -186,6 +197,87 @@ const references = createReferencePicker(element('references'), {
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
 /** On a Mac, Ctrl+. is Cmd+. (ADR 0132). */
 const mac = /Mac/i.test(navigator.userAgent);
+/** The menu of a column of a table without a type (ADR 0145). */
+const columnMenu = createColumnMenu(element('column-menu'), {
+  table: (id) => tableOf(id)?.table,
+  recordTypes: () => project.recordTypes,
+  choose: (request, choice) => {
+    makeTableData(request.table, choice);
+  },
+  setUp: (request) => {
+    showTableSetUp(request.table);
+  },
+  back: () => {
+    editor?.focus();
+  },
+});
+
+/** A top-level table of the document as the editor holds it, with the heading above it. */
+function tableOf(id: string): { table: Table; index: number; heading?: string } | undefined {
+  const blocks = editor?.getDocument().document?.blocks ?? [];
+  const index = blocks.findIndex((block) => block.type === 'table' && block.id === id);
+  const table = blocks[index];
+  if (table?.type !== 'table') return undefined;
+  const above = blocks
+    .slice(0, index)
+    .reverse()
+    .find((block) => block.type === 'heading');
+  const heading =
+    above?.type === 'heading' ? above.content.map(inlineText).join('').trim() : undefined;
+  return { table, index, ...(heading !== undefined && heading !== '' ? { heading } : {}) };
+}
+
+/** The names that the project's record types and sets have, which a new one must not take. */
+const takenNames = (): ReadonlySet<string> =>
+  new Set([
+    ...project.recordTypes.map((type) => type.name),
+    ...(project.dataSets ?? []).map((set) => set.name),
+  ]);
+
+/**
+ * Makes a table data (ADR 0145): the plan with the choice made, or as it was set up in the
+ * Properties tab, sent to the host, which writes `stanza.yaml` and the table's annotation.
+ */
+function makeTableData(id: string, choice?: ColumnChoice, given?: TableDataPlan): void {
+  const found = tableOf(id);
+  if (found === undefined || editor === undefined || !ready) return;
+  const plan =
+    given ??
+    planTableData(
+      found.table,
+      { ...(found.heading !== undefined ? { heading: found.heading } : {}), taken: takenNames() },
+      choice,
+    );
+  if ('refused' in plan) {
+    say(plan.refused);
+    return;
+  }
+  outgoing.flush();
+  send({
+    type: 'make-table-data',
+    table: id,
+    name: plan.name,
+    label: plan.label,
+    fields: plan.fields,
+    ...(plan.key !== undefined ? { key: plan.key } : {}),
+  });
+  say(`Setting up ${plan.label}…`);
+}
+
+/**
+ * Set column types for a table (ADR 0145): the cursor goes into the table, and the Properties tab
+ * shows its columns, with the focus on the first choice of type.
+ */
+function showTableSetUp(id: string): void {
+  const found = tableOf(id);
+  if (editor === undefined || found === undefined) return;
+  editor.setPosition({ block: found.index, offset: 0 });
+  pathBar.refresh();
+  inspector.show('object');
+  objectTab.refresh();
+  objectPanel.querySelector<HTMLElement>('select[aria-label^="Type of "]')?.focus();
+}
+
 /** The menu of a hint, and the hints dismissed in this document (ADR 0132). */
 const hintMenu = createHintMenu(
   element('hint-menu'),
@@ -378,6 +470,18 @@ const objectTab = createObjectTab(objectPanel, {
   addField: (field) => {
     send({ type: 'add-record-field', ...field });
   },
+  tablePlan: (id) => {
+    const found = tableOf(id);
+    if (found === undefined) return undefined;
+    const heading = found.heading !== undefined ? { heading: found.heading } : {};
+    return {
+      table: found.table,
+      plan: planTableData(found.table, { ...heading, taken: takenNames() }),
+    };
+  },
+  makeTableData: (id, plan) => {
+    makeTableData(id, undefined, plan);
+  },
   createDataSet: (setup) => {
     send({ type: 'create-data-set', ...setup });
   },
@@ -470,6 +574,13 @@ function showHintAction(hint: EditorHint): void {
   // Where the title and the other properties are, when the page shows none (ADR 0143).
   if (hint.conversion.action === 'document-properties') {
     showDocumentProperties(true);
+    return;
+  }
+  // A table that reads as data: Set column types for it (ADR 0145).
+  if (hint.conversion.action === 'set-column-types') {
+    editor.selectAt(hint.from + 1);
+    const table = editor.getSelectionPath().find((level) => level.kind === 'table');
+    if (table?.id !== undefined) showTableSetUp(table.id);
     return;
   }
   editor.selectAt(hint.from + 1);
@@ -711,6 +822,9 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     },
     onReferenceTrigger: () => {
       references.open({ replaces: '@' });
+    },
+    onColumnMenu: (request) => {
+      columnMenu.open(request);
     },
     onHintOpen: (hint) => {
       hintMenu.open(hint);

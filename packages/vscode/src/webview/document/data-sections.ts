@@ -11,8 +11,16 @@ import {
   type Diagnostic,
   type ListItemBlock,
   type RecordType,
+  type Table,
 } from '@stanza/core';
-import { planRecordSetup, readViewBlock } from '@stanza/format';
+import {
+  cellText,
+  isPlanName,
+  planRecordSetup,
+  readViewBlock,
+  type TableDataPlan,
+} from '@stanza/format';
+import { columnTypeItems } from './column-menu.js';
 import type { PathLevel, RecordView } from '@stanza/editor';
 import type { DataSetView } from '../../shared/protocol.js';
 import { el } from '../shared/dom.js';
@@ -574,4 +582,104 @@ export function ownData(
   }
   const [first] = records;
   return first === undefined ? {} : { recordType: first.recordType };
+}
+
+/**
+ * Set column types (ADR 0145), for a table without a type: the plan of the table as data, to be
+ * changed before anything is written. A type for each column, and whether it is required; the
+ * name; and which column is the ID, or Stanza's own, hidden. Says what it writes to `stanza.yaml`.
+ */
+export function tableSetUpSection(
+  table: Table,
+  plan: TableDataPlan,
+  recordTypes: readonly RecordType[],
+  make: (plan: TableDataPlan) => void,
+): HTMLElement[] {
+  let name = plan.name;
+  const fields = plan.fields.map((field) => ({ ...field }));
+  let key = plan.key;
+  const intro = el(
+    'p',
+    'muted',
+    'Say what each column holds: each row of the table is then checked, + Row fills it in, and its rows can be linked to.',
+  );
+  const nameInput = el('input');
+  nameInput.value = name;
+  nameInput.setAttribute('aria-label', 'Name of the type');
+  const said = el('p', 'muted');
+  const problem = el('p', 'error');
+  const go = button(
+    'Set column types',
+    'Write the type and its columns to stanza.yaml, and make each row of the table one',
+    () => {
+      make({ name, label: plan.label, fields, ...(key !== undefined ? { key } : {}) });
+    },
+  );
+  const refresh = (): void => {
+    const bad = !isPlanName(name) ? 'The name is lowercase words joined by hyphens.' : undefined;
+    problem.textContent = bad ?? '';
+    problem.hidden = bad === undefined;
+    go.disabled = bad !== undefined;
+    said.textContent = `Writes the type ${name} and its ${String(fields.length)} columns to stanza.yaml and saves it. ${key === undefined ? 'Each row gets an ID of Stanza\u2019s own, in a new first column.' : `The column ${fields.find((field) => field.name === key)?.label ?? key} is the ID of each row.`}`;
+  };
+  nameInput.addEventListener('input', () => {
+    name = nameInput.value.trim();
+    refresh();
+  });
+  const columns = fields.map((field, column) => {
+    const values = table.rows.map((row) => cellText(row[column] ?? { blocks: [] }));
+    const items = [
+      ...columnTypeItems(values, recordTypes),
+      { label: 'Text with paragraphs', type: { kind: 'rich-text' } as const },
+    ];
+    const current = JSON.stringify(field.type);
+    if (!items.some((item) => JSON.stringify(item.type) === current)) {
+      items.unshift({ label: 'As guessed', type: field.type });
+    }
+    const choice = el('select');
+    choice.setAttribute('aria-label', `Type of ${field.label}`);
+    items.forEach((item, index) => {
+      const made = el('option', undefined, item.label);
+      made.value = String(index);
+      if (JSON.stringify(item.type) === current) made.selected = true;
+      choice.append(made);
+    });
+    choice.addEventListener('change', () => {
+      const item = items[Number(choice.value)];
+      if (item !== undefined) fields[column] = { ...(fields[column] ?? field), type: item.type };
+    });
+    const required = el('input');
+    required.type = 'checkbox';
+    required.checked = field.required;
+    required.setAttribute('aria-label', `${field.label} is required`);
+    required.addEventListener('change', () => {
+      fields[column] = { ...(fields[column] ?? field), required: required.checked };
+    });
+    const line = el('div', 'inspector-row');
+    line.append(el('span', 'term', field.label), choice, required);
+    return line;
+  });
+  const keyChoice = el('select');
+  keyChoice.setAttribute('aria-label', 'ID of each row');
+  const own = el('option', undefined, 'Stanza\u2019s own, in a new column');
+  own.value = '';
+  keyChoice.append(own);
+  if (plan.key !== undefined) {
+    const first = el('option', undefined, plan.fields[0]?.label ?? plan.key);
+    first.value = plan.key;
+    first.selected = true;
+    keyChoice.append(first);
+  }
+  keyChoice.addEventListener('change', () => {
+    key = keyChoice.value === '' ? undefined : keyChoice.value;
+    refresh();
+  });
+  const nameRow = el('div', 'inspector-row');
+  nameRow.append(el('span', 'term', 'Name'), nameInput);
+  const keyRow = el('div', 'inspector-row');
+  keyRow.append(el('span', 'term', 'ID'), keyChoice);
+  const actions = el('div', 'inspector-actions');
+  actions.append(go);
+  refresh();
+  return [intro, nameRow, ...columns, keyRow, problem, said, actions];
 }

@@ -11,6 +11,7 @@ import {
   type StyleName,
   type Stylesheet,
   type VariantMark,
+  type Table,
 } from '@stanza/core';
 import type {
   CommandResult,
@@ -24,7 +25,7 @@ import { describeAppearance } from './appearance.js';
 import { el, option, redrawKeepingFocus } from '../shared/dom.js';
 import { styleGroups, styleValue } from './toolbar.js';
 import type { DataSetView } from '../../shared/protocol.js';
-import { readViewBlock } from '@stanza/format';
+import { readViewBlock, type TableDataPlan } from '@stanza/format';
 import { viewForm } from './view-form.js';
 import {
   createDataSetSection,
@@ -32,6 +33,7 @@ import {
   recordSection,
   sectionRecordSection,
   setLabel,
+  tableSetUpSection,
   type DataSectionsHost,
   type NewDataSet,
   type NewField,
@@ -74,6 +76,14 @@ export interface ObjectTabHost {
   addField(field: NewField): void;
   /** Makes the headings at a level records of a new data set (ADR 0127). */
   createDataSet(setup: NewDataSet): void;
+  /** The plan of a table without a type as data, or why not (ADR 0145). */
+  tablePlan(
+    id: string,
+  ):
+    | { readonly table: Table; readonly plan: TableDataPlan | { readonly refused: string } }
+    | undefined;
+  /** Makes a table data with a plan set up in the tab (ADR 0145). */
+  makeTableData(id: string, plan: TableDataPlan): void;
   /** Asks the host for another image for the selected figure. */
   replaceImage(): void;
   /** Opens the source of the selected diagram under its drawing (item 268). */
@@ -619,6 +629,24 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     return parts.length === 0 ? undefined : section('Properties for sections', ...parts);
   }
 
+  /**
+   * Set column types, for a table without a type that has a header row and rows (ADR 0145). Not
+   * for a table that can be a form, which the form part offers.
+   */
+  function tableSetUpPart(level: PathLevel): HTMLElement | undefined {
+    if (level.kind !== 'table' || level.id === undefined || level.form !== undefined)
+      return undefined;
+    const found = host.tablePlan(level.id);
+    if (found === undefined || 'refused' in found.plan) return undefined;
+    const id = level.id;
+    return section(
+      'Columns',
+      ...tableSetUpSection(found.table, found.plan, host.recordTypes(), (plan) => {
+        host.makeTableData(id, plan);
+      }),
+    );
+  }
+
   /** The tables of records, forms and views of the document, with their problems (item 310). */
   function documentData(editor: StanzaEditor): HTMLElement | undefined {
     const problems = new Map<string, number>();
@@ -939,6 +967,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         recordPart(path, table ?? level, diagnostics),
         record,
         createDataSetPart(editor, level),
+        tableSetUpPart(table ?? level),
         captionSection(editor, level),
         ...identitySection(editor, level),
         appearanceSection(level),

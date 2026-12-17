@@ -160,9 +160,35 @@ function blocksOf(doc: EditorNode, looked: ReadonlySet<number>): Block[] {
       blocks.push(fieldsListOf(node));
     } else if (node.type.name === 'paragraph' && looked.has(index)) {
       blocks.push({ type: 'paragraph', content: inlinesOf(node), ...named });
+    } else if (node.type.name === 'table' && looked.has(index)) {
+      blocks.push(tableShapeOf(node));
     } else blocks.push({ type: 'paragraph', content: [] });
   });
   return blocks;
+}
+
+/**
+ * A table as the hints need it (ADR 0145): its type or form, and how many header cells and rows it
+ * has, with empty cells.
+ */
+function tableShapeOf(node: EditorNode): Block {
+  const empty = { blocks: [] };
+  const rows: (typeof empty)[][] = [];
+  let header: (typeof empty)[] = [];
+  node.forEach((row, _offset, index) => {
+    const cells = Array.from({ length: row.childCount }, () => empty);
+    if (index === 0 && row.firstChild?.type.name === 'tableHeader') header = cells;
+    else rows.push(cells);
+  });
+  const recordType: unknown = node.attrs['recordType'];
+  const form: unknown = node.attrs['form'];
+  return {
+    type: 'table',
+    header,
+    rows,
+    ...(typeof recordType === 'string' ? { recordType } : {}),
+    ...(typeof form === 'string' ? { form } : {}),
+  };
 }
 
 /** What the record hints know of the document: whether it has a type, and its records. */
