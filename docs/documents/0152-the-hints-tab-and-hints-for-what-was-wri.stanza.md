@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "The Hints tab, and hints for what was written before"
 type: "adr"
+decided: "2026-12-17"
 items:
   - "B-354"
   - "B-416"
@@ -14,7 +15,7 @@ packages:
 refines:
   - "0132"
   - "0105"
-status: "Proposed"
+status: "Accepted"
 summary: "The Hints tab lists every hint of the document by kind, with Apply and Dismiss for one or a kind at once; `stanza hints` lists them for a project; after an update, a document says once which of its hints are new."
 topic: "Editor"
 ---
@@ -22,7 +23,7 @@ topic: "Editor"
 <!-- stanza: #2jdpq45max -->
 # The Hints tab, and hints for what was written before
 
-Backlog items B-354 and B-416. Refines ADR 0132, which shows a hint only on a block touched in the session and leaves the whole list to a Hints tab, and ADR 0105, the tabs of the inspector.
+Backlog items B-354 and B-416. Refines ADR 0132, which shows a hint only on a block touched in the session and leaves the whole list to a Hints tab, and ADR 0105, the tabs of the inspector. Decided with the product owner on 2026-12-17.
 
 <!-- stanza: #55m6jfsrb6 -->
 ## Context
