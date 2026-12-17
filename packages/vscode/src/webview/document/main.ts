@@ -369,6 +369,11 @@ const toolbar = buildToolbar(element('toolbar'), {
   },
   recordTypes: () => project.recordTypes,
   records: () => project.current(),
+  // The lists a view can show (ADR 0111): those with a name, from the catalogue or of their own.
+  projectLists: () =>
+    (project.dataSets ?? [])
+      .filter((set) => set.catalogued)
+      .map((set) => ({ name: set.name, rows: set.records.length })),
 });
 // A double click on a figure shows it in the inspector, and on a diagram opens its source; the
 // click before it has selected it. A double click in the source is the field's own.

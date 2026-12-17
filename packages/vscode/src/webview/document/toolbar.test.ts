@@ -11,7 +11,7 @@ import {
 } from '@stanza/editor';
 import type { RecordType, StyleName } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
-import { buildToolbar, describeContext, type Toolbar } from './toolbar.js';
+import { buildToolbar, describeContext, type ProjectList, type Toolbar } from './toolbar.js';
 
 const STYLES_TEXT = readFileSync(
   join(
@@ -256,6 +256,36 @@ describe('the buttons', () => {
       { ok: true },
     );
     expect(editor.getSelectionPath().some((level) => level.form !== undefined)).toBe(true);
+  });
+
+  it('insert a table of a list of the project (B-427)', () => {
+    const bar = document.createElement('div');
+    document.body.append(bar);
+    let lists: readonly ProjectList[] = [];
+    const built = buildToolbar(bar, {
+      editor: () => editor,
+      answered,
+      ...hostCalls,
+      projectLists: () => lists,
+    });
+    editor.setPosition({ block: 1, offset: 2 });
+    built.refresh();
+    const menu = bar.querySelector<HTMLButtonElement>('button[aria-label="Table from a list"]');
+    expect(menu?.hidden).toBe(true);
+    lists = [
+      { name: 'risks', rows: 12 },
+      { name: 'owners', rows: 1 },
+    ];
+    built.refresh();
+    expect(menu?.hidden).toBe(false);
+    const shown = menuOf(bar, 'Table from a list');
+    expect(shown.map(labelOf)).toEqual(['risks (12 rows)', 'owners (1 row)']);
+    entry(shown, 'risks (12 rows)').click();
+    expect(answered).toHaveBeenCalledWith(
+      { type: 'insert-stanza-block', kind: 'view', text: 'data: risks' },
+      { ok: true },
+    );
+    expect(editor.getSelectionPath().some((level) => level.kind === 'view')).toBe(true);
   });
 
   it('insert a record in a document whose type has records (ADR 0118)', () => {
