@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Ctrl and the mouse wheel zoom the page"
 type: "adr"
+decided: "2026-12-17"
 items:
   - "B-418"
 number: "0156"
@@ -9,7 +10,7 @@ packages:
   - "vscode"
 refines:
   - "0106"
-status: "Proposed"
+status: "Accepted"
 summary: "Ctrl and the mouse wheel, and a pinch on a touchpad, zoom the page of the document editor by the steps of Zoom In and Zoom Out, about the point under the pointer."
 topic: "VS Code extension"
 ---
@@ -17,7 +18,7 @@ topic: "VS Code extension"
 <!-- stanza: #a953ewzxkb -->
 # Ctrl and the mouse wheel zoom the page
 
-Backlog item B-418, GitHub issue #45. Refines ADR 0106, which zooms the page with commands and the status bar only.
+Backlog item B-418, GitHub issue #45. Refines ADR 0106, which zooms the page with commands and the status bar only. Decided with the product owner on 2026-12-17.
 
 <!-- stanza: #0hygc960tb -->
 ## Context
