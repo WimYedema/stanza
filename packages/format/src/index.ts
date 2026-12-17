@@ -92,6 +92,8 @@ export {
   isPlanName,
   nameOf,
   planTableData,
+  recordTypeOfHeaders,
+  setNameOf,
   withTableData,
   withoutTableData,
   type ColumnChoice,

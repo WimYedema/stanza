@@ -25,7 +25,7 @@ import { describeAppearance } from './appearance.js';
 import { el, option, redrawKeepingFocus } from '../shared/dom.js';
 import { styleGroups, styleValue } from './toolbar.js';
 import type { DataSetView } from '../../shared/protocol.js';
-import { readViewBlock, type TableDataPlan } from '@stanza/format';
+import { readViewBlock, recordTypeOfHeaders, setNameOf, type TableDataPlan } from '@stanza/format';
 import { viewForm } from './view-form.js';
 import {
   createDataSetSection,
@@ -84,6 +84,8 @@ export interface ObjectTabHost {
     | undefined;
   /** Makes a table data with a plan set up in the tab (ADR 0145). */
   makeTableData(id: string, plan: TableDataPlan): void;
+  /** Makes a table data of a record type that exists, with its set (ADR 0145). */
+  useTableType(id: string, recordType: string, set: string): void;
   /** Asks the host for another image for the selected figure. */
   replaceImage(): void;
   /** Opens the source of the selected diagram under its drawing (item 268). */
@@ -639,11 +641,30 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const found = host.tablePlan(level.id);
     if (found === undefined || 'refused' in found.plan) return undefined;
     const id = level.id;
+    const type = recordTypeOfHeaders(found.table, host.recordTypes());
+    const set =
+      type === undefined
+        ? undefined
+        : setNameOf(type.name, new Set(host.dataSets().map((each) => each.name)));
     return section(
       'Columns',
-      ...tableSetUpSection(found.table, found.plan, host.recordTypes(), (plan) => {
-        host.makeTableData(id, plan);
-      }),
+      ...tableSetUpSection(
+        found.table,
+        found.plan,
+        host.recordTypes(),
+        (plan) => {
+          host.makeTableData(id, plan);
+        },
+        type === undefined || set === undefined
+          ? undefined
+          : {
+              type,
+              set,
+              use: () => {
+                host.useTableType(id, type.name, set);
+              },
+            },
+      ),
     );
   }
 

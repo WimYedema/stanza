@@ -8,6 +8,7 @@ import {
   plainCell,
   type Inline,
   type RecordFieldType,
+  type RecordType,
   type Table,
   type TableCell,
 } from '@stanza/core';
@@ -154,6 +155,28 @@ export function planTableData(
     key: keyField.name,
   };
 }
+
+/**
+ * The first record type of the project whose fields the headers of the table name, each header a
+ * different field, by its label or its name (ADR 0145): the table can be a table of it, in place
+ * of a new type. Fields the table has no column for are left empty.
+ */
+export function recordTypeOfHeaders(
+  table: Table,
+  types: readonly RecordType[],
+): RecordType | undefined {
+  const headers = table.header.map((cell) => cellText(cell).trim());
+  if (headers.length === 0) return undefined;
+  return types.find((type) => {
+    const fields = headers.map((header) =>
+      type.fields.findIndex((field) => field.label === header || field.name === header),
+    );
+    return fields.every((at) => at >= 0) && new Set(fields).size === fields.length;
+  });
+}
+
+/** The name of the set of a table of a record type that exists: the type's, made unique. */
+export const setNameOf = (type: string, sets: ReadonlySet<string>): string => unique(type, sets);
 
 /** Whether a name can be a record type's and a set's. */
 export const isPlanName = (name: string): boolean => isRecordName(name);

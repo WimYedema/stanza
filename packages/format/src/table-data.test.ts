@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { plainCell, type NodeId, type Table, type TableCell } from '@stanza/core';
+import { plainCell, type NodeId, type RecordType, type Table, type TableCell } from '@stanza/core';
 import { cellText } from './records.js';
 import {
   guessColumnType,
   nameOf,
   planTableData,
+  recordTypeOfHeaders,
+  setNameOf,
   withTableData,
   withoutTableData,
 } from './table-data.js';
@@ -154,5 +156,38 @@ describe('withTableData and withoutTableData', () => {
     expect(withoutTableData(typed, true)).toEqual(plain);
     // A key column the table had before is not taken away.
     expect(withoutTableData(typed, false).header).toHaveLength(3);
+  });
+});
+
+describe('a record type that exists (ADR 0145)', () => {
+  const field = (name: string, label: string): RecordType['fields'][number] => ({
+    name,
+    label,
+    type: { kind: 'text' },
+    required: false,
+  });
+  const RISK: RecordType = {
+    name: 'risk',
+    label: 'Risk',
+    fields: [field('title', 'Risk'), field('status', 'Status'), field('owner', 'Owner')],
+  };
+  const OTHER: RecordType = { name: 'other', label: 'Other', fields: [field('title', 'Risk')] };
+
+  it('is the first type whose fields the headers name, by label or name', () => {
+    expect(recordTypeOfHeaders(table(['Risk', 'Status'], ['Fire', 'open']), [OTHER, RISK])).toBe(
+      RISK,
+    );
+    expect(recordTypeOfHeaders(table(['owner', 'Risk'], ['Ann', 'Fire']), [RISK])).toBe(RISK);
+  });
+
+  it('is none when a header names no field, or two headers the same one', () => {
+    expect(recordTypeOfHeaders(table(['Risk', 'Cost'], ['Fire', '3']), [RISK])).toBeUndefined();
+    expect(recordTypeOfHeaders(table(['Risk', 'title'], ['Fire', 'x']), [RISK])).toBeUndefined();
+    expect(recordTypeOfHeaders(table([]), [RISK])).toBeUndefined();
+  });
+
+  it('names the set after the type, with a number when a set has the name', () => {
+    expect(setNameOf('risk', new Set())).toBe('risk');
+    expect(setNameOf('risk', new Set(['risk']))).toBe('risk-2');
   });
 });

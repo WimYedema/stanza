@@ -247,6 +247,22 @@ export interface TableDataSetup {
 }
 
 /**
+ * The edit of the project file that makes a table one of a record type that exists (ADR 0145):
+ * only the set of the table.
+ */
+export function tableSetEdit(
+  text: string,
+  set: { readonly name: string; readonly source: string },
+): DataEdit {
+  return editProjectDataSteps(text, [
+    {
+      part: { part: 'data-set', set: set.name },
+      change: { kind: 'add', value: { source: set.source } },
+    },
+  ]);
+}
+
+/**
  * The edit of the project file that makes a table data (ADR 0145): the record type, with its label
  * and its key when it has one, a field per column; and the set of the table.
  */

@@ -131,6 +131,34 @@ describe('Set column types', () => {
     });
   });
 
+  it('offers a type of the project whose fields the headers name, in place of a new one', () => {
+    const plan = planTableData(TABLE, { taken: new Set() });
+    if ('refused' in plan) throw new Error(plan.refused);
+    const use = vi.fn();
+    const root = document.createElement('div');
+    root.append(
+      ...tableSetUpSection(TABLE, plan, [PERSON], () => undefined, {
+        type: PERSON,
+        set: 'person-2',
+        use,
+      }),
+    );
+    document.body.append(root);
+    const each = root.querySelector<HTMLSelectElement>('select[aria-label="Each row is a"]');
+    if (each === null) throw new Error('No choice of type.');
+    expect(each.value).toBe('person');
+    expect(root.textContent).toContain('Adds the set person-2 to stanza.yaml and saves it.');
+    const buttonOf = (text: string): HTMLButtonElement | undefined =>
+      [...root.querySelectorAll('button')].find((button) => button.textContent === text);
+    expect(buttonOf('Set column types')?.closest('[hidden]')).not.toBeNull();
+    buttonOf('Make each row a Person')?.click();
+    expect(use).toHaveBeenCalledTimes(1);
+    each.value = '';
+    each.dispatchEvent(new Event('change'));
+    expect(buttonOf('Set column types')?.closest('[hidden]')).toBeNull();
+    expect(buttonOf('Make each row a Person')?.closest('[hidden]')).not.toBeNull();
+  });
+
   it('refuses a name that is no name', () => {
     const plan = planTableData(TABLE, { taken: new Set() });
     if ('refused' in plan) throw new Error(plan.refused);

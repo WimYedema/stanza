@@ -21,6 +21,7 @@ import {
   createDataSetEdit,
   fieldDeclaration,
   tableDataEdit,
+  tableSetEdit,
   fieldEffect,
   fieldSteps,
 } from './field-change.js';
@@ -380,5 +381,29 @@ describe('the edit of a table that becomes data (ADR 0145)', () => {
     });
     if (!edit.ok) throw new Error(edit.message);
     expect(parseProject(edit.text).settings.recordTypes?.[0]?.key).toBeUndefined();
+  });
+
+  it('writes only the set for a type the project has', () => {
+    const settings = [
+      'stanza-format: 1',
+      'stylesheet: styles/default.yaml',
+      'record-types:',
+      '  risk:',
+      '    fields:',
+      "      title: { label: 'Risk', type: text }",
+      'data:',
+      "  risk: { source: 'register.stanza.md#tb00000001' }",
+      '',
+    ].join('\n');
+    const edit = tableSetEdit(settings, { name: 'risk-2', source: 'plan.stanza.md#tb00000002' });
+    if (!edit.ok) throw new Error(edit.message);
+    const { settings: read, diagnostics } = parseProject(edit.text);
+    expect(diagnostics).toEqual([]);
+    expect(read.recordTypes?.map((type) => type.name)).toEqual(['risk']);
+    expect(read.data?.map((set) => set.name)).toEqual(['risk', 'risk-2']);
+    expect(edit.text).toContain("source: 'plan.stanza.md#tb00000002'");
+    expect(tableSetEdit(settings, { name: 'risk', source: 'x.stanza.md#tb00000003' }).ok).toBe(
+      false,
+    );
   });
 });

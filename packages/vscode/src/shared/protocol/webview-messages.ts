@@ -90,6 +90,16 @@ export type WebviewMessage =
       readonly fields: readonly FieldDraft[];
       readonly key?: string;
     }
+  /**
+   * Makes a table data of a record type that exists, whose fields its headers name (ADR 0145): the
+   * set of the table, of the name, in `stanza.yaml`, and the type in the table's annotation.
+   */
+  | {
+      readonly type: 'use-table-type';
+      readonly table: string;
+      readonly recordType: string;
+      readonly set: string;
+    }
   | { readonly type: 'format' }
   /** Updates the paths of the links to `href` that moved, as the quick fix of the check does. */
   | { readonly type: 'fix-reference-path'; readonly href: string }
@@ -276,6 +286,16 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
         fields: drafts,
         ...(typeof key === 'string' ? { key } : {}),
       };
+    }
+    case 'use-table-type': {
+      const { table, recordType, set } = value;
+      const isName = (text: unknown): text is string =>
+        typeof text === 'string' &&
+        text.length <= MAX_NAME_LENGTH &&
+        /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(text);
+      if (typeof table !== 'string' || !NODE_ID.test(table)) return undefined;
+      if (!isName(recordType) || !isName(set)) return undefined;
+      return { type: 'use-table-type', table, recordType, set };
     }
     case 'open-record': {
       const source = parseRecordSource(value);

@@ -13,6 +13,7 @@ import {
   readSvgSize,
   resolveDiagramTheme,
   withBuiltInStyles,
+  type RecordType,
 } from '@stanza/core';
 import {
   parseDocument,
@@ -20,6 +21,7 @@ import {
   serializeDocument,
   withTableData,
   withoutTableData,
+  type DataEdit,
 } from '@stanza/format';
 import { storeDiagramPicture } from '@stanza/project';
 import type { WebviewMessage } from '../shared/protocol.js';
@@ -28,6 +30,7 @@ import {
   addFieldEdit,
   createDataSetEdit,
   tableDataEdit,
+  tableSetEdit,
   type TableDataSetup,
 } from './field-change.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
@@ -181,6 +184,51 @@ export async function makeTableData(
   /** Called after Undo, to read the project again. */
   undone: () => Promise<void>,
 ): Promise<boolean> {
+  return typeTable(root, edited, table, undone, {
+    type: setup.name,
+    // A type without a key field gets Stanza's own key in each row (ADR 0108).
+    keys: setup.key === undefined,
+    edit: (text, source) => tableDataEdit(text, { ...setup, source }),
+    said: `set up the type ${setup.label} and its ${String(setup.fields.length)} columns in stanza.yaml and saved it; each row of the table is a ${setup.label}.`,
+  });
+}
+
+/**
+ * A table becomes data of a record type that exists, whose fields its headers name (ADR 0145):
+ * the set of the table in `stanza.yaml`, saved, and the type in its annotation, with Undo.
+ */
+export async function useTableType(
+  root: vscode.Uri,
+  edited: EditedText,
+  table: { readonly id: string; readonly document: string },
+  use: { readonly recordType: RecordType; readonly set: string },
+  undone: () => Promise<void>,
+): Promise<boolean> {
+  const { recordType, set } = use;
+  return typeTable(root, edited, table, undone, {
+    type: recordType.name,
+    keys: recordType.key === undefined,
+    edit: (text, source) => tableSetEdit(text, { name: set, source }),
+    said: `added the set ${set} to stanza.yaml and saved it; each row of the table is a ${recordType.label}.`,
+  });
+}
+
+/** What `typeTable` writes: the type, the edit of `stanza.yaml`, and what it says it did. */
+interface TableTyping {
+  readonly type: string;
+  /** Whether each row gets a key of Stanza's own, as a type without a key field needs. */
+  readonly keys: boolean;
+  readonly edit: (text: string, source: string) => DataEdit;
+  readonly said: string;
+}
+
+async function typeTable(
+  root: vscode.Uri,
+  edited: EditedText,
+  table: { readonly id: string; readonly document: string },
+  undone: () => Promise<void>,
+  typing: TableTyping,
+): Promise<boolean> {
   const refuse = async (reason: string): Promise<false> => {
     await vscode.window.showWarningMessage(`Stanza: the table was not made data. ${reason}`);
     return false;
@@ -196,24 +244,20 @@ export async function makeTableData(
   if (current.recordType !== undefined || current.form !== undefined) {
     return refuse('The table is data already.');
   }
-  // A type without a key field gets Stanza's own key in each row (ADR 0108).
-  const keys = setup.key === undefined;
-  const typed = withTableType(before, table.id, { type: setup.name, keys });
+  const { type, keys } = typing;
+  const typed = withTableType(before, table.id, { type, keys });
   if (typed === undefined) return refuse('The table is not in the document any more.');
   const written = await writeProjectFileKept(root, (text) =>
-    tableDataEdit(text, { ...setup, source: `${table.document}#${table.id}` }),
+    typing.edit(text, `${table.document}#${table.id}`),
   );
   if ('refused' in written) return refuse(written.refused);
   if (edited.text() !== before || !(await edited.apply(typed))) {
     return refuse(
-      `stanza.yaml now has ${setup.name}, but the document changed meanwhile: add type="${setup.name}" to the table by hand.`,
+      `stanza.yaml is changed, but the document changed meanwhile: add type="${type}" to the table by hand.`,
     );
   }
   void vscode.window
-    .showInformationMessage(
-      `Stanza: set up the type ${setup.label} and its ${String(setup.fields.length)} columns in stanza.yaml and saved it; each row of the table is a ${setup.label}.`,
-      'Undo',
-    )
+    .showInformationMessage(`Stanza: ${typing.said}`, 'Undo')
     .then(async (chosen) => {
       if (chosen !== 'Undo') return;
       const reason = await restoreProjectFile(root, written);

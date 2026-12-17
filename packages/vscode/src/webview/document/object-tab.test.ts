@@ -66,6 +66,7 @@ const host = {
   dismissHint: vi.fn(),
   tablePlan: vi.fn(),
   makeTableData: vi.fn(),
+  useTableType: vi.fn(),
 };
 
 beforeEach(() => {
