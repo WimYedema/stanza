@@ -7,7 +7,13 @@ import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/forma
 import { RECORD_FIELDS_CLASS, RECORD_LABEL_CLASS, paragraphClass } from '@stanza/css';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
 import { FORM_ACTIVE_CLASS, FORM_INVALID_CLASS, FORM_REQUIRED_CLASS } from './forms.js';
-import { RECORD_LINK_CLASS, RECORD_OFFER_CLASS, type EditorRecords } from './record-sections.js';
+import {
+  RECORD_LINK_CLASS,
+  RECORD_NEW_LINE_CLASS,
+  RECORD_OFFER_CLASS,
+  type EditorRecords,
+} from './record-sections.js';
+import { shownHints } from './hints.js';
 import { COMMANDS_STYLESHEET, COMMANDS_STYLESHEET_TEXT } from './styles.testing.js';
 
 const ITEM: RecordType = {
@@ -314,9 +320,44 @@ describe('records in sections in the editor (ADR 0118)', () => {
     api.selectAt(linePos('number', 1) + 2);
     expect(all(`ul.${RECORD_FIELDS_CLASS}`)[1]?.classList.contains(FORM_ACTIVE_CLASS)).toBe(true);
     const buttons = all(`.${RECORD_OFFER_CLASS} button`);
-    expect(buttons.map((button) => button.textContent)).toEqual(['+ Estimate']);
+    expect(buttons.map((button) => button.textContent)).toEqual(['+ Estimate', '+ New property']);
     buttons[0]?.click();
     expect(text(api)).toContain('- number: 4\n- size:\n- estimate:\n');
+  });
+
+  it("adds a line for a property of the author's with + New property (ADR 0148)", () => {
+    const api = open();
+    const view = viewOf();
+    // The first item has every property its type lists: only + New property is offered.
+    api.selectAt(linePos('number') + 1);
+    const buttons = all(`.${RECORD_OFFER_CLASS} button`);
+    expect(buttons.map((button) => button.textContent)).toEqual(['+ New property']);
+    buttons[0]?.click();
+    // An empty line at the end of the list, with the cursor in it, that says what to write.
+    const line = linePos('');
+    expect(view.state.selection.from).toBe(line + 1);
+    const [drawn] = all(`.${RECORD_NEW_LINE_CLASS}`);
+    expect(drawn?.classList.contains(FORM_INVALID_CLASS)).toBe(false);
+    expect(drawn?.title).toBe('Write a property as "name: value".');
+    // Typed, it is a property the type does not have, which the hint offers to add.
+    view.dispatch(view.state.tr.insertText('deadline: 2027-03-01'));
+    expect(all(`.${RECORD_NEW_LINE_CLASS}`)).toHaveLength(0);
+    expect(
+      all(`.${FORM_INVALID_CLASS}`).some((li) => li.textContent === 'deadline: 2027-03-01'),
+    ).toBe(true);
+    expect(shownHints(view.state).map((hint) => hint.label)).toEqual(['Add property deadline…']);
+    expect(text(api)).toContain('- estimate: many\n- deadline: 2027-03-01\n');
+  });
+
+  it('adds the list with its line, under a record that has none (ADR 0148)', () => {
+    const api = open(['<!-- stanza: #a000000002 -->', '## Item', '', 'Text.', ''].join('\n'));
+    api.selectAt(lineStart(api, 'Item'));
+    const own = all(`.${RECORD_OFFER_CLASS} button`).at(-1);
+    expect(own?.textContent).toBe('+ New property');
+    own?.click();
+    expect(all(`ul.${RECORD_FIELDS_CLASS}`)).toHaveLength(1);
+    viewOf().dispatch(viewOf().state.tr.insertText('owner: Ann'));
+    expect(text(api)).toContain('## Item\n\n- owner: Ann\n\nText.');
   });
 
   it('inserts a record after the one at the cursor, with the next number', () => {

@@ -2393,3 +2393,13 @@ Found on 2026-12-12: the editor draws what Word does. A table has no space of it
 Postponed by the product owner on 2026-12-12 to the release after 0.6.0.
 
 Built: a table style may set `space-after`, drawn under the table, or under its caption below, in the editor and written in Word as the space before of the next paragraph (ADR 0147). The default stylesheet and the examples set it.
+
+<!-- stanza: #85kydxa78d -->
+## B-405: Adding a field to a record in a section by typing
+
+- size: S
+- done: 2026-12-17
+
+Asked for in test T-11 of the second acceptance test of 0.6.0, on 2026-12-12. Under a record heading, `-`  turns at once into the fields of the record (ADR 0137), so typing `deadline: 2027-03-01` reads as filling in a value, not as making a field, and nothing says that the line names no field until the cursor leaves it. Offer to add the field as the name is typed, for example when `:` ends a name that the record type does not have, with the hint "Add field deadline…" (ADR 0127). A proposal for the product owner to decide.
+
+Built: the buttons under the properties of a section end with + New property, which adds an empty line that shows `name: value`; typed, the hint Add property offers it to the type (ADR 0148). Adding a line by typing `-`  under the list was turned down by the product owner on 2026-12-17: it would surprise authors.

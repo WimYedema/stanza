@@ -36,6 +36,7 @@ export {
 } from './forms.js';
 export {
   RECORD_LINK_CLASS,
+  RECORD_NEW_LINE_CLASS,
   RECORD_OFFER_CLASS,
   type EditorRecords,
   type RecordPlace,
