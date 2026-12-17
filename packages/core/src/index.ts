@@ -191,6 +191,14 @@ export {
   type HintConversion,
   type HintKind,
 } from './hints.js';
+export {
+  BUILT_IN_TITLE_PROPERTIES,
+  applyMetaPatch,
+  findTitleHints,
+  type MetaPatch,
+  type TitleHintContext,
+  type TitleProperty,
+} from './title-hints.js';
 export { findRecordHints, type RecordHintContext } from './record-hints.js';
 export { slotText, slotValue } from './slot-values.js';
 export {
