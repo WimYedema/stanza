@@ -16,6 +16,7 @@ ADRs are `docs/documents/NNNN-*.stanza.md`. Other documents:
 - `data-model`: records, record types and how documents show them; read before work on tables, forms, metadata or data files.
 - `backlog` (open work) and `backlog-done` (history), records in sections (ADR 0118).
 - `spike-findings`.
+- `acceptance-test-of-<version>`: the acceptance test of a release, its tests as records with their results.
 
 <!-- stanza: #sj8v5v5pcw -->
 ## Not decided yet
