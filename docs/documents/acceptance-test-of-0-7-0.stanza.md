@@ -7,9 +7,9 @@ type: "acceptance-test"
 <!-- stanza: #vcdjshd73q -->
 # Acceptance test of 0.7.0
 
-The acceptance test of release 0.7.0, whose focus is ease of use, the features an author expects where they expect them, and data sets that authors use without needing to know it. Each test says what to do and what to expect. Set its result when it is run; a test that fails gets a backlog item, named under Found. The Word spikes of B-420 and B-431 are tests here too: their findings go into `spike-findings`.
+The acceptance test of release 0.7.0, whose focus is ease of use, the features an author expects where they expect them, and data sets that authors use without needing to know it. It also covers the terms and the glossary of B-161. The Word spikes of B-420 and B-431 are tests here too: their findings go into `spike-findings`.
 
-Run the tests in VS Code with the extension built from the branch of the release, on a new project made with Stanza: New Project, unless a test says otherwise.
+Each test says where to work, what to do step by step, and what to expect. When a test is run, set its result: Passed, Failed or Blocked. Under the test, write a paragraph that starts with "Result:" and says what happened when it is not what was expected. A test that fails gets a backlog item, named under Found. A test that builds on another says so at the top; the others start from the copies that Setup makes.
 
 ```stanza-view
 data: acceptance-tests
@@ -17,6 +17,22 @@ written: false
 fields: [number, title, where, result, found]
 sort: [number]
 ```
+
+<!-- stanza: #968px8n93f -->
+## Setup
+
+Work in copies, so that nothing in the repository changes. From PowerShell:
+
+```powershell
+Set-Location 'C:\Users\wimye\git\phrase'
+npm run uat
+$uat = "$env:USERPROFILE\stanza-uat"
+$stanza = 'C:\Users\wimye\git\phrase\packages\cli\dist\main.js'
+```
+
+`npm run uat` builds and installs the extension, and fills the folder `stanza-uat` in your home folder again: copies of the example projects `technical-note`, `risk-register`, `classic-cover` and `imported-report` and of the project `docs`, an empty folder `new` for a new project, and the sample files of the Word spikes in `spike`. Run it again to start over; it empties the folder first. Close any DOCX from that folder in Word before you do.
+
+Reload VS Code after the install (Ctrl+Shift+P, Developer: Reload Window). When a test names a folder, open it with File, Open Folder; a `.stanza.md` file then opens in the Stanza editor. The command line of the tests is `node $stanza`, in a terminal in the folder that the test names.
 
 <!-- stanza: #yw4w33hkqj -->
 ## Title matter
@@ -28,7 +44,14 @@ sort: [number]
 - where: VS Code
 - result: Not run
 
-Make a new project with Stanza: New Project, and open its first document. The page shows a title block with the document's title, and authors and a date where the template has them. Click the title on the page and type a new one; Tab goes to the next field, Escape puts back what was there. The front matter has the new title after the field is left, and one Ctrl+Z takes it back.
+Open the empty folder `new`.
+
+1. Run Stanza: New Project, make the project in that folder, and open its first document.
+1. Click the title on the page and type a new one, then press Tab.
+1. Type in the next field, then press Escape.
+1. Open the file as text (Reopen Editor With…, Text Editor), then go back to the Stanza editor and press Ctrl+Z once.
+
+Expected: the page shows a title block with the document's title, and authors and a date where the template has them. Tab goes to the next field, and Escape puts back what was there. After the field is left, the front matter has the new title, and one Ctrl+Z takes it back.
 
 <!-- stanza: #th2bqkymb5 -->
 ### T-02: The cover is edited in place
@@ -37,7 +60,13 @@ Make a new project with Stanza: New Project, and open its first document. The pa
 - where: VS Code
 - result: Not run
 
-In a project whose template has a cover, open a document and type into the title and the authors on the cover. Authors are typed with commas. The version and the page number are drawn and cannot be typed into; their tooltip says who sets them.
+Open the folder `classic-cover` and `documents\field-guide.stanza.md`.
+
+1. Click the title on the cover and type a new one.
+1. Click the authors and type two names, separated by a comma.
+1. Point at the page number.
+
+Expected: the title and the authors are typed in place, and the front matter has them after the field is left, the authors as a list. The page number is drawn and cannot be typed into; its tooltip says who sets it.
 
 <!-- stanza: #zwfw7e386h -->
 ### T-03: Title matter typed by hand
@@ -46,7 +75,15 @@ In a project whose template has a cover, open a document and type into the title
 - where: VS Code
 - result: Not run
 
-In a new document, type a level 1 heading at the top, then lines such as "Author: Ann Example" and "Version: 2". A hint offers to make the heading the document's title, and one to move the lines into its properties; using them changes the front matter and takes the blocks away. In a project whose template has no title matter, the first block offers "Title and properties…", which opens the Properties tab at the title.
+In the folder `new`, after T-01.
+
+1. Run Stanza: New Document, without a type.
+1. At the top, type a level 1 heading "Pump test", then the lines "Author: Ann Example" and "Version: 2".
+1. Use the hint on the heading, then the hint on the lines.
+1. In the style editor, take the title block and the cover off the page template, as in T-04, and open the document again.
+1. Click in the first block.
+
+Expected: at step 3 a hint offers to make the heading the document's title, and one to move the lines into its properties. Using them changes the front matter and takes the blocks away. At step 5, with no title matter in the template, the first block offers "Title and properties…", which opens the Properties tab at the title.
 
 <!-- stanza: #tn3tpm7y52 -->
 ### T-04: A template without title matter
@@ -55,7 +92,13 @@ In a new document, type a level 1 heading at the top, then lines such as "Author
 - where: VS Code
 - result: Not run
 
-In the style editor, take the title block and the cover off a page template. The template gets the warning that documents on it show their title nowhere; Add title block puts one back.
+In the folder `new`.
+
+1. Open the style editor and select the page template.
+1. Take the title block and the cover off it.
+1. Use Add title block.
+
+Expected: after step 2 the template has a warning that documents on it show their title nowhere. Add title block puts one back, and the warning goes.
 
 <!-- stanza: #46yhp54gvq -->
 ### T-05: Version and date from Git
@@ -64,7 +107,16 @@ In the style editor, take the title block and the cover off a page template. The
 - where: Command line
 - result: Not run
 
-In a project in Git with a header that shows version and date, build with `stanza build`: the header shows "draft", or the last tag and "draft", and the date of the commit. Tag the commit `v1.0`, with no changes, and build again: the header shows "1.0". `--doc-version 2.0` shows "2.0", and `--date 2027-01-02` that date. The document editor shows the same as the build. Nothing comes from the clock: two builds of the same commit give the same files.
+In PowerShell, in the folder `imported-report`. `$stanza` is the command line of Setup.
+
+1. In `styles\report.yaml`, after `rev. [](stanza:version)`, add  `· [](stanza:date)`, so the header shows the date too. Then: `git init`, `git add .`, `git commit -m "UAT"`.
+1. `node $stanza build .`, and open `build\documents\pump-test.docx`.
+1. `git tag v1.0`, then build again.
+1. `node $stanza build . --doc-version 2.0`, then `node $stanza build . --date 2027-01-02`.
+1. Open `documents\pump-test.stanza.md` in VS Code.
+1. Build twice more, and compare the files with `Get-FileHash build\documents\*.docx` after each.
+
+Expected: at step 2 the header shows "rev. draft" and the date of the commit. At step 3 it shows "rev. 1.0". At step 4 it shows "rev. 2.0", then the date 2 January 2027, in the stylesheet's pattern. The document editor shows "rev. 1.0" and the date of the commit, as the build without options does. Nothing comes from the clock: the two builds give the same hashes.
 
 <!-- stanza: #0n64jhj1yh -->
 ## Tables as data
@@ -76,7 +128,15 @@ In a project in Git with a header that shows version and date, build with `stanz
 - where: VS Code
 - result: Not run
 
-Type a table with a header row and three rows, a column of numbers and one of a few repeated words. Open the menu ▾ of a header cell and pick a type: the table becomes data at once, `stanza.yaml` gets a record type and nothing in `data`, and a notification offers Undo, which takes both back. A column of numbers is a Number and is aligned right; repeated words are a Choice. With no column that can be the ID, the rows get Stanza's own, which is not shown; Show keys draws it in the margin.
+In the folder `new`, in its first document.
+
+1. Type a table with a header row and three rows: a column of names, a column of numbers, and a column of a few repeated words, such as "open" and "closed".
+1. Open the menu ▾ of the header cell of the numbers and choose Number.
+1. Look at `stanza.yaml` and at `types\`.
+1. In the notification, choose Undo.
+1. Choose Number again, then Show keys.
+
+Expected: at step 2 the table becomes data at once, and a notification offers Undo. The new record type is in `types\`, and `data` in `stanza.yaml` gets nothing. Undo takes both back. The numbers are a Number and aligned right, and the repeated words are a Choice. With no column that can be the ID, the rows get Stanza's own, which is not shown; Show keys draws it in the margin.
 
 <!-- stanza: #gjqgz8ct69 -->
 ### T-07: Set column types, and an existing type
@@ -85,7 +145,13 @@ Type a table with a header row and three rows, a column of numbers and one of a 
 - where: VS Code
 - result: Not run
 
-On another table, use Set column types… from the menu or from the hint on the table: the Properties tab shows the name, each column's type, Required and the ID before anything is written. Change some and write them. On a third table whose headers are the labels of a type that exists, Set column types offers that type, and asks whether the rows join its set or are a set of their own.
+In the same document as T-06.
+
+1. Type another table, and use Set column types… from the menu ▾ of a header cell, or from the hint on the table.
+1. Change the type of a column and Required, then write them.
+1. Type a third table whose headers are the same as those of the table of T-06, and use Set column types… on it.
+
+Expected: at step 1 the Properties tab shows the name, each column's type, Required and the ID before anything is written. At step 3 it offers the type of T-06, and asks whether the rows join its set or are a set of their own.
 
 <!-- stanza: #ykfbypf408 -->
 ### T-08: Column alignment
@@ -94,7 +160,15 @@ On another table, use Set column types… from the menu or from the hint on the 
 - where: VS Code
 - result: Not run
 
-Align a column right from its menu: the column is drawn aligned, the annotation gets `align="…"`, and the DOCX has the cells of the column aligned. Paste a pipe table from GitHub with `---:` markers: its alignment is kept, and Stanza: Format writes it as `align`.
+In the folder `new`.
+
+1. In a table, choose Align right from the menu ▾ of a column.
+1. Open the file as text.
+1. Run Stanza: Build Project and open the DOCX in Word.
+1. In a plain text editor, write the three lines `| Item | Price |`, `| :--- | ---: |` and `| Pump | 12.50 |`, one under the other. Copy them, and paste them into the document.
+1. Run Stanza: Format and open the file as text.
+
+Expected: the column is drawn aligned right, the table's annotation has `align="…"`, and in Word the cells of the column are aligned right. The pasted table keeps the column of prices aligned right, and Stanza: Format writes it as `align`, not as `---:`.
 
 <!-- stanza: #v9nweg4krp -->
 ### T-09: Table from a list
@@ -103,7 +177,12 @@ Align a column right from its menu: the column is drawn aligned, the annotation 
 - where: VS Code
 - result: Not run
 
-In a project with a list of records, use Insert ▸ Table from a list: the lists are named with their number of rows, and choosing one inserts a view that shows it as a table, selected, so the Properties tab changes its columns.
+Open the folder `risk-register` and `documents\register.stanza.md`.
+
+1. Put the cursor in an empty paragraph and choose Insert ▸ Table from a list.
+1. Choose a list.
+
+Expected: the lists are named with their number of rows. Choosing one inserts a view that shows it as a table, selected, so that the Properties tab shows its columns and changes them.
 
 <!-- stanza: #7ywd8jfrym -->
 ### T-10: Record types in files of their own
@@ -112,7 +191,12 @@ In a project with a list of records, use Insert ▸ Table from a list: the lists
 - where: VS Code
 - result: Not run
 
-Make a table data: its record type is written to `types/<name>.yaml`, not to `stanza.yaml`. Add a property to it from the Properties tab: the file in `types/` changes.
+In the folder `new`, after T-06.
+
+1. Open the file of the record type of T-06 in `types\`.
+1. Click in the table of T-06 and add a property in the Properties tab.
+
+Expected: the record type is in `types\<name>.yaml`, not in `stanza.yaml`. Adding the property changes the file in `types\`.
 
 <!-- stanza: #bhkg9fxqty -->
 ## Writing
@@ -124,7 +208,16 @@ Make a table data: its record type is written to `types/<name>.yaml`, not to `st
 - where: VS Code
 - result: Not run
 
-At the start of a paragraph type `>` and a space: the five kinds of note are offered, Note first. Press Enter, or pick Warning: the paragraph is a note in a frame, and one Ctrl+Z takes it back. Type "> 100 users" in another paragraph: it stays text. Insert ▸ Note inserts one, and the Properties tab changes its kind. The file has `> [!WARNING]`, which reads as a note on GitHub.
+In any document, such as the first document of `new`.
+
+1. At the start of a paragraph, type `>` and a space.
+1. Press Enter. Then press Ctrl+Z.
+1. Type `>` and a space again, and pick Warning.
+1. In another paragraph, type "> 100 users".
+1. Choose Insert ▸ Note, and change its kind in the Properties tab.
+1. Open the file as text.
+
+Expected: the five kinds of note are offered, Note first. Enter makes the paragraph a note in a frame, and one Ctrl+Z takes it back. "> 100 users" stays text. The file has `> [!WARNING]`, which reads as a note on GitHub.
 
 <!-- stanza: #ft96wrcqp2 -->
 ### T-12: A typed web address becomes a link
@@ -133,7 +226,12 @@ At the start of a paragraph type `>` and a space: the five kinds of note are off
 - where: VS Code
 - result: Not run
 
-Type "See https://example.com/a." and a space: the address is a link, the full stop is not part of it. Backspace straight after, or Ctrl+Z, takes the link back.
+In any document.
+
+1. Type "See https://example.com/a." and a space.
+1. Press Backspace straight after it. Type it again, and press Ctrl+Z.
+
+Expected: the address becomes a link, without the full stop. Backspace straight after, or Ctrl+Z, takes the link back and leaves the text.
 
 <!-- stanza: #8gk2say4wv -->
 ### T-13: References to other documents
@@ -142,7 +240,14 @@ Type "See https://example.com/a." and a space: the address is a link, the full s
 - where: VS Code
 - result: Not run
 
-In a project of two documents, use Make reference, or type `@`: the headings of this document come first, then those of the other one, under its title. A search keeps the documents with a match. Choose a heading of the other document: the reference goes to it, and the DOCX links to the other file.
+In the folder `new`, after T-03, so the project has two documents.
+
+1. In the first document, type `@`, or use Make reference.
+1. Type a few letters of a heading of the other document.
+1. Choose that heading.
+1. Run Stanza: Build Project and open the DOCX in Word. Click the reference.
+
+Expected: the headings of this document come first, then those of the other document, under its title. A search keeps the documents with a match. The reference goes to the heading of the other document, and in Word it links to the other file.
 
 <!-- stanza: #351x967apd -->
 ### T-14: References in the fields of records
@@ -151,7 +256,13 @@ In a project of two documents, use Make reference, or type `@`: the headings of 
 - where: VS Code
 - result: Not run
 
-In a document of records, type the key of another record into a field that links to its type: it is drawn as a link to the record. A link typed in full is written as its key by Stanza: Format.
+Open the folder `docs` and `documents\backlog.stanza.md`.
+
+1. In the list of an item, type the key of another item, such as B-207, into Depends on.
+1. Point at it, then Ctrl+click it.
+1. Open the file as text.
+
+Expected: the key is drawn as a link to that item at once, without a step of its own. Pointing at it shows the item's title, and Ctrl+click opens the item. The file has the key as typed, not a link.
 
 <!-- stanza: #nx4fjp7n9n -->
 ## Hints
@@ -163,7 +274,16 @@ In a document of records, type the key of another record into a field that links
 - where: VS Code
 - result: Not run
 
-Open a document written before this release, with bold lines and tables, without touching it. The Hints tab is there, with a count, its hints grouped by kind; choosing one goes to its block. Apply all of Headings makes them headings, and one Ctrl+Z takes them all back. Dismiss one, find it under Show dismissed, and Restore it. When no hints are left, the tab goes.
+In the folder `technical-note`.
+
+1. Open `documents\cache-design.stanza.md` as text, add two lines that are bold throughout, such as `**Results by size**`, and save.
+1. Open it in the Stanza editor without changing anything, and open the Hints tab.
+1. Choose a hint in the tab.
+1. Use Apply all under Headings, then press Ctrl+Z once.
+1. Dismiss a hint, find it under Show dismissed, and Restore it.
+1. Use the remaining hints, or dismiss them.
+
+Expected: the Hints tab is there, with a count, its hints grouped by kind. Choosing one goes to its block. Apply all makes the bold lines headings, and one Ctrl+Z takes them all back. A dismissed hint comes back with Restore. When no hints are left, the tab goes.
 
 <!-- stanza: #xp7h1exh59 -->
 ### T-16: The hints of a project, and what is new
@@ -172,7 +292,13 @@ Open a document written before this release, with bold lines and tables, without
 - where: Command line
 - result: Not run
 
-Run `stanza hints` on a project: a line for each hint with its file and line, and how many; nothing changes, and it exits 0. Open a document of a project last opened with 0.6.0 that has a table: the Hints tab is marked until it is opened, then says once what is new in 0.7.0.
+In PowerShell. `$stanza` is the command line of Setup.
+
+1. In the folder `technical-note`: `node $stanza hints .`, then `$LASTEXITCODE`.
+1. Open the folder of the acceptance test of 0.6.0, `%USERPROFILE%\stanza-uat-0.6\risk-register`, last opened with 0.6.0, and open `documents\register.stanza.md`.
+1. Open the Hints tab.
+
+Expected: step 1 prints a line for each hint with its file and line, then how many; nothing changes, and the exit code is 0. At step 2 the Hints tab is marked until it is opened; then it says once what is new in 0.7.0.
 
 <!-- stanza: #tmwr3f2k4m -->
 ## The editor
@@ -184,7 +310,12 @@ Run `stanza hints` on a project: a line for each hint with its file and line, an
 - where: VS Code
 - result: Not run
 
-Over the page, Ctrl and the mouse wheel, or a pinch on a touchpad, zoom the page by its steps; the point under the pointer stays where it is, and VS Code's window does not zoom. The status bar shows the zoom.
+In the folder `technical-note`, in `documents\cache-design.stanza.md`.
+
+1. Over the page, hold Ctrl and turn the mouse wheel both ways, with the pointer on a word near the edge.
+1. Pinch on a touchpad, if there is one.
+
+Expected: the page zooms by its steps, and the word under the pointer stays where it is. VS Code's window does not zoom. The status bar shows the zoom.
 
 <!-- stanza: #kjk7bb6khv -->
 ### T-18: The words of the editor
@@ -193,7 +324,14 @@ Over the page, Ctrl and the mouse wheel, or a pinch on a touchpad, zoom the page
 - where: VS Code
 - result: Not run
 
-Go through the Properties tab of a table of data, of a section of records and of a document: it speaks of rows, columns, properties, Checkbox, Choice, Link to and ID, not of records, fields, keys or data sets. The data editor and `stanza.yaml` keep the model's words.
+In the folder `new`, after T-06, and in the folder `docs`.
+
+1. Click in the table of T-06 and read the Properties tab.
+1. In `docs\documents\backlog.stanza.md`, click in an item and read the Properties tab.
+1. Click the root of the path bar and read the document's properties.
+1. Open the data editor and `stanza.yaml`.
+
+Expected: the Properties tab speaks of rows, columns, properties, Checkbox, Choice, Link to and ID, not of records, fields, keys or data sets. The data editor and `stanza.yaml` keep the model's words.
 
 <!-- stanza: #kg05msx9pz -->
 ### T-19: The style editor shows first what an author decides
@@ -202,7 +340,12 @@ Go through the Properties tab of a table of data, of a section of records and of
 - where: VS Code
 - result: Not run
 
-In the style editor, select Body, then Heading 1, then a list style. + Set a property lists the usual properties first and the rest under More; under the properties nobody sets, More (n) holds the rare ones. Page break before is first on Heading 1 only. A property that a style sets is always shown.
+In the folder `technical-note`.
+
+1. Open the style editor and select Body, then Heading 1, then a list style.
+1. On each, open + Set a property.
+
+Expected: + Set a property lists the usual properties first and the rest under More. Under the properties nobody sets, More (n) holds the rare ones. Page break before comes first on Heading 1 only. A property that a style sets is always shown.
 
 <!-- stanza: #bq0zeq22rp -->
 ### T-20: The commands of the Command Palette
@@ -211,7 +354,15 @@ In the style editor, select Body, then Heading 1, then a list style. + Set a pro
 - where: VS Code
 - result: Not run
 
-With unsaved changes in a document, run Stanza: Format: the document is formatted in its buffer, still unsaved, and one Ctrl+Z takes it back. Stanza: Assign IDs gives headings and tables IDs. Stanza: Build Project offers to save first, then writes `build/`. Stanza: Validate Project says how many errors and warnings there are, and Show Problems opens the panel.
+In the folder `technical-note`.
+
+1. Type something in `documents\cache-design.stanza.md` and leave it unsaved.
+1. Run Stanza: Format, then press Ctrl+Z.
+1. Run Stanza: Assign IDs.
+1. Run Stanza: Build Project.
+1. Run Stanza: Validate Project and use Show Problems.
+
+Expected: Stanza: Format formats the document in its buffer, still unsaved, and one Ctrl+Z takes it back. Stanza: Assign IDs gives headings and tables IDs. Stanza: Build Project offers to save first, then writes `build\`. Stanza: Validate Project says how many errors and warnings there are, and Show Problems opens the panel.
 
 <!-- stanza: #zqwj2g2jh2 -->
 ## Word
@@ -223,7 +374,19 @@ With unsaved changes in a document, run Stanza: Format: the document is formatte
 - where: Word desktop
 - result: Not run
 
-Build a project that uses what this release adds: title block and cover, a table of data with numbers, aligned columns, notes, references to another document, a header with version and date. Open the DOCX files in Word: they open without repair, and the file properties name the authors, or no author, never "Un-named".
+After T-01 to T-13, in the folders `new` and `classic-cover`.
+
+1. In each, run Stanza: Build Project.
+1. Open every DOCX in `build\documents` in Word desktop.
+
+Expected:
+
+- The files open without a repair.
+- The title block and the cover show the title and the authors.
+- The table of data has its numbers aligned right, and the aligned column of T-08 is aligned.
+- A note is a frame: a table of one cell with its label, kept whole on a page.
+- The reference of T-13 opens the other file.
+- The file properties name the authors, or no author, never "Un-named".
 
 <!-- stanza: #s982gwxmvd -->
 ### T-22: Spike: the frame of a note in Word
@@ -232,7 +395,13 @@ Build a project that uses what this release adds: title block and cover, a table
 - where: Word desktop
 - result: Not run
 
-The spike of ADR 0157. Make a document with a note of a paragraph, one of two paragraphs and a list, and one long enough to cross a page, in two forms: a table of one cell in a table style of its own, with its row kept whole and left out of the list of tables, and paragraphs with borders and shading. Open both in Word desktop, Word online and LibreOffice. Which keeps the frame whole across a page, or breaks it well; which is edited without breaking the frame; how each reads with a screen reader. Write the findings in `spike-findings`; the exporter of B-420 follows them.
+In the folder `spike`, made by Setup.
+
+1. Open `notes-as-tables.docx` and `notes-as-paragraphs.docx` in Word desktop, Word online and LibreOffice.
+1. In each, type in a note, and look at the note that crosses a page.
+1. Compare them with a note in the DOCX of T-21.
+
+Expected, to write down in `spike-findings`: which of the two keeps the frame whole across a page, or breaks it well; which is edited without breaking the frame; how each reads with a screen reader. The note of T-21 looks like `notes-as-tables.docx`, the form that B-420 chose.
 
 <!-- stanza: #sez4ad7rrz -->
 ### T-23: Spike: numbers with units, aligned on their decimal mark
@@ -241,4 +410,77 @@ The spike of ADR 0157. Make a document with a note of a paragraph, one of two pa
 - where: Word desktop
 - result: Not run
 
-The spike of B-431. In a right-aligned table cell, write numbers with their unit after them, padded to the column's longest fraction with figure spaces (U+2007) and, for a whole number, a punctuation space (U+2008). Check in Word desktop, Word online and LibreOffice whether the spaces at the end are kept or hung past the margin; if they hang, try a no-break space, a decimal tab, or the padding before a zero-width no-break space. Check whether Calibri, Aptos, Arial and Cambria have both spaces and figures of one width. Write the findings in `spike-findings`.
+In the folder `spike`, made by Setup.
+
+1. Open `numbers-with-units.docx` in Word desktop, Word online and LibreOffice.
+1. In each, look at every form and font: whether the decimal marks and the units line up, and whether the spaces at the end are kept or hung past the margin.
+
+Expected, to write down in `spike-findings`: which forms line up where, and whether Calibri, Aptos, Arial and Cambria have both spaces and figures of one width. The form with the padding before a zero-width no-break space, then the unit, lines up in all three.
+
+<!-- stanza: #jf4pnkj5hm -->
+## Terms and the glossary
+
+<!-- stanza: #1kscmx062r -->
+### T-24: Define term makes the terms document
+
+- items: B-161
+- where: VS Code
+- result: Not run
+
+Open the folder `technical-note`, which has no list of terms yet, and `documents\cache-design.stanza.md`.
+
+1. Select the word "cache" in a paragraph, and use Define term in the Reference group of the top bar.
+1. Look at `documents\terms.stanza.md` as text, and at `stanza.yaml`.
+1. In the terms document, type a definition of the term, and save.
+1. In `cache-design.stanza.md`, point at the word.
+
+Expected: a notification says that "cache" is the first term of `documents/terms.stanza.md` and that `terms: terms` in `stanza.yaml` names it, with Undo. The terms document opens at the new term. Its front matter has `holds: "terms"`, and its table is a `stanza-table` with Term, Definition and Forms. `stanza.yaml` has the record type `term` and `terms: terms`. The word in `cache-design` is now a reference, and pointing at it shows the term and its definition.
+
+<!-- stanza: #bzfw7h19jc -->
+### T-25: More terms, in their places
+
+- items: B-161
+- where: VS Code
+- result: Not run
+
+In the folder `technical-note`, after T-24.
+
+1. In `cache-design.stanza.md`, type the paragraph "The index, the build and the worker share it."
+1. Define term on "index", "build" and "worker", one after another.
+1. Define term on another "cache".
+1. In the notification of "worker", choose Undo.
+1. Open `documents\terms.stanza.md` as text.
+
+Expected: each term goes into the terms document in its place in the order of the alphabet, whatever its case: build, cache, index, worker. The second "cache" only becomes a reference: the notification says that it is there already, without Undo. Undo takes back the row of "worker" and the reference to it, and leaves the text "worker".
+
+<!-- stanza: #ctrc22v4bb -->
+### T-26: The glossary, and terms in the build
+
+- items: B-161
+- where: VS Code
+- result: Not run
+
+In the folder `technical-note`, after T-25.
+
+1. In `cache-design.stanza.md`, put the cursor in an empty paragraph at the end and choose Contents ▸ Glossary.
+1. Run Stanza: New Document. Type "Clear the cache." and use Define term on "cache".
+1. Run Stanza: Build Project and open the DOCX files in Word.
+1. Look at the Problems tab and at `build\documents`.
+
+Expected: the glossary lists only the terms that `cache-design` uses, in the order of the alphabet, with their definitions. In the new document, Define term on "cache" adds only the reference. In Word, each use in `cache-design` links to its row of the glossary; in the new document, which has no glossary, "cache" is plain text. There is no `terms.docx`, and no warning about a document that is not built or not listed.
+
+<!-- stanza: #t23yjteye0 -->
+### T-27: stanza format sorts the terms
+
+- items: B-161
+- where: VS Code
+- result: Not run
+
+In the folder `technical-note`, after T-25. `$stanza` is the command line of Setup.
+
+1. Open `documents\terms.stanza.md` as text. Move the three lines of the row of "build" (from `- - build` on) to the end of the table, before its closing three backticks, and save.
+1. In PowerShell in the folder: `node $stanza format .`, then look at the file again.
+1. Run the same command a second time.
+1. Change `holds: "terms"` to `holds: "words"`, save and look at the Problems tab; then put it back.
+
+Expected: `stanza format` puts the rows back in the order of the alphabet, and the table stays a `stanza-table`. The second run changes nothing. With `holds: "words"` the Problems tab has the error "The field "holds" can only be "terms".".

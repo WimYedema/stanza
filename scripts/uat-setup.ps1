@@ -1,8 +1,10 @@
 <#
   Sets up a fresh environment for an acceptance test by hand (`npm run uat`): builds and installs
-  the extension, and copies the example projects technical-note and risk-register and the docs
-  project into a folder of their own, without their build output. Each run empties that folder and
-  fills it again, so a test run can always start over. Nothing in the repository changes.
+  the extension, and copies the example projects technical-note, risk-register, classic-cover and
+  imported-report and the docs project into a folder of their own, without their build output. It
+  also makes an empty folder `new` for a new project, and the sample DOCX files of the Word spikes
+  in `spike`. Each run empties that folder and fills it again, so a test run can always start over.
+  Nothing in the repository changes.
 #>
 param([string]$Folder = (Join-Path $env:USERPROFILE 'stanza-uat'))
 
@@ -43,13 +45,21 @@ Set-Content $marker 'Made by scripts/uat-setup.ps1, which empties this folder an
 
 Copy-Item examples\technical-note (Join-Path $Folder 'technical-note') -Recurse
 Copy-Item examples\risk-register (Join-Path $Folder 'risk-register') -Recurse
+Copy-Item examples\classic-cover (Join-Path $Folder 'classic-cover') -Recurse
+Copy-Item examples\imported-report (Join-Path $Folder 'imported-report') -Recurse
 Copy-Item docs (Join-Path $Folder 'docs') -Recurse
+New-Item -ItemType Directory (Join-Path $Folder 'new') | Out-Null
 
 # No DOCX from before, so a build that writes nothing cannot look current; no reviews.
-foreach ($left in 'technical-note\build', 'risk-register\build', 'docs\build', 'docs\reviews') {
+$copies = 'technical-note', 'risk-register', 'classic-cover', 'imported-report', 'docs'
+foreach ($left in @($copies | ForEach-Object { "$_\build" }) + 'docs\reviews') {
   $path = Join-Path $Folder $left
   if (Test-Path $path) { Remove-Item $path -Recurse -Force }
 }
+
+# The sample files of the Word spikes, T-22 and T-23 of the acceptance test of 0.7.0.
+node scripts/spike-samples.mjs (Join-Path $Folder 'spike')
+if ($LASTEXITCODE -ne 0) { throw 'Making the samples of the Word spikes failed.' }
 
 Write-Host ""
 Write-Host "Ready in $Folder"
