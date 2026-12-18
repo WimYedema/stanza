@@ -406,3 +406,30 @@ describe('a table with cells that are more than plain text', () => {
     );
   });
 });
+
+describe('the tables of a terms document (ADR 0159)', () => {
+  const text = (holds: string) => `---
+stanza-format: 1
+title: "Terms"
+${holds}---
+
+<!-- stanza: #tm1a2b3c4d type="term" -->
+| Term | Definition |
+| --- | --- |
+| weir | A low dam. |
+`;
+
+  it('are always a stanza-table, and read back the same', () => {
+    const written = serializeDocument(parseDocument(text('holds: "terms"\n')).document);
+    expect(written).toContain('```stanza-table');
+    expect(written).not.toContain('| --- |');
+    expect(serializeDocument(parseDocument(written).document)).toBe(written);
+    expect(parseDocument(written).document).toEqual(
+      parseDocument(text('holds: "terms"\n')).document,
+    );
+  });
+
+  it('are a pipe table elsewhere when every cell is plain text', () => {
+    expect(serializeDocument(parseDocument(text('')).document)).toBe(text(''));
+  });
+});

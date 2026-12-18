@@ -5,9 +5,6 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import {
-  TERMS_SET_NAME,
-  TERM_FIELD,
-  TERM_RECORD_TYPE,
   diagramHash,
   isNodeId,
   mermaidConfig,
@@ -15,7 +12,6 @@ import {
   readImageInfo,
   readSvgSize,
   resolveDiagramTheme,
-  termTypeProblems,
   withBuiltInStyles,
   type RecordType,
   type Table,
@@ -226,60 +222,6 @@ export async function useTableType(
     keys: recordType.key === undefined,
     ...(set !== undefined ? { set } : {}),
     said: `each row of the table is a ${recordType.label}, in the set ${set ?? recordType.name}.`,
-  });
-}
-
-/**
- * The table that Define term made at the end of the document becomes the project's list of terms
- * (ADR 0158): the record type `term`, unless the project has one that fits, and `terms: terms` in
- * `stanza.yaml`, and the type and set in the table's annotation. A message offers Undo, as Set
- * column types does (ADR 0145).
- */
-export async function makeTermsList(
-  root: vscode.Uri,
-  edited: EditedText,
-  table: { readonly id: string },
-  types: readonly RecordType[],
-  undone: () => Promise<void>,
-): Promise<boolean> {
-  const existing = types.find((type) => type.name === TERM_RECORD_TYPE);
-  if (
-    existing !== undefined &&
-    (termTypeProblems(existing).length > 0 || existing.key !== TERM_FIELD)
-  ) {
-    await vscode.window.showWarningMessage(
-      `Stanza: the table of terms is made, but the project's record type ${TERM_RECORD_TYPE} is not one of terms keyed by their term. Give it a type of terms, and name its set in "terms" in stanza.yaml.`,
-    );
-    return false;
-  }
-  const steps: DataStep[] = [
-    ...(existing === undefined
-      ? [
-          {
-            part: { part: 'record-type', recordType: TERM_RECORD_TYPE },
-            change: {
-              kind: 'add',
-              value: {
-                label: 'Term',
-                key: TERM_FIELD,
-                fields: {
-                  term: { type: 'text', required: true },
-                  definition: { type: 'rich-text' },
-                  forms: { type: 'list', of: 'text' },
-                },
-              },
-            },
-          } as const,
-        ]
-      : []),
-    { part: { part: 'terms' }, change: { kind: 'add', value: TERMS_SET_NAME } },
-  ];
-  return typeTable(root, edited, table, undone, {
-    type: TERM_RECORD_TYPE,
-    keys: false,
-    set: TERMS_SET_NAME,
-    steps,
-    said: `the table Terms is the project's list of terms: each row is a term with its definition, and "terms: ${TERMS_SET_NAME}" in stanza.yaml names it.`,
   });
 }
 

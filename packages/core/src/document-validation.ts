@@ -27,6 +27,7 @@ import { numberHeadings } from './heading-numbering.js';
 import { isNodeId, type NodeId } from './ids.js';
 import { coverOverflows } from './cover-fit.js';
 import { PAGE_TEMPLATE_FIELD, resolvePageTemplate } from './page-template.js';
+import { HOLDS_FIELD, TERMS_HOLDS } from './terms.js';
 import { findBroken, indexReferences, parseRowTarget } from './references.js';
 import type { StyleName } from './style-name.js';
 import {
@@ -119,6 +120,17 @@ export function validateDocument(
         PAGE_TEMPLATE_FIELD,
       );
     }
+  }
+
+  // A terms document (ADR 0159) holds the list of terms; `terms` is the only thing it can hold.
+  const holds = document.meta.fields[HOLDS_FIELD];
+  if (holds !== undefined && holds !== TERMS_HOLDS) {
+    report(
+      'error',
+      'field-type-mismatch',
+      `The field "${HOLDS_FIELD}" can only be "${TERMS_HOLDS}".`,
+      HOLDS_FIELD,
+    );
   }
 
   // Text on the cover that its area cannot hold, which Word cuts off without a sign (item 231).

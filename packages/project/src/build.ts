@@ -115,9 +115,11 @@ export async function buildProject(
   const rows = referredRows(withRecordLinks(loaded, views), tableRows(loaded.data));
   // The glossaries list the terms of the project that each document uses (ADR 0158).
   const sets = plainDataSets(loaded.data);
+  // A use of a term whose list is in a document that is not built has no file to go to (ADR 0159).
+  const unbuilt = new Set(loaded.documents.filter((entry) => !entry.listed).map((e) => e.path));
   for (const { path, document } of built) {
     const source = stamps.get(path);
-    const glossary = drawDocumentGlossary(document, settings, sets);
+    const glossary = drawDocumentGlossary(document, settings, sets, unbuilt);
     // The effective metadata has the project's defaults filled in, and the views are drawn as
     // tables from the data that was read (ADR 0111).
     const effective = {

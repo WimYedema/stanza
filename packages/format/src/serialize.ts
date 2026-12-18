@@ -2,6 +2,7 @@ import {
   CAPTION_STYLE,
   MERMAID_LANGUAGE,
   hasNumberReference,
+  holdsTerms,
   isDiagram,
   normalizeDocument,
   normalizeInlines,
@@ -26,7 +27,9 @@ type Context = 'paragraph' | 'heading' | 'cell';
 export function serializeDocument(document: Document): string {
   const normalized = normalizeDocument(document);
   const lines = serializeFrontMatter(normalized.meta, documentFormatVersion(normalized));
-  const body = serializeBlocks(normalized.blocks, () => true);
+  // The tables of a terms document are always a `stanza-table` (ADR 0159).
+  const tables: TableForm = holdsTerms(normalized.meta) ? 'blocks' : 'content';
+  const body = serializeBlocks(normalized.blocks, () => true, tables);
   if (body.length > 0) lines.push('', ...body);
   return `${lines.join('\n')}\n`;
 }
@@ -38,9 +41,16 @@ export function documentFormatVersion(document: Document): number {
     : FORMAT_VERSION;
 }
 
+/**
+ * How a table is written: from its content, a pipe table when every cell is plain text (ADR 0048),
+ * or always as a `stanza-table`, as in a terms document (ADR 0159).
+ */
+type TableForm = 'content' | 'blocks';
+
 function serializeBlocks(
   blocks: readonly Block[],
   blankBetween: (previous: Block, next: Block) => boolean,
+  tables: TableForm = 'content',
 ): string[] {
   const lines: string[] = [];
   // Adjacent lists of the same kind would merge into one, so every second one uses another marker.
@@ -51,7 +61,7 @@ function serializeBlocks(
     const adjacent =
       block.type === 'list' && previous?.type === 'list' && previous.kind === block.kind;
     streak = adjacent ? streak + 1 : 0;
-    lines.push(...serializeBlock(block, streak % 2 === 1));
+    lines.push(...serializeBlock(block, streak % 2 === 1, tables));
   });
   return lines;
 }
@@ -85,10 +95,10 @@ function annotationLine(block: Block): string[] {
   return line === undefined ? [] : [line];
 }
 
-function serializeBlock(block: Block, alternateMarker: boolean): string[] {
+function serializeBlock(block: Block, alternateMarker: boolean, tables: TableForm): string[] {
   return [
     ...annotationLine(block),
-    ...serializeBlockContent(block, alternateMarker),
+    ...serializeBlockContent(block, alternateMarker, tables),
     ...writtenLines(block),
     ...captionLines(block),
   ];
@@ -122,7 +132,11 @@ function captionLines(block: Block): string[] {
   ];
 }
 
-function serializeBlockContent(block: Block, alternateMarker: boolean): string[] {
+function serializeBlockContent(
+  block: Block,
+  alternateMarker: boolean,
+  tables: TableForm = 'content',
+): string[] {
   switch (block.type) {
     case 'heading':
       return [`${'#'.repeat(block.level)} ${serializeInlines(block.content, 'heading')}`.trimEnd()];
@@ -133,7 +147,7 @@ function serializeBlockContent(block: Block, alternateMarker: boolean): string[]
     case 'list':
       return serializeList(block, alternateMarker);
     case 'table':
-      return serializeTable(block);
+      return serializeTable(block, tables);
     case 'code':
       return fence(block.text, block.language ?? '');
     case 'stanza':
@@ -198,8 +212,10 @@ const isPlain = (table: Table): boolean =>
  * A pipe table when every cell is plain text, which GitHub shows as a table; otherwise a
  * `stanza-table` block (ADR 0048). The form follows from the content alone.
  */
-function serializeTable(table: Table): string[] {
-  return isPlain(table) ? serializePipeTable(table) : serializeStanzaTable(table);
+function serializeTable(table: Table, form: TableForm): string[] {
+  return form === 'content' && isPlain(table)
+    ? serializePipeTable(table)
+    : serializeStanzaTable(table);
 }
 
 function serializePipeTable(table: Table): string[] {

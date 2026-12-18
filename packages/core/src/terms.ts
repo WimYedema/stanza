@@ -3,10 +3,18 @@
  * `stanza.yaml`, what its record type must have, and the terms that a document refers to.
  */
 import type { Diagnostic } from './diagnostic.js';
-import type { Block, Document, ListItemBlock } from './document.js';
+import {
+  inlineText,
+  type Block,
+  type Document,
+  type DocumentMeta,
+  type ListItemBlock,
+  type Table,
+  type TableCell,
+} from './document.js';
 import type { DataSetEntry } from './data-sets.js';
 import { indexReferences, rowTarget } from './references.js';
-import { recordField, type RecordType } from './record-types.js';
+import { KEY_FIELD_NAME, recordField, type RecordType } from './record-types.js';
 import type { PlainDataSet, RecordSource } from './views.js';
 
 /** The field that holds a term, the one that holds its definition, and its other forms. */
@@ -18,6 +26,20 @@ export const FORMS_FIELD = 'forms';
 export const TERMS_TABLE_NAME = 'Terms';
 export const TERMS_SET_NAME = 'terms';
 export const TERM_RECORD_TYPE = 'term';
+
+/**
+ * The front matter of a terms document (ADR 0159), `holds: terms`: it holds the list of terms, and
+ * is checked and never built; its tables are written as a `stanza-table` and kept sorted by term.
+ */
+export const HOLDS_FIELD = 'holds';
+export const TERMS_HOLDS = 'terms';
+/** The file and the title of the terms document that the first Define term makes. */
+export const TERMS_DOCUMENT_FILE = 'terms.stanza.md';
+export const TERMS_DOCUMENT_TITLE = 'Terms';
+
+/** Whether a document is a terms document (ADR 0159). */
+export const holdsTerms = (meta: Pick<DocumentMeta, 'fields'>): boolean =>
+  meta.fields[HOLDS_FIELD] === TERMS_HOLDS;
 
 /** What a glossary with no terms says in the editor; the build leaves it out. */
 export const NO_TERMS_TEXT = 'No terms are used yet.';
@@ -149,13 +171,22 @@ export function termsByTarget(terms: readonly Term[]): ReadonlyMap<string, Term>
   return map;
 }
 
+// English collation, whatever the author's locale, so that the order is the same everywhere.
 const COLLATOR = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
+/**
+ * The order of terms (ADR 0158, ADR 0159): by the term in English collation, then by key, so that
+ * the order never depends on the set's or the machine's. The glossary and the terms document share
+ * it.
+ */
+export const compareTerms = (
+  a: { readonly term: string; readonly key: string },
+  b: { readonly term: string; readonly key: string },
+): number => COLLATOR.compare(a.term, b.term) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
 
 /** Terms in the order of the alphabet, then by key, so that the order never depends on the set's. */
 export const alphabetical = (terms: readonly Term[]): readonly Term[] =>
-  [...terms].sort(
-    (a, b) => COLLATOR.compare(a.term, b.term) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0),
-  );
+  [...terms].sort(compareTerms);
 
 const isHeading = (block: Block | ListItemBlock | undefined): block is Block & { level: number } =>
   block?.type === 'heading';
@@ -197,4 +228,72 @@ export function usedTerms(document: Document, terms: readonly Term[]): readonly 
     if (term !== undefined) used.set(term.key, term);
   }
   return alphabetical([...used.values()]);
+}
+
+/** The plain text of a cell. */
+const cellText = (cell: TableCell | undefined): string =>
+  (cell?.blocks ?? [])
+    .map((block) => (block.type === 'paragraph' ? block.content.map(inlineText).join('') : ''))
+    .join(' ')
+    .trim();
+
+/** The column whose header names a field, by its label or its name. */
+function fieldColumn(table: Table, type: RecordType, name: string): number | undefined {
+  const field = recordField(type, name);
+  const names = field === undefined ? [name] : [field.label, field.name];
+  const at = table.header.findIndex((cell) => names.includes(cellText(cell)));
+  return at < 0 ? undefined : at;
+}
+
+/** The columns of a table of terms: of the term, of its definition, and of its key. */
+export interface TermsTableColumns {
+  readonly term?: number;
+  readonly definition?: number;
+  /** Of the key field, which may be the term's own column, or of Stanza's own key. */
+  readonly key?: number;
+}
+
+/** The columns of a table of terms, by the labels or the names of the fields in its header. */
+export function termsTableColumns(table: Table, type: RecordType): TermsTableColumns {
+  const term = fieldColumn(table, type, TERM_FIELD);
+  const definition = fieldColumn(table, type, DEFINITION_FIELD);
+  const key = fieldColumn(table, type, type.key ?? KEY_FIELD_NAME);
+  return {
+    ...(term !== undefined ? { term } : {}),
+    ...(definition !== undefined ? { definition } : {}),
+    ...(key !== undefined ? { key } : {}),
+  };
+}
+
+/** The plain text of each row of a table at a column, or '' where there is no such column. */
+export function columnTexts(table: Table, column: number | undefined): readonly string[] {
+  return table.rows.map((row) => (column === undefined ? '' : cellText(row[column])));
+}
+
+/**
+ * A table of terms with its rows in the order of the glossary (ADR 0159): by term, then by key,
+ * the key being the term or Stanza's own. A table without a column of terms is left as it is.
+ */
+export function sortedTermsTable(table: Table, type: RecordType): Table {
+  const { term: termColumn, key: keyColumn } = termsTableColumns(table, type);
+  if (termColumn === undefined) return table;
+  const sortable = table.rows.map((row, index) => ({
+    row,
+    index,
+    term: cellText(row[termColumn]),
+    key: keyColumn === undefined ? '' : cellText(row[keyColumn]),
+  }));
+  // A stable sort, so that rows with the same term and key keep their order.
+  const sorted = [...sortable].sort((a, b) => compareTerms(a, b) || a.index - b.index);
+  if (sorted.every((each, at) => each.index === at)) return table;
+  return { ...table, rows: sorted.map((each) => each.row) };
+}
+
+/** Where a row of a term goes among the rows of a table, to keep them in order (ADR 0159). */
+export function termRowIndex(
+  rows: readonly { readonly term: string; readonly key: string }[],
+  row: { readonly term: string; readonly key: string },
+): number {
+  const at = rows.findIndex((each) => compareTerms(row, each) < 0);
+  return at < 0 ? rows.length : at;
 }

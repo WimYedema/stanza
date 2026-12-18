@@ -54,10 +54,10 @@ import {
   addRecordField,
   createDataSet,
   makeTableData,
-  makeTermsList,
   storeDiagram,
   useTableType,
 } from './project-edits.js';
+import { addTerm, undoTerm, withoutLinks } from './term-edits.js';
 import { inlineDiagnostics, metadataFields, otherHeadings, usedIds } from './project-views.js';
 import { vscodeGitBuildState } from './git-revisions.js';
 
@@ -343,8 +343,8 @@ export class EditorSession {
       case 'use-table-type':
         await this.useTableType(message.table, message.recordType, message.set);
         return;
-      case 'make-terms-list':
-        await this.makeTermsList(message.table);
+      case 'add-term':
+        await this.addTerm(message.term, message.key);
         return;
       case 'open-data-editor':
         // From a document editor: the data editor offers Back to document (ADR 0114).
@@ -487,18 +487,42 @@ export class EditorSession {
     await this.refresh();
   }
 
-  /** Makes the table that Define term made the project's list of terms (ADR 0158). */
-  private async makeTermsList(table: string): Promise<void> {
-    const root = this.root;
-    if (root === undefined) return;
-    const edited = { text: () => this.text(), apply: (text: string) => this.apply(text, false) };
+  /**
+   * Define term for a list kept outside this document (ADR 0159): the term added to the terms
+   * document, or that document made; the selection becomes a reference to it, and the terms
+   * document opens at the term. A message offers Undo, which also takes the reference back.
+   */
+  private async addTerm(term: string, key: string | undefined): Promise<void> {
+    const where = this.where();
+    if (where === undefined) return;
+    const { root, own } = where;
     const reread = async (): Promise<void> => {
       await this.diagnostics.refresh(root);
       await this.refresh();
     };
-    const types = this.diagnostics.current(root)?.settings?.recordTypes ?? [];
-    if (!(await makeTermsList(root, edited, { id: table }, types, reread))) return;
+    const project = await this.diagnostics.load(root);
+    const result = await addTerm(root, project, own, term, key);
+    if ('refused' in result) {
+      void vscode.window.showWarningMessage(`Stanza: ${result.refused}`);
+      if (result.open !== undefined) await this.openRecord({ path: result.open });
+      return;
+    }
+    await this.post({ type: 'term-added', term, href: result.href });
     await reread();
+    void vscode.window
+      .showInformationMessage(
+        `Stanza: ${result.said}`,
+        ...(result.written.length > 0 ? ['Undo'] : []),
+      )
+      .then(async (chosen) => {
+        if (chosen !== 'Undo') return;
+        const reason = await undoTerm(root, result);
+        const unlinked = withoutLinks(this.text(), result.href);
+        if (unlinked !== undefined) await this.apply(unlinked, false);
+        await reread();
+        if (reason !== undefined) await vscode.window.showWarningMessage(`Stanza: ${reason}`);
+      });
+    await this.openRecord({ path: result.path, nodeId: result.target });
   }
 
   /** Makes a table of this document data (ADR 0145), and checks the project again. */

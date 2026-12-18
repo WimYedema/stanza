@@ -99,8 +99,15 @@ export async function documentBytes(
   // The views are drawn as tables from the data that was read (ADR 0111), and the fields of
   // records in sections as key-value tables (ADR 0118).
   const views = viewData(loaded.data);
-  // The glossary lists the terms of the project that the document uses (ADR 0158).
-  const glossary = drawDocumentGlossary(found.document, settings, plainDataSets(loaded.data));
+  // The glossary lists the terms of the project that the document uses (ADR 0158); a use of a term
+  // kept in a document that is not built is plain text (ADR 0159).
+  const unbuilt = new Set(loaded.documents.filter((entry) => !entry.listed).map((e) => e.path));
+  const glossary = drawDocumentGlossary(
+    found.document,
+    settings,
+    plainDataSets(loaded.data),
+    unbuilt,
+  );
   const effective = {
     ...drawDocumentRecords(
       withoutOwnKeys(

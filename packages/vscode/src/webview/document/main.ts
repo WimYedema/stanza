@@ -321,10 +321,14 @@ function freshId(): string {
   }
 }
 
+/** The term that the host is adding to the list of terms kept elsewhere (ADR 0159). */
+let termAsked: string | undefined;
+
 /**
- * Define term (ADR 0158): the selection becomes a term of the project's list. A list in a table of
- * this document gets a row; with no list yet, a table Terms is made at the end of the document and
- * the host names it in stanza.yaml; a list kept elsewhere is opened, to add the term there.
+ * Define term (ADR 0158, ADR 0159): the selection becomes a term of the project's list. A list in a
+ * table of this document gets a row; a list in another document, or none yet, goes to the host,
+ * which adds the term or makes the terms document and answers with `term-added`; a list in sections
+ * or a data file is opened, to add the term there.
  */
 function defineTerm(): void {
   if (editor === undefined) return;
@@ -333,44 +337,59 @@ function defineTerm(): void {
     return;
   }
   const set = project.termsSet();
-  if (set === undefined) {
-    const id = freshId();
-    const command = {
-      type: 'define-term',
-      list: { kind: 'new', id, headers: ['Term', 'Definition', 'Forms'] },
-    } as const;
-    const result = editor.run(command);
-    answered(command, result);
-    if (!result.ok) return;
-    // The table goes to the host first, which then gives it its type and names it.
+  const source = set?.records.find((record) => record.source?.nodeId !== undefined)?.source;
+  if (set !== undefined && source?.nodeId !== undefined && source.row !== undefined) {
+    if (tableOf(source.nodeId)) {
+      const command = {
+        type: 'define-term',
+        list: {
+          kind: 'table',
+          id: source.nodeId,
+          recordType: set.type,
+          ...(set.type.key === undefined ? { key: freshId() } : {}),
+        },
+      } as const;
+      answered(command, editor.run(command));
+      editor.focus();
+      return;
+    }
+  }
+  const elsewhere =
+    set === undefined ||
+    source === undefined ||
+    (source.row !== undefined && source.path.endsWith('.stanza.md'));
+  if (!elsewhere) {
+    say(`The terms are kept in ${source.path}. Add the term there, then make a reference to it.`);
     outgoing.flush();
-    send({ type: 'make-terms-list', table: id });
+    send({ type: 'open-record', ...source });
     return;
   }
-  const source = set.records.find((record) => record.source?.nodeId !== undefined)?.source;
-  if (source?.nodeId !== undefined && source.row !== undefined && tableOf(source.nodeId)) {
-    const command = {
-      type: 'define-term',
-      list: {
-        kind: 'table',
-        id: source.nodeId,
-        recordType: set.type,
-        ...(set.type.key === undefined ? { key: freshId() } : {}),
-      },
-    } as const;
-    answered(command, editor.run(command));
-    editor.focus();
+  // The selection must be able to take the reference before the host adds the term.
+  const check = editor.check({ type: 'define-term', list: { kind: 'reference', href: '#' } });
+  if (!check.ok) {
+    say(check.message);
     return;
   }
-  if (source === undefined) {
-    say(
-      `The list of terms, ${set.name}, has no terms yet. Add the first one where the list is kept.`,
-    );
-    return;
-  }
-  say(`The terms are kept in ${source.path}. Add the term there, then make a reference to it.`);
+  const term = editor.getSelectedText().trim();
+  termAsked = term;
   outgoing.flush();
-  send({ type: 'open-record', ...source });
+  send({
+    type: 'add-term',
+    term,
+    ...(set !== undefined && set.type.key === undefined ? { key: freshId() } : {}),
+  });
+}
+
+/** The host added the term: the selection, when it is still on it, becomes a reference to it. */
+function termAdded(term: string, href: string): void {
+  if (editor === undefined || termAsked !== term) return;
+  termAsked = undefined;
+  if (editor.getSelectedText().trim() !== term) {
+    say(`${term} is in the list of terms; select it again and make a reference to it.`);
+    return;
+  }
+  const command = { type: 'define-term', list: { kind: 'reference', href } } as const;
+  answered(command, editor.run(command));
 }
 
 function showTableSetUp(id: string): void {
@@ -1303,6 +1322,9 @@ function handle(message: HostMessage): void {
       return;
     case 'navigation-finished':
       navigation.finish();
+      return;
+    case 'term-added':
+      termAdded(message.term, message.href);
       return;
     case 'figure-image':
       figureImagePicked(message);
