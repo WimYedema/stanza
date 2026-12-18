@@ -38,6 +38,22 @@ record-types:
       depends-on: { label: 'Depends on', type: list, of: reference, to: backlog-item }
       done: { type: date }
       text: { type: rich-text }
+  # A test of an acceptance test of a release: what to do and what to expect, and what came of it.
+  acceptance-test:
+    label: 'Test'
+    key: number
+    fields:
+      number: { type: text, sequence: 'T-00', required: true }
+      title: { type: text, required: true }
+      area: { type: text }
+      items: { label: 'Backlog items', type: list, of: reference, to: backlog-item }
+      where:
+        type: choice
+        values: [VS Code, Command line, Word desktop, Word online, LibreOffice]
+        required: true
+      result: { type: choice, values: [Not run, Passed, Failed, Blocked], required: true }
+      found: { label: 'Found', type: list, of: reference, to: backlog-item }
+      text: { type: rich-text }
 document-types:
   adr:
     record: adr
@@ -56,9 +72,18 @@ document-types:
       heading: '{number}: {title}'
   backlog-done:
     records: { type: backlog-item, level: 2, body: text, heading: '{number}: {title}' }
+  # The acceptance test of a release: its tests, grouped by area.
+  acceptance-test:
+    records:
+      type: acceptance-test
+      level: 3
+      body: text
+      group: { level: 2, field: area }
+      heading: '{number}: {title}'
   # The items done for a release, moved from the backlog when it is released (ADR 0150).
   release-notes:
     records: { type: backlog-item, level: 2, body: text, heading: '{number}: {title}' }
 data:
   adrs: { documents: adr }
   backlog: { sections: [backlog, backlog-done, release-notes] }
+  acceptance-tests: { sections: [acceptance-test] }
