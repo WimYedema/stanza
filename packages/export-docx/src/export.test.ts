@@ -300,13 +300,42 @@ describe('exportDocx', () => {
     ]);
   });
 
-  it('writes a note as its label in Strong and its text, until its frame is decided (ADR 0157)', async () => {
-    const { documentXml } = await build(
+  it('writes a note as a table of one cell in the frame of its style (ADR 0157)', async () => {
+    const sheet = parseStylesheet(
+      `${STYLESHEET_TEXT}\nnote-styles:\n  note:\n    padding: 6\n  warning:\n    based-on: note\n    border: { width: 1, color: brand }\n    background: surface\n`,
+    ).stylesheet;
+    const { documentXml, stylesXml, result } = await build(
       '> [!WARNING]\n> Do not open the valve.\n>\n> - Close it first.\n',
+      sheet,
     );
-    expect(documentXml).toContain('>Warning</w:t>');
-    expect(documentXml).toContain('Do not open the valve.');
-    expect(documentXml).toContain('Close it first.');
+    expect(result.diagnostics).toEqual([]);
+    const tables = [...documentXml.matchAll(/<w:tbl>.*?<\/w:tbl>/gs)].map((match) => match[0]);
+    expect(tables).toHaveLength(1);
+    const note = tables[0] ?? '';
+    expect(note).toContain('<w:tblStyle w:val="WarningFrame"/>');
+    expect(note).toContain('<w:cantSplit/>');
+    expect(note.match(/<w:tc>/g)).toHaveLength(1);
+    expect(note).toContain(
+      '<w:rStyle w:val="NormalStrong"/></w:rPr><w:t xml:space="preserve">Warning</w:t>',
+    );
+    expect(note).toContain('Do not open the valve.');
+    expect(note).toContain('Close it first.');
+    const frame = /<w:style [^>]*w:styleId="WarningFrame".*?<\/w:style>/s.exec(stylesXml)?.[0];
+    expect(frame).toContain('<w:name w:val="Warning frame"/>');
+    expect(frame).toContain('<w:top w:val="single" w:sz="8" w:space="0" w:color="2E75B6"/>');
+    expect(frame).toContain('w:fill="F2F2F2"');
+    expect(frame).toContain('<w:left w:w="120" w:type="dxa"/>');
+    // The look of body, which a table style would otherwise take from the document defaults.
+    expect(frame).toContain('<w:sz w:val="22"/>');
+    expect(frame).toContain('<w:spacing w:after="120" w:line="276" w:lineRule="auto"/>');
+    expect(stylesXml).not.toContain('w:styleId="NoteFrame"');
+  });
+
+  it('writes a kind without a style of its own in the frame of note, with its own label', async () => {
+    const { documentXml, stylesXml } = await build('> [!CAUTION]\n> Hot.\n');
+    expect(documentXml).toContain('<w:tblStyle w:val="NoteFrame"/>');
+    expect(documentXml).toContain('>Caution</w:t>');
+    expect(stylesXml).toContain('w:styleId="NoteFrame"');
   });
 
   it('writes the title and authors into the core properties', async () => {

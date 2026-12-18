@@ -33,6 +33,8 @@ export type TokenPlace =
   | { readonly kind: 'table-style'; readonly style: StyleName; readonly part: TableTokenPart }
   /** The rule a break style draws (ADR 0117). */
   | { readonly kind: 'break-style'; readonly style: StyleName }
+  /** The border and background of a note's frame (ADR 0157). */
+  | { readonly kind: 'note-style'; readonly style: StyleName }
   | {
       readonly kind: 'page-layout';
       readonly template: StyleName;
@@ -102,6 +104,10 @@ export function tokenUses(stylesheet: Stylesheet): readonly TokenUse[] {
   for (const [name, style] of stylesheet.breakStyles ?? []) {
     color(style.rule?.color, { kind: 'break-style', style: name }, 'rule');
   }
+  for (const [name, style] of stylesheet.noteStyles ?? []) {
+    color(style.border?.color, { kind: 'note-style', style: name }, 'border');
+    color(style.background, { kind: 'note-style', style: name }, 'background');
+  }
   const cover = (shape: Cover | undefined, place: TokenPlace): void => {
     if (shape === undefined || shape.kind === 'list') return;
     if (shape.kind === 'rows') {
@@ -137,7 +143,8 @@ export function stylesUsingToken(uses: readonly TokenUse[], kind: TokenKind, nam
       place.kind === 'paragraph-style' ||
       place.kind === 'character-style' ||
       place.kind === 'table-style' ||
-      place.kind === 'break-style'
+      place.kind === 'break-style' ||
+      place.kind === 'note-style'
     ) {
       styles.add(`${place.kind}:${place.style}`);
     }

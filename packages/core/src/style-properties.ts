@@ -13,6 +13,8 @@ export type PropertyPlace =
   | 'table-style'
   /** A style of a break (ADR 0117). */
   | 'break-style'
+  /** The frame of a note of one kind (ADR 0157). */
+  | 'note-style'
   /** The text properties of a mark in `variants`. */
   | 'variant'
   | 'header-row'
@@ -38,8 +40,8 @@ export type PropertyType =
   | { readonly kind: 'line-spacing' }
   /** Text that people read: a label. */
   | { readonly kind: 'text' }
-  /** The name of a style of the same kind, or of a paragraph style. */
-  | { readonly kind: 'style-name'; readonly of: 'same-kind' | 'paragraph' }
+  /** The name of a style of the same kind, of a paragraph style or of a character style. */
+  | { readonly kind: 'style-name'; readonly of: 'same-kind' | 'paragraph' | 'character' }
   /** Written as a mapping that has properties of its own. */
   | { readonly kind: 'variants' }
   | { readonly kind: 'borders' }
@@ -107,7 +109,7 @@ export const PARAGRAPH_PROPERTIES: readonly ParagraphProperty[] = [
   // A table style has space after too (ADR 0149).
   {
     ...paragraph('space-after', 'spaceAfterPt', pt('non-negative')),
-    places: ['paragraph-style', 'table-style'],
+    places: ['paragraph-style', 'table-style', 'note-style'],
   },
   paragraph('indent-left', 'indentLeftPt', pt('non-negative')),
   paragraph('first-line-indent', 'firstLineIndentPt', pt('any')),
@@ -116,7 +118,11 @@ export const PARAGRAPH_PROPERTIES: readonly ParagraphProperty[] = [
   paragraph('keep-with-next', 'keepWithNext', flag),
   paragraph('keep-together', 'keepTogether', flag),
   paragraph('page-break-before', 'pageBreakBefore', flag),
-  paragraph('background', 'background', { kind: 'color' }),
+  // A note style has a background too (ADR 0157).
+  {
+    ...paragraph('background', 'background', { kind: 'color' }),
+    places: ['paragraph-style', 'note-style'],
+  },
   paragraph('numbered', 'numbered', flag),
 ];
 
@@ -125,17 +131,17 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   {
     key: 'based-on',
     type: { kind: 'style-name', of: 'same-kind' },
-    places: ['paragraph-style', 'character-style', 'table-style', 'break-style'],
+    places: ['paragraph-style', 'character-style', 'table-style', 'break-style', 'note-style'],
   },
   {
     key: 'label',
     type: { kind: 'text' },
-    places: ['paragraph-style', 'character-style', 'table-style', 'break-style'],
+    places: ['paragraph-style', 'character-style', 'table-style', 'break-style', 'note-style'],
   },
   {
     key: 'suppress',
     type: { kind: 'suppress' },
-    places: ['paragraph-style', 'character-style', 'table-style', 'break-style'],
+    places: ['paragraph-style', 'character-style', 'table-style', 'break-style', 'note-style'],
   },
   ...TEXT_PROPERTIES,
   ...PARAGRAPH_PROPERTIES,
@@ -152,7 +158,14 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   {
     key: 'paragraph-style',
     type: { kind: 'style-name', of: 'paragraph' },
-    places: ['break-style'],
+    places: ['break-style', 'note-style'],
+  },
+  { key: 'border', type: { kind: 'border' }, places: ['note-style'] },
+  { key: 'padding', type: pt('non-negative'), places: ['note-style'] },
+  {
+    key: 'label-style',
+    type: { kind: 'style-name', of: 'character' },
+    places: ['note-style'],
   },
   { key: 'text', type: { kind: 'text' }, places: ['break-style'] },
   { key: 'rule', type: { kind: 'border' }, places: ['break-style'] },

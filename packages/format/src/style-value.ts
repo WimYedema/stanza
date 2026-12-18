@@ -68,6 +68,7 @@ const NAMED_SECTIONS = new Set([
   'character-styles',
   'table-styles',
   'break-styles',
+  'note-styles',
   'page-templates',
 ]);
 

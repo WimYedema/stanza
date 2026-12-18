@@ -298,3 +298,18 @@ Findings:
 - **A view fits a block that the dialect has.** A fenced `stanza-view` block with YAML in it is read as a stanza block already, with an ID before it; GitHub shows the YAML. Fields, a filter on a choice and a sort covered all five views. A sort on a choice field uses the order of its values (low, medium, high), not the alphabet.
 
 Not tried: editing any of it, a view in DOCX, a form, a document per record, a set made of two files, and references from a document to a record by its key.
+
+<!-- stanza: #bvc0de62tj -->
+## Notes and numbers in Word
+
+Backlog items 420 and 431, tests T-22 and T-23 of the acceptance test of 0.7.0, on 2026-12-18, looked at by the product owner. Three DOCX files written with the `docx` library by `scripts/spike-samples.mjs`: notes as a table of one cell, notes as paragraphs with a border on the left and shading, and numbers padded with figure spaces in four forms and four fonts.
+
+Findings:
+
+- **A table of one cell is the frame.** It looked right: the border all round, the background filling the frame, the label and the text inside it with padding.
+- **Paragraphs with a border and shading do not make a frame.** The shading covers only the text column, from the left indent, while the border is drawn in the indent, so a white strip is left between the bar and the background. The note also ends with no space before the next paragraph. Both could be worked around with more properties, but the table needs none of that.
+- **Numbers padded with figure spaces lined up** on their decimal marks and their units, right-aligned, in the file looked at.
+
+So the exporter of B-420 writes a note as a table of one cell in a table style of its own, with its row kept whole, as ADR 0157 allows, and B-431 can go on to an ADR with the figure-space padding.
+
+Not yet tested: which of Word desktop, Word online and LibreOffice each finding holds in, a note that crosses a page (the row is kept whole, so a note longer than a page is the open case), a screen reader, and the four variants and fonts of T-23 one by one.

@@ -25,7 +25,7 @@ const coverUses = (cover: Cover | undefined, family: StyleFamily, name: string) 
 
 /**
  * What in the stylesheet itself refers to a style, as sentences: a style based on it, a table
- * style that has it as the cell style, a page template that uses it in its header, footer or
+ * style that has it as the cell style, a note style that uses it, a page template that uses it in its header, footer or
  * cover or title block. A style that something refers to cannot be deleted without breaking the stylesheet.
  */
 export function styleReferences(
@@ -53,6 +53,14 @@ export function styleReferences(
       if (style.paragraphStyle === name) {
         found.push(`The break style "${breakName}" takes its line.`);
       }
+    }
+  }
+  for (const [note, style] of stylesheet.noteStyles ?? []) {
+    if (family === 'paragraph' && style.paragraphStyle === name) {
+      found.push(`The note style "${note}" has it as the style of its text.`);
+    }
+    if (family === 'character' && style.labelStyle === name) {
+      found.push(`The note style "${note}" has it as the style of its label.`);
     }
   }
   for (const [template, page] of stylesheet.pageTemplates) {

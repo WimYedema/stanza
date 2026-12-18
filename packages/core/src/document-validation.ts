@@ -32,6 +32,7 @@ import type { StyleName } from './style-name.js';
 import {
   resolveParagraphStyle,
   breakStyles,
+  noteStyles,
   resolveTableStyle,
   type ResolvedParagraphStyle,
 } from './style-resolution.js';
@@ -453,7 +454,9 @@ export function validateDocument(
           ? stylesheet.tableStyles.has(block.style)
           : block.type === 'break'
             ? breakStyles(stylesheet).has(block.style)
-            : stylesheet.paragraphStyles.has(block.style);
+            : block.type === 'note'
+              ? noteStyles(stylesheet).has(block.style)
+              : stylesheet.paragraphStyles.has(block.style);
       if (known) style = block.style;
       else {
         report(

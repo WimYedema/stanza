@@ -1,11 +1,14 @@
-import type { Mark } from './document.js';
+import type { Mark, NoteKind } from './document.js';
 import type { StyleName } from './style-name.js';
 import {
   BUILT_IN_BREAK_STYLE,
+  BUILT_IN_NOTE_STYLE,
   DEFAULT_BREAK_STYLE,
+  DEFAULT_NOTE_STYLE,
   VARIANT_MARKS,
   type BreakStyle,
   type HeaderRow,
+  type NoteStyle,
   type BandedRows,
   type ParagraphProps,
   type Stylesheet,
@@ -230,6 +233,67 @@ export function resolveBreakStyle(
     ...(paragraphStyle !== undefined ? { paragraphStyle } : {}),
     ...(text !== undefined ? { text } : {}),
     ...(rule !== undefined ? { rule } : {}),
+  };
+}
+
+/**
+ * The note styles of a stylesheet (ADR 0157), with the built-in `note` when it declares none of
+ * that name.
+ */
+export function noteStyles(stylesheet: Stylesheet): ReadonlyMap<StyleName, NoteStyle> {
+  const declared = stylesheet.noteStyles ?? new Map<StyleName, NoteStyle>();
+  if (declared.has(DEFAULT_NOTE_STYLE)) return declared;
+  return new Map([[DEFAULT_NOTE_STYLE, BUILT_IN_NOTE_STYLE], ...declared]);
+}
+
+/** The word that heads a note of a kind when its style gives no label of its own. */
+export function noteKindLabel(kind: NoteKind): string {
+  return kind.charAt(0).toUpperCase() + kind.slice(1);
+}
+
+export type ResolvedNoteStyle = Omit<NoteStyle, 'basedOn' | 'label' | 'suppress'> & {
+  readonly name: StyleName;
+  /** The word that heads the note. */
+  readonly label: string;
+};
+
+/**
+ * The frame of a note: the style named in its annotation, else the style of its kind, else `note`,
+ * with its bases applied. The label is the style's own when the style is the kind's or the one
+ * named; a kind drawn with `note` keeps its own word, so a warning still says "Warning".
+ */
+export function resolveNoteStyle(
+  stylesheet: Stylesheet,
+  kind: NoteKind,
+  style?: StyleName,
+): ResolvedNoteStyle {
+  const styles = noteStyles(stylesheet);
+  const own = style !== undefined && styles.has(style) ? style : undefined;
+  const ofKind = [...styles.keys()].find((name) => String(name) === kind);
+  const name = own ?? ofKind ?? DEFAULT_NOTE_STYLE;
+  const result = inheritanceChain(styles, name);
+  const chain = result.ok ? result.chain : [BUILT_IN_NOTE_STYLE];
+  const last = <K extends keyof NoteStyle>(key: K): NoteStyle[K] | undefined =>
+    chain
+      .map((entry) => entry[key])
+      .filter((value) => value !== undefined)
+      .at(-1);
+  const keepsLabel = own !== undefined || ofKind !== undefined;
+  const border = last('border');
+  const background = last('background');
+  const paddingPt = last('paddingPt');
+  const labelStyle = last('labelStyle');
+  const paragraphStyle = last('paragraphStyle');
+  const spaceAfterPt = last('spaceAfterPt');
+  return {
+    name,
+    label: (keepsLabel ? last('label') : undefined) ?? noteKindLabel(kind),
+    ...(border !== undefined ? { border } : {}),
+    ...(background !== undefined ? { background } : {}),
+    ...(paddingPt !== undefined ? { paddingPt } : {}),
+    ...(labelStyle !== undefined ? { labelStyle } : {}),
+    ...(paragraphStyle !== undefined ? { paragraphStyle } : {}),
+    ...(spaceAfterPt !== undefined ? { spaceAfterPt } : {}),
   };
 }
 

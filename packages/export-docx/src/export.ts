@@ -236,7 +236,14 @@ export async function exportDocx(
     ...(options.source !== undefined && stamp !== undefined
       ? { customProperties: stampProperties(options.source, stamp) }
       : {}),
-    externalStyles: tableStylesXml(stylesheet),
+    externalStyles: tableStylesXml(
+      stylesheet,
+      document.blocks.flatMap((block) =>
+        block.type === 'note'
+          ? [{ kind: block.kind, ...(block.style !== undefined ? { style: block.style } : {}) }]
+          : [],
+      ),
+    ),
     styles: {
       paragraphStyles: [...declared.paragraphStyles, ...context.lists.styles()],
       characterStyles: [...declared.characterStyles, ...context.runs.styles()],

@@ -130,6 +130,28 @@ export interface BreakStyle {
   readonly rule?: Border;
 }
 
+/**
+ * The frame of a note of one kind (ADR 0157): a border all round, a background, padding, and the
+ * label that heads it with its character style, then the note's text in a paragraph style. Its
+ * `label` is both its name in the editor and the word that heads the note.
+ */
+export interface NoteStyle {
+  readonly basedOn?: StyleName;
+  readonly label?: string;
+  /** Checks this style suppresses, each with its reason (ADR 0130); not inherited. */
+  readonly suppress?: StyleSuppressions;
+  readonly border?: Border;
+  readonly background?: ColorValue;
+  /** The space between the border and the text. */
+  readonly paddingPt?: number;
+  /** The character style of the label. Absent means the label is strong, as `**Warning**` is. */
+  readonly labelStyle?: StyleName;
+  /** The paragraph style of the note's paragraphs. Absent means `body`. */
+  readonly paragraphStyle?: StyleName;
+  /** The space under the frame. */
+  readonly spaceAfterPt?: number;
+}
+
 export interface Tokens {
   /** Token name to `#RRGGBB`. */
   readonly colors: ReadonlyMap<string, string>;
@@ -336,6 +358,8 @@ export interface Stylesheet {
   readonly tableStyles: ReadonlyMap<StyleName, TableStyle>;
   /** Styles of breaks (ADR 0117); absent or without `break` means the built-in style for `break`. */
   readonly breakStyles?: ReadonlyMap<StyleName, BreakStyle>;
+  /** The frames of notes, one style per kind (ADR 0157); a kind without a style uses `note`. */
+  readonly noteStyles?: ReadonlyMap<StyleName, NoteStyle>;
   /** Named page templates, keyed like styles. May be empty (ADR 0016). */
   readonly pageTemplates: ReadonlyMap<StyleName, PageTemplate>;
   readonly tableOfContents: TableOfContentsOptions;
@@ -439,6 +463,17 @@ export const DEFAULT_BREAK_STYLE: StyleName = styleName('break');
  * every font has, not ⁂, which Word drew as another sign in fonts without it (ADR 0139).
  */
 export const BUILT_IN_BREAK_STYLE: BreakStyle = { text: '* * *' };
+
+/** The style a note is drawn with when the stylesheet has no style of its kind (ADR 0157). */
+export const DEFAULT_NOTE_STYLE: StyleName = styleName('note');
+
+/** The frame of a note when the stylesheet declares no `note` style: a grey border and padding. */
+export const BUILT_IN_NOTE_STYLE: NoteStyle = {
+  border: { widthPt: 1, color: { kind: 'hex', hex: '#8C8C8C' } },
+  background: { kind: 'hex', hex: '#F2F2F2' },
+  paddingPt: 6,
+  spaceAfterPt: 6,
+};
 
 /** The page template that documents use unless they select another. */
 export const DEFAULT_PAGE_TEMPLATE_NAME: StyleName = styleName('page');

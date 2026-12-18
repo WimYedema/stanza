@@ -7,6 +7,7 @@ import { isSafeRelativePath } from './project.js';
 import {
   breakStyles,
   inheritanceChain,
+  noteStyles,
   resolveBreakStyle,
   resolveParagraphStyle,
   resolveTableStyle,
@@ -240,6 +241,7 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
   checkInheritance(stylesheet.characterStyles, 'character-styles');
   checkInheritance(stylesheet.tableStyles, 'table-styles');
   checkInheritance(breakStyles(stylesheet), 'break-styles');
+  checkInheritance(noteStyles(stylesheet), 'note-styles');
 
   // Labels are compared ignoring case, as Word compares the names of styles, across all kinds.
   const labelOwners = new Map<string, string>();
@@ -251,6 +253,7 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
     ['character-styles', stylesheet.characterStyles],
     ['table-styles', stylesheet.tableStyles],
     ['break-styles', stylesheet.breakStyles ?? new Map()],
+    ['note-styles', stylesheet.noteStyles ?? new Map()],
   ];
   for (const [section, styles] of labelled) {
     for (const [name, { label }] of styles) {
@@ -585,6 +588,28 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
         'unknown-break-paragraph-style',
         `The paragraph style "${style.paragraphStyle}" does not exist.`,
         `${path}.paragraph-style`,
+      );
+    }
+  }
+  for (const [name, style] of stylesheet.noteStyles ?? []) {
+    const path = `note-styles.${name}`;
+    checkBorder(style.border, `${path}.border`);
+    checkColor(style.background, `${path}.background`);
+    if (
+      style.paragraphStyle !== undefined &&
+      !stylesheet.paragraphStyles.has(style.paragraphStyle)
+    ) {
+      error(
+        'unknown-note-paragraph-style',
+        `The paragraph style "${style.paragraphStyle}" does not exist.`,
+        `${path}.paragraph-style`,
+      );
+    }
+    if (style.labelStyle !== undefined && !stylesheet.characterStyles.has(style.labelStyle)) {
+      error(
+        'unknown-note-label-style',
+        `The character style "${style.labelStyle}" does not exist.`,
+        `${path}.label-style`,
       );
     }
   }

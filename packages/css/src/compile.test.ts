@@ -428,6 +428,30 @@ describe('compileStylesheetToCss', () => {
   });
 });
 
+describe('notes (ADR 0157)', () => {
+  it('draw the frame of each kind from its note style, and its label', () => {
+    const text = css(
+      sheet(
+        "tokens:\n  colors:\n    amber: '#C28A1C'\n    cream: '#FFF4E0'\nnote-styles:\n  note:\n    padding: 6\n    space-after: 4\n  warning:\n    label: Watch out\n    based-on: note\n    border: { width: 1, color: amber }\n    background: cream\n",
+      ),
+    );
+    expect(rule(text, '.stanza-document .stanza-note-warning')).toEqual([
+      'border: 1pt solid #C28A1C;',
+      'background: #FFF4E0;',
+      'padding: 6pt;',
+      'margin-bottom: 4pt;',
+    ]);
+    expect(rule(text, '.stanza-document .stanza-note-warning::before')).toEqual([
+      'content: "Watch out";',
+      'font-weight: 700;',
+    ]);
+    expect(rule(text, '.stanza-document .stanza-note-tip::before')).toEqual([
+      'content: "Tip";',
+      'font-weight: 700;',
+    ]);
+  });
+});
+
 describe('breaks (ADR 0117)', () => {
   it('draw the built-in * * * on the paper, in an empty line of body with its space', () => {
     const text = css(sheet('', '  body: { size: 11, space-after: 6 }\n'));
