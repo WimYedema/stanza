@@ -119,6 +119,8 @@ function numbers() {
     ['figure spaces, then the unit', (v) => `${padded(v, '')} kg`],
     ['figure spaces at the end', (v) => padded(v, '')],
     ['padding before a zero-width no-break space', (v) => `${padded(v, '\uFEFF')}`],
+    // The form that Word online lines up (B-431), with the unit after it.
+    ['padding, a zero-width no-break space, then the unit', (v) => `${padded(v, '\uFEFF')} kg`],
     [
       'no-break spaces in place of figure spaces',
       (v) => padded(v, '').replaceAll(FIGURE, '\u00A0'),
