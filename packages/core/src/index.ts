@@ -181,6 +181,7 @@ export {
   recordTarget,
   termTypeProblems,
   termsProblem,
+  termsSet,
   termsByTarget,
   termsOf,
   usedTerms,

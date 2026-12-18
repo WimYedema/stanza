@@ -36,6 +36,8 @@ export interface RecordTypeView {
 export interface RecordSourceView {
   readonly path: string;
   readonly nodeId?: string;
+  /** The key of a record of a table, which names its row (ADR 0121). */
+  readonly row?: string;
   readonly line?: number;
 }
 
@@ -45,6 +47,8 @@ export interface DataSetView {
   readonly catalogued: boolean;
   /** Set when typed tables name the set, by their annotation or their type (ADR 0151). */
   readonly tables?: true;
+  /** Set on the project's list of terms, the set that `terms` names (ADR 0158). */
+  readonly terms?: true;
   readonly hasErrors: boolean;
   readonly type: RecordTypeView;
   readonly records: readonly {
@@ -164,11 +168,12 @@ export const parseRecords = (value: unknown): RecordsView[] | undefined =>
 
 export function isDataSetView(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  const { name, catalogued, tables, hasErrors, type, records } = value;
+  const { name, catalogued, tables, terms, hasErrors, type, records } = value;
   return (
     typeof name === 'string' &&
     typeof catalogued === 'boolean' &&
     (tables === undefined || tables === true) &&
+    (terms === undefined || terms === true) &&
     typeof hasErrors === 'boolean' &&
     isRecordTypeView(type) &&
     Array.isArray(records) &&

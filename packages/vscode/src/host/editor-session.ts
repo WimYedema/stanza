@@ -54,6 +54,7 @@ import {
   addRecordField,
   createDataSet,
   makeTableData,
+  makeTermsList,
   storeDiagram,
   useTableType,
 } from './project-edits.js';
@@ -342,6 +343,9 @@ export class EditorSession {
       case 'use-table-type':
         await this.useTableType(message.table, message.recordType, message.set);
         return;
+      case 'make-terms-list':
+        await this.makeTermsList(message.table);
+        return;
       case 'open-data-editor':
         // From a document editor: the data editor offers Back to document (ADR 0114).
         await vscode.commands.executeCommand(OPEN_DATA_EDITOR_COMMAND, {
@@ -481,6 +485,20 @@ export class EditorSession {
     if (!(await createDataSet(root, edited, { name, level, prefix }))) return;
     await this.diagnostics.refresh(root);
     await this.refresh();
+  }
+
+  /** Makes the table that Define term made the project's list of terms (ADR 0158). */
+  private async makeTermsList(table: string): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    const edited = { text: () => this.text(), apply: (text: string) => this.apply(text, false) };
+    const reread = async (): Promise<void> => {
+      await this.diagnostics.refresh(root);
+      await this.refresh();
+    };
+    const types = this.diagnostics.current(root)?.settings?.recordTypes ?? [];
+    if (!(await makeTermsList(root, edited, { id: table }, types, reread))) return;
+    await reread();
   }
 
   /** Makes a table of this document data (ADR 0145), and checks the project again. */
@@ -667,7 +685,7 @@ export class EditorSession {
     const recordTypes = settings.recordTypes ?? [];
     const records = recordsViews(settings.documentTypes, cached?.data);
     // The sets of data go with the document when the project is read, else with project-ready.
-    const dataSets = cached === undefined ? undefined : plainDataSets(cached.data);
+    const dataSets = cached === undefined ? undefined : plainDataSets(cached.data, settings.terms);
     // What goes with init is sent; the images go after it, and the page starts with none.
     const sent = this.sent;
     sent.remember('stylesheet', stylesheetText);
@@ -741,7 +759,7 @@ export class EditorSession {
     }
     if (cached === undefined) {
       const ids = usedIds(loaded, own);
-      const sets = plainDataSets(loaded.data);
+      const sets = plainDataSets(loaded.data, loaded.settings?.terms);
       sent.remember('usedIds', ids);
       sent.remember('dataSets', sets);
       const others = otherHeadings(loaded, own);
@@ -882,7 +900,7 @@ export class EditorSession {
     await this.postChanged('recordTypes', types, { type: 'record-types', types });
     await this.postRecords(loaded);
     // The views of the document draw from the sets of data (ADR 0111).
-    const sets = plainDataSets(loaded.data);
+    const sets = plainDataSets(loaded.data, settings.terms);
     await this.postChanged('dataSets', sets, { type: 'data-sets', sets });
     const fields = metadataFields(settings);
     await this.postChanged('fields', fields, {

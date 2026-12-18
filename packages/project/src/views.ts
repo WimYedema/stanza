@@ -362,15 +362,23 @@ export function drawDocumentViews(
 }
 
 /**
- * The sets of a project as plain data, for an editor that draws views (ADR 0111), with where each
+ * The sets of a project as plain data, for an editor that draws views (ADR 0111), with the set
+ * that `terms` names marked as the list of terms (ADR 0158), and with where each
  * record is: the table of a record of a table, the document of a document of a type, the line of
  * a record of a data file.
  */
-export function plainDataSets(data: readonly LoadedDataSet[]): readonly PlainDataSet[] {
+export function plainDataSets(
+  data: readonly LoadedDataSet[],
+  terms?: string,
+): readonly PlainDataSet[] {
   return data.map((loaded) =>
     plainDataSet(loaded.set, {
       catalogued: loaded.catalogued,
       ...(loaded.source.kind === 'tables' ? { tables: true as const } : {}),
+      // The project's list of terms is marked, for the editor (ADR 0158).
+      ...(loaded.catalogued && terms !== undefined && loaded.name === terms
+        ? { terms: true as const }
+        : {}),
       hasErrors: loaded.hasErrors,
       source: (record) => sourceOf(loaded, record),
     }),

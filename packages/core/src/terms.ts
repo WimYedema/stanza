@@ -118,13 +118,26 @@ export function termsOf(set: PlainDataSet | undefined): readonly Term[] {
   });
 }
 
-/** The project's terms: the records of the set that `terms` names, when it has what they need. */
+/**
+ * The project's terms: the records of the set that `terms` names, or else of the set marked as
+ * the list of terms, when it has what they need.
+ */
 export function projectTerms(
   terms: string | undefined,
   sets: readonly PlainDataSet[],
 ): readonly Term[] {
-  const set = sets.find((each) => each.name === terms && each.catalogued);
+  const set = termsSet(terms, sets);
   return set === undefined || termTypeProblems(set.type).length > 0 ? [] : termsOf(set);
+}
+
+/** The set that holds the project's terms, by its name or its mark. */
+export function termsSet(
+  terms: string | undefined,
+  sets: readonly PlainDataSet[],
+): PlainDataSet | undefined {
+  return sets.find((each) =>
+    terms === undefined ? each.terms === true : each.name === terms && each.catalogued,
+  );
 }
 
 /** The terms by what a reference to each names. */

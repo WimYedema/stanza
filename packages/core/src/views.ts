@@ -619,6 +619,8 @@ export interface PlainDataSet {
    * or their type (ADR 0151), so that another table joins it by its annotation alone.
    */
   readonly tables?: true;
+  /** True for the set that `terms` names, the project's list of terms (ADR 0158). */
+  readonly terms?: true;
   /** True when its records have errors of their own (ADR 0108). */
   readonly hasErrors: boolean;
   readonly type: RecordType;
@@ -631,6 +633,7 @@ export function plainDataSet(
   options: {
     readonly catalogued: boolean;
     readonly tables?: true;
+    readonly terms?: true;
     readonly hasErrors: boolean;
     readonly source: (record: CheckedRecord) => RecordSource | undefined;
   },
@@ -639,6 +642,7 @@ export function plainDataSet(
     name: set.name,
     catalogued: options.catalogued,
     ...(options.tables === true ? { tables: true } : {}),
+    ...(options.terms === true ? { terms: true } : {}),
     hasErrors: options.hasErrors,
     type: set.type,
     records: set.records.map((record) => {

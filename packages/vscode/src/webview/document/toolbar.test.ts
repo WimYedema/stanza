@@ -48,13 +48,23 @@ let shown: Toolbar;
 let editor: StanzaEditor;
 const answered = vi.fn<(command: unknown, result: CommandResult) => void>();
 const makeReference = vi.fn<() => void>();
+const defineTerm = vi.fn<() => void>();
 const editLink = vi.fn<() => void>();
 const figure = vi.fn<() => void>();
 const diagram = vi.fn<() => void>();
 const exportDocx = vi.fn<() => void>();
 const editStyles = vi.fn<() => void>();
 const editData = vi.fn<() => void>();
-const hostCalls = { makeReference, editLink, figure, diagram, exportDocx, editStyles, editData };
+const hostCalls = {
+  makeReference,
+  defineTerm,
+  editLink,
+  figure,
+  diagram,
+  exportDocx,
+  editStyles,
+  editData,
+};
 
 beforeEach(() => {
   const element = document.createElement('div');
@@ -360,13 +370,14 @@ describe('the buttons', () => {
 });
 
 describe('the menus', () => {
-  it('Contents inserts a table of contents, a list of figures or a list of tables', () => {
+  it('Contents inserts a table of contents, a list of figures or tables, or a glossary', () => {
     editor.setPosition({ block: 4, offset: 2 });
     const entries = menuOf(toolbar, 'Contents');
     expect(entries.map(labelOf)).toEqual([
       'Table of contents',
       'List of figures',
       'List of tables',
+      'Glossary',
     ]);
     entry(entries, 'List of figures').click();
     expect(answered).toHaveBeenCalledWith(
@@ -401,7 +412,7 @@ describe('the menus', () => {
     expect(document.activeElement).toBe(entries[1]);
     key('ArrowUp');
     key('ArrowUp');
-    expect(document.activeElement).toBe(entries[2]);
+    expect(document.activeElement).toBe(entries[3]);
     key('Escape');
     expect(document.activeElement).toBe(button('Contents'));
     expect(button('Contents').getAttribute('aria-expanded')).toBe('false');
@@ -432,8 +443,8 @@ describe('folding when narrow', () => {
   });
 
   it('folds the rarest actions first, then the insert group, never the block list and the marks', () => {
-    // 1 + 4 + 4 + 6 + 1 + 2 + 1 controls: 19.
-    layOut(18 * 60);
+    // 1 + 4 + 4 + 6 + 2 + 2 + 1 controls: 20.
+    layOut(19 * 60);
     shown.fit();
     expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'reference', 'more']);
     layOut(9 * 60);
@@ -460,6 +471,7 @@ describe('folding when narrow', () => {
       'Table of contents',
       'List of figures',
       'List of tables',
+      'Glossary',
     ]);
     const more = menuOf(toolbar, 'More actions');
     expect(more.map(labelOf)).toEqual(
@@ -483,7 +495,7 @@ describe('folding when narrow', () => {
       'middle',
     );
     shown.addGroup({ name: 'inspector', title: 'Inspector', element: inspector }, 'end');
-    layOut(22 * 60);
+    layOut(23 * 60);
     shown.fit();
     expect(visible()).toEqual([
       'block',

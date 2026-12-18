@@ -35,7 +35,14 @@ interface ButtonSpec {
   readonly command?: EditorCommand;
   /** A button that opens something, in place of running its command, which is then only checked. */
   readonly action?:
-    'make-reference' | 'edit-link' | 'figure' | 'diagram' | 'export' | 'edit-styles' | 'edit-data';
+    | 'make-reference'
+    | 'define-term'
+    | 'edit-link'
+    | 'figure'
+    | 'diagram'
+    | 'export'
+    | 'edit-styles'
+    | 'edit-data';
   /** The key, written for the title. */
   readonly key?: string;
   /** How the text is drawn, as in a word processor. */
@@ -192,6 +199,12 @@ const CONTENTS: readonly ButtonSpec[] = [
     label: 'List of tables',
     command: { type: 'insert-stanza-block', kind: 'toc', text: 'of: tables' },
   },
+  {
+    // The terms the document uses, with their definitions (ADR 0158).
+    text: 'Glossary',
+    label: 'Glossary',
+    command: { type: 'insert-stanza-block', kind: 'toc', text: 'of: terms' },
+  },
 ];
 
 const REFERENCE_GROUP: GroupSpec = {
@@ -205,6 +218,17 @@ const REFERENCE_GROUP: GroupSpec = {
       command: { type: 'set-reference', id: 'aaaaaaaaaa', text: 'x' },
       action: 'make-reference',
       key: 'Ctrl+Shift+K',
+    },
+    {
+      // The selection becomes a term of the project, with its definition to write (ADR 0158).
+      text: 'Define term',
+      label: 'Define term',
+      // Checked as a term in a new list, which needs a selection on one line.
+      command: {
+        type: 'define-term',
+        list: { kind: 'new', id: 'aaaaaaaaaa', headers: ['Term', 'Definition'] },
+      },
+      action: 'define-term',
     },
   ],
 };
@@ -349,6 +373,8 @@ export interface ToolbarHost {
   answered(command: EditorCommand, result: CommandResult): void;
   /** Opens the list of headings for a reference (ADR 0069). */
   makeReference(): void;
+  /** Makes the selection a term of the project, with its definition to write (ADR 0158). */
+  defineTerm(): void;
   /** Opens the field for the address of a link (ADR 0075). */
   editLink(): void;
   /** Inserts a figure, or shows the selected one (ADR 0102). */
@@ -605,6 +631,9 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     switch (spec.action) {
       case 'make-reference':
         host.makeReference();
+        return;
+      case 'define-term':
+        host.defineTerm();
         return;
       case 'edit-link':
         host.editLink();

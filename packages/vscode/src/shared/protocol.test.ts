@@ -765,6 +765,12 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseWebviewMessage({ ...use, table: 'not an id' })).toBeUndefined();
   });
 
+  it('makes the table that Define term made the list of terms (ADR 0158)', () => {
+    const make = { type: 'make-terms-list', table: 'tb00000001' };
+    expect(parseWebviewMessage(make)).toEqual(make);
+    expect(parseWebviewMessage({ ...make, table: 'not an id' })).toBeUndefined();
+  });
+
   it('makes a table data with fields whose names and types it checks (ADR 0145)', () => {
     const make = {
       type: 'make-table-data',

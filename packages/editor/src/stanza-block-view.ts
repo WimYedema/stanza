@@ -25,6 +25,7 @@ import { paragraphClass, tableClass } from '@stanza/css';
 import { styleOf } from './block-styles.js';
 import { captionText, editorNumbers, numberedCaptions } from './captions.js';
 import { DRAWN_CLASS } from './drawn.js';
+import { drawGlossary, type EditorTerm } from './glossary.js';
 import { STANZA_BLOCK_CLASS } from './schema.js';
 
 /**
@@ -100,8 +101,13 @@ function drawToc(
   node: EditorNode,
   doc: EditorNode,
   stylesheet: Stylesheet,
+  glossary: readonly EditorTerm[] | undefined,
 ): void {
-  const { depth, of } = readTocOptions(String(node.attrs['text'])).options;
+  const { depth, of, terms } = readTocOptions(String(node.attrs['text'])).options;
+  if (terms === true) {
+    drawGlossary(root, node, doc, stylesheet, glossary, STANZA_BLOCK_EMPTY_CLASS);
+    return;
+  }
   if (of !== undefined) {
     drawCaptionList(root, of, doc, stylesheet);
     return;
@@ -260,7 +266,10 @@ export function drawnSource(
   const text = String(node.attrs['text']);
   const pages = stylesheet.tableOfContents.pageNumbers ? ' Word adds the page numbers.' : '';
   if (kind === TOC_STANZA_KIND) {
-    const { depth, of } = readTocOptions(text).options;
+    const { depth, of, terms } = readTocOptions(text).options;
+    if (terms === true) {
+      return 'A glossary, drawn from the terms of the project that the document uses. Define a term, or change its definition in the list of terms, to change it.';
+    }
     if (of !== undefined) {
       return `A list of ${of}s, drawn from their captions. Change a caption to change it.${pages}`;
     }
@@ -284,7 +293,7 @@ function draw(
 ): void {
   const kind = String(node.attrs['kind']);
   const drawer = views.drawer();
-  if (kind === TOC_STANZA_KIND) drawToc(root, node, doc, stylesheet);
+  if (kind === TOC_STANZA_KIND) drawToc(root, node, doc, stylesheet, views.terms());
   else if (kind === VIEW_STANZA_KIND) {
     drawView(root, node, stylesheet, drawer, views.open);
   } else root.textContent = `Stanza block "${kind}"`;
@@ -295,6 +304,7 @@ function draw(
 
 interface ViewOptions {
   readonly drawer: () => ViewDrawer | undefined;
+  readonly terms: () => readonly EditorTerm[] | undefined;
   readonly open?: (source: RecordSource) => void;
 }
 
@@ -305,6 +315,8 @@ export interface StanzaBlockViewOptions {
   readonly views: () => ViewDrawer | undefined;
   /** Opens the source of a record that a view shows. */
   readonly openRecord?: (source: RecordSource) => void;
+  /** The project's terms, for a glossary (ADR 0158); none until the host has the data. */
+  readonly terms?: () => readonly EditorTerm[] | undefined;
 }
 
 export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
@@ -319,12 +331,14 @@ export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
     const { stylesheet } = this.options;
     const views: ViewOptions = {
       drawer: this.options.views,
+      terms: this.options.terms ?? (() => undefined),
       ...(this.options.openRecord !== undefined ? { open: this.options.openRecord } : {}),
     };
     // The blocks that are on the screen, which the headings and the stylesheet can change.
     const drawn = new Map<NodeView, { root: HTMLElement; node: () => EditorNode }>();
     let drawnWith: Stylesheet | undefined;
     let drawnViews: ViewDrawer | undefined;
+    let drawnTerms: readonly EditorTerm[] | undefined;
 
     return [
       new Plugin({
@@ -359,11 +373,18 @@ export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
           update: (view, previous) => {
             const sheet = stylesheet();
             const drawer = views.drawer();
-            if (view.state.doc === previous.doc && sheet === drawnWith && drawer === drawnViews) {
+            const terms = views.terms();
+            if (
+              view.state.doc === previous.doc &&
+              sheet === drawnWith &&
+              drawer === drawnViews &&
+              terms === drawnTerms
+            ) {
               return;
             }
             drawnWith = sheet;
             drawnViews = drawer;
+            drawnTerms = terms;
             for (const { root, node } of drawn.values()) {
               draw(root, node(), view.state.doc, sheet, views);
             }
