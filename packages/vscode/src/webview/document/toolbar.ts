@@ -158,6 +158,13 @@ const INSERT_GROUP: GroupSpec = {
       pressed: (context) => context.block === 'code-block',
     },
     {
+      // A note set apart in a frame (ADR 0157), which "> " at the start of a paragraph also makes.
+      text: 'Note',
+      label: 'Note',
+      command: { type: 'insert-note', kind: 'note' },
+      key: '> and a space',
+    },
+    {
       // A break between two parts (ADR 0117), which Enter twice also makes.
       text: '⁂ Break',
       label: 'Break',

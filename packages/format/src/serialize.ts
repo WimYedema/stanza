@@ -11,6 +11,7 @@ import {
   type ImageFigure,
   type Inline,
   type List,
+  type Note,
   type Mark,
   type Table,
   type TableCell,
@@ -140,7 +141,21 @@ function serializeBlockContent(block: Block, alternateMarker: boolean): string[]
     case 'break':
       // A break between parts (ADR 0117), written one way whichever way it was read.
       return ['***'];
+    case 'note':
+      return serializeNote(block);
   }
+}
+
+/**
+ * A note as a GitHub alert (ADR 0157): `> [!WARNING]`, then its paragraphs and lists, each line
+ * with `> ` before it, and a line of `>` alone between them.
+ */
+function serializeNote(note: Note): string[] {
+  const content = serializeBlocks(note.blocks, itemBlank);
+  return [
+    `> [!${note.kind.toUpperCase()}]`,
+    ...content.map((line) => (line === '' ? '>' : `> ${line}`)),
+  ];
 }
 
 /** `![alt](src)`: the alt text is plain text, so every character that Markdown reads is escaped. */

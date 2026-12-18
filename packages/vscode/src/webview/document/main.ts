@@ -61,6 +61,7 @@ import { createColumnMenu } from './column-menu.js';
 import { createFigurePrompt } from './figure-prompt.js';
 import { chooseDocumentAroundText } from './around-text.js';
 import { createDiagrams } from './diagrams.js';
+import { createNoteList } from './note-list.js';
 import { createNumberList } from './number-list.js';
 import { createLinkPrompt } from './link-prompt.js';
 import { createHintMenu, reachedText } from './hint-menu.js';
@@ -343,6 +344,10 @@ const hintMenu = createHintMenu(
 // Typing "Figure " or "Table " offers references to the numbered blocks (item 220).
 const numbers = createNumberList(element('numbers'), (index) => {
   editor?.acceptNumberSuggestion(index);
+});
+// Typing "> " at the start of a paragraph offers the kinds of note (ADR 0157).
+const noteKinds = createNoteList(element('note-kinds'), (index) => {
+  editor?.acceptNoteSuggestion(index);
 });
 const figures = createFigurePrompt(element('figures'), {
   editor: () => editor,
@@ -965,6 +970,9 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     },
     onNumberSuggestions: (suggestions) => {
       numbers.show(suggestions);
+    },
+    onNoteSuggestions: (suggestions) => {
+      noteKinds.show(suggestions);
     },
     onCollapsedSections: (ids) => {
       kept = { ...kept, sections: ids };

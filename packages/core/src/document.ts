@@ -183,7 +183,21 @@ export interface Break extends BlockBase {
   readonly type: 'break';
 }
 
-export type Block = Heading | Figure | ListItemBlock;
+/** The kinds of a note (ADR 0157), as GitHub's alerts name them. */
+export const NOTE_KINDS = ['note', 'tip', 'important', 'warning', 'caution'] as const;
+export type NoteKind = (typeof NOTE_KINDS)[number];
+
+/**
+ * A note set apart in a frame (ADR 0157), written as a GitHub alert, `> [!WARNING]`: a kind and
+ * its paragraphs and lists. It is a top-level block, never in a list, a cell or another note.
+ */
+export interface Note extends BlockBase {
+  readonly type: 'note';
+  readonly kind: NoteKind;
+  readonly blocks: readonly CellBlock[];
+}
+
+export type Block = Heading | Figure | Note | ListItemBlock;
 
 export type ListItemBlock = Paragraph | List | Table | CodeBlock | StanzaBlock | Break;
 

@@ -7,6 +7,7 @@ import {
   maxHeadingLevel,
   type ColumnAlign,
   type HeadingLevel,
+  type NoteKind,
   type StyleName,
   type Stylesheet,
   VIEW_STANZA_KIND,
@@ -15,6 +16,7 @@ import type { Node as EditorNode, NodeType } from '@tiptap/pm/model';
 import { liftListItem, sinkListItem, wrapInList } from '@tiptap/pm/schema-list';
 import { NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { afterBlockAndCaption } from '../captions.js';
+import { noteAt } from '../notes.js';
 import { BREAK_REPEATED_MESSAGE } from '../breaks.js';
 import { cellPlace, selectedBlocks, tableDepth, type Located } from '../selection.js';
 import {
@@ -395,6 +397,24 @@ export function planColumnAlign(
     return refuse('not-applicable', 'The column is aligned so already.');
   }
   return done(state.tr.setNodeMarkup(found.pos, undefined, { ...found.node.attrs, align: value }));
+}
+
+/** Inserts an empty note of a kind after the block at the cursor, or in place of an empty one. */
+export function planInsertNote(state: EditorState, kind: NoteKind): Plan {
+  const note = state.schema.nodes['note'];
+  const paragraph = state.schema.nodes['paragraph'];
+  if (note === undefined || paragraph === undefined) return refuse('not-applicable', NO_BLOCK);
+  return insertBlock(state, note.create({ kind }, paragraph.create()));
+}
+
+/** Changes the kind of the note the cursor is in (ADR 0157). */
+export function planNoteKind(state: EditorState, kind: NoteKind): Plan {
+  const at = noteAt(state);
+  if (at === undefined) return refuse('not-applicable', 'Put the cursor in a note first.');
+  if (at.kind === kind) return refuse('not-applicable', 'The note is of that kind already.');
+  const node = state.doc.nodeAt(at.pos);
+  if (node === null) return refuse('not-applicable', 'Put the cursor in a note first.');
+  return done(state.tr.setNodeMarkup(at.pos, undefined, { ...node.attrs, kind }));
 }
 
 const KIND = /^[a-z][a-z0-9-]*$/;

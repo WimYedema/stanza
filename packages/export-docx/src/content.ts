@@ -44,6 +44,7 @@ import {
   type ListItemBlock,
   type NodeId,
   type PageTemplate,
+  type Note,
   type Paragraph as ParagraphBlock,
   type StyleName,
   type Stylesheet,
@@ -809,6 +810,35 @@ function below(caption: Paragraph): Paragraph {
 export type Child = Paragraph | Table | TableOfContents;
 
 /** Maps the blocks of a document. Blocks that cannot be mapped yet are reported and left out. */
+/** The label that heads each kind of note (ADR 0157), until the stylesheet gives one. */
+const NOTE_LABELS: Readonly<Record<Note['kind'], string>> = {
+  note: 'Note',
+  tip: 'Tip',
+  important: 'Important',
+  warning: 'Warning',
+  caution: 'Caution',
+};
+
+/**
+ * A note (ADR 0157), until a spike in Word decides its frame: its label in Strong, then its
+ * paragraphs and lists as they are, so that nothing of it is lost.
+ */
+function noteParagraphs(note: Note, path: string, context: BuildContext): Child[] {
+  const label: ParagraphBlock = {
+    type: 'paragraph',
+    ...(note.id !== undefined ? { id: note.id } : {}),
+    content: [{ type: 'text', text: NOTE_LABELS[note.kind], marks: [{ type: 'strong' }] }],
+  };
+  return [
+    textBlock(label, undefined, context),
+    ...note.blocks.flatMap((block, index): Child[] =>
+      block.type === 'paragraph'
+        ? [textBlock(block, undefined, context)]
+        : buildList(block, 0, undefined, `${path}.blocks[${String(index)}]`, context),
+    ),
+  ];
+}
+
 export function buildBlocks(blocks: readonly Block[], context: BuildContext): Child[] {
   const paragraphs: Child[] = [];
   blocks.forEach((block, index) => {
@@ -847,6 +877,9 @@ export function buildBlocks(blocks: readonly Block[], context: BuildContext): Ch
       case 'stanza':
         if (block.kind === TOC_STANZA_KIND) paragraphs.push(...buildToc(block, blocks, context));
         else unsupported(block, path, context);
+        break;
+      case 'note':
+        paragraphs.push(...noteParagraphs(block, path, context));
         break;
     }
   });

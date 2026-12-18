@@ -8,6 +8,7 @@ import {
   type RecordType,
   type StyleName,
   type ColumnAlign,
+  type NoteKind,
   type Stylesheet,
   type VariantMark,
 } from '@stanza/core';
@@ -43,6 +44,8 @@ import {
   planParagraph,
   planSetView,
   planColumnAlign,
+  planInsertNote,
+  planNoteKind,
   planStanzaBlock,
   planStyle,
 } from './commands/blocks.js';
@@ -147,6 +150,10 @@ export type EditorCommand =
    * The view keeps its ID, style and caption.
    */
   | { readonly type: 'set-view'; readonly text: string }
+  /** An empty note of a kind after the block at the cursor (ADR 0157). */
+  | { readonly type: 'insert-note'; readonly kind: NoteKind }
+  /** The kind of the note the cursor is in (ADR 0157). */
+  | { readonly type: 'set-note-kind'; readonly kind: NoteKind }
   /** The alignment of a column of the table with an ID, from its menu (ADR 0154). */
   | {
       readonly type: 'set-column-align';
@@ -284,6 +291,10 @@ function plan(
       return planSetFigure(state, command);
     case 'set-view':
       return planSetView(state, command.text);
+    case 'insert-note':
+      return planInsertNote(state, command.kind);
+    case 'set-note-kind':
+      return planNoteKind(state, command.kind);
     case 'set-column-align':
       return planColumnAlign(state, command.table, command.column, command.align);
     case 'insert-caption':

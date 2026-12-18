@@ -510,6 +510,12 @@ export function validateDocument(
         break;
       case 'break':
         break;
+      case 'note':
+        // The paragraphs and lists of a note, in the paragraph style, as those of a cell are.
+        block.blocks.forEach((child, index) => {
+          checkCellBlock(child, BODY, `${path}.blocks[${String(index)}]`);
+        });
+        break;
       case 'stanza':
         if (!KNOWN_STANZA_KINDS.includes(block.kind)) {
           report(

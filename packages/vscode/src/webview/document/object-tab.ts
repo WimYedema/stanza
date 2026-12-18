@@ -7,6 +7,7 @@ import {
   suggestReferences,
   type Document,
   type Diagnostic,
+  type NoteKind,
   type RecordType,
   type StyleName,
   type Stylesheet,
@@ -152,6 +153,15 @@ export function referenceTo(level: PathLevel): { text: string; html: string } | 
     html: `<a href="#${escapeHtml(id)}">${escapeHtml(words)}</a>`,
   };
 }
+
+/** The kinds of note in the words of the editor, as the list of `> ` offers them (ADR 0157). */
+const NOTE_KIND_WORDS: readonly (readonly [NoteKind, string])[] = [
+  ['note', 'Note'],
+  ['tip', 'Tip'],
+  ['important', 'Important'],
+  ['warning', 'Warning'],
+  ['caution', 'Caution'],
+];
 
 function section(title: string, ...parts: HTMLElement[]): HTMLElement {
   const node = el('section', 'inspector-section');
@@ -628,6 +638,27 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
   }
 
   /** Create data set on a heading of a document without a type (ADR 0127). */
+  /** The note the cursor is in (ADR 0157): its kind, which a choice changes. */
+  function noteSection(editor: StanzaEditor): HTMLElement | undefined {
+    const at = editor.noteAt();
+    if (at === undefined) return undefined;
+    const choice = el('select');
+    choice.setAttribute('aria-label', 'Kind of note');
+    for (const [kind, words] of NOTE_KIND_WORDS) {
+      const item = el('option', undefined, words);
+      item.value = kind;
+      choice.append(item);
+    }
+    choice.value = at.kind;
+    choice.addEventListener('change', () => {
+      const kind = NOTE_KIND_WORDS.find(([each]) => each === choice.value)?.[0];
+      if (kind === undefined) return;
+      const command = { type: 'set-note-kind', kind } as const;
+      host.answered(command, editor.run(command));
+    });
+    return section('Note', row('Kind', choice));
+  }
+
   function createDataSetPart(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
     const document = editor.getDocument().document;
     if (document === undefined) return undefined;
@@ -995,6 +1026,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         .reverse()
         .find((each) => each.kind === 'table');
       const sections = [
+        noteSection(editor),
         styleSection(editor, context, path, level),
         hintSection(hint),
         linkSection(editor, path, level, href),

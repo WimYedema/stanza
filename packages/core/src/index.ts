@@ -41,10 +41,12 @@ export type {
   StyleMark,
   Table,
   ColumnAlign,
+  Note,
+  NoteKind,
   TableCell,
   Text,
 } from './document.js';
-export { inlineText, isDiagram } from './document.js';
+export { NOTE_KINDS, inlineText, isDiagram } from './document.js';
 export { documentInlines, hasNumberReference } from './inlines.js';
 export { normalizeDocument, normalizeInlines, tidyBreaks } from './normalize.js';
 export {

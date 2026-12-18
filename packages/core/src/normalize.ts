@@ -218,6 +218,12 @@ function normalizeBlock(block: Block): Block {
       alt: '',
     };
   }
+  if (block.type === 'note') {
+    return {
+      ...block,
+      blocks: block.blocks.map(normalizeCellBlock).filter((each) => !isEmptyParagraph(each)),
+    };
+  }
   return block.type === 'heading'
     ? { ...block, content: normalizeInlines(block.content) }
     : normalizeListItemBlock(block);

@@ -300,6 +300,15 @@ describe('exportDocx', () => {
     ]);
   });
 
+  it('writes a note as its label in Strong and its text, until its frame is decided (ADR 0157)', async () => {
+    const { documentXml } = await build(
+      '> [!WARNING]\n> Do not open the valve.\n>\n> - Close it first.\n',
+    );
+    expect(documentXml).toContain('>Warning</w:t>');
+    expect(documentXml).toContain('Do not open the valve.');
+    expect(documentXml).toContain('Close it first.');
+  });
+
   it('writes the title and authors into the core properties', async () => {
     const { coreXml } = await build(
       'Text.\n',

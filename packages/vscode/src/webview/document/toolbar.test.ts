@@ -218,7 +218,15 @@ describe('the buttons', () => {
       .filter((b) => !b.hidden)
       .map((b) => b.textContent);
     // The Form menu shows only in a project with record types.
-    expect(inserts).toEqual(['Table', 'Figure', 'Diagram', 'Code block', '⁂ Break', 'Contents ▾']);
+    expect(inserts).toEqual([
+      'Table',
+      'Figure',
+      'Diagram',
+      'Code block',
+      'Note',
+      '⁂ Break',
+      'Contents ▾',
+    ]);
     const table = toolbar.querySelector<HTMLElement>('[data-group="table"]');
     editor.setPosition({ block: 1, offset: 2 });
     shown.refresh();
@@ -424,8 +432,8 @@ describe('folding when narrow', () => {
   });
 
   it('folds the rarest actions first, then the insert group, never the block list and the marks', () => {
-    // 1 + 4 + 4 + 5 + 1 + 2 + 1 controls: 18.
-    layOut(17 * 60);
+    // 1 + 4 + 4 + 6 + 1 + 2 + 1 controls: 19.
+    layOut(18 * 60);
     shown.fit();
     expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'reference', 'more']);
     layOut(9 * 60);
@@ -447,6 +455,7 @@ describe('folding when narrow', () => {
       'Figure',
       'Diagram',
       'Code block',
+      'Note',
       'Break',
       'Table of contents',
       'List of figures',
@@ -474,7 +483,7 @@ describe('folding when narrow', () => {
       'middle',
     );
     shown.addGroup({ name: 'inspector', title: 'Inspector', element: inspector }, 'end');
-    layOut(21 * 60);
+    layOut(22 * 60);
     shown.fit();
     expect(visible()).toEqual([
       'block',

@@ -11,7 +11,9 @@ import {
   plainCellInlines,
   type Block,
   type ColumnAlign,
+  NOTE_KINDS,
   type CellBlock,
+  type Note,
   type Diagnostic,
   type Document,
   type DocumentMeta,
@@ -165,7 +167,11 @@ export function blockStartLines(source: string): number[] {
         caption = parsed.annotation.style === CAPTION_STYLE;
         written = parsed.annotation.written === true;
       }
-    } else if (token.type !== 'hr' && token.type !== 'blockquote_open') {
+    } else if (
+      token.type !== 'hr' &&
+      // A block quote is no block, but a note is one (ADR 0157).
+      (token.type !== 'blockquote_open' || isAlert(tokens[index + 2]))
+    ) {
       const table =
         token.type === 'table_open' ||
         (token.type === 'fence' && token.info.trim().startsWith('stanza-table'));
@@ -335,7 +341,14 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
         state.pos += 1;
         emit({ type: 'code', text: token.content.replace(/\n$/, '') });
         break;
-      case 'blockquote_open':
+      case 'blockquote_open': {
+        // A GitHub alert at the top level is a note (ADR 0157).
+        const note = allowHeading ? parseNote(state) : undefined;
+        if (note !== undefined) {
+          emit(note.note);
+          blocks.push(...note.after);
+          break;
+        }
         state.pos += 1;
         report(
           state,
@@ -346,6 +359,7 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
         );
         blocks.push(...parseBlocks(state, 'blockquote_close', allowHeading));
         break;
+      }
       case 'hr':
         // A break between two parts (ADR 0117), from any thematic break.
         state.pos += 1;
@@ -898,4 +912,61 @@ export function parseInlineText(
 function markerOf(style: string | null): ColumnAlign {
   const found = /text-align:\s*(left|center|right)/u.exec(style ?? '')?.[1];
   return found === 'left' || found === 'center' || found === 'right' ? found : 'default';
+}
+
+/** The first line of a GitHub alert, `[!WARNING]`, and what follows it on the next lines. */
+const ALERT = /^\[!([A-Za-z]+)\][ \t]*(?:\n|$)/u;
+
+/** Whether the inline token of a block quote's first paragraph starts with an alert's kind. */
+function isAlert(inline: Token | undefined): boolean {
+  if (inline?.type !== 'inline') return false;
+  const kind = ALERT.exec(inline.content)?.[1]?.toLowerCase();
+  return NOTE_KINDS.some((each) => each === kind);
+}
+
+/**
+ * A block quote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
+ * `[!CAUTION]`, at `state.pos`, as a note (ADR 0157): its paragraphs and lists, with the marker
+ * taken off. Any other block in it is reported and kept after the note, so nothing is lost. Not a
+ * note: undefined, and nothing is read.
+ */
+function parseNote(state: State): { note: Note; after: Block[] } | undefined {
+  const open = state.tokens[state.pos];
+  const paragraph = state.tokens[state.pos + 1];
+  const inline = state.tokens[state.pos + 2];
+  if (paragraph?.type !== 'paragraph_open' || inline?.type !== 'inline' || open === undefined) {
+    return undefined;
+  }
+  const found = ALERT.exec(inline.content);
+  const kind = NOTE_KINDS.find((each) => each === found?.[1]?.toLowerCase());
+  if (found === null || kind === undefined) return undefined;
+  // The marker goes from the paragraph: its text, and the line break after it.
+  inline.content = inline.content.slice(found[0].length);
+  const children = [...(inline.children ?? [])];
+  const first = children[0];
+  if (first?.type === 'text' && ALERT.test(first.content)) {
+    first.content = first.content.replace(/^\[![A-Za-z]+\][ \t]*/u, '');
+    if (first.content === '') children.shift();
+    if (children[0]?.type === 'softbreak' || children[0]?.type === 'hardbreak') children.shift();
+  }
+  inline.children = children;
+  state.pos += 1;
+  const inner = parseBlocks(state, 'blockquote_close', false);
+  const blocks: CellBlock[] = [];
+  const after: Block[] = [];
+  for (const block of inner) {
+    if (block.type === 'paragraph' && block.content.length === 0) continue;
+    if (block.type === 'paragraph' || block.type === 'list') blocks.push(block);
+    else after.push(block);
+  }
+  if (after.length > 0) {
+    report(
+      state,
+      'warning',
+      'note-content',
+      'A note holds paragraphs and lists; the other blocks in it are put after it.',
+      open,
+    );
+  }
+  return { note: { type: 'note', kind, blocks }, after };
 }

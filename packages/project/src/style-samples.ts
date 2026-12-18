@@ -197,6 +197,8 @@ function blockText(block: Block | ListItemBlock | CellBlock): string {
       return 'Contents';
     case 'break':
       return 'Break';
+    case 'note':
+      return block.blocks[0] === undefined ? 'Note' : blockText(block.blocks[0]);
   }
 }
 
