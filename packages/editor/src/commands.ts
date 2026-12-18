@@ -1,3 +1,4 @@
+import { planDefineTerm, type TermList } from './commands/terms.js';
 import {
   VARIANT_MARKS,
   isStyleName,
@@ -182,7 +183,13 @@ export type EditorCommand =
    * A record in a section (ADR 0118): a heading of the records' level with the list of fields of
    * its type and the next number of its sequence, after the record at the cursor.
    */
-  | { readonly type: 'insert-record'; readonly records: EditorRecords };
+  | { readonly type: 'insert-record'; readonly records: EditorRecords }
+  /**
+   * Define term (ADR 0158): the selected text becomes a term of the project's list, a new row of
+   * its table in this document or of a new table at the end, and a reference to it; the cursor
+   * goes to its definition. A term that the table has already only gets the reference.
+   */
+  | { readonly type: 'define-term'; readonly list: TermList };
 
 export type RefusalReason =
   /** A mark that the style of the text does not allow. */
@@ -299,6 +306,8 @@ function plan(
       return planColumnAlign(state, command.table, command.column, command.align);
     case 'insert-caption':
       return planInsertCaption(state, stylesheet);
+    case 'define-term':
+      return planDefineTerm(state, command.list);
     default:
       return planTable(state, command);
   }
@@ -309,6 +318,7 @@ const MARK_COMMANDS: ReadonlySet<EditorCommand['type']> = new Set([
   'set-link',
   'set-reference',
   'toggle-character-style',
+  'define-term',
 ]);
 
 /** Plans a command and checks it against the stylesheet: what to do, or why not. */

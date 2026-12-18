@@ -8,7 +8,7 @@ import {
   type RowCandidate,
   type RowSuggestion,
 } from '@stanza/core';
-import type { CommandResult, EditorCommand, StanzaEditor } from '@stanza/editor';
+import type { CommandResult, EditorCommand, EditorTerm, StanzaEditor } from '@stanza/editor';
 
 /**
  * The list for "Make reference" (ADR 0069): the headings of the document, and after them those of
@@ -32,6 +32,8 @@ export interface ReferencePickerHost {
   rows?(document: Document): readonly RowCandidate[];
   /** The headings of the other documents of the project, as the host last sent them (B-125). */
   otherHeadings?(): readonly OtherDocumentHeadings[];
+  /** The terms of the project, a group of their own (ADR 0158). */
+  terms?(): readonly EditorTerm[] | undefined;
 }
 
 export interface ReferencePicker {
@@ -48,7 +50,44 @@ const INDENT_PX = 12;
 
 type Entry =
   | { readonly kind: 'block'; readonly suggestion: ReferenceSuggestion }
-  | { readonly kind: 'row'; readonly suggestion: RowSuggestion };
+  | { readonly kind: 'row'; readonly suggestion: RowSuggestion }
+  | { readonly kind: 'term'; readonly suggestion: TermSuggestion };
+
+/** A term of the project as the list offers it (ADR 0158), with how it matched what is typed. */
+interface TermSuggestion {
+  readonly term: EditorTerm;
+  readonly target: string;
+  readonly match?: 'exact' | 'prefix' | 'contains';
+}
+
+const TERM_RANK = { exact: 0, prefix: 1, contains: 2 } as const;
+
+/**
+ * The terms that a reference can name, those with a row or block to go to: with something typed,
+ * those whose term or another form matches, the best first; with nothing typed, all of them.
+ */
+export function termSuggestions(
+  terms: readonly EditorTerm[],
+  query: string,
+): readonly TermSuggestion[] {
+  const wanted = query.replace(/\s+/g, ' ').trim().toLowerCase();
+  const suggestions = terms.flatMap((term): TermSuggestion[] => {
+    if (term.target === undefined) return [];
+    if (wanted === '') return [{ term, target: term.target }];
+    const names = [term.term, ...term.forms].map((name) => name.toLowerCase());
+    const match = names.includes(wanted)
+      ? 'exact'
+      : names.some((name) => name.startsWith(wanted))
+        ? 'prefix'
+        : names.some((name) => name.includes(wanted))
+          ? 'contains'
+          : undefined;
+    return match === undefined ? [] : [{ term, target: term.target, match }];
+  });
+  return suggestions.sort(
+    (a, b) => TERM_RANK[a.match ?? 'contains'] - TERM_RANK[b.match ?? 'contains'],
+  );
+}
 
 /**
  * How a row is listed: its key, and its title when it has one; a row with Stanza's own key, which
@@ -88,6 +127,7 @@ export function createReferencePicker(
   let headings: Document | undefined;
   let rows: readonly RowCandidate[] = [];
   let others: readonly OtherDocumentHeadings[] = [];
+  let terms: readonly EditorTerm[] = [];
   let selected = '';
   let replaces: string | undefined;
   let shown: readonly Entry[] = [];
@@ -101,6 +141,11 @@ export function createReferencePicker(
 
   function commandOf(entry: Entry): EditorCommand {
     const replacing = replaces !== undefined ? { replaces } : {};
+    if (entry.kind === 'term') {
+      // A use of a term is a reference to its record (ADR 0158), named by the term.
+      const { target, term } = entry.suggestion;
+      return { type: 'set-reference', id: target, text: term.term, ...replacing };
+    }
     if (entry.kind === 'row') {
       // A row is named by its key, which is what is inserted when nothing is selected; a row
       // with Stanza's own key by its title, as the table shows it (ADR 0145).
@@ -156,10 +201,18 @@ export function createReferencePicker(
     const item = document.createElement('li');
     item.id = `reference-${String(index)}`;
     item.setAttribute('role', 'option');
-    const text = entry.kind === 'row' ? rowText(entry.suggestion) : blockText(entry.suggestion);
+    const text =
+      entry.kind === 'term'
+        ? entry.suggestion.term.term
+        : entry.kind === 'row'
+          ? rowText(entry.suggestion)
+          : blockText(entry.suggestion);
     item.textContent = text;
-    item.title = text;
-    const level = entry.kind === 'row' ? 1 : entry.suggestion.level;
+    item.title =
+      entry.kind === 'term' && entry.suggestion.term.lines.length > 0
+        ? `${text}: ${entry.suggestion.term.lines.join(' ')}`
+        : text;
+    const level = entry.kind === 'block' ? entry.suggestion.level : 1;
     item.style.paddingLeft = `${String((level - 1) * INDENT_PX + 8)}px`;
     // The list must not take the focus from the field.
     item.addEventListener('mousedown', (event) => {
@@ -183,11 +236,32 @@ export function createReferencePicker(
     const groups = groupsNow();
     const entries: Entry[] = [];
     const items: HTMLElement[] = [];
+    const found = termSuggestions(terms, input.value);
     // Groups are named only when there are rows or other documents to set apart from the headings.
     const elsewhere = groups.some(
       (group) => group.kind === 'blocks' && group.document !== undefined,
     );
-    const named = elsewhere || groups.some((group) => group.kind === 'rows');
+    const named = elsewhere || found.length > 0 || groups.some((group) => group.kind === 'rows');
+    const termEntries = (): void => {
+      if (found.length === 0) return;
+      items.push(note('group', 'Terms'));
+      for (const suggestion of found.slice(0, ROWS_PER_GROUP)) {
+        const entry: Entry = { kind: 'term', suggestion };
+        items.push(option(entry, entries.length));
+        entries.push(entry);
+      }
+      const more = found.length - ROWS_PER_GROUP;
+      if (more > 0)
+        items.push(
+          note(
+            'more',
+            `${more === 1 ? '1 more term' : `${String(more)} more terms`}: type to narrow`,
+          ),
+        );
+    };
+    // The terms come first when one is just what was typed.
+    const termsFirst = found[0]?.match === 'exact';
+    if (termsFirst) termEntries();
     for (const group of groups) {
       const own = group.kind === 'blocks' && group.document === undefined;
       if (named) items.push(note('group', own && elsewhere ? 'This document' : group.label));
@@ -204,6 +278,7 @@ export function createReferencePicker(
         items.push(note('more', `${more}: type to narrow`));
       }
     }
+    if (!termsFirst) termEntries();
     shown = entries;
     active = 0;
     const looking = input.value.trim() !== '';
@@ -249,12 +324,18 @@ export function createReferencePicker(
       const editor = host.editor();
       if (editor === undefined) return;
       headings = editor.getDocument().document;
-      rows = headings === undefined ? [] : (host.rows?.(headings) ?? []);
+      terms = host.terms?.() ?? [];
+      // The rows of the list of terms are offered as terms, not as rows (ADR 0158).
+      const targets = new Set(terms.flatMap((term) => term.target ?? []));
+      rows = (headings === undefined ? [] : (host.rows?.(headings) ?? [])).filter(
+        (row) => !targets.has(`${row.table}/${encodeURIComponent(row.key)}`),
+      );
       others = host.otherHeadings?.() ?? [];
       if (options?.replaces !== undefined) {
         if (
           headings === undefined ||
-          referenceGroups(headings, rows, '', {}, ROWS_PER_GROUP, others).length === 0
+          (referenceGroups(headings, rows, '', {}, ROWS_PER_GROUP, others).length === 0 &&
+            terms.length === 0)
         ) {
           return;
         }

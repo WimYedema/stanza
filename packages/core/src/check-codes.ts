@@ -107,6 +107,7 @@ const CODES = {
   'invalid-source': reading(),
   'invalid-check': reading(),
   'invalid-document-type': reading(),
+  'invalid-terms': reading(),
   'invalid-baseline': reading(),
 
   // The stylesheet, as far as a build needs it.

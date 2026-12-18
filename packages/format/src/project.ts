@@ -262,6 +262,7 @@ export function parseProject(
       'data',
       'document-types',
       'checks',
+      'terms',
     ],
     '',
     report,
@@ -280,6 +281,8 @@ export function parseProject(
   const catalogue = readCatalogue(data, report);
   const documentTypes = readDocumentTypes(data, report);
   const checks = readChecks(data, report);
+  // The set that holds the terms of the project (ADR 0158).
+  const terms = readString(data, 'terms', '', report);
   const settings: ProjectSettings = {
     ...(title !== undefined ? { title } : {}),
     stylesheet: stylesheet ?? '',
@@ -292,6 +295,7 @@ export function parseProject(
     ...(catalogue !== undefined ? { data: catalogue } : {}),
     ...(documentTypes !== undefined ? { documentTypes } : {}),
     ...(checks !== undefined ? { checks } : {}),
+    ...(terms !== undefined ? { terms } : {}),
   };
 
   // The meaning of the settings is only checked once they have been read without errors.

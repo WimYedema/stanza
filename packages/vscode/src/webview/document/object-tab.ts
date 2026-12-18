@@ -14,13 +14,15 @@ import {
   type VariantMark,
   type Table,
 } from '@stanza/core';
-import type {
-  CommandResult,
-  EditorCommand,
-  EditorContext,
-  EditorHint,
-  PathLevel,
-  StanzaEditor,
+import {
+  termOfLink,
+  type CommandResult,
+  type EditorCommand,
+  type EditorContext,
+  type EditorHint,
+  type EditorTerm,
+  type PathLevel,
+  type StanzaEditor,
 } from '@stanza/editor';
 import { describeAppearance } from './appearance.js';
 import { el, option, redrawKeepingFocus } from '../shared/dom.js';
@@ -66,6 +68,8 @@ export interface ObjectTabHost {
   dataSets(): readonly DataSetView[];
   /** The record types of the project, for a form (ADR 0113). */
   recordTypes(): readonly RecordType[];
+  /** The terms of the project, so that a use of one shows its definition (ADR 0158). */
+  terms?(): readonly EditorTerm[] | undefined;
   stylesheet(): Stylesheet | undefined;
   /** Shows what a command answered. A refusal with a fix offers it (ADR 0026). */
   answered(command: EditorCommand, result: CommandResult): void;
@@ -470,13 +474,18 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       ),
     );
     const sheet = host.stylesheet();
-    return section(
-      'Link',
-      el('p', undefined, describeLink(href, editor.getDocument().document, sheet)),
-      field,
-      actions,
-      hint,
-    );
+    // A use of a term says the term and its definition (ADR 0158).
+    const term = termOfLink(host.terms?.(), href);
+    const said =
+      term === undefined
+        ? [el('p', undefined, describeLink(href, editor.getDocument().document, sheet))]
+        : [
+            el('p', undefined, `The term ${term.term}, defined in the list of terms:`),
+            ...(term.lines.length === 0
+              ? [el('p', 'inspector-hint', 'It has no definition yet.')]
+              : term.lines.map((line) => el('p', 'inspector-definition', line))),
+          ];
+    return section('Link', ...said, field, actions, hint);
   }
 
   function figureSection(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {

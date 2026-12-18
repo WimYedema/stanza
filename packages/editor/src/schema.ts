@@ -529,19 +529,31 @@ const HeaderCell = TableHeader.extend({
 // The marks are declared in canonical order (ADR 0005), which is also their order in a run.
 export const LINK_SOURCE_ATTRIBUTE = 'data-stanza-href';
 
-const linkAttributes = (href: string, schemes: LinkSchemes): Record<string, string> => {
+/** What a link says on hover, such as the definition of the term it uses (ADR 0158). */
+export type LinkTitles = (href: string) => string | undefined;
+
+const linkAttributes = (
+  href: string,
+  schemes: LinkSchemes,
+  titles: LinkTitles,
+): Record<string, string> => {
   const target = resolveLink(href, schemes);
+  const title = target.ok ? titles(href) : target.message;
   return {
     ...(!target.ok || target.href !== href ? { [LINK_SOURCE_ATTRIBUTE]: href } : {}),
     class: markClass('link'),
-    ...(target.ok ? { href: target.href } : { title: target.message }),
+    ...(target.ok ? { href: target.href } : {}),
+    ...(title !== undefined ? { title } : {}),
   };
 };
 
-const Link = Mark.create<{ schemes: () => LinkSchemes }, { views: Set<() => void> }>({
+const Link = Mark.create<
+  { schemes: () => LinkSchemes; titles: () => LinkTitles },
+  { views: Set<() => void> }
+>({
   name: 'link',
   inclusive: false,
-  addOptions: () => ({ schemes: () => ({}) }),
+  addOptions: () => ({ schemes: () => ({}), titles: () => () => undefined }),
   addStorage: () => ({ views: new Set() }),
   addAttributes: () => ({ href: plain('') }),
   parseHTML: () => [
@@ -553,7 +565,11 @@ const Link = Mark.create<{ schemes: () => LinkSchemes }, { views: Set<() => void
     },
   ],
   renderHTML({ mark }) {
-    return ['a', linkAttributes(String(mark.attrs['href']), this.options.schemes()), 0];
+    return [
+      'a',
+      linkAttributes(String(mark.attrs['href']), this.options.schemes(), this.options.titles()),
+      0,
+    ];
   },
   addMarkView() {
     return ({ mark }) => {
@@ -562,7 +578,7 @@ const Link = Mark.create<{ schemes: () => LinkSchemes }, { views: Set<() => void
         dom.removeAttribute('href');
         dom.removeAttribute('title');
         for (const [name, value] of Object.entries(
-          linkAttributes(String(mark.attrs['href']), this.options.schemes()),
+          linkAttributes(String(mark.attrs['href']), this.options.schemes(), this.options.titles()),
         )) {
           dom.setAttribute(name, value);
         }
@@ -583,11 +599,14 @@ const Link = Mark.create<{ schemes: () => LinkSchemes }, { views: Set<() => void
       new Plugin({
         view: () => {
           let previous = this.options.schemes();
+          let previousTitles = this.options.titles();
           return {
             update: () => {
               const next = this.options.schemes();
-              if (next === previous) return;
+              const titles = this.options.titles();
+              if (next === previous && titles === previousTitles) return;
               previous = next;
+              previousTitles = titles;
               for (const refresh of this.storage.views) refresh();
             },
           };
@@ -663,7 +682,10 @@ const NeverFilledIn = Extension.create({
 });
 
 /** The document schema, with live destinations for project links but no editing commands. */
-export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Extensions {
+export function schemaExtensions(
+  schemes: () => LinkSchemes = () => ({}),
+  titles: () => LinkTitles = () => () => undefined,
+): Extensions {
   return [
     NeverFilledIn,
     Doc,
@@ -688,7 +710,7 @@ export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Exten
     TableRow,
     Cell,
     HeaderCell,
-    Link.configure({ schemes }),
+    Link.configure({ schemes, titles }),
     CharacterStyle,
     Strong,
     Emphasis,

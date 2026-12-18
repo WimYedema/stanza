@@ -39,7 +39,9 @@ export type DataPart =
   | { readonly part: 'document-type'; readonly documentType: string }
   | { readonly part: 'section'; readonly documentType: string; readonly index: number }
   | { readonly part: 'data-set'; readonly set: string }
-  | { readonly part: 'check'; readonly code: string };
+  | { readonly part: 'check'; readonly code: string }
+  /** The set that holds the project's terms, `terms` (ADR 0158); its value is the set's name. */
+  | { readonly part: 'terms' };
 
 /**
  * A change of a part. `add` makes it with `value` (a value of a choice needs none; a check's value
@@ -534,6 +536,8 @@ const describePart = (part: DataPart): string => {
       return `the set "${part.set}"`;
     case 'check':
       return `the level of ${part.code}`;
+    case 'terms':
+      return 'the set of terms';
   }
 };
 
@@ -579,6 +583,8 @@ function placeOf(root: Root, part: DataPart): { parent: Path; segment: Segment }
       return { parent: ['data'], segment: part.set };
     case 'check':
       return { parent: ['checks'], segment: part.code };
+    case 'terms':
+      return { parent: [], segment: 'terms' };
   }
 }
 
@@ -623,7 +629,7 @@ function plan(text: string, root: Root, part: DataPart, change: DataChange): Edi
       }
       return [planReplace(text, root, path, change.value)];
     case 'set-property': {
-      if (part.part === 'choice-value' || part.part === 'check') {
+      if (part.part === 'choice-value' || part.part === 'check' || part.part === 'terms') {
         throw new Refusal('invalid-change', `${capital(what)} has no properties.`);
       }
       const at = [...path, change.property];

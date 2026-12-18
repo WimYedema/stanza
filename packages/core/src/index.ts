@@ -169,6 +169,26 @@ export {
   type TocOptions,
 } from './toc.js';
 export {
+  DEFINITION_FIELD,
+  FORMS_FIELD,
+  NO_TERMS_TEXT,
+  TERMS_SET_NAME,
+  TERMS_TABLE_NAME,
+  TERM_FIELD,
+  TERM_RECORD_TYPE,
+  alphabetical,
+  projectTerms,
+  recordTarget,
+  termTypeProblems,
+  termsProblem,
+  termsSet,
+  termsByTarget,
+  termsOf,
+  usedTerms,
+  validateTerms,
+  type Term,
+} from './terms.js';
+export {
   MIN_TEXT_AREA_PT,
   PAGE_SIZES,
   PAGE_SIZE_NAMES,

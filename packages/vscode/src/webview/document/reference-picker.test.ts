@@ -430,3 +430,27 @@ describe('the headings of the other documents (B-125)', () => {
     expect(items()).toEqual(['Design', 'Pumps', 'Secrets of the pumps']);
   });
 });
+
+describe('the terms of the project in the list (ADR 0158)', () => {
+  const terms = [
+    { key: 'Weir', term: 'Weir', definition: '', forms: [], target: 'tm1a2b3c4d/Weir', lines: [] },
+    {
+      key: 'Pump',
+      term: 'Pump',
+      definition: '',
+      forms: ['pumps'],
+      target: 'tm1a2b3c4d/Pump',
+      lines: ['Moves water.'],
+    },
+    { key: 'Dam', term: 'Dam', definition: '', forms: [], lines: [] },
+  ];
+
+  it('match by the term or another form, the best first, and need a place to go to', async () => {
+    const { termSuggestions } = await import('./reference-picker.js');
+    expect(termSuggestions(terms, '').map((s) => s.term.term)).toEqual(['Weir', 'Pump']);
+    expect(termSuggestions(terms, 'pumps').map((s) => [s.term.term, s.match])).toEqual([
+      ['Pump', 'exact'],
+    ]);
+    expect(termSuggestions(terms, 'e').map((s) => s.term.term)).toEqual(['Weir']);
+  });
+});

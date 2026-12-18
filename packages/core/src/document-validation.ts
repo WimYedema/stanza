@@ -328,6 +328,8 @@ export function validateDocument(
         block.id,
       );
     }
+    // A glossary is a table of the terms the document uses, which the project knows (ADR 0158).
+    if (options.terms === true) return;
     // A list of figures or tables (ADR 0103): its style is built in, and it lists captions.
     if (options.of !== undefined) {
       if (collectCaptionEntries(document, stylesheet, options.of).length === 0) {

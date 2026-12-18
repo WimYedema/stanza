@@ -20,6 +20,7 @@ import {
   DEFAULT_PAGE_TEMPLATE_NAME,
   applyDefaults,
   diagramImageKey,
+  nodeIdFromRandomBytes,
   hasTitleMatter,
   inlineText,
   type Diagnostic,
@@ -220,6 +221,7 @@ const references = createReferencePicker(element('references'), {
   // The rows of its tables of record types, from the document as it is in the editor (item 322).
   rows: (document) => referableRows(document, project.recordTypes),
   otherHeadings: () => otherDocuments,
+  terms: () => project.terms(),
 });
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
 /** On a Mac, Ctrl+. is Cmd+. (ADR 0132). */
@@ -311,6 +313,66 @@ function makeTableData(id: string, choice?: ColumnChoice, given?: TableDataPlan)
  * Set column types for a table (ADR 0145): the cursor goes into the table, and the Properties tab
  * shows its columns, with the focus on the first choice of type.
  */
+/** A new ID for a block or a key, not one the project or the document has. */
+function freshId(): string {
+  for (;;) {
+    const id = nodeIdFromRandomBytes(crypto.getRandomValues(new Uint8Array(10)));
+    if (!usedIds.has(id) && tableOf(id) === undefined) return id;
+  }
+}
+
+/**
+ * Define term (ADR 0158): the selection becomes a term of the project's list. A list in a table of
+ * this document gets a row; with no list yet, a table Terms is made at the end of the document and
+ * the host names it in stanza.yaml; a list kept elsewhere is opened, to add the term there.
+ */
+function defineTerm(): void {
+  if (editor === undefined) return;
+  if (project.dataSets === undefined) {
+    say('The project is not read yet; try again in a moment.');
+    return;
+  }
+  const set = project.termsSet();
+  if (set === undefined) {
+    const id = freshId();
+    const command = {
+      type: 'define-term',
+      list: { kind: 'new', id, headers: ['Term', 'Definition', 'Forms'] },
+    } as const;
+    const result = editor.run(command);
+    answered(command, result);
+    if (!result.ok) return;
+    // The table goes to the host first, which then gives it its type and names it.
+    outgoing.flush();
+    send({ type: 'make-terms-list', table: id });
+    return;
+  }
+  const source = set.records.find((record) => record.source?.nodeId !== undefined)?.source;
+  if (source?.nodeId !== undefined && source.row !== undefined && tableOf(source.nodeId)) {
+    const command = {
+      type: 'define-term',
+      list: {
+        kind: 'table',
+        id: source.nodeId,
+        recordType: set.type,
+        ...(set.type.key === undefined ? { key: freshId() } : {}),
+      },
+    } as const;
+    answered(command, editor.run(command));
+    editor.focus();
+    return;
+  }
+  if (source === undefined) {
+    say(
+      `The list of terms, ${set.name}, has no terms yet. Add the first one where the list is kept.`,
+    );
+    return;
+  }
+  say(`The terms are kept in ${source.path}. Add the term there, then make a reference to it.`);
+  outgoing.flush();
+  send({ type: 'open-record', ...source });
+}
+
 function showTableSetUp(id: string): void {
   const found = tableOf(id);
   if (editor === undefined || found === undefined) return;
@@ -383,6 +445,9 @@ const toolbar = buildToolbar(element('toolbar'), {
   answered,
   makeReference: () => {
     references.open();
+  },
+  defineTerm: () => {
+    defineTerm();
   },
   editLink: () => {
     links.open();
@@ -504,6 +569,7 @@ const objectTab = createObjectTab(objectPanel, {
   editor: () => editor,
   dataSets: () => project.dataSets ?? [],
   recordTypes: () => project.recordTypes,
+  terms: () => project.terms(),
   stylesheet: () => editor?.getStylesheet(),
   answered,
   declareVariant: (style, mark) => {
@@ -898,6 +964,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   project.setDocumentType(parsed.document.meta.type);
   const records = project.current();
   const drawView = project.drawViews();
+  const terms = project.terms();
   diagramSource.close(false);
   figureImages.clearPreviews();
   editor?.destroy();
@@ -962,6 +1029,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     usedIds: () => usedIds,
     figureImages: figureImages.shown(),
     ...(drawView !== undefined ? { drawView } : {}),
+    ...(terms !== undefined ? { terms } : {}),
     recordTypes: project.recordTypes,
     ...(records !== undefined ? { records } : {}),
     rowKeys,
@@ -1131,6 +1199,7 @@ function handle(message: HostMessage): void {
     case 'data-sets':
       project.dataSets = message.sets;
       editor?.setViewDrawer(project.drawViews());
+      editor?.setTerms(project.terms());
       // The keys in reference fields link to the records as they now are (ADR 0142).
       editor?.setRecords(project.current());
       objectTab.refresh();
@@ -1162,6 +1231,7 @@ function handle(message: HostMessage): void {
       if (message.dataSets !== undefined) {
         project.dataSets = message.dataSets;
         editor?.setViewDrawer(project.drawViews());
+        editor?.setTerms(project.terms());
         editor?.setRecords(project.current());
       }
       projectReady(true);

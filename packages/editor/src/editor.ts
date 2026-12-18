@@ -132,6 +132,8 @@ import {
   VIEW_RECORD_CLASS,
   type ViewDrawer,
 } from './stanza-block-view.js';
+import { termTitles, type EditorTerm } from './glossary.js';
+import type { LinkTitles } from './schema.js';
 import {
   changeEnd,
   editorPosition,
@@ -466,6 +468,8 @@ export interface StanzaEditorOptions {
   readonly onCollapsedSections?: (ids: readonly string[]) => void;
   /** Draws the views of the document from the project's data (ADR 0111). */
   readonly drawView?: ViewDrawer;
+  /** The project's terms (ADR 0158), for the glossary and the hover of their uses. */
+  readonly terms?: readonly EditorTerm[];
   /** Called when a row of a view is opened with Ctrl or Cmd and a click, with its record's source. */
   readonly onOpenRecord?: (source: RecordSource) => void;
   /**
@@ -511,6 +515,8 @@ export interface StanzaEditor {
   setLinkSchemes(schemes: LinkSchemes): void;
   /** Draws the views again with the project's data as it is now (ADR 0111). */
   setViewDrawer(drawer: ViewDrawer | undefined): void;
+  /** Takes the project's terms (ADR 0158): the glossaries are drawn again, and their uses say them. */
+  setTerms(terms: readonly EditorTerm[] | undefined): void;
   /** Draws the forms again with the record types of the project as they are now (ADR 0113). */
   setRecordTypes(types: readonly RecordType[]): void;
   /** Turns Show keys on or off: the own keys of the rows of tables of data, in the margin. */
@@ -724,9 +730,13 @@ export function stanzaExtensions(
     typed: () => false,
     rowKeys: () => new Map(),
   },
+  glossary: {
+    readonly terms: () => readonly EditorTerm[] | undefined;
+    readonly titles: () => LinkTitles;
+  } = { terms: () => undefined, titles: () => () => undefined },
 ): Extensions {
   return [
-    ...schemaExtensions(schemes),
+    ...schemaExtensions(schemes, glossary.titles),
     GapCursor,
     Annotations.configure({ stylesheet, records }),
     ChangeMarks,
@@ -736,6 +746,7 @@ export function stanzaExtensions(
     StanzaBlockView.configure({
       stylesheet,
       views,
+      terms: glossary.terms,
       ...(openRecord !== undefined ? { openRecord } : {}),
     }),
     FigureView.configure({ images: figureImages, panel: diagramPanel }),
@@ -769,6 +780,8 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
   let diagramPanel: DiagramPanel | undefined;
   let linkSchemes = options.linkSchemes ?? {};
   let viewDrawer = options.drawView;
+  let terms = options.terms;
+  let titles = termTitles(terms);
   let recordTypes = options.recordTypes ?? [];
   let records = options.records;
   let rowKeys: ReadonlyMap<string, string> = options.rowKeys ?? new Map();
@@ -818,6 +831,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
             return meta.title === undefined ? context : { ...context, title: meta.title };
           },
         },
+        { terms: () => terms, titles: () => titles },
       ),
       Sections.configure({
         changed: (ids) => {
@@ -944,6 +958,11 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     },
     setViewDrawer(drawer) {
       viewDrawer = drawer;
+      editor.view.dispatch(editor.state.tr.setMeta('views', true));
+    },
+    setTerms(next) {
+      terms = next;
+      titles = termTitles(next);
       editor.view.dispatch(editor.state.tr.setMeta('views', true));
     },
     setShowKeys(shown) {

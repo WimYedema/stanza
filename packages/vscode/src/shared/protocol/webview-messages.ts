@@ -100,6 +100,11 @@ export type WebviewMessage =
       readonly recordType: string;
       readonly set?: string;
     }
+  /**
+   * Makes the table that Define term made the project's list of terms (ADR 0158): its record type
+   * `term` and `terms: terms` in `stanza.yaml`, and the type and set in its annotation.
+   */
+  | { readonly type: 'make-terms-list'; readonly table: string }
   | { readonly type: 'format' }
   /** Updates the paths of the links to `href` that moved, as the quick fix of the check does. */
   | { readonly type: 'fix-reference-path'; readonly href: string }
@@ -306,6 +311,12 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       if (typeof table !== 'string' || !NODE_ID.test(table)) return undefined;
       if (!isName(recordType) || (set !== undefined && !isName(set))) return undefined;
       return { type: 'use-table-type', table, recordType, ...(set !== undefined ? { set } : {}) };
+    }
+    case 'make-terms-list': {
+      const { table } = value;
+      return typeof table === 'string' && NODE_ID.test(table)
+        ? { type: 'make-terms-list', table }
+        : undefined;
     }
     case 'open-record': {
       const source = parseRecordSource(value);
