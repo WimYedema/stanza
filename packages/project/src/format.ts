@@ -2,9 +2,11 @@ import {
   assignMissingIds,
   collectBlockIds,
   fixReferencePaths,
+  holdsTerms,
   indexProjectReferences,
   isSafeRelativePath,
   parseDataSource,
+  sortedTermsTable,
   tidyBreaks,
   validateCatalogue,
   type DataSetEntry,
@@ -210,7 +212,7 @@ export async function formatDocuments(
       const completed = completeRecordTables(document, options.recordTypes, {
         ...(generate !== undefined ? { generateKey: generate } : {}),
       });
-      document = completed.document;
+      document = sortedTermsDocument(completed.document, options.recordTypes);
       keys = completed.keys;
       // The lists of fields of records in sections, in the order of their type (ADR 0118).
       const documentType = options.documentTypes?.find((t) => t.name === document.meta.type);
@@ -232,6 +234,22 @@ export async function formatDocuments(
     }
   }
   return { files, diagnostics };
+}
+
+/**
+ * A terms document with the rows of its tables of terms in the order of the glossary (ADR 0159);
+ * any other document as it is.
+ */
+function sortedTermsDocument(document: Document, recordTypes: readonly RecordType[]): Document {
+  if (!holdsTerms(document.meta)) return document;
+  return {
+    ...document,
+    blocks: document.blocks.map((block) => {
+      if (block.type !== 'table') return block;
+      const type = recordTypes.find((each) => each.name === block.recordType);
+      return type === undefined ? block : sortedTermsTable(block, type);
+    }),
+  };
 }
 
 /**

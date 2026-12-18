@@ -2,7 +2,7 @@ import type { CheckLevel } from './checks.js';
 import type { Diagnostic } from './diagnostic.js';
 import type { DocumentMeta, MetaValue } from './document.js';
 import { validateCatalogue, type DataSetEntry } from './data-sets.js';
-import { validateTerms } from './terms.js';
+import { holdsTerms, validateTerms } from './terms.js';
 import { validateDocumentTypes, type DocumentType } from './document-types.js';
 import { validateLinkSchemes, type LinkSchemes } from './link-schemes.js';
 import { isSafeRelativePath } from './paths.js';
@@ -80,6 +80,7 @@ export const HARDCODED_FIELD_NAMES: readonly string[] = [
   'reviews',
   'page-template',
   'type',
+  'holds',
 ];
 
 /** The metadata a document effectively has: its own values, then the project's defaults. */
@@ -125,8 +126,9 @@ export function validateMetadata(
   for (const [name, declaration] of declared) {
     const value = Object.hasOwn(meta.fields, name) ? meta.fields[name] : undefined;
     if (value === undefined || isEmpty(value)) {
-      // A review document is never built, so the fields a publication needs do not apply (ADR 0084).
-      if (declaration.required && meta.reviews === undefined) {
+      // A review document and a terms document are never built, so the fields a publication needs
+      // do not apply (ADR 0084, ADR 0159).
+      if (declaration.required && meta.reviews === undefined && !holdsTerms(meta)) {
         report('error', 'missing-field', `The field "${name}" is required.`, name);
       }
       continue;

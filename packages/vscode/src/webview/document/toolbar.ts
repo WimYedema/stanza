@@ -223,11 +223,8 @@ const REFERENCE_GROUP: GroupSpec = {
       // The selection becomes a term of the project, with its definition to write (ADR 0158).
       text: 'Define term',
       label: 'Define term',
-      // Checked as a term in a new list, which needs a selection on one line.
-      command: {
-        type: 'define-term',
-        list: { kind: 'new', id: 'aaaaaaaaaa', headers: ['Term', 'Definition'] },
-      },
+      // Checked as a reference to a term kept elsewhere, which needs a selection on one line.
+      command: { type: 'define-term', list: { kind: 'reference', href: '#aaaaaaaaaa/x' } },
       action: 'define-term',
     },
   ],

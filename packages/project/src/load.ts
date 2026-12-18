@@ -3,6 +3,7 @@ import {
   collectBlockIds,
   checkReferencePaths,
   checkTypedDocument,
+  holdsTerms,
   indexProjectReferences,
   outlinePaths,
   projectIds,
@@ -263,7 +264,9 @@ export async function loadProject(
         message: `This review document reviews "${reviews}", which is not a document of the project.`,
       });
     }
-    if (!listed.has(path) && reviews === undefined) {
+    // A terms document (ADR 0159) is checked like any other, and never listed or built either.
+    const terms = holdsTerms(parsed.document.meta);
+    if (!listed.has(path) && reviews === undefined && !terms) {
       diagnostics.push({
         file: path,
         severity: 'warning',
@@ -291,7 +294,7 @@ export async function loadProject(
     documents.push({
       path,
       document: checked.document,
-      listed: listed.has(path) && reviews === undefined,
+      listed: listed.has(path) && reviews === undefined && !terms,
     });
   }
   diagnostics.push(...duplicateIds(documents));

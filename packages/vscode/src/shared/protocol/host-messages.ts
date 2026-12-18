@@ -156,6 +156,11 @@ export type HostMessage =
   /** Collapse or expand the section at the cursor, or all of them (ADR 0125). */
   | { readonly type: 'sections'; readonly action: SectionActionView }
   | { readonly type: 'navigation-finished' }
+  /**
+   * The term of `add-term` is in the list of terms (ADR 0159): the selection, still on the term,
+   * becomes a reference to it.
+   */
+  | { readonly type: 'term-added'; readonly term: string; readonly href: string }
   /** The project's sets of data, read and checked, for the views (ADR 0111); again when they change. */
   | { readonly type: 'data-sets'; readonly sets: readonly DataSetView[] }
   /**
@@ -377,6 +382,15 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     }
     case 'navigation-finished':
       return { type: 'navigation-finished' };
+    case 'term-added': {
+      const { term, href } = value;
+      return typeof term === 'string' &&
+        term.length <= MAX_TEXT_LENGTH &&
+        typeof href === 'string' &&
+        href.length <= MAX_TEXT_LENGTH
+        ? { type: 'term-added', term, href }
+        : undefined;
+    }
     case 'data-sets': {
       const sets = value['sets'];
       return Array.isArray(sets) && sets.every(isDataSetView)

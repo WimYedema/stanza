@@ -177,3 +177,10 @@ export {
   type TypeFiles,
 } from './type-files.js';
 export { documentHints, projectHints, type ProjectHint } from './document-hints.js';
+export {
+  TERMS_HEADERS,
+  newTermsDocument,
+  termsDocumentPath,
+  withTerm,
+  type TermAdded,
+} from './terms-document.js';

@@ -1,4 +1,4 @@
-import type { Block, CellBlock, Document, Inline, ListItemBlock } from './document.js';
+import type { Block, CellBlock, Document, Inline, ListItemBlock, Mark } from './document.js';
 
 export interface ReferenceLink {
   /** Empty for an ID-only reference. Otherwise a URI-encoded relative document path. */
@@ -53,14 +53,17 @@ export function relativeReferenceFile(source: string, target: string): string {
 /** Visit and optionally replace link destinations, including links inside lists and table cells. */
 export function mapDocumentLinks(
   document: Document,
-  map: (href: string, path: string) => string,
+  /** The new href of a link, or undefined to take the link off and keep its text. */
+  map: (href: string, path: string) => string | undefined,
 ): Document {
   const content = (runs: readonly Inline[], path: string): readonly Inline[] =>
     runs.map((run) => ({
       ...run,
-      marks: run.marks.map((mark) =>
-        mark.type === 'link' ? { ...mark, href: map(mark.href, path) } : mark,
-      ),
+      marks: run.marks.flatMap((mark): Mark[] => {
+        if (mark.type !== 'link') return [mark];
+        const href = map(mark.href, path);
+        return href === undefined ? [] : [{ ...mark, href }];
+      }),
     }));
   const visit = <T extends Block | ListItemBlock | CellBlock>(block: T, path: string): T => {
     switch (block.type) {

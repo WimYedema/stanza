@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { Document } from './document.js';
 import type { NodeId } from './ids.js';
 import type { RecordType } from './record-types.js';
-import { projectTerms, termTypeProblems, usedTerms, validateTerms } from './terms.js';
+import {
+  compareTerms,
+  projectTerms,
+  sortedTermsTable,
+  termRowIndex,
+  termTypeProblems,
+  usedTerms,
+  validateTerms,
+} from './terms.js';
 import { readTocOptions } from './toc.js';
 import type { PlainDataSet } from './views.js';
 
@@ -133,5 +141,50 @@ describe('the terms a document uses', () => {
       ],
     };
     expect(usedTerms(document, projectTerms('terms', [SET]))).toEqual([]);
+  });
+});
+
+describe('the order of terms (ADR 0159)', () => {
+  const cell = (text: string) => ({
+    blocks: [{ type: 'paragraph' as const, content: [{ type: 'text' as const, text, marks: [] }] }],
+  });
+
+  it('is by term in English collation, whatever the case, then by key', () => {
+    const terms = ['weir', 'Pump', 'outlet', 'item 10', 'item 9'].map((term) => ({
+      term,
+      key: term,
+    }));
+    expect([...terms].sort(compareTerms).map((t) => t.term)).toEqual([
+      'item 9',
+      'item 10',
+      'outlet',
+      'Pump',
+      'weir',
+    ]);
+    expect(compareTerms({ term: 'pump', key: 'b' }, { term: 'Pump', key: 'a' })).toBeGreaterThan(0);
+  });
+
+  it('places a new row before the first that sorts after it', () => {
+    const rows = [
+      { term: 'outlet', key: 'outlet' },
+      { term: 'weir', key: 'weir' },
+    ];
+    expect(termRowIndex(rows, { term: 'Pump', key: 'Pump' })).toBe(1);
+    expect(termRowIndex(rows, { term: 'zone', key: 'zone' })).toBe(2);
+    expect(termRowIndex([], { term: 'a', key: 'a' })).toBe(0);
+  });
+
+  it('sorts the rows of a table of terms, and leaves a sorted one as it is', () => {
+    const table = {
+      type: 'table' as const,
+      header: [cell('Term'), cell('Definition')],
+      rows: [
+        [cell('weir'), cell('A low dam.')],
+        [cell('Pump'), cell('Moves water.')],
+      ],
+    };
+    const sorted = sortedTermsTable(table, TYPE);
+    expect(sorted.rows.map((row) => row[0])).toEqual([cell('Pump'), cell('weir')]);
+    expect(sortedTermsTable(sorted, TYPE)).toBe(sorted);
   });
 });

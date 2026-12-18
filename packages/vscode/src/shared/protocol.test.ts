@@ -146,6 +146,12 @@ describe('parseWebviewMessage', () => {
 });
 
 describe('parseHostMessage', () => {
+  it('says the term of Define term was added, for the reference to it (ADR 0159)', () => {
+    const added = { type: 'term-added', term: 'weir', href: 'terms.stanza.md#tm1a2b3c4d/weir' };
+    expect(parseHostMessage(added)).toEqual(added);
+    expect(parseHostMessage({ ...added, href: 3 })).toBeUndefined();
+  });
+
   it('asks for a whole, bounded number of measured runs', () => {
     expect(parseHostMessage({ type: 'measure-actions', runs: 20 })).toEqual({
       type: 'measure-actions',
@@ -765,10 +771,16 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseWebviewMessage({ ...use, table: 'not an id' })).toBeUndefined();
   });
 
-  it('makes the table that Define term made the list of terms (ADR 0158)', () => {
-    const make = { type: 'make-terms-list', table: 'tb00000001' };
-    expect(parseWebviewMessage(make)).toEqual(make);
-    expect(parseWebviewMessage({ ...make, table: 'not an id' })).toBeUndefined();
+  it('adds a term to a list of terms kept elsewhere (ADR 0159)', () => {
+    const add = { type: 'add-term', term: 'weir' };
+    expect(parseWebviewMessage(add)).toEqual(add);
+    expect(parseWebviewMessage({ ...add, key: 'tb00000001' })).toEqual({
+      ...add,
+      key: 'tb00000001',
+    });
+    expect(parseWebviewMessage({ ...add, key: 'not an id' })).toBeUndefined();
+    expect(parseWebviewMessage({ ...add, term: ' ' })).toBeUndefined();
+    expect(parseWebviewMessage({ ...add, term: 'two\nlines' })).toBeUndefined();
   });
 
   it('makes a table data with fields whose names and types it checks (ADR 0145)', () => {

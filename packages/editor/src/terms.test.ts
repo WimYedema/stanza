@@ -72,22 +72,16 @@ const markdown = (state: EditorState): string => {
 };
 
 describe('Define term (ADR 0158)', () => {
-  it('makes a table of terms at the end when the project has none, and a reference to the row', () => {
+  it('makes the selection a reference to a term kept in another document (ADR 0159)', () => {
     const state = select(build(paragraph(text('The weir holds water.'))), 'weir');
+    const href = 'terms.stanza.md#tm1a2b3c4d/weir';
     const { result, next } = run(state, {
       type: 'define-term',
-      list: { kind: 'new', id: 'tm1a2b3c4d', headers: ['Term', 'Definition', 'Forms'] },
+      list: { kind: 'reference', href },
     });
     expect(result).toEqual({ ok: true });
-    const blocks = fromEditorContent(next.doc, { fields: {} }).document?.blocks ?? [];
-    expect(blocks[1]).toMatchObject({ type: 'table', id: 'tm1a2b3c4d' });
-    expect(markdown(next)).toContain('"href":"#tm1a2b3c4d/weir"');
-    expect(markdown(next)).toContain('"text":"Forms"');
-    // The cursor is in the definition of the new term.
-    const { $from } = next.selection;
-    expect($from.node($from.depth - 1).type.name).toBe('tableCell');
-    expect($from.node($from.depth - 2).childCount).toBe(3);
-    expect($from.index($from.depth - 2)).toBe(1);
+    expect(next.doc.childCount).toBe(1);
+    expect(markdown(next)).toContain(`"href":"${href}"`);
   });
 
   it('adds a row to the table of terms, or only a reference for a term it has', () => {
@@ -113,12 +107,40 @@ describe('Define term (ADR 0158)', () => {
     expect(markdown(known.next)).toContain('"href":"#tm1a2b3c4d/Pump"');
   });
 
+  it('puts a new row in its place in the order of the terms (ADR 0159)', () => {
+    const table = {
+      type: 'table',
+      attrs: { id: 'tm1a2b3c4d', recordType: 'term' },
+      content: [
+        row('tableHeader', 'Term', 'Definition'),
+        row('tableCell', 'pump', 'Moves water.'),
+        row('tableCell', 'Weir', 'Holds water.'),
+      ],
+    };
+    const doc = build(paragraph(text('An Outlet.')), table);
+    const list = { kind: 'table', id: 'tm1a2b3c4d', recordType: TYPE } as const;
+    const { result, next } = run(select(doc, 'Outlet'), { type: 'define-term', list });
+    expect(result).toEqual({ ok: true });
+    const terms = next.doc.child(1);
+    expect([1, 2, 3].map((at) => terms.child(at).child(0).textContent)).toEqual([
+      'Outlet',
+      'pump',
+      'Weir',
+    ]);
+    // The cursor is in the definition of the new term.
+    const { $from } = next.selection;
+    expect($from.node($from.depth - 1).type.name).toBe('tableCell');
+    // The definition's column, in the row of the new term.
+    expect($from.index($from.depth - 2)).toBe(1);
+    expect($from.index($from.depth - 3)).toBe(1);
+  });
+
   it('needs a selection on one line', () => {
     const doc = build(paragraph(text('Nothing.')));
     const state = EditorState.create({ schema, doc });
     const { result } = run(state, {
       type: 'define-term',
-      list: { kind: 'new', id: 'tm1a2b3c4d', headers: ['Term', 'Definition'] },
+      list: { kind: 'reference', href: '#tm1a2b3c4d/x' },
     });
     expect(result).toMatchObject({ ok: false, message: 'Select the word or words to define.' });
   });

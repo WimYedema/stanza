@@ -1,7 +1,7 @@
 /**
- * Define term (ADR 0158): the selected text becomes a term of the project's list, a new row of its
- * table in this document or of a new table `Terms` at the end of it, and a reference to that row;
- * the cursor goes to the term's definition.
+ * Define term (ADR 0158, ADR 0159): the selected text becomes a term of the project's list, a new
+ * row in its place in the list's table in this document, and a reference to that row, with the
+ * cursor in the term's definition; or, for a list kept in another document, only the reference.
  */
 import {
   DEFINITION_FIELD,
@@ -9,6 +9,7 @@ import {
   TERM_FIELD,
   recordField,
   rowTarget,
+  termRowIndex,
   type RecordType,
 } from '@stanza/core';
 import type { Node as EditorNode, NodeType } from '@tiptap/pm/model';
@@ -24,8 +25,8 @@ export type TermList =
       readonly recordType: RecordType;
       readonly key?: string;
     }
-  /** No list yet: a new table with this ID and these headers, of term, definition and forms. */
-  | { readonly kind: 'new'; readonly id: string; readonly headers: readonly string[] };
+  /** A list in another document, where the host adds the term: the selection links to it. */
+  | { readonly kind: 'reference'; readonly href: string };
 
 /** The selected text as a term: on one line, in one block that takes marks. */
 function selectedTerm(state: EditorState): string | { readonly refused: string } {
@@ -86,18 +87,34 @@ function rowOf(
   );
 }
 
-/** Puts the cursor in a cell of the last row of the table at `pos`. */
-function toLastRowCell(tr: Transaction, pos: number, column: number): void {
+/** Puts the cursor in a cell of a row, counted from the header as 0, of the table at `pos`. */
+function toRowCell(tr: Transaction, pos: number, rowIndex: number, column: number): void {
   const table = tr.doc.nodeAt(pos);
-  if (table === null || table.childCount === 0) return;
+  if (table === null || rowIndex >= table.childCount) return;
   let rowAt = pos + 1;
-  for (let at = 0; at < table.childCount - 1; at += 1) rowAt += table.child(at).nodeSize;
-  const row = table.child(table.childCount - 1);
+  for (let at = 0; at < rowIndex; at += 1) rowAt += table.child(at).nodeSize;
+  const row = table.child(rowIndex);
   let cellAt = rowAt + 1;
   for (let at = 0; at < Math.min(column, row.childCount - 1); at += 1) {
     cellAt += row.child(at).nodeSize;
   }
   tr.setSelection(TextSelection.near(tr.doc.resolve(cellAt + 1)));
+}
+
+/** The term and the key of each row of a table under its header. */
+function rowTexts(
+  table: EditorNode,
+  termColumn: number,
+  keyColumn: number,
+): { term: string; key: string }[] {
+  const rows: { term: string; key: string }[] = [];
+  table.forEach((row, _offset, index) => {
+    if (index === 0) return;
+    const text = (column: number): string =>
+      column < row.childCount ? row.child(column).textContent.trim() : '';
+    rows.push({ term: text(termColumn), key: text(keyColumn) });
+  });
+  return rows;
 }
 
 /** The keys of the rows of a table, from a column. */
@@ -122,19 +139,9 @@ export function planDefineTerm(state: EditorState, list: TermList): Plan {
   const { from, to } = state.selection;
   const tr = state.tr;
 
-  if (list.kind === 'new') {
-    const head = rowOf(state, tableHeader, list.headers);
-    const body = rowOf(
-      state,
-      tableCell,
-      list.headers.map((_, index) => (index === 0 ? term : '')),
-    );
-    if (head === undefined || body === undefined) return refuse('not-applicable', NO_BLOCK);
-    const at = state.doc.content.size;
-    tr.insert(at, tableType.create({ id: list.id }, [head, body]));
-    tr.addMark(from, to, link.create({ href: `#${rowTarget(list.id, term)}` }));
-    toLastRowCell(tr, at, 1);
-    return done(tr.scrollIntoView());
+  if (list.kind === 'reference') {
+    tr.addMark(from, to, link.create({ href: list.href }));
+    return done(tr);
   }
 
   const found = findTable(state.doc, list.id);
@@ -181,9 +188,14 @@ export function planDefineTerm(state: EditorState, list: TermList): Plan {
   );
   const row = rowOf(state, tableCell, texts);
   if (row === undefined) return refuse('not-applicable', NO_BLOCK);
-  tr.insert(pos + node.nodeSize - 1, row);
+  // The row goes in its place in the order of the glossary (ADR 0159).
+  const bodyRows = rowTexts(node, termColumn, keyColumn);
+  const index = termRowIndex(bodyRows, { term, key });
+  let rowAt = pos + 1;
+  for (let at = 0; at <= index && at < node.childCount; at += 1) rowAt += node.child(at).nodeSize;
+  tr.insert(rowAt, row);
   const mapped = { from: tr.mapping.map(from), to: tr.mapping.map(to) };
   tr.addMark(mapped.from, mapped.to, link.create({ href: `#${rowTarget(list.id, key)}` }));
-  toLastRowCell(tr, tr.mapping.map(pos), definitionColumn);
+  toRowCell(tr, tr.mapping.map(pos), index + 1, definitionColumn);
   return done(tr.scrollIntoView());
 }

@@ -39,7 +39,7 @@ const report = (text: string) =>
 
 const GLOSSARY = '<!-- stanza: #g1v2s3s4a5 -->\n```stanza-toc\nof: terms\n```\n';
 
-function project(document: string, projectFile = settings()) {
+function project(document: string, projectFile = settings(), terms = TERMS) {
   const kept = Object.fromEntries(
     Object.entries(exampleProject()).filter(
       ([path]) => !path.endsWith('.stanza.md') && path !== 'stanza.yaml',
@@ -48,7 +48,7 @@ function project(document: string, projectFile = settings()) {
   return memoryStorage({
     ...kept,
     'stanza.yaml': projectFile,
-    'documents/terms.stanza.md': TERMS,
+    'documents/terms.stanza.md': terms,
     'documents/report.stanza.md': document,
   });
 }
@@ -126,5 +126,45 @@ describe('the glossary of a document in DOCX (ADR 0158)', () => {
     // The link goes to the row of the list of terms, a bookmark of the other file.
     expect(/<w:hyperlink [^>]*>/.exec(other)?.[0]).toContain('w:anchor="_stanza_tm1a2b3c4d_');
     expect(other).not.toContain('w:name="_stanza_tm1a2b3c4d_');
+  });
+});
+
+describe('the terms document (ADR 0159)', () => {
+  const held = (text: string) =>
+    text.replace('title: "Terms"\n', 'title: "Terms"\nholds: "terms"\n');
+
+  const withTermsDocument = (document: string, holds = 'terms') =>
+    project(document, settings(), held(TERMS).replace('holds: "terms"', `holds: "${holds}"`));
+
+  it('is checked and never built, also when the list of documents names it', async () => {
+    const storage = withTermsDocument(report('Text.'));
+    const loaded = await loadProject(storage);
+    expect(loaded.documents.find((d) => d.path === 'documents/terms.stanza.md')?.listed).toBe(
+      false,
+    );
+    expect(loaded.diagnostics.map((d) => d.code)).not.toContain('unlisted-document');
+    await built(storage, 'build/documents/report.docx');
+    expect(storage.written.has('build/documents/terms.docx')).toBe(false);
+  });
+
+  it('holds only terms', async () => {
+    const storage = withTermsDocument(report('Text.'), 'words');
+    expect(await codes(storage)).toContain(
+      'documents/terms.stanza.md: field-type-mismatch: The field "holds" can only be "terms".',
+    );
+  });
+
+  it('makes a use of a term plain text where no glossary lists it', async () => {
+    const xml = await built(
+      withTermsDocument(report('A [pump](terms.stanza.md#tm1a2b3c4d/Pump).')),
+      'build/documents/report.docx',
+    );
+    expect(xml).not.toContain('<w:hyperlink');
+    expect(xml).toContain('pump');
+    const listed = await built(
+      withTermsDocument(report(`A [pump](terms.stanza.md#tm1a2b3c4d/Pump).\n\n${GLOSSARY}`)),
+      'build/documents/report.docx',
+    );
+    expect(listed).toContain('w:anchor="_stanza_g1v2s3s4a5_');
   });
 });

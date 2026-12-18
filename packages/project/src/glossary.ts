@@ -128,15 +128,22 @@ export interface DrawnGlossary {
 /**
  * The document with each glossary drawn as the table of the terms it uses (ADR 0158), and with
  * each use of one of those terms linked to its row of the first glossary, which has a bookmark. A
- * glossary with no terms is left out. The result is for the build only.
+ * glossary with no terms is left out. A use of a term whose list is in a document that is not built,
+ * such as the terms document (ADR 0159), and that no glossary lists, is plain text. The result is
+ * for the build only.
  */
 export function drawDocumentGlossary(
   document: Document,
   settings: Pick<ProjectSettings, 'terms'>,
   sets: readonly PlainDataSet[],
+  /** The documents that are not built, by path. */
+  unbuilt: ReadonlySet<string> = new Set(),
 ): DrawnGlossary {
-  if (!document.blocks.some(isGlossary)) return { document, rows: new Map() };
-  const terms = usedTerms(document, termsOfProject(settings, sets));
+  const all = termsOfProject(settings, sets);
+  const unlinked = all.filter((term) => term.source !== undefined && unbuilt.has(term.source.path));
+  const hasGlossary = document.blocks.some(isGlossary);
+  if (!hasGlossary && unlinked.length === 0) return { document, rows: new Map() };
+  const terms = hasGlossary ? usedTerms(document, all) : [];
   const header = labels(sets.find((set) => set.name === settings.terms && set.catalogued));
   const rows = new Map<string, ReadonlyMap<number, string>>();
   const blocks = document.blocks.flatMap((block): Block[] => {
@@ -149,13 +156,20 @@ export function drawDocumentGlossary(
   });
   const first = [...rows.keys()][0];
   const drawn = { ...document, blocks };
-  if (first === undefined) return { document: drawn, rows };
-  const byTarget = new Map(terms.flatMap((term) => (term.target ? [[term.target, term]] : [])));
+  const listed = new Map(
+    first === undefined
+      ? []
+      : terms.flatMap((term) => (term.target ? [[term.target, term] as const] : [])),
+  );
+  const dropped = new Set(unlinked.flatMap((term) => term.target ?? []));
+  if (listed.size === 0 && dropped.size === 0) return { document: drawn, rows };
   return {
     document: mapDocumentLinks(drawn, (href) => {
       const target = parseReferenceLink(href)?.target;
-      const term = target === undefined ? undefined : byTarget.get(target);
-      return term === undefined ? href : `#${rowTarget(first, term.key)}`;
+      if (target === undefined) return href;
+      const term = listed.get(target);
+      if (term !== undefined && first !== undefined) return `#${rowTarget(first, term.key)}`;
+      return dropped.has(target) ? undefined : href;
     }),
     rows,
   };
