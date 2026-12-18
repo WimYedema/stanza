@@ -23,11 +23,14 @@ export interface TocOptions {
   readonly depth: number;
   /** A list of figures or of tables in place of headings (ADR 0103). */
   readonly of?: CaptionKind;
+  /** The glossary of the document, `of: terms`: the terms it uses (ADR 0158). */
+  readonly terms?: true;
 }
 
 /**
  * Reads the body of a `stanza-toc` block: empty, a line `depth: N` with N from 1 to 6, or a line
- * `of: figures` or `of: tables` for a list of figures or tables (ADR 0103), which takes no depth.
+ * `of: figures` or `of: tables` for a list of figures or tables (ADR 0103), or `of: terms` for the
+ * glossary (ADR 0158), which take no depth.
  * The options are returned with the default depth wherever a problem was found.
  */
 export function readTocOptions(text: string): {
@@ -40,6 +43,7 @@ export function readTocOptions(text: string): {
   };
   let depth: number | undefined;
   let of: CaptionKind | undefined;
+  let terms = false;
   let ofGiven = false;
   for (const line of text.split('\n')) {
     const trimmed = line.trim();
@@ -50,11 +54,12 @@ export function readTocOptions(text: string): {
       if (ofGiven) problem('"of" is given twice.');
       else if (value === 'figures' || value === 'tables') {
         of = value === 'figures' ? 'figure' : 'table';
-      } else problem('"of" is "figures" or "tables".');
+      } else if (value === 'terms') terms = true;
+      else problem('"of" is "figures", "tables" or "terms".');
       ofGiven = true;
     } else if (match?.[1] !== 'depth') {
       problem(
-        `Unknown line "${trimmed}". The options are "depth: N", and "of: figures" or "of: tables".`,
+        `Unknown line "${trimmed}". The options are "depth: N", and "of: figures", "of: tables" or "of: terms".`,
       );
     } else if (depth !== undefined) {
       problem('The depth is given twice.');
@@ -65,10 +70,14 @@ export function readTocOptions(text: string): {
     }
   }
   if (ofGiven && depth !== undefined) {
-    problem('A list of figures or tables has no depth; give "of" or "depth", not both.');
+    problem('A list of figures, tables or terms has no depth; give "of" or "depth", not both.');
   }
   return {
-    options: { depth: depth ?? DEFAULT_TOC_DEPTH, ...(of !== undefined ? { of } : {}) },
+    options: {
+      depth: depth ?? DEFAULT_TOC_DEPTH,
+      ...(of !== undefined ? { of } : {}),
+      ...(terms ? { terms: true as const } : {}),
+    },
     diagnostics,
   };
 }

@@ -1,0 +1,130 @@
+import { strFromU8, unzipSync } from 'fflate';
+import { describe, expect, it } from 'vitest';
+import { buildProject } from './build.js';
+import { loadProject } from './load.js';
+import { exampleProject, memoryStorage } from './memory-storage.testing.js';
+
+const settings = (terms = 'terms: terms\n', fields = TERM_FIELDS) => `stanza-format: 1
+stylesheet: styles/default.yaml
+documents:
+  - documents/terms.stanza.md
+  - documents/report.stanza.md
+record-types:
+  term:
+    key: term
+    fields:
+${fields}
+${terms}`;
+
+const TERM_FIELDS = `      term: { type: text, required: true }
+      definition: { type: rich-text }
+      forms: { type: list, of: text }
+`;
+
+const TERMS = `---
+stanza-format: 1
+title: "Terms"
+---
+
+<!-- stanza: #tm1a2b3c4d type="term" set="terms" -->
+| Term | Definition | Forms |
+| --- | --- | --- |
+| Pump | A machine that moves water, see [valve](#tm1a2b3c4d/Valve). | pumps |
+| Valve | A part that stops the *flow*. | |
+| Weir | A low dam. | |
+`;
+
+const report = (text: string) =>
+  `---\nstanza-format: 1\ntitle: "Report"\n---\n\n<!-- stanza: #r2e3p4q5r6 -->\n${text}\n`;
+
+const GLOSSARY = '<!-- stanza: #g1v2s3s4a5 -->\n```stanza-toc\nof: terms\n```\n';
+
+function project(document: string, projectFile = settings()) {
+  const kept = Object.fromEntries(
+    Object.entries(exampleProject()).filter(
+      ([path]) => !path.endsWith('.stanza.md') && path !== 'stanza.yaml',
+    ),
+  );
+  return memoryStorage({
+    ...kept,
+    'stanza.yaml': projectFile,
+    'documents/terms.stanza.md': TERMS,
+    'documents/report.stanza.md': document,
+  });
+}
+
+const codes = async (storage: ReturnType<typeof project>) =>
+  (await loadProject(storage)).diagnostics.map((d) => `${d.file}: ${d.code}: ${d.message}`);
+
+async function built(storage: ReturnType<typeof project>, path: string): Promise<string> {
+  const result = await buildProject(storage, {
+    outDir: 'build',
+    timestamp: new Date('2026-03-04T05:06:07Z'),
+  });
+  expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+  return strFromU8(
+    unzipSync(storage.written.get(path) ?? new Uint8Array())['word/document.xml'] ??
+      new Uint8Array(),
+  );
+}
+
+const cells = (xml: string): string[] =>
+  [...xml.matchAll(/<w:tc>(.*?)<\/w:tc>/gs)].map(([, cell]) =>
+    [...(cell ?? '').matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map(([, t]) => t).join(''),
+  );
+
+describe('the list of terms (ADR 0158)', () => {
+  it('is a set of the catalogue with a term and a rich-text definition', async () => {
+    expect(await codes(project(report('Text.')))).toEqual([]);
+    expect(await codes(project(report('Text.'), settings('terms: words\n')))).toContain(
+      'stanza.yaml: invalid-terms: "terms" names the set "words", which is neither in "data" nor named by a table.',
+    );
+    const plain = '      term: { type: text, required: true }\n      definition: { type: text }\n';
+    expect(await codes(project(report('Text.'), settings(undefined, plain)))).toContain(
+      'stanza.yaml: invalid-terms: The terms of terms need a rich-text field "definition" in its record type term.',
+    );
+  });
+
+  it('is named for a glossary to draw from', async () => {
+    expect(await codes(project(report(`Text.\n\n${GLOSSARY}`), settings('')))).toContain(
+      'documents/report.stanza.md: toc-empty: The project names no list of terms ("terms" in stanza.yaml), so this glossary lists nothing. Define term makes one.',
+    );
+  });
+});
+
+describe('the glossary of a document in DOCX (ADR 0158)', () => {
+  it('lists the terms the document uses, in the order of the alphabet, with definitions', async () => {
+    const text = `A [weir](terms.stanza.md#tm1a2b3c4d/Weir) and a [pump](terms.stanza.md#tm1a2b3c4d/Pump), and the [weir](terms.stanza.md#tm1a2b3c4d/Weir) again.\n\n${GLOSSARY}`;
+    const xml = await built(project(report(text)), 'build/documents/report.docx');
+    expect(cells(xml)).toEqual([
+      'Term',
+      'Definition',
+      'Pump',
+      'A machine that moves water, see valve.',
+      'Weir',
+      'A low dam.',
+    ]);
+    // The uses go to the bookmarks of their rows in the glossary, in this file.
+    const anchors = [...xml.matchAll(/w:anchor="(_stanza_g1v2s3s4a5_[0-9a-f]{8})"/g)].map(
+      ([, name]) => name ?? '',
+    );
+    expect(anchors).toHaveLength(3);
+    for (const anchor of anchors) expect(xml).toContain(`w:name="${anchor}"`);
+    expect(xml).not.toContain('terms.docx');
+  });
+
+  it('is left out when the document uses no term, and a use links to the list elsewhere', async () => {
+    const xml = await built(
+      project(report(`Nothing here.\n\n${GLOSSARY}`)),
+      'build/documents/report.docx',
+    );
+    expect(cells(xml)).toEqual([]);
+    const other = await built(
+      project(report('A [pump](terms.stanza.md#tm1a2b3c4d/Pump).')),
+      'build/documents/report.docx',
+    );
+    // The link goes to the row of the list of terms, a bookmark of the other file.
+    expect(/<w:hyperlink [^>]*>/.exec(other)?.[0]).toContain('w:anchor="_stanza_tm1a2b3c4d_');
+    expect(other).not.toContain('w:name="_stanza_tm1a2b3c4d_');
+  });
+});

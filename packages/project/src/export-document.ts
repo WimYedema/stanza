@@ -3,7 +3,8 @@ import { applyDefaults, indexProjectReferences, indexReferences } from '@stanza/
 import { exportDocx } from '@stanza/export-docx';
 import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
 import { drawDocumentRecords, withRecordLinks, withoutOwnKeys } from './record-drawing.js';
-import { drawDocumentViews, viewData } from './views.js';
+import { drawDocumentViews, plainDataSets, viewData } from './views.js';
+import { drawDocumentGlossary, withGlossaryRows } from './glossary.js';
 import { PROJECT_FILE } from './files.js';
 import type { LoadedProject } from './load.js';
 import { referenceTargets } from './reference-links.js';
@@ -98,11 +99,13 @@ export async function documentBytes(
   // The views are drawn as tables from the data that was read (ADR 0111), and the fields of
   // records in sections as key-value tables (ADR 0118).
   const views = viewData(loaded.data);
+  // The glossary lists the terms of the project that the document uses (ADR 0158).
+  const glossary = drawDocumentGlossary(found.document, settings, plainDataSets(loaded.data));
   const effective = {
     ...drawDocumentRecords(
       withoutOwnKeys(
         withColumnAlignments(
-          drawDocumentViews(found.document, views, stylesheet.values),
+          drawDocumentViews(glossary.document, views, stylesheet.values),
           settings.recordTypes ?? [],
         ),
         settings.recordTypes ?? [],
@@ -128,7 +131,10 @@ export async function documentBytes(
     ...(source !== undefined ? { source } : {}),
     protection: options.protection ?? settings.reviewProtection ?? 'comments',
     otherTargets: referenceTargets(loaded.documents)(documentPath),
-    referredRows: referredRows(withRecordLinks(loaded, views), tableRows(loaded.data)),
+    referredRows: withGlossaryRows(
+      referredRows(withRecordLinks(loaded, views), tableRows(loaded.data)),
+      glossary,
+    ),
     ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
   });
   // The exporter checks the document again, so its findings repeat those of loading.

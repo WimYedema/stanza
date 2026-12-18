@@ -26,6 +26,7 @@ import {
 } from '@stanza/format';
 import { loadCoverImages } from './cover-images.js';
 import { loadData, type LoadedDataSet } from './data.js';
+import { checkGlossaries, checkTermsSet } from './glossary.js';
 import { checkDocumentViews, checkWrittenViews, viewData } from './views.js';
 import { loadDiagramPictures } from './diagram-pictures.js';
 import { loadFigureImages } from './figure-images.js';
@@ -309,7 +310,10 @@ export async function loadProject(
   diagnostics.push(...checkRowReferences(documents, references, tableRows(data.sets)));
   // The views of the documents are checked against the sets just read (ADR 0111).
   const views = viewData(data.sets);
+  // The list of terms has what a term needs, and a glossary has a list to draw from (ADR 0158).
+  diagnostics.push(...checkTermsSet(settings, data.sets));
   for (const { path, document } of documents) {
+    diagnostics.push(...inFile(path, checkGlossaries(document, settings)));
     diagnostics.push(...inFile(path, checkDocumentViews(document, views, stylesheet.values)));
     // Their written rows are what they give now (ADR 0120).
     diagnostics.push(...inFile(path, checkWrittenViews(document, path, views, stylesheet.values)));

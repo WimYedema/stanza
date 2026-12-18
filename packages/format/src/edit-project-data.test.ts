@@ -752,3 +752,24 @@ describe('steps', () => {
     expect(editProjectDataSteps(PROJECT, [])).toEqual({ ok: true, text: PROJECT });
   });
 });
+
+describe('the set of terms (ADR 0158)', () => {
+  const TERMS: DataPart = { part: 'terms' };
+
+  it('is named at the end of the file, read back, and changed', () => {
+    // A set that a table names is checked when it is read.
+    const named = edit(PROJECT, TERMS, { kind: 'add', value: 'terms' });
+    expect(named).toBe(`${PROJECT}terms: terms\n`);
+    expect(parseProject(named).settings.terms).toBe('terms');
+    expect(edit(named, TERMS, { kind: 'remove' })).toBe(PROJECT);
+  });
+
+  it('names a set with what a term needs', () => {
+    const typed = editProjectData(
+      'stanza-format: 1\nstylesheet: house.yaml\nrecord-types:\n  t:\n    fields:\n      term: { type: text }\ndata:\n  words: { source: words.csv, type: t }\n',
+      TERMS,
+      { kind: 'add', value: 'words' },
+    );
+    expect(typed.ok ? '' : typed.code).toBe('invalid-result');
+  });
+});

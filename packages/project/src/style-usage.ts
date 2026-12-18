@@ -202,7 +202,15 @@ export function styleUsage(
         }
         case 'stanza':
           if (block.kind === TOC_STANZA_KIND) {
-            const { depth, of } = readTocOptions(block.text).options;
+            const { depth, of, terms } = readTocOptions(block.text).options;
+            // A glossary is a table, in its table style (ADR 0158).
+            if (terms === true) {
+              const style = block.style ?? RESERVED_TABLE_STYLE;
+              tables.add(style, { kind, ...place(path, id) });
+              const cell = resolveTableStyle(stylesheet, style)?.cellStyle ?? BODY_STYLE;
+              paragraphs.add(cell, { kind: 'default', ...place(path, id) });
+              break;
+            }
             // A list of figures or tables is in one style of its own (ADR 0103).
             if (of !== undefined) {
               paragraphs.add(TABLE_OF_FIGURES_STYLE, { kind: 'default', ...place(path, id) });

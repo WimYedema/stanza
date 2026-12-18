@@ -4,7 +4,8 @@ import { exportDocx } from '@stanza/export-docx';
 import { applyProjectChecks } from './checks.js';
 import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
 import { drawDocumentRecords, withRecordLinks, withoutOwnKeys } from './record-drawing.js';
-import { drawDocumentViews, viewData } from './views.js';
+import { drawDocumentViews, plainDataSets, viewData } from './views.js';
+import { drawDocumentGlossary, withGlossaryRows } from './glossary.js';
 import { DOCUMENT_SUFFIX } from './files.js';
 import { loadProject } from './load.js';
 import { referenceTargets } from './reference-links.js';
@@ -112,15 +113,18 @@ export async function buildProject(
   // The rows that references point at get bookmarks (ADR 0121), also those that only a reference
   // field of a record names, which the build draws as a link (ADR 0142).
   const rows = referredRows(withRecordLinks(loaded, views), tableRows(loaded.data));
+  // The glossaries list the terms of the project that each document uses (ADR 0158).
+  const sets = plainDataSets(loaded.data);
   for (const { path, document } of built) {
     const source = stamps.get(path);
+    const glossary = drawDocumentGlossary(document, settings, sets);
     // The effective metadata has the project's defaults filled in, and the views are drawn as
     // tables from the data that was read (ADR 0111).
     const effective = {
       ...drawDocumentRecords(
         withoutOwnKeys(
           withColumnAlignments(
-            drawDocumentViews(document, views, stylesheet.values),
+            drawDocumentViews(glossary.document, views, stylesheet.values),
             settings.recordTypes ?? [],
           ),
           settings.recordTypes ?? [],
@@ -139,7 +143,7 @@ export async function buildProject(
       diagrams: loaded.diagramPictures,
       documentPath: path,
       otherTargets: targetsFor(path),
-      referredRows: rows,
+      referredRows: withGlossaryRows(rows, glossary),
       ...(source !== undefined ? { source } : {}),
       protection: options.protection ?? settings.reviewProtection ?? 'comments',
       ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
