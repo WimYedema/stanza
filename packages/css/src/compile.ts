@@ -1,8 +1,10 @@
 import {
   BODY_STYLE,
   CAPTION_STYLE,
+  NOTE_KINDS,
   breakStyles,
   resolveBreakStyle,
+  resolveNoteStyle,
   resolveCharacterStyle,
   resolveParagraphStyle,
   resolveTableStyle,
@@ -29,6 +31,7 @@ import {
   characterClass,
   listItemClass,
   markClass,
+  noteClass,
   paragraphClass,
   tableClass,
 } from './class-names.js';
@@ -376,6 +379,33 @@ class Compiler {
     return rules;
   }
 
+  /**
+   * The frame of a note of a kind (ADR 0157), from the note style it is drawn with: the border all
+   * round, the background, the padding and the space under it, and the label that heads it in its
+   * character style, or bold.
+   */
+  private noteRules(kind: (typeof NOTE_KINDS)[number]): string[] {
+    const style = resolveNoteStyle(this.stylesheet, kind);
+    const selector = `.${noteClass(kind)}`;
+    const frame: Declarations = new Map();
+    const color = style.border === undefined ? undefined : this.color(style.border.color);
+    if (style.border !== undefined && color !== undefined) {
+      frame.set('border', `${pt(style.border.widthPt)} solid ${color}`);
+    }
+    const background = style.background === undefined ? undefined : this.color(style.background);
+    if (background !== undefined) frame.set('background', background);
+    if (style.paddingPt !== undefined) frame.set('padding', pt(style.paddingPt));
+    if (style.spaceAfterPt !== undefined) frame.set('margin-bottom', pt(style.spaceAfterPt));
+    const label: Declarations = new Map([['content', cssString(style.label)]]);
+    const labelText =
+      style.labelStyle === undefined
+        ? undefined
+        : resolveCharacterStyle(this.stylesheet, style.labelStyle);
+    if (labelText === undefined) label.set('font-weight', '700');
+    else this.text(labelText, label);
+    return [this.rule([selector], frame), this.rule([`${selector}::before`], label)];
+  }
+
   compile(): string {
     const root = [...PAPER].map(([name, value]) => `  ${name}: ${value};`).join('\n');
     const rules: string[] = [
@@ -405,6 +435,7 @@ class Compiler {
       rules.push(...this.characterRule(name));
     for (const name of this.stylesheet.tableStyles.keys()) rules.push(...this.tableRules(name));
     for (const name of breakStyles(this.stylesheet).keys()) rules.push(...this.breakRules(name));
+    for (const kind of NOTE_KINDS) rules.push(...this.noteRules(kind));
     return `${rules.join('\n\n')}\n`;
   }
 }

@@ -18,6 +18,16 @@ tokens:
     cover-deep: '#0F2A3F'
     cover-muted: '#5F6B7A'
     cover-light: '#FFFFFF'
+    note: '#2E75B6'
+    note-surface: '#EAF2FA'
+    tip: '#2E8B57'
+    tip-surface: '#EAF5EE'
+    important: '#7B4FC2'
+    important-surface: '#F1ECF9'
+    warning: '#C28A1C'
+    warning-surface: '#FFF4E0'
+    caution: '#C2412D'
+    caution-surface: '#FBECE9'
   fonts:
     body: ['Calibri', 'Arial']
     mono: ['Consolas', 'Courier New']
@@ -181,6 +191,35 @@ table-styles:
     based-on: table
     border:
       inside-vertical: { width: 0.5, color: rule }
+
+# The frames of notes, one per kind (> [!WARNING]); a kind without a style is drawn as note.
+note-styles:
+  note:
+    label: 'Note'
+    border: { width: 1, color: note }
+    background: note-surface
+    padding: 6
+    space-after: 6
+  tip:
+    label: 'Tip'
+    based-on: note
+    border: { width: 1, color: tip }
+    background: tip-surface
+  important:
+    label: 'Important'
+    based-on: note
+    border: { width: 1, color: important }
+    background: important-surface
+  warning:
+    label: 'Warning'
+    based-on: note
+    border: { width: 1, color: warning }
+    background: warning-surface
+  caution:
+    label: 'Caution'
+    based-on: note
+    border: { width: 1, color: caution }
+    background: caution-surface
 
 # A document chooses its template in its properties: page, or page-cover for a cover page.
 page-templates:

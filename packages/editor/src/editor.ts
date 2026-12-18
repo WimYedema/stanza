@@ -1,4 +1,5 @@
 import { COLUMN_ALIGNMENT_META, ColumnAlignment } from './column-align.js';
+import { Notes, acceptNoteSuggestion, noteAt, type NoteAt, type NoteSuggestions } from './notes.js';
 import { ColumnMenu, type ColumnMenuRequest } from './column-menu.js';
 import { OWN_KEY_CLASS, OwnKeys, ROW_KEY_CLASS, keysShown, setShowKeys } from './own-keys.js';
 import { Editor, Extension, getMarkAttributes, type Extensions } from '@tiptap/core';
@@ -459,6 +460,8 @@ export interface StanzaEditorOptions {
    * undefined when nothing is offered any more (item 220). The editor takes the keys.
    */
   readonly onNumberSuggestions?: (suggestions: NumberSuggestions | undefined) => void;
+  /** Called when the kinds of note offered for a typed `> ` change (ADR 0157). */
+  readonly onNoteSuggestions?: (suggestions: NoteSuggestions | undefined) => void;
   /** Told the IDs of the collapsed headings whenever they change (ADR 0125). */
   readonly onCollapsedSections?: (ids: readonly string[]) => void;
   /** Draws the views of the document from the project's data (ADR 0111). */
@@ -524,6 +527,10 @@ export interface StanzaEditor {
   setEditable(editable: boolean): void;
   /** Inserts a reference to an offered figure or table, by its place in the list (item 220). */
   acceptNumberSuggestion(index: number): boolean;
+  /** Makes the paragraph of a typed `> ` a note of the kind offered at `index` (ADR 0157). */
+  acceptNoteSuggestion(index: number): boolean;
+  /** The note the cursor is in, for the Properties tab (ADR 0157). */
+  noteAt(): NoteAt | undefined;
   /** Gives the images of the figures, by `src`, and draws the figures again with them. */
   setFigureImages(images: ReadonlyMap<string, string>): void;
   /**
@@ -823,6 +830,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         recordTypes: () => recordTypes,
       }),
       ColumnAlignment.configure({ recordTypes: () => recordTypes }),
+      Notes.configure({ changed: options.onNoteSuggestions }),
       OwnKeys.configure({
         recordTypes: () => recordTypes,
         shown: options.showKeys === true,
@@ -957,6 +965,8 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         ? undefined
         : recordViewAt(editor.state.doc, records, editor.state.selection.from),
     getRecords: () => (records === undefined ? [] : recordViews(editor.state.doc, records)),
+    acceptNoteSuggestion: (index) => acceptNoteSuggestion(editor.view, index),
+    noteAt: () => noteAt(editor.state),
     acceptNumberSuggestion: (index) => {
       const accepted = acceptNumberSuggestion(editor.view, stylesheet, index, records);
       if (accepted) editor.view.focus();

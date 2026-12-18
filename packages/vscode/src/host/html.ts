@@ -92,7 +92,7 @@ ${CHROME_CSS}
   #references input, #links input, #figures input[type="text"] { box-sizing: border-box; width: 100%; padding: 6px 8px;
     font: 13px var(--vscode-font-family, sans-serif); background: var(--vscode-input-background, #3c3c3c);
     color: var(--vscode-input-foreground, #cccccc); border: 0; border-bottom: 1px solid var(--vscode-widget-border, #454545); }
-  :where(#references, #links, #figures, #numbers) button { padding: 2px 10px; border: 1px solid var(--vscode-button-border, transparent);
+  :where(#references, #links, #figures, #numbers, #note-kinds) button { padding: 2px 10px; border: 1px solid var(--vscode-button-border, transparent);
     border-radius: 2px; background: var(--vscode-button-secondaryBackground, #313131);
     color: var(--vscode-button-secondaryForeground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
   #figures .row { display: flex; gap: 8px; align-items: center; padding: 6px 8px; flex-wrap: wrap; }
@@ -113,14 +113,14 @@ ${CHROME_CSS}
     background: var(--vscode-button-secondaryBackground, #313131); color: var(--vscode-button-secondaryForeground, #cccccc);
     font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
   #editor .diagram-source .diagram-note { margin-left: auto; color: var(--vscode-descriptionForeground, #9d9d9d); font-size: 11px; }
-  #numbers { position: fixed; z-index: 5; width: min(420px, 90vw); background: var(--vscode-editorWidget-background, #252526);
+  #numbers, #note-kinds { position: fixed; z-index: 5; width: min(420px, 90vw); background: var(--vscode-editorWidget-background, #252526);
     color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc)); font: 13px var(--vscode-font-family, sans-serif); border: 1px solid var(--vscode-widget-border, #454545);
     box-shadow: 0 4px 12px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); }
-  #numbers ul { margin: 0; padding: 0; list-style: none; max-height: 40vh; overflow-y: auto; }
-  #numbers li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
+  #numbers ul, #note-kinds ul { margin: 0; padding: 0; list-style: none; max-height: 40vh; overflow-y: auto; }
+  #numbers li, #note-kinds li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
-  #numbers li[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
-  #numbers .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
+  #numbers li[aria-selected="true"], #note-kinds li[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
+  #numbers .hint, #note-kinds .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
   /* The menu of a hint (ADR 0132), at its button in the margin, as VS Code's quick fix menu is. */
   #hint-menu, #column-menu { position: fixed; z-index: 5; width: min(320px, 90vw); padding: 4px 0; background: var(--vscode-editorWidget-background, #252526);
     color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc)); font: 13px var(--vscode-font-family, sans-serif); border: 1px solid var(--vscode-widget-border, #454545);
@@ -214,6 +214,12 @@ ${CHROME_CSS}
   #inspector .metadata .metadata-actions { position: sticky; bottom: -24px; background: var(--vscode-sideBar-background, #252526); padding: 4px 0 8px; }
   #desk { padding: 12px 0 48px; overflow-x: auto; }
   /* The Problems tab (item 255): each problem a link to its block, with its code and its fix. */
+  aside.stanza-note { margin: 0 0 8pt; padding: 6pt 10pt; border-left: 3pt solid #4a78c2; background: rgba(74, 120, 194, 0.08); }
+  aside.stanza-note::before { content: attr(data-label); display: block; font-weight: bold; margin-bottom: 2pt; }
+  aside.stanza-note-tip { border-left-color: #2e8b57; background: rgba(46, 139, 87, 0.08); }
+  aside.stanza-note-important { border-left-color: #7b4fc2; background: rgba(123, 79, 194, 0.08); }
+  aside.stanza-note-warning { border-left-color: #c28a1c; background: rgba(194, 138, 28, 0.1); }
+  aside.stanza-note-caution { border-left-color: #c2412d; background: rgba(194, 65, 45, 0.08); }
   #inspector .problems li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 8px; }
   #inspector .problems .problem-link { flex: 1 1 100%; padding: 0; border: 0; background: transparent; color: inherit;
     text-align: left; cursor: pointer; overflow-wrap: anywhere; }
@@ -284,6 +290,7 @@ ${CHROME_CSS}
   <div id="links" hidden></div>
   <div id="figures" hidden></div>
   <div id="numbers" hidden></div>
+  <div id="note-kinds" hidden></div>
 <div id="hint-menu" hidden></div>
 <div id="column-menu" hidden></div>
   <div id="desk" class="paper" data-vscode-context='{"webviewSection": "editor"}'>

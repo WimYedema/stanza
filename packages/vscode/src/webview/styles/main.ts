@@ -245,6 +245,8 @@ const theme = createThemePanel({
         showView('layout');
         if (latest !== undefined) drawParts(latest);
         return;
+      // Note styles are edited in the stylesheet's text until the style editor has them.
+      case 'note-style':
       case 'diagrams':
         return;
     }

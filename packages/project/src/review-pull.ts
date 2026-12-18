@@ -189,6 +189,8 @@ function blockText(block: Block): string {
       return [block.alt, plain(block.caption ?? [])].join(' ').trim();
     case 'break':
       return '';
+    case 'note':
+      return block.blocks.map(blockText).join(' ');
     default:
       return block.text;
   }

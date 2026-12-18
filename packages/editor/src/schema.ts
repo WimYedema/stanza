@@ -453,6 +453,48 @@ const cellAttributes = (): Attributes => ({
   colwidth: plain(),
 });
 
+/** The labels of the kinds of note, as the editor heads them until the stylesheet does (ADR 0157). */
+export const NOTE_LABELS: Readonly<Record<string, string>> = {
+  note: 'Note',
+  tip: 'Tip',
+  important: 'Important',
+  warning: 'Warning',
+  caution: 'Caution',
+};
+
+/**
+ * A note set apart in a frame (ADR 0157): its kind, and paragraphs and lists. The frame and its
+ * label are drawn from its class and `data-label`; the text is its own.
+ */
+const NoteNode = Node.create({
+  name: 'note',
+  group: 'block',
+  content: 'cellBlock+',
+  defining: true,
+  addAttributes: () => ({
+    id,
+    style,
+    suppress,
+    kind: { default: 'note', rendered: false },
+  }),
+  parseHTML: () => [{ tag: 'aside.stanza-note' }],
+  renderHTML: ({ node, HTMLAttributes }) => {
+    const kind = String(node.attrs['kind']);
+    return [
+      'aside',
+      {
+        ...HTMLAttributes,
+        class: [HTMLAttributes['class'], 'stanza-note', `stanza-note-${kind}`]
+          .filter((each) => typeof each === 'string' && each !== '')
+          .join(' '),
+        'data-label': NOTE_LABELS[kind] ?? 'Note',
+        role: 'note',
+      },
+      0,
+    ];
+  },
+});
+
 const TableNode = Table.configure({ resizable: false }).extend({
   group: 'block listItemBlock captionable',
   content: 'tableRow*',
@@ -636,6 +678,7 @@ export function schemaExtensions(schemes: () => LinkSchemes = () => ({})): Exten
     Break,
     StanzaBlock,
     Figure,
+    NoteNode,
     captionNode('above'),
     captionNode('below'),
     RecordFields,

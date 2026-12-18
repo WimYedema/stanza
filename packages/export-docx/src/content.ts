@@ -23,6 +23,7 @@ import {
   resolveLink,
   type LinkSchemes,
   resolveBreakStyle,
+  resolveNoteStyle,
   resolveTableStyle,
   type Block,
   type ColumnAlign,
@@ -44,6 +45,7 @@ import {
   type ListItemBlock,
   type NodeId,
   type PageTemplate,
+  type Note,
   type Paragraph as ParagraphBlock,
   type StyleName,
   type Stylesheet,
@@ -73,6 +75,7 @@ import { MAX_LIST_LEVEL, type ListNumbering } from './list-numbering.js';
 import type { PageGeometry } from './page.js';
 import type { RunContext, RunStyles } from './run-styles.js';
 import { wordStyleId, wordStyleName } from './style-ids.js';
+import { noteFrameStyleId } from './table-styles.js';
 import { buildToc } from './toc.js';
 
 export interface BuildContext {
@@ -809,6 +812,56 @@ function below(caption: Paragraph): Paragraph {
 export type Child = Paragraph | Table | TableOfContents;
 
 /** Maps the blocks of a document. Blocks that cannot be mapped yet are reported and left out. */
+/**
+ * A note (ADR 0157) as a table of one cell in the frame style of its note style, as the spike in
+ * Word found best: the border and the background frame the whole note. The row is kept whole, and
+ * the table has no caption, so it is no table to the lists and the references. The label heads
+ * it, in the note style's character style or strong, then its paragraphs in the note style's
+ * paragraph style and its lists.
+ */
+function noteTable(note: Note, path: string, context: BuildContext): Table {
+  const style = resolveNoteStyle(context.stylesheet, note.kind, note.style);
+  const paragraphStyle = style.paragraphStyle ?? BODY_STYLE;
+  const label: ParagraphBlock = {
+    type: 'paragraph',
+    style: paragraphStyle,
+    ...(note.id !== undefined ? { id: note.id } : {}),
+    content: [
+      {
+        type: 'text',
+        text: style.label,
+        marks: [
+          style.labelStyle === undefined
+            ? { type: 'strong' }
+            : { type: 'style', name: style.labelStyle },
+        ],
+      },
+    ],
+  };
+  const children = [
+    textBlock(label, undefined, context),
+    ...note.blocks.flatMap((block, index): (Paragraph | Table)[] =>
+      block.type === 'paragraph'
+        ? [textBlock({ ...block, style: block.style ?? paragraphStyle }, undefined, context)]
+        : buildList(block, 0, undefined, `${path}.blocks[${String(index)}]`, context),
+    ),
+  ];
+  const built = new Table({
+    style: noteFrameStyleId(style.name),
+    tableLook: { firstRow: false, lastRow: false, noHBand: true, noVBand: true },
+    layout: TableLayoutType.AUTOFIT,
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        cantSplit: true,
+        children: [new TableCell({ width: { size: 100, type: WidthType.PERCENTAGE }, children })],
+      }),
+    ],
+  });
+  if (style.spaceAfterPt !== undefined) spaceAfter.set(built, style.spaceAfterPt);
+  return built;
+}
+
 export function buildBlocks(blocks: readonly Block[], context: BuildContext): Child[] {
   const paragraphs: Child[] = [];
   blocks.forEach((block, index) => {
@@ -847,6 +900,9 @@ export function buildBlocks(blocks: readonly Block[], context: BuildContext): Ch
       case 'stanza':
         if (block.kind === TOC_STANZA_KIND) paragraphs.push(...buildToc(block, blocks, context));
         else unsupported(block, path, context);
+        break;
+      case 'note':
+        paragraphs.push(noteTable(block, path, context));
         break;
     }
   });

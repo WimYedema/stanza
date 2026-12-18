@@ -61,6 +61,7 @@ const CODES = {
   'widths-not-table': reading('warning'),
   'widths-mismatch': reading('warning'),
   'align-not-table': reading('warning'),
+  'note-content': reading('warning'),
   'align-mismatch': reading('warning'),
   'type-not-table': reading('warning'),
   // set="…" on a table without type="…" (ADR 0151).

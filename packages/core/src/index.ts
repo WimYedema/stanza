@@ -41,10 +41,12 @@ export type {
   StyleMark,
   Table,
   ColumnAlign,
+  Note,
+  NoteKind,
   TableCell,
   Text,
 } from './document.js';
-export { inlineText, isDiagram } from './document.js';
+export { NOTE_KINDS, inlineText, isDiagram } from './document.js';
 export { documentInlines, hasNumberReference } from './inlines.js';
 export { normalizeDocument, normalizeInlines, tidyBreaks } from './normalize.js';
 export {
@@ -318,6 +320,8 @@ export {
 } from './data-sets.js';
 export {
   BUILT_IN_BREAK_STYLE,
+  BUILT_IN_NOTE_STYLE,
+  DEFAULT_NOTE_STYLE,
   BUILT_IN_PAGE_TEMPLATE,
   COVER_ALIGNMENTS,
   DEFAULT_BREAK_STYLE,
@@ -338,6 +342,7 @@ export {
   type BandedRows,
   type Border,
   type BreakStyle,
+  type NoteStyle,
   type CharacterStyle,
   type ColorValue,
   type Cover,
@@ -380,10 +385,13 @@ export {
 } from './stylesheet.js';
 export {
   breakStyles,
+  noteStyles,
+  noteKindLabel,
   inheritanceChain,
   markAllowed,
   propertyState,
   resolveBreakStyle,
+  resolveNoteStyle,
   resolveCharacterStyle,
   resolveParagraphStyle,
   resolveTableStyle,
@@ -392,6 +400,7 @@ export {
   type InheritanceChain,
   type PropertyState,
   type ResolvedBreakStyle,
+  type ResolvedNoteStyle,
   type ResolvedParagraphStyle,
   type ResolvedTableStyle,
 } from './style-resolution.js';

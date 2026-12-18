@@ -3,6 +3,7 @@ import {
   captionKind,
   writtenCaption,
   isDiagram,
+  NOTE_KINDS,
   isNodeId,
   isRecordName,
   isStyleName,
@@ -20,6 +21,7 @@ import {
   type ListItemBlock,
   type Mark,
   type NodeId,
+  type Note,
   type Paragraph,
   type StyleName,
   type ColumnAlign,
@@ -159,8 +161,18 @@ function figureJson(figure: Figure): JSONContent {
   };
 }
 
+/** A note (ADR 0157): its kind, and its paragraphs and lists, at least an empty paragraph. */
+function noteJson(note: Note): JSONContent {
+  return {
+    type: 'note',
+    attrs: attributes(note, { kind: note.kind }),
+    content: note.blocks.length === 0 ? [{ type: 'paragraph' }] : note.blocks.map(itemBlockJson),
+  };
+}
+
 function blockJson(block: Block): JSONContent {
   if (block.type === 'figure') return figureJson(block);
+  if (block.type === 'note') return noteJson(block);
   if (block.type !== 'heading') return itemBlockJson(block);
   return {
     type: 'heading',
@@ -519,8 +531,30 @@ class Reader {
     };
   }
 
+  /** A note (ADR 0157): its kind, and its paragraphs and lists, which take no ID or style. */
+  private note(node: EditorNode, path: string): Note {
+    const kind: unknown = node.attrs['kind'];
+    const found = NOTE_KINDS.find((each) => each === kind);
+    if (found === undefined)
+      this.problem('A note is a note, tip, important, warning or caution.', path);
+    const blocks: CellBlock[] = [];
+    node.forEach((child, _offset, index) => {
+      const here = `${path}.blocks[${String(index)}]`;
+      const block = this.itemBlock(child, here);
+      if (block === undefined) return;
+      if (block.type !== 'paragraph' && block.type !== 'list') {
+        this.problem(`A note holds paragraphs and lists, not ${block.type} blocks.`, here);
+        return;
+      }
+      if (block.type === 'paragraph' && block.content.length === 0) return;
+      blocks.push(block);
+    });
+    return { type: 'note', ...this.base(node, path), kind: found ?? 'note', blocks };
+  }
+
   block(node: EditorNode, path: string): Block | undefined {
     if (node.type.name === 'figure') return this.figure(node, path);
+    if (node.type.name === 'note') return this.note(node, path);
     if (isCaption(node)) {
       return { type: 'paragraph', style: CAPTION_STYLE, content: this.inlines(node, path) };
     }

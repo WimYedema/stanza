@@ -1,5 +1,10 @@
 import {
+  BODY_STYLE,
+  resolveNoteStyle,
+  resolveParagraphStyle,
+  type ParagraphProps,
   resolveTableStyle,
+  type NoteKind,
   type Border,
   type ColorValue,
   type StyleName,
@@ -48,6 +53,21 @@ function runPropertiesXml(text: TextProps, stylesheet: Stylesheet): string {
     highlight === undefined ? '' : `<w:shd w:val="clear" w:color="auto" w:fill="${highlight}"/>`,
   ].join('');
   return parts === '' ? '' : `<w:rPr>${parts}</w:rPr>`;
+}
+
+/** The spacing of a paragraph style, in schema order, for a table style to repeat. */
+function spacingXml(props: ParagraphProps): string {
+  const line = props.lineSpacing;
+  const attributes = [
+    props.spaceBeforePt === undefined ? '' : ` w:before="${String(twips(props.spaceBeforePt))}"`,
+    props.spaceAfterPt === undefined ? '' : ` w:after="${String(twips(props.spaceAfterPt))}"`,
+    line === undefined
+      ? ''
+      : line.rule === 'multiple'
+        ? ` w:line="${String(Math.round(line.factor * 240))}" w:lineRule="auto"`
+        : ` w:line="${String(twips(line.pt))}" w:lineRule="${line.rule === 'at-least' ? 'atLeast' : 'exact'}"`,
+  ].join('');
+  return attributes === '' ? '' : `<w:pPr><w:spacing${attributes}/></w:pPr>`;
 }
 
 function tableStyleXml(name: StyleName, stylesheet: Stylesheet): string {
@@ -110,10 +130,73 @@ function tableStyleXml(name: StyleName, stylesheet: Stylesheet): string {
   );
 }
 
-/** The `externalStyles` part of the package: every declared table style. */
-export function tableStylesXml(stylesheet: Stylesheet): string {
-  const styles = [...stylesheet.tableStyles.keys()]
-    .map((name) => tableStyleXml(name, stylesheet))
+/**
+ * The Word table style of the frame of a note (ADR 0157). Its ID and name have "Frame" after the
+ * style's, so that a note style never takes the Word style of a paragraph style of the same name.
+ */
+export function noteFrameStyleId(name: StyleName): string {
+  return `${wordStyleId(name)}Frame`;
+}
+
+/**
+ * The frame of a note as a table style, from the note style that a note of a kind is drawn with:
+ * the border all round, the background of the cell, the padding as its margins.
+ */
+function noteStyleXml(kind: NoteKind, style: StyleName | undefined, stylesheet: Stylesheet) {
+  const resolved = resolveNoteStyle(stylesheet, kind, style);
+  const borders = ['top', 'left', 'bottom', 'right']
+    .map((tag) => side(tag, resolved.border, stylesheet))
     .join('');
+  const padding = resolved.paddingPt === undefined ? undefined : String(twips(resolved.paddingPt));
+  const margins =
+    padding === undefined
+      ? ''
+      : ['top', 'left', 'bottom', 'right']
+          .map((tag) => `<w:${tag} w:w="${padding}" w:type="dxa"/>`)
+          .join('');
+  const fill =
+    resolved.background === undefined
+      ? undefined
+      : colorHex(stylesheet.tokens, resolved.background);
+  const tblPr =
+    borders === '' && margins === ''
+      ? ''
+      : `<w:tblPr>${borders === '' ? '' : `<w:tblBorders>${borders}</w:tblBorders>`}${margins === '' ? '' : `<w:tblCellMar>${margins}</w:tblCellMar>`}</w:tblPr>`;
+  const tcPr =
+    fill === undefined
+      ? ''
+      : `<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${fill}"/></w:tcPr>`;
+  // Word and LibreOffice let a table style win over Normal in its cells, and fall back to the
+  // document defaults where the table style says nothing; so the frame repeats the look of the
+  // note's paragraph style, which a note of body text would otherwise lose.
+  const text = resolveParagraphStyle(stylesheet, resolved.paragraphStyle ?? BODY_STYLE);
+  const look =
+    text === undefined ? '' : spacingXml(text.paragraph) + runPropertiesXml(text.text, stylesheet);
+  return (
+    `<w:style w:type="table" w:customStyle="1" w:styleId="${noteFrameStyleId(resolved.name)}">` +
+    `<w:name w:val="${escape(`${wordStyleName(resolved.name, stylesheet.noteStyles?.get(resolved.name)?.label)} frame`)}"/><w:basedOn w:val="TableNormal"/>` +
+    `<w:uiPriority w:val="59"/>${look}${tblPr}${tcPr}</w:style>`
+  );
+}
+
+/** A note as the frame style names it: its kind and the style of its annotation. */
+export interface NoteUse {
+  readonly kind: NoteKind;
+  readonly style?: StyleName;
+}
+
+/**
+ * The `externalStyles` part of the package: every declared table style, and the frame of each note
+ * style that a note of the document is drawn with.
+ */
+export function tableStylesXml(stylesheet: Stylesheet, notes: readonly NoteUse[] = []): string {
+  const frames = new Map<string, string>();
+  for (const note of notes) {
+    const name = resolveNoteStyle(stylesheet, note.kind, note.style).name;
+    if (!frames.has(name)) frames.set(name, noteStyleXml(note.kind, note.style, stylesheet));
+  }
+  const styles =
+    [...stylesheet.tableStyles.keys()].map((name) => tableStyleXml(name, stylesheet)).join('') +
+    [...frames.values()].join('');
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${NAMESPACE}">${styles}</w:styles>`;
 }

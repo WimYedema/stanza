@@ -447,8 +447,19 @@ GitHub issue #46, 2026-12-09. Some page breaks need no page model: before a head
 ### B-420: Notes and warnings, design and ADR first
 
 - size: M
+- done: 2026-12-18
 
 GitHub issue #43, 2026-12-08. Authors want a paragraph or two set apart in a frame: a note, a warning, an important point. Today they use a table of one cell, which is a table to the lists of tables and the references. GitHub's alerts are the form to use, since they read as a note on GitHub and as a quote anywhere else: `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`, followed by paragraphs and lists. A block quote is not part of the dialect today (`blockquote-unsupported`). The stylesheet gets a frame style per kind (border, background, padding, and a label such as "Warning" with its own text style), which is the box that ADR 0006 left for later in place of paragraph borders. DOCX: a table of one cell in a table style of its own, kept out of the list of tables and with its rows kept whole, or paragraph borders and shading; a spike in Word decides. The ADR also decides whether a plain block quote, with no kind, comes with it, and the editor command. Asked for by the product owner.
+
+Built in part (ADR 0157): the file, the editor and the checks. A GitHub alert, `> [!NOTE]`, TIP, IMPORTANT, WARNING or CAUTION in any case, at the top level is a note: a block of its own with its kind, its paragraphs and lists, and an ID and a style from its annotation; `stanza format` writes it as an alert with the kind in capitals. Another block in it is reported (`note-content`) and kept after it; a quote that is no alert stays unsupported. In the editor a note is a frame with its label; typing `>` and a space at the start of a paragraph offers the five kinds, Note first, and Enter, Tab or a click makes the note, as one step for Undo, while typing on or Escape keeps `>` . Insert has Note, and the Properties tab has the kind of the note the cursor is in. Its paragraphs and lists are checked as those of a cell. The spike in Word (T-22, `spike-findings`) chose a table of one cell. Built with it: `note-styles` in the stylesheet, a style per kind with a `border` all round, a `background`, `padding`, `space-after`, the `label` that heads the note, which is also its name in the editor, a `label-style` and a `paragraph-style`. A kind without a style is drawn with `note`, keeping its own word, and a stylesheet without `note` has a built-in grey one; the default stylesheet of a new project has all five, each in its own colour. In the DOCX a note is a table of one cell in a table style of its own (`WarningFrame`, "Warning frame"), with its row kept whole and no caption, so it is no table to the lists and references; the frame style repeats the look of the note's paragraph style, which Word and LibreOffice otherwise take from the document defaults in a table. The editor draws each kind's frame and label from its style. Left for B-435: note styles in the style editor.
+
+<!-- stanza: #95xmhdq5mc -->
+### B-435: Note styles in the style editor
+
+- size: S
+- depends-on: B-420
+
+The style editor shows paragraph, character, table and break styles; note styles (ADR 0157) are edited in the stylesheet's text. Show them as a family of their own, with a sample of a frame per kind, their border, background, padding, label and the two styles, and + Add; a token that a note style uses opens it. In the document editor, the paragraphs of a note take the note style's paragraph style, as they do in the DOCX.
 
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references

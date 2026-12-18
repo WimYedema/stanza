@@ -14,6 +14,7 @@ import {
   type BandedRows,
   type Border,
   type BreakStyle,
+  type NoteStyle,
   type CaptionKind,
   type CaptionNumbering,
   type CaptionStyle,
@@ -344,6 +345,34 @@ function readBreakStyle(map: Data, path: string, report: Report): BreakStyle {
   return style;
 }
 
+/**
+ * A style of a note (ADR 0157): the border all round, the background, the padding, the label with
+ * its character style, and the paragraph style of the note's text.
+ */
+function readNoteStyle(map: Data, path: string, report: Report): NoteStyle {
+  checkKeys(map, propertyKeys('note-style'), path, report);
+  const style: Mutable<NoteStyle> = {};
+  const basedOn = readName(map, 'based-on', path, report);
+  if (basedOn !== undefined) style.basedOn = basedOn;
+  const label = readString(map, 'label', path, report);
+  if (label !== undefined) style.label = label;
+  const suppress = readSuppress(map, path, report);
+  if (suppress !== undefined) style.suppress = suppress;
+  const border = readBorder(map, 'border', path, report);
+  if (border !== undefined) style.border = border;
+  const background = readColor(map, 'background', path, report);
+  if (background !== undefined) style.background = background;
+  const padding = readNumber(map, 'padding', path, report);
+  if (padding !== undefined) style.paddingPt = padding;
+  const labelStyle = readName(map, 'label-style', path, report);
+  if (labelStyle !== undefined) style.labelStyle = labelStyle;
+  const paragraphStyle = readName(map, 'paragraph-style', path, report);
+  if (paragraphStyle !== undefined) style.paragraphStyle = paragraphStyle;
+  const spaceAfter = readNumber(map, 'space-after', path, report);
+  if (spaceAfter !== undefined) style.spaceAfterPt = spaceAfter;
+  return style;
+}
+
 function readTableOfContents(data: Data, report: Report): TableOfContentsOptions {
   const path = 'table-of-contents';
   if (data[path] === undefined) return DEFAULT_TABLE_OF_CONTENTS;
@@ -535,6 +564,7 @@ export function parseStylesheet(
       'character-styles',
       'table-styles',
       'break-styles',
+      'note-styles',
       'page-templates',
       'table-of-contents',
       'captions',
@@ -574,6 +604,10 @@ export function parseStylesheet(
     data['break-styles'] === undefined
       ? undefined
       : readSection(data, 'break-styles', (m, p) => readBreakStyle(m, p, report), report);
+  const noteStyles =
+    data['note-styles'] === undefined
+      ? undefined
+      : readSection(data, 'note-styles', (m, p) => readNoteStyle(m, p, report), report);
   const captions = readCaptions(data, report);
   const referenceCase = readReferenceCase(data, report);
   const headings = readHeadingWords(data, report);
@@ -582,6 +616,7 @@ export function parseStylesheet(
   const withCaptions: Stylesheet = {
     ...stylesheet,
     ...(breakStyles === undefined ? {} : { breakStyles }),
+    ...(noteStyles === undefined ? {} : { noteStyles }),
     ...(captions === undefined ? {} : { captions }),
     ...(referenceCase === undefined ? {} : { referenceCase }),
     ...(headings === undefined ? {} : { headings }),

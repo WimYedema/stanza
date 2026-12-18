@@ -32,6 +32,7 @@ import type { StyleName } from './style-name.js';
 import {
   resolveParagraphStyle,
   breakStyles,
+  noteStyles,
   resolveTableStyle,
   type ResolvedParagraphStyle,
 } from './style-resolution.js';
@@ -453,7 +454,9 @@ export function validateDocument(
           ? stylesheet.tableStyles.has(block.style)
           : block.type === 'break'
             ? breakStyles(stylesheet).has(block.style)
-            : stylesheet.paragraphStyles.has(block.style);
+            : block.type === 'note'
+              ? noteStyles(stylesheet).has(block.style)
+              : stylesheet.paragraphStyles.has(block.style);
       if (known) style = block.style;
       else {
         report(
@@ -509,6 +512,12 @@ export function validateDocument(
         checkNotNumbered(style ?? CODE_STYLE, path, block.id);
         break;
       case 'break':
+        break;
+      case 'note':
+        // The paragraphs and lists of a note, in the paragraph style, as those of a cell are.
+        block.blocks.forEach((child, index) => {
+          checkCellBlock(child, BODY, `${path}.blocks[${String(index)}]`);
+        });
         break;
       case 'stanza':
         if (!KNOWN_STANZA_KINDS.includes(block.kind)) {
