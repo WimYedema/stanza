@@ -313,3 +313,13 @@ Findings:
 So the exporter of B-420 writes a note as a table of one cell in a table style of its own, with its row kept whole, as ADR 0157 allows, and B-431 can go on to an ADR with the figure-space padding.
 
 Not yet tested: which of Word desktop, Word online and LibreOffice each finding holds in, a note that crosses a page (the row is kept whole, so a note longer than a page is the open case), a screen reader, and the four variants and fonts of T-23 one by one.
+
+The numbers of T-23 in Word desktop and Word online, looked at by the product owner on 2026-12-18 and measured in a screenshot of Word online, in Calibri, Aptos and Arial:
+
+- **Word desktop lines up every form with figure spaces**, and so does the PDF that Word online makes.
+- **The editor of Word online moves the row that has no padding.** In "figure spaces, then the unit" and "figure spaces at the end", 0.125, the only value with the longest fraction, sits 6 to 9 pixels to the right of the others, so its decimal mark does not line up; the rows with padding line up with each other. The unit moves with it.
+- **Padding before a zero-width no-break space lines up in Word online too**: the decimal marks are within 2 pixels in Calibri and on the same pixel in Aptos and Arial, with the whole numbers ending just before them.
+- **No-break spaces in place of figure spaces do not line up** anywhere, as expected: they are narrower than a figure.
+- **Figures of one width and the two spaces are there** in Calibri, Aptos and Arial. Cambria was not in the screenshot.
+
+So a value is written as its digits, its padding, and a zero-width no-break space, in every row. Not yet tested: that form with the unit after it, which `scripts/spike-samples.mjs` now writes as a fifth variant; Cambria; and LibreOffice, for which there is no install to try it with.
