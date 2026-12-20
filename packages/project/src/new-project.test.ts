@@ -45,6 +45,8 @@ describe('createProject', () => {
       agentInstructions: 'written',
     });
     expect(files['AGENTS.md']).toBe(AGENT_INSTRUCTIONS);
+    // Git leaves out the build output, so that a build is no change (B-436).
+    expect(files['.gitignore']).toBe('build/\n');
     expect(files['stanza.yaml']).toBe(
       "stanza-format: 1\ntitle: 'My Report'\nstylesheet: 'styles/default.yaml'\n",
     );

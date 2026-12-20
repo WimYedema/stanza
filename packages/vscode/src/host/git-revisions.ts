@@ -105,9 +105,13 @@ const LOG_ENTRIES = 1000;
  * What VS Code's Git says of the commit that is built, for the version and the date of the build
  * (ADR 0153), as `git` says it on the command line: the tags of the commit, those before it, the
  * nearest first, whether the project's files have changes, and the date of the commit. Undefined
- * without Git, a repository or a commit, or with a Git extension too old to list tags.
+ * without Git, a repository or a commit, or with a Git extension too old to list tags. The output
+ * folder is no change: the build writes it (B-436).
  */
-export function vscodeGitBuildState(root: vscode.Uri): () => Promise<GitBuildState | undefined> {
+export function vscodeGitBuildState(
+  root: vscode.Uri,
+  outDir = 'build',
+): () => Promise<GitBuildState | undefined> {
   return async () => {
     const repository = (await gitApi())?.getRepository(root) ?? undefined;
     if (repository?.getRefs === undefined || repository.log === undefined) return undefined;
@@ -130,10 +134,12 @@ export function vscodeGitBuildState(root: vscode.Uri): () => Promise<GitBuildSta
       tagsOf.set(ref.commit, [...(tagsOf.get(ref.commit) ?? []), ref.name]);
     }
     const prefix = `${root.toString()}/`;
+    const output = `${prefix}${outDir}/`;
     const { workingTreeChanges, indexChanges, untrackedChanges = [] } = repository.state;
-    const changed = [...workingTreeChanges, ...indexChanges, ...untrackedChanges].some((change) =>
-      change.uri.toString().startsWith(prefix),
-    );
+    const changed = [...workingTreeChanges, ...indexChanges, ...untrackedChanges].some((change) => {
+      const uri = change.uri.toString();
+      return uri.startsWith(prefix) && !uri.startsWith(output);
+    });
     const date = commits[0]?.hash === commit ? commits[0].commitDate : undefined;
     return {
       tags: tagsOf.get(commit) ?? [],

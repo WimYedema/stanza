@@ -59,7 +59,7 @@ describe('gitBuildState (ADR 0153)', () => {
     'tag --points-at HEAD': '',
     'log --simplify-by-decoration --decorate=full --format=%D HEAD':
       'HEAD -> refs/heads/main, refs/remotes/origin/main\ntag: refs/tags/nightly\ntag: refs/tags/v1.1, tag: refs/tags/v1.1-rc\n\ntag: refs/tags/v1.0\n',
-    'status --porcelain=v1 -z --untracked-files=all -- .': '',
+    'status --porcelain=v1 -z --untracked-files=all -- . :(exclude)build': '',
     // 2026-12-15T09:20:30Z
     'log -1 --format=%ct HEAD': '1797326430\n',
   };
@@ -76,10 +76,27 @@ describe('gitBuildState (ADR 0153)', () => {
   });
 
   it('says the project has changes when Git says so, or cannot say', async () => {
-    const changed = { ...state, 'status --porcelain=v1 -z --untracked-files=all -- .': ' M a\0' };
+    const status = 'status --porcelain=v1 -z --untracked-files=all -- . :(exclude)build';
+    const changed = { ...state, [status]: ' M a\0' };
     expect((await gitBuildState('/x', fakeGit(changed))())?.changed).toBe(true);
-    const unknown = { ...state, 'status --porcelain=v1 -z --untracked-files=all -- .': undefined };
+    const unknown = { ...state, [status]: undefined };
     expect((await gitBuildState('/x', fakeGit(unknown))())?.changed).toBe(true);
+  });
+
+  it('leaves the output folder out of the changes (B-436)', async () => {
+    const out = {
+      ...state,
+      'status --porcelain=v1 -z --untracked-files=all -- . :(exclude)out': '',
+    };
+    expect((await gitBuildState('/x', fakeGit(out), 'out')())?.changed).toBe(false);
+  });
+
+  it('leaves the output folder out of the changes (B-436)', async () => {
+    const out = {
+      ...state,
+      'status --porcelain=v1 -z --untracked-files=all -- . :(exclude)out': '',
+    };
+    expect((await gitBuildState('/x', fakeGit(out), 'out')())?.changed).toBe(false);
   });
 
   it('gives nothing outside a repository or without a commit', async () => {

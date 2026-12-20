@@ -44,7 +44,7 @@ export async function buildCommand(
     information: {
       ...(version !== undefined ? { version } : {}),
       ...(values.date !== undefined ? { date: timestamp.toISOString().slice(0, 10) } : {}),
-      git: (io.buildState ?? gitBuildState)(root),
+      git: io.buildState?.(root) ?? gitBuildState(root, undefined, outDir),
     },
   });
   io.stdout(result.diagnostics.map(formatDiagnostic).join(''));
