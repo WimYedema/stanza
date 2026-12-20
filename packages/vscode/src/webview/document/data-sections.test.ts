@@ -168,6 +168,18 @@ describe('recordSection', () => {
     );
   });
 
+  it('offers + Column, which adds a property to the type too (ADR 0160)', () => {
+    editor.setPosition({ block: 1, offset: 0 });
+    const path = editor.getSelectionPath();
+    const table = path.find((level) => level.kind === 'table');
+    if (table === undefined) throw new Error('No table.');
+    const addColumn = vi.fn<(table: string) => void>();
+    const parts = recordSection(path, table, [], { ...host(), addColumn });
+    expect(text(parts).at(-1)).toBe('+ ColumnEdit columns…Show all risks');
+    click(parts, '+ Column');
+    expect(addColumn).toHaveBeenCalledWith('t1abcdefgh');
+  });
+
   it('gives a row of a table of records its place and cells in the path', () => {
     editor.setPosition({ block: 1, offset: 0 });
     const row = editor.getSelectionPath().find((level) => level.kind === 'row');

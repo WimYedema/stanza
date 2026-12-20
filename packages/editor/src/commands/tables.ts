@@ -233,6 +233,34 @@ const firstRowIsHeader = (table: EditorNode): boolean =>
 
 const NOT_IN_TABLE = 'Put the cursor in a table.';
 
+/** Where + Column adds a column: a top-level table's ID and type, and the place after the cursor. */
+export interface ColumnPlace {
+  readonly table: string;
+  /** The place of a new column after the selection, from 0. */
+  readonly column: number;
+  /** The record type of the table's rows (ADR 0108), if it is data. */
+  readonly recordType?: string;
+  /** Whether the table is a form (ADR 0113). */
+  readonly form: boolean;
+}
+
+/** Where + Column would add a column at the selection, for a top-level table with an ID. */
+export function columnPlace(state: EditorState): ColumnPlace | undefined {
+  if (!isInTable(state)) return undefined;
+  const rect = selectedRect(state);
+  const $table = state.doc.resolve(rect.tableStart - 1);
+  if ($table.depth !== 0) return undefined;
+  const id: unknown = rect.table.attrs['id'];
+  const type: unknown = rect.table.attrs['recordType'];
+  if (typeof id !== 'string') return undefined;
+  return {
+    table: id,
+    column: rect.right,
+    ...(typeof type === 'string' ? { recordType: type } : {}),
+    form: rect.table.attrs['form'] != null,
+  };
+}
+
 export function planTable(state: EditorState, command: EditorCommand): Plan {
   if (!isInTable(state)) return refuse('not-applicable', NOT_IN_TABLE);
   const rect = selectedRect(state);

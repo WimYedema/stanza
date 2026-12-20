@@ -479,6 +479,16 @@ function editDiagram(): void {
 const toolbar = buildToolbar(element('toolbar'), {
   editor: () => editor,
   answered,
+  addColumn: () => {
+    // A table of data gets the column as a property of its type, which the host writes (ADR 0160).
+    const place = editor?.columnPlace();
+    const type = place?.recordType;
+    if (place === undefined || type === undefined || place.form) return false;
+    if (!project.recordTypes.some((each) => each.name === type)) return false;
+    outgoing.flush();
+    send({ type: 'add-table-column', table: place.table, column: place.column });
+    return true;
+  },
   makeReference: () => {
     references.open();
   },
@@ -626,6 +636,10 @@ const objectTab = createObjectTab(objectPanel, {
   },
   addField: (field) => {
     send({ type: 'add-record-field', ...field });
+  },
+  addColumn: (table) => {
+    outgoing.flush();
+    send({ type: 'add-table-column', table });
   },
   tablePlan: (id) => {
     const found = tableOf(id);

@@ -1,6 +1,7 @@
 /**
  * The changes of project files that the document editor asks for: diagram pictures, record fields,
- * data sets, tables that become data (ADR 0104, ADR 0127, ADR 0145).
+ * data sets, tables that become data, and columns added to them (ADR 0104, ADR 0127, ADR 0145,
+ * ADR 0160).
  */
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
@@ -37,6 +38,7 @@ import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { storageOf, uriInProject } from './project-files.js';
 import { restoreProjectFiles, writeProjectFilesKept, type WrittenFile } from './record-setup.js';
 import { reviewText } from './review.js';
+import { endColumn, newColumnProperty, withColumn } from './table-column.js';
 
 /**
  * Stores the pictures of a diagram that the editor drew (ADR 0104, item 268), under the hash of its
@@ -294,6 +296,86 @@ async function typeTable(
       if (untyped !== undefined) await edited.apply(untyped);
       await undone();
       if (reason !== undefined) await vscode.window.showWarningMessage(`Stanza: ${reason}`);
+    });
+  return true;
+}
+
+/**
+ * Where + Column adds a column: the table, and the place of the new column, from 0; without it,
+ * after the last column that is a property.
+ */
+export interface ColumnPlace {
+  readonly table: string;
+  readonly column?: number;
+}
+
+/**
+ * + Column on a table of data (ADR 0160): a property of the type, saved, then the column in the
+ * table, headed by its label, as one edit of the document. A message says what was written, with
+ * Undo, which takes back both while neither changed since. `ask`, when other tables or sections
+ * use the type, says how many, and asks whether to go on. Says whether it did.
+ */
+export async function addTableColumn(
+  root: vscode.Uri,
+  edited: EditedText,
+  place: ColumnPlace,
+  recordType: RecordType,
+  ask: (() => Promise<boolean>) | undefined,
+  /** Called after Undo, to read the project again. */
+  undone: () => Promise<void>,
+): Promise<boolean> {
+  const refuse = async (reason: string): Promise<false> => {
+    await vscode.window.showWarningMessage(`Stanza: the column was not added. ${reason}`);
+    return false;
+  };
+  const before = edited.text();
+  if (!reviewText(before).ok) {
+    return refuse('Format the document first (Stanza: Format), so that only the table changes.');
+  }
+  const { document } = parseDocument(before);
+  const at = document.blocks.findIndex(
+    (block) => block.type === 'table' && block.id === place.table,
+  );
+  const table = document.blocks[at];
+  if (table?.type !== 'table') return refuse('The table is not in the document any more.');
+  if (table.recordType !== recordType.name) return refuse('The table has another type now.');
+  if (ask !== undefined && !(await ask())) return false;
+  const column = place.column ?? endColumn(recordType, table);
+  const property = newColumnProperty(recordType, table, column);
+  const changed = withColumn(table, column, property.label);
+  const blocks = document.blocks.map((block, index) => (index === at ? changed : block));
+  const text = serializeDocument({ ...document, blocks });
+  const written = await writeProjectFilesKept(root, () =>
+    addFieldSteps({
+      recordType: recordType.name,
+      name: property.name,
+      guess: 'text',
+      at: property.at,
+    }),
+  );
+  if ('refused' in written) return refuse(written.refused);
+  if (edited.text() !== before || !(await edited.apply(text))) {
+    return refuse(
+      `${named(written.files)} has the property ${property.label} now, but the document changed meanwhile: add its column by hand.`,
+    );
+  }
+  void vscode.window
+    .showInformationMessage(
+      `Stanza: added the property ${property.label} to ${recordType.label} in ${named(written.files)} and saved it, and its column to the table.`,
+      'Undo',
+    )
+    .then(async (chosen) => {
+      if (chosen !== 'Undo') return;
+      const reason = await restoreProjectFiles(root, written.files);
+      const unchanged = edited.text() === text;
+      if (unchanged) await edited.apply(before);
+      await undone();
+      const reasons = [
+        ...(reason !== undefined ? [reason] : []),
+        ...(unchanged ? [] : ['The document changed since: delete the column by hand.']),
+      ];
+      if (reasons.length > 0)
+        await vscode.window.showWarningMessage(`Stanza: ${reasons.join(' ')}`);
     });
   return true;
 }

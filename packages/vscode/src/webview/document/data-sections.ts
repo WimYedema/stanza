@@ -47,6 +47,8 @@ export interface DataSectionsHost {
   readonly openData: (target: DataTarget) => void;
   /** Adds a field to a record type and saves the project file (ADR 0127). */
   readonly addField?: (field: NewField) => void;
+  /** Adds a column to a table of data, and its property to the type (ADR 0160). */
+  readonly addColumn?: (table: string) => void;
 }
 
 const GUESS_LABELS: Readonly<Record<FieldGuess, string>> = {
@@ -213,6 +215,15 @@ export function recordSection(
   const type = host.recordTypes.find((each) => each.name === recordType);
   const set = setOfTable(host.dataSets, table.id);
   const actions = el('div', 'inspector-actions');
+  const { addColumn } = host;
+  const id = table.id;
+  if (type !== undefined && addColumn !== undefined && id !== undefined) {
+    actions.append(
+      button('+ Column', `Add a column, and its property to ${type.label}`, () => {
+        addColumn(id);
+      }),
+    );
+  }
   actions.append(
     button('Edit columns…', `Open the columns of ${recordType} in the data editor`, () => {
       host.openData({ recordType });

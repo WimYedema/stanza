@@ -85,6 +85,8 @@ export interface ObjectTabHost {
   openData(target: { readonly set: string } | { readonly recordType: string }): void;
   /** Adds a field to a record type from a line of a record, and saves the project (ADR 0127). */
   addField(field: NewField): void;
+  /** Adds a column after the last one to a table of data, and its property to the type (ADR 0160). */
+  addColumn(table: string): void;
   /** Makes the headings at a level records of a new data set (ADR 0127). */
   createDataSet(setup: NewDataSet): void;
   /** The plan of a table without a type as data, or why not (ADR 0145). */
@@ -625,6 +627,9 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     },
     addField: (field) => {
       host.addField(field);
+    },
+    addColumn: (table) => {
+      host.addColumn(table);
     },
   });
 
