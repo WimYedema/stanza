@@ -237,8 +237,11 @@ Built (ADR 0164, proposed): where the page template shows no title, the hint "Ma
 ### B-455: The acceptance test of 0.7.0, its own faults
 
 - size: XS
+- done: 2026-12-20
 
 T-03 starts from a document whose title differs from the heading, so the hint it tests cannot appear; T-08 expects `stanza format` to rewrite `---:`, which it keeps as the author wrote it (product owner, 2026-12-20); T-16 opens a folder that `npm run uat` does not make; T-20 has no step that gives the project a problem for Show Problems. Fix the steps, and make Setup give a project that looks last opened with 0.6.0.
+
+Built: T-03 makes the document with the title "Pump test" and types the same heading as its first block, so the hint can show. T-08 expects Stanza: Format to keep `---:`. Setup copies `risk-register` to `old-risk-register-` and the time of the run. VS Code keeps in the workspace's state which version last said a document's new hints, and a document with no record counts as opened by 0.6.0, so a folder with a new name each run always looks last opened with 0.6.0; T-16 opens it. T-20 breaks a link in the text before Validate Project, so Show Problems has an error to show.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
