@@ -336,7 +336,7 @@ export function createMetadataPanel(
       );
       inheritedValues.append(property);
     }
-    const missing = section('Known fields not set');
+    const missing = section('More properties');
     const names = [...new Set([...BUILTINS, ...(input.fields?.keys() ?? [])])];
     for (const name of names) {
       if (Object.hasOwn(draft, name) || Object.hasOwn(defaults, name)) continue;
@@ -376,7 +376,7 @@ export function createMetadataPanel(
         if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name) || HARDCODED_FIELD_NAMES.includes(name)) {
           error = 'Use a non-reserved kebab-case property name.';
         } else if (Object.hasOwn(draft, name) || input.fields?.has(name) === true) {
-          error = 'This property already exists or is listed under known fields.';
+          error = 'This property is there already, or is listed under More properties.';
         } else {
           set(name, type.value === 'list' ? [] : '');
           render();

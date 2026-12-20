@@ -523,6 +523,18 @@ describe('keys in reference fields (ADR 0142)', () => {
     expect(links()).toEqual(['TB2', 'TB1']);
   });
 
+  it('names the lines of properties in the path bar in plain words (B-443)', () => {
+    const api = openScenario(['- boundaries: TB2', '- site: Harbour']);
+    let at = -1;
+    viewOf().state.doc.descendants((node, pos) => {
+      if (node.isText && node.text === 'Harbour') at = pos + 1;
+    });
+    api.selectAt(at);
+    const labels = api.getSelectionPath().map((level) => level.label);
+    expect(labels.slice(-2)).toEqual(['¶ properties', '¶ site']);
+    expect(labels.join(' ')).not.toMatch(/record/i);
+  });
+
   it('opens the record of a key with Ctrl and a click, and not with a plain click', () => {
     openScenario(['- boundaries: TB2']);
     opened.length = 0;

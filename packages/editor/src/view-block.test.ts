@@ -99,7 +99,7 @@ describe('a view in the editor (ADR 0111)', () => {
     expect(view()?.textContent).toContain('The data of the project is not read yet.');
     api.setViewDrawer(() => GRID);
     expect(view()?.getAttribute('aria-label')).toBe(
-      'A view of risks, drawn from its records. Edit a record at its source to change it.',
+      'A table of risks, drawn from its rows. Change a row where it is written to change it.',
     );
     expect(view()?.querySelector('.stanza-block-label')).toBeNull();
     expect(view()?.querySelector('table')?.className).toBe(tableClass(RESERVED_TABLE_STYLE));
@@ -171,7 +171,7 @@ describe('a view in the editor (ADR 0111)', () => {
     expect(level?.family).toBe('table');
     // Where it comes from, for the Source of the inspector (ADR 0115).
     expect(level?.source).toBe(
-      'A view of risks, drawn from its records. Edit a record at its source to change it.',
+      'A table of risks, drawn from its rows. Change a row where it is written to change it.',
     );
   });
 

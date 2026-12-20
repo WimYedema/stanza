@@ -82,7 +82,8 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
 
   const setSelect = el('select');
   const names = [...host.sets.keys()];
-  if (!host.sets.has(view.data)) setSelect.append(option(view.data, `${view.data} (no such set)`));
+  if (!host.sets.has(view.data))
+    setSelect.append(option(view.data, `${view.data} (not in the project)`));
   for (const name of names) setSelect.append(option(name, name));
   setSelect.value = view.data;
   setSelect.addEventListener('change', () => {
@@ -91,13 +92,10 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
       writeViewBlock({ data: setSelect.value, layout: view.layout, filter: [], sort: [] }),
     );
   });
-  parts.push(field('Set', setSelect));
+  parts.push(field('Table of', setSelect));
 
   const layout = el('select');
-  layout.append(
-    option('grid', 'Grid: a row per record'),
-    option('key-value', 'Key-value: one record'),
-  );
+  layout.append(option('grid', 'Grid: a row each'), option('key-value', 'Key-value: one row'));
   layout.value = view.layout;
   layout.addEventListener('change', () => {
     const next = layout.value === 'key-value' ? 'key-value' : 'grid';
@@ -107,7 +105,7 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
 
   const set = host.sets.get(view.data);
   if (set === undefined) {
-    parts.push(el('p', 'muted', 'Choose a set of the catalogue to choose its fields.'));
+    parts.push(el('p', 'muted', 'Choose what the table shows to choose its columns.'));
     return parts;
   }
   const own = set.type.fields.filter((each) => each.builtIn !== true).map((each) => each.name);
@@ -142,7 +140,7 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
       }),
     );
   }
-  parts.push(field('Fields', fields));
+  parts.push(field('Columns', fields));
 
   // A filter on each choice or yes-no field: the values ticked are kept.
   const filters = el('div', 'inspector-view-filter');
@@ -173,7 +171,7 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
     }
     filters.append(group);
   }
-  if (filters.childElementCount > 0) parts.push(field('Filter: show the records with', filters));
+  if (filters.childElementCount > 0) parts.push(field('Filter: show the rows with', filters));
 
   // The sort: fields in order, each either way round.
   const sorts = el('div', 'inspector-view-sort');
@@ -207,7 +205,7 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
   const unsorted = set.type.fields.find((each) => !view.sort.some((s) => s.field === each.name));
   if (unsorted !== undefined) {
     sorts.append(
-      button('Add sort', 'Sort by another field, after those above', () => {
+      button('Add sort', 'Sort by another column, after those above', () => {
         setSort([...view.sort, { field: unsorted.name, descending: false }]);
       }),
     );
@@ -216,7 +214,7 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
 
   if (view.layout === 'key-value') {
     const key = el('select');
-    key.append(option('', 'The one record the filter leaves'));
+    key.append(option('', 'The one row the filter leaves'));
     for (const record of set.records) {
       if (record.key !== undefined) key.append(option(record.key, record.key));
     }

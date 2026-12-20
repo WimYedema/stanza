@@ -591,7 +591,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       },
     });
     const set = readViewBlock(level.view.text).view?.data;
-    if (set === undefined) return section('View', ...parts);
+    if (set === undefined) return section('Table', ...parts);
     const actions = el('div', 'inspector-actions');
     actions.append(
       button(
@@ -602,7 +602,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         `Open ${setLabel(set)} in the data editor`,
       ),
     );
-    return section('View', ...parts, actions);
+    return section('Table', ...parts, actions);
   }
 
   /** Opens the record type of a table or a form in the data editor (ADR 0114). */

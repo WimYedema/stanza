@@ -278,8 +278,8 @@ export function drawnSource(
   if (kind === VIEW_STANZA_KIND) {
     const data = drawer?.(text).data;
     return data === undefined
-      ? 'A view, drawn from the data of the project. Edit a record at its source to change it.'
-      : `A view of ${data}, drawn from its records. Edit a record at its source to change it.`;
+      ? 'A table drawn from the project. Change a row where it is written to change it.'
+      : `A table of ${data}, drawn from its rows. Change a row where it is written to change it.`;
   }
   return `A block of the kind "${kind}", kept as it is written in the file.`;
 }

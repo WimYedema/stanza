@@ -406,7 +406,7 @@ function dataBlocks(
     }
     if (block.type === 'stanza' && block.kind === VIEW_STANZA_KIND) {
       const view = readViewBlock(block.text).view;
-      if (view === undefined) return [{ label: 'View', about: 'not readable', ...id }];
+      if (view === undefined) return [{ label: 'Table', about: 'not readable', ...id }];
       const set = sets.find((each) => each.name === view.data);
       return [
         {

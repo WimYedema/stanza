@@ -21,7 +21,7 @@ import { listStyleOf, styleOf, textStyle } from './block-styles.js';
 import { recordsIn } from './records-source.js';
 import { cellText, formOf } from './forms.js';
 import { captionIndex, captionOwners, editorNumbers } from './captions.js';
-import { isCaption } from './schema.js';
+import { RECORD_CHOICE_NODE, RECORD_FIELD_NODE, RECORD_FIELDS_NODE, isCaption } from './schema.js';
 
 /**
  * The path of the selection (ADR 0105): one level per node from the document down to the mark at
@@ -212,6 +212,14 @@ function styleLabel(
     case 'stanzaBlock':
       // A view draws a table, with a table style (ADR 0111).
       return isView(node) ? (styleOf(node) ?? RESERVED_TABLE_STYLE) : String(node.attrs['kind']);
+    // The lines of a record's properties, in the author's words, not the node's (B-443).
+    case RECORD_FIELDS_NODE:
+      return 'properties';
+    case RECORD_FIELD_NODE:
+    case RECORD_CHOICE_NODE: {
+      const name: unknown = node.attrs['name'];
+      return typeof name === 'string' && name !== '' ? name : 'property';
+    }
     default:
       return textStyle(state.doc, pos, node, stylesheet, recordsIn(state)) ?? node.type.name;
   }
@@ -313,7 +321,7 @@ function nodeLevels(
     if (isView(node)) {
       levels.push({
         kind: 'view',
-        label: numbered(node, numbers(), 'View'),
+        label: numbered(node, numbers(), 'Table'),
         pos,
         chosen: false,
         ...details,
