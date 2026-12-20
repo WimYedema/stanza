@@ -4,6 +4,7 @@
  */
 import {
   DEFINITION_FIELD,
+  collectBlockIds,
   TERM_FIELD,
   TOC_STANZA_KIND,
   mapDocumentLinks,
@@ -18,6 +19,7 @@ import {
   type Block,
   type Diagnostic,
   type Document,
+  type NodeId,
   type ListItemBlock,
   type PlainDataSet,
   type ProjectSettings,
@@ -103,12 +105,13 @@ function labels(set: PlainDataSet | undefined): readonly [string, string] {
 /** The table of a glossary: its ID, style and caption, a row for each term with its definition. */
 function glossaryTable(
   block: StanzaBlock,
+  id: NodeId,
   terms: readonly Term[],
   header: readonly [string, string],
 ): Table {
   return {
     type: 'table',
-    ...(block.id !== undefined ? { id: block.id } : {}),
+    id,
     ...(block.style !== undefined ? { style: block.style } : {}),
     header: header.map((text) => plainCell([{ type: 'text', text, marks: [] }])),
     rows: terms.map((term) => [
@@ -130,7 +133,8 @@ export interface DrawnGlossary {
  * each use of one of those terms linked to its row of the first glossary, which has a bookmark. A
  * glossary with no terms is left out. A use of a term whose list is in a document that is not built,
  * such as the terms document (ADR 0159), and that no glossary lists, is plain text. The result is
- * for the build only.
+ * for the build only. A glossary without an ID, as Contents ▸ Glossary inserts it, gets one for the
+ * build that no block of the document has, so its rows get bookmarks (B-438).
  */
 export function drawDocumentGlossary(
   document: Document,
@@ -146,13 +150,20 @@ export function drawDocumentGlossary(
   const terms = hasGlossary ? usedTerms(document, all) : [];
   const header = labels(sets.find((set) => set.name === settings.terms && set.catalogued));
   const rows = new Map<string, ReadonlyMap<number, string>>();
+  const taken = new Set<string>(collectBlockIds(document).map((each) => each.id));
+  let unnamed = 0;
+  const buildId = (): NodeId => {
+    let id;
+    do id = `gzzzzzzz${String((unnamed += 1)).padStart(2, '0')}` as NodeId;
+    while (taken.has(id));
+    return id;
+  };
   const blocks = document.blocks.flatMap((block): Block[] => {
     if (!isGlossary(block)) return [block];
     if (terms.length === 0) return [];
-    if (block.id !== undefined) {
-      rows.set(block.id, new Map(terms.map((term, index) => [index, term.key])));
-    }
-    return [glossaryTable(block, terms, header)];
+    const id = block.id ?? buildId();
+    rows.set(id, new Map(terms.map((term, index) => [index, term.key])));
+    return [glossaryTable(block, id, terms, header)];
   });
   const first = [...rows.keys()][0];
   const drawn = { ...document, blocks };

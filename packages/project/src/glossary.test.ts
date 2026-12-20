@@ -113,6 +113,17 @@ describe('the glossary of a document in DOCX (ADR 0158)', () => {
     expect(xml).not.toContain('terms.docx');
   });
 
+  it('links the uses to a glossary without an ID, as Contents ▸ Glossary inserts it (B-438)', async () => {
+    const unnamed = GLOSSARY.replace('<!-- stanza: #g1v2s3s4a5 -->\n', '');
+    const text = `A [pump](terms.stanza.md#tm1a2b3c4d/Pump).\n\n${unnamed}`;
+    const held = TERMS.replace('title: "Terms"\n', 'title: "Terms"\nholds: "terms"\n');
+    const xml = await built(project(report(text), settings(), held), 'build/documents/report.docx');
+    expect(cells(xml)).toContain('Pump');
+    const anchor = /w:anchor="(_stanza_gzzzzzzz01_[0-9a-f]{8})"/.exec(xml)?.[1];
+    expect(anchor).toBeDefined();
+    expect(xml).toContain(`w:name="${anchor ?? ''}"`);
+  });
+
   it('is left out when the document uses no term, and a use links to the list elsewhere', async () => {
     const xml = await built(
       project(report(`Nothing here.\n\n${GLOSSARY}`)),
