@@ -57,7 +57,7 @@ import { inlineDiagnostics } from './inline-diagnostics.js';
 import { createChangesBar } from './changes.js';
 import { createNotices } from './notices.js';
 import { createMetadataPanel } from './metadata.js';
-import { createTitleMatterFields, withProperty } from './title-matter.js';
+import { createTitleMatterFields, withProperty, type PropertyKey } from './title-matter.js';
 import { createColumnMenu } from './column-menu.js';
 import { createFigurePrompt } from './figure-prompt.js';
 import { chooseDocumentAroundText } from './around-text.js';
@@ -190,6 +190,7 @@ function setReady(value: boolean): void {
   editor?.setEditable(ready && !metadataPending);
   toolbar.setEditable(ready && !metadataPending);
   metadata.update({ editable: ready });
+  titleMatter.refresh();
 }
 
 const { say, tell, answered, declared } = createNotices(
@@ -800,15 +801,29 @@ const changes = createChangesBar(element('changes'), {
     showChanges();
   },
 });
+/**
+ * What was typed in fields of the title matter while an edit of the properties was on its way to
+ * the host: written when its answer comes, so that a quick Tab loses nothing (B-437).
+ */
+const queuedFields = new Map<PropertyKey, string>();
+/** Writes the fields that were typed, as one edit of the front matter. */
+function writeFields(): void {
+  const current = editor?.getDocument().document;
+  if (current === undefined || queuedFields.size === 0) return;
+  let meta = current.meta;
+  for (const [key, value] of queuedFields) meta = withProperty(meta, key, value, projectFields);
+  queuedFields.clear();
+  const refused = sendMetadata(meta, 'fields');
+  if (refused !== undefined) say(refused);
+}
 /** The title matter written on the page (ADR 0143): the fields of the cover and the title block. */
 const titleMatter = createTitleMatterFields({
   fields: () => projectFields,
-  editable: () => ready && !metadataPending && editor !== undefined,
+  // The fields stay open while an edit is on its way; what is typed then waits for its answer.
+  editable: () => ready && editor !== undefined,
   write: (key, value) => {
-    const current = editor?.getDocument().document;
-    if (current === undefined) return;
-    const refused = sendMetadata(withProperty(current.meta, key, value, projectFields), 'fields');
-    if (refused !== undefined) say(refused);
+    queuedFields.set(key, value);
+    if (!metadataPending) writeFields();
   },
   toBody: () => {
     editor?.setPosition({ block: 0, offset: 0 });
@@ -883,6 +898,7 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   element('startup-status').textContent = '';
   outgoing.cancel();
   metadataPending = false;
+  queuedFields.clear();
   ready = false;
   editor?.destroy();
   editor = undefined;
@@ -993,6 +1009,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   removedFromOutside = 0;
   outgoing.text = serializeDocument(parsed.document);
   metadataPending = false;
+  queuedFields.clear();
   metadata.complete({ ok: true, meta: parsed.document.meta });
   metadata.update({
     defaults: message.defaults,
@@ -1162,6 +1179,7 @@ function metadataResult(message: Extract<HostMessage, { type: 'metadata-result' 
   } else if (metadataFrom === 'fields') say(message.message);
   else metadata.complete({ ok: false, message: message.message });
   setReady(ready);
+  writeFields();
 }
 
 /** A new stylesheet: the editor, the sheet and the panels take it, unless it has errors. */

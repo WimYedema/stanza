@@ -23,6 +23,12 @@ export interface TitleMatterHost {
   readonly toBody: () => void;
 }
 
+/** The fields of the cover and the title block, drawn by the sheet. */
+export interface TitleMatterFields extends EntryFields {
+  /** Lets the fields be typed into, or not, as the document can be edited now. */
+  refresh(): void;
+}
+
 /** A field of the title matter, as drawn. */
 export const FIELD_CLASS = 'title-field';
 /** A value the build sets, drawn and not typed into. */
@@ -111,7 +117,7 @@ interface Focus {
 export function createTitleMatterFields(
   host: TitleMatterHost,
   root: Document = document,
-): EntryFields {
+): TitleMatterFields {
   let focus: Focus | undefined;
   /** Set while Escape or a move takes the cursor away, so that leaving does not write. */
   let skipWrite = false;
@@ -236,6 +242,11 @@ export function createTitleMatterFields(
   };
 
   return {
+    refresh() {
+      // The sheet is drawn before the project is ready, so the fields follow when it can be edited.
+      const editable = host.editable() ? 'plaintext-only' : 'false';
+      for (const each of all()) each.setAttribute('contenteditable', editable);
+    },
     draw(parts, meta, into) {
       into.replaceChildren(
         ...parts.map((part) =>

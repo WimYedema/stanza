@@ -44,8 +44,11 @@ Built: the command line asks `git status` with the output folder excluded, and t
 
 - size: S
 - depends-on: B-423
+- done: 2026-12-20
 
 T-01 and T-02: a click on the title of the title block or the cover marks it, but what is typed does not appear. The fields of ADR 0143 take no keys in the editor as built.
+
+Built: the sheet is drawn before the project is ready, and its fields kept `contenteditable="false"` from then on; they now open when the document can be edited. A field also stays open while the write of the one before it is on its way to the host, and what is typed in it is written when the answer comes, so a quick Tab loses nothing.
 
 <!-- stanza: #dzx5zs9y42 -->
 ### B-438: Uses of a term are plain text in the DOCX
