@@ -87,8 +87,11 @@ Built: ProseMirror's gap cursor put typed text into the first block that holds t
 
 - size: XS
 - depends-on: B-434
+- done: 2026-12-20
 
 T-06: Undo after a table became data took back the table but left `types/<name>.yaml`, so choosing a type again made a second file with another name. Undo removes the file that the step wrote.
+
+Built: Undo in the notification removed the file already, but it had no test, and the notification goes out of sight after a few seconds; Ctrl+Z then takes back only the document. A type that nothing uses is now no taken name: making a table data again gives it the same name and writes its file again, and Undo puts back what was there. The host checks that nothing in the project uses it (`recordTypeUses`).
 
 <!-- stanza: #7h51mcfyst -->
 ### B-442: The Properties tab of a note offers what does not apply

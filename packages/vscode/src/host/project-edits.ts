@@ -194,9 +194,12 @@ export async function makeTableData(
   setup: TableDataSetup,
   /** Called after Undo, to read the project again. */
   undone: () => Promise<void>,
+  /** Whether a type of the name is there that nothing uses, to be written again (B-441). */
+  replacing = false,
 ): Promise<boolean> {
   return typeTable(root, edited, table, undone, {
     type: setup.name,
+    ...(replacing ? { replacing: setup.name } : {}),
     // A type without a key field gets Stanza's own key in each row (ADR 0108).
     keys: setup.key === undefined,
     steps: tableDataSteps(setup),
@@ -234,6 +237,8 @@ interface TableTyping {
   readonly set?: string;
   /** The change of the project's files, if any. */
   readonly steps?: readonly DataStep[];
+  /** A type that nothing uses, which the change writes again (B-441). */
+  readonly replacing?: string;
   readonly said: string;
 }
 
@@ -267,7 +272,10 @@ async function typeTable(
   });
   if (typed === undefined) return refuse('The table is not in the document any more.');
   const { steps } = typing;
-  const written = steps === undefined ? undefined : await writeProjectFilesKept(root, () => steps);
+  const written =
+    steps === undefined
+      ? undefined
+      : await writeProjectFilesKept(root, () => steps, typing.replacing);
   if (written !== undefined && 'refused' in written) return refuse(written.refused);
   if (edited.text() !== before || !(await edited.apply(typed))) {
     return refuse(

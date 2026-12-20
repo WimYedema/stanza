@@ -75,11 +75,14 @@ export function changedFiles(
 
 /**
  * Edits and saves the project's files, and gives each one's text before and after, so that the
- * change can be taken back (ADR 0145); the reason when it does not.
+ * change can be taken back (ADR 0145); the reason when it does not. A type in `replacing`, which
+ * nothing uses, as a change taken back with Ctrl+Z leaves it, is written again in its file rather
+ * than refused as there already (B-441).
  */
 export async function writeProjectFilesKept(
   root: vscode.Uri,
   steps: (files: ProjectFiles) => readonly DataStep[],
+  replacing?: string,
 ): Promise<{ readonly refused: string } | { readonly files: readonly WrittenFile[] }> {
   const dirty = (path: string): boolean =>
     vscode.workspace.textDocuments.some(
@@ -92,7 +95,11 @@ export async function writeProjectFilesKept(
   } catch {
     return { refused: `${PROJECT_FILE} could not be read.` };
   }
-  const edit = editProjectFiles(files, steps(files));
+  const base =
+    replacing === undefined || !files.types.has(replacing)
+      ? files
+      : { ...files, types: new Map([...files.types].filter(([name]) => name !== replacing)) };
+  const edit = editProjectFiles(base, steps(base));
   if (!edit.ok) return { refused: edit.message };
   const changed = changedFiles(files, edit);
   const unsaved = changed.find((file) => dirty(file.path));

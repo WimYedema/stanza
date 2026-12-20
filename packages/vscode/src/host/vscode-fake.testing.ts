@@ -399,6 +399,12 @@ export function createFakeVscode(): Record<string, unknown> {
           world.directories.push(uri.path);
           return Promise.resolve();
         },
+        delete: (uri: FakeUri) => {
+          if (!world.files.delete(uri.path)) return Promise.reject(new Error(`No ${uri.path}`));
+          world.binary.delete(uri.path);
+          world.open.delete(uri.path);
+          return Promise.resolve();
+        },
       },
       getConfiguration: () => ({
         get: (name: string, fallback: unknown) => world.settings[name] ?? fallback,

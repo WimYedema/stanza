@@ -184,3 +184,4 @@ export {
   withTerm,
   type TermAdded,
 } from './terms-document.js';
+export { recordTypeUses, type RecordTypeUse } from './type-uses.js';

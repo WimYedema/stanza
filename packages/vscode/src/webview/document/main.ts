@@ -274,11 +274,27 @@ function tableOf(id: string): { table: Table; index: number; heading?: string } 
 }
 
 /** The names that the project's record types and sets have, which a new one must not take. */
-const takenNames = (): ReadonlySet<string> =>
-  new Set([
-    ...project.recordTypes.map((type) => type.name),
-    ...(project.dataSets ?? []).map((set) => set.name),
-  ]);
+/**
+ * The names a new type cannot take: those of the sets, and of the types that a set, another type or
+ * a table of this document uses. A type that nothing uses, as Ctrl+Z after a table became data
+ * leaves it, can be written again; the host checks the rest of the project (B-441).
+ */
+function takenNames(): ReadonlySet<string> {
+  const sets = project.dataSets ?? [];
+  const used = new Set([...sets.map((set) => set.name), ...sets.map((set) => set.type.name)]);
+  for (const type of project.recordTypes) {
+    for (const field of type.fields) {
+      const value = field.type.kind === 'list' ? field.type.of : field.type;
+      if (value.kind === 'reference') used.add(value.to);
+    }
+  }
+  for (const block of editor?.getDocument().document?.blocks ?? []) {
+    if (block.type !== 'table') continue;
+    if (block.recordType !== undefined) used.add(block.recordType);
+    if (block.form !== undefined) used.add(block.form);
+  }
+  return used;
+}
 
 /**
  * Makes a table data (ADR 0145): the plan with the choice made, or as it was set up in the
