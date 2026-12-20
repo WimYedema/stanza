@@ -10,7 +10,7 @@ import { ownKeyColumnOf } from './own-keys.js';
  * The column menu of a table (ADR 0145): a button in each header cell of a top-level table without
  * a type opens a menu of what the column holds. Choosing in it makes the table data, which the
  * host does; the editor only offers the button and says which table and column it is. A table of
- * data with Stanza's own key has the button too, for Show keys, on the columns that are shown.
+ * data has the button too, for the alignment of its columns, on the columns that are shown.
  */
 
 /** A header cell's button that opens the menu of its column. */
@@ -44,8 +44,8 @@ const KEY = new PluginKey<DecorationSet>('column-menu');
 
 /**
  * The buttons of the header cells of the top-level tables with an ID: of those without a type, for
- * their column types, and of those with one, for the alignment of their columns (ADR 0154) and
- * Show keys, except on the column of Stanza's own key.
+ * their column types, and of those with one, for the alignment of their columns (ADR 0154),
+ * except on the column of Stanza's own key.
  */
 function buttons(
   doc: EditorNode,

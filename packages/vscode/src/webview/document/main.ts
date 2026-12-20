@@ -251,11 +251,6 @@ const columnMenu = createColumnMenu(element('column-menu'), {
     answered(command, editor.run(command));
     editor.focus();
   },
-  keysShown: () => editor?.keysShown() ?? false,
-  showKeys: (shown) => {
-    editor?.setShowKeys(shown);
-    send({ type: 'show-keys', shown });
-  },
 });
 
 /** A top-level table of the document as the editor holds it, with the heading above it. */
@@ -640,6 +635,10 @@ const objectTab = createObjectTab(objectPanel, {
   addColumn: (table) => {
     outgoing.flush();
     send({ type: 'add-table-column', table });
+  },
+  showKeys: (shown) => {
+    editor?.setShowKeys(shown);
+    send({ type: 'show-keys', shown });
   },
   tablePlan: (id) => {
     const found = tableOf(id);

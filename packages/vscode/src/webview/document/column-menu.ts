@@ -7,8 +7,7 @@ import { cellText, type ColumnChoice } from '@stanza/format';
  * what the column holds, in the words of the editor (principle 19 of `ux-principles`), and whether
  * a value is required. The first choice makes the table data, with the defaults of the rest; Set
  * column types shows the plan first, in the Properties tab. Every table has the alignment of the
- * column (ADR 0154); a table of data with Stanza's own key has Show keys, which draws the keys in
- * the margin (ADR 0145).
+ * column (ADR 0154). Show keys, which ADR 0145 put here, is in the Properties tab (B-447).
  */
 
 export interface ColumnMenuHost {
@@ -22,10 +21,6 @@ export interface ColumnMenuHost {
   setUp(request: ColumnMenuRequest): void;
   /** Gives the focus back to the editor. */
   back(): void;
-  /** Whether Show keys is on. */
-  keysShown(): boolean;
-  /** Turns Show keys on or off, for this person. */
-  showKeys(shown: boolean): void;
   /** Aligns a column of the table (ADR 0154). */
   align(request: ColumnMenuRequest, align: ColumnAlign): void;
 }
@@ -177,24 +172,8 @@ export function createColumnMenu(root: HTMLElement, host: ColumnMenuHost): Colum
       });
       const line = (): HTMLHRElement => document.createElement('hr');
       if (request.typed) {
-        // A table of data: the alignment, and its own keys, which it does not show (ADR 0145).
-        const shown = host.keysShown();
-        const toggle = request.ownKeys
-          ? [
-              line(),
-              item(
-                shown ? 'Hide keys' : 'Show keys',
-                () => {
-                  close(true);
-                  host.showKeys(!shown);
-                },
-                shown
-                  ? 'Stop drawing the ID of each row in the margin'
-                  : 'Draw the ID that Stanza gave each row in the margin beside it; the document does not show it',
-              ),
-            ]
-          : [];
-        root.replaceChildren(...aligns, ...toggle);
+        // A table of data: the alignment; Show keys is in the Properties tab (B-447).
+        root.replaceChildren(...aligns);
         place();
         aligns[0]?.focus();
         return;
