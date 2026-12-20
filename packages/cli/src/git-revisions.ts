@@ -102,11 +102,13 @@ export function decorationTags(output: string): string[] {
 /**
  * What Git says of the commit that is built, for the version and the date of the build (ADR 0153):
  * its tags, the tags before it, the nearest first, whether the project's files have changes, and
- * its date. Undefined outside a repository, in one without commits, or without Git.
+ * its date. Undefined outside a repository, in one without commits, or without Git. The output
+ * folder is no change: the build writes it (B-436).
  */
 export function gitBuildState(
   root: string,
   git: RunGit = runGit,
+  outDir = 'build',
 ): () => Promise<GitBuildState | undefined> {
   return async () => {
     const head = await git(root, ['rev-parse', '--verify', 'HEAD']);
@@ -114,7 +116,15 @@ export function gitBuildState(
     const [ownOut, logOut, statusOut, dateOut] = await Promise.all([
       git(root, ['tag', '--points-at', 'HEAD']),
       git(root, ['log', '--simplify-by-decoration', '--decorate=full', '--format=%D', 'HEAD']),
-      git(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', '.']),
+      git(root, [
+        'status',
+        '--porcelain=v1',
+        '-z',
+        '--untracked-files=all',
+        '--',
+        '.',
+        `:(exclude)${outDir}`,
+      ]),
       git(root, ['log', '-1', '--format=%ct', 'HEAD']),
     ]);
     const tags = (ownOut ?? '')

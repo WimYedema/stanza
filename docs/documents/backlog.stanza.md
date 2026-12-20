@@ -33,8 +33,11 @@ What the acceptance test of 0.7.0 found, run by the product owner on 2026-12-20,
 
 - size: XS
 - depends-on: B-29
+- done: 2026-12-20
 
 T-05: after `git tag v1.0` the header showed "1.0 draft", not "1.0". The version is the tag only when the project's files have no changes (ADR 0153), and `git status` counted the folder `build/` that the first build wrote, untracked. Leave the output folder out of the check, and have a new project ignore it in a `.gitignore`.
+
+Built: the command line asks `git status` with the output folder excluded, and the editor's Git leaves out the changes under it, so a tagged commit builds as its tag however often it is built. `stanza new project` and Stanza: New Project write a `.gitignore` with `build/` when the folder has none.
 
 <!-- stanza: #7yneqp3vdb -->
 ### B-437: Typing in the fields of the title block and the cover does nothing

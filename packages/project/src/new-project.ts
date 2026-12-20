@@ -60,10 +60,15 @@ export async function names(
   }
 }
 
+/** Git's list of what it leaves out, written with a new project. */
+const GITIGNORE = '.gitignore';
+
 /**
  * Writes a new project into a folder (ADR 0042): the project file, a default stylesheet and a first
  * document. It writes nothing when any of those files exists already. The instructions for agents
- * (ADR 0061) are the exception: they are written only when there is no such file.
+ * (ADR 0061) are the exception: they are written only when there is no such file. So is a
+ * `.gitignore` that leaves out the build output, so that a build is no change to Git and the
+ * version stays the tag (ADR 0153, B-436).
  */
 export async function createProject(
   storage: ProjectStorage,
@@ -92,6 +97,8 @@ export async function createProject(
   if (existing.length > 0) return { ok: false, reason: 'exists', existing };
 
   for (const [path, text] of files) await storage.writeText(path, text);
+  if (!(await names(storage, '')).includes(GITIGNORE))
+    await storage.writeText(GITIGNORE, 'build/\n');
   const instructions = await addAgentInstructions(storage);
   return {
     ok: true,

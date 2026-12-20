@@ -26,6 +26,7 @@ describe('Stanza: New Project', () => {
   it('writes the project into the folder and opens the first document in the Stanza editor', async () => {
     await run();
     expect([...world.files.keys()].sort()).toEqual([
+      `${FOLDER}/.gitignore`,
       `${FOLDER}/AGENTS.md`,
       `${FOLDER}/documents/my-report.stanza.md`,
       `${FOLDER}/stanza.yaml`,
@@ -95,6 +96,6 @@ describe('Stanza: New Project', () => {
     await run();
     expect(world.infos).toHaveLength(1);
     expect(world.commands).toEqual([]);
-    expect(world.files.size).toBe(4);
+    expect(world.files.size).toBe(5);
   });
 });
