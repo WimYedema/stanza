@@ -17,8 +17,8 @@ import { createMenuButton, type MenuEntry, type MenuSection } from '../shared/me
 
 /**
  * The top bar (ADRs 0027, 0029, 0105; item 271): one row, in the order of the mockup of item 245.
- * The block list; Strong, Emphasis, Code and Link; the lists; Table, Figure, Code block and the
- * Contents menu; Reference; the table buttons, only in a table; and at the right Export DOCX, Style
+ * The block list; Strong, Emphasis, Code and Link; the lists; the Table menu, Figure, Code block
+ * and the Contents menu; Reference; the table buttons, only in a table; and at the right Export DOCX, Style
  * editor and the Inspector button. A button shows whether its command is on at the cursor, and is
  * disabled with its reason when the command has no place there.
  *
@@ -139,11 +139,6 @@ const INSERT_GROUP: GroupSpec = {
   title: 'Insert',
   buttons: [
     {
-      text: 'Table',
-      label: 'Table',
-      command: { type: 'insert-table', columns: 3, rows: 2 },
-    },
-    {
       text: 'Figure',
       label: 'Figure',
       // Checked as a new figure; with a figure selected, the button shows that one.
@@ -181,6 +176,13 @@ const INSERT_GROUP: GroupSpec = {
       pressed: (context) => context.break !== undefined,
     },
   ],
+};
+
+/** The first entry of the Table menu, at the start of the insert group (B-448). */
+const EMPTY_TABLE: ButtonSpec = {
+  text: 'Empty table',
+  label: 'Empty table',
+  command: { type: 'insert-table', columns: 3, rows: 2 },
 };
 
 /** The entries of the Contents menu, at the end of the insert group. */
@@ -403,7 +405,7 @@ export interface ToolbarHost {
   projectLists?(): readonly ProjectList[];
 }
 
-/** A list of the project, as Table from a list offers it: its name and how many rows it has. */
+/** A list of the project, as From a list of the Table menu offers it: its name and how many rows it has. */
 export interface ProjectList {
   readonly name: string;
   readonly rows: number;
@@ -750,12 +752,25 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       };
     });
   const listEntries = (): MenuEntry[] => listSpecs().map(entry);
-  // Shown only in a project with lists.
-  const fromList = createMenuButton('Table from a list ▾', 'Table from a list', () => [
-    { entries: listEntries() },
-  ]);
-  fromList.button.hidden = true;
-  insert.element.append(fromList.button);
+  // One Table menu (B-448): an empty table, or a view of a list; without lists, why there are none.
+  const tableMenu = createMenuButton('Table ▾', 'Table', () => {
+    const lists = listEntries();
+    return lists.length > 0
+      ? [{ entries: [entry(EMPTY_TABLE)] }, { label: 'From a list', entries: lists }]
+      : [
+          {
+            entries: [
+              entry(EMPTY_TABLE),
+              {
+                label: 'From a list…',
+                run: () => undefined,
+                disabled: 'The project has no list that a table can show',
+              },
+            ],
+          },
+        ];
+  });
+  insert.element.prepend(tableMenu.button);
   // A record in a section, in a document whose type has records (ADR 0118).
   const recordSpecs = (): ButtonSpec[] => {
     const records = host.records?.();
@@ -777,7 +792,11 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   });
   record.hidden = true;
   insert.element.append(record);
-  const insertEntries = (): MenuEntry[] => [...insert.entries(), ...recordSpecs().map(entry)];
+  const insertEntries = (): MenuEntry[] => [
+    entry(EMPTY_TABLE),
+    ...insert.entries(),
+    ...recordSpecs().map(entry),
+  ];
   const insertAll: BuiltGroup = {
     ...insert,
     entries: () => [
@@ -875,7 +894,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       folded.add(group.name);
       show();
     }
-    for (const menu of [more, insertMenu, contents, forms, fromList]) menu.close();
+    for (const menu of [more, insertMenu, contents, forms, tableMenu]) menu.close();
   };
 
   /** Which groups apply at the cursor, to fit again only when that changes. */
@@ -888,8 +907,6 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     if (editor === undefined) return;
     const formed = formSpecs().length > 0;
     forms.button.hidden = !formed;
-    const listed = listSpecs().length > 0;
-    fromList.button.hidden = !listed;
     const [recordSpec] = recordSpecs();
     record.hidden = recordSpec === undefined;
     if (recordSpec !== undefined) {
@@ -901,7 +918,6 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     const now =
       barGroups.map((group) => (applies(group) ? '1' : '0')).join('') +
       String(formed) +
-      String(listed) +
       String(recordSpec !== undefined);
     if (now !== applying) {
       applying = now;
