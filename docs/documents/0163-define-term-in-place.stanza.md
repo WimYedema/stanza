@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Define term in place"
 type: "adr"
+decided: "2026-12-20"
 items:
   - "B-450"
 number: "0163"
@@ -10,7 +11,7 @@ packages:
   - "vscode"
 refines:
   - "0159"
-status: "Proposed"
+status: "Accepted"
 summary: "Define term asks for a short definition in a field under the term, adds the term with it to the terms document, and leaves the author in the document; a use of a term says its definition on hover before the hint to follow it."
 topic: "Format and domain"
 ---
