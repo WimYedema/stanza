@@ -144,6 +144,14 @@ table-styles:
     border:
       inside-vertical: { width: 0.5, color: rule }
 
+  glossary:
+    cell-style: table-cell
+    header-row:
+      bold: true
+      repeat: true
+    cell-padding: 4
+    space-after: 6
+
 page-templates:
   page:
     size: A4

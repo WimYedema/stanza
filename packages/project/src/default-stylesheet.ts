@@ -192,6 +192,16 @@ table-styles:
     border:
       inside-vertical: { width: 0.5, color: rule }
 
+  # A glossary (Contents ▸ Glossary) takes this style: no lines, the terms in bold.
+  glossary:
+    label: 'Glossary'
+    cell-style: table-cell
+    header-row:
+      bold: true
+      repeat: true
+    cell-padding: 4
+    space-after: 6
+
 # The frames of notes, one per kind (> [!WARNING]); a kind without a style is drawn as note.
 note-styles:
   note:

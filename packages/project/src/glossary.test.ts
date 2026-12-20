@@ -124,6 +124,24 @@ describe('the glossary of a document in DOCX (ADR 0158)', () => {
     expect(xml).toContain(`w:name="${anchor ?? ''}"`);
   });
 
+  it('is in the table style glossary, with no lines, and its terms in bold (ADR 0162)', async () => {
+    const text = `A [weir](terms.stanza.md#tm1a2b3c4d/Weir).\n\n${GLOSSARY}`;
+    const storage = project(report(text));
+    const xml = await built(storage, 'build/documents/report.docx');
+    const table = /<w:tbl>.*?<\/w:tbl>/s.exec(xml)?.[0] ?? '';
+    expect(table).toContain('<w:tblStyle w:val="Glossary"/>');
+    const row = [...table.matchAll(/<w:tr>.*?<\/w:tr>/gs)][1]?.[0] ?? '';
+    expect(/<w:tc>.*?<\/w:tc>/s.exec(row)?.[0]).toContain('<w:rStyle w:val="TableCellStrong"/>');
+    const styles = strFromU8(
+      unzipSync(storage.written.get('build/documents/report.docx') ?? new Uint8Array())[
+        'word/styles.xml'
+      ] ?? new Uint8Array(),
+    );
+    const style = /<w:style [^>]*w:styleId="Glossary".*?<\/w:style>/s.exec(styles)?.[0] ?? '';
+    expect(style).not.toBe('');
+    expect(style).not.toContain('w:tblBorders');
+  });
+
   it('is left out when the document uses no term, and a use links to the list elsewhere', async () => {
     const xml = await built(
       project(report(`Nothing here.\n\n${GLOSSARY}`)),

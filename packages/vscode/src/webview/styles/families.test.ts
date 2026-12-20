@@ -43,7 +43,7 @@ describe('entriesOf', () => {
   });
 
   it('lists the other families as the file declares them', () => {
-    expect(names('tables')).toEqual(['table', 'table-grid']);
+    expect(names('tables')).toEqual(['table', 'table-grid', 'glossary']);
     expect(names('characters')).toEqual(['marker', 'muted']);
     // The layouts are chosen in the panel; the list has the two parts of one (ADR 0096).
     expect(names('pages')).toEqual(['cover', 'body']);

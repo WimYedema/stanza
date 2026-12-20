@@ -107,6 +107,7 @@ export async function documentBytes(
     settings,
     plainDataSets(loaded.data),
     unbuilt,
+    stylesheet,
   );
   const effective = {
     ...drawDocumentRecords(

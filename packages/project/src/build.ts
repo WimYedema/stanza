@@ -119,7 +119,7 @@ export async function buildProject(
   const unbuilt = new Set(loaded.documents.filter((entry) => !entry.listed).map((e) => e.path));
   for (const { path, document } of built) {
     const source = stamps.get(path);
-    const glossary = drawDocumentGlossary(document, settings, sets, unbuilt);
+    const glossary = drawDocumentGlossary(document, settings, sets, unbuilt, stylesheet);
     // The effective metadata has the project's defaults filled in, and the views are drawn as
     // tables from the data that was read (ADR 0111).
     const effective = {

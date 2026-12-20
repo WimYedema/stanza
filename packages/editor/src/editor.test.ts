@@ -520,7 +520,7 @@ Some **strong** text.
       expect(context.block).toBe('table-cell');
       expect(context.inTable).toBe(true);
       expect(context.textStyle).toBe('table-cell');
-      expect(context.available.table).toEqual(['table', 'table-grid']);
+      expect(context.available.table).toEqual(['table', 'table-grid', 'glossary']);
       expect(context.available.character).toEqual(['marker', 'muted']);
       expect(context.available.paragraph).toContain('body');
     });

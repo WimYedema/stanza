@@ -5,7 +5,7 @@
 import {
   BODY_STYLE,
   NO_TERMS_TEXT,
-  RESERVED_TABLE_STYLE,
+  glossaryTableStyle,
   isStyleName,
   parseReferenceLink,
   resolveTableStyle,
@@ -13,7 +13,7 @@ import {
   type Stylesheet,
   type Term,
 } from '@stanza/core';
-import { paragraphClass, tableClass } from '@stanza/css';
+import { markClass, paragraphClass, tableClass } from '@stanza/css';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import { fromEditorContent } from './convert.js';
 import type { LinkTitles } from './schema.js';
@@ -89,17 +89,28 @@ export function drawGlossary(
     return;
   }
   const declared: unknown = node.attrs['style'];
-  const style =
-    typeof declared === 'string' && isStyleName(declared) ? declared : RESERVED_TABLE_STYLE;
+  // A glossary takes the table style `glossary` when it has none of its own (ADR 0162).
+  const style = glossaryTableStyle(
+    stylesheet,
+    typeof declared === 'string' && isStyleName(declared) ? declared : undefined,
+  );
   const cellStyle = resolveTableStyle(stylesheet, style)?.cellStyle ?? BODY_STYLE;
   const table = owner.createElement('table');
   table.className = tableClass(style);
-  const cell = (tag: 'th' | 'td', lines: readonly string[]): HTMLElement => {
+  const cell = (tag: 'th' | 'td', lines: readonly string[], strong = false): HTMLElement => {
     const made = owner.createElement(tag);
     for (const line of lines) {
       const paragraph = owner.createElement('p');
       paragraph.className = paragraphClass(cellStyle);
-      paragraph.textContent = line;
+      if (strong) {
+        // The term is in bold, as `**term**` is drawn.
+        const text = owner.createElement('strong');
+        text.className = markClass('strong');
+        text.textContent = line;
+        paragraph.append(text);
+      } else {
+        paragraph.textContent = line;
+      }
       made.append(paragraph);
     }
     return made;
@@ -111,7 +122,7 @@ export function drawGlossary(
   body.append(head);
   for (const term of used) {
     const row = owner.createElement('tr');
-    row.append(cell('td', [term.term]), cell('td', term.lines));
+    row.append(cell('td', [term.term], true), cell('td', term.lines));
     body.append(row);
   }
   table.append(body);
