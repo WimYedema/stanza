@@ -354,6 +354,27 @@ export function deleteWithCaption(
 }
 
 /**
+ * Backspace at the start of a caption takes its label away: the caption becomes a paragraph with
+ * its text (B-440), as a list item becomes one. Its number and label are drawn, never typed, so
+ * there is nothing else to delete there.
+ */
+export function captionToParagraph(
+  state: EditorState,
+  dispatch: (tr: Transaction) => void,
+): boolean {
+  const { selection, schema } = state;
+  const paragraph = schema.nodes['paragraph'];
+  if (!selection.empty || paragraph === undefined) return false;
+  const { $from } = selection;
+  if (!isCaption($from.parent) || $from.parentOffset !== 0) return false;
+  const at = $from.before();
+  const index = $from.index(-1);
+  if (!$from.node(-1).canReplaceWith(index, index + 1, paragraph)) return false;
+  dispatch(state.tr.setNodeMarkup(at, paragraph).scrollIntoView());
+  return true;
+}
+
+/**
  * Copy and cut of a selected block with a caption take the caption too, so that it is pasted with
  * its block; alone, the block would be pasted without it and the cut could not remove it.
  */
@@ -384,10 +405,14 @@ export const CaptionNumbers = Extension.create<CaptionNumbersOptions>({
           enterOnSelectedBlock(editor.state, dispatch)
         );
       },
-      Backspace: ({ editor }) =>
-        deleteWithCaption(editor.state, (tr) => {
+      Backspace: ({ editor }) => {
+        const dispatch = (tr: Transaction): void => {
           editor.view.dispatch(tr);
-        }),
+        };
+        return (
+          deleteWithCaption(editor.state, dispatch) || captionToParagraph(editor.state, dispatch)
+        );
+      },
       Delete: ({ editor }) =>
         deleteWithCaption(editor.state, (tr) => {
           editor.view.dispatch(tr);

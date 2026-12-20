@@ -76,8 +76,11 @@ Built: the key that the cursor is in or at the end of is not drawn as a link, so
 ### B-440: No paragraph after a table at the end of the document
 
 - size: S
+- done: 2026-12-20
 
 T-07: after a table that ends the document, the cursor stands to its right but typing there does nothing; only `#` adds a caption. Typing after the last table adds a paragraph. The label "Table 1: " of a caption could also be deleted with the block left a caption; deleting it should make the block a paragraph.
+
+Built: ProseMirror's gap cursor put typed text into the first block that holds text, which after a table is its caption, so text typed after the last table became "Table 1. …". Typing and Enter at the gap cursor now make a paragraph; a caption is added with Add caption. Backspace at the start of a caption makes it a paragraph with its text, after or before its block, since its label is drawn and not typed.
 
 <!-- stanza: #b0mexa8afd -->
 ### B-441: Undo of a column type leaves the file in `types/`

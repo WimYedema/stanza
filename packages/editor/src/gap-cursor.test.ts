@@ -81,4 +81,37 @@ describe('the gap cursor', () => {
     const blocks = current.state.doc.children.map((node) => node.type.name);
     expect(blocks).toEqual(['paragraph', 'table']);
   });
+
+  /** The editor with the gap cursor after its last block, a table. */
+  function afterTable(): Editor {
+    const current = open(table);
+    const end = current.state.doc.content.size;
+    current.view.dispatch(
+      current.state.tr.setSelection(new GapCursorSelection(current.state.doc.resolve(end))),
+    );
+    return current;
+  }
+
+  it('makes a paragraph of the text typed after a table, not its caption (B-440)', () => {
+    const current = afterTable();
+    const { view } = current;
+    const end = view.state.doc.content.size;
+    const typed = view.someProp('handleTextInput', (handle) =>
+      handle(view, end, end, 'After', () => view.state.tr.insertText('After')),
+    );
+    expect(typed).toBe(true);
+    expect(view.state.doc.children.map((node) => node.type.name)).toEqual(['table', 'paragraph']);
+    expect(view.state.doc.lastChild?.textContent).toBe('After');
+    expect(view.state.selection.from).toBe(view.state.doc.content.size - 1);
+  });
+
+  it('makes an empty paragraph after a table on Enter (B-440)', () => {
+    const current = afterTable();
+    current.view.dom.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    const blocks = current.state.doc.children.map((node) => node.type.name);
+    expect(blocks).toEqual(['table', 'paragraph']);
+    expect(current.state.selection.$from.parent.type.name).toBe('paragraph');
+  });
 });
