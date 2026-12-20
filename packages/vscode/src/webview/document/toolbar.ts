@@ -301,6 +301,8 @@ export function styleGroups(context: EditorContext): readonly StyleGroup[] {
     ];
   }
   if (context.block === undefined) return [];
+  // A paragraph or list of a note takes the note's style (ADR 0157, B-442).
+  if (context.inNote) return [];
   if (context.block === 'table-cell') {
     return [
       {
@@ -515,6 +517,8 @@ function addBlockList(container: HTMLElement, host: ToolbarHost): () => void {
     styles.replaceChildren();
     styles.disabled = groups.length === 0;
     choices = new Map(groups.flatMap((group) => group.choices.map((c) => [c.value, c] as const)));
+    // In a note the menu says where the cursor is, with no style to choose (B-442).
+    if (context.inNote) addOption(styles, 'note', 'Note').disabled = true;
     if (groups.length > 0 && !choices.has(current)) {
       // What the block is has no option of its own, such as a code block.
       const option = addOption(styles, current, current === 'code-block' ? 'Code block' : current);
@@ -530,7 +534,7 @@ function addBlockList(container: HTMLElement, host: ToolbarHost): () => void {
         if (withChecks) checked(option, choice.label, editor.check(choice.command));
       }
     }
-    styles.value = current;
+    styles.value = context.inNote ? 'note' : current;
   };
 
   for (const event of ['focus', 'mousedown'] as const) {

@@ -18,7 +18,7 @@ import { NodeSelection, TextSelection, type EditorState, type Transaction } from
 import { afterBlockAndCaption } from '../captions.js';
 import { noteAt } from '../notes.js';
 import { BREAK_REPEATED_MESSAGE } from '../breaks.js';
-import { cellPlace, selectedBlocks, tableDepth, type Located } from '../selection.js';
+import { cellPlace, inNote, selectedBlocks, tableDepth, type Located } from '../selection.js';
 import {
   NO_BLOCK,
   type Plan,
@@ -276,6 +276,8 @@ export function planCodeBlock(state: EditorState, language: string | undefined):
   for (const { node, pos } of blocks) {
     if (node.type === code) continue;
     const $pos = state.doc.resolve(pos);
+    // A note holds paragraphs and lists only (ADR 0157, B-442).
+    if (inNote($pos)) return refuse('not-applicable', 'A note holds no code blocks.');
     if (
       node.type !== paragraph ||
       !$pos.parent.canReplaceWith($pos.index(), $pos.index() + 1, code)

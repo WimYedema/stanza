@@ -276,6 +276,21 @@ describe('validateDocument', () => {
     ]);
   });
 
+  it('says that a note, not a cell, holds no code block and no style (B-442)', () => {
+    const note: Block = {
+      type: 'note',
+      kind: 'warning',
+      blocks: [
+        paragraph([run('x')], { style: n('note') }),
+        { type: 'list', kind: 'bulleted', items: [{ blocks: [{ type: 'code', text: 'y' }] }] },
+      ],
+    };
+    expect(validateDocument(documentOf(note), stylesheet).map((d) => [d.code, d.message])).toEqual([
+      ['table-cell-block', 'A block in a note takes the style of the note and has no ID.'],
+      ['table-cell-block', 'A note holds paragraphs and lists, not code blocks.'],
+    ]);
+  });
+
   it('checks that tables are rectangular and have matching widths', () => {
     const cell = plainCell([run('x')]);
     expect(

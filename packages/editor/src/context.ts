@@ -15,7 +15,7 @@ import { NodeSelection, type EditorState } from '@tiptap/pm/state';
 import { styleOf, textStyle } from './block-styles.js';
 import { recordsIn } from './records-source.js';
 import { selectedFigure } from './commands.js';
-import { cellPlace, markActive, selectedBlocks, tableDepth } from './selection.js';
+import { cellPlace, inNote, markActive, selectedBlocks, tableDepth } from './selection.js';
 
 export interface MarkState {
   /** The text at the selection has the mark, or typing at the cursor will have it. */
@@ -48,6 +48,11 @@ export interface EditorContext {
   readonly break?: { readonly style: StyleName };
   /** The first block is anywhere in a table, so that the commands on the table apply. */
   readonly inTable: boolean;
+  /**
+   * The first block is in a note (ADR 0157), whose paragraphs and lists take the style of the
+   * note and have none of their own, and which holds no other blocks (B-442).
+   */
+  readonly inNote: boolean;
   /** The level of the first block, when it is a heading. */
   readonly level: HeadingLevel | undefined;
   /** The kind of the innermost list that holds the first block. */
@@ -186,6 +191,7 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
         }
       : {}),
     inTable: place !== undefined,
+    inNote: first !== undefined && inNote(state.doc.resolve(first.pos)),
     level:
       typeof level === 'number' && level >= 1 && level <= 6 ? (level as HeadingLevel) : undefined,
     list: first === undefined ? undefined : listKind(state, first.pos),

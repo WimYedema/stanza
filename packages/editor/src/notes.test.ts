@@ -126,6 +126,15 @@ describe('notes in the editor (ADR 0157)', () => {
     expect(current.run({ type: 'set-note-kind', kind: 'caution' }).ok).toBe(false);
   });
 
+  it('offers no style and no code block in a note, whose blocks take its style (B-442)', () => {
+    const current = open('> [!WARNING]\n> Close it.\n>\n> - one\n');
+    current.setPosition({ block: 0, offset: 2 });
+    expect(current.getContext().inNote).toBe(true);
+    const refused = current.run({ type: 'toggle-code-block' });
+    expect(refused).toMatchObject({ ok: false, message: 'A note holds no code blocks.' });
+    expect(written()).toBe('> [!WARNING]\n> Close it.\n> - one\n');
+  });
+
   it('keeps a note with its paragraphs and lists through the editor', () => {
     open('> [!IMPORTANT]\n> Read this.\n>\n> - one\n> - two\n');
     expect(written()).toBe('> [!IMPORTANT]\n> Read this.\n> - one\n> - two\n');
