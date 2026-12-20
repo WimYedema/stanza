@@ -349,7 +349,7 @@ export class EditorSession {
         await this.addTableColumn(message.table, message.column);
         return;
       case 'add-term':
-        await this.addTerm(message.term, message.key);
+        await this.addTerm(message.term, message.key, message.definition ?? '');
         return;
       case 'open-data-editor':
         // From a document editor: the data editor offers Back to document (ADR 0114).
@@ -494,10 +494,11 @@ export class EditorSession {
 
   /**
    * Define term for a list kept outside this document (ADR 0159): the term added to the terms
-   * document, or that document made; the selection becomes a reference to it, and the terms
-   * document opens at the term. A message offers Undo, which also takes the reference back.
+   * document with the definition given in place, or that document made; the selection becomes a
+   * reference to it, and the author stays in this document (ADR 0163). A message offers Undo,
+   * which also takes the reference back, and Open, which shows the term in the terms document.
    */
-  private async addTerm(term: string, key: string | undefined): Promise<void> {
+  private async addTerm(term: string, key: string | undefined, definition: string): Promise<void> {
     const where = this.where();
     if (where === undefined) return;
     const { root, own } = where;
@@ -506,7 +507,7 @@ export class EditorSession {
       await this.refresh();
     };
     const project = await this.diagnostics.load(root);
-    const result = await addTerm(root, project, own, term, key);
+    const result = await addTerm(root, project, own, term, key, definition);
     if ('refused' in result) {
       void vscode.window.showWarningMessage(`Stanza: ${result.refused}`);
       if (result.open !== undefined) await this.openRecord({ path: result.open });
@@ -518,8 +519,13 @@ export class EditorSession {
       .showInformationMessage(
         `Stanza: ${result.said}`,
         ...(result.written.length > 0 ? ['Undo'] : []),
+        'Open',
       )
       .then(async (chosen) => {
+        if (chosen === 'Open') {
+          await this.openRecord({ path: result.path, nodeId: result.target });
+          return;
+        }
         if (chosen !== 'Undo') return;
         const reason = await undoTerm(root, result);
         const unlinked = withoutLinks(this.text(), result.href);
@@ -527,7 +533,6 @@ export class EditorSession {
         await reread();
         if (reason !== undefined) await vscode.window.showWarningMessage(`Stanza: ${reason}`);
       });
-    await this.openRecord({ path: result.path, nodeId: result.target });
   }
 
   /** Makes a table of this document data (ADR 0145), and checks the project again. */

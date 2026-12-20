@@ -183,8 +183,11 @@ T-13: the list of `@` shows the documents, sections, tables and rows of the proj
 
 - size: S
 - depends-on: B-161
+- done: 2026-12-20
 
 T-24 and T-25: pointing at a use of a term shows the link, not the definition, which is only in the Properties tab. Show the term and its definition on hover. Define term asks for a short definition in place and stays in the document, rather than opening the terms document.
+
+Built: Proposed ADR 0163. The hover of a use of a term said only how to follow the link, because that hint replaced the title with the definition; now the term and its definition come first and the hint after them. Define term, for a list in the terms document or for none yet, opens a small field under the selected term for a short definition on one line. Enter adds the term with it to the terms document, or makes that document, and the author stays in the document; Escape gives it up. The message after it offers Undo and Open.
 
 <!-- stanza: #y7apcf22zf -->
 ### B-451: A glossary that looks like one

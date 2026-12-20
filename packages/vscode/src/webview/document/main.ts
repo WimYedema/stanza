@@ -65,6 +65,7 @@ import { createDiagrams } from './diagrams.js';
 import { createNoteList } from './note-list.js';
 import { createNumberList } from './number-list.js';
 import { createLinkPrompt } from './link-prompt.js';
+import { createTermPrompt } from './term-prompt.js';
 import { createHintMenu, reachedText } from './hint-menu.js';
 import { rowKeysOf, sameRowKeys } from './row-keys.js';
 import { createReferencePicker } from './reference-picker.js';
@@ -225,6 +226,7 @@ const references = createReferencePicker(element('references'), {
   terms: () => project.terms(),
 });
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
+const termPrompt = createTermPrompt(element('term-prompt'), { editor: () => editor });
 /** On a Mac, Ctrl+. is Cmd+. (ADR 0132). */
 const mac = /Mac/i.test(navigator.userAgent);
 /** The menu of a column of a table without a type (ADR 0145). */
@@ -338,8 +340,9 @@ let termAsked: string | undefined;
 
 /**
  * Define term (ADR 0158, ADR 0159): the selection becomes a term of the project's list. A list in a
- * table of this document gets a row; a list in another document, or none yet, goes to the host,
- * which adds the term or makes the terms document and answers with `term-added`; a list in sections
+ * table of this document gets a row; for a list in another document, or none yet, a short
+ * definition is asked for in place (ADR 0163) and the term goes to the host, which adds it or makes
+ * the terms document and answers with `term-added`; a list in sections
  * or a data file is opened, to add the term there.
  */
 function defineTerm(): void {
@@ -383,12 +386,12 @@ function defineTerm(): void {
     return;
   }
   const term = editor.getSelectedText().trim();
-  termAsked = term;
-  outgoing.flush();
-  send({
-    type: 'add-term',
-    term,
-    ...(set !== undefined && set.type.key === undefined ? { key: freshId() } : {}),
+  const key = set !== undefined && set.type.key === undefined ? { key: freshId() } : {};
+  // A short definition, asked for in place; the author stays in the document (ADR 0163).
+  termPrompt.open(term, (definition) => {
+    termAsked = term;
+    outgoing.flush();
+    send({ type: 'add-term', term, ...key, ...(definition !== '' ? { definition } : {}) });
   });
 }
 

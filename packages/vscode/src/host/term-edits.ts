@@ -1,7 +1,8 @@
 /**
  * Define term for a list of terms kept outside the document in hand (ADR 0159): the term added to
- * the table of the terms document, or the terms document made with the record type `term` and
- * `terms: terms` when the project has no list yet, with Undo.
+ * the table of the terms document with the definition given in place (ADR 0163), or the terms
+ * document made with the record type `term` and `terms: terms` when the project has no list yet,
+ * with Undo.
  */
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
@@ -124,7 +125,10 @@ export async function addTerm(
   from: string,
   term: string,
   key: string | undefined,
+  /** The definition the author gave in place (ADR 0163), as plain text; empty for none. */
+  definition = '',
 ): Promise<TermAddition | { readonly refused: string; readonly open?: string }> {
+  const write = definition === '' ? ' Write its definition there.' : '';
   const place = termsPlace(project);
   if (place.kind === 'elsewhere') return { refused: place.said, open: place.path };
   const href = (path: string, target: string): string =>
@@ -139,7 +143,7 @@ export async function addTerm(
     const written = await writeProjectFilesKept(root, () => steps);
     if ('refused' in written) return written;
     const id = nodeIdFromRandomBytes(randomBytes(10));
-    const text = newTermsDocument(id, term);
+    const text = newTermsDocument(id, term, definition);
     try {
       await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(text));
     } catch {
@@ -152,7 +156,7 @@ export async function addTerm(
       path,
       target,
       written: [...written.files, { path, before: undefined, after: text }],
-      said: `${term} is the first term of ${path}, the project's list of terms, and "terms: ${TERMS_SET_NAME}" in stanza.yaml names it. Write its definition there.`,
+      said: `${term} is the first term of ${path}, the project's list of terms, and "terms: ${TERMS_SET_NAME}" in stanza.yaml names it.${write}`,
     };
   }
 
@@ -172,6 +176,7 @@ export async function addTerm(
     table: place.id,
     type: place.type,
     term,
+    definition,
     ...(key !== undefined ? { key } : {}),
   });
   if ('refused' in added) return { refused: added.refused, open: place.path };
@@ -193,7 +198,7 @@ export async function addTerm(
     path: place.path,
     target,
     written: [{ path: place.path, before, after: added.text }],
-    said: `added ${term} to ${place.path}, in its place among the terms. Write its definition there.`,
+    said: `added ${term} to ${place.path}, in its place among the terms.${write}`,
   };
 }
 

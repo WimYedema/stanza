@@ -46,9 +46,9 @@ const textCell = (text: string): TableCell =>
 
 /**
  * The text of a new terms document: `holds: terms` in its front matter, and a table of the record
- * type `term` in the set `terms` with the first term in it.
+ * type `term` in the set `terms` with the first term in it, and its definition when one is given.
  */
-export function newTermsDocument(table: NodeId, term: string): string {
+export function newTermsDocument(table: NodeId, term: string, definition = ''): string {
   const document: Document = {
     meta: { title: TERMS_DOCUMENT_TITLE, fields: { [HOLDS_FIELD]: TERMS_HOLDS } },
     blocks: [
@@ -58,7 +58,7 @@ export function newTermsDocument(table: NodeId, term: string): string {
         recordType: TERM_RECORD_TYPE,
         set: TERMS_SET_NAME,
         header: TERMS_HEADERS.map(textCell),
-        rows: [TERMS_HEADERS.map((_, index) => textCell(index === 0 ? term : ''))],
+        rows: [TERMS_HEADERS.map((_, index) => textCell([term, definition][index] ?? ''))],
       },
     ],
   };
@@ -82,6 +82,8 @@ export function withTerm(
     readonly table: string;
     readonly type: RecordType;
     readonly term: string;
+    /** The definition of the new term, as plain text (ADR 0163); none leaves it empty. */
+    readonly definition?: string;
     /** The key of the new row, when the type has no key field and Stanza's own key is used. */
     readonly key?: string;
   },
@@ -120,7 +122,15 @@ export function withTerm(
   const rows = terms.map((each, index) => ({ term: each, key: keys[index] ?? '' }));
   const index = termRowIndex(rows, { term, key });
   const row = table.header.map((_, column) =>
-    textCell(column === columns.term ? term : column === columns.key ? key : ''),
+    textCell(
+      column === columns.term
+        ? term
+        : column === columns.key
+          ? key
+          : column === columns.definition
+            ? (options.definition ?? '')
+            : '',
+    ),
   );
   const changed: Table = {
     ...table,

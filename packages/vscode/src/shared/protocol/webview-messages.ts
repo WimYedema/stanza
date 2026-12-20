@@ -109,9 +109,15 @@ export type WebviewMessage =
   /**
    * Define term for a list kept outside this document (ADR 0159): the host adds the term to the
    * table of the terms, or makes the terms document when the project has no list yet, and answers
-   * with `term-added`. `key` is the new row's key when the terms have Stanza's own keys.
+   * with `term-added`. `key` is the new row's key when the terms have Stanza's own keys;
+   * `definition` the short definition the author gave in place, as plain text (ADR 0163).
    */
-  | { readonly type: 'add-term'; readonly term: string; readonly key?: string }
+  | {
+      readonly type: 'add-term';
+      readonly term: string;
+      readonly key?: string;
+      readonly definition?: string;
+    }
   | { readonly type: 'format' }
   /** Updates the paths of the links to `href` that moved, as the quick fix of the check does. */
   | { readonly type: 'fix-reference-path'; readonly href: string }
@@ -327,10 +333,23 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       return { type: 'add-table-column', table, column };
     }
     case 'add-term': {
-      const { term, key } = value;
+      const { term, key, definition } = value;
       if (typeof term !== 'string' || term.trim() === '' || /[\r\n]/.test(term)) return undefined;
       if (key !== undefined && (typeof key !== 'string' || !NODE_ID.test(key))) return undefined;
-      return { type: 'add-term', term, ...(key !== undefined ? { key } : {}) };
+      if (
+        definition !== undefined &&
+        (typeof definition !== 'string' || /[\r\n]/.test(definition))
+      ) {
+        return undefined;
+      }
+      return {
+        type: 'add-term',
+        term,
+        ...(key !== undefined ? { key } : {}),
+        ...(definition !== undefined && definition.trim() !== ''
+          ? { definition: definition.trim() }
+          : {}),
+      };
     }
     case 'open-record': {
       const source = parseRecordSource(value);
