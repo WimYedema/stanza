@@ -61,6 +61,8 @@ describe('the hints of a project (ADR 0152)', () => {
     const loaded = await loadProject(storage);
     const hints = await projectHints(storage, loaded);
     expect(hints.map((hint) => [hint.path, hint.line, hint.kind, hint.label])).toEqual([
+      // The template shows no title, so the heading may become it (B-454).
+      ['documents/report.stanza.md', 6, 'typed-title', "Make this the document's title"],
       ['documents/report.stanza.md', 9, 'bold-line-heading', 'Make heading 1.1'],
       ['documents/report.stanza.md', 11, 'table-data', 'Set column types…'],
     ]);

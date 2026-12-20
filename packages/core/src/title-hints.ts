@@ -4,8 +4,8 @@ import type { Stylesheet } from './stylesheet.js';
 import { styleLineage } from './style-resolution.js';
 
 /**
- * The hints of title matter written by hand (ADR 0143, B-424 and B-428): a title typed as the first
- * block, `Label: value` lines at the top that name properties of the document, and, where the page
+ * The hints of title matter written by hand (ADR 0143, B-424 and B-428; ADR 0164, B-454): a title
+ * typed as the first block, `Label: value` lines at the top that name properties of the document, and, where the page
  * template shows no title at all, where the title and the other properties are. The first two move
  * what was typed into the properties; the last opens the Properties tab.
  */
@@ -130,13 +130,15 @@ export function findTitleHints(
   const first = blocks[0];
   if (first === undefined) return hints;
 
-  // A typed title: the first block, when the document has no title or the same one.
+  // A typed title: the first block, when the document has no title or the same one, or, where the
+  // template shows no title, another one.
   const typed = isTitle(first, stylesheet) ? textOf(first) : '';
   const titled = typed !== '' && typed.length <= TITLE_MAX;
   const title = context.title?.trim() ?? '';
   const same = title === typed;
-  // Where the template shows no title, the same title set again changes nothing.
-  const offerTitle = titled && (title === '' || (same && context.showsTitle));
+  // Where the template shows no title, the same title set again changes nothing, and another one
+  // gives way to the heading, which is the only title the page shows (B-454).
+  const offerTitle = titled && (title === '' || same === context.showsTitle);
   if (offerTitle && only(0)) {
     hints.push({
       kind: 'typed-title',
@@ -145,7 +147,9 @@ export function findTitleHints(
       label: "Make this the document's title",
       why: context.showsTitle
         ? 'The title is a property of the document. The page template shows it at the top of the first page, so this line would print it twice.'
-        : 'The title is a property of the document: the cover, the header and the properties of the Word file show it from there.',
+        : title === ''
+          ? 'The title is a property of the document: the cover, the header and the properties of the Word file show it from there.'
+          : `The document's title is "${title}", which its page template does not show. This heading is the title readers see; as the document's title, the header and the properties of the Word file show it too.`,
       conversion: {
         type: 'properties',
         patch: { title: typed },

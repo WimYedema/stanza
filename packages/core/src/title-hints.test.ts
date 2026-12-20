@@ -54,6 +54,21 @@ describe('a typed title', () => {
     expect(kinds([heading('Pump test')], context({ title: 'Other' }))).toEqual([]);
   });
 
+  it('replaces another title where the template shows none, and keeps the heading (B-454)', () => {
+    const [hint, ...rest] = findTitleHints(
+      [heading('Pump test'), paragraph('Text.')],
+      DEFAULT_STYLESHEET_STYLES,
+      context({ showsTitle: false, title: 'Other' }),
+    );
+    expect(rest).toEqual([]);
+    expect(hint).toMatchObject({
+      kind: 'typed-title',
+      label: "Make this the document's title",
+      conversion: { type: 'properties', patch: { title: 'Pump test' }, remove: false },
+    });
+    expect(hint?.why).toContain('"Other"');
+  });
+
   it('is a level 1 heading or a paragraph in a style of a title, not a heading of another level', () => {
     expect(kinds([{ type: 'heading', level: 2, content: text('Pump test') }])).toEqual([]);
     expect(kinds([{ ...paragraph('Pump test'), style: n('cover-title') }])).toEqual([
