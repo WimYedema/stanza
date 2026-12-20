@@ -230,7 +230,9 @@ function* strings(alphabet: readonly string[], maxLength: number): Generator<str
 }
 
 describe('special characters survive a round trip', () => {
-  it('in paragraphs', () => {
+  // Every string of up to three characters: about 15 s alone, and more than the default 30 s
+  // while the whole suite runs on a slower machine.
+  it('in paragraphs', { timeout: 120_000 }, () => {
     for (const text of strings([...ALPHABET, ...MORE], 3)) {
       expectRoundTrip(documentOf(paragraph(run(text))));
     }
