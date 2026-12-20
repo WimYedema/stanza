@@ -160,47 +160,52 @@ async function buildInFront(diagnostics: ProjectDiagnostics, log: vscode.OutputC
   }
   if (!(await savedFirst(root))) return;
   const name = vscode.workspace.asRelativePath(root);
-  await vscode.window.withProgress(
+  // The progress ends with the build; what it says comes after, so that a message the person
+  // leaves unanswered does not keep the progress on screen (B-444).
+  const result = await vscode.window.withProgress(
     { location: vscode.ProgressLocation.Notification, title: `Stanza: building ${name}` },
     async () => {
       try {
         // The Problems panel shows what is wrong with the project, as it does while editing.
         await diagnostics.refresh(root);
-        const result = await buildProject(storageOf(root), {
+        return await buildProject(storageOf(root), {
           outDir: OUT_DIR,
           timestamp: DEFAULT_BUILD_DATE,
           revisions: vscodeGitRevisions(root),
           // The version and the date of the tokens, from Git (ADR 0153).
           information: { git: vscodeGitBuildState(root) },
         });
-        for (const each of result.diagnostics) {
-          log.appendLine(`${each.file}: ${each.severity}: ${each.message}`);
-        }
-        if (result.written.length === 0) {
-          await showProblems(
-            `Stanza: ${name} was not built: ${counted(result.diagnostics)}. Nothing was written.`,
-            true,
-          );
-          return;
-        }
-        const first = result.written[0];
-        const open = 'Show in Explorer';
-        const answer = await vscode.window.showInformationMessage(
-          `Stanza: built ${String(result.written.length)} ${result.written.length === 1 ? 'document' : 'documents'} of ${name} into ${OUT_DIR}/, with ${counted(result.diagnostics)}.`,
-          open,
-        );
-        if (answer === open && first !== undefined) {
-          await vscode.commands.executeCommand('revealInExplorer', uriInProject(root, first));
-        }
       } catch (error) {
-        const reason = reasonOf(error);
-        log.appendLine(`The build of ${name} failed: ${reason}`);
-        void vscode.window.showErrorMessage(
-          `Stanza: ${name} was not built: ${reason} If a DOCX is open in Word, close it and build again.`,
-        );
+        return { failed: reasonOf(error) };
       }
     },
   );
+  if ('failed' in result) {
+    log.appendLine(`The build of ${name} failed: ${result.failed}`);
+    void vscode.window.showErrorMessage(
+      `Stanza: ${name} was not built: ${result.failed} If a DOCX is open in Word, close it and build again.`,
+    );
+    return;
+  }
+  for (const each of result.diagnostics) {
+    log.appendLine(`${each.file}: ${each.severity}: ${each.message}`);
+  }
+  if (result.written.length === 0) {
+    await showProblems(
+      `Stanza: ${name} was not built: ${counted(result.diagnostics)}. Nothing was written.`,
+      true,
+    );
+    return;
+  }
+  const first = result.written[0];
+  const open = 'Show in Explorer';
+  const answer = await vscode.window.showInformationMessage(
+    `Stanza: built ${String(result.written.length)} ${result.written.length === 1 ? 'document' : 'documents'} of ${name} into ${OUT_DIR}/, with ${counted(result.diagnostics)}.`,
+    open,
+  );
+  if (answer === open && first !== undefined) {
+    await vscode.commands.executeCommand('revealInExplorer', uriInProject(root, first));
+  }
 }
 
 /** Checks the project in front, as `stanza validate` does, and says what it found. */
