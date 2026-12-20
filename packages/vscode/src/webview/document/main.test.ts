@@ -196,6 +196,52 @@ describe('staged webview startup', () => {
   });
 });
 
+describe('the title matter on the page (ADR 0143)', () => {
+  const CLASSIC = readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      '../../../../../examples/classic-cover/styles/classic.yaml',
+    ),
+    'utf8',
+  );
+  const COVERED = SOURCE.replace('stanza-format: 1\n', 'stanza-format: 1\ntitle: "Old"\n');
+  const field = (property: string): HTMLElement => {
+    const found = document.querySelector<HTMLElement>(`.title-field[data-property="${property}"]`);
+    if (found === null) throw new Error(`No field ${property}.`);
+    return found;
+  };
+  const type = (into: HTMLElement, text: string): void => {
+    into.focus();
+    into.textContent = text;
+    into.dispatchEvent(new Event('input'));
+  };
+
+  it('opens the fields when the project is ready, which the sheet was drawn before (B-437)', async () => {
+    const { receive } = await startWebview();
+    receive(init(COVERED, { stylesheetText: CLASSIC, projectReady: false }));
+    expect(field('title').getAttribute('contenteditable')).toBe('false');
+    receive({ type: 'project-ready', usedIds: [] });
+    expect(field('title').getAttribute('contenteditable')).toBe('plaintext-only');
+  });
+
+  it('writes a field left while the last write was on its way, when its answer comes (B-437)', async () => {
+    const { sent, receive } = await startWebview();
+    receive(init(COVERED, { stylesheetText: CLASSIC }));
+    const changes = (): string[] =>
+      sent.flatMap((message) => (message.type === 'metadata-change' ? [message.text] : []));
+    type(field('title'), 'New');
+    type(field('authors'), 'Ann Example, Bob Example');
+    expect(changes()).toHaveLength(1);
+    expect(field('authors').getAttribute('contenteditable')).toBe('plaintext-only');
+    field('authors').blur();
+    expect(changes()).toHaveLength(1);
+    receive({ type: 'metadata-result', ok: true, message: '', text: changes()[0] });
+    expect(changes()).toHaveLength(2);
+    expect(changes()[1]).toContain('title: "New"');
+    expect(changes()[1]).toContain('authors:\n  - "Ann Example"\n  - "Bob Example"');
+  });
+});
+
 describe('what the host sends about the project', () => {
   const FIGURE = `${SOURCE}\n<!-- stanza: #fffffffff1 -->\n![Pump](p.png)\n`;
   const VIEW = `${SOURCE}\n<!-- stanza: #vvvvvvvvv1 .table-grid -->\n\`\`\`stanza-view\ndata: risks\n\`\`\`\n`;
