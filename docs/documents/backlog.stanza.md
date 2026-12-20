@@ -175,8 +175,11 @@ Built: the insert group starts with one menu, Table ▾. It offers Empty table, 
 
 - size: S
 - depends-on: B-125
+- done: 2026-12-20
 
 T-13: the list of `@` shows the documents, sections, tables and rows of the project at one level, which makes it long. Group the targets under their document, and rows under their table.
+
+Built: the list has two levels. Each document, and the terms, have a heading of their own; in this document, the headings, figures and tables are one group and the rows of each table another, indented under "This document". A table's rows are a group of their own, named by the table's number and caption, or by its record type when it has none; before, the rows of all tables of a type were one group. The headings of the groups are drawn smaller and dimmer than the targets, so they no longer look like targets. Typing still filters the list, and the arrows go from target to target over the headings.
 
 <!-- stanza: #z55rs1aky2 -->
 ### B-450: A term shows its definition, and is defined where it is used

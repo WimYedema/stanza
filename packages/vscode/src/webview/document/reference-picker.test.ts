@@ -423,6 +423,49 @@ describe('the headings of the other documents (B-125)', () => {
     });
   });
 
+  it('nests the headings and each table under this document, and indents them (B-449)', () => {
+    const row = (key: string): RowCandidate => ({
+      table: 'tttttttttt' as RowCandidate['table'],
+      key,
+      title: '',
+      type: 'action',
+      label: 'Action',
+    });
+    createReferencePicker(root, {
+      editor: () => editor,
+      answered,
+      otherHeadings: () => others,
+      rows: () => [row('A-01'), row('A-02')],
+    }).open();
+    const listed = [...root.querySelectorAll('li')].map((item) => [
+      item.textContent,
+      item.getAttribute('role'),
+      item.style.paddingLeft,
+    ]);
+    expect(listed).toEqual([
+      ['This document', 'presentation', ''],
+      ['Headings, figures and tables', 'presentation', '20px'],
+      ['Threat Model', 'option', '32px'],
+      ['S1 \u2014 Unauthorised sign-in', 'option', '44px'],
+      ['I5 \u2014 Secrets exposed in documents', 'option', '44px'],
+      ['T6 \u2014 Pipeline changes', 'option', '44px'],
+      ['Action', 'presentation', '20px'],
+      ['A-01', 'option', '32px'],
+      ['A-02', 'option', '32px'],
+      ['Design', 'presentation', ''],
+      ['Pumps', 'option', '20px'],
+      ['Secrets of the pumps', 'option', '32px'],
+    ]);
+    // The arrows go from option to option, over the headings of the groups.
+    for (let step = 0; step < 4; step += 1) key('ArrowDown');
+    key('Enter');
+    expect(run).toHaveBeenCalledWith({
+      type: 'set-reference',
+      id: 'tttttttttt/A-01',
+      text: 'A-01',
+    });
+  });
+
   it('opens for @ in a document with no headings when another document has some', () => {
     document_ = parseDocument('---\nstanza-format: 1\n---\n\nText.\n').document;
     withOthers().open({ replaces: '@' });

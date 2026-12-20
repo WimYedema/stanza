@@ -163,9 +163,11 @@ export type ReferenceGroup =
     }
   | {
       readonly kind: 'rows';
-      /** The label of the record type. */
+      /** The number and caption of the table, "Table 2: Actions", or the label of its record type. */
       readonly label: string;
       readonly type: string;
+      /** The table the rows are in (B-449). */
+      readonly table: NodeId;
       readonly suggestions: readonly RowSuggestion[];
       /** How many more rows match than are shown. */
       readonly more: number;
@@ -256,8 +258,8 @@ function matchedHeadings(
 
 /**
  * The list of "Make reference" (item 322): the headings, figures and tables of the document as
- * one group, as `suggestReferences` gives them, then a group per record type with the rows of its
- * tables. Search first: what is looked for, often the selected text, puts an exact key first, then
+ * one group, as `suggestReferences` gives them, then a group per table of a record type with its
+ * rows, named by the table's number and caption, or by the label of its type (B-449). Search first: what is looked for, often the selected text, puts an exact key first, then
  * the start of keys, then matches in titles; groups without a match go, and the group with the
  * best match comes first. A row group shows `perGroup` rows and counts the rest. When nothing
  * matches, everything is given, so that a person can still choose. "action: 02" looks only among
@@ -276,20 +278,28 @@ export function referenceGroups(
   const candidates =
     narrowed === undefined ? rows : rows.filter((row) => row.type === narrowed.type);
 
-  const byType = new Map<string, RowSuggestion[]>();
+  const byTable = new Map<NodeId, RowSuggestion[]>();
   for (const row of candidates) {
     const match = wanted === '' ? undefined : rowMatch(row, wanted);
-    const list = byType.get(row.type) ?? [];
+    const list = byTable.get(row.table) ?? [];
     list.push({
       ...row,
       target: rowTarget(row.table, row.key),
       ...(match !== undefined ? { match } : {}),
     });
-    byType.set(row.type, list);
+    byTable.set(row.table, list);
   }
+  // A numbered table names its group by its number and caption.
+  const captions = new Map(
+    byTable.size === 0
+      ? []
+      : suggestReferences(document, '', stylesheet)
+          .filter((suggestion) => suggestion.kind === 'table')
+          .map((suggestion) => [suggestion.id, suggestion.text]),
+  );
   const blocks = narrowed === undefined ? suggestReferences(document, query, stylesheet) : [];
   const blocksMatch = blocks.some((suggestion) => suggestion.match !== undefined);
-  const rowsMatch = [...byType.values()].some((list) =>
+  const rowsMatch = [...byTable.values()].some((list) =>
     list.some((row) => row.match !== undefined),
   );
   // The headings of the other documents, which a narrowing to a record type leaves out (B-125).
@@ -317,19 +327,21 @@ export function referenceGroups(
       best,
     });
   }
-  for (const [type, list] of byType) {
+  for (const [table, list] of byTable) {
     const rank = (row: RowSuggestion): number =>
       row.match === undefined ? UNMATCHED : RANK[row.match];
     // `sort` is stable, so rows with the same kind of match stay in document order.
     const found = looking
       ? list.filter((row) => row.match !== undefined).sort((a, b) => rank(a) - rank(b))
       : list;
-    if (found.length === 0) continue;
+    const first = found[0];
+    if (first === undefined) continue;
     groups.push({
       group: {
         kind: 'rows',
-        label: found[0]?.label ?? type,
-        type,
+        label: captions.get(table) ?? first.label,
+        type: first.type,
+        table,
         suggestions: found.slice(0, perGroup),
         more: Math.max(0, found.length - perGroup),
       },
