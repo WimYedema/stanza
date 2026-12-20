@@ -30,7 +30,7 @@ $uat = "$env:USERPROFILE\stanza-uat"
 $stanza = 'C:\Users\wimye\git\phrase\packages\cli\dist\main.js'
 ```
 
-`npm run uat` builds and installs the extension, and fills the folder `stanza-uat` in your home folder again: copies of the example projects `technical-note`, `risk-register`, `classic-cover` and `imported-report` and of the project `docs`, an empty folder `new` for a new project, and the sample files of the Word spikes in `spike`. Run it again to start over; it empties the folder first. Close any DOCX from that folder in Word before you do.
+`npm run uat` builds and installs the extension, and fills the folder `stanza-uat` in your home folder again: copies of the example projects `technical-note`, `risk-register`, `classic-cover` and `imported-report` and of the project `docs`, an empty folder `new` for a new project, the sample files of the Word spikes in `spike`, and for T-16 a copy of `risk-register` named `old-risk-register-` and the time of the run. Run it again to start over; it empties the folder first. Close any DOCX from that folder in Word before you do.
 
 Reload VS Code after the install (Ctrl+Shift+P, Developer: Reload Window). When a test names a folder, open it with File, Open Folder; a `.stanza.md` file then opens in the Stanza editor. The command line of the tests is `node $stanza`, in a terminal in the folder that the test names.
 
@@ -77,8 +77,8 @@ Expected: the title and the authors are typed in place, and the front matter has
 
 In the folder `new`, after T-01.
 
-1. Run Stanza: New Document, without a type.
-1. At the top, type a level 1 heading "Pump test", then the lines "Author: Ann Example" and "Version: 2".
+1. Run Stanza: New Document, without a type, with the title "Pump test".
+1. At the top, as the first block, type a level 1 heading "Pump test", the same as the title, then the lines "Author: Ann Example" and "Version: 2".
 1. Use the hint on the heading, then the hint on the lines.
 1. In the style editor, take the title block and the cover off the page template, as in T-04, and open the document again.
 1. Click in the first block.
@@ -168,7 +168,7 @@ In the folder `new`.
 1. In a plain text editor, write the three lines `| Item | Price |`, `| :--- | ---: |` and `| Pump | 12.50 |`, one under the other. Copy them, and paste them into the document.
 1. Run Stanza: Format and open the file as text.
 
-Expected: the column is drawn aligned right, the table's annotation has `align="…"`, and in Word the cells of the column are aligned right. The pasted table keeps the column of prices aligned right, and Stanza: Format writes it as `align`, not as `---:`.
+Expected: the column is drawn aligned right, the table's annotation has `align="…"`, and in Word the cells of the column are aligned right. The pasted table keeps the column of prices aligned right, and Stanza: Format keeps its `---:` as it was written.
 
 <!-- stanza: #v9nweg4krp -->
 ### T-09: Table from a list
@@ -295,7 +295,7 @@ Expected: the Hints tab is there, with a count, its hints grouped by kind. Choos
 In PowerShell. `$stanza` is the command line of Setup.
 
 1. In the folder `technical-note`: `node $stanza hints .`, then `$LASTEXITCODE`.
-1. Open the folder of the acceptance test of 0.6.0, `%USERPROFILE%\stanza-uat-0.6\risk-register`, last opened with 0.6.0, and open `documents\register.stanza.md`.
+1. In VS Code, open the folder `old-risk-register-…` that Setup made, a copy of `risk-register` that no later version has opened, so it counts as last opened with 0.6.0. Open `documents\register.stanza.md`.
 1. Open the Hints tab.
 
 Expected: step 1 prints a line for each hint with its file and line, then how many; nothing changes, and the exit code is 0. At step 2 the Hints tab is marked until it is opened; then it says once what is new in 0.7.0.
@@ -360,9 +360,10 @@ In the folder `technical-note`.
 1. Run Stanza: Format, then press Ctrl+Z.
 1. Run Stanza: Assign IDs.
 1. Run Stanza: Build Project.
+1. Open the document as text (Reopen Editor With…, Text Editor). At the start of the paragraph under Summary, type `See [the missing section](#missing-section).` and a space, save, and go back to the Stanza editor.
 1. Run Stanza: Validate Project and use Show Problems.
 
-Expected: Stanza: Format formats the document in its buffer, still unsaved, and one Ctrl+Z takes it back. Stanza: Assign IDs gives headings and tables IDs. Stanza: Build Project offers to save first, then writes `build\`. Stanza: Validate Project says how many errors and warnings there are, and Show Problems opens the panel.
+Expected: Stanza: Format formats the document in its buffer, still unsaved, and one Ctrl+Z takes it back. Stanza: Assign IDs gives headings and tables IDs. Stanza: Build Project offers to save first, then writes `build\`. Stanza: Validate Project says how many errors and warnings there are, at least the error of the broken link, and Show Problems opens the panel with it.
 
 <!-- stanza: #zqwj2g2jh2 -->
 ## Word
