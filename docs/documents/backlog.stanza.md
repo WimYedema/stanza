@@ -120,8 +120,11 @@ Built: the Properties tab of a view says "Table of", "Columns", "Grid: a row eac
 
 - size: XS
 - depends-on: B-53
+- done: 2026-12-20
 
 T-13: after Stanza: Build Project in a project whose documents refer to each other, the notification of the build stayed. In T-20 it went.
+
+Built: the build waited inside its progress for the answer to the message that said what it built, so the progress stayed until that message was answered, and a message that VS Code hides after a while is never answered. The progress now ends with the build, and the message comes after it.
 
 <!-- stanza: #mv7smfjwt3 -->
 ### B-445: The Hints tab does not come back after Undo
