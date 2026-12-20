@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "A heading becomes the title where the template shows none"
 type: "adr"
+decided: "2026-12-20"
 items:
   - "B-454"
 number: "0164"
@@ -9,7 +10,7 @@ packages:
   - "core"
 refines:
   - "0143"
-status: "Proposed"
+status: "Accepted"
 summary: "Where the page template shows no title, a level 1 heading at the top that differs from the document's title is offered as the title too; using it sets the title and keeps the heading."
 topic: "VS Code extension"
 ---
