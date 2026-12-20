@@ -193,8 +193,11 @@ T-25: the glossary is drawn as a plain table. Give the default stylesheet a glos
 
 - size: XS
 - depends-on: B-411
+- done: 2026-12-20
 
 T-07: the menu ▾ of a header cell near the bottom of the window opens below it, out of sight. Open it upward when there is no room below.
+
+Built: the menu is measured once it is shown. It opens under the button when it fits there, and above it when it does not and there is more room above. It stays inside the window from side to side. A menu taller than the window starts at its top and scrolls.
 
 <!-- stanza: #qfvz2a9957 -->
 ### B-453: Pinch zoom is smooth, also on a touchscreen

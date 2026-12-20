@@ -130,6 +130,7 @@ ${CHROME_CSS}
   #hint-menu button, #column-menu button { display: flex; justify-content: space-between; width: 100%; padding: 3px 10px; border: 0; background: transparent;
     color: inherit; font: inherit; text-align: left; cursor: pointer; }
   #hint-menu button:hover, #hint-menu button:focus, #column-menu button:hover, #column-menu button:focus { outline: none; background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
+  #column-menu { max-height: calc(100vh - 8px); overflow-y: auto; }
   #column-menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--vscode-menu-separatorBackground, #454545); }
   /* The button of a header cell that opens the menu of its column (ADR 0145). */
   th { position: relative; }
