@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "The look of a glossary"
 type: "adr"
+decided: "2026-12-20"
 items:
   - "B-451"
 number: "0162"
@@ -11,7 +12,7 @@ packages:
   - "project"
 refines:
   - "0158"
-status: "Proposed"
+status: "Accepted"
 summary: "A glossary with no table style of its own takes the table style `glossary` when the stylesheet has one, else `table`; its terms are strong. The default stylesheet has a `glossary` style with no lines."
 topic: "Format and domain"
 ---
