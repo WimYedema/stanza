@@ -19,9 +19,172 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
+The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Then what the acceptance test found, B-436 to B-455, all before the release (product owner, 2026-12-20). Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
+
+<!-- stanza: #6g7nbwg1k8 -->
+## Theme: Found by the acceptance test of 0.7.0
+
+What the acceptance test of 0.7.0 found, run by the product owner on 2026-12-20, who asked on the same day that all of it be fixed before the release. The bugs come first, then what works as written but was hard to find or use, then the test's own faults.
+
+<!-- stanza: #ebw8tym6e1 -->
+### B-436: The version of a build counts the build output as a change
+
+- size: XS
+- depends-on: B-29
+
+T-05: after `git tag v1.0` the header showed "1.0 draft", not "1.0". The version is the tag only when the project's files have no changes (ADR 0153), and `git status` counted the folder `build/` that the first build wrote, untracked. Leave the output folder out of the check, and have a new project ignore it in a `.gitignore`.
+
+<!-- stanza: #7yneqp3vdb -->
+### B-437: Typing in the fields of the title block and the cover does nothing
+
+- size: S
+- depends-on: B-423
+
+T-01 and T-02: a click on the title of the title block or the cover marks it, but what is typed does not appear. The fields of ADR 0143 take no keys in the editor as built.
+
+<!-- stanza: #dzx5zs9y42 -->
+### B-438: Uses of a term are plain text in the DOCX
+
+- size: S
+- depends-on: B-161
+
+T-26: in Word, the uses of a term in a document with a glossary are plain text, not links to its row of the glossary (ADR 0158).
+
+<!-- stanza: #k42f4tf71v -->
+### B-439: A key typed in a field becomes a link before it is finished
+
+- size: S
+- depends-on: B-410
+
+T-14: typing B-207 into Depends on made "B-2" a link at once, as B-2 is an item, and put the cursor at the start of the field. A key typed in a field becomes a link when the word is done, at a comma, a space or when the cursor leaves it, and the cursor stays where it was.
+
+<!-- stanza: #r8aqxxvsh6 -->
+### B-440: No paragraph after a table at the end of the document
+
+- size: S
+
+T-07: after a table that ends the document, the cursor stands to its right but typing there does nothing; only `#` adds a caption. Typing after the last table adds a paragraph. The label "Table 1: " of a caption could also be deleted with the block left a caption; deleting it should make the block a paragraph.
+
+<!-- stanza: #b0mexa8afd -->
+### B-441: Undo of a column type leaves the file in `types/`
+
+- size: XS
+- depends-on: B-434
+
+T-06: Undo after a table became data took back the table but left `types/<name>.yaml`, so choosing a type again made a second file with another name. Undo removes the file that the step wrote.
+
+<!-- stanza: #7h51mcfyst -->
+### B-442: The Properties tab of a note offers what does not apply
+
+- size: S
+- depends-on: B-420
+
+T-11: in a note, the Properties tab has a Style section and the toolbar a Paragraph menu whose choices do nothing. A code block in a list in a note is reported as not allowed in a table. Show only what applies in a note, and name the note in the message.
+
+<!-- stanza: #ppcv8c9ev7 -->
+### B-443: The model's words left in the editor
+
+- size: XS
+- depends-on: B-426
+
+T-18: views in the Properties tab still say record and field, the path bar shows `recordField` and `recordChoice`, and the document's properties say "Known fields not set". Use the words of ADR 0146.
+
+<!-- stanza: #aka43j1yfm -->
+### B-444: The notification of Build Project does not go away
+
+- size: XS
+- depends-on: B-53
+
+T-13: after Stanza: Build Project in a project whose documents refer to each other, the notification of the build stayed. In T-20 it went.
+
+<!-- stanza: #mv7smfjwt3 -->
+### B-445: The Hints tab does not come back after Undo
+
+- size: XS
+- depends-on: B-354
+
+T-15: after Apply all the Hints tab goes, as it has no hints left, but Undo puts the blocks back without the tab.
+
+<!-- stanza: #q0508w8cb4 -->
+### B-446: + Column on a table of data adds a property to its type
+
+- size: S
+- depends-on: B-411
+
+T-10: on a table with a type, + Column added a column that the type does not have, and the Properties tab has no visible way to add a property. When the table is the only use of its type, + Column adds a property to the type, as one step for Undo; when other tables or sections use it, a dialog says how many and offers to add it to the type or to cancel. The Properties tab of such a table gets Add property. Refines ADR 0145.
+
+<!-- stanza: #24k5nq2szx -->
+### B-447: Show keys in the Properties tab
+
+- size: XS
+- depends-on: B-430
+
+T-06: Show keys is in the column menu, among the types of the column, where it was hard to find; the Properties tab of the table is where it was looked for. Move it there.
+
+<!-- stanza: #49gg1rwgwv -->
+### B-448: One Table menu in the toolbar
+
+- size: XS
+- depends-on: B-427
+
+T-09: the toolbar has Table and, under Insert, Table from a list. Make one menu, Table ▾, with Empty table and From a list….
+
+<!-- stanza: #qkycv853pe -->
+### B-449: The `@` list grouped by document and kind
+
+- size: S
+- depends-on: B-125
+
+T-13: the list of `@` shows the documents, sections, tables and rows of the project at one level, which makes it long. Group the targets under their document, and rows under their table.
+
+<!-- stanza: #z55rs1aky2 -->
+### B-450: A term shows its definition, and is defined where it is used
+
+- size: S
+- depends-on: B-161
+
+T-24 and T-25: pointing at a use of a term shows the link, not the definition, which is only in the Properties tab. Show the term and its definition on hover. Define term asks for a short definition in place and stays in the document, rather than opening the terms document.
+
+<!-- stanza: #y7apcf22zf -->
+### B-451: A glossary that looks like one
+
+- size: XS
+- depends-on: B-161
+
+T-25: the glossary is drawn as a plain table. Give the default stylesheet a glossary style: terms in bold, no grid, the definition beside or under the term.
+
+<!-- stanza: #4ad3fda5ga -->
+### B-452: The column menu opens upward near the bottom of the screen
+
+- size: XS
+- depends-on: B-411
+
+T-07: the menu ▾ of a header cell near the bottom of the window opens below it, out of sight. Open it upward when there is no room below.
+
+<!-- stanza: #qfvz2a9957 -->
+### B-453: Pinch zoom is smooth, also on a touchscreen
+
+- size: S
+- depends-on: B-418
+
+T-17: pinching on a touchpad zooms by steps and late; on a touchscreen it does nothing. Follow the pinch as it moves, and settle on a step when it ends.
+
+<!-- stanza: #fhe7trpzy8 -->
+### B-454: A level 1 heading becomes the title where the template shows none
+
+- size: XS
+- depends-on: B-424, B-428
+
+T-03: in a document whose template shows no title, a level 1 heading at the top that differs from the document's title gets no hint, and "Title and properties…" opens an empty form. Offer "Make this the document's title" there too, which sets the title and keeps the heading, as the template shows no other.
+
+<!-- stanza: #5p9tqe5xbm -->
+### B-455: The acceptance test of 0.7.0, its own faults
+
+- size: XS
+
+T-03 starts from a document whose title differs from the heading, so the hint it tests cannot appear; T-08 expects `stanza format` to rewrite `---:`, which it keeps as the author wrote it (product owner, 2026-12-20); T-16 opens a folder that `npm run uat` does not make; T-20 has no step that gives the project a problem for Show Problems. Fix the steps, and make Setup give a project that looks last opened with 0.6.0.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
