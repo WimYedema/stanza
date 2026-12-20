@@ -7,6 +7,7 @@ import {
   TABLE_OF_FIGURES_STYLE,
   LIST_STYLES,
   RESERVED_TABLE_STYLE,
+  glossaryTableStyle,
   TOC_STANZA_KIND,
   breakStyles,
   defaultHeadingStyle,
@@ -205,7 +206,7 @@ export function styleUsage(
             const { depth, of, terms } = readTocOptions(block.text).options;
             // A glossary is a table, in its table style (ADR 0158).
             if (terms === true) {
-              const style = block.style ?? RESERVED_TABLE_STYLE;
+              const style = glossaryTableStyle(stylesheet, block.style);
               tables.add(style, { kind, ...place(path, id) });
               const cell = resolveTableStyle(stylesheet, style)?.cellStyle ?? BODY_STYLE;
               paragraphs.add(cell, { kind: 'default', ...place(path, id) });

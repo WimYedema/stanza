@@ -191,8 +191,11 @@ T-24 and T-25: pointing at a use of a term shows the link, not the definition, w
 
 - size: XS
 - depends-on: B-161
+- done: 2026-12-20
 
 T-25: the glossary is drawn as a plain table. Give the default stylesheet a glossary style: terms in bold, no grid, the definition beside or under the term.
+
+Built: Proposed ADR 0162. A glossary with no table style of its own takes the table style `glossary` when the stylesheet has one, else `table`, in the editor, the build and the list of where styles are used. The term of each row is strong. The default stylesheet, and so a new project, has a `glossary` style with no lines and a bold header row without shading; the definition is beside the term.
 
 <!-- stanza: #4ad3fda5ga -->
 ### B-452: The column menu opens upward near the bottom of the screen

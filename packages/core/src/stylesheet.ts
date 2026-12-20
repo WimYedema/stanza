@@ -454,6 +454,23 @@ export const RESERVED_PARAGRAPH_STYLES: readonly StyleName[] = [
 /** The table style every stylesheet must define. */
 export const RESERVED_TABLE_STYLE: StyleName = styleName('table');
 
+/** The table style a glossary without a style of its own takes, when the stylesheet has it. */
+export const GLOSSARY_TABLE_STYLE: StyleName = styleName('glossary');
+
+/**
+ * The table style of a glossary (ADR 0162): its own, else `glossary` when the stylesheet declares
+ * it, else `table`.
+ */
+export function glossaryTableStyle(
+  stylesheet: Pick<Stylesheet, 'tableStyles'>,
+  declared: StyleName | undefined,
+): StyleName {
+  if (declared !== undefined) return declared;
+  return stylesheet.tableStyles.has(GLOSSARY_TABLE_STYLE)
+    ? GLOSSARY_TABLE_STYLE
+    : RESERVED_TABLE_STYLE;
+}
+
 /** The break style that a break without a style has (ADR 0117). */
 export const DEFAULT_BREAK_STYLE: StyleName = styleName('break');
 

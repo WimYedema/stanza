@@ -16,6 +16,7 @@ import {
   rowTarget,
   termsProblem,
   usedTerms,
+  glossaryTableStyle,
   type Block,
   type Diagnostic,
   type Document,
@@ -24,6 +25,7 @@ import {
   type PlainDataSet,
   type ProjectSettings,
   type StanzaBlock,
+  type Stylesheet,
   type Table,
   type Term,
 } from '@stanza/core';
@@ -102,20 +104,24 @@ function labels(set: PlainDataSet | undefined): readonly [string, string] {
   return [label(TERM_FIELD, 'Term'), label(DEFINITION_FIELD, 'Definition')];
 }
 
-/** The table of a glossary: its ID, style and caption, a row for each term with its definition. */
+/**
+ * The table of a glossary: its ID, table style (ADR 0162) and caption, a row for each term, in
+ * bold, with its definition.
+ */
 function glossaryTable(
   block: StanzaBlock,
   id: NodeId,
   terms: readonly Term[],
   header: readonly [string, string],
+  stylesheet: Pick<Stylesheet, 'tableStyles'>,
 ): Table {
   return {
     type: 'table',
     id,
-    ...(block.style !== undefined ? { style: block.style } : {}),
+    style: glossaryTableStyle(stylesheet, block.style),
     header: header.map((text) => plainCell([{ type: 'text', text, marks: [] }])),
     rows: terms.map((term) => [
-      plainCell([{ type: 'text', text: term.term, marks: [] }]),
+      plainCell([{ type: 'text', text: term.term, marks: [{ type: 'strong' }] }]),
       { blocks: parseCellMarkdown(term.definition) },
     ]),
     ...(block.caption !== undefined ? { caption: block.caption } : {}),
@@ -141,7 +147,9 @@ export function drawDocumentGlossary(
   settings: Pick<ProjectSettings, 'terms'>,
   sets: readonly PlainDataSet[],
   /** The documents that are not built, by path. */
-  unbuilt: ReadonlySet<string> = new Set(),
+  unbuilt: ReadonlySet<string>,
+  /** The stylesheet, for the table style of a glossary that has none of its own. */
+  stylesheet: Pick<Stylesheet, 'tableStyles'>,
 ): DrawnGlossary {
   const all = termsOfProject(settings, sets);
   const unlinked = all.filter((term) => term.source !== undefined && unbuilt.has(term.source.path));
@@ -163,7 +171,7 @@ export function drawDocumentGlossary(
     if (terms.length === 0) return [];
     const id = block.id ?? buildId();
     rows.set(id, new Map(terms.map((term, index) => [index, term.key])));
-    return [glossaryTable(block, id, terms, header)];
+    return [glossaryTable(block, id, terms, header, stylesheet)];
   });
   const first = [...rows.keys()][0];
   const drawn = { ...document, blocks };

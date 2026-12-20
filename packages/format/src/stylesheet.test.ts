@@ -84,7 +84,7 @@ describe('the default stylesheet fixture', () => {
   it('has the reserved styles and the extra ones', () => {
     expect([...result.stylesheet.paragraphStyles.keys()]).toContain('cover-title');
     expect([...result.stylesheet.characterStyles.keys()]).toEqual(['marker', 'muted']);
-    expect([...result.stylesheet.tableStyles.keys()]).toEqual(['table', 'table-grid']);
+    expect([...result.stylesheet.tableStyles.keys()]).toEqual(['table', 'table-grid', 'glossary']);
     expect(result.stylesheet.tokens.colors.get('brand')).toBe('#2E75B6');
     expect(result.stylesheet.tokens.fonts.get('mono')).toEqual(['Consolas', 'Courier New']);
   });

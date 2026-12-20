@@ -1,11 +1,12 @@
+// @vitest-environment jsdom
 import { getSchema } from '@tiptap/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import { EditorState, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { describe, expect, it } from 'vitest';
-import type { RecordType } from '@stanza/core';
+import { GLOSSARY_TABLE_STYLE, type RecordType, type Stylesheet } from '@stanza/core';
 import { runCommand, type CommandResult, type EditorCommand } from './commands.js';
 import { fromEditorContent } from './convert.js';
-import { editorUsedTerms, termTitles, type EditorTerm } from './glossary.js';
+import { drawGlossary, editorUsedTerms, termTitles, type EditorTerm } from './glossary.js';
 import { schemaExtensions } from './schema.js';
 import { COMMANDS_STYLESHEET } from './styles.testing.js';
 
@@ -169,5 +170,27 @@ describe('the terms in the editor', () => {
   it('that the document uses are those of its references', () => {
     const doc = build(paragraph(text('A '), text('weir', '#tm1a2b3c4d/weir'), text('.')));
     expect(editorUsedTerms(doc, terms).map((term) => term.term)).toEqual(['weir']);
+  });
+
+  it('are drawn in a glossary in the table style glossary, the terms in bold (ADR 0162)', () => {
+    const doc = build(paragraph(text('A '), text('weir', '#tm1a2b3c4d/weir'), text('.')), {
+      type: 'stanzaBlock',
+      attrs: { kind: 'toc', text: 'of: terms' },
+    });
+    const glossary = doc.child(1);
+    const draw = (sheet: Stylesheet): HTMLElement => {
+      const root = document.createElement('div');
+      drawGlossary(root, glossary, doc, sheet, terms, 'empty');
+      return root;
+    };
+    const withGlossary: Stylesheet = {
+      ...stylesheet,
+      tableStyles: new Map([...stylesheet.tableStyles, [GLOSSARY_TABLE_STYLE, {}]]),
+    };
+    const drawn = draw(withGlossary);
+    expect(drawn.querySelector('table')?.className).toBe('stanza-t-glossary');
+    expect(drawn.querySelector('tr:nth-child(2) td strong')?.textContent).toBe('weir');
+    // A stylesheet without it draws the glossary as a plain table.
+    expect(draw(stylesheet).querySelector('table')?.className).toBe('stanza-t-table');
   });
 });

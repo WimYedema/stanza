@@ -708,7 +708,7 @@ describe('the list of the block', () => {
   it('offers the table styles in a table cell', () => {
     editor.setPosition({ block: 3, offset: 0 });
     const values = open(lists().styles).map((o) => o.value);
-    expect(values).toEqual(['', 'table', 'table-grid']);
+    expect(values).toEqual(['', 'table', 'table-grid', 'glossary']);
   });
 });
 
