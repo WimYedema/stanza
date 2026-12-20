@@ -87,6 +87,8 @@ export interface ObjectTabHost {
   addField(field: NewField): void;
   /** Adds a column after the last one to a table of data, and its property to the type (ADR 0160). */
   addColumn(table: string): void;
+  /** Turns Show keys on or off, for this person (ADR 0145, B-447). */
+  showKeys?(shown: boolean): void;
   /** Makes the headings at a level records of a new data set (ADR 0127). */
   createDataSet(setup: NewDataSet): void;
   /** The plan of a table without a type as data, or why not (ADR 0145). */
@@ -633,6 +635,14 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     addColumn: (table) => {
       host.addColumn(table);
     },
+    keysShown: host.editor()?.keysShown() ?? false,
+    ...(host.showKeys !== undefined
+      ? {
+          showKeys: (shown: boolean) => {
+            host.showKeys?.(shown);
+          },
+        }
+      : {}),
   });
 
   /** A table of records (ADR 0108): the record of the row at the cursor (item 310). */

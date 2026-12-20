@@ -72,14 +72,13 @@ describe('menuPosition', () => {
 });
 
 describe('the column menu', () => {
-  function opened(table: Table = TABLE, shown = false, ownKeys = true) {
+  function opened(table: Table = TABLE) {
     const root = document.createElement('div');
     document.body.append(root);
     const anchor = document.createElement('button');
     document.body.append(anchor);
     const choose = vi.fn();
     const setUp = vi.fn();
-    const showKeys = vi.fn();
     const align = vi.fn();
     const menu = createColumnMenu(root, {
       table: () => table,
@@ -87,8 +86,6 @@ describe('the column menu', () => {
       choose,
       setUp,
       back: () => undefined,
-      keysShown: () => shown,
-      showKeys,
       align,
     });
     const request: ColumnMenuRequest = {
@@ -96,36 +93,24 @@ describe('the column menu', () => {
       column: 1,
       header: 'Status',
       anchor,
-      ownKeys,
+      ownKeys: true,
       typed: table.recordType !== undefined,
     };
     menu.open(request);
     const item = (label: string): HTMLButtonElement | undefined =>
       [...root.querySelectorAll('button')].find((button) => button.textContent === label);
-    return { root, choose, setUp, showKeys, align, request, item };
+    return { root, choose, setUp, align, request, item };
   }
 
-  it('offers the alignment and Show keys on a table of data (ADR 0145, ADR 0154)', () => {
+  it('offers the alignment on a table of data, and Show keys no more (ADR 0154, B-447)', () => {
     const typed: Table = { ...TABLE, recordType: 'risk' };
-    const off = opened(typed);
-    expect([...off.root.querySelectorAll('button')].map((each) => each.textContent)).toEqual([
+    const menu = opened(typed);
+    expect([...menu.root.querySelectorAll('button')].map((each) => each.textContent)).toEqual([
       'Align left',
       'Align center',
       'Align right',
       'Align as the style does ✓',
-      'Show keys',
     ]);
-    off.item('Show keys')?.click();
-    expect(off.showKeys).toHaveBeenCalledWith(true);
-    expect(off.choose).not.toHaveBeenCalled();
-    document.body.replaceChildren();
-    const on = opened(typed, true);
-    on.item('Hide keys')?.click();
-    expect(on.showKeys).toHaveBeenCalledWith(false);
-    document.body.replaceChildren();
-    // A table of data whose ID is a column the author writes has no Show keys.
-    const keyed = opened(typed, false, false);
-    expect(keyed.item('Show keys')).toBeUndefined();
   });
 
   it('aligns a column, and marks the alignment it has (ADR 0154)', () => {

@@ -153,8 +153,11 @@ Built (ADR 0160): + Column on a table of data asks the host, which adds the prop
 
 - size: XS
 - depends-on: B-430
+- done: 2026-12-20
 
 T-06: Show keys is in the column menu, among the types of the column, where it was hard to find; the Properties tab of the table is where it was looked for. Move it there.
+
+Built: ADR 0161 (proposed), which refines ADR 0145. Show keys is a checkbox in the Row section of the Properties tab, for a table of data whose type has no key of its own, with the cursor in any row of it. It is no longer in the column menu, which keeps the alignment of the column. It is still kept per person, by the host.
 
 <!-- stanza: #49gg1rwgwv -->
 ### B-448: One Table menu in the toolbar

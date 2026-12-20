@@ -49,6 +49,10 @@ export interface DataSectionsHost {
   readonly addField?: (field: NewField) => void;
   /** Adds a column to a table of data, and its property to the type (ADR 0160). */
   readonly addColumn?: (table: string) => void;
+  /** Whether Show keys is on, for this person (ADR 0145, B-447). */
+  readonly keysShown?: boolean;
+  /** Turns Show keys on or off, for this person (B-447). */
+  readonly showKeys?: (shown: boolean) => void;
 }
 
 const GUESS_LABELS: Readonly<Record<FieldGuess, string>> = {
@@ -119,6 +123,28 @@ function button(text: string, title: string, run: () => void): HTMLButtonElement
   made.title = title;
   made.addEventListener('click', run);
   return made;
+}
+
+/**
+ * Show keys, for a table of data with Stanza's own key (ADR 0145): draws the ID of each row in the
+ * margin beside it. It is kept for the person, not in the document (B-447).
+ */
+function showKeysRow(host: DataSectionsHost): HTMLElement[] {
+  const show = host.showKeys;
+  if (show === undefined) return [];
+  const box = el('input');
+  box.type = 'checkbox';
+  box.checked = host.keysShown === true;
+  box.addEventListener('change', () => {
+    show(box.checked);
+  });
+  const label = el('label', 'value');
+  label.title =
+    'Draw the ID that Stanza gave each row in the margin beside it; the document does not show it';
+  label.append(box, ' Show keys');
+  const line = el('div', 'inspector-row');
+  line.append(el('span', 'term', 'IDs'), label);
+  return [line];
 }
 
 function row(term: string, value: string, note?: string): HTMLElement {
@@ -251,7 +277,10 @@ export function recordSection(
     (level) => level.kind === 'row' && level.index !== undefined && level.cells !== undefined,
   );
   const place = current?.index ?? 0;
-  const parts: HTMLElement[] = [row('Each row is a', type.label)];
+  const parts: HTMLElement[] = [
+    row('Each row is a', type.label),
+    ...(type.key === undefined ? showKeysRow(host) : []),
+  ];
   if (current === undefined || place === 0) {
     parts.push(el('p', 'muted', 'Put the cursor in a row to see its values.'), actions);
     return parts;

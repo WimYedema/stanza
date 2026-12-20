@@ -180,6 +180,39 @@ describe('recordSection', () => {
     expect(addColumn).toHaveBeenCalledWith('t1abcdefgh');
   });
 
+  it("offers Show keys for a table with Stanza's own key, for the person (B-447)", () => {
+    editor.setPosition({ block: 1, offset: 0 });
+    const path = editor.getSelectionPath();
+    const table = path.find((level) => level.kind === 'table');
+    if (table === undefined) throw new Error('No table.');
+    const showKeys = vi.fn();
+    const box = (parts: readonly HTMLElement[]): HTMLInputElement | undefined =>
+      parts.flatMap((part) => [...part.querySelectorAll('input[type="checkbox"]')])[0] as
+        HTMLInputElement | undefined;
+    // A type with a key of its own: its IDs are in the table, so there is nothing to show.
+    expect(box(recordSection(path, table, [], { ...host(), showKeys }))).toBeUndefined();
+    const ownKey: RecordType = { name: RISK.name, label: RISK.label, fields: RISK.fields };
+    const parts = recordSection(path, table, [], {
+      ...host(),
+      recordTypes: [ownKey],
+      keysShown: false,
+      showKeys,
+    });
+    expect(text(parts)).toContain('IDs Show keys');
+    document.body.append(...parts);
+    const toggle = box(parts);
+    expect(toggle?.checked).toBe(false);
+    toggle?.click();
+    expect(showKeys).toHaveBeenCalledWith(true);
+    const on = recordSection(path, table, [], {
+      ...host(),
+      recordTypes: [ownKey],
+      keysShown: true,
+      showKeys,
+    });
+    expect(box(on)?.checked).toBe(true);
+  });
+
   it('gives a row of a table of records its place and cells in the path', () => {
     editor.setPosition({ block: 1, offset: 0 });
     const row = editor.getSelectionPath().find((level) => level.kind === 'row');
