@@ -242,6 +242,26 @@ describe('the title matter on the page (ADR 0143)', () => {
   });
 });
 
+describe('the Hints tab and text from outside (ADR 0152)', () => {
+  // A level 2 heading: a level 1 heading has a hint of its own.
+  const HEAD = SOURCE.replace('# Heading', '## Heading');
+  const BOLD = `${HEAD}\n**Results by size**\n\nSmall ones.\n`;
+  const PLAIN = `${HEAD}\nSmall ones.\n`;
+
+  it('comes back when text from outside, as an Undo, brings hints back (B-445)', async () => {
+    const { receive, paint } = await startWebview();
+    const tab = (): HTMLElement | null => document.getElementById('inspector-tab-hints');
+    receive(init(BOLD));
+    paint();
+    expect(tab()?.hidden).toBe(false);
+    receive({ type: 'external-text', text: PLAIN, mark: false });
+    expect(tab()?.hidden).toBe(true);
+    // As VS Code's Undo of Apply all puts the text back.
+    receive({ type: 'external-text', text: BOLD, mark: false });
+    expect(tab()?.hidden).toBe(false);
+  });
+});
+
 describe('what the host sends about the project', () => {
   const FIGURE = `${SOURCE}\n<!-- stanza: #fffffffff1 -->\n![Pump](p.png)\n`;
   const VIEW = `${SOURCE}\n<!-- stanza: #vvvvvvvvv1 .table-grid -->\n\`\`\`stanza-view\ndata: risks\n\`\`\`\n`;
