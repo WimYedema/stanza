@@ -130,8 +130,11 @@ T-15: after Apply all the Hints tab goes, as it has no hints left, but Undo puts
 
 - size: S
 - depends-on: B-411
+- done: 2026-12-20
 
 T-10: on a table with a type, + Column added a column that the type does not have, and the Properties tab has no visible way to add a property. When the table is the only use of its type, + Column adds a property to the type, as one step for Undo; when other tables or sections use it, a dialog says how many and offers to add it to the type or to cancel. The Properties tab of such a table gets Add property. Refines ADR 0145.
+
+Built (ADR 0160): + Column on a table of data asks the host, which adds the property "New column" to the type after the column at the cursor and the column to the table, with Undo for both. When other tables, forms, sections or files of data use the type, a dialog asks first. The Row section of the Properties tab has + Column, which adds it after the last property.
 
 <!-- stanza: #24k5nq2szx -->
 ### B-447: Show keys in the Properties tab

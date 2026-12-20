@@ -101,6 +101,12 @@ export type WebviewMessage =
       readonly set?: string;
     }
   /**
+   * + Column on a table of data (ADR 0160): the host adds a property to its type and the column
+   * at `column` (from 0; without it, after the last property) to the table, after asking when
+   * other tables or sections use the type.
+   */
+  | { readonly type: 'add-table-column'; readonly table: string; readonly column?: number }
+  /**
    * Define term for a list kept outside this document (ADR 0159): the host adds the term to the
    * table of the terms, or makes the terms document when the project has no list yet, and answers
    * with `term-added`. `key` is the new row's key when the terms have Stanza's own keys.
@@ -312,6 +318,13 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       if (typeof table !== 'string' || !NODE_ID.test(table)) return undefined;
       if (!isName(recordType) || (set !== undefined && !isName(set))) return undefined;
       return { type: 'use-table-type', table, recordType, ...(set !== undefined ? { set } : {}) };
+    }
+    case 'add-table-column': {
+      const { table, column } = value;
+      if (typeof table !== 'string' || !NODE_ID.test(table)) return undefined;
+      if (column === undefined) return { type: 'add-table-column', table };
+      if (typeof column !== 'number' || !Number.isInteger(column) || column < 0) return undefined;
+      return { type: 'add-table-column', table, column };
     }
     case 'add-term': {
       const { term, key } = value;

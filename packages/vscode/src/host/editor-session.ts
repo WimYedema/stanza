@@ -54,10 +54,12 @@ import {
   addRecordField,
   createDataSet,
   makeTableData,
+  addTableColumn,
   storeDiagram,
   useTableType,
 } from './project-edits.js';
 import { addTerm, undoTerm, withoutLinks } from './term-edits.js';
+import { otherUsesOfType } from './table-column.js';
 import { inlineDiagnostics, metadataFields, otherHeadings, usedIds } from './project-views.js';
 import { vscodeGitBuildState } from './git-revisions.js';
 
@@ -343,6 +345,9 @@ export class EditorSession {
       case 'use-table-type':
         await this.useTableType(message.table, message.recordType, message.set);
         return;
+      case 'add-table-column':
+        await this.addTableColumn(message.table, message.column);
+        return;
       case 'add-term':
         await this.addTerm(message.term, message.key);
         return;
@@ -545,6 +550,48 @@ export class EditorSession {
       (loaded.settings?.recordTypes ?? []).some((type) => type.name === name) &&
       recordTypeUses(loaded, name).length === 0;
     if (!(await makeTableData(root, edited, { id: table }, setup, reread, replacing))) return;
+    await reread();
+  }
+
+  /**
+   * + Column on a table of data (ADR 0160): a property of its type and the column, after a
+   * question when other tables or sections use the type; then checks the project again.
+   */
+  private async addTableColumn(table: string, column: number | undefined): Promise<void> {
+    const where = this.where();
+    if (where === undefined) return;
+    const { root, own } = where;
+    const document = parseDocument(this.text()).document;
+    const found = document.blocks.find((block) => block.type === 'table' && block.id === table);
+    const name = found?.type === 'table' ? found.recordType : undefined;
+    const loaded = await this.diagnostics.load(root);
+    const recordType = (loaded.settings?.recordTypes ?? []).find((type) => type.name === name);
+    if (recordType === undefined) {
+      await vscode.window.showWarningMessage(
+        `Stanza: the column was not added. The project has no type ${name ?? 'for the table'}.`,
+      );
+      return;
+    }
+    const others = otherUsesOfType(loaded, recordType.name, { path: own, document, table });
+    const ask =
+      others === 0
+        ? undefined
+        : async (): Promise<boolean> => {
+            const add = 'Add to the type';
+            const chosen = await vscode.window.showWarningMessage(
+              `Stanza: ${others === 1 ? 'one other table or section uses' : `${String(others)} other tables or sections use`} the type ${recordType.label}. A new column adds a property to the type, which they get too.`,
+              { modal: true },
+              add,
+            );
+            return chosen === add;
+          };
+    const edited = { text: () => this.text(), apply: (text: string) => this.apply(text, false) };
+    const reread = async (): Promise<void> => {
+      await this.diagnostics.refresh(root);
+      await this.refresh();
+    };
+    const place = { table, ...(column !== undefined ? { column } : {}) };
+    if (!(await addTableColumn(root, edited, place, recordType, ask, reread))) return;
     await reread();
   }
 

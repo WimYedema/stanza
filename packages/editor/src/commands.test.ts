@@ -11,6 +11,7 @@ import {
   type EditorCommand,
 } from './commands.js';
 import { editorContext } from './context.js';
+import { columnPlace } from './commands/tables.js';
 import { schemaExtensions } from './schema.js';
 import { COMMANDS_STYLESHEET } from './styles.testing.js';
 
@@ -932,6 +933,25 @@ describe('tables', () => {
       ['tableHeader', 'tableHeader', 'tableHeader'],
       ['tableCell', 'tableCell', 'tableCell'],
     ]);
+  });
+
+  it('says where + Column adds a column: the table, its type and the place (ADR 0160)', () => {
+    const typed = build({
+      type: 'table',
+      attrs: { id: 'tb00000001', recordType: 'action' },
+      content: [
+        row(cell('tableHeader', 'No.'), cell('tableHeader', 'Action')),
+        row(cell('tableCell', 'A-01'), cell('tableCell', 'Paint')),
+      ],
+    });
+    expect(columnPlace(select(typed, 'A-01'))).toEqual({
+      table: 'tb00000001',
+      column: 1,
+      recordType: 'action',
+      form: false,
+    });
+    expect(columnPlace(select(typed, 'Paint'))?.column).toBe(2);
+    expect(columnPlace(select(tableDoc(), 'A'))).toBeUndefined();
   });
 
   it('gives a new row of a table of records the next key of the sequence (B-393)', () => {

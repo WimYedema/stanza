@@ -55,6 +55,7 @@ import {
   markedBlocks,
 } from './change-marks.js';
 import { checkCommand, runCommand, type CommandResult, type EditorCommand } from './commands.js';
+import { columnPlace, type ColumnPlace } from './commands/tables.js';
 import { editorContext, type EditorContext } from './context.js';
 import { ContextClasses, REFRESH_CLASSES, contextClassesKey } from './context-classes.js';
 import { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
@@ -603,6 +604,8 @@ export interface StanzaEditor {
   check(command: EditorCommand): CommandResult;
   /** The state at the selection: block, styles, and marks that are on and allowed. */
   getContext(): EditorContext;
+  /** Where + Column would add a column: the table at the selection and the place (ADR 0160). */
+  columnPlace(): ColumnPlace | undefined;
   /**
    * The path of the selection, from the document down to the mark at the cursor, with the chosen
    * level marked (ADR 0105).
@@ -1203,6 +1206,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         ? { ok: false, reason: 'not-applicable', message: 'This document is read-only.' }
         : checkCommand(editor.state, command, stylesheet, linkSchemes),
     getContext: () => editorContext(editor.state, stylesheet),
+    columnPlace: () => columnPlace(editor.state),
     getSelectionPath: () =>
       selectionPath(editor.state, stylesheet, meta.title ?? '').map((level) => {
         // Where a drawn block comes from, for the inspector (ADR 0115).

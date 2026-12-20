@@ -35,6 +35,7 @@ interface ButtonSpec {
   readonly command?: EditorCommand;
   /** A button that opens something, in place of running its command, which is then only checked. */
   readonly action?:
+    | 'add-column'
     | 'make-reference'
     | 'define-term'
     | 'edit-link'
@@ -240,6 +241,7 @@ const TABLE_GROUP: GroupSpec = {
       text: '+ Column',
       label: 'Add column after',
       command: { type: 'add-column', where: 'after' },
+      action: 'add-column',
     },
     { text: '− Row', label: 'Delete row', command: { type: 'delete-row' } },
     { text: '− Column', label: 'Delete column', command: { type: 'delete-column' } },
@@ -368,6 +370,11 @@ export interface ToolbarHost {
   editor(): StanzaEditor | undefined;
   /** Shows what a command answered. A refusal with a fix offers it (ADR 0026). */
   answered(command: EditorCommand, result: CommandResult): void;
+  /**
+   * + Column on a table of data, which the host adds to its type too (ADR 0160). Says whether it
+   * took the column; else the editor adds it as to any table.
+   */
+  addColumn(): boolean;
   /** Opens the list of headings for a reference (ADR 0069). */
   makeReference(): void;
   /** Makes the selection a term of the project, with its definition to write (ADR 0158). */
@@ -625,6 +632,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   let editable = true;
 
   const runSpec = (spec: ButtonSpec): void => {
+    if (spec.action === 'add-column' && host.addColumn()) return;
     switch (spec.action) {
       case 'make-reference':
         host.makeReference();
@@ -650,6 +658,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       case 'edit-data':
         host.editData();
         return;
+      case 'add-column':
       case undefined: {
         const editor = host.editor();
         if (editor !== undefined && spec.command !== undefined) {

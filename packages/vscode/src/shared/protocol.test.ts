@@ -771,6 +771,18 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseWebviewMessage({ ...use, table: 'not an id' })).toBeUndefined();
   });
 
+  it('adds a column to a table of data at its place (ADR 0160)', () => {
+    const add = { type: 'add-table-column', table: 'tb00000001', column: 2 };
+    expect(parseWebviewMessage(add)).toEqual(add);
+    expect(parseWebviewMessage({ type: add.type, table: add.table })).toEqual({
+      type: add.type,
+      table: add.table,
+    });
+    expect(parseWebviewMessage({ ...add, column: -1 })).toBeUndefined();
+    expect(parseWebviewMessage({ ...add, column: 1.5 })).toBeUndefined();
+    expect(parseWebviewMessage({ ...add, table: 'not an id' })).toBeUndefined();
+  });
+
   it('adds a term to a list of terms kept elsewhere (ADR 0159)', () => {
     const add = { type: 'add-term', term: 'weir' };
     expect(parseWebviewMessage(add)).toEqual(add);

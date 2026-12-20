@@ -55,7 +55,9 @@ const diagram = vi.fn<() => void>();
 const exportDocx = vi.fn<() => void>();
 const editStyles = vi.fn<() => void>();
 const editData = vi.fn<() => void>();
+const addColumn = vi.fn<() => boolean>(() => false);
 const hostCalls = {
+  addColumn,
   makeReference,
   defineTerm,
   editLink,
@@ -79,6 +81,7 @@ beforeEach(() => {
   exportDocx.mockClear();
   editStyles.mockClear();
   editData.mockClear();
+  addColumn.mockClear();
 });
 afterEach(() => {
   editor.destroy();
@@ -244,6 +247,18 @@ describe('the buttons', () => {
     editor.setPosition({ block: 3, offset: 0 });
     shown.refresh();
     expect(table?.hidden).toBe(false);
+  });
+
+  it('+ Column asks the host first, which takes the column of a table of data (ADR 0160)', () => {
+    editor.setPosition({ block: 3, offset: 0 });
+    shown.refresh();
+    const add = toolbar.querySelector<HTMLButtonElement>('button[aria-label="Add column after"]');
+    addColumn.mockReturnValueOnce(true);
+    add?.click();
+    expect(addColumn).toHaveBeenCalledTimes(1);
+    expect(answered).not.toHaveBeenCalled();
+    add?.click();
+    expect(answered).toHaveBeenCalledWith({ type: 'add-column', where: 'after' }, { ok: true });
   });
 
   it('insert a form of a record type of the project (ADR 0113)', () => {
