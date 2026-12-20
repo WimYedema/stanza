@@ -131,8 +131,11 @@ Built: the build waited inside its progress for the answer to the message that s
 
 - size: XS
 - depends-on: B-354
+- done: 2026-12-20
 
 T-15: after Apply all the Hints tab goes, as it has no hints left, but Undo puts the blocks back without the tab.
+
+Built: VS Code's Undo comes to the webview as text from outside, which did not look at the hints again until the next edit. The webview now looks at the hints when such a text comes in, so the tab comes back with the blocks.
 
 <!-- stanza: #q0508w8cb4 -->
 ### B-446: + Column on a table of data adds a property to its type

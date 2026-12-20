@@ -1182,6 +1182,8 @@ function externalText(message: Extract<HostMessage, { type: 'external-text' }>):
   pages.update({ document: parsed.document });
   metadata.update({ meta: parsed.document.meta }, true);
   if (project.setDocumentType(parsed.document.meta.type)) refreshRecords();
+  // Text from outside, as VS Code's Undo of Apply all, can bring hints back (B-445).
+  hintsTab.refresh();
 }
 
 /** The answer of the host to a properties edit: the document as it now is, or why not. */
