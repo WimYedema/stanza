@@ -254,6 +254,8 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     level: PathLevel,
   ): HTMLElement | undefined {
     if (level.style === undefined) return undefined;
+    // A block of a note takes the note's style and has none to choose (ADR 0157, B-442).
+    if (level.kind === 'block' && level.family !== 'character' && context.inNote) return undefined;
     const label =
       level.family === 'character'
         ? 'Character style'

@@ -287,12 +287,19 @@ export function validateDocument(
   };
 
   // A cell holds paragraphs and lists only, and its blocks take the style of the cell (ADR 0048).
-  const checkCellBlock = (block: Block | ListItemBlock, style: StyleName, path: string): void => {
+  // So does a note (ADR 0157), whose messages name it rather than a cell (B-442).
+  const checkCellBlock = (
+    block: Block | ListItemBlock,
+    style: StyleName,
+    path: string,
+    holder: 'cell' | 'note' = 'cell',
+  ): void => {
+    const where = holder === 'note' ? 'note' : 'table cell';
     if (block.type !== 'paragraph' && block.type !== 'list') {
       report(
         'error',
         'table-cell-block',
-        `A table cell holds paragraphs and lists, not ${block.type} blocks.`,
+        `A ${where} holds paragraphs and lists, not ${block.type} blocks.`,
         path,
         block.id,
       );
@@ -302,7 +309,7 @@ export function validateDocument(
       report(
         'error',
         'table-cell-block',
-        'A block in a table cell takes the style of the cell and has no ID.',
+        `A block in a ${where} takes the style of the ${holder} and has no ID.`,
         path,
         block.id,
       );
@@ -317,6 +324,7 @@ export function validateDocument(
           child,
           LIST_STYLES[block.kind],
           `${path}.items[${String(itemIndex)}].blocks[${String(index)}]`,
+          holder,
         );
       });
     });
@@ -530,7 +538,7 @@ export function validateDocument(
       case 'note':
         // The paragraphs and lists of a note, in the paragraph style, as those of a cell are.
         block.blocks.forEach((child, index) => {
-          checkCellBlock(child, BODY, `${path}.blocks[${String(index)}]`);
+          checkCellBlock(child, BODY, `${path}.blocks[${String(index)}]`, 'note');
         });
         break;
       case 'stanza':

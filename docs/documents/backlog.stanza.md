@@ -98,8 +98,11 @@ Built: Undo in the notification removed the file already, but it had no test, an
 
 - size: S
 - depends-on: B-420
+- done: 2026-12-20
 
 T-11: in a note, the Properties tab has a Style section and the toolbar a Paragraph menu whose choices do nothing. A code block in a list in a note is reported as not allowed in a table. Show only what applies in a note, and name the note in the message.
+
+Built: the editor's context says when the cursor is in a note. There the block menu of the toolbar shows "Note" and cannot be opened, the Properties tab has no Style section for the paragraph, and Code block is refused, as a note holds paragraphs and lists only. The check of a block in a note says "A note holds paragraphs and lists, not code blocks." and "A block in a note takes the style of the note and has no ID.", with the code it had.
 
 <!-- stanza: #ppcv8c9ev7 -->
 ### B-443: The model's words left in the editor

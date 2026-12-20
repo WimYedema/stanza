@@ -20,6 +20,14 @@ export function cellPlace($pos: ResolvedPos): 'cell' | 'inside' | undefined {
   return undefined;
 }
 
+/** Whether a position is anywhere in a note (ADR 0157). */
+export function inNote($pos: ResolvedPos): boolean {
+  for (let depth = $pos.depth; depth > 0; depth -= 1) {
+    if ($pos.node(depth).type.name === 'note') return true;
+  }
+  return false;
+}
+
 /** The depth of the innermost table around a position, or -1 outside tables. */
 export function tableDepth($pos: ResolvedPos): number {
   for (let depth = $pos.depth; depth > 0; depth -= 1) {
