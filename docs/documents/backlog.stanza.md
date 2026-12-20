@@ -224,8 +224,11 @@ T-17: pinching on a touchpad zooms by steps and late; on a touchscreen it does n
 
 - size: XS
 - depends-on: B-424, B-428
+- done: 2026-12-20
 
 T-03: in a document whose template shows no title, a level 1 heading at the top that differs from the document's title gets no hint, and "Title and properties…" opens an empty form. Offer "Make this the document's title" there too, which sets the title and keeps the heading, as the template shows no other.
+
+Built (ADR 0164, proposed): where the page template shows no title, the hint "Make this the document's title" is offered on a level 1 heading at the top also when the document has another title. Its reason names that title. Using it sets the title and keeps the heading; "Title and properties…" is not offered on the block then. Where the template shows the title, a heading that differs from it still gets no hint.
 
 <!-- stanza: #5p9tqe5xbm -->
 ### B-455: The acceptance test of 0.7.0, its own faults
