@@ -55,8 +55,11 @@ Built: the sheet is drawn before the project is ready, and its fields kept `cont
 
 - size: S
 - depends-on: B-161
+- done: 2026-12-20
 
 T-26: in Word, the uses of a term in a document with a glossary are plain text, not links to its row of the glossary (ADR 0158).
+
+Built: Contents ▸ Glossary inserts the glossary without an ID, and the build gave bookmarks only to the rows of a glossary with one, so each use, whose list is in the terms document that is not built, became plain text. A glossary without an ID now gets one for the build that no block of the document has.
 
 <!-- stanza: #k42f4tf71v -->
 ### B-439: A key typed in a field becomes a link before it is finished
