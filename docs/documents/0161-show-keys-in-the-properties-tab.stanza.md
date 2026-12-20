@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Show keys in the Properties tab"
 type: "adr"
+decided: "2026-12-20"
 items:
   - "B-447"
 number: "0161"
@@ -9,7 +10,7 @@ packages:
   - "vscode"
 refines:
   - "0145"
-status: "Proposed"
+status: "Accepted"
 summary: "Show keys is a checkbox in the Row section of the Properties tab of a table of data with Stanza's own key, and no longer in the column menu; it stays per person."
 topic: "VS Code extension"
 ---
@@ -17,7 +18,7 @@ topic: "VS Code extension"
 <!-- stanza: #dnq4s01v6j -->
 # Show keys in the Properties tab
 
-Refines ADR 0145, which put Show keys in the column menu of a header cell. The acceptance test of 0.7.0 (T-06) found it hard to find there; the tester looked for it in the Properties tab of the table.
+Refines ADR 0145, which put Show keys in the column menu of a header cell. The acceptance test of 0.7.0 (T-06) found it hard to find there; the tester looked for it in the Properties tab of the table. The product owner accepted this on 2026-12-20.
 
 <!-- stanza: #kvr1gghe72 -->
 ## Context
