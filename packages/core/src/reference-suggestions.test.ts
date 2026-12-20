@@ -231,7 +231,7 @@ describe('referenceGroups (item 322)', () => {
   });
 
   it('gives a group per table, so that rows stay under their table (B-449)', () => {
-    const U = id('uuuuuuuuuu');
+    const U = id('k7m2q9x4zc');
     const groups = referenceGroups(
       document,
       [action('A-01', 'One'), { ...action('A-02', 'Two'), table: U }, action('A-03', 'Three')],
