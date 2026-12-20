@@ -146,7 +146,7 @@ describe('document properties', () => {
       edit(root, 'Custom property name', name);
       button(root, 'Add custom property').click();
       expect(button(root, 'Apply').disabled).toBe(false);
-      expect(root.textContent).toMatch(/kebab-case|already exists/);
+      expect(root.textContent).toMatch(/kebab-case|is there already/);
     }
     edit(root, 'Custom property name', 'constructor');
     select(root, 'Custom property type', 'string');

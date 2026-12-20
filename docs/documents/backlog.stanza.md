@@ -109,8 +109,11 @@ Built: the editor's context says when the cursor is in a note. There the block m
 
 - size: XS
 - depends-on: B-426
+- done: 2026-12-20
 
 T-18: views in the Properties tab still say record and field, the path bar shows `recordField` and `recordChoice`, and the document's properties say "Known fields not set". Use the words of ADR 0146.
+
+Built: the Properties tab of a view says "Table of", "Columns", "Grid: a row each", "Key-value: one row", "Filter: show the rows with", and the view is "Table" in its heading and the path bar; its source reads "A table of actions, drawn from its rows. Change a row where it is written to change it." The path bar names a line of properties by its property, and the list of them "properties". The document's properties say "More properties" for the ones not set.
 
 <!-- stanza: #aka43j1yfm -->
 ### B-444: The notification of Build Project does not go away

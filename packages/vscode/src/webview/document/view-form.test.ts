@@ -84,7 +84,7 @@ const choose = (select: HTMLSelectElement | null | undefined, value: string): vo
 describe('a view in the inspector (ADR 0111)', () => {
   it('shows the fields of the record type, those of the view ticked and in order', () => {
     const { root } = form('data: risks\nfields: [status, title]');
-    const fields = labelled(root, 'Fields');
+    const fields = labelled(root, 'Columns');
     expect(
       [...fields.querySelectorAll('label')].map((label) => [
         label.textContent.trim(),
@@ -114,7 +114,7 @@ describe('a view in the inspector (ADR 0111)', () => {
 
   it('filters on the values of a choice or a yes-no field', () => {
     const { root, written } = form("data: risks\nfilter: { status: open, insured: 'yes' }");
-    const filter = labelled(root, 'Filter: show the records with');
+    const filter = labelled(root, 'Filter: show the rows with');
     expect([...filter.querySelectorAll('legend')].map((legend) => legend.textContent)).toEqual([
       'Status',
       'Insured',
@@ -147,7 +147,7 @@ describe('a view in the inspector (ADR 0111)', () => {
     const { root, written } = form('data: risks\nlayout: key-value\nfilter: { status: open }');
     choose(labelled(root, 'Row with ID').querySelector('select'), 'Fire');
     choose(labelled(root, 'Layout').querySelector('select'), 'grid');
-    choose(labelled(root, 'Set').querySelector('select'), 'other');
+    choose(labelled(root, 'Table of').querySelector('select'), 'other');
     expect(written).toEqual([
       "data: risks\nlayout: key-value\nfilter: { status: open }\nkey: 'Fire'",
       'data: risks\nfilter: { status: open }',
@@ -157,8 +157,8 @@ describe('a view in the inspector (ADR 0111)', () => {
 
   it('names a set that is not in the catalogue, and a YAML text it cannot read', () => {
     const { root } = form('data: nothing');
-    expect(labelled(root, 'Set').querySelector('select')?.value).toBe('nothing');
-    expect(root.textContent).toContain('Choose a set of the catalogue');
+    expect(labelled(root, 'Table of').querySelector('select')?.value).toBe('nothing');
+    expect(root.textContent).toContain('Choose what the table shows');
     expect(form('data: [risks').root.textContent).toContain('cannot be read');
   });
 });
