@@ -150,6 +150,9 @@ ${CHROME_CSS}
   #references ul { margin: 0; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
   #references li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; }
+  #references li[role="presentation"] { cursor: default; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
+  #references li.group { padding-top: 6px; font-weight: 600; }
+  #references li.group.sub { font-weight: 400; }
   #references li[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
   #path { display: flex; align-items: center; min-height: 26px; padding: 0 8px; overflow: hidden;
     border-top: 1px solid var(--vscode-panel-border, #2b2b2b); background: var(--vscode-breadcrumb-background, var(--vscode-editor-background, #1e1e1e));

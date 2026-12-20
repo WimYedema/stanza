@@ -229,6 +229,25 @@ describe('referenceGroups (item 322)', () => {
       'Risk',
     ]);
   });
+
+  it('gives a group per table, so that rows stay under their table (B-449)', () => {
+    const U = id('uuuuuuuuuu');
+    const groups = referenceGroups(
+      document,
+      [action('A-01', 'One'), { ...action('A-02', 'Two'), table: U }, action('A-03', 'Three')],
+      '',
+    );
+    expect(
+      groups.flatMap((group) =>
+        group.kind === 'rows'
+          ? [[group.table, group.type, group.suggestions.map((row) => row.key)]]
+          : [],
+      ),
+    ).toEqual([
+      [T, 'action', ['A-01', 'A-03']],
+      [U, 'action', ['A-02']],
+    ]);
+  });
 });
 
 describe('referenceGroups with the headings of other documents (B-125)', () => {

@@ -17,10 +17,13 @@ import type { CommandResult, EditorCommand, EditorTerm, StanzaEditor } from '@st
  * selected the reference is inserted at the cursor. It is built from the document in the editor,
  * saved or not, so it needs nothing from the extension host.
  *
- * The rows of the tables of record types are offered too (ADR 0121, item 322), a group per record
- * type, by their key and title. Search first: the selected text is the first search, and an exact
+ * The rows of the tables of record types are offered too (ADR 0121, item 322), a group per table,
+ * by their key and title. Search first: the selected text is the first search, and an exact
  * key comes first; a group shows a few rows and says how many more there are; "action: 02" looks
  * only among the actions.
+ *
+ * The list has two levels (B-449): each document, and the terms, under a heading of their own; in
+ * this document, the headings and each table under a heading of their own, indented under it.
  */
 
 export interface ReferencePickerHost {
@@ -197,7 +200,7 @@ export function createReferencePicker(
     );
   }
 
-  function option(entry: Entry, index: number): HTMLElement {
+  function option(entry: Entry, index: number, depth: number): HTMLElement {
     const item = document.createElement('li');
     item.id = `reference-${String(index)}`;
     item.setAttribute('role', 'option');
@@ -213,7 +216,7 @@ export function createReferencePicker(
         ? `${text}: ${entry.suggestion.term.lines.join(' ')}`
         : text;
     const level = entry.kind === 'block' ? entry.suggestion.level : 1;
-    item.style.paddingLeft = `${String((level - 1) * INDENT_PX + 8)}px`;
+    item.style.paddingLeft = `${String((depth + level - 1) * INDENT_PX + 8)}px`;
     // The list must not take the focus from the field.
     item.addEventListener('mousedown', (event) => {
       event.preventDefault();
@@ -224,11 +227,12 @@ export function createReferencePicker(
     return item;
   }
 
-  function note(className: string, text: string): HTMLElement {
+  function note(className: string, text: string, depth = 0): HTMLElement {
     const item = document.createElement('li');
     item.setAttribute('role', 'presentation');
     item.className = className;
     item.textContent = text;
+    if (depth > 0) item.style.paddingLeft = `${String(depth * INDENT_PX + 8)}px`;
     return item;
   }
 
@@ -237,17 +241,21 @@ export function createReferencePicker(
     const entries: Entry[] = [];
     const items: HTMLElement[] = [];
     const found = termSuggestions(terms, input.value);
-    // Groups are named only when there are rows or other documents to set apart from the headings.
+    // Two levels (B-449): the documents and the terms are named when there is more than this
+    // document; in this document, the headings and each table are named when there are tables.
     const elsewhere = groups.some(
       (group) => group.kind === 'blocks' && group.document !== undefined,
     );
-    const named = elsewhere || found.length > 0 || groups.some((group) => group.kind === 'rows');
+    const documents = elsewhere || found.length > 0;
+    const tables = groups.some((group) => group.kind === 'rows');
+    const top = documents ? 1 : 0;
+    let ownNamed = false;
     const termEntries = (): void => {
       if (found.length === 0) return;
       items.push(note('group', 'Terms'));
       for (const suggestion of found.slice(0, ROWS_PER_GROUP)) {
         const entry: Entry = { kind: 'term', suggestion };
-        items.push(option(entry, entries.length));
+        items.push(option(entry, entries.length, 1));
         entries.push(entry);
       }
       const more = found.length - ROWS_PER_GROUP;
@@ -256,6 +264,7 @@ export function createReferencePicker(
           note(
             'more',
             `${more === 1 ? '1 more term' : `${String(more)} more terms`}: type to narrow`,
+            1,
           ),
         );
     };
@@ -263,19 +272,27 @@ export function createReferencePicker(
     const termsFirst = found[0]?.match === 'exact';
     if (termsFirst) termEntries();
     for (const group of groups) {
-      const own = group.kind === 'blocks' && group.document === undefined;
-      if (named) items.push(note('group', own && elsewhere ? 'This document' : group.label));
+      // The rows are all of this document; the headings of another one name it.
+      const own = group.kind === 'rows' || group.document === undefined;
+      let depth = 1;
+      if (!own) items.push(note('group', group.label));
+      else {
+        if (documents && !ownNamed) items.push(note('group', 'This document'));
+        ownNamed = true;
+        if (tables) items.push(note(top > 0 ? 'group sub' : 'group', group.label, top));
+        depth = top + (tables ? 1 : 0);
+      }
       for (const suggestion of group.suggestions) {
         const entry: Entry =
           group.kind === 'rows'
             ? { kind: 'row', suggestion: suggestion as RowSuggestion }
             : { kind: 'block', suggestion: suggestion as ReferenceSuggestion };
-        items.push(option(entry, entries.length));
+        items.push(option(entry, entries.length, depth));
         entries.push(entry);
       }
       if (group.kind === 'rows' && group.more > 0) {
         const more = group.more === 1 ? '1 more row' : `${String(group.more)} more rows`;
-        items.push(note('more', `${more}: type to narrow`));
+        items.push(note('more', `${more}: type to narrow`, depth));
       }
     }
     if (!termsFirst) termEntries();
