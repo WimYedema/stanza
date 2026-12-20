@@ -232,7 +232,7 @@ describe('the buttons', () => {
       .map((b) => b.textContent);
     // The Form menu shows only in a project with record types.
     expect(inserts).toEqual([
-      'Table',
+      'Table ▾',
       'Figure',
       'Diagram',
       'Code block',
@@ -291,7 +291,7 @@ describe('the buttons', () => {
     expect(editor.getSelectionPath().some((level) => level.form !== undefined)).toBe(true);
   });
 
-  it('insert a table of a list of the project (B-427)', () => {
+  it('insert an empty table, or a table of a list of the project, from one menu (B-427, B-448)', () => {
     const bar = document.createElement('div');
     document.body.append(bar);
     let lists: readonly ProjectList[] = [];
@@ -303,22 +303,34 @@ describe('the buttons', () => {
     });
     editor.setPosition({ block: 1, offset: 2 });
     built.refresh();
-    const menu = bar.querySelector<HTMLButtonElement>('button[aria-label="Table from a list"]');
-    expect(menu?.hidden).toBe(true);
+    expect(bar.querySelector('button[aria-label="Table from a list"]')).toBeNull();
+    // Without lists, From a list… is there, disabled, with its reason.
+    const without = menuOf(bar, 'Table');
+    expect(without.map(labelOf)).toEqual(['Empty table', 'From a list…']);
+    expect(entry(without, 'From a list…').getAttribute('aria-disabled')).toBe('true');
+    expect(entry(without, 'From a list…').title).toContain('no list');
     lists = [
       { name: 'risks', rows: 12 },
       { name: 'owners', rows: 1 },
     ];
     built.refresh();
-    expect(menu?.hidden).toBe(false);
-    const shown = menuOf(bar, 'Table from a list');
-    expect(shown.map(labelOf)).toEqual(['risks (12 rows)', 'owners (1 row)']);
+    const shown = menuOf(bar, 'Table');
+    expect(shown.map(labelOf)).toEqual(['Empty table', 'risks (12 rows)', 'owners (1 row)']);
+    expect(document.querySelector('.bar-menu[aria-label="Table"] .menu-heading')?.textContent).toBe(
+      'From a list',
+    );
     entry(shown, 'risks (12 rows)').click();
     expect(answered).toHaveBeenCalledWith(
       { type: 'insert-stanza-block', kind: 'view', text: 'data: risks' },
       { ok: true },
     );
     expect(editor.getSelectionPath().some((level) => level.kind === 'view')).toBe(true);
+    editor.setPosition({ block: 1, offset: 2 });
+    entry(menuOf(bar, 'Table'), 'Empty table').click();
+    expect(answered).toHaveBeenLastCalledWith(
+      { type: 'insert-table', columns: 3, rows: 2 },
+      { ok: true },
+    );
   });
 
   it('insert a record in a document whose type has records (ADR 0118)', () => {
@@ -477,7 +489,7 @@ describe('folding when narrow', () => {
     layOut(9 * 60);
     shown.fit();
     expect(menuOf(toolbar, 'Insert').map(labelOf)).toEqual([
-      'Table',
+      'Empty table',
       'Figure',
       'Diagram',
       'Code block',

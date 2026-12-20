@@ -161,8 +161,11 @@ T-06: Show keys is in the column menu, among the types of the column, where it w
 
 - size: XS
 - depends-on: B-427
+- done: 2026-12-20
 
 T-09: the toolbar has Table and, under Insert, Table from a list. Make one menu, Table ▾, with Empty table and From a list….
+
+Built: the insert group starts with one menu, Table ▾. It offers Empty table, then the lists of the project under the heading From a list, each by its name and number of rows. In a project without lists, From a list… is in the menu, disabled, with its reason. When the insert group is folded, the Insert menu offers Empty table and, as before, the lists.
 
 <!-- stanza: #qkycv853pe -->
 ### B-449: The `@` list grouped by document and kind
