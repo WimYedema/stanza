@@ -248,13 +248,15 @@ describe('editing next to a caption', () => {
     view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 0)));
     view.dispatch(view.state.tr.insertText('x'));
     expect(view.state.doc.eq(before)).toBe(true);
-    // Backspace at the start of the caption leaves the figure.
+    // Backspace at the start of the caption takes its label away: it is a paragraph with its
+    // text after the figure, never joined into it (B-440).
     api.setPosition({ block: 1, offset: 0 });
     key('Backspace');
-    expect(api.getDocument().document?.blocks[0]).toMatchObject({
-      type: 'figure',
-      caption: [{ text: 'The pump house.' }],
-    });
+    const [figure, after] = api.getDocument().document?.blocks ?? [];
+    expect(figure).toMatchObject({ type: 'figure' });
+    expect(figure).not.toHaveProperty('caption');
+    expect(after).toMatchObject({ type: 'paragraph', content: [{ text: 'The pump house.' }] });
+    expect(after).not.toHaveProperty('style');
     // Nothing is made up for a caption to belong to.
     expect(view.state.doc.content.content.some((n) => n.type.name === 'stanzaBlock')).toBe(false);
   });
