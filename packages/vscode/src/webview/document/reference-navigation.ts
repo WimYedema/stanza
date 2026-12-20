@@ -32,10 +32,12 @@ export function installReferenceNavigation(
       if (href === undefined) return;
       hovered = link;
       link.classList.add('reference-hover');
-      link.setAttribute(
-        'title',
-        `Ctrl+click (Cmd+click on macOS) to follow ${link.getAttribute('href') ?? href}`,
-      );
+      // What the link says of itself, such as the term and its definition (ADR 0158), comes first.
+      const follow = `Ctrl+click (Cmd+click on macOS) to follow ${link.getAttribute('href') ?? href}`;
+      const own = link.getAttribute('title') ?? '';
+      if (!own.endsWith(follow)) {
+        link.setAttribute('title', own === '' ? follow : `${own}\n\n${follow}`);
+      }
       root.classList.toggle('reference-mode', modifier(event));
     },
     options,

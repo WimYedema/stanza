@@ -32,6 +32,19 @@ describe('reference navigation', () => {
     expect(follow).toHaveBeenCalledExactlyOnceWith('jira://PROJ-123');
   });
 
+  it('keeps what a use of a term says on hover, its definition, before the hint (ADR 0158)', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<a href="terms.stanza.md#tm1a2b3c4d/weir" title="weir: A low dam.">weir</a>';
+    install(root, vi.fn());
+    const link = root.querySelector('a');
+    const hover = () => link?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    hover();
+    hover();
+    expect(link?.title).toBe(
+      'weir: A low dam.\n\nCtrl+click (Cmd+click on macOS) to follow terms.stanza.md#tm1a2b3c4d/weir',
+    );
+  });
+
   it('hints on hover, changes the modifier affordance, and acknowledges navigation immediately', () => {
     const root = document.createElement('div');
     root.innerHTML = '<a href="other.stanza.md#aaaaaaaaaa"><strong>Other</strong></a>';

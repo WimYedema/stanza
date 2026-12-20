@@ -793,6 +793,13 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseWebviewMessage({ ...add, key: 'not an id' })).toBeUndefined();
     expect(parseWebviewMessage({ ...add, term: ' ' })).toBeUndefined();
     expect(parseWebviewMessage({ ...add, term: 'two\nlines' })).toBeUndefined();
+    // With the definition given in place (ADR 0163); an empty one is none.
+    expect(parseWebviewMessage({ ...add, definition: ' A low dam. ' })).toEqual({
+      ...add,
+      definition: 'A low dam.',
+    });
+    expect(parseWebviewMessage({ ...add, definition: ' ' })).toEqual(add);
+    expect(parseWebviewMessage({ ...add, definition: 'two\nlines' })).toBeUndefined();
   });
 
   it('makes a table data with fields whose names and types it checks (ADR 0145)', () => {

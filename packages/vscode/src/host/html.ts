@@ -98,6 +98,15 @@ ${CHROME_CSS}
   #figures .row { display: flex; gap: 8px; align-items: center; padding: 6px 8px; flex-wrap: wrap; }
   #figures .row label { flex: 1; }
   #references .hint, #links .hint, #figures .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
+  /* Define term asks for a definition under the term, in place (ADR 0163). */
+  #term-prompt { position: fixed; z-index: 5; width: 360px; background: var(--vscode-editorWidget-background, #252526);
+    color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc)); font: 13px var(--vscode-font-family, sans-serif);
+    border: 1px solid var(--vscode-widget-border, #454545); box-shadow: 0 4px 12px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); }
+  #term-prompt .term { margin: 0; padding: 6px 8px 2px; font-weight: 600; }
+  #term-prompt input { box-sizing: border-box; width: 100%; padding: 6px 8px; font: 13px var(--vscode-font-family, sans-serif);
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc); border: 0;
+    border-bottom: 1px solid var(--vscode-widget-border, #454545); }
+  #term-prompt .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
   /* The source of a diagram, under its drawing in the page (item 268): a panel, not document text. */
   #editor .diagram-source { display: block; margin: 6px 0 0; padding: 6px; text-align: left; line-height: 1.4;
     font: 13px var(--vscode-font-family, sans-serif); background: var(--vscode-editorWidget-background, #252526); color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc));
@@ -289,6 +298,7 @@ ${CHROME_CSS}
   <div id="navigation-status" class="message-bar" role="status"></div>
   <div id="references" hidden></div>
   <div id="links" hidden></div>
+  <div id="term-prompt" hidden></div>
   <div id="figures" hidden></div>
   <div id="numbers" hidden></div>
   <div id="note-kinds" hidden></div>

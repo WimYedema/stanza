@@ -72,6 +72,33 @@ describe('the terms document (ADR 0159)', () => {
     });
   });
 
+  it('takes the definition given in place with the term (ADR 0163)', () => {
+    const definitions = (document: string): string[] => {
+      const table = parseDocument(document).document.blocks[0];
+      if (table?.type !== 'table') return [];
+      return table.rows.map((row) =>
+        (row[1]?.blocks ?? [])
+          .map((block) =>
+            block.type === 'paragraph'
+              ? block.content.map((i) => (i.type === 'text' ? i.text : '')).join('')
+              : '',
+          )
+          .join(''),
+      );
+    };
+    const first = newTermsDocument(TABLE, 'weir', 'A low dam.');
+    expect(definitions(first)).toEqual(['A low dam.']);
+    const added = withTerm(first, {
+      table: 'tm1a2b3c4d',
+      type: TYPE,
+      term: 'Pump',
+      definition: 'A machine that moves *water*.',
+    });
+    if ('refused' in added) throw new Error(added.refused);
+    expect(terms(added.text)).toEqual(['Pump', 'weir']);
+    expect(definitions(added.text)).toEqual(['A machine that moves *water*.', 'A low dam.']);
+  });
+
   it('refuses a document that is not in canonical form, or without the table', () => {
     const text = newTermsDocument(TABLE, 'weir');
     expect(withTerm(`${text}\n\n`, { table: 'tm1a2b3c4d', type: TYPE, term: 'x' })).toMatchObject({
