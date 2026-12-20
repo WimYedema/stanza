@@ -66,8 +66,11 @@ Built: Contents ▸ Glossary inserts the glossary without an ID, and the build g
 
 - size: S
 - depends-on: B-410
+- done: 2026-12-20
 
 T-14: typing B-207 into Depends on made "B-2" a link at once, as B-2 is an item, and put the cursor at the start of the field. A key typed in a field becomes a link when the word is done, at a comma, a space or when the cursor leaves it, and the cursor stays where it was.
+
+Built: the key that the cursor is in or at the end of is not drawn as a link, so it becomes one at a comma, a space, or when the cursor leaves it, and nothing changes under the cursor while it is typed. The jump of the cursor did not happen in a browser outside VS Code; it came with the link drawn under it, which is now not done.
 
 <!-- stanza: #r8aqxxvsh6 -->
 ### B-440: No paragraph after a table at the end of the document

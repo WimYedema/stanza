@@ -571,15 +571,35 @@ function keyLinks(
     const from = line.start + match.index + match[0].indexOf(key);
     const shown = place.title === undefined ? key : `${key}: ${place.title}`;
     found.push(
-      Decoration.inline(from, from + key.length, {
-        class: `${markClass('link')} ${RECORD_LINK_CLASS}`,
-        title: `${shown}. Ctrl+click to open it in ${place.source.path}.`,
-        [LINK_TYPE_ATTRIBUTE]: to,
-        [LINK_KEY_ATTRIBUTE]: key,
-      }),
+      Decoration.inline(
+        from,
+        from + key.length,
+        {
+          class: `${markClass('link')} ${RECORD_LINK_CLASS}`,
+          title: `${shown}. Ctrl+click to open it in ${place.source.path}.`,
+          [LINK_TYPE_ATTRIBUTE]: to,
+          [LINK_KEY_ATTRIBUTE]: key,
+        },
+        KEY_LINK_SPEC,
+      ),
     );
   }
   return found;
+}
+
+/** Marks the decoration of a key drawn as a link, to find the one the cursor is in. */
+const KEY_LINK_SPEC = { keyLink: true };
+
+/**
+ * The links of keys without the one the cursor is in or at the end of: a key being typed, such as
+ * "B-2" on the way to "B-207", becomes a link when the word is done, at a comma, a space or when the
+ * cursor leaves it, so that nothing changes under the cursor while it is typed (B-439).
+ */
+function withoutKeyAtCursor(set: DecorationSet, state: EditorState): DecorationSet {
+  const { selection } = state;
+  if (!selection.empty) return set;
+  const typing = set.find(selection.head, selection.head, (spec) => spec === KEY_LINK_SPEC);
+  return typing.length === 0 ? set : set.remove(typing);
 }
 
 /** Opens the record of a key drawn as a link, on Ctrl or Cmd and a click (ADR 0142). */
@@ -1169,7 +1189,10 @@ export const RecordSections = Extension.create<RecordSectionsOptions>({
             view.state.selection instanceof NodeSelection &&
             view.state.selection.node.type.name === RECORD_CHOICE_NODE,
           decorations: (state) => {
-            const set = recordsKey.getState(state) ?? DecorationSet.empty;
+            const set = withoutKeyAtCursor(
+              recordsKey.getState(state) ?? DecorationSet.empty,
+              state,
+            );
             const current = records();
             const record = current === undefined ? undefined : recordAtCursor(state, current);
             const extra: Decoration[] = [];

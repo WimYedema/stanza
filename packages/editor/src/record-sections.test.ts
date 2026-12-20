@@ -505,6 +505,24 @@ describe('keys in reference fields (ADR 0142)', () => {
     expect(links[1]?.title).toBe('TB2. Ctrl+click to open it in documents/model.stanza.md.');
   });
 
+  it('draws a key being typed as a link only when the word is done (B-439)', () => {
+    const api = openScenario(['- boundaries: TB2, TB']);
+    const view = viewOf();
+    let end = -1;
+    view.state.doc.descendants((node, pos) => {
+      if (node.isText && node.text?.endsWith(', TB') === true) end = pos + node.nodeSize;
+    });
+    expect(end).toBeGreaterThan(0);
+    const links = (): (string | null)[] =>
+      all(`.${RECORD_LINK_CLASS}`).map((link) => link.textContent);
+    api.selectAt(end);
+    view.dispatch(view.state.tr.insertText('1'));
+    // "TB1" names a record, but the cursor is still at its end.
+    expect(links()).toEqual(['TB2']);
+    view.dispatch(view.state.tr.insertText(','));
+    expect(links()).toEqual(['TB2', 'TB1']);
+  });
+
   it('opens the record of a key with Ctrl and a click, and not with a plain click', () => {
     openScenario(['- boundaries: TB2']);
     opened.length = 0;
