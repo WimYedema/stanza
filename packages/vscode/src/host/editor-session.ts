@@ -13,7 +13,7 @@ import {
   type ImageAsset,
 } from '@stanza/core';
 import { parseDocument, serializeDocument } from '@stanza/format';
-import { plainDataSets, type LoadedProject } from '@stanza/project';
+import { plainDataSets, recordTypeUses, type LoadedProject } from '@stanza/project';
 import {
   MAX_TEXT_LENGTH,
   parseWebviewMessage,
@@ -538,7 +538,13 @@ export class EditorSession {
     };
     const { table, name, label, fields, key } = message;
     const setup = { name, label, fields, ...(key !== undefined ? { key } : {}) };
-    if (!(await makeTableData(root, edited, { id: table }, setup, reread))) return;
+    // A type of the name that nothing uses, as Ctrl+Z after a table became data leaves it, is
+    // written again rather than refused (B-441).
+    const loaded = await this.diagnostics.load(root);
+    const replacing =
+      (loaded.settings?.recordTypes ?? []).some((type) => type.name === name) &&
+      recordTypeUses(loaded, name).length === 0;
+    if (!(await makeTableData(root, edited, { id: table }, setup, reread, replacing))) return;
     await reread();
   }
 
