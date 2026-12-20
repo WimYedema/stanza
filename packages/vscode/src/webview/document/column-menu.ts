@@ -38,6 +38,28 @@ export const ALIGN_ITEMS: readonly (readonly [ColumnAlign, string])[] = [
   ['default', 'Align as the style does'],
 ];
 
+/**
+ * Where the menu goes, in the coordinates of the window (B-452): under its button, or above it when
+ * there is no room below and more room above; inside the window from side to side, and from top to
+ * bottom as far as it fits.
+ */
+export function menuPosition(
+  anchor: { readonly left: number; readonly top: number; readonly bottom: number },
+  menu: { readonly width: number; readonly height: number },
+  view: { readonly width: number; readonly height: number },
+): { left: number; top: number } {
+  const MARGIN = 4;
+  const GAP = 2;
+  const left = Math.max(MARGIN, Math.min(anchor.left, view.width - menu.width - MARGIN));
+  const below = view.height - anchor.bottom - GAP - MARGIN;
+  const above = anchor.top - GAP - MARGIN;
+  const top =
+    menu.height > below && above > below
+      ? Math.max(MARGIN, anchor.top - GAP - menu.height)
+      : Math.max(MARGIN, Math.min(anchor.bottom + GAP, view.height - menu.height - MARGIN));
+  return { left: Math.round(left), top: Math.round(top) };
+}
+
 export interface ColumnMenu {
   open(request: ColumnMenuRequest): void;
   close(): void;
@@ -128,8 +150,13 @@ export function createColumnMenu(root: HTMLElement, host: ColumnMenuHost): Colum
       const box = request.anchor.getBoundingClientRect();
       const place = (): void => {
         root.hidden = false;
-        root.style.left = `${String(Math.max(4, Math.min(box.left, window.innerWidth - 330)))}px`;
-        root.style.top = `${String(box.bottom + 2)}px`;
+        const at = menuPosition(
+          box,
+          { width: root.offsetWidth, height: root.offsetHeight },
+          { width: window.innerWidth, height: window.innerHeight },
+        );
+        root.style.left = `${String(at.left)}px`;
+        root.style.top = `${String(at.top)}px`;
       };
       // The alignment of the column (ADR 0154), which every table has; the one it has now is marked.
       const now = table.align?.[request.column] ?? 'default';

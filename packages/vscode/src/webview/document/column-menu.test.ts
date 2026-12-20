@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { plainCell, type NodeId, type RecordType, type Table, type TableCell } from '@stanza/core';
 import type { ColumnMenuRequest } from '@stanza/editor';
 import { planTableData, type TableDataPlan } from '@stanza/format';
-import { columnTypeItems, createColumnMenu } from './column-menu.js';
+import { columnTypeItems, createColumnMenu, menuPosition } from './column-menu.js';
 import { tableSetUpSection } from './data-sections.js';
 
 /** The column menu and Set column types (ADR 0145). */
@@ -44,6 +44,30 @@ describe('columnTypeItems', () => {
     expect(columnTypeItems(['', ''], []).some((item) => item.label.startsWith('Choice'))).toBe(
       false,
     );
+  });
+});
+
+describe('menuPosition', () => {
+  const view = { width: 800, height: 600 };
+  const menu = { width: 320, height: 200 };
+  it('opens under the button when there is room', () => {
+    expect(menuPosition({ left: 100, top: 100, bottom: 120 }, menu, view)).toEqual({
+      left: 100,
+      top: 122,
+    });
+  });
+  it('opens upward near the bottom of the window (B-452)', () => {
+    expect(menuPosition({ left: 100, top: 520, bottom: 540 }, menu, view)).toEqual({
+      left: 100,
+      top: 318,
+    });
+  });
+  it('stays inside the window from side to side, and at the top', () => {
+    expect(menuPosition({ left: 700, top: 100, bottom: 120 }, menu, view).left).toBe(476);
+    // Too tall for either side: it starts at the top of the window.
+    expect(
+      menuPosition({ left: 0, top: 300, bottom: 320 }, { width: 320, height: 700 }, view),
+    ).toEqual({ left: 4, top: 4 });
   });
 });
 
