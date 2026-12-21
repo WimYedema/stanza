@@ -19,7 +19,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Then what the acceptance test found, B-436 to B-455, all before the release (product owner, 2026-12-20). Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
+The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Then what the acceptance test found, B-436 to B-455, all before the release (product owner, 2026-12-20), and B-459, a less crowded Properties tab (product owner, 2026-12-21). Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
@@ -242,6 +242,15 @@ Built (ADR 0164, proposed): where the page template shows no title, the hint "Ma
 T-03 starts from a document whose title differs from the heading, so the hint it tests cannot appear; T-08 expects `stanza format` to rewrite `---:`, which it keeps as the author wrote it (product owner, 2026-12-20); T-16 opens a folder that `npm run uat` does not make; T-20 has no step that gives the project a problem for Show Problems. Fix the steps, and make Setup give a project that looks last opened with 0.6.0.
 
 Built: T-03 makes the document with the title "Pump test" and types the same heading as its first block, so the hint can show. T-08 expects Stanza: Format to keep `---:`. Setup copies `risk-register` to `old-risk-register-` and the time of the run. VS Code keeps in the workspace's state which version last said a document's new hints, and a document with no record counts as opened by 0.6.0, so a folder with a new name each run always looks last opened with 0.6.0; T-16 opens it. T-20 breaks a link in the text before Validate Project, so Show Problems has an error to show.
+
+<!-- stanza: #fef7463psj -->
+### B-459: A Properties tab that shows first what the selection is
+
+- size: M
+
+An author found the Properties tab too crowded to find what they needed, and the product owner agreed (2026-12-21). The tab draws up to 18 sections in one fixed order. The style comes first and what the selection holds comes later. Sections with nothing to say take as much room as those that do. Character styles can be applied only there. Not found by the acceptance test, but part of 0.7.0 (product owner, 2026-12-21).
+
+Design: `design-properties-tab`. Every selection gets three bands: the way up on one line, then a First band with the node's problems and what it holds, then More (n) with the rest, as in the style editor (ADR 0155). Checks become "Problems here", drawn only when there is a problem. The Hint section goes. Appearance moves under More, and Edit style moves next to the style. Character styles get a menu in the top bar and a command each. Stanza: Show Properties (`Alt+Enter`) opens the tab from the keyboard. A new ADR, refining ADRs 0105 and 0132, after the product owner has answered the design's questions.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Data: records, tables and forms
