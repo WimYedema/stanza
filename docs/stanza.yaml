@@ -54,6 +54,26 @@ record-types:
       result: { type: choice, values: [Not run, Passed, Failed, Blocked], required: true }
       found: { label: 'Found', type: list, of: reference, to: backlog-item }
       text: { type: rich-text }
+  # A task of a release for one component, made by the architect from backlog items (ADR 0165).
+  task:
+    label: 'Task'
+    key: number
+    fields:
+      number: { type: text, sequence: 'W-00', required: true }
+      title: { type: text, required: true }
+      # The components are the packages until the components ADR (B-457) names them.
+      component:
+        type: choice
+        values: [core, format, css, export-docx, import-docx, project, cli, editor, vscode]
+        required: true
+      # A release is added here when its tasks are planned, so a view can filter on it.
+      release: { type: choice, values: ['0.8.0'], required: true }
+      kind: { type: choice, values: [Design, Contract, Build], required: true }
+      items: { label: 'Backlog items', type: list, of: reference, to: backlog-item, required: true }
+      contracts: { label: 'Contracts', type: list, of: text }
+      depends-on: { label: 'Depends on', type: list, of: reference, to: task }
+      done: { type: date }
+      text: { type: rich-text }
 document-types:
   adr:
     record: adr
@@ -83,7 +103,11 @@ document-types:
   # The items done for a release, moved from the backlog when it is released (ADR 0150).
   release-notes:
     records: { type: backlog-item, level: 2, body: text, heading: '{number}: {title}' }
+  # The tasks of one component for one release, a section each (ADR 0165).
+  task-backlog:
+    records: { type: task, level: 2, body: text, heading: '{number}: {title}' }
 data:
   adrs: { documents: adr }
   backlog: { sections: [backlog, backlog-done, release-notes] }
   acceptance-tests: { sections: [acceptance-test] }
+  tasks: { sections: [task-backlog] }

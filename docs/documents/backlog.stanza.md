@@ -253,6 +253,43 @@ An author found the Properties tab too crowded to find what they needed, and the
 Design: `design-properties-tab`. Every selection gets three bands: the way up on one line, then a First band with the node's problems and what it holds, then More (n) with the rest, as in the style editor (ADR 0155). Checks become "Problems here", drawn only when there is a problem. The Hint section goes. Appearance moves under More, and Edit style moves next to the style. Character styles get a menu in the top bar and a command each. Stanza: Show Properties (`Alt+Enter`) opens the tab from the keyboard. Agreed with the product owner on 2026-12-21, character styles included, and recorded in ADR 0167.
 
 <!-- stanza: #d08cs4pqwe -->
+## Theme: Working in components
+
+The code has grown so that a change costs reading far more of it than the change touches. Asked by the product owner for release 0.8.0, on 2026-12-21.
+
+<!-- stanza: #bc6t10gcrb -->
+### B-456: An architect and a UX designer
+
+- size: S
+- done: 2026-12-21
+
+Two roles as Claude skills (ADR 0165): an architect who turns the backlog items of a release into tasks per component and keeps the contracts between them, and a UX designer who designs each change to the interface against `ux-principles` before it is built. The task backlog of a release is a document of the type `task-backlog`.
+
+Built: the skills `.claude/skills/architect` and `.claude/skills/ux-designer`; the types `task` and `task-backlog` in `docs/stanza.yaml`, a task backlog per component and release with an overview view across them; and CLAUDE.md naming the roles.
+
+<!-- stanza: #5tqjs9v917 -->
+### B-457: The components and their contracts
+
+- size: L
+- depends-on: B-456
+
+The architect's first work: name the components and the contract of each, in an ADR, and make each contract a check that fails when it is broken (lint rules on imports, typed entry points, contract tests, the message trace of the webview protocol). `vscode` holds 34,000 of the 86,000 lines and is split first: the host, each webview, and the protocol between them. A task should need only its component and the contracts it uses; the ADR says how that was tried on three or four items of 0.8.0.
+
+<!-- stanza: #8z9j8zz9vp -->
+### B-458: The tokens a task cost
+
+- size: S
+- depends-on: B-456
+
+Record what each task cost, so the architect can see when the components or the process need to change, and calibrate the sizes. Claude Code's local transcripts hold the token usage of each step and the branch it ran on, but they are deleted after about 30 days and do not hold cloud sessions, so the numbers are written down when a task is done.
+
+- A script, `scripts/task-tokens.mjs <branch>`, sums a branch's steps, context tokens (cache reads and writes, and fresh input) and output tokens from the local transcripts.
+- A task gets a `size`, estimated by the architect when planning, and `steps` and `tokens`, filled in by the pull request that marks it done. Only the numbers are committed, not the transcripts.
+- The overview of a release shows them in its view. At the release the architect compares them: steps against size, to calibrate the estimates; context per step per component, where a high or rising value says the component is too large or its contracts leak.
+
+A first count from the transcripts left (2026-12-21): context is over 99 % of the tokens, about 440,000 per step on large branches, so the cost is steps times context per step. Tokens are recorded, not prices, which change.
+
+<!-- stanza: #ren5cydk5e -->
 ## Theme: Data: records, tables and forms
 
 The rest of the work on data. The note `data-model` sets the model: records, record types, keys, the catalogue, document types and views, kept apart from the data. ADRs 0108 to 0114 are built, as are records in sections (ADRs 0118 and 0126), released in 0.6.0. What is left: table items, which are later properties of a view (ADR 0111), and what the acceptance test of 0.6.0 asked for. Proposed on 2026-12-16, first: turning a table or the subsections of a section into a data set (B-410 to B-415, GitHub issues #67, #68 and #70).

@@ -4,7 +4,7 @@ Stanza is a VS Code editor and toolchain for documents in a Markdown dialect, wi
 
 ## Commands
 
-- Run tests and checks from PowerShell after `Set-Location 'C:\Users\wimye\git\phrase'`. From a lowercase `c:\` path every Vitest file fails with "reading 'config'"; that is not a broken install.
+- Run tests and checks from PowerShell after `Set-Location 'C:\Users\wimye\git\phrase'`. From a lowercase `c:\` path every Vitest file fails with "reading 'config'"; that is not a broken install. On Linux, as in a cloud session, run the same npm commands from the repository root.
 - `npm run check` before every commit: build, typecheck tests, tests, lint, prettier, docs check.
 - `npx vitest run <file>` for one test file. The CLI runs from `packages/cli/dist/main.js`, so `npm run build` after source changes.
 - `npm run examples` builds the example projects; `npm run docs:fix` assigns IDs in `docs/`.
@@ -24,6 +24,7 @@ Stanza is a VS Code editor and toolchain for documents in a Markdown dialect, wi
 - The backlog is records in sections (ADR 0118): `docs/documents/backlog.stanza.md` holds the open items, a `###` section each under its theme (`##`), in priority order; `docs/documents/release-notes-<version>.stanza.md` the items done for each release, and `docs/documents/backlog-done.stanza.md` those done before release 0.7.0, a `##` section each. A section is the key and the title as its heading (`### B-158: Title`, ADR 0126), then a list of fields (`- size: S`, `- depends-on: B-207, B-148`, `- done: YYYY-MM-DD`), then the text. Search for `B-158:` rather than reading the files whole. Items before the change are named by their bare number in commit messages and prose; item 158 is B-158.
 - A new item takes the highest key in the backlog files plus one, as `### B-<n>: Title`, with no annotation line (`npm run docs:fix` gives the heading its ID). A finished item stays where it is and gets `- done: YYYY-MM-DD` after its other fields; a pull request changes only the sections of its own items, and the priorities say what comes next, not what is done (ADR 0150). At a release, `node scripts/release-notes.mjs <version>` moves the done items to the release notes. `npm run docs:check` checks keys, sizes and `depends-on`.
 - The product owner sets priorities and decides ADRs; propose, then ask.
+- Two roles (ADR 0165), each a skill: `architect` turns the backlog items of a release into tasks per component, in `docs/documents/tasks-<version>-<component>.stanza.md`, and keeps the contracts between components; `ux-designer` designs each change to the interface against `ux-principles` before it is built. Use them when planning a release or an item that crosses components, and before building any UI change. A task needs only its component and the contracts it uses.
 - Accepted ADRs are not rewritten (ADR 0005): a change to what one decides, even a small one found while fixing a bug, is a new ADR that refines it, proposed first. Keep new ADRs short, about 2 KB.
 - Prose: plain English, short sentences, no marketing words, as in the existing ADRs.
 
@@ -33,3 +34,4 @@ Stanza is a VS Code editor and toolchain for documents in a Markdown dialect, wi
 - Never commit anything taken from a real organisation's template or documents (logos, names, addresses, text); a real template is tested from the scratchpad only. Examples and fixtures use made-up names and logos.
 - `examples/` are showcases and tests (`packages/project/src/examples.test.ts`); see `examples/README.md` for adding one and for making `imported-report` again after an import change.
 - Commit messages: a subject naming the item or ADR, then a body that says what changed and why.
+- Each work package gets its own branch from an up-to-date master and its own pull request. Fetch first: pull requests are merged often, and their branches are rebased on GitHub. Fetch again just before taking a new `B-` key or ADR number, and before pushing; if master has taken the number in the meantime, take the next free one.
