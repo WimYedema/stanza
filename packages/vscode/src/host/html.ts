@@ -176,10 +176,24 @@ ${CHROME_CSS}
     color: var(--vscode-menu-foreground, #cccccc); font: inherit; }
   #path .path-menu button:hover, #path .path-menu button:focus { background: var(--vscode-menu-selectionBackground, #04395e); }
   /* The properties of the document, in the Properties tab (ADR 0105, item 257). */
-  #inspector .inspector-document-link { display: block; margin: 0 0 8px; padding: 0; border: 0; background: transparent;
+  /* The way up, on one line (ADR 0167). */
+  #inspector .inspector-way-up { margin: 0 0 8px; overflow-wrap: anywhere; }
+  #inspector .inspector-up-arrow { margin-right: 4px; color: var(--vscode-descriptionForeground, #a0a0a0); }
+  #inspector .inspector-up-sep { color: var(--vscode-descriptionForeground, #a0a0a0); }
+  #inspector .inspector-document-link { display: inline; margin: 0; padding: 0; border: 0; background: transparent;
     color: var(--vscode-textLink-foreground, #3794ff); cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+  /* A section heading folds its section; More holds the rest (ADR 0167). */
+  #inspector button.inspector-fold, #inspector button.inspector-more { display: block; width: 100%; margin: 0;
+    padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  #inspector button.inspector-fold::before, #inspector button.inspector-more::before { content: '▾ '; }
+  #inspector button.inspector-fold[aria-expanded="false"]::before,
+  #inspector button.inspector-more[aria-expanded="false"]::before { content: '▸ '; }
+  #inspector button.inspector-more { margin-top: 8px; color: var(--vscode-textLink-foreground, #3794ff); }
+  #inspector button.inspector-fold:focus-visible, #inspector button.inspector-more:focus-visible {
+    outline: 1px solid var(--vscode-focusBorder, #007fd4); }
+  #inspector .inspector-style-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   #inspector .inspector-document-link:hover { text-decoration: underline; }
-  #inspector .inspector-level-link { display: inline; margin: 0 6px 8px 0; padding: 0; border: 0; background: transparent;
+  #inspector .inspector-level-link { display: inline; margin: 0; padding: 0; border: 0; background: transparent;
     color: var(--vscode-textLink-foreground, #3794ff); cursor: pointer; overflow-wrap: anywhere; }
   #inspector .inspector-level-link:hover { text-decoration: underline; }
   #cover, #title-block, #header, #footer { cursor: pointer; }
