@@ -194,7 +194,7 @@ The writing view has four regions.
 | --- | --- | --- | --- |
 | Top bar | The block list (Paragraph, Heading 1 to 6, then the project's paragraph styles); List, Table, Code block, More; Strong, Emphasis, Code, Link; Reference, Contents; Export DOCX, Style editor | Only which entries are highlighted | 1, 3, 5, 9 |
 | Page | The rendered document, selected-block outline, style tag in the margin, comment markers | Yes | 6, 8 |
-| Inspector: Object tab | Breadcrumb; style and variant; text marks defined for this style; ID; read-only appearance with Edit style; references; problems of this node. What the node holds and its problems come first, the rest under More (ADR 0166) | Yes, fully | 2, 3, 4, 6, 7 |
+| Inspector: Object tab | Breadcrumb; style and variant; text marks defined for this style; ID; read-only appearance with Edit style; references; problems of this node. What the node holds and its problems come first, the rest under More (ADR 0167) | Yes, fully | 2, 3, 4, 6, 7 |
 | Inspector: Review and Problems tabs | Imported Word comments, orphaned anchors, ignored tracked changes; validation issues | Follows the selection, but lists the whole document | 7, 8 |
 
 Figure joins the block types once figures are built (backlog item 163). The status bar is VS Code's own: the branch and the problem count are there today; the active stylesheet and the current selection path are to be added.
