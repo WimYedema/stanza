@@ -71,7 +71,7 @@ Expected: the title and the authors are typed in place, and the front matter has
 <!-- stanza: #zwfw7e386h -->
 ### T-03: Title matter typed by hand
 
-- items: B-424, B-428
+- items: B-424, B-428, B-454
 - where: VS Code
 - result: Not run
 
@@ -82,8 +82,9 @@ In the folder `new`, after T-01.
 1. Use the hint on the heading, then the hint on the lines.
 1. In the style editor, take the title block and the cover off the page template, as in T-04, and open the document again.
 1. Click in the first block.
+1. At the top, type a level 1 heading "Pump trials", which differs from the title.
 
-Expected: at step 3 a hint offers to make the heading the document's title, and one to move the lines into its properties. Using them changes the front matter and takes the blocks away. At step 5, with no title matter in the template, the first block offers "Title and properties…", which opens the Properties tab at the title.
+Expected: at step 3 a hint offers to make the heading the document's title, and one to move the lines into its properties. Using them changes the front matter and takes the blocks away. At step 5, with no title matter in the template, the first block offers "Title and properties…", which opens the Properties tab at the title. At step 6, as the template shows no title, the heading offers "Make this the document's title" although it differs from the title; using it sets the title and keeps the heading.
 
 <!-- stanza: #tn3tpm7y52 -->
 ### T-04: A template without title matter
@@ -124,7 +125,7 @@ Expected: at step 2 the header shows "rev. draft" and the date of the commit. At
 <!-- stanza: #mbxezkw53v -->
 ### T-06: A table becomes data from a column
 
-- items: B-411, B-430, B-433
+- items: B-411, B-430, B-433, B-447
 - where: VS Code
 - result: Not run
 
@@ -134,14 +135,14 @@ In the folder `new`, in its first document.
 1. Open the menu ▾ of the header cell of the numbers and choose Number.
 1. Look at `stanza.yaml` and at `types\`.
 1. In the notification, choose Undo.
-1. Choose Number again, then Show keys.
+1. Choose Number again. Put the cursor in the table, and in the Row section of the Properties tab tick Show keys.
 
-Expected: at step 2 the table becomes data at once, and a notification offers Undo. The new record type is in `types\`, and `data` in `stanza.yaml` gets nothing. Undo takes both back. The numbers are a Number and aligned right, and the repeated words are a Choice. With no column that can be the ID, the rows get Stanza's own, which is not shown; Show keys draws it in the margin.
+Expected: at step 2 the table becomes data at once, and a notification offers Undo. The new record type is in `types\`, and `data` in `stanza.yaml` gets nothing. Undo takes both back. The numbers are a Number and aligned right, and the repeated words are a Choice. With no column that can be the ID, the rows get Stanza's own, which is not shown; Show keys, in the Properties tab and not in the menu ▾, draws it in the margin.
 
 <!-- stanza: #gjqgz8ct69 -->
 ### T-07: Set column types, and an existing type
 
-- items: B-411, B-412
+- items: B-411, B-412, B-452
 - where: VS Code
 - result: Not run
 
@@ -151,7 +152,7 @@ In the same document as T-06.
 1. Change the type of a column and Required, then write them.
 1. Type a third table whose headers are the same as those of the table of T-06, and use Set column types… on it.
 
-Expected: at step 1 the Properties tab shows the name, each column's type, Required and the ID before anything is written. At step 3 it offers the type of T-06, and asks whether the rows join its set or are a set of their own.
+Expected: at step 1 the Properties tab shows the name, each column's type, Required and the ID before anything is written. At step 3 it offers the type of T-06, and asks whether the rows join its set or are a set of their own. A menu ▾ opened near the bottom of the window opens upward, in sight.
 
 <!-- stanza: #ykfbypf408 -->
 ### T-08: Column alignment
@@ -171,32 +172,34 @@ In the folder `new`.
 Expected: the column is drawn aligned right, the table's annotation has `align="…"`, and in Word the cells of the column are aligned right. The pasted table keeps the column of prices aligned right, and Stanza: Format keeps its `---:` as it was written.
 
 <!-- stanza: #v9nweg4krp -->
-### T-09: Table from a list
+### T-09: One Table menu, and a table from a list
 
-- items: B-427
+- items: B-427, B-448
 - where: VS Code
 - result: Not run
 
 Open the folder `risk-register` and `documents\register.stanza.md`.
 
-1. Put the cursor in an empty paragraph and choose Insert ▸ Table from a list.
+1. Put the cursor in an empty paragraph and open Table ▾ in the top bar, then From a list.
 1. Choose a list.
 
-Expected: the lists are named with their number of rows. Choosing one inserts a view that shows it as a table, selected, so that the Properties tab shows its columns and changes them.
+Expected: Table ▾ offers Empty table and the lists under From a list, named with their number of rows; there is no separate Table from a list. Choosing one inserts a view that shows it as a table, selected, so that the Properties tab shows its columns and changes them.
 
 <!-- stanza: #7ywd8jfrym -->
 ### T-10: Record types in files of their own
 
-- items: B-434
+- items: B-434, B-446
 - where: VS Code
 - result: Not run
 
-In the folder `new`, after T-06.
+In the folder `new`, after T-06 and T-07.
 
 1. Open the file of the record type of T-06 in `types\`.
-1. Click in the table of T-06 and add a property in the Properties tab.
+1. Click in the table of T-06 and use + Column in the Table group of the top bar.
+1. Use + Column in the Row section of the Properties tab, then Undo in its notification.
+1. If the third table of T-07 joined the set of T-06, use + Column in it.
 
-Expected: the record type is in `types\<name>.yaml`, not in `stanza.yaml`. Adding the property changes the file in `types\`.
+Expected: the record type is in `types\<name>.yaml`, not in `stanza.yaml`. At step 2, as the table is the only use of its type, the file in `types\` gets a property "New column" and the table its column, at once, with Undo. At step 3 the column goes after the last one, and Undo takes back both the property and the column. At step 4 a dialog says that another table uses the type, with Add to the type and Cancel.
 
 <!-- stanza: #bhkg9fxqty -->
 ## Writing
@@ -236,7 +239,7 @@ Expected: the address becomes a link, without the full stop. Backspace straight 
 <!-- stanza: #8gk2say4wv -->
 ### T-13: References to other documents
 
-- items: B-125
+- items: B-125, B-449
 - where: VS Code
 - result: Not run
 
@@ -247,7 +250,7 @@ In the folder `new`, after T-03, so the project has two documents.
 1. Choose that heading.
 1. Run Stanza: Build Project and open the DOCX in Word. Click the reference.
 
-Expected: the headings of this document come first, then those of the other document, under its title. A search keeps the documents with a match. The reference goes to the heading of the other document, and in Word it links to the other file.
+Expected: the list is grouped. This document comes first, with its headings, figures and tables, and the rows under their table; then each other document under its title. The arrow keys skip the group names. A search keeps the documents with a match. The reference goes to the heading of the other document, and in Word it links to the other file.
 
 <!-- stanza: #351x967apd -->
 ### T-14: References in the fields of records
@@ -270,7 +273,7 @@ Expected: the key is drawn as a link to that item at once, without a step of its
 <!-- stanza: #yqcgrqsbp8 -->
 ### T-15: The Hints tab
 
-- items: B-354
+- items: B-354, B-445
 - where: VS Code
 - result: Not run
 
@@ -283,7 +286,7 @@ In the folder `technical-note`.
 1. Dismiss a hint, find it under Show dismissed, and Restore it.
 1. Use the remaining hints, or dismiss them.
 
-Expected: the Hints tab is there, with a count, its hints grouped by kind. Choosing one goes to its block. Apply all makes the bold lines headings, and one Ctrl+Z takes them all back. A dismissed hint comes back with Restore. When no hints are left, the tab goes.
+Expected: the Hints tab is there, with a count, its hints grouped by kind. Choosing one goes to its block. Apply all makes the bold lines headings, and one Ctrl+Z takes them all back, with the Hints tab and its hints. A dismissed hint comes back with Restore. When no hints are left, the tab goes.
 
 <!-- stanza: #xp7h1exh59 -->
 ### T-16: The hints of a project, and what is new
@@ -422,20 +425,20 @@ Expected, to write down in `spike-findings`: which forms line up where, and whet
 ## Terms and the glossary
 
 <!-- stanza: #1kscmx062r -->
-### T-24: Define term makes the terms document
+### T-24: Define term in place makes the terms document
 
-- items: B-161
+- items: B-161, B-450
 - where: VS Code
 - result: Not run
 
 Open the folder `technical-note`, which has no list of terms yet, and `documents\cache-design.stanza.md`.
 
 1. Select the word "cache" in a paragraph, and use Define term in the Reference group of the top bar.
+1. In the field under the word, type a short definition, and press Enter.
 1. Look at `documents\terms.stanza.md` as text, and at `stanza.yaml`.
-1. In the terms document, type a definition of the term, and save.
 1. In `cache-design.stanza.md`, point at the word.
 
-Expected: a notification says that "cache" is the first term of `documents/terms.stanza.md` and that `terms: terms` in `stanza.yaml` names it, with Undo. The terms document opens at the new term. Its front matter has `holds: "terms"`, and its table is a `stanza-table` with Term, Definition and Forms. `stanza.yaml` has the record type `term` and `terms: terms`. The word in `cache-design` is now a reference, and pointing at it shows the term and its definition.
+Expected: a notification says that "cache" is the first term of `documents/terms.stanza.md` and that `terms: terms` in `stanza.yaml` names it, with Undo and Open. The editor stays in `cache-design`; the terms document does not open. The row of the term holds the definition typed. Its front matter has `holds: "terms"`, and its table is a `stanza-table` with Term, Definition and Forms. `stanza.yaml` has the record type `term` and `terms: terms`. The word in `cache-design` is now a reference, and pointing at it shows the term and its definition first, then how to open it.
 
 <!-- stanza: #bzfw7h19jc -->
 ### T-25: More terms, in their places
@@ -447,7 +450,7 @@ Expected: a notification says that "cache" is the first term of `documents/terms
 In the folder `technical-note`, after T-24.
 
 1. In `cache-design.stanza.md`, type the paragraph "The index, the build and the worker share it."
-1. Define term on "index", "build" and "worker", one after another.
+1. Define term on "index", "build" and "worker", one after another, each with a short definition.
 1. Define term on another "cache".
 1. In the notification of "worker", choose Undo.
 1. Open `documents\terms.stanza.md` as text.
@@ -457,7 +460,7 @@ Expected: each term goes into the terms document in its place in the order of th
 <!-- stanza: #ctrc22v4bb -->
 ### T-26: The glossary, and terms in the build
 
-- items: B-161
+- items: B-161, B-451
 - where: VS Code
 - result: Not run
 
@@ -468,7 +471,7 @@ In the folder `technical-note`, after T-25.
 1. Run Stanza: Build Project and open the DOCX files in Word.
 1. Look at the Problems tab and at `build\documents`.
 
-Expected: the glossary lists only the terms that `cache-design` uses, in the order of the alphabet, with their definitions. In the new document, Define term on "cache" adds only the reference. In Word, each use in `cache-design` links to its row of the glossary; in the new document, which has no glossary, "cache" is plain text. There is no `terms.docx`, and no warning about a document that is not built or not listed.
+Expected: the glossary lists only the terms that `cache-design` uses, in the order of the alphabet, with their definitions. It looks like a glossary, in the editor and in Word: no grid, the terms in bold, the definition beside each. In the new document, Define term on "cache" adds only the reference. In Word, each use in `cache-design` links to its row of the glossary; in the new document, which has no glossary, "cache" is plain text. There is no `terms.docx`, and no warning about a document that is not built or not listed.
 
 <!-- stanza: #t23yjteye0 -->
 ### T-27: stanza format sorts the terms
