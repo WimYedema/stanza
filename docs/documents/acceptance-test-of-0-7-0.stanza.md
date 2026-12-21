@@ -319,7 +319,7 @@ In the folder `technical-note`, in `documents\cache-design.stanza.md`.
 1. Pinch slowly on a touchpad, if there is one, and stop halfway between two steps.
 1. Pinch with two fingers on a touchscreen, if there is one.
 
-Expected: at step 1 the page zooms by its steps, and the word under the pointer stays where it is. At steps 2 and 3 the page follows the fingers as they move, with no jumps, about the point between them; when the pinch ends it settles on the nearest step, which the status bar shows. It goes no smaller than 50% and no larger than 200%. VS Code's window does not zoom.
+Expected: at step 1 the page zooms by its steps, and the word under the pointer stays where it is. At steps 2 and 3 the page follows the fingers as they move, at once and with no jumps, about the point between them, and the status bar shows the zoom as it changes; when the pinch ends it settles on the nearest step, which the status bar shows. It goes no smaller than 50% and no larger than 200%. VS Code's window does not zoom.
 
 <!-- stanza: #kjk7bb6khv -->
 ### T-18: The words of the editor

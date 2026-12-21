@@ -71,14 +71,15 @@ describe('the zoom of the desk', () => {
     expect(shown).toHaveBeenLastCalledWith({ zoom: 150 }, 150);
   });
 
-  it('follows a pinch between the steps without telling, then settles on the nearest step', () => {
+  it('follows a pinch between the steps, telling its percent at once, then settles on a step', () => {
     const shown = vi.fn<(state: ViewState, percent: number) => void>();
     const parts = desk(1000);
     const zoom = createZoom(parts.desk, parts.page, DEFAULT_VIEW, shown);
     shown.mockClear();
     zoom.follow(1.17);
     expect(parts.desk.style.zoom).toBe('1.17');
-    expect(shown).not.toHaveBeenCalled();
+    // The status bar says 117% while the fingers move.
+    expect(shown).toHaveBeenLastCalledWith({ zoom: 125 }, 117);
     zoom.follow(5);
     expect(zoom.factor()).toBe(2);
     zoom.follow(1.6);

@@ -64,8 +64,9 @@ export interface Zoom {
   /** Changes the zoom as the host asks. */
   set(request: ZoomRequest): void;
   /**
-   * Shows the page at a factor that may lie between steps, while a pinch moves (ADR 0169). Nothing
-   * is kept or told; `settle` ends it on a step.
+   * Shows the page at a factor that may lie between steps, while a pinch moves (ADR 0169), and
+   * tells its percent at once, with the step it would settle on as the setting; `settle` ends it on
+   * that step.
    */
   follow(factor: number): void;
   /** Ends a pinch on the step nearest the factor shown, and keeps and tells it. */
@@ -126,11 +127,13 @@ export function createZoom(
     },
     follow(wanted) {
       const next = clampPinch(wanted);
-      // Fit width ends with a pinch; the step is kept when the pinch settles.
-      if (state.zoom === 'fit') state = { zoom: nearestStep(next * 100) };
+      // Fit width ends with a pinch; the setting is the step it would settle on.
+      state = { zoom: nearestStep(next * 100) };
       if (Math.abs(next - factor) < 0.001) return;
       factor = next;
       desk.style.zoom = String(factor);
+      // The status bar shows the zoom as it changes, at once (ADR 0169).
+      shown(state, Math.round(factor * 100));
     },
     settle() {
       apply({ zoom: nearestStep(factor * 100) }, true);
