@@ -56,6 +56,7 @@ import {
 } from './change-marks.js';
 import { checkCommand, runCommand, type CommandResult, type EditorCommand } from './commands.js';
 import { columnPlace, type ColumnPlace } from './commands/tables.js';
+import { TableEnter, TABLE_OFFER_CLASS, type TableColumnRequest } from './table-enter.js';
 import { editorContext, type EditorContext } from './context.js';
 import { ContextClasses, REFRESH_CLASSES, contextClassesKey } from './context-classes.js';
 import { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
@@ -479,6 +480,12 @@ export interface StanzaEditorOptions {
    */
   readonly onColumnMenu?: (request: ColumnMenuRequest) => void;
   /**
+   * Adds a column at the end of a table of data, as a property of its type (ADR 0160, ADR 0166),
+   * from the + Column button under the table; true when it is taken. Without it, or when it gives
+   * false, the editor adds the column to the table alone.
+   */
+  readonly onAddTableColumn?: (request: TableColumnRequest) => boolean;
+  /**
    * Whether the keys of Stanza's own, which tables of data do not show, are drawn in the margin
    * beside their rows (ADR 0145); kept per person.
    */
@@ -841,6 +848,12 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
           options.onCollapsedSections?.(ids);
         },
       }),
+      TableEnter.configure({
+        stylesheet: () => stylesheet,
+        recordTypes: () => recordTypes,
+        replacing: () => replacing,
+        ...(options.onAddTableColumn !== undefined ? { addColumn: options.onAddTableColumn } : {}),
+      }),
       ColumnMenu.configure({
         open: options.onColumnMenu,
         editable: () => editable,
@@ -1008,7 +1021,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       // The controls of forms and records are drawn once and kept while their value stays, so
       // they follow here, or one drawn while the project loaded stays disabled (B-381).
       const controls = editor.view.dom.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
-        `.${FORM_CONTROL_CLASS}, .${RECORD_OFFER_CLASS} button`,
+        `.${FORM_CONTROL_CLASS}, .${RECORD_OFFER_CLASS} button, .${TABLE_OFFER_CLASS} button`,
       );
       for (const control of controls) {
         control.disabled = !value;

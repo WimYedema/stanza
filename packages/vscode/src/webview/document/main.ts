@@ -1088,6 +1088,12 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     onColumnMenu: (request) => {
       columnMenu.open(request);
     },
+    // + Column under a table of data adds a property, which the host writes (ADR 0160, ADR 0166).
+    onAddTableColumn: ({ table, column }) => {
+      outgoing.flush();
+      send({ type: 'add-table-column', table, column });
+      return true;
+    },
     onHintOpen: (hint) => {
       hintMenu.open(hint);
     },
