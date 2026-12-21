@@ -3,6 +3,7 @@ import {
   NOT_SEARCHED,
   columnAlignCss,
   createStanzaEditor,
+  type EditorCommand,
   type EditorHint,
   type StanzaEditor,
 } from '@stanza/editor';
@@ -1148,6 +1149,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   step('properties');
   rowKeys = rowKeysOf(parsed.document, project.recordTypes);
   shownStylesheet = sheet.stylesheet;
+  sendStyles(sheet.stylesheet);
   projectDefaults = message.defaults;
   editor = createStanzaEditor({
     element: element('editor'),
@@ -1316,6 +1318,33 @@ function metadataResult(message: Extract<HostMessage, { type: 'metadata-result' 
   writeFields();
 }
 
+/** Tells the host the styles of the stylesheet, for Apply Style… and Apply Character Style… (ADR 0168). */
+function sendStyles(stylesheet: Stylesheet): void {
+  const list = (styles: ReadonlyMap<string, { readonly label?: string }>) =>
+    [...styles].map(([name, style]) => ({ name, label: style.label ?? name }));
+  send({
+    type: 'styles-shown',
+    styles: {
+      paragraph: list(stylesheet.paragraphStyles),
+      character: list(stylesheet.characterStyles),
+    },
+  });
+}
+
+/**
+ * Applies a style by name to the selection, as the commands ask (ADR 0168): a paragraph style as
+ * the block list does, a character style as the Character style menu does, with the same answer.
+ */
+function applyStyle(family: 'paragraph' | 'character', style: string): void {
+  if (editor === undefined) return;
+  const command: EditorCommand =
+    family === 'character'
+      ? { type: 'toggle-character-style', style: style as StyleName }
+      : { type: 'set-style', style: style as StyleName };
+  answered(command, editor.run(command));
+  editor.focus();
+}
+
 /** A new stylesheet: the editor, the sheet and the panels take it, unless it has errors. */
 function stylesheetChanged(message: Extract<HostMessage, { type: 'stylesheet' }>): void {
   const sheet = parseStylesheet(message.text);
@@ -1328,6 +1357,7 @@ function stylesheetChanged(message: Extract<HostMessage, { type: 'stylesheet' }>
   say(problems.map((d) => d.message).join(' '));
   if (editor !== undefined && problems.every((d) => d.severity !== 'error')) {
     shownStylesheet = sheet.stylesheet;
+    sendStyles(sheet.stylesheet);
     pages.update({ stylesheet: sheet.stylesheet });
     objectTab.refresh();
     problemsTab.refresh();
@@ -1461,6 +1491,9 @@ function handle(message: HostMessage): void {
       return;
     case 'zoom':
       zoom.set(message.request);
+      return;
+    case 'apply-style':
+      applyStyle(message.family, message.style);
       return;
     case 'sections':
       editor?.sections(message.action);

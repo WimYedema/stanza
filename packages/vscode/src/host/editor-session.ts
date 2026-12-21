@@ -22,6 +22,8 @@ import {
   type FigurePurpose,
   type HostMessage,
   type SectionActionView,
+  type StyleFamilyView,
+  type StylesShownView,
   type WebviewMessage,
   type ZoomRequestView,
 } from '../shared/protocol.js';
@@ -111,6 +113,8 @@ export class EditorSession {
   zoomShown: ZoomShown | undefined;
   /** Called when the webview says what zoom it shows. */
   onZoomShown: (() => void) | undefined;
+  /** The styles of the stylesheet, as the webview said, for Apply Style… (ADR 0168). */
+  stylesShown: StylesShownView | undefined;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
@@ -220,6 +224,11 @@ export class EditorSession {
     this.enqueue(() => this.post({ type: 'zoom', request }));
   }
 
+  /** Asks the webview to apply a style by name to its selection (ADR 0168). */
+  applyStyle(family: StyleFamilyView, style: string): void {
+    this.enqueue(() => this.post({ type: 'apply-style', family, style }));
+  }
+
   /** Asks the webview to open the style editor at the style at its cursor, when it is shown. */
   editStyles(): boolean {
     if (this.shown !== 'editor') return false;
@@ -318,6 +327,9 @@ export class EditorSession {
       case 'zoom-shown':
         this.zoomShown = { zoom: message.zoom, percent: message.percent };
         this.onZoomShown?.();
+        return;
+      case 'styles-shown':
+        this.stylesShown = message.styles;
         return;
       case 'export-docx':
         // Outside the queue: the export waits for the checks of the project, and edits go on.

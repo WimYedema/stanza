@@ -5,6 +5,7 @@ import { StylesheetSaves } from './declare-variant.js';
 import { StanzaEditorProvider } from './provider.js';
 import { ProjectDiagnostics } from './project-diagnostics.js';
 import { registerZoomCommands } from './zoom-status.js';
+import { findStyle, registerStyleCommands } from './style-commands.js';
 import { fakePanel, fromWebview, reset, world } from './vscode-fake.testing.js';
 import {
   CANONICAL,
@@ -338,5 +339,93 @@ describe('the zoom in the status bar (ADR 0106)', () => {
     expect(world.zoomItem.shown).toBe(false);
     expect(world.quickPicks).toEqual([]);
     expect(zoomPosted()).toEqual([]);
+  });
+});
+
+describe('Apply Style… and Apply Character Style… (ADR 0168)', () => {
+  const stylePosted = (): HostMessage[] =>
+    (world.posted as HostMessage[]).filter((message) => message.type === 'apply-style');
+  const STYLES = {
+    paragraph: [
+      { name: 'body', label: 'body' },
+      { name: 'note', label: 'Note' },
+    ],
+    character: [{ name: 'term', label: 'Term' }],
+  };
+
+  /** Runs a command as a key binding does, with its argument. */
+  const runWith = async (command: string, style: string): Promise<void> => {
+    const handler = world.commandHandlers.get(command) as ((arg: unknown) => unknown) | undefined;
+    await handler?.(style);
+  };
+  const withCommands = (): StanzaEditorProvider => {
+    reset({ ...files(), [DOCUMENT]: CANONICAL }, DOCUMENT, CANONICAL, '\n');
+    const provider = newProvider();
+    registerStyleCommands(provider);
+    provider.resolveCustomTextEditor(
+      world.document as unknown as vscode.TextDocument,
+      fakePanel() as unknown as vscode.WebviewPanel,
+    );
+    return provider;
+  };
+
+  it('lists the styles of a family by label, and applies the one chosen', async () => {
+    const provider = withCommands();
+    fromWebview({ type: 'styles-shown', styles: STYLES });
+    await settled(() => {
+      expect(provider.stylesShown()).toEqual(STYLES);
+    });
+    world.quickPickIndex = 1;
+    await world.commandHandlers.get('stanza.applyStyle')?.();
+    expect(
+      (world.quickPicks.at(-1) as { label: string; description?: string }[]).map(
+        (item) => `${item.label}${item.description === undefined ? '' : ` (${item.description})`}`,
+      ),
+    ).toEqual(['body', 'Note (note)']);
+    world.quickPickIndex = 0;
+    await world.commandHandlers.get('stanza.applyCharacterStyle')?.();
+    await settled(() => {
+      expect(stylePosted()).toEqual([
+        { type: 'apply-style', family: 'paragraph', style: 'note' },
+        { type: 'apply-style', family: 'character', style: 'term' },
+      ]);
+    });
+  });
+
+  it('applies a style named by the argument of a key binding, with no list', async () => {
+    const provider = withCommands();
+    fromWebview({ type: 'styles-shown', styles: STYLES });
+    await settled(() => {
+      expect(provider.stylesShown()).toEqual(STYLES);
+    });
+    await runWith('stanza.applyCharacterStyle', 'term');
+    await runWith('stanza.applyStyle', 'Note');
+    expect(world.quickPicks).toEqual([]);
+    await settled(() => {
+      expect(stylePosted()).toEqual([
+        { type: 'apply-style', family: 'character', style: 'term' },
+        { type: 'apply-style', family: 'paragraph', style: 'note' },
+      ]);
+    });
+  });
+
+  it('names an unknown style and changes nothing', async () => {
+    const provider = withCommands();
+    fromWebview({ type: 'styles-shown', styles: STYLES });
+    await settled(() => {
+      expect(provider.stylesShown()).toEqual(STYLES);
+    });
+    await runWith('stanza.applyCharacterStyle', 'glossy');
+    expect(world.warnings.at(-1)).toBe(
+      'Stanza: the stylesheet has no character style "glossy". Nothing was changed.',
+    );
+    expect(stylePosted()).toEqual([]);
+  });
+
+  it('finds a style by its name first, then by its label', () => {
+    expect(findStyle(STYLES.paragraph, 'note')?.name).toBe('note');
+    expect(findStyle(STYLES.paragraph, ' note ')?.name).toBe('note');
+    expect(findStyle(STYLES.paragraph, 'NOTE')?.name).toBe('note');
+    expect(findStyle(STYLES.paragraph, 'x')).toBeUndefined();
   });
 });

@@ -32,6 +32,8 @@ import {
   isFigurePurpose,
   isReason,
   isZoomSetting,
+  isStyleFamily,
+  type StyleFamilyView,
   parseDefaults,
   parseInlineDiagnostic,
   parseLinkSchemes,
@@ -153,6 +155,8 @@ export type HostMessage =
   | { readonly type: 'edit-styles' }
   /** Change the zoom of the page, as the status bar asks (ADR 0106). */
   | { readonly type: 'zoom'; readonly request: ZoomRequestView }
+  /** Apply a style by name to the selection, as Apply Style… and Apply Character Style… ask (ADR 0168). */
+  | { readonly type: 'apply-style'; readonly family: StyleFamilyView; readonly style: string }
   /** Collapse or expand the section at the cursor, or all of them (ADR 0125). */
   | { readonly type: 'sections'; readonly action: SectionActionView }
   | { readonly type: 'navigation-finished' }
@@ -368,6 +372,12 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       return { type: 'make-reference' };
     case 'edit-styles':
       return { type: 'edit-styles' };
+    case 'apply-style': {
+      const { family, style } = value;
+      return isStyleFamily(family) && typeof style === 'string' && style !== ''
+        ? { type: 'apply-style', family, style }
+        : undefined;
+    }
     case 'zoom': {
       const request = value['request'];
       return request === 'in' || request === 'out' || isZoomSetting(request)

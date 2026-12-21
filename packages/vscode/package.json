@@ -205,6 +205,14 @@
         "title": "Stanza: Reset Zoom"
       },
       {
+        "command": "stanza.applyStyle",
+        "title": "Stanza: Apply Style…"
+      },
+      {
+        "command": "stanza.applyCharacterStyle",
+        "title": "Stanza: Apply Character Style…"
+      },
+      {
         "command": "stanza.collapseSection",
         "title": "Stanza: Collapse Section"
       },
@@ -333,6 +341,14 @@
         },
         {
           "command": "stanza.zoomReset",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.applyStyle",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.applyCharacterStyle",
           "when": "activeCustomEditorId == stanza.editor"
         },
         {

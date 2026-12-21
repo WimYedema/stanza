@@ -33,6 +33,7 @@ import { registerWriteViews } from './write-views.js';
 import { SAVED_SCHEME, StylesEditorProvider, savedVersionProvider } from './styles-provider.js';
 import { activationLine, clockNow, timingFile } from './startup-times.js';
 import { registerZoomCommands } from './zoom-status.js';
+import { registerStyleCommands } from './style-commands.js';
 
 export function activate(context: vscode.ExtensionContext): void {
   const start = clockNow();
@@ -81,6 +82,7 @@ export function activate(context: vscode.ExtensionContext): void {
     registerMeasureResponsiveness(editors, diagnostics, log),
     registerEditStyles(() => editors.editStylesFromActive()),
     ...registerZoomCommands(editors),
+    ...registerStyleCommands(editors),
     registerNewProject(),
     registerNewDocument(),
     ...registerDocumentListCommands(diagnostics),
