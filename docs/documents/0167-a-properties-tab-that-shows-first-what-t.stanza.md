@@ -4,8 +4,8 @@ title: "A Properties tab that shows first what the selection is"
 type: "adr"
 decided: "2026-12-21"
 items:
-  - "B-459"
-number: "0166"
+  - "B-461"
+number: "0167"
 packages:
   - "vscode"
 refines:
