@@ -6,7 +6,7 @@ title: "Design: a Properties tab that shows first what the selection is"
 <!-- stanza: #1fq5511yhd -->
 # Design: a Properties tab that shows first what the selection is
 
-For backlog item B-459, proposed by the UX designer on 2026-12-21. The item is part of release 0.7.0 (product owner, 2026-12-21). The design waits for the product owner's answers to its questions. It follows a real author who could not find what they needed in the Properties tab because the tab was too crowded. It builds on ADR 0105 (the layout and the Object tab) and takes the pattern of ADR 0155 (the style editor shows first what an author decides) into the document editor. It would need a new ADR that refines ADRs 0105 and 0132.
+For backlog item B-459, proposed by the UX designer on 2026-12-21. The item is part of release 0.7.0 (product owner, 2026-12-21). The product owner agreed to the design on the same day, and ADR 0166 records it. It follows a real author who could not find what they needed in the Properties tab because the tab was too crowded. It builds on ADR 0105 (the layout and the Object tab) and takes the pattern of ADR 0155 (the style editor shows first what an author decides) into the document editor. ADR 0166 refines ADRs 0105 and 0132.
 
 <!-- stanza: #88e7fwcehj -->
 ## The problem
@@ -149,8 +149,10 @@ Nothing changes in a file. The folded sections and the open More are kept in the
 - `Stanza: Show Properties` is a new command and a message from the host to the webview.
 
 <!-- stanza: #9d360wa7rk -->
-## Questions for the product owner
+## Answered by the product owner
 
-1. Is the table above right? It is a first guess, as the one of ADR 0155 was, and is meant to change with what authors ask for.
-1. Should the top-bar menu for character styles be part of this item, or an item of its own?
-1. Is `Alt+Enter` acceptable for Show Properties?
+On 2026-12-21 the product owner answered the design's three questions:
+
+1. The table of what comes first is right. Like the one of ADR 0155, it is a first guess and is meant to change with what authors ask for.
+1. The top-bar menu for character styles is part of B-459.
+1. `Alt+Enter` is the key of Stanza: Show Properties.
