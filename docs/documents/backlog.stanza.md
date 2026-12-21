@@ -441,6 +441,22 @@ Tables, merged cells: `colspan` and `rowspan`, probably as a marker on the cell 
 
 Record fields drawn as a list: a document type, or the stylesheet, chooses how the fields of a record in a section are drawn (ADR 0118): `table`, the key-value table of today, or `list`, each field as its label in a lead-in style, a tab and its value, with a hanging indent and a tab stop so that the values line up in one column; a label longer than the tab stop is followed by its value on the same line. A tab stop in DOCX and a grid of two columns in CSS. The file stays `- size: M` either way: it holds the name of the field and not its label, and a bold label would be a mark that is easy to break. It can use the lead-in style of B-345 but does not wait for it. Low priority (product owner, 2026-12-09).
 
+<!-- stanza: #1fxzja0fmj -->
+### B-459: Enter and buttons in a table, ADR first
+
+- size: M
+
+Tables work like lists and the properties of a record (ADR 0166, proposed): "+ Row", "+ Column" and "+ Caption" under a table while the cursor is in it; Enter in a cell goes to the next row and adds one at the end, at once in a cell of text alone, and from an empty paragraph in a cell of rich text, as in a list; Enter in an empty row leaves the table, to a caption below it or the paragraph after; Enter in an empty caption removes it; an empty row goes when the cursor leaves it. Asked for by the product owner on 2026-12-21.
+
+Design: the buttons are the record section's buttons in look and place (principle 18), shown only while the cursor is in the table so the page reads as the document (principle 11). Their titles say they add at the end ("Add a row at the end", "Add a column at the end", "Add a caption"), since the Table menu adds after the cursor; on a table of data "+ Column" keeps the title of ADR 0160. Each is a button in the tab order after the table, and a screen reader announces it by its title (principle 15). Removing an empty row is a change the author sees as it happens, at the cursor, and Undo brings it back (principle 17). Enter does not make an empty caption: a table caption is drawn above the table by default, and an empty one would renumber the tables after it while the cursor passed.
+
+<!-- stanza: #zh2fzea5xk -->
+### B-460: Space to fill in, in a table
+
+- size: M
+
+A cell marked as space to fill in by hand, such as the signature rows of a sign-off table: not empty, so it is kept (B-459) and passes the checks, drawn in the editor as a light area and in the DOCX as the cell with its height. How it is written, and whether it is a style of cell or a mark, needs an ADR first. Named by the product owner on 2026-12-21.
+
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review
 
