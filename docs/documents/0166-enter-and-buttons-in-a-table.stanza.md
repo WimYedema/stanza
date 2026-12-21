@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Enter and buttons in a table"
 type: "adr"
+decided: "2026-12-21"
 items:
   - "B-459"
 number: "0166"
@@ -11,7 +12,7 @@ packages:
 refines:
   - "0117"
   - "0160"
-status: "Proposed"
+status: "Accepted"
 summary: "A table has + Row, + Column and + Caption under it while the cursor is in it; Enter in a cell goes down a row and makes one at the end; Enter in an empty row leaves the table; an empty row goes when the cursor leaves it."
 topic: "Editor"
 ---
@@ -19,7 +20,7 @@ topic: "Editor"
 <!-- stanza: #6wqdynsp6z -->
 # Enter and buttons in a table
 
-Backlog item B-459. Refines ADR 0117, under which Enter in an empty cell does nothing, and ADR 0160, under which + Column adds after the cursor. Tables work like lists and the properties of a record: Enter moves on, and the buttons to add come under the list. Worked out with the product owner on 2026-12-21, who asked for "+ Caption" and for empty rows to go; not yet decided.
+Backlog item B-459. Refines ADR 0117, under which Enter in an empty cell does nothing, and ADR 0160, under which + Column adds after the cursor. Tables work like lists and the properties of a record: Enter moves on, and the buttons to add come under the list. Worked out with the product owner on 2026-12-21, who asked for "+ Caption" and for empty rows to go, and accepted it on the same day.
 
 <!-- stanza: #h09jmy43hm -->
 ## Context
