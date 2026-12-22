@@ -63,6 +63,14 @@ export type ZoomRequest = ZoomRequestView;
 export interface Zoom {
   /** Changes the zoom as the host asks. */
   set(request: ZoomRequest): void;
+  /**
+   * Shows the page at a factor that may lie between steps, while a pinch moves (ADR 0169), and
+   * tells its percent at once, with the step it would settle on as the setting; `settle` ends it on
+   * that step.
+   */
+  follow(factor: number): void;
+  /** Ends a pinch on the step nearest the factor shown, and keeps and tells it. */
+  settle(): void;
   /** The zoom shown now, 1 for 100%. */
   factor(): number;
 }
@@ -117,14 +125,45 @@ export function createZoom(
           : request;
       apply({ zoom }, true);
     },
+    follow(wanted) {
+      const next = clampPinch(wanted);
+      // Fit width ends with a pinch; the setting is the step it would settle on.
+      state = { zoom: nearestStep(next * 100) };
+      if (Math.abs(next - factor) < 0.001) return;
+      factor = next;
+      desk.style.zoom = String(factor);
+      // The status bar shows the zoom as it changes, at once (ADR 0169).
+      shown(state, Math.round(factor * 100));
+    },
+    settle() {
+      apply({ zoom: nearestStep(factor * 100) }, true);
+    },
     factor: () => factor,
   };
 }
 
+/** How long a pinch on a touchpad waits for its next event before it settles on a step (ADR 0169). */
+export const PINCH_SETTLE_MS = 200;
+
+/** The step nearest a zoom in percent, measured as a ratio, so 160% goes to 150% and 180% to 200%. */
+export function nearestStep(percent: number): number {
+  let best = ZOOM_STEPS[0] ?? 100;
+  for (const step of ZOOM_STEPS)
+    if (Math.abs(Math.log(step / percent)) < Math.abs(Math.log(best / percent))) best = step;
+  return best;
+}
+
+/** A factor a pinch can show: between the smallest and the largest step. */
+export function clampPinch(factor: number): number {
+  const low = (ZOOM_STEPS[0] ?? 100) / 100;
+  const high = (ZOOM_STEPS.at(-1) ?? 100) / 100;
+  return Math.min(high, Math.max(low, factor));
+}
+
 /**
- * How far the wheel goes, in pixels, before Ctrl and the wheel take a step of the zoom (ADR 0156). A
- * notch of a mouse wheel is about 100, so it takes one step; a pinch on a touchpad sends many small
- * deltas, which add up.
+ * How far one event of the wheel goes, in pixels, for Ctrl and the wheel to take a step of the zoom
+ * (ADR 0156). A notch of a mouse wheel is about 100, so it takes one step; a pinch on a touchpad
+ * sends many small deltas, which the page follows (ADR 0169).
  */
 export const WHEEL_STEP_PX = 50;
 
@@ -132,25 +171,35 @@ export const WHEEL_STEP_PX = 50;
 const LINE_PX = 40;
 const PAGE_PX = 800;
 
+/** What Ctrl and the wheel do: a step for a notch, or a scale to follow for a pinch (ADR 0169). */
+export type WheelZoom =
+  | { readonly kind: 'step'; readonly direction: 'in' | 'out' }
+  | { readonly kind: 'pinch'; readonly scale: number };
+
 /**
- * Adds up the wheel's deltas, and says when they come to a step: `in` when the wheel goes up or the
- * fingers apart, `out` when it goes down. One event takes at most one step.
+ * What one event of Ctrl and the wheel does. A notch of a mouse wheel, 50 pixels or more, takes a
+ * step: `in` when the wheel goes up, `out` when it goes down (ADR 0156). A pinch on a touchpad comes
+ * as small deltas, each a scale to follow: fingers apart give negative deltas and a scale above 1.
+ * The scale is the one browsers use for a pinch, e^(−delta/100).
  */
-export function wheelSteps(): (event: {
+export function wheelZoom(event: {
   readonly deltaY: number;
   readonly deltaMode: number;
-}) => 'in' | 'out' | undefined {
-  let total = 0;
-  return ({ deltaY, deltaMode }) => {
-    const pixels = deltaY * (deltaMode === 1 ? LINE_PX : deltaMode === 2 ? PAGE_PX : 1);
-    // A turn of the other way starts again, so that it is not eaten by what was left.
-    if (Math.sign(pixels) !== Math.sign(total)) total = 0;
-    total += pixels;
-    if (Math.abs(total) < WHEEL_STEP_PX) return undefined;
-    const step = total < 0 ? 'in' : 'out';
-    total = 0;
-    return step;
-  };
+}): WheelZoom | undefined {
+  const { deltaY, deltaMode } = event;
+  const pixels = deltaY * (deltaMode === 1 ? LINE_PX : deltaMode === 2 ? PAGE_PX : 1);
+  if (pixels === 0) return undefined;
+  if (Math.abs(pixels) >= WHEEL_STEP_PX)
+    return { kind: 'step', direction: pixels < 0 ? 'in' : 'out' };
+  return { kind: 'pinch', scale: Math.exp(-pixels / 100) };
+}
+
+/** How far apart two points are, for the fingers of a pinch on a touchscreen. */
+export function distance(
+  a: { readonly x: number; readonly y: number },
+  b: { readonly x: number; readonly y: number },
+): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
 /**

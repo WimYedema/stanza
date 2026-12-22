@@ -225,7 +225,7 @@ ${CHROME_CSS}
   #inspector .metadata .warning, #inspector .metadata .metadata-status { color: var(--vscode-editorWarning-foreground, #ffcc66); }
   #inspector .metadata :focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
   #inspector .metadata .metadata-actions { position: sticky; bottom: -24px; background: var(--vscode-sideBar-background, #252526); padding: 4px 0 8px; }
-  #desk { padding: 12px 0 48px; overflow-x: auto; }
+  #desk { padding: 12px 0 48px; overflow-x: auto; touch-action: pan-x pan-y; }
   /* The Problems tab (item 255): each problem a link to its block, with its code and its fix. */
   aside.stanza-note { margin: 0 0 8pt; padding: 6pt 10pt; border-left: 3pt solid #4a78c2; background: rgba(74, 120, 194, 0.08); }
   aside.stanza-note::before { content: attr(data-label); display: block; font-weight: bold; margin-bottom: 2pt; }

@@ -309,16 +309,17 @@ Expected: step 1 prints a line for each hint with its file and line, then how ma
 <!-- stanza: #0qkjxnmegm -->
 ### T-17: Zoom with Ctrl and the wheel
 
-- items: B-418
+- items: B-418, B-453
 - where: VS Code
 - result: Not run
 
 In the folder `technical-note`, in `documents\cache-design.stanza.md`.
 
 1. Over the page, hold Ctrl and turn the mouse wheel both ways, with the pointer on a word near the edge.
-1. Pinch on a touchpad, if there is one.
+1. Pinch slowly on a touchpad, if there is one, and stop halfway between two steps.
+1. Pinch with two fingers on a touchscreen, if there is one.
 
-Expected: the page zooms by its steps, and the word under the pointer stays where it is. VS Code's window does not zoom. The status bar shows the zoom.
+Expected: at step 1 the page zooms by its steps, and the word under the pointer stays where it is. At steps 2 and 3 the page follows the fingers as they move, at once and with no jumps, about the point between them, and the status bar shows the zoom as it changes; when the pinch ends it settles on the nearest step, which the status bar shows. It goes no smaller than 50% and no larger than 200%. VS Code's window does not zoom.
 
 <!-- stanza: #kjk7bb6khv -->
 ### T-18: The words of the editor

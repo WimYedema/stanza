@@ -85,7 +85,9 @@ import {
   createZoom,
   parseSections,
   parseViewState,
-  wheelSteps,
+  PINCH_SETTLE_MS,
+  wheelZoom,
+  distance,
   type ViewState,
 } from './view.js';
 import { showRefused } from '../shared/views.js';
@@ -879,30 +881,103 @@ const zoom = createZoom(element('desk'), element('page'), kept.view, (state, per
   keepState();
   send({ type: 'zoom-shown', zoom: state.zoom, percent });
 });
-// Ctrl and the mouse wheel, and a pinch, zoom the page about the pointer (ADR 0156), and not
-// VS Code's window. Outside the desk they do as before.
-const wheelStep = wheelSteps();
+// Ctrl and the mouse wheel zoom the page by steps about the pointer (ADR 0156), and not VS Code's
+// window. A pinch, on a touchpad or a touchscreen, follows the fingers and settles on a step when it
+// ends (ADR 0169). Outside the desk they do as before.
+/** Changes the zoom, keeping the point at `x`, `y` in the window where it is on the screen. */
+function zoomAbout(x: number, y: number, change: () => void): void {
+  const desk = element('desk');
+  const box = desk.getBoundingClientRect();
+  const top = box.top + window.scrollY;
+  const before = zoom.factor();
+  change();
+  const after = zoom.factor();
+  if (after === before) return;
+  window.scrollTo({ top: anchoredScroll(window.scrollY, y, top, before, after) });
+  desk.scrollLeft = anchoredScroll(desk.scrollLeft, x - box.left, 0, before, after);
+}
+let pinchAt: { x: number; y: number } | undefined;
+let settleTimer: ReturnType<typeof setTimeout> | undefined;
+function settlePinch(): void {
+  if (settleTimer !== undefined) clearTimeout(settleTimer);
+  settleTimer = undefined;
+  const at = pinchAt;
+  if (at === undefined) return;
+  pinchAt = undefined;
+  zoomAbout(at.x, at.y, () => {
+    zoom.settle();
+  });
+}
 element('desk').addEventListener(
   'wheel',
   (event) => {
     if (!event.ctrlKey) return;
     event.preventDefault();
-    const step = wheelStep(event);
-    if (step === undefined) return;
-    const desk = element('desk');
-    const box = desk.getBoundingClientRect();
-    const top = box.top + window.scrollY;
-    const before = zoom.factor();
-    zoom.set(step);
-    const after = zoom.factor();
-    if (after === before) return;
-    window.scrollTo({
-      top: anchoredScroll(window.scrollY, event.clientY, top, before, after),
+    const zoomed = wheelZoom(event);
+    if (zoomed === undefined) return;
+    if (zoomed.kind === 'step') {
+      settlePinch();
+      zoomAbout(event.clientX, event.clientY, () => {
+        zoom.set(zoomed.direction);
+      });
+      return;
+    }
+    pinchAt = { x: event.clientX, y: event.clientY };
+    zoomAbout(event.clientX, event.clientY, () => {
+      zoom.follow(zoom.factor() * zoomed.scale);
     });
-    desk.scrollLeft = anchoredScroll(desk.scrollLeft, event.clientX - box.left, 0, before, after);
+    if (settleTimer !== undefined) clearTimeout(settleTimer);
+    settleTimer = setTimeout(settlePinch, PINCH_SETTLE_MS);
   },
   { passive: false },
 );
+// Two fingers on a touchscreen: the zoom follows how far apart they are, about the point between.
+// One finger scrolls and selects as before. Touch events, not pointer events, so that a pan the
+// browser starts cannot cancel the pinch.
+let touchPinch: { distance: number; factor: number } | undefined;
+const twoFingers = (
+  list: TouchList,
+): { a: { x: number; y: number }; b: { x: number; y: number } } | undefined => {
+  const first = list.item(0);
+  const second = list.item(1);
+  if (list.length !== 2 || first === null || second === null) return undefined;
+  return {
+    a: { x: first.clientX, y: first.clientY },
+    b: { x: second.clientX, y: second.clientY },
+  };
+};
+element('desk').addEventListener(
+  'touchstart',
+  (event) => {
+    const fingers = twoFingers(event.touches);
+    if (fingers === undefined) return;
+    event.preventDefault();
+    touchPinch = { distance: distance(fingers.a, fingers.b), factor: zoom.factor() };
+  },
+  { passive: false },
+);
+element('desk').addEventListener(
+  'touchmove',
+  (event) => {
+    const fingers = twoFingers(event.touches);
+    if (touchPinch === undefined || fingers === undefined || touchPinch.distance <= 0) return;
+    event.preventDefault();
+    const wanted = (touchPinch.factor * distance(fingers.a, fingers.b)) / touchPinch.distance;
+    const at = { x: (fingers.a.x + fingers.b.x) / 2, y: (fingers.a.y + fingers.b.y) / 2 };
+    pinchAt = at;
+    zoomAbout(at.x, at.y, () => {
+      zoom.follow(wanted);
+    });
+  },
+  { passive: false },
+);
+const touchEnds = (event: TouchEvent): void => {
+  if (touchPinch === undefined || event.touches.length >= 2) return;
+  touchPinch = undefined;
+  settlePinch();
+};
+element('desk').addEventListener('touchend', touchEnds);
+element('desk').addEventListener('touchcancel', touchEnds);
 const reviewTab = createReviewTab({
   panel: reviewPanel,
   round: reviewRound.element,

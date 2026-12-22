@@ -219,8 +219,13 @@ Built: the menu is measured once it is shown. It opens under the button when it 
 
 - size: S
 - depends-on: B-418
+- done: 2026-12-21
 
 T-17: pinching on a touchpad zooms by steps and late; on a touchscreen it does nothing. Follow the pinch as it moves, and settle on a step when it ends.
+
+Design: the page follows the fingers, on a touchpad and on a touchscreen, about the point between them (principle 16), as image viewers and browsers do (principle 9). It stops following at 50% and 200%, the ends of the steps. The status bar shows the zoom as it changes. When the pinch ends it settles on the nearest step, which the status bar then shows; a notch of the wheel still takes one step. Nothing is written to a file: the zoom is kept per person, as before (principle 17). The keyboard keeps Zoom In, Zoom Out and Reset Zoom. ADR 0169, proposed.
+
+Built: a pinch on a touchpad, Ctrl and the wheel in events under 50 pixels, scales the page by e^(−delta/100) per event, about the pointer; two fingers on a touchscreen scale it by how far apart they are, about the point between them. The page follows between 50% and 200%, and settles on the nearest step 200 ms after the last event of a touchpad, or when a finger is lifted. A notch of the wheel still takes one step. The desk has `touch-action: pan-x pan-y`, so the browser does not zoom it. In `view.ts` (`wheelZoom`, `nearestStep`, `clampPinch`, and `follow` and `settle` on the zoom) and `main.ts`.
 
 <!-- stanza: #fhe7trpzy8 -->
 ### B-454: A level 1 heading becomes the title where the template shows none
