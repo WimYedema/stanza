@@ -497,10 +497,13 @@ Record fields drawn as a list: a document type, or the stylesheet, chooses how t
 ### B-459: Enter and buttons in a table, ADR first
 
 - size: M
+- done: 2026-12-21
 
 Tables work like lists and the properties of a record (ADR 0166, accepted 2026-12-21): "+ Row", "+ Column" and "+ Caption" under a table while the cursor is in it; Enter in a cell goes to the next row and adds one at the end, at once in a cell of text alone, and from an empty paragraph in a cell of rich text, as in a list; Enter in an empty row leaves the table, to a caption below it or the paragraph after; Enter in an empty caption removes it; an empty row goes when the cursor leaves it. Asked for by the product owner on 2026-12-21.
 
 Design: the buttons are the record section's buttons in look and place (principle 18), shown only while the cursor is in the table so the page reads as the document (principle 11). Their titles say they add at the end ("Add a row at the end", "Add a column at the end", "Add a caption"), since the Table menu adds after the cursor; on a table of data "+ Column" keeps the title of ADR 0160. Each is a button in the tab order after the table, and a screen reader announces it by its title (principle 15). Removing an empty row is a change the author sees as it happens, at the cursor, and Undo brings it back (principle 17). Enter does not make an empty caption: a table caption is drawn above the table by default, and an empty one would renumber the tables after it while the cursor passed.
+
+Built: `table-enter.ts` in the editor. Enter goes down a row in the same column, at once in a column of a table of data whose property is not rich text, and from an empty paragraph in a cell of rich text, which it removes when the cell has more; from the last row it adds a row as + Row does, in one change. Enter in an empty row removes it, unless it is the only body row, and leaves the table, to a caption below or to the paragraph after it, made when there is none. A form adds no row and is left from its last. Enter in an empty caption of a table removes it. An empty row goes when the cursor leaves it, in a change appended to the one that moved the cursor. A row is empty when no cell but the key column holds text or a picture. The buttons are a widget under the table at the cursor, in the look of the record section's; + Column on a table of data asks the host to add the property after the last one (`add-table-column`).
 
 <!-- stanza: #zh2fzea5xk -->
 ### B-460: Space to fill in, in a table

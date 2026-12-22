@@ -201,6 +201,25 @@ In the folder `new`, after T-06 and T-07.
 
 Expected: the record type is in `types\<name>.yaml`, not in `stanza.yaml`. At step 2, as the table is the only use of its type, the file in `types\` gets a property "New column" and the table its column, at once, with Undo. At step 3 the column goes after the last one, and Undo takes back both the property and the column. At step 4 a dialog says that another table uses the type, with Add to the type and Cancel.
 
+<!-- stanza: #e47ptrw57g -->
+### T-28: Enter and buttons in a table
+
+- items: B-459
+- where: VS Code
+- result: Not run
+
+In the folder `new`, in the document of T-06, whose table is data.
+
+1. Click in a cell of the table. Look under the table.
+1. In a cell of numbers, type a number and press Enter, twice. Then press Enter in the empty row it made, and look at the file.
+1. Type a plain table of two columns elsewhere, with Table ▾, Empty table. In a cell, type a word and press Enter, then Enter again.
+1. In its last row, press Enter in an empty paragraph, then Enter again in the new empty row.
+1. Use + Caption under the table, then press Enter in the empty caption.
+1. Put an empty row in the middle of the plain table with + Row, then click in the text after the table.
+1. Use + Column under the table of data.
+
+Expected: at step 1 "+ Row", "+ Column" and "+ Caption" stand under the table in the look of the buttons under a record, and go when the cursor leaves the table. At step 2 Enter goes down a row in the same column at once, and from the last row adds a row with the cursor in its first cell to fill in; Enter in the empty row takes it away and puts the cursor in a paragraph after the table, and the file has no empty row. At step 3 the first Enter starts a second paragraph in the cell, and the second removes it and goes down a row. At step 4 a row is added, and the empty row goes as the cursor leaves the table. At step 5 the caption is added above the table with the cursor in it, and Enter takes it away again and puts the cursor in the first cell. At step 6 the empty row goes when the cursor leaves it, and Undo brings it back. At step 7 the column goes after the last one and its property is added to the type, as in T-10.
+
 <!-- stanza: #bhkg9fxqty -->
 ## Writing
 
