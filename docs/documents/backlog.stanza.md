@@ -247,6 +247,7 @@ Built: T-03 makes the document with the title "Pump test" and types the same hea
 ### B-461: A Properties tab that shows first what the selection is
 
 - size: M
+- depends-on: B-459
 
 An author found the Properties tab too crowded to find what they needed, and the product owner agreed (2026-12-21). The tab draws up to 18 sections in one fixed order. The style comes first and what the selection holds comes later. Sections with nothing to say take as much room as those that do. Character styles can be applied only there. Not found by the acceptance test, but part of 0.7.0 (product owner, 2026-12-21).
 
