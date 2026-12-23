@@ -51,6 +51,11 @@ export class StanzaEditorProvider
     this.active?.zoom(request);
   }
 
+  /** Asks the document editor in front to show its Properties tab; whether there was one. */
+  showPropertiesInActive(): boolean {
+    return this.active?.showProperties() ?? false;
+  }
+
   stylesShown(): StylesShownView | undefined {
     return this.active?.stylesShown;
   }

@@ -155,6 +155,8 @@ export type HostMessage =
   | { readonly type: 'edit-styles' }
   /** Change the zoom of the page, as the status bar asks (ADR 0106). */
   | { readonly type: 'zoom'; readonly request: ZoomRequestView }
+  /** Show the Properties tab with the focus on its first control, as Stanza: Show Properties asks (ADR 0167). */
+  | { readonly type: 'show-properties' }
   /** Apply a style by name to the selection, as Apply Style… and Apply Character Style… ask (ADR 0168). */
   | { readonly type: 'apply-style'; readonly family: StyleFamilyView; readonly style: string }
   /** Collapse or expand the section at the cursor, or all of them (ADR 0125). */
@@ -372,6 +374,8 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       return { type: 'make-reference' };
     case 'edit-styles':
       return { type: 'edit-styles' };
+    case 'show-properties':
+      return { type: 'show-properties' };
     case 'apply-style': {
       const { family, style } = value;
       return isStyleFamily(family) && typeof style === 'string' && style !== ''

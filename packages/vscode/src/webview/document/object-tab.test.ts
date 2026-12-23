@@ -191,6 +191,14 @@ describe('the Properties tab (ADR 0105)', () => {
     expect(root.querySelector('.inspector-more')?.getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('puts the focus on the first control of the First band, as Show Properties does', () => {
+    at(1, 2);
+    expect(tab.focusFirst()).toBe(true);
+    // The block list of the Style section, the first control in the first section.
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Style');
+    expect(document.activeElement?.closest('.inspector-more-body')).toBeNull();
+  });
+
   it('focuses a control under More, opening it', () => {
     at(0, 1);
     expect(root.querySelector('.inspector-more')?.getAttribute('aria-expanded')).toBe('false');

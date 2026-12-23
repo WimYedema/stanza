@@ -205,6 +205,10 @@
         "title": "Stanza: Reset Zoom"
       },
       {
+        "command": "stanza.showProperties",
+        "title": "Stanza: Show Properties"
+      },
+      {
         "command": "stanza.applyStyle",
         "title": "Stanza: Apply Style…"
       },
@@ -234,6 +238,11 @@
       }
     ],
     "keybindings": [
+      {
+        "command": "stanza.showProperties",
+        "key": "alt+enter",
+        "when": "activeCustomEditorId == stanza.editor"
+      },
       {
         "command": "stanza.goToHeading",
         "key": "ctrl+shift+o",
@@ -341,6 +350,10 @@
         },
         {
           "command": "stanza.zoomReset",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.showProperties",
           "when": "activeCustomEditorId == stanza.editor"
         },
         {

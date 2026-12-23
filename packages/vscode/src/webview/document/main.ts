@@ -834,6 +834,22 @@ function showHintAction(hint: EditorHint): void {
   );
 }
 
+/**
+ * Stanza: Show Properties (ADR 0167): the Properties tab, with the focus on the first control of its
+ * First band. Escape there puts the focus back in the text.
+ */
+function showProperties(): void {
+  inspector.show('object');
+  problemsTab.refresh();
+  objectTab.focusFirst();
+}
+objectPanel.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || editor === undefined) return;
+  // A menu or a field of the tab that takes Escape itself keeps it.
+  if (event.defaultPrevented) return;
+  editor.focus();
+});
+
 /** Shows the selected figure in the Properties tab, with the focus on its alt text. */
 function showFigure(): void {
   inspector.show('object');
@@ -1494,6 +1510,9 @@ function handle(message: HostMessage): void {
       return;
     case 'apply-style':
       applyStyle(message.family, message.style);
+      return;
+    case 'show-properties':
+      showProperties();
       return;
     case 'sections':
       editor?.sections(message.action);

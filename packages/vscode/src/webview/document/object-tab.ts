@@ -126,6 +126,12 @@ export interface ObjectTab {
    * false when there is none.
    */
   focus(selector: string): boolean;
+  /**
+   * Puts the focus on the first control of the First band, as Stanza: Show Properties does (ADR
+   * 0167): in the first open section, else the first section heading, else More. False when the tab
+   * has no control.
+   */
+  focusFirst(): boolean;
 }
 
 const DRAW_DELAY_MS = 80;
@@ -1237,6 +1243,29 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       moreOpen = true;
       drawn = undefined;
       draw();
+    },
+    focusFirst() {
+      draw();
+      const controls = 'button, select, input, textarea, [tabindex="0"]';
+      const inBody = [
+        ...root.querySelectorAll<HTMLElement>(`.inspector-section-body :is(${controls})`),
+      ].find(
+        (control) =>
+          control.closest('[hidden]') === null &&
+          control.closest('.inspector-more-body') === null &&
+          !(control as HTMLButtonElement).disabled,
+      );
+      const target =
+        inBody ??
+        root.querySelector<HTMLElement>('.inspector-fold') ??
+        root.querySelector<HTMLElement>('.inspector-more') ??
+        // The document shows its properties, which are not in bands.
+        [...root.querySelectorAll<HTMLElement>(controls)].find(
+          (control) => control.closest('.inspector-way-up') === null,
+        );
+      if (target === undefined) return false;
+      target.focus();
+      return true;
     },
     focus(selector) {
       draw();
