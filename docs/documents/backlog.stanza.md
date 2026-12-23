@@ -23,7 +23,7 @@ The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use,
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
-The content of release 0.8.0 is the items with `release: 0.8`, agreed with the product owner on 2026-12-23. The goal, proposed on the same day: data takes the shape the author needs. Records live under any section, not only in whole documents (B-413, B-414, B-415, B-361); tables and views group, merge, sort and reorder without hand formatting (B-99, B-205, B-206, B-208, B-236, B-431, B-462, B-463, B-465); and a view can be unlocked to edit the data it shows (B-464). A smaller goal next to it: Stanza recognises more of the habits people bring from Word (B-345, B-349, B-351, B-333, B-347, B-348, B-376). B-457 comes first, since it splits `vscode`, which most of the release changes. B-127, B-159, B-185, B-197 and B-408 are refined in 0.8 and built later.
+The content of release 0.8.0 is the items with `release: 0.8`, agreed with the product owner on 2026-12-23. The goal, proposed on the same day: data takes the shape the author needs. Records live under any section, not only in whole documents (B-413, B-414, B-415, B-361); tables and views group, merge, sort and reorder without hand formatting (B-99, B-205, B-206, B-208, B-236, B-431, B-462, B-463, B-465); and a view can be unlocked to edit the data it shows (B-464). A smaller goal next to it: Stanza recognises more of the habits people bring from Word (B-345, B-349, B-351, B-333, B-347, B-348, B-376). B-457 comes first, since it splits `vscode`, which most of the release changes. B-127, B-159, B-185, B-197 and B-408 are refined in 0.8 and built later. B-466, records on the command line, is tooling that the later releases use too.
 
 <!-- stanza: #6g7nbwg1k8 -->
 ## Theme: Found by the acceptance test of 0.7.0
@@ -852,6 +852,21 @@ B-408 in every other place inline text can be: headings, list items and table ce
 
 <!-- stanza: #8z7rczgp9h -->
 ## Theme: Pipeline (CLI, no editor)
+
+<!-- stanza: #8820za322c -->
+### B-466: Records on the command line
+
+- size: M
+- release: 0.8
+
+Commands to read and change the records of any data set of the catalogue, a table, sections or a document type, as the Data Editor does, for scripts and for Claude, who now edits the backlog with ad hoc scripts that nothing checks until `docs:check`. Proposed on 2026-12-23 and taken into 0.8.0 by the product owner.
+
+- `stanza records list <set> [--filter field=value] [--sort field,…] [--fields field,…] [--json]`: a view on the command line (ADR 0111), with the code that evaluates views.
+- `stanza records get <set> <key>`: one record, its fields and its text.
+- `stanza records set <set> <key> field=value …`: refuses a value that the field's type does not allow, and writes the canonical form.
+- `stanza records new <set> [--key <key>] field=value …`: a new record, with the next free key when the key type gives one (`B-466`), its ID and its fields in their declared order. For a set whose records are documents, such as the ADRs (ADR 0109), it makes the document as `stanza new document --type` does, with the next number, and fills in its metadata fields.
+
+The CLI and the Data Editor make an edit through the same function, so that the two cannot drift; where it lives is a question for the architect, with B-457. Rich-text fields take `--text-file`, or stay with the editor at first; the ADR decides. Local files only, so validate and build stay offline. Later, `move` for the order of records (B-462). Most of `scripts/docs.mjs` can then use it.
 
 <!-- stanza: #24tf95qzy4 -->
 ### B-308: The test "applies to the stylesheets of the example projects"
