@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Components and their contracts"
 type: "adr"
+decided: "2026-12-23"
 items:
   - "B-457"
 number: "0174"
@@ -17,7 +18,7 @@ packages:
   - "vscode"
 refines:
   - "0165"
-status: "Proposed"
+status: "Accepted"
 summary: "The components are the packages, with vscode split into its host, its protocol, three webviews and what the webviews share; a contract is a package's index or a protocol file, held by import rules and by the message trace in npm run check."
 topic: "Project and CLI"
 ---
@@ -74,7 +75,7 @@ B-466 found the one thing in the wrong place, the edits of records. B-99 stays w
 
 - A task on one webview reads that folder, its protocol file and `webview-shared`, not the 35,000 lines.
 - No large move of files, so a fix made on a release branch still applies to master.
-- `core` has a wide contract, over 300 names. It is left so until a task shows that it costs something.
+- `core` has a wide contract, over 570 names with its types. It is left so until a task shows that it costs something.
 
 <!-- stanza: #ycspycat4d -->
 ## Alternatives considered
