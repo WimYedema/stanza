@@ -199,10 +199,12 @@ export function firstKeys(
 ): readonly string[] {
   if (drawn) return ['problems', 'source'];
   switch (kind) {
+    // "+ Caption" under a table, a figure or a view adds a caption (ADR 0166, ADR 0170), so the
+    // Caption section of each is under More.
     case 'figure':
-      return ['problems', 'figure', 'caption', 'reference'];
+      return ['problems', 'figure', 'reference'];
     case 'view':
-      return ['problems', 'view', 'caption', 'reference'];
+      return ['problems', 'view', 'reference'];
     case 'table':
       return typed
         ? ['problems', 'row', 'style', 'reference']

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { Editor } from '@tiptap/core';
-import { TextSelection } from '@tiptap/pm/state';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { TableMap } from '@tiptap/pm/tables';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RecordType } from '@stanza/core';
@@ -362,5 +362,29 @@ describe('the buttons under a table (ADR 0166)', () => {
     const captioned = open(`${PLAIN}\n<!-- stanza: .caption -->\nMeasurements.\n`);
     inCell(captioned, 1, 0);
     expect(buttons().map((button) => button.textContent)).toEqual(['+ Row', '+ Column']);
+  });
+});
+
+describe('+ Caption under a figure (ADR 0170)', () => {
+  it('stands under a selected figure without a caption, and adds one', () => {
+    const made = open('Before.\n\n<!-- stanza: #fg00000001 -->\n![A pump](p.png)\n');
+    let figure = -1;
+    made.state.doc.forEach((node, pos) => {
+      if (node.type.name === 'figure') figure = pos;
+    });
+    expect(buttons()).toHaveLength(0);
+    made.view.dispatch(made.state.tr.setSelection(NodeSelection.create(made.state.doc, figure)));
+    expect(buttons().map((button) => [button.textContent, button.title])).toEqual([
+      ['+ Caption', 'Add a caption'],
+    ]);
+    buttons()[0]?.click();
+    expect(made.state.selection.$head.parent.type.name).toMatch(/^caption/u);
+    // A figure with a caption has no + Caption.
+    let found = -1;
+    made.state.doc.forEach((node, pos) => {
+      if (node.type.name === 'figure') found = pos;
+    });
+    made.view.dispatch(made.state.tr.setSelection(NodeSelection.create(made.state.doc, found)));
+    expect(buttons()).toHaveLength(0);
   });
 });
