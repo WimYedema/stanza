@@ -736,10 +736,11 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       };
     });
   };
-  const characterMenu = createMenuButton('Character style ▾', 'Character style', () => [
+  // A short form, as B and I are for the marks beside it; the full name for a screen reader.
+  const characterMenu = createMenuButton('Aa ▾', 'Character style', () => [
     { entries: characterSpecs().map(entry) },
   ]);
-  characterMenu.button.title = 'Apply a character style';
+  characterMenu.button.title = 'Character style: apply one to the selection';
   characterMenu.button.hidden = true;
   markButtons.element.append(characterMenu.button);
   // Folded into More, the marks bring their character styles with them.

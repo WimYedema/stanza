@@ -770,8 +770,8 @@ describe('the Character style menu (ADR 0167)', () => {
     editor.setPosition({ block: 1, offset: 2 });
     shown.refresh();
     const marks = [...toolbar.querySelectorAll<HTMLButtonElement>('[data-group="marks"] button')];
-    expect(marks.map((b) => b.textContent).slice(-2)).toEqual(['Link', 'Character style ▾']);
-    expect(button('Character style').title).toBe('Apply a character style');
+    expect(marks.map((b) => b.textContent).slice(-2)).toEqual(['Link', 'Aa ▾']);
+    expect(button('Character style').title).toBe('Character style: apply one to the selection');
     const entries = menuOf(toolbar, 'Character style');
     expect(entries.map(labelOf)).toEqual(['marker', 'muted']);
     expect(entries.map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'false']);
