@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { isSafeRelativePath } from '@stanza/core';
 import type { DirectoryEntry, ProjectStorage } from '@stanza/project';
+import { gitVersionTags } from './git-revisions.js';
 
 /** Paths come from project files and document names, so none may leave the root. */
 function locator(root: string): (path: string) => string {
@@ -22,6 +23,8 @@ export function nodeRemove(root: string): (path: string) => Promise<void> {
 export function nodeStorage(root: string): ProjectStorage {
   const locate = locator(root);
   return {
+    // The revisions of the project from the Git it is in (ADR 0173).
+    versionTags: gitVersionTags(root),
     readText: async (path) => readFile(locate(path), 'utf8'),
     readBytes: async (path) => new Uint8Array(await readFile(locate(path))),
     async list(directory): Promise<readonly DirectoryEntry[]> {

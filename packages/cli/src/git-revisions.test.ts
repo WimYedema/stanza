@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  gitVersionTags,
   changedPaths,
   decorationTags,
   gitBuildState,
@@ -106,5 +107,21 @@ describe('gitBuildState (ADR 0153)', () => {
 
   it('reads the tags of the decorations only', () => {
     expect(decorationTags('HEAD -> refs/heads/main, tag: refs/tags/v2\n')).toEqual(['v2']);
+  });
+});
+
+describe('gitVersionTags (ADR 0173)', () => {
+  it('asks Git for the tags in the history of HEAD, and reads them', async () => {
+    const asked: string[][] = [];
+    const tags = gitVersionTags('/p', (_cwd, args) => {
+      asked.push([...args]);
+      return Promise.resolve('v1.0\u00001768003200\u0000First release\n');
+    });
+    expect(await tags()).toEqual([{ name: 'v1.0', date: '2026-01-10', change: 'First release' }]);
+    expect(asked[0]?.slice(0, 2)).toEqual(['for-each-ref', '--merged=HEAD']);
+  });
+
+  it('gives none without Git', async () => {
+    expect(await gitVersionTags('/p', () => Promise.resolve(undefined))()).toBeUndefined();
   });
 });

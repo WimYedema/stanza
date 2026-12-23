@@ -1,11 +1,11 @@
 import { execFile } from 'node:child_process';
-import type { GitBuildState, SourceRevision } from '@stanza/core';
-import type { SourceRevisions } from '@stanza/project';
+import type { GitBuildState, SourceRevision, VersionTag } from '@stanza/core';
+import { VERSION_TAG_ARGS, parseVersionTags, type SourceRevisions } from '@stanza/project';
 
 /** Runs Git in a directory and gives its output, or undefined when Git fails or is missing. */
 export type RunGit = (cwd: string, args: readonly string[]) => Promise<string | undefined>;
 
-const runGit: RunGit = (cwd, args) =>
+export const runGit: RunGit = (cwd, args) =>
   new Promise((resolve) => {
     execFile(
       'git',
@@ -143,5 +143,19 @@ export function gitBuildState(
       changed: statusOut === undefined || statusOut !== '',
       ...(date !== undefined ? { date } : {}),
     };
+  };
+}
+
+/**
+ * The tags in the history of `HEAD`, for the revisions (ADR 0173). Undefined outside a repository,
+ * in one without commits, or without Git.
+ */
+export function gitVersionTags(
+  root: string,
+  git: RunGit = runGit,
+): () => Promise<readonly VersionTag[] | undefined> {
+  return async () => {
+    const output = await git(root, VERSION_TAG_ARGS);
+    return output === undefined ? undefined : parseVersionTags(output);
   };
 }

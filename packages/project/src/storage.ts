@@ -1,3 +1,5 @@
+import type { VersionTag } from '@stanza/core';
+
 /** A directory entry: only files and directories, not links or special files. */
 export interface DirectoryEntry {
   readonly name: string;
@@ -20,4 +22,10 @@ export interface ProjectStorage {
   writeFile(path: string, content: Uint8Array): Promise<void>;
   /** Writes a text file as UTF-8, creating missing directories. */
   writeText(path: string, text: string): Promise<void>;
+  /**
+   * The tags of Git in the history of the commit the project is at, for its revisions (ADR 0173);
+   * undefined outside a repository or without Git. A host without Git leaves it out. It reads the
+   * local repository only.
+   */
+  versionTags?(): Promise<readonly VersionTag[] | undefined>;
 }

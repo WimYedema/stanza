@@ -240,6 +240,7 @@ const CODES = {
   'header-mismatch': check('warning'),
   // An entry of the catalogue for a typed table, which its annotation could name (ADR 0151).
   'set-in-catalogue': check('info'),
+  'no-revisions': check('info'),
   'form-not-two-columns': check(),
   'form-row-unknown': check(),
   'form-row-missing': check(),

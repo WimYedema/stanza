@@ -197,6 +197,8 @@ function sourceText(loaded: LoadedDataSet): string {
   if (source.kind === 'file') return source.path;
   if (source.kind === 'sections')
     return `sections of documents of the type ${source.types.join(', ')}`;
+  // The revisions, which Stanza makes from the version tags of Git (ADR 0173).
+  if (source.kind === 'git') return 'the version tags of Git';
   return `documents of the type ${source.type}`;
 }
 
@@ -219,6 +221,7 @@ export function recordSource(loaded: LoadedDataSet, place: number): SourcePlace 
     const nodeId = record?.record.nodeId;
     return path === undefined ? undefined : { path, ...(nodeId !== undefined ? { nodeId } : {}) };
   }
+  if (source.kind === 'git') return undefined;
   const line = record?.record.line;
   return { path: source.path, ...(line !== undefined ? { line } : {}) };
 }
