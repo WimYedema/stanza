@@ -36,6 +36,8 @@ record-types:
       size: { type: choice, values: [XS, S, M, L, XL], required: true }
       theme: { type: text }
       depends-on: { label: 'Depends on', type: list, of: reference, to: backlog-item }
+      # The release an item is planned for, spelt as the release of a task is.
+      release: { type: choice, values: ['0.8.0', '0.9.0'] }
       done: { type: date }
       text: { type: rich-text }
   # A test of an acceptance test of a release: what to do and what to expect, and what came of it.
