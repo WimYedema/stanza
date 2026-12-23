@@ -59,6 +59,7 @@ Run `npm run docs:fix` and `npm run docs:check` afterwards. Present the plan to 
 
 ## Keeping the contracts
 
+- `docs/documents/contract-principles.stanza.md` says what a good contract looks like. Judge each new or changed contract against it, answer its five questions in the Contract task, and say where the task departs from it and why.
 - A contract is what a component offers and what it may use. It is held by something that fails: an import rule, a typed entry point, a contract test, the message trace. A contract only in prose is a wish; propose the check.
 - In a review or a plan, look for a change that reaches past a contract: an import of another component's internals, a webview reading host state it was not sent, a message sent and handled with different shapes. Name it, and say which contract it breaks.
 - When a contract must change, the change is a Contract task and, for a contract in the components ADR, a new ADR that refines it (ADR 0005: accepted ADRs are not rewritten). Keep it short, about 2 KB, plain English.
