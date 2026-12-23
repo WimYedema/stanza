@@ -41,6 +41,7 @@ export {
   type BuildInformation,
   type ReadBuildInformation,
 } from './build-values.js';
+export { VERSION_TAG_ARGS, parseVersionTags } from './version-tags.js';
 export {
   formatDocuments,
   formatProject,

@@ -1,5 +1,6 @@
 import {
   VIEW_STANZA_KIND,
+  REVISIONS_SET,
   checkView,
   drawView,
   plainCell,
@@ -59,6 +60,8 @@ function sourceOf(loaded: LoadedDataSet, record: CheckedRecord): RecordSource | 
     const path = source.paths[record.place - 1];
     return path === undefined ? undefined : { path };
   }
+  // A revision is a tag of Git, which no file holds (ADR 0173).
+  if (source.kind === 'git') return undefined;
   if (source.kind === 'sections') {
     const path = source.paths[record.place - 1];
     const nodeId = record.record.nodeId;
@@ -265,8 +268,9 @@ function withWritten(
   formats: ValueFormats | undefined,
 ): StanzaBlock {
   const { view, table, diagnostics } = drawn(block, data, formats);
-  // A view that says its rows are not written has none in the file (ADR 0150).
-  if (view?.written === false) {
+  // A view that says its rows are not written has none in the file (ADR 0150), nor has a view of
+  // the revisions, which come from Git and would change the file at each tag (ADR 0173).
+  if (view?.written === false || view?.data === REVISIONS_SET) {
     return Object.fromEntries(
       Object.entries(block).filter(([name]) => name !== 'written'),
     ) as StanzaBlock;

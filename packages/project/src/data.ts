@@ -14,6 +14,10 @@ import {
   type ProjectSettings,
   type RecordType,
   type Table,
+  REVISIONS_SET,
+  REVISION_TYPE,
+  VIEW_STANZA_KIND,
+  revisionRecords,
 } from '@stanza/core';
 import {
   dataFileFormat,
@@ -21,6 +25,7 @@ import {
   formRecord,
   headerMismatches,
   readDataFile,
+  readViewBlock,
   sectionRecords,
   tableRecords,
 } from '@stanza/format';
@@ -55,7 +60,9 @@ export type SetSource =
       readonly kind: 'sections';
       readonly types: readonly string[];
       readonly paths: readonly string[];
-    };
+    }
+  /** The version tags of Git, the set `revisions` that Stanza makes (ADR 0173); no file holds it. */
+  | { readonly kind: 'git' };
 
 export interface LoadedDataSet {
   /**
@@ -218,6 +225,17 @@ function inTables(
 interface DocumentInput {
   readonly path: string;
   readonly document: Document;
+}
+
+/** Whether some documents have a view of the revisions, `data: revisions` (ADR 0173). */
+function showsRevisions(documents: readonly { readonly document: Document }[]): boolean {
+  const shows = (blocks: readonly (Block | ListItemBlock)[]): boolean =>
+    blocks.some((block) =>
+      block.type === 'stanza'
+        ? block.kind === VIEW_STANZA_KIND && readViewBlock(block.text).view?.data === REVISIONS_SET
+        : block.type === 'list' && block.items.some((item) => shows(item.blocks)),
+    );
+  return documents.some(({ document }) => shows(document.blocks));
 }
 
 /**
@@ -527,6 +545,23 @@ export async function loadData(
     }
     if (documentType.records !== undefined && !sectionTypes.has(documentType.name)) {
       addSections(`sections:${documentType.name}`, false, [documentType.name]);
+    }
+  }
+
+  // The revisions from Git, when a view shows them and the project has no set of that name
+  // (ADR 0173). Git is read only then.
+  if (!sets.some((loaded) => loaded.name === REVISIONS_SET) && showsRevisions(documents)) {
+    const tags = (await storage.versionTags?.()) ?? [];
+    const records = revisionRecords(tags);
+    add(REVISIONS_SET, true, { kind: 'git' }, PROJECT_FILE, REVISION_TYPE, records, false);
+    if (records.length === 0) {
+      const first = documents.find(({ document }) => showsRevisions([{ document }]));
+      diagnostics.push({
+        file: first?.path ?? PROJECT_FILE,
+        severity: 'info',
+        code: 'no-revisions',
+        message: 'No revisions: the project has no version tags in Git.',
+      });
     }
   }
 

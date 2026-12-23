@@ -5,6 +5,7 @@ import { PROJECT_FILE } from '@stanza/project';
 import { findProjectRoot } from './project-root.js';
 import { normalized } from './review.js';
 import { projectStorage } from './storage.js';
+import { gitVersionTags } from './version-tags.js';
 
 /** The folder of the project of a document, if there is one inside its workspace folder. */
 export async function findRoot(uri: vscode.Uri): Promise<vscode.Uri | undefined> {
@@ -104,6 +105,8 @@ export function storageOf(root: vscode.Uri): ProjectStorage {
       }
       await vscode.workspace.fs.writeFile(uriInProject(root, path), content);
     },
+    // The revisions from the Git the project is in, on this machine's disk (ADR 0173).
+    ...(onDisk(root) ? { versionTags: gitVersionTags(root.fsPath) } : {}),
     openText(path) {
       const wanted = uriInProject(root, path).toString();
       const open = vscode.workspace.textDocuments.find((d) => d.uri.toString() === wanted);

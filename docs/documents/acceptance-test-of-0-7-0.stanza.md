@@ -119,6 +119,24 @@ In PowerShell, in the folder `imported-report`. `$stanza` is the command line of
 
 Expected: at step 2 the header shows "rev. draft" and the date of the commit. At step 3 it shows "rev. 1.0", though the build of step 2 wrote the folder `build`. At step 4 it shows "rev. 2.0", then the date 2 January 2027, in the stylesheet's pattern. The document editor shows "rev. 1.0" and the date of the commit, as the build without options does. Nothing comes from the clock: the two builds give the same hashes.
 
+<!-- stanza: #kx23fr8aet -->
+### T-33: Revision history from Git
+
+- items: B-209
+- where: VS Code
+- result: Not run
+
+In the folder `imported-report`, after T-05, so that it is in Git with the tag `v1.0`. In PowerShell there, and in VS Code.
+
+1. In `documents\pump-test.stanza.md`, after the title, write a view: a line ` ```stanza-view `, then `data: revisions`, then `fields: [version, date, change]`, then ` ``` `. Look at the view in the editor, and at the Problems tab.
+1. Commit the change, then `git tag -a v1.1 -m "Adds the revision history"`. Close the document and open it again.
+1. `node $stanza build .`, and open `build\documents\pump-test.docx`.
+1. `git checkout v1.0`, build again and open the DOCX, then `git checkout -` to come back.
+1. Look at the file of the document after the builds.
+1. In a copy of the folder outside Git, or with the tags deleted, open the document and build.
+
+Expected: at step 1 the view is a table of Version, Date and Change with the row 1.0, the date of its commit and its subject. At step 2 the new row 1.1 comes first, with the date of the tag and "Adds the revision history". At step 3 the DOCX has the same table. At step 4 the DOCX built at v1.0 has only the row 1.0. At step 5 no rows are written under the view in the file. At step 6 the view is an empty table, and the Problems tab and the build say "No revisions: the project has no version tags in Git."
+
 <!-- stanza: #0n64jhj1yh -->
 ## Tables as data
 
