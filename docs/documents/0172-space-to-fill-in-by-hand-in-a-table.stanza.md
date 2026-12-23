@@ -16,7 +16,7 @@ refines:
   - "0154"
   - "0166"
 status: "Proposed"
-summary: "A column of a table can be space to fill in by hand, fill=\"…\" in its annotation as align is: its empty body cells are kept, pass the checks, are drawn as a light area and are as tall as the table style's fill-height in the DOCX."
+summary: "A column of a table can be space to fill in by hand, fill=\"by-hand\" for it in its annotation, as align is: its empty body cells are kept, pass the checks, are drawn as a light area and are as tall as the table style's fill-height in the DOCX."
 topic: "Format and domain"
 ---
 
@@ -33,7 +33,7 @@ A sign-off table has columns that are meant to stay empty in the file: Signature
 <!-- stanza: #q7r8cs61we -->
 ## Decision
 
-- **`fill` in the annotation**, next to `align`: one word per column, `yes` for a column to fill in by hand or `-` for one that is not. `<!-- stanza: #t3k9x2m7qa fill="- - yes yes" -->`. A count of words that is not the count of columns is an error, as for `align`. It works in both forms of a table (ADR 0048).
+- **`fill` in the annotation**, next to `align`: one word per column, `by-hand` for a column to fill in by hand or `-` for one that is not. `<!-- stanza: #t3k9x2m7qa fill="- - by-hand by-hand" -->`. A count of words that is not the count of columns is an error, as for `align`, and so is a word that is not `by-hand` or `-`. Other words are left for later ways of filling a cell. A word per column, not the numbers of the columns, so that the file reads like `align` and a column moved in the editor takes its word with it. It works in both forms of a table (ADR 0048).
 - **What it means.** An empty body cell of such a column is space to fill in. It is not empty for ADR 0166: a row whose empty cells are all space to fill in, with at least one of them, is kept, and Enter in it goes down a row as in a row with text. The header row is never space to fill in. A cell of the column that holds text is an ordinary cell.
 - **Typed tables.** A column to fill in needs no field of the record type and is not part of the records. When it does name a field, that field's required check passes on an empty cell.
 - **Looks.** The table style gets `fill-height`, in points, the least height of a body row that has space to fill in; 28 when it is not set. The DOCX gives such rows that height (at least). The editor and the browser CSS draw a cell to fill in as a light area with no text in it, and the row at that height.
@@ -45,5 +45,5 @@ A sign-off table has columns that are meant to stay empty in the file: Signature
 
 - A sign-off table is written once, with its blank rows, and keeps them.
 - The look of the space is one number in the stylesheet, so all such tables of a project are alike.
-- A whole row to fill in, such as a list of attendees, is a table whose columns are all `yes`.
+- A whole row to fill in, such as a list of attendees, is a table whose columns are all `by-hand`.
 - Out of scope: a single cell to fill in, in a column that is not. B-99, cell styles chosen by content, may cover it later.
