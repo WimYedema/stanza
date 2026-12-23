@@ -259,6 +259,11 @@ export interface DataRecord {
   readonly nodeId?: NodeId;
   /** The index of its row in its table, counted from 0, for a record of a table (ADR 0121). */
   readonly row?: number;
+  /**
+   * The fields left empty to be filled in by hand (ADR 0172), whose required check passes: the
+   * empty cells of a column to fill in.
+   */
+  readonly byHand?: ReadonlySet<string>;
 }
 
 /** A set of the catalogue, read, with its record type. */
@@ -342,7 +347,7 @@ export function checkRecordSet(set: RecordSet): {
     for (const field of type.fields) {
       const raw = record.values.get(field.name);
       if (isEmptyValue(raw)) {
-        if (field.required && field.name !== type.key) {
+        if (field.required && field.name !== type.key && record.byHand?.has(field.name) !== true) {
           report(
             'error',
             'missing-field',

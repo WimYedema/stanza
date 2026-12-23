@@ -490,3 +490,13 @@ describe('breaks (ADR 0117)', () => {
     expect(text).not.toContain('.stanza-b-break::before');
   });
 });
+
+describe('space to fill in by hand (ADR 0172)', () => {
+  const cell = '.stanza-document .stanza-t-table td.stanza-fill-cell';
+  it('makes a cell to fill in as tall as the fill height, 28 pt by default', () => {
+    expect(rule(css(sheet('')), cell)).toEqual(['height: 28pt;']);
+    expect(rule(css(sheet('', undefined, '  table:\n    fill-height: 40\n')), cell)).toEqual([
+      'height: 40pt;',
+    ]);
+  });
+});

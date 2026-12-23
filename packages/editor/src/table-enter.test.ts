@@ -388,3 +388,33 @@ describe('+ Caption under a figure (ADR 0170)', () => {
     expect(buttons()).toHaveLength(0);
   });
 });
+
+describe('a row with space to fill in by hand (ADR 0172)', () => {
+  const SIGNED = [
+    '<!-- stanza: #tb00000001 fill="by-hand by-hand" -->',
+    '| Name | Signature |',
+    '| --- | --- |',
+    '| Ada |  |',
+    '|  |  |',
+    '',
+    'After.',
+    '',
+  ].join('\n');
+
+  it('is not empty, so it stays when the cursor leaves it', () => {
+    const made = open(SIGNED);
+    const table = made.state.doc.nodeAt(tableAt(made));
+    if (table === null) throw new Error('no table');
+    expect(rowIsEmpty(table, 2, [NOTE])).toBe(false);
+    inCell(made, 2, 0);
+    made.commands.setTextSelection(made.state.doc.content.size - 2);
+    expect(made.state.doc.nodeAt(tableAt(made))?.childCount).toBe(3);
+  });
+
+  it('takes Enter down a row, and does not leave the table', () => {
+    const made = open(SIGNED);
+    inCell(made, 1, 1);
+    press('Enter');
+    expect(cursorCell(made)).toEqual([2, 1]);
+  });
+});

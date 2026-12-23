@@ -4,6 +4,7 @@ import {
   isStyleName,
   type BlockSuppression,
   type ColumnAlign,
+  type ColumnFill,
   type Diagnostic,
   type NodeId,
   type StyleName,
@@ -15,6 +16,8 @@ export interface Annotation {
   /** Relative column weights of a table. */
   readonly widths?: readonly number[];
   readonly align?: readonly ColumnAlign[];
+  /** Which columns of a table are space to fill in by hand (ADR 0172). */
+  readonly fill?: readonly ColumnFill[];
   /** The record type of a table's rows (ADR 0108). */
   readonly recordType?: string;
   /** The set of a typed table's rows (ADR 0151). */
@@ -58,6 +61,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
   let style: StyleName | undefined;
   let widths: readonly number[] | undefined;
   let align: readonly ColumnAlign[] | undefined;
+  let fill: readonly ColumnFill[] | undefined;
   let recordType: string | undefined;
   let set: string | undefined;
   let form: string | undefined;
@@ -95,6 +99,17 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
             'error',
             'annotation-invalid-align',
             'Align is a word per column: left, center, right, or - for the paragraph style.',
+          );
+        }
+      } else if (pair?.[1] === 'fill') {
+        const words = (pair[2] ?? '').trim().split(/\s+/);
+        const read = words.map((word) => (word === '-' ? 'none' : word));
+        if (words[0] !== '' && read.every(isColumnFill)) fill = read;
+        else {
+          report(
+            'error',
+            'annotation-invalid-fill',
+            'Fill is a word per column: by-hand for a column filled in by hand, or - for one that is not.',
           );
         }
       } else if (pair?.[1] === 'type') {
@@ -147,6 +162,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
     ...(style !== undefined ? { style } : {}),
     ...(widths !== undefined ? { widths } : {}),
     ...(align !== undefined ? { align } : {}),
+    ...(fill !== undefined ? { fill } : {}),
     ...(recordType !== undefined ? { recordType } : {}),
     ...(set !== undefined ? { set } : {}),
     ...(form !== undefined ? { form } : {}),
@@ -172,6 +188,10 @@ export function formatAnnotation(annotation: Annotation): string | undefined {
   if (annotation.align !== undefined && annotation.align.some((each) => each !== 'default')) {
     const words = annotation.align.map((each) => (each === 'default' ? '-' : each));
     parts.push(`align="${words.join(' ')}"`);
+  }
+  if (annotation.fill !== undefined && annotation.fill.some((each) => each !== 'none')) {
+    const words = annotation.fill.map((each) => (each === 'none' ? '-' : each));
+    parts.push(`fill="${words.join(' ')}"`);
   }
   if (annotation.size !== undefined) parts.push(`size="${annotation.size}"`);
   if (annotation.decorative !== undefined) parts.push('decorative="true"');
@@ -248,3 +268,6 @@ const COLUMN_ALIGNS: readonly string[] = ['left', 'center', 'right', 'default'];
 
 /** Whether a word is the alignment of a column (ADR 0154). */
 const isColumnAlign = (word: string): word is ColumnAlign => COLUMN_ALIGNS.includes(word);
+
+/** Whether a word says if a column is space to fill in (ADR 0172); other words are for later. */
+const isColumnFill = (word: string): word is ColumnFill => word === 'by-hand' || word === 'none';

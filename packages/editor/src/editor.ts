@@ -1,4 +1,5 @@
 import { COLUMN_ALIGNMENT_META, ColumnAlignment } from './column-align.js';
+import { ColumnFill } from './column-fill.js';
 import { Notes, acceptNoteSuggestion, noteAt, type NoteAt, type NoteSuggestions } from './notes.js';
 import { ColumnMenu, type ColumnMenuRequest } from './column-menu.js';
 import { OWN_KEY_CLASS, OwnKeys, ROW_KEY_CLASS, keysShown, setShowKeys } from './own-keys.js';
@@ -24,6 +25,7 @@ import {
   RECORD_LABEL_CLASS,
   SCOPE_CLASS,
   compileStylesheetToCss,
+  FILL_CELL_CLASS,
 } from '@stanza/css';
 import {
   Annotations,
@@ -227,6 +229,12 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 
 .${SCOPE_CLASS} .${FORM_LABEL_CLASS} {
   cursor: default;
+}
+
+/* A cell to fill in by hand (ADR 0172) is a light area, with no text that could be taken for the
+   author's; the stylesheet's CSS gives it its height. */
+.${SCOPE_CLASS} td.${FILL_CELL_CLASS} {
+  background-color: color-mix(in srgb, currentColor 6%, transparent);
 }
 
 /* The labels of a form are drawn; the wash goes while the cursor is in the form, and the table
@@ -860,6 +868,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         recordTypes: () => recordTypes,
       }),
       ColumnAlignment.configure({ recordTypes: () => recordTypes }),
+      ColumnFill,
       Notes.configure({ changed: options.onNoteSuggestions }),
       OwnKeys.configure({
         recordTypes: () => recordTypes,

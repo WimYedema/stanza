@@ -25,6 +25,7 @@ import {
   type Paragraph,
   type StyleName,
   type ColumnAlign,
+  type ColumnFill,
   type Table,
   type TableCell,
 } from '@stanza/core';
@@ -96,6 +97,7 @@ function tableJson(table: Table): JSONContent {
     attrs: attributes(table, {
       ...(table.widths !== undefined ? { widths: [...table.widths] } : {}),
       ...(table.align !== undefined ? { align: [...table.align] } : {}),
+      ...(table.fill !== undefined ? { fill: [...table.fill] } : {}),
       ...(table.recordType !== undefined ? { recordType: table.recordType } : {}),
       ...(table.set !== undefined ? { set: table.set } : {}),
       ...(table.form !== undefined ? { form: table.form } : {}),
@@ -325,6 +327,19 @@ class Reader {
     return undefined;
   }
 
+  private fill(node: EditorNode, path: string): readonly ColumnFill[] | undefined {
+    const value: unknown = node.attrs['fill'];
+    if (value === null || value === undefined) return undefined;
+    const words: readonly unknown[] = Array.isArray(value) ? value : [undefined];
+    if (words.every((word) => word === 'by-hand' || word === 'none')) {
+      return (value as ColumnFill[]).every((word) => word === 'none')
+        ? undefined
+        : (value as ColumnFill[]);
+    }
+    this.problem('The columns to fill in must be by-hand or none.', path);
+    return undefined;
+  }
+
   private align(node: EditorNode, path: string): readonly ColumnAlign[] | undefined {
     const value: unknown = node.attrs['align'];
     if (value === null || value === undefined) return undefined;
@@ -415,6 +430,7 @@ class Reader {
     };
     const widths = this.widths(node, path);
     const align = this.align(node, path);
+    const fill = this.fill(node, path);
     const recordType = this.recordType(node, path);
     const form = this.recordType(node, path, 'form');
     const set = recordType === undefined ? undefined : this.recordType(node, path, 'set');
@@ -423,6 +439,7 @@ class Reader {
       ...this.base(node, path),
       ...(widths !== undefined ? { widths } : {}),
       ...(align !== undefined ? { align } : {}),
+      ...(fill !== undefined ? { fill } : {}),
       ...(recordType !== undefined ? { recordType } : {}),
       ...(set !== undefined ? { set } : {}),
       ...(form !== undefined ? { form } : {}),

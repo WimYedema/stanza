@@ -323,6 +323,8 @@ function readTableStyle(map: Data, path: string, report: Report): TableStyle {
   if (padding !== undefined) style.cellPaddingPt = padding;
   const spaceAfter = readNumber(map, 'space-after', path, report);
   if (spaceAfter !== undefined) style.spaceAfterPt = spaceAfter;
+  const fillHeight = readNumber(map, 'fill-height', path, report);
+  if (fillHeight !== undefined) style.fillHeightPt = fillHeight;
   return style;
 }
 

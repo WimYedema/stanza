@@ -276,6 +276,15 @@ export function validateDocument(
         id,
       );
     }
+    if (table.fill !== undefined && table.fill.length !== columns) {
+      report(
+        'error',
+        'table-fill-mismatch',
+        `There are ${String(table.fill.length)} words of fill for ${String(columns)} columns.`,
+        path,
+        id,
+      );
+    }
     table.header.forEach((cell, index) => {
       checkCell(cell, cellStyle, `${path}.header[${String(index)}]`);
     });

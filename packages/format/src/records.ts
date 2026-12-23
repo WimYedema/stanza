@@ -1,4 +1,5 @@
 import {
+  isSpaceToFill,
   KEY_FIELD_NAME,
   checkRecordSet,
   inlineText,
@@ -121,10 +122,14 @@ export function tableRecords(table: Table, type: RecordType): readonly DataRecor
   const columns = matchColumns(table.header.map(cellText), type);
   return table.rows.map((row, rowIndex) => {
     const values = new Map<string, RawValue>();
+    const byHand = new Set<string>();
     let key: string | undefined;
     row.forEach((cell, index) => {
       const column = columns[index];
       if (column === undefined) return;
+      // An empty cell to fill in by hand passes the required check (ADR 0172).
+      if (column.kind === 'field' && isSpaceToFill(table, cell, index))
+        byHand.add(column.field.name);
       if (column.kind === 'key') key = cellText(cell);
       else if (column.kind === 'field')
         values.set(column.field.name, cellValue(column.field, cell));
@@ -135,6 +140,7 @@ export function tableRecords(table: Table, type: RecordType): readonly DataRecor
       ...(key !== undefined && key !== '' ? { key } : {}),
       ...(table.id !== undefined ? { nodeId: table.id } : {}),
       row: rowIndex,
+      ...(byHand.size > 0 ? { byHand } : {}),
     };
   });
 }

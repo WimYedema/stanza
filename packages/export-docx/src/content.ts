@@ -25,6 +25,8 @@ import {
   resolveBreakStyle,
   resolveNoteStyle,
   resolveTableStyle,
+  isSpaceToFill,
+  DEFAULT_FILL_HEIGHT_PT,
   type Block,
   type ColumnAlign,
   type Break,
@@ -65,6 +67,7 @@ import {
   TableLayoutType,
   TableOfContents,
   TableRow,
+  HeightRule,
   TextRun,
   WidthType,
   type ParagraphChild,
@@ -714,10 +717,15 @@ function buildTable(
       ? own
       : [...own, rowBookmarkName(table.id, key)];
   };
+  // A row with space to fill in by hand is at least as tall as the style's fill height (ADR 0172).
+  const fillHeight = Math.round((resolved?.fillHeightPt ?? DEFAULT_FILL_HEIGHT_PT) * 20);
+  const toFill = (row: readonly TableCellBlock[]): boolean =>
+    table.form === undefined && row.some((cell, column) => isSpaceToFill(table, cell, column));
   const rows = table.rows.map(
     (row, rowIndex) =>
       new TableRow({
         cantSplit: true,
+        ...(toFill(row) ? { height: { value: fillHeight, rule: HeightRule.ATLEAST } } : {}),
         children: row.map((cell, column) =>
           tableCell(
             cell,

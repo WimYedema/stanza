@@ -111,6 +111,11 @@ export interface TableStyle {
   readonly cellPaddingPt?: number;
   /** The space under the table, or under its caption below it (ADR 0149). */
   readonly spaceAfterPt?: number;
+  /**
+   * The least height of a body row that has space to fill in by hand (ADR 0172); 28 when no
+   * style of the chain sets it.
+   */
+  readonly fillHeightPt?: number;
 }
 
 /**
@@ -431,6 +436,9 @@ export interface TableOfContentsOptions {
 }
 
 export const DEFAULT_TABLE_OF_CONTENTS: TableOfContentsOptions = { pageNumbers: true };
+
+/** The least height of a row with space to fill in by hand, when no table style sets one (ADR 0172). */
+export const DEFAULT_FILL_HEIGHT_PT = 28;
 
 function styleName(value: string): StyleName {
   if (!isStyleName(value)) throw new Error(`Invalid style name "${value}".`);

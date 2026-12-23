@@ -75,6 +75,12 @@ export interface ListItem {
 /** How a column of a table is aligned (ADR 0154). */
 export type ColumnAlign = 'left' | 'center' | 'right' | 'default';
 
+/**
+ * Whether a column of a table is space to fill in (ADR 0172): `by-hand` for one filled in on paper,
+ * `none`, written `-`, for one that is not.
+ */
+export type ColumnFill = 'by-hand' | 'none';
+
 export interface Table extends BlockBase {
   readonly type: 'table';
   /** Relative column weights; absent means autofit. */
@@ -84,6 +90,11 @@ export interface Table extends BlockBase {
    * the paragraph style, or right for a number field. Absent means all are `default`.
    */
   readonly align?: readonly ColumnAlign[];
+  /**
+   * Whether each column is space to fill in by hand, `fill="…"` in its annotation (ADR 0172).
+   * Absent means none is.
+   */
+  readonly fill?: readonly ColumnFill[];
   /** The record type of its rows, `type="…"` in its annotation (ADR 0108). */
   readonly recordType?: string;
   /**

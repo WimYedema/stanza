@@ -23,6 +23,8 @@ export interface ColumnMenuHost {
   back(): void;
   /** Aligns a column of the table (ADR 0154). */
   align(request: ColumnMenuRequest, align: ColumnAlign): void;
+  /** Makes a column space to fill in by hand, or not (ADR 0172). */
+  fill(request: ColumnMenuRequest, byHand: boolean): void;
 }
 
 /** The choices of the alignment of a column, in the words of the editor (ADR 0154). */
@@ -171,9 +173,21 @@ export function createColumnMenu(root: HTMLElement, host: ColumnMenuHost): Colum
         return button;
       });
       const line = (): HTMLHRElement => document.createElement('hr');
+      // Whether the column is left to fill in by hand (ADR 0172), which every table may have.
+      const byHand = table.fill?.[request.column] === 'by-hand';
+      const fill = item(
+        byHand ? 'Space to fill in ✓' : 'Space to fill in',
+        () => {
+          close(true);
+          host.fill(request, !byHand);
+        },
+        'Leave the empty cells of this column to be filled in by hand, as for a signature.',
+      );
+      fill.setAttribute('role', 'menuitemcheckbox');
+      fill.setAttribute('aria-checked', String(byHand));
       if (request.typed) {
         // A table of data: the alignment; Show keys is in the Properties tab (B-447).
-        root.replaceChildren(...aligns);
+        root.replaceChildren(...aligns, line(), fill);
         place();
         aligns[0]?.focus();
         return;
@@ -207,7 +221,18 @@ export function createColumnMenu(root: HTMLElement, host: ColumnMenuHost): Colum
         },
         'See and change every column, the name and the ID before anything is written',
       );
-      root.replaceChildren(about, ...types, line(), required, line(), setUp, line(), ...aligns);
+      root.replaceChildren(
+        about,
+        ...types,
+        line(),
+        required,
+        line(),
+        setUp,
+        line(),
+        ...aligns,
+        line(),
+        fill,
+      );
       place();
       types[0]?.focus();
     },

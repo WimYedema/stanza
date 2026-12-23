@@ -50,6 +50,9 @@ export function tableRows(sheet: Stylesheet, name: StyleName): Rows {
   if (resolved.spaceAfterPt !== undefined) {
     rows.push(['Space after', `${String(resolved.spaceAfterPt)} pt`]);
   }
+  if (resolved.fillHeightPt !== undefined) {
+    rows.push(['Fill height', `${String(resolved.fillHeightPt)} pt`]);
+  }
   const { border, headerRow } = resolved;
   if (border?.outer !== undefined) rows.push(['Outer border', borderText(border.outer)]);
   if (border?.insideHorizontal !== undefined) {
