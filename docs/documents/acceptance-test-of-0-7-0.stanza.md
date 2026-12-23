@@ -360,6 +360,24 @@ In the folder `risk-register`, in `documents\register.stanza.md`.
 
 Expected: at step 1 the tab has, in this order, the way up on one line (`↑ Risk register`), the name of the block, Style with Edit style beside it, the character styles if the stylesheet has any, and More (2) with the full list of marks and Appearance under it. There is no Hint, no Checks and no "Nothing to report here.". At step 2 the way up reads `↑ Risk register › … › Table … › Row … › Cell …`, each name a button, and Row comes first. At step 3 Style folds, stays folded in the other paragraph, and is still folded after the document is opened again. At step 4 More stays open. At step 5 More opens by itself at "Strong: not offered" with Declare variant…. At step 6 the line reads Copy reference and Referred to by n; the button opens More at the list. At step 7 "Problems here (1)" is the first section. At step 8 "+ Caption" stands under the selected figure and view, as under a table, and adds a caption with the cursor in it; the tab has Caption under More for a table, a figure and a view.
 
+<!-- stanza: #as966qvgz9 -->
+### T-30: Character styles from the top bar and the Command Palette
+
+- items: B-461, B-258
+- where: VS Code
+- result: Not run
+
+In the folder `technical-note`, in `documents\cache-design.stanza.md`, with a stylesheet that has character styles; add one under `character-styles:` in the stylesheet if it has none.
+
+1. Select a word in a paragraph. Open Aa ▾ in the top bar, after Link, and choose a style. Hover it first.
+1. Open the menu again.
+1. Select another word. Ctrl+Shift+P, Stanza: Apply Character Style…, and choose the style.
+1. Put the cursor in a paragraph. Ctrl+Shift+P, Stanza: Apply Style…, and choose a style.
+1. In `keybindings.json` add `{ "key": "ctrl+alt+m", "command": "stanza.applyCharacterStyle", "args": "<the style's name>" }`, then select a word and press Ctrl+Alt+M. Change the name in `args` to one the stylesheet does not have, and press it again.
+1. Make the window narrow, so that the marks fold into ⋯.
+
+Expected: at step 1 the tooltip reads "Character style: apply one to the selection", the menu lists the character styles by their labels, and the chosen one is applied to the word. At step 2 it is marked as on, and choosing it again removes it. At step 3 a list of the character styles opens and the style is applied. At step 4 a list of the paragraph styles opens and the paragraph takes the style. At step 5 the key applies the style with no list; with an unknown name a message names it and nothing changes. At step 6 the ⋯ menu lists the character styles with the marks. The Command Palette has the two commands, not one per style.
+
 <!-- stanza: #kjk7bb6khv -->
 ### T-18: The words of the editor
 

@@ -721,7 +721,33 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   const blockGroup = newGroup('block');
   const refreshBlockList = addBlockList(blockGroup, host);
 
-  const marks = build(MARKS_GROUP);
+  const markButtons = build(MARKS_GROUP);
+  // The character styles of the stylesheet (ADR 0167), after Link, as the Properties tab lists them.
+  const characterSpecs = (): ButtonSpec[] => {
+    const context = host.editor()?.getContext();
+    if (context === undefined) return [];
+    return context.available.character.map((name) => {
+      const label = context.labels.character.get(name) ?? name;
+      return {
+        text: label,
+        label,
+        command: { type: 'toggle-character-style', style: name },
+        pressed: (now: EditorContext) => now.characterStyles.includes(name),
+      };
+    });
+  };
+  // A short form, as B and I are for the marks beside it; the full name for a screen reader.
+  const characterMenu = createMenuButton('Aa ▾', 'Character style', () => [
+    { entries: characterSpecs().map(entry) },
+  ]);
+  characterMenu.button.title = 'Character style: apply one to the selection';
+  characterMenu.button.hidden = true;
+  markButtons.element.append(characterMenu.button);
+  // Folded into More, the marks bring their character styles with them.
+  const marks: BuiltGroup = {
+    ...markButtons,
+    entries: () => [...markButtons.entries(), ...characterSpecs().map(entry)],
+  };
   const lists = build(LISTS_GROUP);
   const insert = build(INSERT_GROUP);
   const contents = createMenuButton('Contents ▾', 'Contents', () => [
@@ -894,7 +920,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       folded.add(group.name);
       show();
     }
-    for (const menu of [more, insertMenu, contents, forms, tableMenu]) menu.close();
+    for (const menu of [more, insertMenu, contents, forms, tableMenu, characterMenu]) menu.close();
   };
 
   /** Which groups apply at the cursor, to fit again only when that changes. */
@@ -907,6 +933,8 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     if (editor === undefined) return;
     const formed = formSpecs().length > 0;
     forms.button.hidden = !formed;
+    const styled = characterSpecs().length > 0;
+    characterMenu.button.hidden = !styled;
     const [recordSpec] = recordSpecs();
     record.hidden = recordSpec === undefined;
     if (recordSpec !== undefined) {
@@ -918,6 +946,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     const now =
       barGroups.map((group) => (applies(group) ? '1' : '0')).join('') +
       String(formed) +
+      String(styled) +
       String(recordSpec !== undefined);
     if (now !== applying) {
       applying = now;

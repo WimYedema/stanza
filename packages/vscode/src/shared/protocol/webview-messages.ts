@@ -24,6 +24,8 @@ import {
   MAX_TEXT_LENGTH,
   type VariantMark,
   type ZoomSettingView,
+  type StylesShownView,
+  parseStylesShown,
   isFigurePurpose,
   isVariantMark,
   isZoomSetting,
@@ -160,6 +162,8 @@ export type WebviewMessage =
   | { readonly type: 'pick-figure-image'; readonly purpose: FigurePurpose }
   /** The zoom the page is shown at, for the status bar (ADR 0106): the setting and its percent. */
   | { readonly type: 'zoom-shown'; readonly zoom: ZoomSettingView; readonly percent: number }
+  /** The styles of the stylesheet, for Apply Style… and Apply Character Style… (ADR 0168). */
+  | { readonly type: 'styles-shown'; readonly styles: StylesShownView }
   /** The hints dismissed in this document, all of them, for the workspace to keep (ADR 0132). */
   | { readonly type: 'dismissed-hints'; readonly keys: readonly string[] }
   /** The Hints tab said the new hints of the document (ADR 0152): they are not said again. */
@@ -196,6 +200,10 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
     case 'open-review-folder':
     case 'export-docx':
       return { type: value['type'] };
+    case 'styles-shown': {
+      const styles = parseStylesShown(value['styles']);
+      return styles === undefined ? undefined : { type: 'styles-shown', styles };
+    }
     case 'zoom-shown': {
       const { zoom, percent } = value;
       return isZoomSetting(zoom) &&

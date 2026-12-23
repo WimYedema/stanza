@@ -63,6 +63,31 @@ export const isZoomSetting = (value: unknown): value is ZoomSettingView =>
   value === 'fit' || (typeof value === 'number' && ZOOM_PERCENTS.includes(value));
 
 /** What an image is picked for: a new figure, or in place of the image of the selected one. */
+/** The families of style that a command applies by name (ADR 0168). */
+export type StyleFamilyView = 'paragraph' | 'character';
+export const isStyleFamily = (value: unknown): value is StyleFamilyView =>
+  value === 'paragraph' || value === 'character';
+/** A style as the commands list it: its name, and its label in the stylesheet. */
+export interface StyleChoiceView {
+  readonly name: string;
+  readonly label: string;
+}
+/** The styles of the stylesheet that Apply Style… and Apply Character Style… list (ADR 0168). */
+export interface StylesShownView {
+  readonly paragraph: readonly StyleChoiceView[];
+  readonly character: readonly StyleChoiceView[];
+}
+const isStyleChoice = (value: unknown): value is StyleChoiceView =>
+  isRecord(value) && typeof value['name'] === 'string' && typeof value['label'] === 'string';
+/** The styles a webview says it shows, or undefined for anything else. */
+export function parseStylesShown(value: unknown): StylesShownView | undefined {
+  if (!isRecord(value)) return undefined;
+  const { paragraph, character } = value;
+  if (!Array.isArray(paragraph) || !Array.isArray(character)) return undefined;
+  if (!paragraph.every(isStyleChoice) || !character.every(isStyleChoice)) return undefined;
+  return { paragraph, character };
+}
+
 export type FigurePurpose = 'insert' | 'replace';
 
 export const isFigurePurpose = (value: unknown): value is FigurePurpose =>

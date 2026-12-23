@@ -1,15 +1,21 @@
 import * as vscode from 'vscode';
-import type { SectionActionView, ZoomRequestView } from '../shared/protocol.js';
+import type {
+  SectionActionView,
+  StyleFamilyView,
+  StylesShownView,
+  ZoomRequestView,
+} from '../shared/protocol.js';
 import type { StylesheetSaves } from './declare-variant.js';
 import { EditorSession, type MeasuredActions } from './editor-session.js';
 import { followReference, type Place } from './follow-reference.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { OpenTimer, type OpenDurations, type RecordMark } from './startup-times.js';
 import { ZoomStatus, type ZoomShown, type ZoomTarget } from './zoom-status.js';
+import type { StyleTarget } from './style-commands.js';
 
 /** Opens `*.stanza.md` in the visual editor, bound to the text of the file (ADR 0025). */
 export class StanzaEditorProvider
-  implements vscode.CustomTextEditorProvider, ZoomTarget, vscode.Disposable
+  implements vscode.CustomTextEditorProvider, ZoomTarget, StyleTarget, vscode.Disposable
 {
   static readonly viewType = 'stanza.editor';
 
@@ -43,6 +49,14 @@ export class StanzaEditorProvider
 
   zoom(request: ZoomRequestView): void {
     this.active?.zoom(request);
+  }
+
+  stylesShown(): StylesShownView | undefined {
+    return this.active?.stylesShown;
+  }
+
+  applyStyle(family: StyleFamilyView, style: string): void {
+    this.active?.applyStyle(family, style);
   }
 
   /** Scrolls the editor of a document to a top-level block, if that document has one open. */

@@ -764,3 +764,37 @@ describe('the labels of styles', () => {
     }
   });
 });
+
+describe('the Character style menu (ADR 0167)', () => {
+  it('stands after Link, and lists the character styles, each on or off', () => {
+    editor.setPosition({ block: 1, offset: 2 });
+    shown.refresh();
+    const marks = [...toolbar.querySelectorAll<HTMLButtonElement>('[data-group="marks"] button')];
+    expect(marks.map((b) => b.textContent).slice(-2)).toEqual(['Link', 'Aa ▾']);
+    expect(button('Character style').title).toBe('Character style: apply one to the selection');
+    const entries = menuOf(toolbar, 'Character style');
+    expect(entries.map(labelOf)).toEqual(['marker', 'muted']);
+    expect(entries.map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'false']);
+  });
+
+  it('applies a character style to the selection, and shows it on', () => {
+    editor.setPosition({ block: 1, offset: 6 });
+    editor.selectAt(editor.getPosition().block);
+    shown.refresh();
+    entry(menuOf(toolbar, 'Character style'), 'marker').click();
+    expect(answered).toHaveBeenCalledWith(
+      { type: 'toggle-character-style', style: 'marker' },
+      expect.anything(),
+    );
+  });
+
+  it('is not there when the stylesheet has no character styles', () => {
+    editor.setStylesheet(
+      parseStylesheet(
+        STYLES_TEXT.replace(/character-styles:[\s\S]*?\n\ntable-styles:/u, 'table-styles:'),
+      ).stylesheet,
+    );
+    shown.refresh();
+    expect(button('Character style').hidden).toBe(true);
+  });
+});

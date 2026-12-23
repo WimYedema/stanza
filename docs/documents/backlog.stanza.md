@@ -1073,8 +1073,11 @@ To consider, low priority (product owner, 2026-11-27): draw the shapes of an imp
 ### B-258: What the Command Palette should do for styles
 
 - size: XS
+- done: 2026-12-21
 
 To reassess, low priority (product owner, 2026-12-03): what the Command Palette should do for styles. ADR 0105 asks for an entry per paragraph style, "Stanza: Apply Style › Note", so that people can bind their own keys in VS Code, with no default keys for project styles. The Command Palette only lists commands fixed in the package.json of the extension, so it cannot list the styles of a project one by one. One "Apply Style…" command with a list of the styles, which takes a style name as its argument for a key binding, is the nearest that VS Code allows.
+
+Built: as ADR 0168 decides. Stanza: Apply Style… and Stanza: Apply Character Style… list the styles of their family, by label, in the stylesheet of the editor in front (the webview tells the host its styles, `styles-shown`), and apply the one chosen (`apply-style`), as the block list and the Character style menu do. Each takes a style name, or a label, as the argument of a key binding; an unknown one is named in a warning and changes nothing. In `host/style-commands.ts`.
 
 <!-- stanza: #hkjpkyt0ct -->
 ### B-210: SharePoint adapter, design first
