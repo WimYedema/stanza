@@ -606,5 +606,5 @@ export {
 } from './views.js';
 export { DRAFT, gitVersion, type GitBuildState } from './build-info.js';
 export { alignColumns, columnAlignments } from './column-align.js';
-export { REVISIONS_SET, REVISION_TYPE, revisionRecords, type VersionTag } from './revisions.js';
 export { HINT_SINCE, isLaterVersion, newHintKinds } from './hint-versions.js';
+export { REVISIONS_SET, REVISION_TYPE, revisionRecords, type VersionTag } from './revisions.js';
