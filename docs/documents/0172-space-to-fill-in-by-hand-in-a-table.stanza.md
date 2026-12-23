@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Space to fill in by hand, in a table"
 type: "adr"
+decided: "2026-12-23"
 items:
   - "B-460"
 number: "0172"
@@ -15,7 +16,7 @@ packages:
 refines:
   - "0154"
   - "0166"
-status: "Proposed"
+status: "Accepted"
 summary: "A column of a table can be space to fill in by hand, fill=\"by-hand\" for it in its annotation, as align is: its empty body cells are kept, pass the checks, are drawn as a light area and are as tall as the table style's fill-height in the DOCX."
 topic: "Format and domain"
 ---
