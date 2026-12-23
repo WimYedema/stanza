@@ -28,12 +28,6 @@ export interface MetadataField {
   readonly label?: string;
 }
 
-/** Why the editor will not take a file, with the line (starting at 1) when there is one. */
-export interface Reason {
-  readonly message: string;
-  readonly line?: number;
-}
-
 /** What the checks of the project say about a block of this document (ADR 0057). */
 export interface InlineDiagnostic {
   readonly severity: 'error' | 'warning' | 'info';
@@ -95,14 +89,6 @@ export const isFigurePurpose = (value: unknown): value is FigurePurpose =>
 
 /** A document larger than this is not a document of this tool. */
 export const MAX_TEXT_LENGTH = 20_000_000;
-
-export function isReason(value: unknown): value is Reason {
-  return (
-    isRecord(value) &&
-    typeof value['message'] === 'string' &&
-    (value['line'] === undefined || typeof value['line'] === 'number')
-  );
-}
 
 export function parseInlineDiagnostic(value: unknown): InlineDiagnostic | undefined {
   if (!isRecord(value)) return undefined;

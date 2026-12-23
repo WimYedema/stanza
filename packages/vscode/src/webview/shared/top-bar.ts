@@ -1,8 +1,9 @@
-import { el, option } from '../shared/dom.js';
-import { createMenuButton } from '../shared/menu.js';
+import { el, option } from './dom.js';
+import { createMenuButton } from './menu.js';
 
 /**
- * The top bar of the style editor (ADR 0107): Back to document, the views, Find, the count of
+ * The top bar of the style editor (ADR 0107), and of the data editor with views of its own (ADR
+ * 0114): Back to document, the views, Find, the count of
  * undeclared marks, and the unsaved changes with Diff.
  * It never wraps. When it is too narrow it folds in a fixed order: Find becomes a button that
  * opens the field, then Diff goes into the More menu, then the views become a list.

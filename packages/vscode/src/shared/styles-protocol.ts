@@ -1,10 +1,5 @@
-import {
-  isVariantMark,
-  parseImages,
-  type DroppedImage,
-  type Reason,
-  type VariantMark,
-} from './protocol.js';
+import { isReason, type DroppedImage, type Reason } from './common-protocol.js';
+import { isVariantMark, parseImages, type VariantMark } from './protocol.js';
 
 /**
  * The messages between the extension host and the webview of the style editor (ADR 0036). Both
@@ -269,14 +264,6 @@ const isUseView = (value: unknown): value is UseView =>
   USE_KINDS.includes(value['kind']) &&
   (value['via'] === undefined || isName(value['via'])) &&
   isSampleText(value['text']);
-
-function isReason(value: unknown): value is Reason {
-  return (
-    isRecord(value) &&
-    typeof value['message'] === 'string' &&
-    (value['line'] === undefined || typeof value['line'] === 'number')
-  );
-}
 
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0;

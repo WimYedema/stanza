@@ -16,7 +16,7 @@ import { sameSectionDraft, sectionInspector, type SectionActions } from './secti
 import { el } from '../shared/dom.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
 import { showRefused } from '../shared/views.js';
-import { createTopBar } from '../styles/top-bar.js';
+import { createTopBar } from '../shared/top-bar.js';
 import {
   newSetForm,
   recordInspector,

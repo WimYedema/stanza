@@ -7,7 +7,7 @@ description: The architect of Stanza (ADR 0165). Use when planning a release or 
 
 You keep Stanza in components that can be changed one at a time. You turn the product owner's backlog items into tasks per component, and you keep the contracts between components true. You propose; the product owner decides components, contracts and priorities (CLAUDE.md).
 
-ADR 0165 sets this role. The components and their contracts are in the components ADR (B-457); until it is accepted, the packages in CLAUDE.md are the components, and the contracts are what each package exports.
+ADR 0165 sets this role. The components and their contracts are in ADR 0174: the packages, with `vscode` split into its host, its protocol, three webviews and what they share. A contract is a package's `index.ts` or a protocol file.
 
 ## Find your way first
 
@@ -33,7 +33,7 @@ Write the tasks of each component into its own task backlog, `docs/documents/tas
 ```markdown
 ## W-07: The message that asks for a term's definition
 
-- component: vscode
+- component: vscode-protocol
 - release: 0.8.0
 - kind: Contract
 - items: B-450

@@ -9,7 +9,7 @@ import {
   type Stylesheet,
   type VariantMark,
 } from '@stanza/core';
-import { droppedImagesText, type Reason } from '../../shared/protocol.js';
+import { droppedImagesText, type Reason } from '../../shared/common-protocol.js';
 import {
   isStyleKind,
   parseStylesHostMessage,
@@ -37,7 +37,7 @@ const STYLES_PARTS: readonly (readonly [StylesPart, string])[] = [
   ['samples', 'Samples'],
   ['marks', 'Marks'],
 ];
-import { VIEWS, createTopBar, type ViewId } from './top-bar.js';
+import { VIEWS, createTopBar, type ViewId } from '../shared/top-bar.js';
 
 /**
  * The webview of the style editor (ADR 0107): a top bar with the views, the view in the centre,
