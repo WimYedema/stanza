@@ -8,6 +8,7 @@ import {
   type FieldEffectView,
   type SectionChange,
   type SectionEffectView,
+  type ShownRecord,
 } from '../../shared/data-protocol.js';
 import { foldList } from './list-fold.js';
 import { recordForm } from './record-form.js';
@@ -169,6 +170,28 @@ function showView(view: DataViewId): void {
   topBar.setView(view);
 }
 
+/** A record as the page shows it, for the host to find it in the file as it is by then (B-467). */
+function shownRecord(set: string, place: number): ShownRecord | undefined {
+  const records = model?.sets.find((each) => each.name === set)?.records ?? [];
+  const record = records.find((each) => each.place === place);
+  if (record === undefined) return undefined;
+  return { ...(record.key !== undefined ? { key: record.key } : {}), place, of: records.length };
+}
+
+/**
+ * Where a record of the model before is in the new one, so that the selection and a removal that
+ * waits stay with their record when others come or go; undefined when it is gone.
+ */
+function placeIn(next: DataModel, set: string, place: number): number | undefined {
+  const shown = shownRecord(set, place);
+  // One that was just added is selected before the model that has it arrives.
+  if (shown === undefined) return place;
+  const records = next.sets.find((each) => each.name === set)?.records ?? [];
+  const same = shown.key === undefined ? [] : records.filter((each) => each.key === shown.key);
+  if (same.length === 1) return same[0]?.place;
+  return records.length === shown.of && records[place - 1]?.key === shown.key ? place : undefined;
+}
+
 const setsActions: SetsActions = {
   selectSet: (name) => {
     showView('sets');
@@ -223,7 +246,9 @@ const setsActions: SetsActions = {
   },
   keepRemoval: () => {
     if (removingRow === undefined) return;
-    send({ type: 'remove-record', ...removingRow });
+    const { set, place } = removingRow;
+    const record = shownRecord(set, place);
+    if (record !== undefined) send({ type: 'remove-record', set, record });
     removingRow = undefined;
     selectedRow = undefined;
     draw();
@@ -436,11 +461,12 @@ function drawSets(current: DataModel): void {
   else if (set !== undefined && record !== undefined) {
     // A record of an owned file is edited here; the focus stays in the field it was in.
     const type = current.recordTypes.find((each) => each.name === set.type);
+    const shown = shownRecord(set.name, record.place);
     const form =
-      set.access !== 'owned' || type === undefined
+      set.access !== 'owned' || type === undefined || shown === undefined
         ? undefined
         : recordForm(current, type, record, (field, value) => {
-            send({ type: 'edit-record', set: set.name, place: record.place, field, value });
+            send({ type: 'edit-record', set: set.name, record: shown, field, value });
           });
     const focused = (document.activeElement as HTMLElement | null)?.dataset['control'];
     const removing = removingRow?.set === set.name && removingRow.place === record.place;
@@ -525,6 +551,13 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
   const message = event.data;
   switch (message.type) {
     case 'model':
+      if (selectedSet !== undefined && selectedRow !== undefined) {
+        selectedRow = placeIn(message.model, selectedSet, selectedRow);
+      }
+      if (removingRow !== undefined) {
+        const place = placeIn(message.model, removingRow.set, removingRow.place);
+        removingRow = place === undefined ? undefined : { ...removingRow, place };
+      }
       model = message.model;
       studio.hidden = false;
       refused.hidden = true;

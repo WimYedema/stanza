@@ -108,35 +108,62 @@ describe('the messages of a field', () => {
       parseDataWebviewMessage({
         type: 'edit-record',
         set: 'risks',
-        place: 2,
+        record: { key: 'R-002', place: 2, of: 4 },
         field: 'tags',
         value: ['a', 'b'],
       }),
-    ).toEqual({ type: 'edit-record', set: 'risks', place: 2, field: 'tags', value: ['a', 'b'] });
+    ).toEqual({
+      type: 'edit-record',
+      set: 'risks',
+      record: { key: 'R-002', place: 2, of: 4 },
+      field: 'tags',
+      value: ['a', 'b'],
+    });
     expect(
       parseDataWebviewMessage({
         type: 'edit-record',
         set: 'risks',
-        place: 1,
+        record: { place: 1, of: 1 },
         field: 'x',
         value: '',
       }),
-    ).toEqual({ type: 'edit-record', set: 'risks', place: 1, field: 'x', value: '' });
+    ).toEqual({
+      type: 'edit-record',
+      set: 'risks',
+      record: { place: 1, of: 1 },
+      field: 'x',
+      value: '',
+    });
     const refused = [
-      { type: 'edit-record', set: 'risks', place: 0, field: 'x', value: 'a' },
-      { type: 'edit-record', set: 'risks', place: 1, field: 'x', value: 3 },
-      { type: 'edit-record', set: 'risks', place: 1, field: 'x', value: [1] },
-      { type: 'edit-record', set: 'risks', place: 1, value: 'a' },
+      { type: 'edit-record', set: 'risks', record: { place: 0, of: 1 }, field: 'x', value: 'a' },
+      { type: 'edit-record', set: 'risks', record: { place: 1, of: 1 }, field: 'x', value: 3 },
+      { type: 'edit-record', set: 'risks', record: { place: 1, of: 1 }, field: 'x', value: [1] },
+      { type: 'edit-record', set: 'risks', record: { place: 1, of: 1 }, value: 'a' },
+      { type: 'edit-record', set: 'risks', record: { place: 2, of: 1 }, field: 'x', value: 'a' },
+      {
+        type: 'edit-record',
+        set: 'risks',
+        record: { key: 1, place: 1, of: 1 },
+        field: 'x',
+        value: 'a',
+      },
+      { type: 'edit-record', set: 'risks', place: 1, field: 'x', value: 'a' },
       { type: 'add-record' },
     ];
     for (const message of refused) expect(parseDataWebviewMessage(message)).toBeUndefined();
-    expect(parseDataWebviewMessage({ type: 'remove-record', set: 'risks', place: 3 })).toEqual({
+    expect(
+      parseDataWebviewMessage({ type: 'remove-record', set: 'risks', record: { place: 3, of: 3 } }),
+    ).toEqual({
       type: 'remove-record',
       set: 'risks',
-      place: 3,
+      record: { place: 3, of: 3 },
     });
     expect(
-      parseDataWebviewMessage({ type: 'remove-record', set: 'risks', place: 1.5 }),
+      parseDataWebviewMessage({
+        type: 'remove-record',
+        set: 'risks',
+        record: { place: 1.5, of: 3 },
+      }),
     ).toBeUndefined();
     expect(parseDataWebviewMessage({ type: 'add-record', set: 'risks' })).toEqual({
       type: 'add-record',

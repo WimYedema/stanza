@@ -1,11 +1,11 @@
-import type { DataRecord, RawValue, RecordType } from '@stanza/core';
+import { checkRecordSet, type DataRecord, type RawValue, type RecordType } from '@stanza/core';
 import {
   completeDataRecords,
   readDataFile,
   writeDataFile,
   type DataFileFormat,
 } from '@stanza/format';
-import type { FieldValue } from '../shared/data-protocol.js';
+import type { FieldValue, ShownRecord } from '../shared/data-protocol.js';
 
 /**
  * Edits of the records of a data file that Stanza owns (ADR 0112, ADR 0114): a value of one field
@@ -43,19 +43,54 @@ function readWhole(
   return { ok: true, records: read.records };
 }
 
+/**
+ * The index of the record that the page shows, in the records as they are now: the one with its
+ * key, wherever it is. A key that is missing, or that more records have, names none, so then it is
+ * the one at its place, as long as no record came or went.
+ */
+function indexOf(
+  records: readonly DataRecord[],
+  file: OwnedFile,
+  shown: ShownRecord,
+): { ok: true; index: number } | { ok: false; message: string } {
+  const keys = checkRecordSet({
+    name: file.path,
+    type: file.type,
+    records,
+    writesKeys: true,
+  }).set.records.map((record) => record.key);
+  if (shown.key !== undefined) {
+    const index = keys.indexOf(shown.key);
+    if (index < 0) {
+      return {
+        ok: false,
+        message: `${file.path} has no record ${shown.key} any more, so nothing was changed.`,
+      };
+    }
+    if (keys.lastIndexOf(shown.key) === index) return { ok: true, index };
+  }
+  const index = shown.place - 1;
+  return records.length === shown.of && index < keys.length && keys[index] === shown.key
+    ? { ok: true, index }
+    : {
+        ok: false,
+        message: `The records of ${file.path} changed in the meantime, so nothing was changed. Try again.`,
+      };
+}
+
 /** True when a value is left empty, so the field is written without one. */
 const isEmpty = (value: FieldValue): boolean =>
   typeof value === 'string' ? value.trim() === '' : value.every((item) => item.trim() === '');
 
 /**
- * The file with the field of the record at `place`, counted from 1, set to `value`; an empty value
+ * The file with the field of the record that the page shows set to `value`; an empty value
  * removes it. The record's other values, its key of Stanza's own and names that are no field are
  * kept.
  */
 export function editRecordValue(
   text: string,
   file: OwnedFile,
-  place: number,
+  shown: ShownRecord,
   field: string,
   value: FieldValue,
 ): RecordEdit {
@@ -64,11 +99,9 @@ export function editRecordValue(
   }
   const read = readWhole(text, file);
   if (!read.ok) return read;
-  const record = read.records[place - 1];
-  if (record === undefined) {
-    return { ok: false, message: `${file.path} has no record ${String(place)}.` };
-  }
-  const values = new Map<string, RawValue>(record.values);
+  const found = indexOf(read.records, file, shown);
+  if (!found.ok) return found;
+  const values = new Map<string, RawValue>(read.records[found.index]?.values);
   if (isEmpty(value)) values.delete(field);
   else {
     values.set(
@@ -79,9 +112,9 @@ export function editRecordValue(
     );
   }
   const records = read.records.map((each, index) =>
-    index === place - 1 ? { ...each, values } : each,
+    index === found.index ? { ...each, values } : each,
   );
-  return { ok: true, text: writeDataFile(records, file), place };
+  return { ok: true, text: writeDataFile(records, file), place: found.index + 1 };
 }
 
 /**
@@ -97,15 +130,14 @@ export function addRecord(text: string, file: OwnedFile, generate: () => string)
   return { ok: true, text: writeDataFile(records, file), place: records.length };
 }
 
-/** The file without the record at `place`, counted from 1. */
-export function removeRecord(text: string, file: OwnedFile, place: number): RecordEdit {
+/** The file without the record that the page shows. */
+export function removeRecord(text: string, file: OwnedFile, shown: ShownRecord): RecordEdit {
   const read = readWhole(text, file);
   if (!read.ok) return read;
-  if (read.records[place - 1] === undefined) {
-    return { ok: false, message: `${file.path} has no record ${String(place)}.` };
-  }
-  const records = read.records.filter((_, index) => index !== place - 1);
-  return { ok: true, text: writeDataFile(records, file), place };
+  const found = indexOf(read.records, file, shown);
+  if (!found.ok) return found;
+  const records = read.records.filter((_, index) => index !== found.index);
+  return { ok: true, text: writeDataFile(records, file), place: found.index + 1 };
 }
 
 /**
