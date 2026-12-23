@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "A short label for the Character style menu"
 type: "adr"
+decided: "2026-12-23"
 items:
   - "B-461"
 number: "0171"
@@ -9,7 +10,7 @@ packages:
   - "vscode"
 refines:
   - "0167"
-status: "Proposed"
+status: "Accepted"
 summary: "The Character style menu of the top bar shows Aa ▾, with the name Character style for a screen reader and in its tooltip."
 topic: "Editor"
 ---
