@@ -463,7 +463,7 @@ class DataSession {
       case 'edit-record':
         if (this.accepted) {
           await this.editOwnedFile(message.set, (text, file) =>
-            editRecordValue(text, file, message.place, message.field, message.value),
+            editRecordValue(text, file, message.record, message.field, message.value),
           );
         }
         return;
@@ -480,7 +480,7 @@ class DataSession {
       case 'remove-record':
         if (this.accepted) {
           await this.editOwnedFile(message.set, (text, file) =>
-            removeRecord(text, file, message.place),
+            removeRecord(text, file, message.record),
           );
         }
         return;

@@ -186,9 +186,40 @@ describe('the page of the data editor', () => {
     expect(sent.at(-1)).toEqual({
       type: 'edit-record',
       set: 'risks',
-      place: 1,
+      record: { place: 1, of: 1 },
       field: 'status',
       value: 'closed',
     });
+
+    // The selection and a removal that waits stay with their record when another goes (B-467).
+    const risks = (...keys: string[]): DataModel => ({
+      ...MODEL,
+      sets: MODEL.sets.map((set) => ({
+        ...set,
+        records: keys.map((key, index) => ({
+          place: index + 1,
+          key,
+          values: {},
+          written: { status: 'open' },
+          problems: 0,
+        })),
+      })),
+    });
+    host({ type: 'model', model: risks('R-001', 'R-002', 'R-003') });
+    document.querySelector<HTMLElement>('#centre tr[data-place="2"]')?.click();
+    button('#side', 'Remove record').click();
+    host({ type: 'model', model: risks('R-002', 'R-003') });
+    expect(document.querySelector('#side')?.textContent).toContain('R-002 is removed');
+    button('#side', 'Keep the change').click();
+    expect(sent.at(-1)).toEqual({
+      type: 'remove-record',
+      set: 'risks',
+      record: { key: 'R-002', place: 1, of: 2 },
+    });
+    // When the record itself goes, there is nothing left to remove.
+    document.querySelector<HTMLElement>('#centre tr[data-place="2"]')?.click();
+    button('#side', 'Remove record').click();
+    host({ type: 'model', model: risks('R-002') });
+    expect(document.querySelector('#side')?.textContent).not.toContain('is removed');
   });
 });
