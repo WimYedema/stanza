@@ -63,8 +63,6 @@ const host = {
   addColumn: vi.fn(),
   createDataSet: vi.fn(),
   copy: vi.fn(),
-  useHint: vi.fn(),
-  dismissHint: vi.fn(),
   tablePlan: vi.fn(),
   makeTableData: vi.fn(),
   useTableType: vi.fn(),
@@ -98,6 +96,13 @@ const at = (block: number, offset = 0): void => {
   tab.refresh();
 };
 const headings = (): string[] => [...root.querySelectorAll('h2')].map((h) => h.textContent);
+/** The headings of the First band, and those under More (ADR 0167). */
+const first = (): string[] =>
+  [...root.querySelectorAll('h2')]
+    .filter((h) => h.closest('.inspector-more-body') === null)
+    .map((h) => h.textContent);
+const more = (): string[] =>
+  [...root.querySelectorAll('.inspector-more-body h2')].map((h) => h.textContent);
 const button = (text: string): HTMLButtonElement => {
   const found = [...root.querySelectorAll('button')].find((b) => b.textContent === text);
   if (found === undefined) throw new Error(`No button "${text}".`);
@@ -110,14 +115,89 @@ const level = (kind: string): PathLevel => {
 };
 
 describe('the Properties tab (ADR 0105)', () => {
-  it('shows a paragraph: its style, its marks, its look, and its checks', () => {
+  it('shows a paragraph: its style and character styles first, the rest under More (ADR 0167)', () => {
     at(1, 2);
     expect(root.querySelector('.inspector-heading')?.textContent).toBe('¶ body');
-    expect(headings()).toEqual(['Style', 'Marks in body', 'Appearance', 'Checks']);
+    expect(first()).toEqual(['Style', 'Marks']);
+    expect(more()).toEqual(['Marks in body', 'Appearance']);
+    const toggle = root.querySelector<HTMLButtonElement>('.inspector-more');
+    expect(toggle?.textContent).toBe('More (2)');
+    expect(toggle?.getAttribute('aria-label')).toBe('More: 2 sections');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
     expect(root.querySelector('select')?.getAttribute('aria-label')).toBe('Style');
-    expect(root.textContent).toContain('Nothing to report here.');
-    button('Edit style').click();
+    // No problem, no section: the Problems tab has the count.
+    expect(root.textContent).not.toContain('Nothing to report here.');
+    expect(headings().some((heading) => heading.startsWith('Problems'))).toBe(false);
+    // Edit style is next to the style.
+    const edit = button('Edit style');
+    expect(edit.closest('.inspector-style-line')).not.toBeNull();
+    edit.click();
     expect(host.editStyle).toHaveBeenCalledWith('paragraph-style', 'body');
+  });
+
+  it('shows the problems of the node first, as Problems here (ADR 0167)', () => {
+    editor.setDiagnostics([
+      {
+        severity: 'warning',
+        code: 'heading-text',
+        message: 'The heading says little.',
+        nodeId: 'k7m2q9x4zb' as never,
+      },
+    ]);
+    at(0, 1);
+    expect(first()[0]).toBe('Problems here (1)');
+    expect(root.textContent).toContain('heading-text: The heading says little.');
+  });
+
+  it('opens More, and keeps it open for the session', () => {
+    at(1, 2);
+    root.querySelector<HTMLButtonElement>('.inspector-more')?.click();
+    expect(root.querySelector('.inspector-more-body')?.hasAttribute('hidden')).toBe(false);
+    at(0, 1);
+    expect(root.querySelector('.inspector-more')?.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('folds a section of the First band from its heading, kept for this person', () => {
+    let folded: readonly string[] = [];
+    tab = createObjectTab(root, {
+      ...host,
+      editor: () => editor,
+      stylesheet: () => editor.getStylesheet(),
+      visible: () => visible,
+      documentPanel: () => properties,
+      dataSets: () => [],
+      recordTypes: () => types,
+      folded: () => folded,
+      fold: (next) => {
+        folded = next;
+      },
+    });
+    at(1, 2);
+    const style = button('Style');
+    expect(style.getAttribute('aria-expanded')).toBe('true');
+    style.click();
+    expect(folded).toEqual(['style']);
+    expect(style.getAttribute('aria-expanded')).toBe('false');
+    expect(
+      style.closest('section')?.querySelector<HTMLElement>('.inspector-section-body')?.hidden,
+    ).toBe(true);
+    at(0, 1);
+    expect(button('Style').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('opens More for a refused mark, and focuses a control under it', () => {
+    at(1, 2);
+    tab.openMore();
+    expect(root.querySelector('.inspector-more')?.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('focuses a control under More, opening it', () => {
+    at(0, 1);
+    expect(root.querySelector('.inspector-more')?.getAttribute('aria-expanded')).toBe('false');
+    expect(tab.focus('.inspector-marks .left-off button')).toBe(true);
+    expect(root.querySelector('.inspector-more')?.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement?.textContent).toBe('Edit style…');
+    expect(tab.focus('.nothing-here')).toBe(false);
   });
 
   it('applies a style chosen in its list to the block', () => {
@@ -153,10 +233,14 @@ describe('the Properties tab (ADR 0105)', () => {
     expect(host.declareVariant).toHaveBeenCalledWith('heading-1', 'strong');
   });
 
-  it('shows the identity of a heading and what refers to it, which goes there', () => {
+  it('shows the reference of a heading on one line, and what refers to it under More', () => {
     at(0, 1);
-    expect(root.textContent).toContain('k7m2q9x4zb');
-    expect(headings()).toContain('Referred to by 1');
+    expect(first()).toContain('Reference');
+    expect(more()).toContain('Bookmark');
+    expect(root.querySelector('.inspector-more-body')?.textContent).toContain('k7m2q9x4zb');
+    button('Referred to by 1').click();
+    expect(root.querySelector('.inspector-more')?.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement?.closest('.inspector-links')).not.toBeNull();
     button('Copy reference').click();
     expect(host.copy).toHaveBeenCalledWith(
       '[Design](#k7m2q9x4zb)',
@@ -343,12 +427,12 @@ describe('the Properties tab (ADR 0105)', () => {
   it('has a way up to each level between the document and the chosen one (B-380)', () => {
     at(2, 0);
     const ups = [...root.querySelectorAll<HTMLButtonElement>('.inspector-level-link')];
-    expect(ups.map((up) => up.textContent)).toEqual([
-      '§ 1 Design ›',
-      'Table ›',
-      'Row 1 ›',
-      'Cell 1 ›',
-    ]);
+    expect(ups.map((up) => up.textContent)).toEqual(['§ 1 Design', 'Table', 'Row 1', 'Cell 1']);
+    // One line: ↑ Harbour › § 1 Design › Table › Row 1 › Cell 1 (ADR 0167).
+    expect(root.querySelector('.inspector-way-up')?.textContent).toBe(
+      '↑Harbour › § 1 Design › Table › Row 1 › Cell 1',
+    );
+    expect(ups[1]?.title).toBe('Show the properties of Table');
     ups[1]?.click();
     expect(root.querySelector('.inspector-heading')?.textContent).toBe('Table');
     expect(level('table').chosen).toBe(true);
@@ -451,7 +535,7 @@ describe('the Properties tab (ADR 0105)', () => {
     properties.textContent = 'The properties';
     at(1, 2);
     const up = root.querySelector<HTMLButtonElement>('.inspector-document-link');
-    expect(up?.textContent).toBe('Document: Harbour ›');
+    expect(up?.textContent).toBe('Harbour');
     up?.click();
     expect(root.querySelector('.inspector-heading')?.textContent).toBe('Harbour');
     expect(root.lastElementChild).toBe(properties);

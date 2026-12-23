@@ -1,7 +1,8 @@
 /**
  * Enter and buttons in a table (ADR 0166): Enter goes down a row and adds one at the end, Enter in
  * an empty row leaves the table, an empty row goes when the cursor leaves it, and "+ Row",
- * "+ Column" and "+ Caption" stand under the table while the cursor is in it.
+ * "+ Column" and "+ Caption" stand under the table while the cursor is in it. A selected figure or
+ * view without a caption has "+ Caption" under it too (ADR 0170).
  */
 import { Extension } from '@tiptap/core';
 import type { RecordType, Stylesheet } from '@stanza/core';
@@ -17,7 +18,8 @@ import {
 import { addColumnAfter, TableMap } from '@tiptap/pm/tables';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { captionIndex } from './captions.js';
-import { planInsertCaption } from './commands/figures.js';
+import { planInsertCaption, selectedFigure } from './commands/figures.js';
+import { selectedView } from './commands/blocks.js';
 import { isRefusal } from './commands/plan.js';
 import { planTable } from './commands/tables.js';
 import { numberSuggestionsAt } from './number-suggestions.js';
@@ -436,7 +438,7 @@ function offerButton(
  */
 function offer(state: EditorState, options: TableEnterOptions): DecorationSet {
   const at = tableAtCursor(state);
-  if (at === undefined) return DecorationSet.empty;
+  if (at === undefined) return captionOffer(state, options);
   const { table, tablePos, tableDepth } = at;
   const form = table.attrs['form'] != null;
   const types = options.recordTypes();
@@ -482,6 +484,45 @@ function offer(state: EditorState, options: TableEnterOptions): DecorationSet {
     },
     {
       key: `table-offer-${String(tablePos)}-${form ? 'f' : ''}${captionable ? 'c' : ''}-${type?.name ?? ''}`,
+      side: -1,
+      ignoreSelection: true,
+      stopEvent: () => true,
+    },
+  );
+  return DecorationSet.create(state.doc, [widget]);
+}
+
+/**
+ * "+ Caption" under a selected figure or view that has none (ADR 0170), as under a table, so that
+ * the three captioned kinds add a caption in one way.
+ */
+function captionOffer(state: EditorState, options: TableEnterOptions): DecorationSet {
+  const target = selectedFigure(state) ?? selectedView(state);
+  if (target === undefined) return DecorationSet.empty;
+  const $at = state.doc.resolve(target.pos);
+  if ($at.depth !== 0 || captionIndex(state.doc, $at.index(0)) !== undefined) {
+    return DecorationSet.empty;
+  }
+  const widget = Decoration.widget(
+    target.pos + target.node.nodeSize,
+    (view) => {
+      const owner = view.dom.ownerDocument;
+      const bar = owner.createElement('div');
+      bar.className = `${RECORD_OFFER_CLASS} ${TABLE_OFFER_CLASS}`;
+      bar.contentEditable = 'false';
+      bar.setAttribute('aria-label', 'Add to the block');
+      bar.append(
+        offerButton(owner, view, '+ Caption', 'Add a caption', () => {
+          const plan = planInsertCaption(view.state, options.stylesheet());
+          if (!isRefusal(plan))
+            for (const tr of plan.transactions) view.dispatch(tr.scrollIntoView());
+          view.focus();
+        }),
+      );
+      return bar;
+    },
+    {
+      key: `caption-offer-${String(target.pos)}`,
       side: -1,
       ignoreSelection: true,
       stopEvent: () => true,

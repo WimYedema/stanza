@@ -54,10 +54,10 @@ Each section heading in the First band is a button that folds its section, as th
 | --- | --- | --- |
 | A paragraph, at the cursor | Style with Edit style; the marks that are on; character styles; Link, on a link; Term, on a use of a term | Marks in the style (offered, not offered, left off); Appearance; Bookmark and Referred to by |
 | A heading | Style with Edit style; Properties of its section, if any; Reference | Marks in the style; Properties for sections (Create data set); Appearance; Bookmark and Referred to by |
-| A figure | Picture (alt text, decorative, size); Caption; Reference | Bookmark and Referred to by; Source |
-| A table without a type | Style; Caption; Columns (Set column types); Reference | Form (Turn into a form); Bookmark and Referred to by; Appearance |
+| A figure | Picture (alt text, decorative, size); Reference | Caption; Bookmark and Referred to by; Source |
+| A table without a type | Style; Columns (Set column types); Reference | Form (Turn into a form); Caption; Bookmark and Referred to by; Appearance |
 | A table of data, or a cell in it | Row (type, ID, Show keys, + Column); Style; Reference | Form; Caption; Bookmark and Referred to by; Appearance |
-| A view | Table (the view's form); Caption; Reference | Bookmark and Referred to by |
+| A view | Table (the view's form); Reference | Caption; Bookmark and Referred to by |
 | A note | Kind; Style | Marks in the style; Appearance |
 | Drawn content | Source | Style; Appearance |
 | The document | Its properties, as today (ADR 0080) | The tables of data, forms and views of the document (item 310) |

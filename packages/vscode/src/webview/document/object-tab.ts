@@ -19,7 +19,6 @@ import {
   type CommandResult,
   type EditorCommand,
   type EditorContext,
-  type EditorHint,
   type EditorTerm,
   type PathLevel,
   type StanzaEditor,
@@ -50,16 +49,14 @@ import {
 import { catalogued } from './views.js';
 
 /**
- * The Properties tab of the inspector (ADR 0105, which called it the Object tab): the node chosen in the path bar, by default the block
- * at the cursor. In sections, each only where it applies: its style, the marks its style offers,
- * its identity (ID, Copy reference, what refers to it), a figure's alt text and size, the caption of
- * a figure or table, its look read only with Edit style, and the checks about it. It replaces the
- * style cards of ADRs 0054 and 0055 and the prompt for a selected figure. Character styles are
- * applied from its list of marks and a caption is added here, not in the top bar (item 272), as
- * considered changes rather than ones made every few sentences. The document itself, the first
- * level of the path bar, shows its properties (item 257), in place of the panel above the page.
- * With the cursor in a link, a Link section shows where it goes, to change, remove or follow it
- * (item 325).
+ * The Properties tab of the inspector (ADR 0105, which called it the Object tab): the node chosen in
+ * the path bar, by default the block at the cursor, in three bands (ADR 0167). First the way up, on
+ * one line; then the First band: the problems of the node, if it has any, and what it is and holds,
+ * which depends on what is selected (`firstKeys`), each section folding from its heading; then
+ * More (n), with the rest: the full list of marks, the bookmark and what refers to it, the look read
+ * only, and others. A refused mark opens More. Edit style is next to the style. The document itself,
+ * the first level of the path bar, shows its properties (item 257). With the cursor in a link, a Link
+ * section shows where it goes, to change, remove or follow it (item 325).
  */
 
 export interface ObjectTabHost {
@@ -113,15 +110,22 @@ export interface ObjectTabHost {
   visible(): boolean;
   /** The properties of the document, shown when the document is chosen (ADR 0080, item 257). */
   documentPanel(): HTMLElement;
-  /** Uses a hint, as its menu does (ADR 0132). */
-  useHint(hint: EditorHint): void;
-  /** Dismisses a hint for its block, as its menu does. */
-  dismissHint(hint: EditorHint): void;
+  /** The sections of the First band that this person folded, by kind (ADR 0167). */
+  folded?(): readonly string[];
+  /** Keeps which sections are folded, in the state of the webview, never in the project. */
+  fold?(folded: readonly string[]): void;
 }
 
 export interface ObjectTab {
   refresh(): void;
   schedule(): void;
+  /** Opens More, as a refused mark does (ADR 0167), and draws the tab. */
+  openMore(): void;
+  /**
+   * Puts the focus on the first control that matches, opening More when it is there (ADR 0134);
+   * false when there is none.
+   */
+  focus(selector: string): boolean;
 }
 
 const DRAW_DELAY_MS = 80;
@@ -176,6 +180,53 @@ function section(title: string, ...parts: HTMLElement[]): HTMLElement {
   node.append(el('h2', undefined, title), ...parts);
   return node;
 }
+
+/** A section with the kind it is kept by when folded, and whether it goes under More (ADR 0167). */
+interface Placed {
+  readonly key: string;
+  readonly node: HTMLElement;
+}
+
+/**
+ * The bands of the tab (ADR 0167): which sections come first, in their order, for what is selected.
+ * The others go under More, in the order they are listed. A key that is not drawn for the selection
+ * is left out.
+ */
+export function firstKeys(
+  kind: PathLevel['kind'],
+  typed: boolean,
+  drawn: boolean,
+): readonly string[] {
+  if (drawn) return ['problems', 'source'];
+  switch (kind) {
+    // "+ Caption" under a table, a figure or a view adds a caption (ADR 0166, ADR 0170), so the
+    // Caption section of each is under More.
+    case 'figure':
+      return ['problems', 'figure', 'reference'];
+    case 'view':
+      return ['problems', 'view', 'reference'];
+    case 'table':
+      return typed
+        ? ['problems', 'row', 'style', 'reference']
+        : ['problems', 'style', 'columns', 'reference'];
+    default:
+      return typed
+        ? ['problems', 'note', 'row', 'style', 'properties', 'link', 'marks', 'reference']
+        : ['problems', 'note', 'style', 'properties', 'columns', 'link', 'marks', 'reference'];
+  }
+}
+
+/** The order of the sections under More (ADR 0167). */
+const MORE_ORDER: readonly string[] = [
+  'marks-in',
+  'for-sections',
+  'form',
+  'caption',
+  'style',
+  'source',
+  'bookmark',
+  'appearance',
+];
 
 function button(text: string, run: () => void, title?: string): HTMLButtonElement {
   const made = el('button', undefined, text);
@@ -244,6 +295,8 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
   let sets: readonly DataSetView[] | undefined;
   let types: readonly RecordType[] | undefined;
   let waiting: ReturnType<typeof setTimeout> | undefined;
+  /** Whether More is open; once opened it stays open for the session (ADR 0167). */
+  let moreOpen = false;
 
   /** The chosen level is the block at the cursor, so that commands on the selection act on it. */
   const atCursor = (path: readonly PathLevel[], level: PathLevel): boolean =>
@@ -270,7 +323,14 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       (level.kind === 'block' && level.family === 'break' && context.break !== undefined) ||
       (level.kind === 'block' && atCursor(path, level) && context.block !== 'table-cell') ||
       (level.kind === 'table' && context.inTable);
-    if (!choosable) return section('Style', row(label, level.style));
+    const edit = editStyleButton(level);
+    const withEdit = (part: HTMLElement): HTMLElement => {
+      if (edit === undefined) return part;
+      const line = el('div', 'inspector-style-line');
+      line.append(part, edit);
+      return line;
+    };
+    if (!choosable) return section('Style', withEdit(row(label, level.style)));
     const select = el('select');
     select.setAttribute('aria-label', label);
     const groups = styleGroups(context);
@@ -289,7 +349,25 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     });
     const field = el('label', 'inspector-field');
     field.append(el('span', 'term', label), select);
-    return section('Style', field);
+    return section('Style', withEdit(field));
+  }
+
+  /** Edit style for the style of a level, next to the style (ADR 0167); none for a character style. */
+  function editStyleButton(level: PathLevel): HTMLButtonElement | undefined {
+    const { style, family } = level;
+    if (host.stylesheet() === undefined || style === undefined || family === undefined) {
+      return undefined;
+    }
+    if (family === 'character') return undefined;
+    const kind =
+      family === 'table' ? 'table-style' : family === 'break' ? 'break-style' : 'paragraph-style';
+    return button(
+      'Edit style',
+      () => {
+        host.editStyle(kind, style);
+      },
+      'Open the style editor at this style',
+    );
   }
 
   /** The style that leaves a mark off on purpose, for a style that does not offer it. */
@@ -350,6 +428,35 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       }
       list.append(item);
     }
+    const labelled = context.labels.paragraph.get(style) ?? style;
+    return section(`Marks in ${labelled}`, list);
+  }
+
+  /**
+   * The marks that are on at the cursor and the character styles, in the First band (ADR 0167);
+   * none when no mark is on and the stylesheet has no character styles.
+   */
+  function marksOnSection(
+    editor: StanzaEditor,
+    context: EditorContext,
+    path: readonly PathLevel[],
+    level: PathLevel,
+  ): HTMLElement | undefined {
+    if (level.kind !== 'block' || !atCursor(path, level) || context.textStyle === undefined) {
+      return undefined;
+    }
+    const list = el('ul', 'inspector-marks');
+    for (const mark of VARIANT_MARKS) {
+      const state = context.marks[mark];
+      if (!state.allowed || !state.active) continue;
+      const key = MARK_KEYS[mark];
+      const item = el('li');
+      item.append(
+        el('span', 'term', MARK_NAMES[mark]),
+        el('span', 'value on', `on${key === undefined ? '' : ` · ${key}`}`),
+      );
+      list.append(item);
+    }
     for (const name of context.available.character) {
       const on = context.characterStyles.includes(name);
       const shown = context.labels.character.get(name) ?? name;
@@ -370,51 +477,72 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       item.append(el('span', 'term', shown), toggle);
       list.append(item);
     }
-    const labelled = context.labels.paragraph.get(style) ?? style;
-    return section(`Marks in ${labelled}`, list);
+    return list.childElementCount === 0 ? undefined : section('Marks', list);
   }
 
-  function identitySection(editor: StanzaEditor, level: PathLevel): HTMLElement[] {
+  /**
+   * The Reference line of a node that can be referred to (ADR 0167): Copy reference, and how many
+   * places refer to it, which opens More at the list.
+   */
+  function referenceSection(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
     const { id } = level;
-    if (id === undefined) return [];
     const reference = referenceTo(level);
-    const parts: HTMLElement[] = [row('Bookmark', id)];
-    if (reference !== undefined) {
-      const actions = el('div', 'inspector-actions');
-      actions.append(
-        button(
-          'Copy reference',
-          () => {
-            host.copy(reference.text, reference.html);
-          },
-          `Copy ${reference.text}, to paste where it should be referred to`,
-        ),
-      );
-      parts.push(actions);
-    }
-    const places = editor.referencesTo(id);
-    const referred = el('ul', 'inspector-links');
-    for (const place of places) {
-      const item = el('li');
-      item.append(
-        button(
-          place.text === '' ? `Block ${String(place.block + 1)}` : place.text,
-          () => {
-            editor.selectAt(place.pos);
-            editor.focus();
-          },
-          'Go to this reference',
-        ),
-      );
-      referred.append(item);
-    }
-    const result = [section(level.kind === 'figure' ? level.label : 'Identity', ...parts)];
-    result.push(
-      places.length === 0
-        ? section('Referred to by', el('p', 'muted', 'Nothing in this document refers to it.'))
-        : section(`Referred to by ${String(places.length)}`, referred),
+    if (id === undefined || reference === undefined) return undefined;
+    const line = el('div', 'inspector-actions');
+    line.append(
+      button(
+        'Copy reference',
+        () => {
+          host.copy(reference.text, reference.html);
+        },
+        `Copy ${reference.text}, to paste where it should be referred to`,
+      ),
     );
-    return result;
+    const places = editor.referencesTo(id);
+    if (places.length === 0) {
+      line.append(el('span', 'muted', 'Not referred to in this document.'));
+    } else {
+      line.append(
+        button(
+          `Referred to by ${String(places.length)}`,
+          () => {
+            moreOpen = true;
+            drawn = undefined;
+            draw();
+            root.querySelector<HTMLElement>('.inspector-links button')?.focus();
+          },
+          'Show the places that refer to it, under More',
+        ),
+      );
+    }
+    return section('Reference', line);
+  }
+
+  /** The bookmark of a node, its ID, and the places that refer to it, under More (ADR 0167). */
+  function bookmarkSection(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
+    const { id } = level;
+    if (id === undefined) return undefined;
+    const parts: HTMLElement[] = [row('Bookmark', id)];
+    const places = editor.referencesTo(id);
+    if (places.length > 0) {
+      const referred = el('ul', 'inspector-links');
+      for (const place of places) {
+        const item = el('li');
+        item.append(
+          button(
+            place.text === '' ? `Block ${String(place.block + 1)}` : place.text,
+            () => {
+              editor.selectAt(place.pos);
+              editor.focus();
+            },
+            'Go to this reference',
+          ),
+        );
+        referred.append(item);
+      }
+      parts.push(el('p', 'term', `Referred to by ${String(places.length)}`), referred);
+    }
+    return section('Bookmark', ...parts);
   }
 
   /**
@@ -904,18 +1032,6 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     ) {
       return undefined;
     }
-    const kind =
-      family === 'table' ? 'table-style' : family === 'break' ? 'break-style' : 'paragraph-style';
-    const actions = el('div', 'inspector-actions');
-    actions.append(
-      button(
-        'Edit style',
-        () => {
-          host.editStyle(kind, style);
-        },
-        'Open the style editor at this style',
-      ),
-    );
     if (family === 'break') {
       return section(
         'Appearance',
@@ -925,44 +1041,76 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
           'inspector-hint',
           "The thin line is the editor's: it shows where a break is, whatever its style draws. It is not in the DOCX.",
         ),
-        actions,
       );
     }
-    return section(
-      'Appearance',
-      el('p', undefined, describeAppearance(sheet, family, style)),
-      actions,
-    );
+    return section('Appearance', el('p', undefined, describeAppearance(sheet, family, style)));
   }
 
-  /** The hint of the block at the cursor (ADR 0132), with the buttons of its menu. */
-  function hintSection(hint: EditorHint | undefined): HTMLElement | undefined {
-    if (hint === undefined) return undefined;
-    const actions = el('div', 'inspector-actions');
-    actions.append(
-      button(hint.label, () => {
-        host.useHint(hint);
-      }),
-      button(
-        'Dismiss',
-        () => {
-          host.dismissHint(hint);
-        },
-        'Dismiss this hint for this block',
-      ),
-    );
-    return section('Hint', el('p', undefined, hint.why), actions);
-  }
-
-  function checksSection(diagnostics: readonly Diagnostic[]): HTMLElement {
-    if (diagnostics.length === 0) {
-      return section('Checks', el('p', 'ok', 'Nothing to report here.'));
-    }
+  /**
+   * The problems of the node (ADR 0167), first, and only when there are some: the Problems tab has
+   * the count, so a node with none has no section.
+   */
+  function problemsSection(diagnostics: readonly Diagnostic[]): HTMLElement | undefined {
+    if (diagnostics.length === 0) return undefined;
     const list = el('ul', 'inspector-checks');
     for (const diagnostic of diagnostics) {
       list.append(el('li', diagnostic.severity, `${diagnostic.code}: ${diagnostic.message}`));
     }
-    return section(`Checks (${String(diagnostics.length)})`, list);
+    return section(`Problems here (${String(diagnostics.length)})`, list);
+  }
+
+  /** Makes the heading of a First-band section a button that folds it (ADR 0167). */
+  function foldable(placed: Placed): HTMLElement {
+    const { key, node } = placed;
+    const heading = node.querySelector('h2');
+    if (heading === null) return node;
+    const title = heading.textContent;
+    const toggle = el('button', 'inspector-fold', title);
+    toggle.type = 'button';
+    const body = el('div', 'inspector-section-body');
+    while (heading.nextSibling !== null) body.append(heading.nextSibling);
+    const folded = new Set(host.folded?.() ?? []);
+    const set = (shut: boolean): void => {
+      toggle.setAttribute('aria-expanded', String(!shut));
+      body.hidden = shut;
+      node.classList.toggle('folded', shut);
+    };
+    set(folded.has(key));
+    toggle.addEventListener('click', () => {
+      const now = new Set(host.folded?.() ?? []);
+      const shut = !now.has(key);
+      if (shut) now.add(key);
+      else now.delete(key);
+      host.fold?.([...now].sort());
+      set(shut);
+    });
+    heading.replaceChildren(toggle);
+    node.append(body);
+    return node;
+  }
+
+  /** The way up, on one line (ADR 0167): `↑ Report › Table 2 › Row 3`, each name a button. */
+  function wayUp(editor: StanzaEditor, path: readonly PathLevel[], level: PathLevel): HTMLElement {
+    const line = el('nav', 'inspector-way-up');
+    line.setAttribute('aria-label', 'The way up');
+    line.append(el('span', 'inspector-up-arrow', '↑'));
+    const above = path.slice(0, path.indexOf(level)).filter((each) => each.kind !== 'mark');
+    above.forEach((each, index) => {
+      if (index > 0) line.append(el('span', 'inspector-up-sep', ' › '));
+      const link = el(
+        'button',
+        index === 0 ? 'inspector-document-link' : 'inspector-level-link',
+        each.label,
+      );
+      link.type = 'button';
+      link.title = `Show the properties of ${each.label}`;
+      link.addEventListener('click', () => {
+        editor.choosePathLevel(each);
+        draw();
+      });
+      line.append(link);
+    });
+    return line;
   }
 
   function draw(): void {
@@ -990,7 +1138,6 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const places = level.id === undefined ? [] : editor.referencesTo(level.id);
     const data = level.kind === 'document' ? documentData(editor) : undefined;
     const record = level.kind === 'document' ? undefined : sectionRecordPart(editor);
-    const hint = editor.hintAtCursor();
     const href = editor.getLinkHref();
     const linkTarget =
       href === undefined
@@ -1008,8 +1155,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       context.style,
       diagnostics.map((d) => [d.code, d.message]),
       places,
-      hint?.key,
-      hint?.label,
+      moreOpen,
     ]);
     if (key === drawn) return;
     drawn = key;
@@ -1020,57 +1166,63 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         root.replaceChildren(heading, host.documentPanel(), ...(data === undefined ? [] : [data]));
         return;
       }
-      // The way back up to the document, which the path bar has far away (item 257).
-      const documentLevel = path[0];
-      const up = el(
-        'button',
-        'inspector-document-link',
-        `Document: ${documentLevel?.label ?? ''} ›`,
-      );
-      up.type = 'button';
-      up.title = 'Show the properties of the document';
-      up.addEventListener('click', () => {
-        if (documentLevel === undefined) return;
-        editor.choosePathLevel(documentLevel);
-        draw();
-      });
-      // And to each level between, such as the table and the row of a cell (B-380).
-      const between = path.slice(1, path.indexOf(level)).filter((each) => each.kind !== 'mark');
-      const ups = between.map((each) => {
-        const link = el('button', 'inspector-level-link', `${each.label} ›`);
-        link.type = 'button';
-        link.title = `Show the properties of ${each.label}`;
-        link.addEventListener('click', () => {
-          editor.choosePathLevel(each);
-          draw();
-        });
-        return link;
-      });
       // A table of records or one that can be a form shows that from any level inside it (B-380).
       const table = path
         .slice(0, path.indexOf(level) + 1)
         .reverse()
         .find((each) => each.kind === 'table');
-      const sections = [
-        noteSection(editor),
-        styleSection(editor, context, path, level),
-        hintSection(hint),
-        linkSection(editor, path, level, href),
-        marksSection(editor, context, path, level),
-        sourceSection(level),
-        figureSection(editor, level),
-        viewSection(editor, level),
-        formSection(editor, table ?? level),
-        recordPart(path, table ?? level, diagnostics),
-        record,
-        createDataSetPart(editor, level),
-        tableSetUpPart(editor, table ?? level),
-        captionSection(editor, level),
-        ...identitySection(editor, level),
-        appearanceSection(level),
-        level.pos === undefined ? undefined : checksSection(diagnostics),
-      ].filter((part) => part !== undefined);
-      root.replaceChildren(up, ...ups, heading, ...sections);
+      const all: Record<string, HTMLElement | undefined> = {
+        problems: level.pos === undefined ? undefined : problemsSection(diagnostics),
+        note: noteSection(editor),
+        style: styleSection(editor, context, path, level),
+        link: linkSection(editor, path, level, href),
+        marks: marksOnSection(editor, context, path, level),
+        'marks-in': marksSection(editor, context, path, level),
+        source: sourceSection(level),
+        figure: figureSection(editor, level),
+        view: viewSection(editor, level),
+        form: formSection(editor, table ?? level),
+        row: recordPart(path, table ?? level, diagnostics),
+        properties: record,
+        'for-sections': createDataSetPart(editor, level),
+        columns: tableSetUpPart(editor, table ?? level),
+        caption: captionSection(editor, level),
+        reference: referenceSection(editor, level),
+        bookmark: bookmarkSection(editor, level),
+        appearance: appearanceSection(level),
+      };
+      const typed = (table ?? level).kind === 'table' && all['row'] !== undefined;
+      const order = firstKeys(level.kind, typed, level.source !== undefined);
+      const first: Placed[] = [];
+      for (const key of order) {
+        const node = all[key];
+        if (node !== undefined) first.push({ key, node });
+      }
+      const rest = Object.keys(all).filter((key) => !order.includes(key));
+      const more: HTMLElement[] = [];
+      for (const key of [...MORE_ORDER, ...rest.filter((each) => !MORE_ORDER.includes(each))]) {
+        const node = all[key];
+        if (node !== undefined && rest.includes(key)) more.push(node);
+      }
+      const parts: HTMLElement[] = [wayUp(editor, path, level), heading, ...first.map(foldable)];
+      if (more.length > 0) {
+        const count = String(more.length);
+        const toggle = el('button', 'inspector-more', `More (${count})`);
+        toggle.type = 'button';
+        toggle.setAttribute('aria-label', `More: ${count} sections`);
+        toggle.setAttribute('aria-expanded', String(moreOpen));
+        const body = el('div', 'inspector-more-body');
+        body.hidden = !moreOpen;
+        body.append(...more);
+        toggle.addEventListener('click', () => {
+          moreOpen = !moreOpen;
+          toggle.setAttribute('aria-expanded', String(moreOpen));
+          body.hidden = !moreOpen;
+          drawn = undefined;
+        });
+        parts.push(toggle, body);
+      }
+      root.replaceChildren(...parts);
     });
   }
 
@@ -1079,6 +1231,25 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     schedule() {
       clearTimeout(waiting);
       waiting = setTimeout(draw, DRAW_DELAY_MS);
+    },
+    openMore() {
+      if (moreOpen) return;
+      moreOpen = true;
+      drawn = undefined;
+      draw();
+    },
+    focus(selector) {
+      draw();
+      let control = root.querySelector<HTMLElement>(selector);
+      if (control?.closest('[hidden]') != null) {
+        moreOpen = true;
+        drawn = undefined;
+        draw();
+        control = root.querySelector<HTMLElement>(selector);
+      }
+      if (control === null) return false;
+      control.focus();
+      return true;
     },
   };
 }

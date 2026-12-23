@@ -340,6 +340,26 @@ In the folder `technical-note`, in `documents\cache-design.stanza.md`.
 
 Expected: at step 1 the page zooms by its steps, and the word under the pointer stays where it is. At steps 2 and 3 the page follows the fingers as they move, at once and with no jumps, about the point between them, and the status bar shows the zoom as it changes; when the pinch ends it settles on the nearest step, which the status bar shows. It goes no smaller than 50% and no larger than 200%. VS Code's window does not zoom.
 
+<!-- stanza: #24kh3shaxa -->
+### T-29: The Properties tab shows first what the selection is
+
+- items: B-461
+- where: VS Code
+- result: Not run
+
+In the folder `risk-register`, in `documents\register.stanza.md`.
+
+1. Click in a paragraph of body text. Look at the Properties tab.
+1. Click in a cell of the table of risks.
+1. Click the heading Style in the tab, then click in another paragraph, then close and open the document again.
+1. Open More, then click in another block.
+1. In a paragraph whose style does not offer Strong, press Ctrl+B.
+1. Click in a heading that is referred to, then on "Referred to by".
+1. Make a problem in a block, such as a required property left empty, and click in it.
+1. Click a figure that has no caption, then a view that has none. Use + Caption under each.
+
+Expected: at step 1 the tab has, in this order, the way up on one line (`↑ Risk register`), the name of the block, Style with Edit style beside it, the character styles if the stylesheet has any, and More (2) with the full list of marks and Appearance under it. There is no Hint, no Checks and no "Nothing to report here.". At step 2 the way up reads `↑ Risk register › … › Table … › Row … › Cell …`, each name a button, and Row comes first. At step 3 Style folds, stays folded in the other paragraph, and is still folded after the document is opened again. At step 4 More stays open. At step 5 More opens by itself at "Strong: not offered" with Declare variant…. At step 6 the line reads Copy reference and Referred to by n; the button opens More at the list. At step 7 "Problems here (1)" is the first section. At step 8 "+ Caption" stands under the selected figure and view, as under a table, and adds a caption with the cursor in it; the tab has Caption under More for a table, a figure and a view.
+
 <!-- stanza: #kjk7bb6khv -->
 ### T-18: The words of the editor
 

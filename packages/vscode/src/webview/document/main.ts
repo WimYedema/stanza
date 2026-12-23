@@ -196,19 +196,27 @@ function setReady(value: boolean): void {
   titleMatter.refresh();
 }
 
-const { say, tell, answered, declared } = createNotices(
-  notices,
-  send,
-  (command) => editor?.run(command),
-  {
-    root: element('variant-note'),
-    at: () => editor?.selectionBox(),
-    styleLabel: (style) => editor?.getContext().labels.paragraph.get(style as StyleName) ?? style,
-    focusText: () => {
-      editor?.focus();
-    },
+const {
+  say,
+  tell,
+  answered: answeredAtCursor,
+  declared,
+} = createNotices(notices, send, (command) => editor?.run(command), {
+  root: element('variant-note'),
+  at: () => editor?.selectionBox(),
+  styleLabel: (style) => editor?.getContext().labels.paragraph.get(style as StyleName) ?? style,
+  focusText: () => {
+    editor?.focus();
   },
-);
+});
+/**
+ * Shows what a command answered (ADR 0026). A refused mark also opens More in the Properties tab,
+ * where its line and Declare variant are (ADR 0167).
+ */
+const answered: typeof answeredAtCursor = (command, result) => {
+  answeredAtCursor(command, result);
+  if (!result.ok && result.reason === 'mark-not-allowed') objectTab.openMore();
+};
 const navigation = installReferenceNavigation(
   element('editor'),
   (target) => {
@@ -577,15 +585,27 @@ const pathBar = createPathBar(element('path'), () => editor);
  * What the webview keeps between openings: the view of the desk, the inspector, and the collapsed
  * sections by heading ID (ADR 0125).
  */
-let kept: { view: ViewState; inspector: InspectorState; sections: readonly string[] } = {
+let kept: {
+  view: ViewState;
+  inspector: InspectorState;
+  sections: readonly string[];
+  folded: readonly string[];
+} = {
   view: parseViewState(api.getState()),
   inspector: parseInspectorState(
     (api.getState() as { inspector?: unknown } | undefined)?.inspector,
   ),
   sections: parseSections((api.getState() as { sections?: unknown } | undefined)?.sections),
+  // The sections folded in the Properties tab, by kind (ADR 0167); strings, as the sections are.
+  folded: parseSections((api.getState() as { folded?: unknown } | undefined)?.folded),
 };
 const keepState = (): void => {
-  api.setState({ ...kept.view, inspector: kept.inspector, sections: kept.sections });
+  api.setState({
+    ...kept.view,
+    inspector: kept.inspector,
+    sections: kept.sections,
+    folded: kept.folded,
+  });
 };
 /** The inspector on the right (ADR 0105), with its Properties tab. */
 const objectPanel = document.createElement('div');
@@ -694,11 +714,10 @@ const objectTab = createObjectTab(objectPanel, {
   },
   visible: () => inspector.visible('object'),
   documentPanel: () => metadataPanel,
-  useHint: (hint) => {
-    hintMenu.use(hint);
-  },
-  dismissHint: (hint) => {
-    hintMenu.dismiss(hint);
+  folded: () => kept.folded,
+  fold: (folded) => {
+    kept = { ...kept, folded };
+    keepState();
   },
 });
 /** The Problems tab (ADR 0105, item 255). */
@@ -805,13 +824,13 @@ function showHintAction(hint: EditorHint): void {
   editor.selectAt(hint.from + 1);
   pathBar.refresh();
   inspector.show('object');
-  objectTab.refresh();
   problemsTab.refresh();
-  const control =
+  // The action may be under More, which opens for it (ADR 0167).
+  objectTab.focus(
     hint.conversion.action === 'create-data-set'
       ? '[aria-label="Name of the type"]'
-      : 'select[aria-label^="Type of "]';
-  objectPanel.querySelector<HTMLElement>(control)?.focus();
+      : 'select[aria-label^="Type of "]',
+  );
 }
 
 /** Shows the selected figure in the Properties tab, with the focus on its alt text. */
