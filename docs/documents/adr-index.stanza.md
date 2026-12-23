@@ -13,6 +13,7 @@ ADRs are `docs/documents/NNNN-*.stanza.md`. Other documents:
 - `architecture` (boundaries).
 - `product-vision`.
 - `ux-principles`: UX and design principles for the editors; read before UI work.
+- `contract-principles`: what a good contract between components looks like; read before adding to or changing what a package or the webview protocol offers.
 - `data-model`: records, record types and how documents show them; read before work on tables, forms, metadata or data files.
 - `backlog` (open work) and `backlog-done` (history), records in sections (ADR 0118).
 - `spike-findings`.
