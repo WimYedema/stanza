@@ -504,6 +504,7 @@ const TableNode = Table.configure({ resizable: false }).extend({
     suppress,
     widths: plain(),
     align: plain(),
+    fill: plain(),
     recordType: plain(),
     set: plain(),
     form: plain(),

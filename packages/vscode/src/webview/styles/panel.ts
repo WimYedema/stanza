@@ -223,6 +223,8 @@ export function specsOf(kind: StyleKind, family: Family): readonly Spec[] {
     table('Table', ['cell-style'], typeAt('table-style', 'cell-style'), (s) => s.cellStyle),
     table('Table', ['cell-padding'], typeAt('table-style', 'cell-padding'), (s) => s.cellPaddingPt),
     table('Table', ['space-after'], typeAt('table-style', 'space-after'), (s) => s.spaceAfterPt),
+    // The least height of a row with space to fill in by hand (ADR 0172).
+    table('Table', ['fill-height'], typeAt('table-style', 'fill-height'), (s) => s.fillHeightPt),
     table('Borders', ['border', 'outer'], BORDER, (s) => s.border?.outer),
     table('Borders', ['border', 'inside-horizontal'], BORDER, (s) => s.border?.insideHorizontal),
     table('Borders', ['border', 'inside-vertical'], BORDER, (s) => s.border?.insideVertical),

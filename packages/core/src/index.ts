@@ -41,6 +41,7 @@ export type {
   StyleMark,
   Table,
   ColumnAlign,
+  ColumnFill,
   Note,
   NoteKind,
   TableCell,
@@ -362,6 +363,7 @@ export {
   DEFAULT_HEADING_WORDS,
   DIAGRAM_COLOR_ROLES,
   DEFAULT_TABLE_OF_CONTENTS,
+  DEFAULT_FILL_HEIGHT_PT,
   PAGINATION_TOKENS,
   RESERVED_PARAGRAPH_STYLES,
   RESERVED_TABLE_STYLE,
@@ -606,4 +608,5 @@ export {
 } from './views.js';
 export { DRAFT, gitVersion, type GitBuildState } from './build-info.js';
 export { alignColumns, columnAlignments } from './column-align.js';
+export { cellIsBlank, fillsByHand, isSpaceToFill } from './column-fill.js';
 export { HINT_SINCE, isLaterVersion, newHintKinds } from './hint-versions.js';

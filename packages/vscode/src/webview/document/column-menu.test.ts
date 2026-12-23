@@ -80,6 +80,7 @@ describe('the column menu', () => {
     const choose = vi.fn();
     const setUp = vi.fn();
     const align = vi.fn();
+    const fill = vi.fn();
     const menu = createColumnMenu(root, {
       table: () => table,
       recordTypes: () => [PERSON],
@@ -87,6 +88,7 @@ describe('the column menu', () => {
       setUp,
       back: () => undefined,
       align,
+      fill,
     });
     const request: ColumnMenuRequest = {
       table: 'tb00000001',
@@ -99,7 +101,7 @@ describe('the column menu', () => {
     menu.open(request);
     const item = (label: string): HTMLButtonElement | undefined =>
       [...root.querySelectorAll('button')].find((button) => button.textContent === label);
-    return { root, choose, setUp, align, request, item };
+    return { root, choose, setUp, align, fill, request, item };
   }
 
   it('offers the alignment on a table of data, and Show keys no more (ADR 0154, B-447)', () => {
@@ -110,7 +112,20 @@ describe('the column menu', () => {
       'Align center',
       'Align right',
       'Align as the style does ✓',
+      'Space to fill in',
     ]);
+  });
+
+  it('makes a column space to fill in by hand, and marks it (ADR 0172)', () => {
+    const { item, fill, request } = opened({ ...TABLE, fill: ['none', 'by-hand'] });
+    const checked = item('Space to fill in ✓');
+    expect(checked?.getAttribute('role')).toBe('menuitemcheckbox');
+    expect(checked?.getAttribute('aria-checked')).toBe('true');
+    expect(checked?.title).toBe(
+      'Leave the empty cells of this column to be filled in by hand, as for a signature.',
+    );
+    checked?.click();
+    expect(fill).toHaveBeenCalledWith(request, false);
   });
 
   it('aligns a column, and marks the alignment it has (ADR 0154)', () => {

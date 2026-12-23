@@ -300,6 +300,25 @@ describe('exportDocx', () => {
     ]);
   });
 
+  it('gives a row with space to fill in by hand the fill height, at least (ADR 0172)', async () => {
+    const text =
+      '<!-- stanza: fill="- by-hand" -->\n| Name | Signature |\n| --- | --- |\n| Ada |  |\n| Bo | signed |\n';
+    const rows = (xml: string): string[] =>
+      [...xml.matchAll(/<w:tr>.*?<\/w:tr>|<w:tr .*?<\/w:tr>/gs)].map((match) => match[0]);
+    const plain = rows((await build(text)).documentXml);
+    expect(plain.map((row) => row.includes('<w:trHeight w:val="560" w:hRule="atLeast"/>'))).toEqual(
+      [false, true, false],
+    );
+    const sheet = parseStylesheet(
+      STYLESHEET_TEXT.replace(
+        'table-styles:\n  table:\n',
+        'table-styles:\n  table:\n    fill-height: 40\n',
+      ),
+    ).stylesheet;
+    const styled = rows((await build(text, sheet)).documentXml);
+    expect(styled[1]).toContain('<w:trHeight w:val="800" w:hRule="atLeast"/>');
+  });
+
   it('writes a note as a table of one cell in the frame of its style (ADR 0157)', async () => {
     const sheet = parseStylesheet(
       `${STYLESHEET_TEXT}\nnote-styles:\n  note:\n    padding: 6\n  warning:\n    based-on: note\n    border: { width: 1, color: brand }\n    background: surface\n`,

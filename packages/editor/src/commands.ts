@@ -45,6 +45,7 @@ import {
   planParagraph,
   planSetView,
   planColumnAlign,
+  planColumnFill,
   planInsertNote,
   planNoteKind,
   planStanzaBlock,
@@ -161,6 +162,13 @@ export type EditorCommand =
       readonly table: string;
       readonly column: number;
       readonly align: ColumnAlign;
+    }
+  /** Whether a column of the table with an ID is space to fill in by hand, from its menu (ADR 0172). */
+  | {
+      readonly type: 'set-column-fill';
+      readonly table: string;
+      readonly column: number;
+      readonly byHand: boolean;
     }
   /**
    * A row, which in a table of records gets the next key of its type's sequence (B-393); the
@@ -304,6 +312,8 @@ function plan(
       return planNoteKind(state, command.kind);
     case 'set-column-align':
       return planColumnAlign(state, command.table, command.column, command.align);
+    case 'set-column-fill':
+      return planColumnFill(state, command.table, command.column, command.byHand);
     case 'insert-caption':
       return planInsertCaption(state, stylesheet);
     case 'define-term':

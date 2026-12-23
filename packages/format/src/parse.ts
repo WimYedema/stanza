@@ -11,6 +11,7 @@ import {
   plainCellInlines,
   type Block,
   type ColumnAlign,
+  type ColumnFill,
   NOTE_KINDS,
   type CellBlock,
   type Note,
@@ -528,7 +529,12 @@ function annotateBlock(
       token,
     );
   }
-  const aligned = withAlign(state, block, annotation.align, token);
+  const aligned = withFill(
+    state,
+    withAlign(state, block, annotation.align, token),
+    annotation.fill,
+    token,
+  );
   if (annotation.widths === undefined) return identify(aligned, annotation);
   if (aligned.type !== 'table') {
     report(state, 'warning', 'widths-not-table', 'Widths apply to tables only.', token);
@@ -574,6 +580,34 @@ function withAlign(
     return block;
   }
   return { ...block, align };
+}
+
+/**
+ * A table with the columns its annotation leaves to fill in by hand (ADR 0172); a block that is no
+ * table, or a count that is not the count of columns, is reported and the words left out.
+ */
+function withFill(
+  state: State,
+  block: Block,
+  fill: readonly ColumnFill[] | undefined,
+  token: Token,
+): Block {
+  if (fill === undefined) return block;
+  if (block.type !== 'table') {
+    report(state, 'warning', 'fill-not-table', 'Fill applies to tables only.', token);
+    return block;
+  }
+  if (fill.length !== block.header.length) {
+    report(
+      state,
+      'warning',
+      'fill-mismatch',
+      'The number of words of fill differs from the number of columns.',
+      token,
+    );
+    return block;
+  }
+  return fill.every((each) => each === 'none') ? block : { ...block, fill };
 }
 
 function parseList(state: State, open: Token): Block {

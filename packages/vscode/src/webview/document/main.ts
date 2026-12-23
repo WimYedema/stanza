@@ -264,6 +264,17 @@ const columnMenu = createColumnMenu(element('column-menu'), {
     answered(command, editor.run(command));
     editor.focus();
   },
+  fill: (request, byHand) => {
+    if (editor === undefined) return;
+    const command = {
+      type: 'set-column-fill',
+      table: request.table,
+      column: request.column,
+      byHand,
+    } as const;
+    answered(command, editor.run(command));
+    editor.focus();
+  },
 });
 
 /** A top-level table of the document as the editor holds it, with the heading above it. */

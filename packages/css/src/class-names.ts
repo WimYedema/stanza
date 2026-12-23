@@ -53,6 +53,9 @@ export const FORM_LABEL_CLASS = 'stanza-form-label';
 /** The value cell of a form, drawn as a body cell, though the first one is in the header row. */
 export const FORM_VALUE_CLASS = 'stanza-form-value';
 
+/** An empty body cell of a column to fill in by hand (ADR 0172), as tall as the style's fill height. */
+export const FILL_CELL_CLASS = 'stanza-fill-cell';
+
 /**
  * The list of fields of a record in a section (ADR 0118), drawn as a key-value table in the table
  * style that a table without one has, as the build draws it.

@@ -18,6 +18,7 @@ import {
 import { addColumnAfter, TableMap } from '@tiptap/pm/tables';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { captionIndex } from './captions.js';
+import { isSpaceToFillNode } from './column-fill.js';
 import { planInsertCaption, selectedFigure } from './commands/figures.js';
 import { selectedView } from './commands/blocks.js';
 import { isRefusal } from './commands/plan.js';
@@ -144,7 +145,10 @@ function keyColumns(table: EditorNode, types: readonly RecordType[]): ReadonlySe
   return found;
 }
 
-/** Whether the row at `index` holds no text the author wrote (ADR 0166). */
+/**
+ * Whether the row at `index` holds no text the author wrote (ADR 0166). A row with space to fill in
+ * by hand is not empty (ADR 0172).
+ */
 export function rowIsEmpty(
   table: EditorNode,
   index: number,
@@ -154,7 +158,9 @@ export function rowIsEmpty(
   const keys = keyColumns(table, types);
   let empty = true;
   table.child(index).forEach((cell, _offset, column) => {
-    if (!keys.has(column) && !cellIsEmpty(cell)) empty = false;
+    // Space to fill in by hand is meant to be empty, so a row of it is kept (ADR 0172).
+    if (isSpaceToFillNode(table, cell, column)) empty = false;
+    else if (!keys.has(column) && !cellIsEmpty(cell)) empty = false;
   });
   return empty;
 }

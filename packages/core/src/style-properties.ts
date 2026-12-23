@@ -155,6 +155,8 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   { key: 'header-row', type: { kind: 'header-row' }, places: ['table-style'] },
   { key: 'banded-rows', type: { kind: 'banded-rows' }, places: ['table-style'] },
   { key: 'cell-padding', type: pt('non-negative'), places: ['table-style'] },
+  // The least height of a row with space to fill in by hand (ADR 0172).
+  { key: 'fill-height', type: pt('non-negative'), places: ['table-style'] },
   {
     key: 'paragraph-style',
     type: { kind: 'style-name', of: 'paragraph' },

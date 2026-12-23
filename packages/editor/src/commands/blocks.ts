@@ -6,6 +6,7 @@ import {
   breakStyles,
   maxHeadingLevel,
   type ColumnAlign,
+  type ColumnFill,
   type HeadingLevel,
   type NoteKind,
   type StyleName,
@@ -399,6 +400,50 @@ export function planColumnAlign(
     return refuse('not-applicable', 'The column is aligned so already.');
   }
   return done(state.tr.setNodeMarkup(found.pos, undefined, { ...found.node.attrs, align: value }));
+}
+
+/**
+ * Makes a column of the table with an ID space to fill in by hand, or not (ADR 0172), from the
+ * column's menu: the other columns keep theirs, and a table with none to fill in has no `fill`.
+ */
+export function planColumnFill(
+  state: EditorState,
+  table: string,
+  column: number,
+  byHand: boolean,
+): Plan {
+  let found: { node: EditorNode; pos: number } | undefined;
+  state.doc.descendants((node, pos) => {
+    if (found !== undefined) return false;
+    if (node.type.name === 'table' && node.attrs['id'] === table) {
+      found = { node, pos };
+      return false;
+    }
+    return true;
+  });
+  if (found === undefined) return refuse('not-applicable', 'The table is not in the document.');
+  if (found.node.attrs['form'] != null) {
+    return refuse('not-applicable', 'A form has no columns to fill in by hand.');
+  }
+  const columns = found.node.firstChild?.childCount ?? 0;
+  if (!Number.isInteger(column) || column < 0 || column >= columns) {
+    return refuse('invalid-argument', 'The table has no such column.');
+  }
+  const before: unknown = found.node.attrs['fill'];
+  const current = Array.isArray(before) ? (before as ColumnFill[]) : [];
+  const next = Array.from({ length: columns }, (_, index): ColumnFill =>
+    index === column ? (byHand ? 'by-hand' : 'none') : (current[index] ?? 'none'),
+  );
+  const value = next.every((each) => each === 'none') ? null : next;
+  if (JSON.stringify(value) === JSON.stringify(before ?? null)) {
+    return refuse(
+      'not-applicable',
+      byHand
+        ? 'The column is to fill in by hand already.'
+        : 'The column is not to fill in by hand.',
+    );
+  }
+  return done(state.tr.setNodeMarkup(found.pos, undefined, { ...found.node.attrs, fill: value }));
 }
 
 /** Inserts an empty note of a kind after the block at the cursor, or in place of an empty one. */

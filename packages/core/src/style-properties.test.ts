@@ -66,6 +66,7 @@ describe('the list of style properties', () => {
       'header-row',
       'banded-rows',
       'cell-padding',
+      'fill-height',
     ]);
     expect(propertyKeys('header-row')).toEqual([...text, 'background', 'repeat']);
     expect(propertyKeys('banded-rows')).toEqual(['odd', 'even']);

@@ -340,6 +340,25 @@ In the folder `technical-note`, in `documents\cache-design.stanza.md`.
 
 Expected: at step 1 the page zooms by its steps, and the word under the pointer stays where it is. At steps 2 and 3 the page follows the fingers as they move, at once and with no jumps, about the point between them, and the status bar shows the zoom as it changes; when the pinch ends it settles on the nearest step, which the status bar shows. It goes no smaller than 50% and no larger than 200%. VS Code's window does not zoom.
 
+<!-- stanza: #ehdghfpwzy -->
+### T-32: Space to fill in by hand
+
+- items: B-460
+- where: VS Code
+- result: Not run
+
+In the folder `new`, in the document of T-06.
+
+1. Under it, make a plain table with Table ▾, Empty table, with the header Name, Role, Signature and Date, and one row with a name and a role.
+1. Open the menu of the column Signature and choose Space to fill in, then do the same for Date. Look at the file.
+1. Open the menu of Signature again.
+1. Add a second row with + Row and leave it empty. Click in the text after the table. Then put the cursor in the Name cell of the first row and press Enter twice.
+1. Type a date in the Date cell of the first row.
+1. In the stylesheet, add `fill-height: 40` to the table style of the table. Look at the table, and at the style in the style editor.
+1. Build the document and open the DOCX in Word.
+
+Expected: at step 2 the empty cells of Signature and Date are light areas, taller than the others, with no text in them, and the annotation of the table reads `fill="- - by-hand by-hand"`. At step 3 "Space to fill in" is checked, with the tooltip "Leave the empty cells of this column to be filled in by hand, as for a signature."; choosing it again takes it off. At step 4 the empty row stays, and Enter goes down a row and does not leave the table. At step 5 the cell with the date is an ordinary cell. At step 6 the cells to fill in are taller, and the style editor shows Fill height 40. At step 7 the rows with space to fill in are at least that tall in Word, and their cells are empty.
+
 <!-- stanza: #24kh3shaxa -->
 ### T-29: The Properties tab shows first what the selection is
 

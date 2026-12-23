@@ -8,6 +8,7 @@ import {
   resolveCharacterStyle,
   resolveParagraphStyle,
   resolveTableStyle,
+  DEFAULT_FILL_HEIGHT_PT,
   validateStylesheet,
   VARIANT_MARKS,
   type ColorValue,
@@ -21,6 +22,7 @@ import {
 import {
   BREAK_CLASS,
   CAPTION_ATTRIBUTE,
+  FILL_CELL_CLASS,
   FORM_LABEL_CLASS,
   FORM_VALUE_CLASS,
   LIST_CLASS,
@@ -239,6 +241,14 @@ class Compiler {
       ['font-weight', '400'],
     ]);
     rules.push(this.rule([`${table} th`, `${table} td`], cells));
+    // A cell to fill in by hand is as tall as the fill height (ADR 0172); a cell's height is its
+    // least height, so a row with text in another cell can still grow.
+    rules.push(
+      this.rule(
+        [`${table} td.${FILL_CELL_CLASS}`],
+        new Map([['height', pt(style.fillHeightPt ?? DEFAULT_FILL_HEIGHT_PT)]]),
+      ),
+    );
     // The header cells: those of the header row, and the labels of a form (ADR 0113), whose first
     // value is in the header row of the table but is drawn as a body cell.
     const headerCells = [

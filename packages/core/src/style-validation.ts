@@ -566,6 +566,7 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
     }
     checkNotNegative(style.cellPaddingPt, `${path}.cell-padding`);
     checkNotNegative(style.spaceAfterPt, `${path}.space-after`);
+    checkNotNegative(style.fillHeightPt, `${path}.fill-height`);
     checkColor(style.bandedRows?.odd, `${path}.banded-rows.odd`);
     checkColor(style.bandedRows?.even, `${path}.banded-rows.even`);
     if (style.cellStyle !== undefined && !stylesheet.paragraphStyles.has(style.cellStyle)) {
