@@ -512,6 +512,8 @@ Built: `table-enter.ts` in the editor. Enter goes down a row in the same column,
 
 A cell marked as space to fill in by hand, such as the signature rows of a sign-off table: not empty, so it is kept (B-459) and passes the checks, drawn in the editor as a light area and in the DOCX as the cell with its height. How it is written, and whether it is a style of cell or a mark, needs an ADR first. Named by the product owner on 2026-12-21.
 
+Design: who and when: an author writes a sign-off table, or a list of attendees, whose cells are meant to be filled in on paper. Where: the column menu of the table (ADR 0145), next to Align, because it is about a column, as alignment is (principle 1); a sign-off table is set up once, so a menu is near enough (principle 5). It writes `fill="- - yes yes"` in the table's annotation, which the author sees in the file (principle 17). The words: the menu entry "Space to fill in", checked or not, with the tooltip "Leave the empty cells of this column to be filled in by hand, as for a signature." In each state: an empty cell of such a column is a light area, as tall as the table style's `fill-height`, with no placeholder text, so it does not look like text to delete (principle 4); a screen reader reads it as "To fill in by hand". A cell of the column with text in it is an ordinary cell. The header row never is. The keys: the column menu is reached as it is today; Enter in a row of such cells goes down a row and does not leave the table (ADR 0166). Not allowed: a single cell to fill in, in a column that is not; and a line or a box drawn by Stanza in the cell, which would be direct formatting; the table style's borders draw that. ADR 0172, proposed.
+
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review
 
