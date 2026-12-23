@@ -40,7 +40,7 @@ Reload VS Code after the install (Ctrl+Shift+P, Developer: Reload Window). When 
 <!-- stanza: #p0yt17k291 -->
 ### T-01: A new project has a title, on the page
 
-- items: B-425, B-423
+- items: B-425, B-423, B-437
 - where: VS Code
 - result: Not run
 
@@ -56,7 +56,7 @@ Expected: the page shows a title block with the document's title, and authors an
 <!-- stanza: #th2bqkymb5 -->
 ### T-02: The cover is edited in place
 
-- items: B-423
+- items: B-423, B-437
 - where: VS Code
 - result: Not run
 
@@ -104,7 +104,7 @@ Expected: after step 2 the template has a warning that documents on it show thei
 <!-- stanza: #46yhp54gvq -->
 ### T-05: Version and date from Git
 
-- items: B-29
+- items: B-29, B-436
 - where: Command line
 - result: Not run
 
@@ -117,7 +117,7 @@ In PowerShell, in the folder `imported-report`. `$stanza` is the command line of
 1. Open `documents\pump-test.stanza.md` in VS Code.
 1. Build twice more, and compare the files with `Get-FileHash build\documents\*.docx` after each.
 
-Expected: at step 2 the header shows "rev. draft" and the date of the commit. At step 3 it shows "rev. 1.0". At step 4 it shows "rev. 2.0", then the date 2 January 2027, in the stylesheet's pattern. The document editor shows "rev. 1.0" and the date of the commit, as the build without options does. Nothing comes from the clock: the two builds give the same hashes.
+Expected: at step 2 the header shows "rev. draft" and the date of the commit. At step 3 it shows "rev. 1.0", though the build of step 2 wrote the folder `build`. At step 4 it shows "rev. 2.0", then the date 2 January 2027, in the stylesheet's pattern. The document editor shows "rev. 1.0" and the date of the commit, as the build without options does. Nothing comes from the clock: the two builds give the same hashes.
 
 <!-- stanza: #0n64jhj1yh -->
 ## Tables as data
@@ -125,7 +125,7 @@ Expected: at step 2 the header shows "rev. draft" and the date of the commit. At
 <!-- stanza: #mbxezkw53v -->
 ### T-06: A table becomes data from a column
 
-- items: B-411, B-430, B-433, B-447
+- items: B-411, B-430, B-433, B-447, B-441
 - where: VS Code
 - result: Not run
 
@@ -137,12 +137,12 @@ In the folder `new`, in its first document.
 1. In the notification, choose Undo.
 1. Choose Number again. Put the cursor in the table, and in the Row section of the Properties tab tick Show keys.
 
-Expected: at step 2 the table becomes data at once, and a notification offers Undo. The new record type is in `types\`, and `data` in `stanza.yaml` gets nothing. Undo takes both back. The numbers are a Number and aligned right, and the repeated words are a Choice. With no column that can be the ID, the rows get Stanza's own, which is not shown; Show keys, in the Properties tab and not in the menu ▾, draws it in the margin.
+Expected: at step 2 the table becomes data at once, and a notification offers Undo. The new record type is in `types\`, and `data` in `stanza.yaml` gets nothing. Undo takes both back, and leaves no file in `types\`. The numbers are a Number and aligned right, and the repeated words are a Choice. With no column that can be the ID, the rows get Stanza's own, which is not shown; Show keys, in the Properties tab and not in the menu ▾, draws it in the margin.
 
 <!-- stanza: #gjqgz8ct69 -->
 ### T-07: Set column types, and an existing type
 
-- items: B-411, B-412, B-452
+- items: B-411, B-412, B-452, B-440
 - where: VS Code
 - result: Not run
 
@@ -151,8 +151,9 @@ In the same document as T-06.
 1. Type another table, and use Set column types… from the menu ▾ of a header cell, or from the hint on the table.
 1. Change the type of a column and Required, then write them.
 1. Type a third table whose headers are the same as those of the table of T-06, and use Set column types… on it.
+1. Move it to the end of the document, put the cursor after it and type a word.
 
-Expected: at step 1 the Properties tab shows the name, each column's type, Required and the ID before anything is written. At step 3 it offers the type of T-06, and asks whether the rows join its set or are a set of their own. A menu ▾ opened near the bottom of the window opens upward, in sight.
+Expected: at step 1 the Properties tab shows the name, each column's type, Required and the ID before anything is written. At step 3 it offers the type of T-06, and asks whether the rows join its set or are a set of their own. A menu ▾ opened near the bottom of the window opens upward, in sight. At step 4 the word starts a new paragraph after the table.
 
 <!-- stanza: #ykfbypf408 -->
 ### T-08: Column alignment
@@ -226,7 +227,7 @@ Expected: at step 1 "+ Row", "+ Column" and "+ Caption" stand under the table in
 <!-- stanza: #azkjvh1pe0 -->
 ### T-11: Notes and warnings
 
-- items: B-420
+- items: B-420, B-442
 - where: VS Code
 - result: Not run
 
@@ -239,7 +240,7 @@ In any document, such as the first document of `new`.
 1. Choose Insert ▸ Note, and change its kind in the Properties tab.
 1. Open the file as text.
 
-Expected: the five kinds of note are offered, Note first. Enter makes the paragraph a note in a frame, and one Ctrl+Z takes it back. "> 100 users" stays text. The file has `> [!WARNING]`, which reads as a note on GitHub.
+Expected: the five kinds of note are offered, Note first. Enter makes the paragraph a note in a frame, and one Ctrl+Z takes it back. "> 100 users" stays text. The file has `> [!WARNING]`, which reads as a note on GitHub. With the cursor in a note, the Properties tab and the toolbar offer only what applies to it: no Style section and no Paragraph menu whose choices do nothing.
 
 <!-- stanza: #ft96wrcqp2 -->
 ### T-12: A typed web address becomes a link
@@ -258,7 +259,7 @@ Expected: the address becomes a link, without the full stop. Backspace straight 
 <!-- stanza: #8gk2say4wv -->
 ### T-13: References to other documents
 
-- items: B-125, B-449
+- items: B-125, B-449, B-444
 - where: VS Code
 - result: Not run
 
@@ -269,12 +270,12 @@ In the folder `new`, after T-03, so the project has two documents.
 1. Choose that heading.
 1. Run Stanza: Build Project and open the DOCX in Word. Click the reference.
 
-Expected: the list is grouped. This document comes first, with its headings, figures and tables, and the rows under their table; then each other document under its title. The arrow keys skip the group names. A search keeps the documents with a match. The reference goes to the heading of the other document, and in Word it links to the other file.
+Expected: the list is grouped. This document comes first, with its headings, figures and tables, and the rows under their table; then each other document under its title. The arrow keys skip the group names. A search keeps the documents with a match. The reference goes to the heading of the other document, and in Word it links to the other file. The notification of Stanza: Build Project goes away when the build is done.
 
 <!-- stanza: #351x967apd -->
 ### T-14: References in the fields of records
 
-- items: B-410
+- items: B-410, B-439
 - where: VS Code
 - result: Not run
 
@@ -284,7 +285,7 @@ Open the folder `docs` and `documents\backlog.stanza.md`.
 1. Point at it, then Ctrl+click it.
 1. Open the file as text.
 
-Expected: the key is drawn as a link to that item at once, without a step of its own. Pointing at it shows the item's title, and Ctrl+click opens the item. The file has the key as typed, not a link.
+Expected: the key is drawn as a link to that item at once, without a step of its own. Pointing at it shows the item's title, and Ctrl+click opens the item. The file has the key as typed, not a link. While the key is being typed, no part of it becomes a link, and the cursor stays where the next letter goes.
 
 <!-- stanza: #nx4fjp7n9n -->
 ## Hints
@@ -397,7 +398,7 @@ Expected: at step 1 the Properties tab opens with the focus on the first control
 <!-- stanza: #kjk7bb6khv -->
 ### T-18: The words of the editor
 
-- items: B-426
+- items: B-426, B-443
 - where: VS Code
 - result: Not run
 
@@ -408,7 +409,7 @@ In the folder `new`, after T-06, and in the folder `docs`.
 1. Click the root of the path bar and read the document's properties.
 1. Open the data editor and `stanza.yaml`.
 
-Expected: the Properties tab speaks of rows, columns, properties, Checkbox, Choice, Link to and ID, not of records, fields, keys or data sets. The data editor and `stanza.yaml` keep the model's words.
+Expected: the Properties tab speaks of rows, columns, properties, Checkbox, Choice, Link to and ID, not of records, fields, keys or data sets. The path bar and the document's properties use the same words, with no `recordField` or `recordChoice`. The data editor and `stanza.yaml` keep the model's words.
 
 <!-- stanza: #kg05msx9pz -->
 ### T-19: The style editor shows first what an author decides
@@ -534,7 +535,7 @@ Expected: each term goes into the terms document in its place in the order of th
 <!-- stanza: #ctrc22v4bb -->
 ### T-26: The glossary, and terms in the build
 
-- items: B-161, B-451
+- items: B-161, B-451, B-438
 - where: VS Code
 - result: Not run
 
