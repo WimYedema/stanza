@@ -19,7 +19,7 @@ They aim at three things: a contract that is quick to read, easy to test, and ha
 <!-- stanza: #kgkf4tqt5b -->
 ### 1. Offer only what another component uses now
 
-A name enters the contract when another component needs it, and leaves when none does. Nothing is offered for later, or only for the package's own tests.
+A name enters the contract when another component needs it, and leaves when none does. Nothing is offered for later, or only for the package's own tests. When in doubt, leave it out: adding a name later is easy, and taking one away means changing everyone who came to use it.
 
 *Why:* every name is something to read, to keep and to test. When these principles were written, about 150 of the 572 names of `core` were used in no other package's source.
 
@@ -75,18 +75,35 @@ Each function or message of a contract has a test through the contract, not past
 
 *Why:* the tests show the next reader how to use it. A contract that is hard to test this way is too large, or breaks principle 5.
 
+<!-- stanza: #kpnbad5532 -->
+### 9. Settle the shape first, and start strict
+
+The shape is the names, the types and who gives what to whom. It is settled before anything is built on it, by writing the calls of the items that need it. The constraints on the values start strict and are loosened when an item needs it.
+
+- A rule that will not change is part of the shape, as a type (3). A rule that may change, such as which values a field allows, is checked when it is called, and the refusal says why (6).
+- Accepting more is safe for the callers there are. Accepting less, or answering with something new, is not: that is a change of meaning (10).
+
+*Why:* a constraint is changed in one place, a shape in every caller.
+
 <!-- stanza: #5d92sa5pk8 -->
-### 9. Change it in the open
+### 10. Change it in the open
 
 A change of meaning gets a new name or a new type, so that every caller stops compiling and is looked at. The old form goes in the same pull request, since all callers are in this repository.
 
 *Why:* the same name with another meaning passes every check and is wrong only in use.
 
+<!-- stanza: #rcvtrntape -->
+## When a contract is done
+
+A contract is done when nobody needs to read the code behind it to know what it does. The names, the types and the comments say what it does, what it accepts, what comes back when it fails, and what cannot be seen from a type, such as a unit or whether a count starts at 1.
+
+This can be tried. Someone who has not seen the code, an agent with only the contract, writes the calls that the item needs and says what each returns. Each question they have, and each wrong guess, is a fault in the contract, not in the reader. A Contract task does this before its Build tasks start.
+
 <!-- stanza: #5c129gfmkg -->
 ## Before a contract is added or changed
 
 1. Which component needs it now, and for which item?
-1. Can its use be understood from the name, the types and one sentence?
+1. Which of its rules may change, and are those outside its shape?
 1. What is the easiest way to use it wrongly, and what stops that?
 1. What does the caller get when it fails?
 1. Can it be tested with plain values?
@@ -112,6 +129,6 @@ The record is named by its key (4), the values have names (3), and a key that do
 <!-- stanza: #y88revdjt9 -->
 ## What checks them
 
-Most of these need judgement: the architect applies them to each Contract task and in review. Two can be checked by a script. The names that no other component uses (1) can be listed, with the types that a used name needs left out of the list. The number of parameters and the boolean ones (3) can be a lint rule for what an `index.ts` offers.
+Most of these need judgement: the architect applies them to each Contract task and in review. Three can be checked by a script. The names that no other component uses (1) can be listed, with the types that a used name needs left out of the list. The number of parameters and the boolean ones (3) can be a lint rule for what an `index.ts` offers. The names without a comment can be listed: 146 of the 572 of `core` when this was written.
 
 Contracts that existed before these principles are not rewritten for them. They are brought in line when a task changes them.
