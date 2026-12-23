@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Caption buttons under figures and views"
 type: "adr"
+decided: "2026-12-23"
 items:
   - "B-461"
 number: "0170"
@@ -11,7 +12,7 @@ packages:
 refines:
   - "0166"
   - "0167"
-status: "Proposed"
+status: "Accepted"
 summary: "A selected figure or view without a caption has + Caption under it, as a table has, and the Caption section of a table, a figure and a view is under More in the Properties tab."
 topic: "Editor"
 ---
