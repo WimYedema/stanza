@@ -6,6 +6,7 @@ import { StanzaEditorProvider } from './provider.js';
 import { ProjectDiagnostics } from './project-diagnostics.js';
 import { registerZoomCommands } from './zoom-status.js';
 import { findStyle, registerStyleCommands } from './style-commands.js';
+import { registerShowProperties } from './show-properties-command.js';
 import { fakePanel, fromWebview, reset, world } from './vscode-fake.testing.js';
 import {
   CANONICAL,
@@ -427,5 +428,36 @@ describe('Apply Style… and Apply Character Style… (ADR 0168)', () => {
     expect(findStyle(STYLES.paragraph, ' note ')?.name).toBe('note');
     expect(findStyle(STYLES.paragraph, 'NOTE')?.name).toBe('note');
     expect(findStyle(STYLES.paragraph, 'x')).toBeUndefined();
+  });
+});
+
+describe('Stanza: Show Properties (ADR 0167)', () => {
+  it('asks the editor in front to show its Properties tab', async () => {
+    reset({ ...files(), [DOCUMENT]: CANONICAL }, DOCUMENT, CANONICAL, '\n');
+    const provider = newProvider();
+    registerShowProperties(() => provider.showPropertiesInActive());
+    provider.resolveCustomTextEditor(
+      world.document as unknown as vscode.TextDocument,
+      fakePanel() as unknown as vscode.WebviewPanel,
+    );
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect((world.posted as HostMessage[]).some((m) => m.type === 'init')).toBe(true);
+    });
+    await world.commandHandlers.get('stanza.showProperties')?.();
+    await settled(() => {
+      expect((world.posted as HostMessage[]).filter((m) => m.type === 'show-properties')).toEqual([
+        { type: 'show-properties' },
+      ]);
+    });
+  });
+
+  it('says what to do when no Stanza editor is in front', async () => {
+    reset({ ...files(), [DOCUMENT]: CANONICAL }, DOCUMENT, CANONICAL, '\n');
+    registerShowProperties(() => false);
+    await world.commandHandlers.get('stanza.showProperties')?.();
+    expect(world.infos.at(-1)).toBe(
+      'Stanza: open a document in the Stanza editor to show its properties.',
+    );
   });
 });

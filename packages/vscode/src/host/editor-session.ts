@@ -224,6 +224,13 @@ export class EditorSession {
     this.enqueue(() => this.post({ type: 'zoom', request }));
   }
 
+  /** Asks the webview to show its Properties tab, with the focus in it (ADR 0167). */
+  showProperties(): boolean {
+    if (this.shown !== 'editor') return false;
+    this.enqueue(() => this.post({ type: 'show-properties' }));
+    return true;
+  }
+
   /** Asks the webview to apply a style by name to its selection (ADR 0168). */
   applyStyle(family: StyleFamilyView, style: string): void {
     this.enqueue(() => this.post({ type: 'apply-style', family, style }));

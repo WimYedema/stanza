@@ -251,7 +251,8 @@ export function createInspector(options: InspectorOptions): Inspector {
   panel.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && drawer) {
       event.preventDefault();
-      closeDrawer(true);
+      // A tab that put the focus back in the text itself keeps it there (ADR 0167).
+      closeDrawer(panel.contains(document.activeElement));
     }
   });
 

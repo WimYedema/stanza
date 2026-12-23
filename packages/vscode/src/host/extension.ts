@@ -34,6 +34,7 @@ import { SAVED_SCHEME, StylesEditorProvider, savedVersionProvider } from './styl
 import { activationLine, clockNow, timingFile } from './startup-times.js';
 import { registerZoomCommands } from './zoom-status.js';
 import { registerStyleCommands } from './style-commands.js';
+import { registerShowProperties } from './show-properties-command.js';
 
 export function activate(context: vscode.ExtensionContext): void {
   const start = clockNow();
@@ -83,6 +84,7 @@ export function activate(context: vscode.ExtensionContext): void {
     registerEditStyles(() => editors.editStylesFromActive()),
     ...registerZoomCommands(editors),
     ...registerStyleCommands(editors),
+    registerShowProperties(() => editors.showPropertiesInActive()),
     registerNewProject(),
     registerNewDocument(),
     ...registerDocumentListCommands(diagnostics),

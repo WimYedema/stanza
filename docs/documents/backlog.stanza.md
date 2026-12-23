@@ -253,10 +253,13 @@ Built: T-03 makes the document with the title "Pump test" and types the same hea
 
 - size: M
 - depends-on: B-459
+- done: 2026-12-23
 
 An author found the Properties tab too crowded to find what they needed, and the product owner agreed (2026-12-21). The tab draws up to 18 sections in one fixed order. The style comes first and what the selection holds comes later. Sections with nothing to say take as much room as those that do. Character styles can be applied only there. Not found by the acceptance test, but part of 0.7.0 (product owner, 2026-12-21).
 
 Design: `design-properties-tab`. Every selection gets three bands: the way up on one line, then a First band with the node's problems and what it holds, then More (n) with the rest, as in the style editor (ADR 0155). Checks become "Problems here", drawn only when there is a problem. The Hint section goes. Appearance moves under More, and Edit style moves next to the style. Character styles get a menu in the top bar and a command each. Stanza: Show Properties (`Alt+Enter`) opens the tab from the keyboard. Agreed with the product owner on 2026-12-21, character styles included, and recorded in ADR 0167.
+
+Built: in three parts. (a) `object-tab.ts` draws the way up on one line, the First band by the kind of selection (`firstKeys`), and More (n); each First-band heading folds its section, kept per person in the webview state; More opens for a refused mark and for a hint's action under it. "Problems here" replaces Checks; the Hint section is gone; Edit style is next to the style; Reference is one line, with the Bookmark under More. A selected figure or view without a caption has "+ Caption" under it, as a table has, and Caption is under More for all three (ADR 0170). (b) The top bar has `Aa ▾`, the Character style menu, after Link (ADR 0171), and the commands Stanza: Apply Style… and Stanza: Apply Character Style… (ADR 0168). (c) Stanza: Show Properties, on Alt+Enter while a Stanza editor is in front, opens the Properties tab with the focus on the first control of its First band; Escape there puts the focus back in the text.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Working in components

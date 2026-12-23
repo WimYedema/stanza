@@ -378,6 +378,22 @@ In the folder `technical-note`, in `documents\cache-design.stanza.md`, with a st
 
 Expected: at step 1 the tooltip reads "Character style: apply one to the selection", the menu lists the character styles by their labels, and the chosen one is applied to the word. At step 2 it is marked as on, and choosing it again removes it. At step 3 a list of the character styles opens and the style is applied. At step 4 a list of the paragraph styles opens and the paragraph takes the style. At step 5 the key applies the style with no list; with an unknown name a message names it and nothing changes. At step 6 the ⋯ menu lists the character styles with the marks. The Command Palette has the two commands, not one per style.
 
+<!-- stanza: #54b95j62jn -->
+### T-31: The Properties tab from the keyboard
+
+- items: B-461
+- where: VS Code
+- result: Not run
+
+In the folder `risk-register`, in `documents\register.stanza.md`.
+
+1. Put the cursor in a paragraph and press Alt+Enter.
+1. Press Tab a few times, then Escape.
+1. Make the window narrow, so that the inspector is a drawer, and do steps 1 and 2 again.
+1. Ctrl+Shift+P, and look for Stanza: Show Properties.
+
+Expected: at step 1 the Properties tab opens with the focus on the first control of the First band, the style list, and a screen reader names it. At step 2 Tab goes through the controls of the tab, and Escape puts the focus back in the text where it was. At step 3 the drawer opens with the focus in it, and Escape closes it with the focus back in the text. At step 4 the command is there, with Alt+Enter beside it.
+
 <!-- stanza: #kjk7bb6khv -->
 ### T-18: The words of the editor
 
