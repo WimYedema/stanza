@@ -822,6 +822,8 @@ Built (ADR 0153): the token `version`, and a new token `date`, of headers, foote
 
 Revision history table from Git: version, date and change, taken from the tags of the repository and their messages (or from a file in the project), as a typed table, so that nobody types it by hand and a tagged revision reproduces it. The date is the date of the tag, never the clock. Depends on item 29 (build info) and items 207 and 280. ADR first. Added after the table discussion of 2026-11-13.
 
+Design: who and when: an author who wants a revision history at the front of a document, kept in step with the releases. Where: a view, as any table drawn from data (principle 1): the author writes ` ```stanza-view ` with `data: revisions`, and the menus get no new entry. It is drawn read-only, with the version, date and change columns named "Version", "Date" and "Change", and its rows link to nothing, as they are not in the project. In each state: in Git with tags, the rows; with none, the empty table and the note "No revisions: the project has no version tags in Git."; while Git is read, the view as last drawn. The keys: as for any view. Nothing is written to a file (principle 17); to change a row, the author changes the tag's message in Git. ADR 0173, accepted on 2026-12-23.
+
 <!-- stanza: #pxzw62tv0v -->
 ### B-53: VS Code commands in the Command Palette
 
