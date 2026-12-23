@@ -2,7 +2,8 @@
 // type is declared in `packages/vscode/src/shared/`, and the lines outside it that send it
 // (`type: 'name'`) or handle it (`case 'name'`, `.type === 'name'`).
 // Usage: node scripts/trace-message.mjs review-threads   one message
-//        node scripts/trace-message.mjs                  the declared types never sent or handled
+//        node scripts/trace-message.mjs                  the declared types never sent or
+//                                                handled, which fails `npm run check` (ADR 0174)
 // Tests are left out. Needs no build.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -73,6 +74,6 @@ if (name !== undefined) {
       `${type}: ${!sent && !handled ? 'never sent or handled' : sent ? 'never handled' : 'never sent'}`,
     );
   }
-  if (quiet)
-    console.log(`Each of the ${String(declared.size)} declared types is sent and handled.`);
+  if (!quiet) process.exitCode = 1;
+  else console.log(`Each of the ${String(declared.size)} declared types is sent and handled.`);
 }

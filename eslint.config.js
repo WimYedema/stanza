@@ -5,6 +5,30 @@ const restrictImports = (group, message) => ({
   'no-restricted-imports': ['error', { patterns: [{ group, message }] }],
 });
 
+/**
+ * The rule of a part of the webviews (ADR 0174): it may not import the host, the `others` among the
+ * webviews, or the `protocols` of another editor.
+ */
+const webview = (name, others, protocols) => ({
+  files: [`packages/vscode/src/webview/${name}/**/*.ts`],
+  ignores: ['**/*.test.ts'],
+  rules: restrictImports(
+    [
+      '@stanza/*',
+      '!@stanza/core',
+      '!@stanza/css',
+      '!@stanza/format',
+      '!@stanza/editor',
+      'vscode',
+      'node:*',
+      '**/host/**',
+      ...others.map((other) => `../${other}/**`),
+      ...protocols.map((protocol) => `../../shared/${protocol}`),
+    ],
+    `webview/${name} may import core, css, format, the editor, its own protocol and webview/shared, and not vscode, Node, the host or another webview (ADR 0174).`,
+  ),
+});
+
 export default tseslint.config(
   {
     ignores: [
@@ -93,35 +117,24 @@ export default tseslint.config(
       'project may import core, format, export-docx and import-docx, and no Node built-ins.',
     ),
   },
+  // The components of the extension (ADR 0174): the host and the webviews meet only in the protocol.
   {
     files: ['packages/vscode/src/host/**/*.ts'],
     ignores: ['**/*.test.ts'],
     rules: restrictImports(
-      ['@stanza/*', '!@stanza/core', '!@stanza/format', '!@stanza/project'],
-      'The host side of the extension may import core, format and project, and not the editor.',
+      ['@stanza/*', '!@stanza/core', '!@stanza/format', '!@stanza/project', '**/webview/**'],
+      'The host side of the extension may import core, format, project and the protocol, and not the editor or a webview.',
     ),
   },
-  {
-    files: ['packages/vscode/src/webview/**/*.ts'],
-    ignores: ['**/*.test.ts'],
-    rules: restrictImports(
-      [
-        '@stanza/*',
-        '!@stanza/core',
-        '!@stanza/css',
-        '!@stanza/format',
-        '!@stanza/editor',
-        'vscode',
-        'node:*',
-      ],
-      'The webview may import core, css, format and the editor, and not vscode or Node.',
-    ),
-  },
+  webview('document', ['styles', 'data'], ['styles-protocol.js', 'data-protocol.js']),
+  webview('styles', ['document', 'data'], ['protocol.js', 'protocol/**', 'data-protocol.js']),
+  webview('data', ['document', 'styles'], ['protocol.js', 'protocol/**', 'styles-protocol.js']),
+  webview('shared', ['document', 'styles', 'data'], []),
   {
     files: ['packages/vscode/src/shared/**/*.ts'],
     ignores: ['**/*.test.ts'],
     rules: restrictImports(
-      ['@stanza/*', 'vscode', 'node:*'],
+      ['@stanza/*', 'vscode', 'node:*', '**/host/**', '**/webview/**'],
       'The messages are plain data and import nothing.',
     ),
   },

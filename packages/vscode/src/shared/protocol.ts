@@ -4,6 +4,7 @@
  * directions are plain data; what the webview sends is untrusted, so the host checks it with
  * `parseWebviewMessage`.
  */
+export { isReason, type Reason } from './common-protocol.js';
 export * from './protocol/host-messages.js';
 export * from './protocol/webview-messages.js';
 export * from './protocol/document.js';

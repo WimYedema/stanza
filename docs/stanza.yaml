@@ -63,10 +63,24 @@ record-types:
     fields:
       number: { type: text, sequence: 'W-00', required: true }
       title: { type: text, required: true }
-      # The components are the packages until the components ADR (B-457) names them.
+      # The components of ADR 0174: the packages, with vscode split into six.
       component:
         type: choice
-        values: [core, format, css, export-docx, import-docx, project, cli, editor, vscode]
+        values:
+          - core
+          - format
+          - css
+          - export-docx
+          - import-docx
+          - project
+          - cli
+          - editor
+          - vscode-host
+          - vscode-protocol
+          - webview-document
+          - webview-styles
+          - webview-data
+          - webview-shared
         required: true
       # A release is added here when its tasks are planned, so a view can filter on it.
       release: { type: choice, values: ['0.8.0'], required: true }

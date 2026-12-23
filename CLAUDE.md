@@ -5,16 +5,16 @@ Stanza is a VS Code editor and toolchain for documents in a Markdown dialect, wi
 ## Commands
 
 - Run tests and checks from PowerShell after `Set-Location 'C:\Users\wimye\git\phrase'`. From a lowercase `c:\` path every Vitest file fails with "reading 'config'"; that is not a broken install. On Linux, as in a cloud session, run the same npm commands from the repository root.
-- `npm run check` before every commit: build, typecheck tests, tests, lint, prettier, docs check.
+- `npm run check` before every commit: build, typecheck tests, tests, lint, prettier, the messages of the protocol, docs check.
 - `npx vitest run <file>` for one test file. The CLI runs from `packages/cli/dist/main.js`, so `npm run build` after source changes.
 - `npm run examples` builds the example projects; `npm run docs:fix` assigns IDs in `docs/`.
 - `node scripts/module-map.mjs [folder]` (`npm run map`) prints each source file with the first sentence of the comment that describes it: read it before opening files to find where something lives. A new source file starts with a doc comment that says what it holds; `docs:check` fails without one.
-- `node scripts/trace-message.mjs <type>` lists where a message between the extension host and a webview is declared, sent and handled; with no type, the declared ones never sent or handled.
+- `node scripts/trace-message.mjs <type>` lists where a message between the extension host and a webview is declared, sent and handled; with no type, the declared ones never sent or handled, which is part of `npm run check`.
 - `node scripts/cover-rows.mjs <project or stylesheet>` prints where the cover rows of each page template sit on the page and what is in them; check a cover layout with it before rendering anything in Word.
 
 ## Packages
 
-`core` model, validation, no IO · `format` YAML and Markdown parse and write, stylesheet text edits · `css` browser CSS · `export-docx` DOCX through the `docx` library · `import-docx` Word to Stanza, and covers from templates · `project` storage port, loading, build, import commands · `cli` · `editor` ProseMirror editor · `vscode` extension host and webview.
+`core` model, validation, no IO · `format` YAML and Markdown parse and write, stylesheet text edits · `css` browser CSS · `export-docx` DOCX through the `docx` library · `import-docx` Word to Stanza, and covers from templates · `project` storage port, loading, build, import commands · `cli` · `editor` ProseMirror editor · `vscode` the extension: `src/host`, the messages in `src/shared`, and `src/webview` with `document`, `styles`, `data` and what they share. These are components too (ADR 0174): lint rules hold what each may import.
 
 ## Documentation
 

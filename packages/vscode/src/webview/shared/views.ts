@@ -1,4 +1,4 @@
-import type { Reason } from '../../shared/protocol.js';
+import type { Reason } from '../../shared/common-protocol.js';
 
 export interface RefusedActions {
   readonly format: () => void;

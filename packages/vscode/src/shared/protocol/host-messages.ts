@@ -2,6 +2,7 @@
  * The messages from the extension host to the document editor's webview, and their parser, which
  * the webview runs on what it receives.
  */
+import { type Reason, isReason } from '../common-protocol.js';
 import { NODE_ID, isRecord, isStringList } from './checks.js';
 import { type DroppedImage, parseImages } from './images.js';
 import {
@@ -25,12 +26,10 @@ import {
   type InlineDiagnostic,
   MAX_TEXT_LENGTH,
   type MetadataField,
-  type Reason,
   SECTION_ACTIONS,
   type SectionActionView,
   type ZoomRequestView,
   isFigurePurpose,
-  isReason,
   isZoomSetting,
   isStyleFamily,
   type StyleFamilyView,
