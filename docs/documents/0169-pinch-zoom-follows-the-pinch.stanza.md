@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Pinch zoom follows the pinch"
 type: "adr"
+decided: "2026-12-23"
 items:
   - "B-453"
 number: "0169"
@@ -9,7 +10,7 @@ packages:
   - "vscode"
 refines:
   - "0156"
-status: "Proposed"
+status: "Accepted"
 summary: "A pinch on a touchpad or a touchscreen zooms the page as the fingers move, about the point between them, and settles on the nearest step of the zoom when it ends; a notch of the wheel still takes one step."
 topic: "VS Code extension"
 ---
