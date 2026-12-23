@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Revision history from Git"
 type: "adr"
+decided: "2026-12-23"
 items:
   - "B-209"
 number: "0173"
@@ -13,7 +14,7 @@ packages:
 refines:
   - "0111"
   - "0153"
-status: "Proposed"
+status: "Accepted"
 summary: "A view with data: revisions draws the revision history from the version tags of the project's Git, each with its version, the date of the tag and its change, only the tags in the history of the commit that is built; never written into the file."
 topic: "Project and CLI"
 ---
