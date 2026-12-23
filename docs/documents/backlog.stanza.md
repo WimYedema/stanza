@@ -1116,8 +1116,11 @@ Semantic change summary by stable ID.
 ### B-161: Glossary of referenceable terms
 
 - size: M
+- done: 2026-12-23
 
 Glossary of referenceable terms, refined on 2026-12-16 with GitHub issue #44. A glossary is a data set of a record type that the project marks as its glossary: a term, its definition (rich text) and other forms, in a table (B-411) or in sections (B-413), so it needs no model of its own. In the editor: "Add to glossary" on a selection adds a record with the selected text as its term and puts the cursor in its definition; the definition of a term shows on hover and in the Properties tab. A use of a term is a reference to its record (ADR 0121), so it goes to the definition, and B-408 can show its text. Making links of the uses automatically, and checks of deprecated forms, are B-147; an index of the pages where terms are used is for later, after page numbers of targets (B-377).
+
+Built: the terms of a project and the glossary of a document (ADR 0158, #106); the terms document (ADR 0159, #108); uses of a term as plain text or a link to the glossary in the DOCX (B-438, #116); the definition on hover and Define term in place (B-450, ADR 0163, #132); the look of a glossary (B-451, ADR 0162, #131). Make reference lists the terms as a group of their own, and `stanza format` keeps a terms document in the order of the glossary. Left to other items: a list of terms in sections (B-413, which ADR 0159 leaves to open only), the text of a referred record (B-408), automatic links and deprecated forms (B-147), and an index of pages (after B-377). The acceptance tests T-24 to T-27 check it by hand.
 
 <!-- stanza: #t78zf0jh7z -->
 ### B-162: Landscape sections
