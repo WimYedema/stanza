@@ -23,6 +23,8 @@ The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use,
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
+The content of release 0.8.0 is the items with `release: 0.8`, agreed with the product owner on 2026-12-23. The goal, proposed on the same day: data takes the shape the author needs. Records live under any section, not only in whole documents (B-413, B-414, B-415, B-361); tables and views group, merge, sort and reorder without hand formatting (B-99, B-205, B-206, B-208, B-236, B-431, B-462, B-463, B-465); and a view can be unlocked to edit the data it shows (B-464). A smaller goal next to it: Stanza recognises more of the habits people bring from Word (B-345, B-349, B-351, B-333, B-347, B-348, B-376). B-457 comes first, since it splits `vscode`, which most of the release changes. B-127, B-159, B-185, B-197 and B-408 are refined in 0.8 and built later.
+
 <!-- stanza: #6g7nbwg1k8 -->
 ## Theme: Found by the acceptance test of 0.7.0
 
@@ -253,6 +255,7 @@ Built: T-03 makes the document with the title "Pump test" and types the same hea
 
 - size: M
 - depends-on: B-459
+- release: 0.7
 
 An author found the Properties tab too crowded to find what they needed, and the product owner agreed (2026-12-21). The tab draws up to 18 sections in one fixed order. The style comes first and what the selection holds comes later. Sections with nothing to say take as much room as those that do. Character styles can be applied only there. Not found by the acceptance test, but part of 0.7.0 (product owner, 2026-12-21).
 
@@ -278,6 +281,7 @@ Built: the skills `.claude/skills/architect` and `.claude/skills/ux-designer`; t
 
 - size: L
 - depends-on: B-456
+- release: 0.8
 
 The architect's first work: name the components and the contract of each, in an ADR, and make each contract a check that fails when it is broken (lint rules on imports, typed entry points, contract tests, the message trace of the webview protocol). `vscode` holds 34,000 of the 86,000 lines and is split first: the host, each webview, and the protocol between them. A task should need only its component and the contracts it uses; the ADR says how that was tried on three or four items of 0.8.0.
 
@@ -286,6 +290,7 @@ The architect's first work: name the components and the contract of each, in an 
 
 - size: S
 - depends-on: B-456
+- release: 0.8
 
 Record what each task cost, so the architect can see when the components or the process need to change, and calibrate the sizes. Claude Code's local transcripts hold the token usage of each step and the branch it ran on, but they are deleted after about 30 days and do not hold cloud sessions, so the numbers are written down when a task is done.
 
@@ -368,6 +373,7 @@ Built (ADR 0145): the hint "Set column types…" on a top-level table without a 
 ### B-413: Records under one section, design and ADR first
 
 - size: M
+- release: 0.8
 
 GitHub issue #67, 2026-12-14. Records in sections (ADR 0118) are every heading of one level in every document of a type, so the subsections of one section, such as the requirements under "Requirements" in a design note, cannot be records while the rest of the document is prose, and Create data set is not offered in a document that has a type (ADR 0127). Proposal: the record type travels with the section, as it does with a table. The annotation of a heading names it, `<!-- stanza: #rq4k2m8x1d records="requirement" -->`, and the headings one level below it, up to the next heading of its level or higher, are records of that type, with a field list and a body as ADR 0118 has them. The set names the section as it names a table, `{ source: 'design.stanza.md#rq4k2m8x1d' }`, and a reference names a record by key as for a row (ADR 0121). A document type's `records` stays as it is, for documents that are all records, such as the backlog. The ADR decides which field holds the body (the first `rich-text` field of the type, or a `body` in the annotation), whether a group level (ADR 0118) is possible here, and what a section of records inside a document type with `records` does: refused, or reported. Alternatives to weigh: `records: { under: <id> }` on the document type, which ties a type to one document; and a list of `records` per document type.
 
@@ -376,6 +382,7 @@ GitHub issue #67, 2026-12-14. Records in sections (ADR 0118) are every heading o
 
 - size: S
 - depends-on: B-413, B-426
+- release: 0.8
 
 The way in for sections, as the column menu of B-411 is for tables. The Properties tab of any heading has "+ Property", and a section that has a list of `name: value` lines, or whose siblings have one, shows them there. The first property added under a heading makes the headings at its level, under the same parent, the records of B-413 at once, with defaults: a record type named after the parent heading, its fields from the lines of the siblings, and a key only when the headings already start with one (ADR 0126). A line says what was written to `stanza.yaml`, with Undo. Create data set (ADR 0127) on such a section does the same with its questions, in any document; it writes `records="…"` into the parent heading's annotation rather than a document type. The hint of ADR 0134 offers it on such a section in a document that has a type too, where today it offers nothing. The Create data set of today, which makes a document type of a whole document, stays for a document without a type, and the ADR of B-413 says which of the two a heading at the top level offers.
 
@@ -384,6 +391,7 @@ The way in for sections, as the column menu of B-411 is for tables. The Properti
 
 - size: M
 - depends-on: B-411, B-413
+- release: 0.8
 
 A data set often starts as a table and outgrows it: a cell gets a paragraph, then a list. Turn into sections, in the Properties tab of a typed table, writes each row as a section of B-413 under a new heading with the table's caption as its text, with the same record type, the key in the heading (ADR 0126) and the longest text field as the body; Turn into a table does the reverse when no record has a body of more than one paragraph. References to rows (`#<table>/<key>`, ADR 0121) are written to the new section's ID in the project, and the set's `source` follows. One step for Undo in the document; the references in other documents are written and saved, and the action says how many before it does so. After B-411 and B-413.
 
@@ -401,8 +409,11 @@ Built: "Table from a list ▾" in the insert group of the top bar, and in the In
 ### B-99: Cell styles chosen by the content of the cell
 
 - size: M
+- release: 0.8
 
 Cell styles chosen by the content of the cell: named cell styles (background, and text properties such as bold) and rules on a table style, "a cell whose whole text equals X (trimmed, case-insensitive) gets cell style Y", resolved when rendering and exporting, so the document stays plain text. Compiled to the browser CSS and to cell shading in DOCX (generated output, centralised). ADR first, including whether a value without a rule is reported. Added at the request of the product owner. Weigh first a cell style per value of a choice field (ADR 0108), which fits the record types better, with matching on the text only for plain tables (product owner, 2026-12-06).
+
+23-12-2026: Decided: a cell style per value of a choice field first, such as the status of a backlog item; matching on the text only for plain tables, after it.
 
 <!-- stanza: #ze32acragw -->
 ### B-204: Tables, column alignment
@@ -418,6 +429,7 @@ Built (ADR 0154): `align="…"` in the annotation of a table, a word per column 
 ### B-431: Spike: numbers with units, aligned on their decimal mark
 
 - size: S
+- release: 0.8
 
 Something Word makes hard: numbers in a column aligned on their decimal mark, with their unit after them, without a decimal tab set by hand in each column. Proposed with the product owner on 2026-12-16, as a spike for release 0.7.0, before an ADR. The idea: a number field gets a `unit` and a number of `decimals` (the column menu of ADR 0145 guesses them); the file holds the plain number (`12.5`), as a reference field holds its key (ADR 0142); the editor and the build draw the unit, the stylesheet's decimal mark and digit groups (ADR 0111), and right-align the value, padded to the column's longest fraction with figure spaces (U+2007) and, for a whole number, a punctuation space (U+2008), so that with figures of one width the decimal marks and the units line up with no measuring. Check, and write up in `spike-findings`:
 
@@ -432,8 +444,13 @@ Informs B-204, which aligns columns, and an ADR for numbers with units. A unit o
 ### B-236: Label column width of cover tables
 
 - size: S
+- release: 0.8
 
 Label column width of cover tables: a table style property, for example `label-width: 90` (points) or `label-width: 25%`, that sets the width of the label column of a table of labels and values, the value column taking the rest. Today every cover table and title-block table (ADR 0089, ADR 0090) splits its two columns evenly. Corporate metadata tables nearly always have short labels ("Date:", "Doc. No:", "Author(s):") and long values (author lists, titles, document numbers), so an even split wastes half the width on the labels and wraps the values onto extra lines. On a cover that is worse than in the body: rows have fixed heights (ADR 0089), so a value that wraps is cut off by Word without a sign (item 231). The import cannot keep what the template has either: both the look-alike template of the `imported-report` example and the real technical report template checked for item 234 have a label column of about a fifth of the width, and the import has to drop it, which the example lists as a difference. A property of the table style, not of the entry, because it is a decision of the house style that all documents share, like the borders and the padding (no direct formatting). Export: the widths in `w:tblGrid` and `w:tcW` with a fixed layout, so that Word does not autofit them and the output stays deterministic; the same in the preview of the Pages panel. Import (ADR 0094): the width of the first column from `w:tblGrid` of the template, as a percentage of the table width. Later, the key-value layout of record types (item 207) can use the same property. Tables whose rows have different numbers of columns stay out, as for item 223. A short ADR, as an addition to ADR 0089. Found with the `imported-report` example, 2026-11-26. To be done with the other table work (product owner, 2026-11-27).
+
+22-12-2026: Isn't the cover table a regular form table? the label column width could be automatic for all form tables, couldn't it?
+
+23-12-2026: Not in the code: cover rows (ADR 0089) are page layout from the stylesheet, and forms (ADR 0113) are tables in the body. Both are tables of labels and values, so one table style property can serve both: `label-width`, with `auto` as the default, computed from the longest label and the font size, which keeps the output deterministic, since it comes from the input only. A cover needs a fixed width either way, since its rows have fixed heights.
 
 <!-- stanza: #b683f8apd8 -->
 ### B-149: Review dates: a `review-by` date in the front matter and a diagnostic when
@@ -447,6 +464,7 @@ Review dates: a `review-by` date in the front matter and a diagnostic when it ha
 ### B-205: Spike, merged cells in Word
 
 - size: S
+- release: 0.8
 
 Spike, merged cells in Word: generate long tables with `gridSpan` and `vMerge` and check in Word what happens across page breaks, with a repeated header row and with rows kept whole (ADR 0012), and with a group row. Write the findings up in `spike-findings`, as was done for the TOC. Informs items 206 and 208.
 
@@ -454,8 +472,11 @@ Spike, merged cells in Word: generate long tables with `gridSpan` and `vMerge` a
 ### B-206: Tables, group rows and footer row
 
 - size: M
+- release: 0.8
 
 Tables, group rows and footer row: a group row is a row whose only cell spans the whole width (requirements per category, a budget per phase), with its own style in the table style (background, text properties); a footer row style for totals. In a pipe table a group row is written as a row with the title in the first cell and the others empty, marked in the annotation, so that GitHub still shows a table. This covers most uses of item 169, which then stays for general merges and is reconsidered. ADR first: the dialect, `gridSpan` in DOCX, `colspan` in the CSS, the editor command. Item 205 first. Added after the table discussion of 2026-11-13.
+
+23-12-2026: One ADR with B-208 and B-463, grouping in tables and views: a view grouped by a field is drawn with group rows or with merged cells. The footer row is a style only, with no calculations yet (product owner).
 
 <!-- stanza: #60p3hptpvm -->
 ### B-168: Tables, header rows and columns
@@ -463,6 +484,10 @@ Tables, group rows and footer row: a group row is a row whose only cell spans th
 - size: S
 
 Tables, header rows and columns: more than one header row, and header columns, as attributes of the table in its annotation (ADR 0048), working in both forms of a table.
+
+22-12-2026: Is this still necessary with the data-driven tables we have now? I can conceive of multi-level columns and indices, but that's a bigger item than this.
+
+23-12-2026: Mostly covered: forms and the key-value layout of views draw a header column already. Proposed: close it, and write a new item, of size L, for column headings of more than one level and indices when they are needed.
 
 <!-- stanza: #rwxj88jmwr -->
 ### B-181: Example of data from a script
@@ -476,8 +501,13 @@ Example of data from a script: a fixture project in which a script writes a CSV 
 ### B-208: Tables, merge repeated values
 
 - size: M
+- release: 0.8
 
 Tables, merge repeated values: `merge-repeats` on a column merges adjacent equal values when rendering (`rowspan` in the CSS, `vMerge` in DOCX), while the file stays flat, one complete record per row, so that it diffs, sorts and reads as CSV. In the editor each row keeps its own value and only the rendering merges, so that one edit never changes several rows silently. An alternative rendering of the same property is a group row (item 206). A property of a view (item 280). Items 205 and 280 first.
+
+22-12-2026: This is a "group by" behavior I think. Align with [B-169](#m3cnh7cqx9).
+
+23-12-2026: Agreed: it is the grouping of a view, in one ADR with B-206 and B-463.
 
 <!-- stanza: #m3cnh7cqx9 -->
 ### B-169: Tables, merged cells
@@ -486,12 +516,17 @@ Tables, merge repeated values: `merge-repeats` on a column merges adjacent equal
 
 Tables, merged cells: `colspan` and `rowspan`, probably as a marker on the cell in the `stanza-table` body. ADR first.
 
+22-12-2026: superseded by other backlog items, like [B-208](#pk8y07q79n).
+
+23-12-2026: Proposed: close it as superseded by B-206 and B-208, which leaves merges in tables written by hand out on purpose.
+
 <!-- stanza: #b6dnk1gnmg -->
 ### B-361: Record fields drawn as a list
 
 - size: S
+- release: 0.8
 
-Record fields drawn as a list: a document type, or the stylesheet, chooses how the fields of a record in a section are drawn (ADR 0118): `table`, the key-value table of today, or `list`, each field as its label in a lead-in style, a tab and its value, with a hanging indent and a tab stop so that the values line up in one column; a label longer than the tab stop is followed by its value on the same line. A tab stop in DOCX and a grid of two columns in CSS. The file stays `- size: M` either way: it holds the name of the field and not its label, and a bold label would be a mark that is easy to break. It can use the lead-in style of B-345 but does not wait for it. Low priority (product owner, 2026-12-09).
+Record fields drawn as a list: a document type, or the stylesheet, chooses how the fields of a record in a section are drawn (ADR 0118): `table`, the key-value table of today, or `list`, each field as its label in a lead-in style, a tab and its value, with a hanging indent and a tab stop so that the values line up in one column; a label longer than the tab stop is followed by its value on the same line. A tab stop in DOCX and a grid of two columns in CSS. The file stays `- size: M` either way: it holds the name of the field and not its label, and a bold label would be a mark that is easy to break. It can use the lead-in style of [B-345](#phacs1ce0b) but does not wait for it. Low priority (product owner, 2026-12-09).
 
 <!-- stanza: #1fxzja0fmj -->
 ### B-459: Enter and buttons in a table, ADR first
@@ -560,6 +595,7 @@ Built (ADR 0143): in a document whose page template has no title matter and does
 
 - size: S
 - depends-on: B-331
+- release: 0.8
 
 Hint: on paste, a bold paragraph in a larger size than the text around it is the strongest cue of a heading, but the cleaner of ADR 0023 drops sizes before the detector of B-331 sees the paragraph. Decide whether the cleaner marks such a paragraph before it drops the size, so that the hint can offer a heading for it even when it is long or not bold, and whether the size tells the level. Split from B-331 on 2026-12-10.
 
@@ -567,6 +603,7 @@ Hint: on paste, a bold paragraph in a larger size than the text around it is the
 ### B-345: Lead-in variant: a bold short description before a longer text, design and ADR first
 
 - size: M
+- release: 0.8
 
 Lead-in variant: a style may declare a `lead-in` variant next to `strong` and `emphasis` (ADR 0026). It says how the leading strong run of a block looks in that style. Authors write a bold short description followed by a longer text, as in a list item `* **A short description.** An explanation`, or as a first paragraph that is entirely strong with the description indented below it. Only a style that declares the variant treats leading bold as a lead-in, so plain bold in `body` stays strong. The author chooses it per block: the style of a list in its annotation, a paragraph style such as `run-in` for a paragraph, or a cell style. The file keeps plain Markdown, and without the annotation the text reads as bold. The cost is one variant per style, not one style per combination. Only `strong` can be a lead-in, it is always the leading run of the block, and there are no variants of variants. The ADR decides the schema change, how the editor treats the strong mark in such a style (ADR 0023), and the DOCX export, since Word character styles do not depend on context and the exporter would write one per style that declares a lead-in. An optional diagnostic reports an item with no lead-in. The hint that offers it is item 349. Proposed 2026-12-09 with the product owner, after a look at research on how people use word processors.
 
@@ -575,6 +612,7 @@ Lead-in variant: a style may declare a `lead-in` variant next to `strong` and `e
 
 - size: S
 - depends-on: B-330, B-345
+- release: 0.8
 
 Hint: the hint of item 330 offers a style with a `lead-in` variant (item 345) once for a list in which most items start with a strong run that ends in a period or a colon, and once for a paragraph that is entirely strong with an indented paragraph below it. It names the styles of the stylesheet that declare the variant, and offers nothing when there are none. Split from item 345 on 2026-12-09, since the variant does not need the hints.
 
@@ -583,6 +621,7 @@ Hint: the hint of item 330 offers a style with a `lead-in` variant (item 345) on
 
 - size: XS
 - depends-on: B-330, B-332
+- release: 0.8
 
 Hint: consecutive pasted paragraphs that start with the markers of item 332, or with a bullet character that Word writes as text, get the hint "Make list", one hint for the run. A run with markers at more than one indent becomes a nested list. ADR 0023 lists paragraphs with bullet characters as not covered. Split from item 332 on 2026-12-09.
 
@@ -591,6 +630,7 @@ Hint: consecutive pasted paragraphs that start with the markers of item 332, or 
 
 - size: S
 - depends-on: B-330
+- release: 0.8
 
 Typed section numbers in headings: a heading that starts with a number such as `2.3` or `2.3.1` followed by a space gets the hint "Remove number", where the stylesheet numbers headings of that level (ADR 0011). Otherwise the number would be printed twice. Proposed 2026-12-09 after a look at research on how people use word processors.
 
@@ -629,6 +669,7 @@ Hint: paragraphs with several spaces or tabs between parts, in the same columns,
 
 - size: S
 - depends-on: B-330
+- release: 0.8
 
 Hint: a paragraph right above or below a figure or a table that starts with a label and a number, such as `Figure 3:` or `Table 2.`, gets the hint "Make caption" (ADR 0102). The conversion drops the typed label and number, since the caption numbers itself, and keeps the rest of the text. Authors type captions by hand, and then the lists of figures and tables (ADR 0103) and references to them miss them. Proposed 2026-12-09 after a look at research on how people use word processors.
 
@@ -636,8 +677,13 @@ Hint: a paragraph right above or below a figure or a table that starts with a la
 ### B-348: Capitals as a style property
 
 - size: S
+- release: 0.8
 
 Capitals as a style property: a text property `capitals`, `all` or `small`, on paragraph and character styles and variants, drawn as `text-transform: uppercase` or `font-variant: small-caps` in CSS and as `w:caps` or `w:smallCaps` in DOCX. Authors type headings and labels in capitals, which no style can take back, since the case of each word is lost. With the property, the hint of item 330 tells the author who types a heading in capitals that its style can do it, where the style does; the author retypes it, since Stanza cannot tell an acronym from a word. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+22-12-2026: also include subscript and superscript?
+
+23-12-2026: Better as an item of its own. Capitals are a matter of style; H₂O or m² is content, which must survive without a stylesheet. That makes it a mark of the dialect, and an ADR on its syntax, since Markdown has none: `<sup>`, or a form such as `^2^`.
 
 <!-- stanza: #72wfsnyq2t -->
 ### B-346: Word import: the habits in the report
@@ -646,6 +692,10 @@ Capitals as a style property: a text property `capitals`, `all` or `small`, on p
 - depends-on: B-331, B-333, B-347
 
 Word import: the import of ADR 0043 finds the habits that the hints find in the editor: bold lines used as headings, typed numbers in headings, paragraphs with bullet characters, typed captions and spaces or tabs for alignment. The ADR decides which it converts, where the result is certain (bullet characters at one indent, a typed number that equals the computed one), and which it lists in the import report with the paragraph. Page breaks before most level-1 headings give a line in the report that proposes `page-break-before` on `heading-1`; today the report says only "Page breaks were left out." Proposed 2026-12-09 after a look at research on how people use word processors.
+
+22-12-2026: what's the work in this item?
+
+23-12-2026: The import runs the same checks as the hints in the editor (bold lines as headings, typed numbers, bullet characters, typed captions, alignment with spaces), converts what is certain and lists the rest in the import report. The checks live in `editor` today and move to a package that `import-docx` can use, a question for the architect. Probably M, after the hints of 0.8.
 
 <!-- stanza: #xzt4pttz8z -->
 ### B-354: The Hints tab in the inspector
@@ -714,6 +764,7 @@ Built: a typing shortcut of ADR 0128. An address that starts with `http://`, `ht
 ### B-417: The path bar lists the sections next to each level
 
 - size: S
+- release: 0.8
 
 GitHub issue #47, 2026-12-09. Each heading in the path bar (ADR 0105) gets a ▾ that lists the headings at its level under the same parent, the one shown marked, and the first level lists the top-level headings; choosing one goes to it, by its ID. B-192 was closed with this left out on 2026-12-13; the issue asks for it. The group and the document of the project in the path stay out, as B-192 has them.
 
@@ -731,6 +782,7 @@ Built (ADR 0156): Ctrl and the wheel over the desk of the document editor, and a
 ### B-419: Page breaks that are certain, in the editor
 
 - size: S
+- release: 0.8
 
 GitHub issue #46, 2026-12-09. Some page breaks need no page model: before a heading whose style has `page-break-before`, after a cover, and where a page template changes. Draw a line across the sheet there, with "New page" in the margin, so the author sees where a page starts for certain. Approximate guides every page height, with page numbers, are the open decision of B-173 (ADR 0058) and stay there; this item does not wait for it.
 
@@ -749,6 +801,7 @@ Built in part (ADR 0157): the file, the editor and the checks. A GitHub alert, `
 
 - size: S
 - depends-on: B-420
+- release: 0.8
 
 The style editor shows paragraph, character, table and break styles; note styles (ADR 0157) are edited in the stylesheet's text. Show them as a family of their own, with a sample of a frame per kind, their border, background, padding, label and the two styles, and + Add; a token that a note style uses opens it. In the document editor, the paragraphs of a note take the note style's paragraph style, as they do in the DOCX.
 
@@ -771,15 +824,23 @@ Built (ADR 0073): the host sends the headings of the other documents of the proj
 ### B-127: Document parts, such as appendices, design and ADR first
 
 - size: L
+- release: 0.8
 
 A document can have two or more parts, each with styles of its own: the body, then appendices. Proposed by the product owner on 2026-12-13, in place of a number scheme for appendix headings. A heading of a part style, such as `appendices`, starts a part. A part has its own page layout, with a cover page of its own if it wants one, such as a page that says "Appendices", and its headings are numbered in a scheme of their own that starts again in the part, `A`, `A.1` or `Appendix A`. The table of contents shows the part as a level of its own, and Word gets a section of its own for it. The content holds no numbers: the scheme is a decision of the stylesheet, as `numbered` is (ADR 0011). Builds on the page layouts and covers of ADRs 0019 and 0100. ADR first.
+
+22-12-2026: There 3 common parts I think (to be researched): preface, main text, appendices. I think a natural way for a user to change parts is like the paragraph break: a part break. In 0.8 I would like to refine this ticket into smaller parts and do research on what is expected from parts and how people think about document parts.
+
+23-12-2026: A part break fits: break styles exist already. In 0.8: the research and an ADR, then items for the parts, for a later release.
 
 <!-- stanza: #wee98s9hfb -->
 ### B-408: A reference shows a property of its target, design and ADR first
 
 - size: L
+- release: 0.8
 
 One kind of inline reference that shows a property of its target, kept up to date, in place of four items merged on 2026-12-13 (B-176, B-199, B-200 and B-321): a value of the document's own metadata, such as its number (ADR 0081), which since ADR 0109 is a record of its document type's metadata record type; the title of a heading or the caption of a figure or table; and a field of a record that a reference names, also in a view (the column Refines of `adr-index` could show numbers). Document format 2 and the atoms of ADRs 0102 and 0133, `stanza:<property>[:<name>][:<target>]`, are built and carry it. The ADR decides the form of each, whether a title may point into another document, as a number may not, and the default a record type gives, such as `shows: number`. Then build it for top-level paragraphs, with the editor showing the value and the field on hover, and the DOCX the value, and the rows written into a file following it (ADR 0120). An unknown field is a diagnostic; the label is never shown in place of a value.
+
+22-12-2026: At least the refinement of this ticket in 0.8.
 
 <!-- stanza: #6pzgvp5s5c -->
 ### B-409: References to properties in headings, lists and cells
@@ -1102,8 +1163,11 @@ Verified examples: a code block marked as verified (an attribute in its annotati
 ### B-159: PDF adapter
 
 - size: L
+- release: 0.8
 
 PDF adapter (ADR first; Typst is the leading candidate).
+
+22-12-2026: high-level design and refinement in 0.8.
 
 <!-- stanza: #r549v7bgnt -->
 ### B-160: Semantic change summary by stable ID
@@ -1116,8 +1180,13 @@ Semantic change summary by stable ID.
 ### B-161: Glossary of referenceable terms
 
 - size: M
+- done: 2026-12-18
 
 Glossary of referenceable terms, refined on 2026-12-16 with GitHub issue #44. A glossary is a data set of a record type that the project marks as its glossary: a term, its definition (rich text) and other forms, in a table (B-411) or in sections (B-413), so it needs no model of its own. In the editor: "Add to glossary" on a selection adds a record with the selected text as its term and puts the cursor in its definition; the definition of a term shows on hover and in the Properties tab. A use of a term is a reference to its record (ADR 0121), so it goes to the definition, and B-408 can show its text. Making links of the uses automatically, and checks of deprecated forms, are B-147; an index of the pages where terms are used is for later, after page numbers of targets (B-377).
+
+22-12-2026: what is the work in this?
+
+23-12-2026: None left: built in ADR 0158 and ADR 0159 (pull requests #106 and #108) and checked in the acceptance test of 0.7.0, so it is done.
 
 <!-- stanza: #t78zf0jh7z -->
 ### B-162: Landscape sections
@@ -1221,8 +1290,11 @@ Traceability from tests, the first extension (after items 183, 207 and 140): req
 ### B-185: Charts from data, deferred by the product owner on 2026-11-25; focus
 
 - size: L
+- release: 0.8
 
 Charts from data, deferred by the product owner on 2026-11-25; focus on constrained figures (item 163) first. Original scope, after items 163 and 207: a chart block that names a source (a data file of the project or a typed table), its columns and a chart type from a small fixed list (bar, line, scatter); drawn as SVG at build time by a pinned renderer, the same picture in the editor and in DOCX (as an image, with a PNG fallback), with series colors from tokens in the stylesheet. No scripting. ADR first, including the renderer and how same input gives the same bytes.
+
+22-12-2026: Refinement in 0.8
 
 <!-- stanza: #fgtyp89k5m -->
 ### B-186: Check the name "Stanza" for trademarks
@@ -1259,12 +1331,17 @@ Peek at a linked heading or block: preview a reference target without leaving th
 
 Built-in TODO support, after advanced tables and typed records (the theme "Data: records, tables and forms", especially items 207 and 280): mark outstanding authoring work, associate it with a document or stable block ID, and list/filter/navigate to open and completed TODOs across the project. Reuse typed records/forms where appropriate instead of introducing a separate task system. ADR first: decide the semantic source representation, minimum status fields, completion behavior, deleted-target diagnostics and whether TODOs are excluded from or explicitly included in published output. Local-first and Git-tracked, with no external task service required. Low priority, requested by the product owner.
 
+22-12-2026: Refinement in 0.8
+
 <!-- stanza: #qyqtw6649b -->
 ### B-197: Authoring comments, distinct from review comments
 
 - size: M
+- release: 0.8
 
 Authoring comments, distinct from review comments: coding-style explanatory notes about the source, comparable in purpose to `//` comments, displayed beside their content in the left/right page margin or a side gutter. These are not Word review exchanges or conversation threads. ADR and dialect decision first: syntax that round-trips without content loss, document-level versus immutable-ID block anchors, margin-side presentation, visibility controls, deleted-target diagnostics and exclusion from normal publication output. Keep notes in the Git-tracked source; do not treat literal `//` text or arbitrary HTML as new syntax without that decision. Low priority, requested by the product owner.
+
+22-12-2026: refinement in 0.8
 
 <!-- stanza: #65m2vetjs6 -->
 ### B-244: Report to VS Code that a file opened at startup goes to the text
@@ -1280,6 +1357,10 @@ Low priority, when Stanza has users (product owner, 2026-11-27): report to VS Co
 
 References with computed text to figures and tables in other documents, after item 163 (ADR 0102): today `![figure](stanza:number:<id>)` must point into the same document, and one into another document is the error `number-reference-other-document`. Decide with the product owner whether such a reference shows the number of the figure in its own document ("Figure 3 in Design notes") or waits for numbering across a publication (item 178); then compute it in the project, show it in the editor (the host sends the numbers of other documents) and link to the other DOCX as ordinary references between documents do (ADR 0073). Deferred by the product owner, 2026-11-29.
 
+22-12-2026: isn't this done already?
+
+23-12-2026: No: a number reference into another document is still the error `number-reference-other-document`. The decision is open: "Figure 3 in Design notes", or numbers across a publication (B-178).
+
 <!-- stanza: #h81neqm5rw -->
 ### B-377: Page numbers of a target in body text
 
@@ -1291,5 +1372,46 @@ The page number of a heading, figure or table in the text, "see page 12", as `st
 ### B-250: Two loose ends of figures found in review
 
 - size: S
+- release: 0.8
 
 Two loose ends of figures found in review (PR #16): the editor gets the images of a document as data URLs within one budget for the whole document, so a picked image that fits on its own can be left out on reload with "not shown" and no message; warn when an image is left out, or send images in parts. And the reference list shows a reference with computed text in a heading by its label, where the page and the table of contents show its number; use the drawn text there too.
+
+<!-- stanza: #t4bcqbp8xk -->
+### B-462: Easily re-order rows/columns in a table
+
+- size: M
+- release: 0.8
+
+I would like to be able to re-order rows/columns in a table. In a table I imagine a drag handle on the left side on hover to re-order a row for example, or when selecting multiple rows. For columns I would like advice.
+
+For non-table dataset, I'm not sure, perhaps re-ordering in the Data Editor only is better.
+
+23-12-2026: Agreed with the product owner. Rows: a drag handle on hover, which also moves several selected rows, and Alt+Up and Alt+Down as in VS Code. Columns: Move left and Move right in the column menu (ADR 0145); dragging a column heading maybe later. Records in sections: moved in the Data Editor and in the outline. Design first (`ux-designer`).
+
+<!-- stanza: #979vngjgh5 -->
+### B-463: Sorting and slicing datasets
+
+- size: S
+- release: 0.8
+
+I would like to be able to sort and slice dataset, like this backlog. Currently it is sliced by theme, but it would be nice to be able to slice it to another field easily (like release). Also sorting on multiple fields would be nice such that I could sort by Done and Release, for example. I can imagine the effort for this is different for views and dataset definitions. These can be done in different backlog items.
+
+23-12-2026: Split, agreed with the product owner. Views filter, and sort on several fields, already (ADR 0111). This item is what is missing in a view: grouping by any field, such as `release`, in one ADR with B-206 and B-208. The controls to sort and filter by hand are B-465. The field `release` of a backlog item is a choice, so that a filter or a group on it is checked.
+
+<!-- stanza: #xvvfdx98rm -->
+### B-464: Editable views
+
+- size: L
+- release: 0.8
+
+I would like to be able to "unlock" (and re-lock) a view from editing, such that I can make changes to the original dataset from a view. It should notify the user that the edit will causes changes in other locations (ideally with a count)
+
+23-12-2026: Field values only, to start with (product owner): no records added or deleted from a view. ADR first, including what Undo does across documents and what happens to a view whose rows are written into its file (ADR 0120).
+
+<!-- stanza: #xqz06y2fqk -->
+### B-465: Sort and filter a data set by hand
+
+- size: M
+- release: 0.8
+
+Controls to sort and filter in the Data Editor and on a view in the document editor: a click on a column heading sorts by it, Shift and a click adds a field to the sort, and a filter per column. In the Data Editor they change only what is shown; on a view, "Save to view" writes them to its `sort` and `filter` (ADR 0111). Split from B-463 on 2026-12-23. Design first (`ux-designer`).

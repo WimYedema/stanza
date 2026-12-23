@@ -38,6 +38,7 @@ record-types:
       depends-on: { label: 'Depends on', type: list, of: reference, to: backlog-item }
       done: { type: date }
       text: { type: rich-text }
+      release: { type: choice, values: ['0.7', '0.8', '0.9'] }
   # A test of an acceptance test of a release: what to do and what to expect, and what came of it.
   acceptance-test:
     label: 'Test'
