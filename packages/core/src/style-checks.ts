@@ -108,7 +108,17 @@ export function checkStylesheetLooks(stylesheet: Stylesheet): readonly Diagnosti
     const path = `paragraph-styles.${name}`;
     const role = roleOf(name);
     const { paragraph, text } = style;
-    const running = !page.has(name) && !cells.has(name);
+    // The lines of properties are meant to stand close together (ADR 0180).
+    const fields = stylesheet.recordFields?.style === name;
+    const running = !page.has(name) && !cells.has(name) && !fields;
+
+    if (fields && !((paragraph.firstLineIndentPt ?? 0) < 0)) {
+      warn(
+        'record-fields-not-aligned',
+        `The properties of records are drawn in "${name}", which has no hanging indent, so their values do not line up. Set indent-left, and first-line-indent to the same number below zero.`,
+        `${path}.first-line-indent`,
+      );
+    }
 
     if (
       role === 'body' &&

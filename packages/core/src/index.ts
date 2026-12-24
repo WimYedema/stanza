@@ -410,6 +410,7 @@ export {
   type StyleSuppressions,
   type SlotPart,
   type SlotToken,
+  type RecordFieldsStyle,
   type Stylesheet,
   type TableOfContentsOptions,
   type TableBorders,

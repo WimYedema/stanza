@@ -154,6 +154,50 @@ class Compiler {
     return reset;
   }
 
+  /**
+   * The properties of a record as lines (ADR 0180): the label hangs to the left of the value, in the
+   * indent of the paragraph style. One that is wider than the indent pushes the value along on its
+   * first line, and the next lines are back in the column.
+   */
+  private recordLineRules(): string[] {
+    const { recordFields } = this.stylesheet;
+    if (recordFields === undefined) return [];
+    const style = resolveParagraphStyle(this.stylesheet, recordFields.style);
+    if (style === undefined) return [];
+    const hanging = Math.max(0, -(style.paragraph.firstLineIndentPt ?? 0));
+    const fields = `.${RECORD_FIELDS_CLASS}`;
+    const line = this.blockReset(false);
+    this.text(style.text, line);
+    this.paragraph(style.paragraph, line, false);
+    // Its own box, so that the label stays within the line.
+    line.set('display', 'flow-root');
+    line.set('position', 'relative');
+    line.set('min-height', '1lh');
+    const label: Declarations = new Map([
+      ['float', 'left'],
+      ['box-sizing', 'border-box'],
+      ['min-width', pt(hanging)],
+      ['margin-left', pt(-hanging)],
+      ['padding-right', '0.5em'],
+    ]);
+    const look =
+      recordFields.label === undefined
+        ? undefined
+        : resolveCharacterStyle(this.stylesheet, recordFields.label);
+    if (look !== undefined) this.text(look, label);
+    const list: Declarations = new Map([
+      ['list-style', 'none'],
+      ['margin', '0'],
+      ['padding', '0'],
+      ['border', '0'],
+    ]);
+    return [
+      this.rule([fields], list),
+      this.rule([`${fields} > li`], line),
+      this.rule([`${fields} .${RECORD_LABEL_CLASS}`], label),
+    ];
+  }
+
   private paragraphRules(name: StyleName): string[] {
     const style = resolveParagraphStyle(this.stylesheet, name);
     if (style === undefined) return [];
@@ -301,6 +345,7 @@ class Compiler {
     band(style.bandedRows?.odd, 'even', 'odd');
     band(style.bandedRows?.even, 'odd', 'even');
 
+    if (this.stylesheet.recordFields !== undefined) return rules;
     // The list of fields of a record in a section (ADR 0118) is drawn as a key-value table: a row
     // per item, the label of its field in a header column and the value beside it.
     const fields = `${table}.${RECORD_FIELDS_CLASS}`;
@@ -448,6 +493,7 @@ class Compiler {
     for (const name of this.stylesheet.characterStyles.keys())
       rules.push(...this.characterRule(name));
     for (const name of this.stylesheet.tableStyles.keys()) rules.push(...this.tableRules(name));
+    rules.push(...this.recordLineRules());
     for (const name of breakStyles(this.stylesheet).keys()) rules.push(...this.breakRules(name));
     for (const kind of NOTE_KINDS) rules.push(...this.noteRules(kind));
     // A style that a note names in its annotation, after those of the kinds, which it wins over.

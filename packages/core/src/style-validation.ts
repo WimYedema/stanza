@@ -614,6 +614,21 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
       );
     }
   }
+  const { recordFields } = stylesheet;
+  if (recordFields !== undefined && !stylesheet.paragraphStyles.has(recordFields.style)) {
+    error(
+      'unknown-record-fields-style',
+      `The paragraph style "${recordFields.style}" does not exist.`,
+      'record-fields.style',
+    );
+  }
+  if (recordFields?.label !== undefined && !stylesheet.characterStyles.has(recordFields.label)) {
+    error(
+      'unknown-record-fields-label',
+      `The character style "${recordFields.label}" does not exist.`,
+      'record-fields.label',
+    );
+  }
   for (const name of stylesheet.breakStyles?.keys() ?? []) {
     const style = resolveBreakStyle(stylesheet, name);
     if (style?.text !== undefined && style.rule !== undefined) {

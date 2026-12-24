@@ -135,6 +135,8 @@ ${CHROME_CSS}
   .samples-empty { color: #57606a; }
   /* The parts of a table style (ADR 0107): buttons under its sample, the chosen part outlined in it. */
   .table-parts { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px 198px; }
+  #samples .record-fields-sample { cursor: default; }
+  .record-fields-choice { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #57606a; }
   #samples .table-parts button { padding: 1px 8px; border: 1px solid #d0d7de; border-radius: 4px; background: #ffffff;
     color: #57606a; font: 11px var(--vscode-font-family, sans-serif); cursor: pointer; }
   #samples .table-parts button:hover { background: #f6f8fa; }

@@ -297,6 +297,7 @@ const entryOf = (sample: Sample): Entry => ({
 
 const samples = createSamples({
   root: element('samples'),
+  send,
   addForm,
   select: () => {
     inspect();

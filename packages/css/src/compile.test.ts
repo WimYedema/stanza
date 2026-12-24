@@ -428,6 +428,28 @@ describe('compileStylesheetToCss', () => {
   });
 });
 
+describe('the properties of a record as lines (ADR 0180)', () => {
+  it('hang their label in the indent of the paragraph style, and draw no table', () => {
+    const text = css(
+      sheet(
+        'record-fields: { style: code, label: loud }\ncharacter-styles:\n  loud: { bold: true }\n',
+      ),
+    );
+    const fields = '.stanza-document .stanza-record-fields';
+    expect(text).not.toContain('.stanza-t-table.stanza-record-fields');
+    expect(rule(text, fields)).toContain('border: 0;');
+    expect(rule(text, `${fields} > li`)).toContain('display: flow-root;');
+    expect(rule(text, `${fields} .stanza-record-label`)).toEqual([
+      'float: left;',
+      'box-sizing: border-box;',
+      'min-width: 0;',
+      'margin-left: 0;',
+      'padding-right: 0.5em;',
+      'font-weight: 700;',
+    ]);
+  });
+});
+
 describe('notes (ADR 0157)', () => {
   it('draw the frame of a style that a note names, after those of the kinds (B-435)', () => {
     const text = css(

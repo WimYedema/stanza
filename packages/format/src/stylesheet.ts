@@ -34,6 +34,7 @@ import {
   type StyleName,
   type StyleProperty,
   type StyleSuppressions,
+  type RecordFieldsStyle,
   type Stylesheet,
   type TableBorders,
   type TableOfContentsOptions,
@@ -418,6 +419,22 @@ function readCaptions(data: Data, report: Report): CaptionNumbering | undefined 
   return { figure: kind('figure'), table: kind('table') };
 }
 
+/** How the properties of records are drawn as lines (ADR 0180): `record-fields`. */
+function readRecordFields(data: Data, report: Report): RecordFieldsStyle | undefined {
+  const path = 'record-fields';
+  if (data[path] === undefined) return undefined;
+  const map = asMap(data[path], path, report);
+  if (map === undefined) return undefined;
+  checkKeys(map, ['style', 'label'], path, report);
+  const label = readName(map, 'label', path, report);
+  if (map['style'] === undefined) {
+    report('missing-property', 'It needs a paragraph style under "style".', join(path, 'style'));
+    return undefined;
+  }
+  const style = readName(map, 'style', path, report);
+  return style === undefined ? undefined : { style, ...(label !== undefined ? { label } : {}) };
+}
+
 /** The case of the label in a reference (ADR 0136): `reference-case` in `captions`. */
 function readReferenceCase(data: Data, report: Report): ReferenceCase | undefined {
   const captions = data['captions'];
@@ -567,6 +584,7 @@ export function parseStylesheet(
       'table-styles',
       'break-styles',
       'note-styles',
+      'record-fields',
       'page-templates',
       'table-of-contents',
       'captions',
@@ -610,6 +628,7 @@ export function parseStylesheet(
     data['note-styles'] === undefined
       ? undefined
       : readSection(data, 'note-styles', (m, p) => readNoteStyle(m, p, report), report);
+  const recordFields = readRecordFields(data, report);
   const captions = readCaptions(data, report);
   const referenceCase = readReferenceCase(data, report);
   const headings = readHeadingWords(data, report);
@@ -619,6 +638,7 @@ export function parseStylesheet(
     ...stylesheet,
     ...(breakStyles === undefined ? {} : { breakStyles }),
     ...(noteStyles === undefined ? {} : { noteStyles }),
+    ...(recordFields === undefined ? {} : { recordFields }),
     ...(captions === undefined ? {} : { captions }),
     ...(referenceCase === undefined ? {} : { referenceCase }),
     ...(headings === undefined ? {} : { headings }),

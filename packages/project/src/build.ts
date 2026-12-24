@@ -151,6 +151,7 @@ export async function buildProject(
           stylesheet.values,
           views.reference,
           { path, place: views.place ?? (() => undefined) },
+          stylesheet.recordFields,
         ),
         properties(document),
       ),
