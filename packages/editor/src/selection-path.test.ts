@@ -108,6 +108,28 @@ describe('the selection path', () => {
     expect(labels().slice(1)).toEqual(['§ 1 One', '§ First', '¶ body']);
   });
 
+  it('gives the sections beside a heading, under the same one above (B-417)', () => {
+    editor.setDocument(
+      parseDocument('# One\n\n## A\n\n### Deep\n\n## B\n\n# Two\n\n## C\n\n## D\n\n### Deep\n')
+        .document,
+    );
+    const beside = (block: number): unknown[] => {
+      editor.setPosition({ block, offset: 0 });
+      const level = editor.getSelectionPath().at(-1);
+      return editor
+        .getSectionsBeside(level?.pos ?? -1)
+        .map(({ label, current }) => (current ? `(${label})` : label));
+    };
+    expect(beside(0)).toEqual(['(One)', 'Two']);
+    expect(beside(1)).toEqual(['(A)', 'B']);
+    expect(beside(3)).toEqual(['A', '(B)']);
+    expect(beside(6)).toEqual(['C', '(D)']);
+    expect(beside(2)).toEqual(['(Deep)']);
+    const [, other] = editor.getSectionsBeside(0);
+    editor.selectAt(other?.pos ?? 0);
+    expect(editor.getPosition().block).toBe(4);
+  });
+
   it('closes a section at the next heading of the same level or above', () => {
     editor.setPosition({ block: 7, offset: 3 });
     expect(labels()).toEqual(['Harbour Pump Station Refit', '§ Results', 'Figure 1', '¶ caption']);

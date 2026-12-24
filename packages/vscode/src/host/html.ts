@@ -167,6 +167,7 @@ ${CHROME_CSS}
   #path button.crumb:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); }
   #path button.crumb[aria-current="true"] { color: var(--vscode-breadcrumb-activeSelectionForeground, #ffffff);
     background: var(--vscode-list-activeSelectionBackground, #04395e); }
+  #path button.crumb-beside { padding: 2px 3px; margin-left: -2px; }
   #path .path-more { position: relative; }
   #path .path-menu { position: fixed; z-index: 3; display: flex; flex-direction: column; min-width: 160px;
     margin-top: 24px; padding: 4px 0; background: var(--vscode-menu-background, #252526);

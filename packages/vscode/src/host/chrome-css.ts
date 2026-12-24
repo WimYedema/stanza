@@ -93,7 +93,8 @@ export const CHROME_CSS = `
   #toolbar button.look-mono { font-family: var(--vscode-editor-font-family, monospace); }
   #toolbar button.needs-variant { border-style: dashed; border-color: var(--vscode-editorWarning-foreground, #cca700); }
   #toolbar button.left-off { color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); }
-  .bar-menu { position: fixed; z-index: 30; display: flex; flex-direction: column; min-width: 200px; padding: 4px 0;
+  .bar-menu { position: fixed; z-index: 30; display: flex; flex-direction: column; min-width: 200px; max-width: 480px;
+    max-height: calc(100vh - 80px); overflow-y: auto; padding: 4px 0;
     background: var(--vscode-menu-background, #252526); color: var(--vscode-menu-foreground, #cccccc);
     border: 1px solid var(--vscode-menu-border, #454545); border-radius: 5px;
     box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
@@ -105,6 +106,7 @@ export const CHROME_CSS = `
     color: var(--vscode-menu-selectionForeground, #ffffff); border-color: var(--vscode-menu-selectionBorder, transparent); }
   .bar-menu button[aria-disabled="true"] { color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); cursor: default; }
   .bar-menu button[aria-checked="true"]::before { content: "\\2713"; position: absolute; left: 9px; }
+  .bar-menu button { flex: none; }
   .bar-menu .menu-key { opacity: 0.8; }
   .bar-menu .menu-heading { padding: 4px 14px 2px; font-size: 11px; color: var(--vscode-descriptionForeground, #a9a9a9); }
   .bar-menu .menu-separator { height: 1px; margin: 4px 0; background: var(--vscode-menu-separatorBackground, #454545); }

@@ -32,7 +32,8 @@ export interface MenuButton {
   readonly button: HTMLButtonElement;
   /** The menu, while it is open. */
   readonly menu: HTMLElement;
-  open(focusFirst?: boolean): void;
+  /** Opens the menu, at another button than its own when `at` is given, which it then belongs to. */
+  open(focusFirst?: boolean, at?: HTMLElement): void;
   close(refocus?: boolean): void;
   isOpen(): boolean;
 }
@@ -63,6 +64,9 @@ export function createMenuButton(
   menu.setAttribute('role', 'menu');
   menu.setAttribute('aria-label', label);
   menu.hidden = true;
+
+  /** The button that the menu is open at. */
+  let anchor: HTMLElement = button;
 
   const items = (): HTMLButtonElement[] => [
     ...menu.querySelectorAll<HTMLButtonElement>('button[role^="menuitem"]'),
@@ -100,14 +104,16 @@ export function createMenuButton(
   }
 
   function place(): void {
-    const box = button.getBoundingClientRect();
+    const box = anchor.getBoundingClientRect();
     menu.style.top = `${String(Math.round(box.bottom + 2))}px`;
     const width = menu.offsetWidth;
     const left = Math.max(4, Math.min(box.left, window.innerWidth - width - 4));
     menu.style.left = `${String(Math.round(left))}px`;
   }
 
-  function open(focusFirst = true): void {
+  function open(focusFirst = true, at: HTMLElement = button): void {
+    close();
+    anchor = at;
     const shown = sections().filter((section) => section.entries.length > 0);
     menu.replaceChildren();
     shown.forEach((section, index) => {
@@ -128,7 +134,7 @@ export function createMenuButton(
     });
     if (menu.parentElement === null) document.body.append(menu);
     menu.hidden = false;
-    button.setAttribute('aria-expanded', 'true');
+    anchor.setAttribute('aria-expanded', 'true');
     place();
     if (focusFirst) items()[0]?.focus();
   }
@@ -136,8 +142,8 @@ export function createMenuButton(
   function close(refocus = false): void {
     if (menu.hidden) return;
     menu.hidden = true;
-    button.setAttribute('aria-expanded', 'false');
-    if (refocus) button.focus();
+    anchor.setAttribute('aria-expanded', 'false');
+    if (refocus) anchor.focus();
   }
 
   button.addEventListener('click', () => {
@@ -178,7 +184,7 @@ export function createMenuButton(
   });
   document.addEventListener('mousedown', (event) => {
     const target = event.target as Node | null;
-    if (!menu.hidden && !menu.contains(target) && !button.contains(target)) close();
+    if (!menu.hidden && !menu.contains(target) && !anchor.contains(target)) close();
   });
   window.addEventListener('resize', () => {
     close();
