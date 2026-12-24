@@ -1144,6 +1144,17 @@ The project outline in the Explorer numbers every heading by its level. A headin
 
 Built: `withStyledRecordHeadings` in `core` gives a document with its record headings in `record-heading`, and everything that numbers headings takes that one. It was more than the outline: Go to Heading, the picker of references, the contents drawn in the editor, which listed records that the DOCX leaves out, and the check of a typed "section 2.3", which counted records.
 
+<!-- stanza: #8vjry14kbz -->
+### B-470: References in a note are checked too
+
+- size: XS
+- release: 0.8.0
+- done: 2026-12-24
+
+A reference in a note is not among the references of its document, so a broken one is not reported, the block it points at does not say that it is referred to, and a path to a document that moved is not put right. The last also holds for a reference in a caption. Found while building B-415.
+
+Built: the references of a document hold those in notes, and paths are put right in notes and in captions.
+
 <!-- stanza: #0t4eew8jv5 -->
 ## Theme: Content inclusion and source excerpts
 
