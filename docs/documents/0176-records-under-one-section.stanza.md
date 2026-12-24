@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Records under one section"
 type: "adr"
+decided: "2026-12-24"
 items:
   - "B-413"
   - "B-414"
@@ -17,7 +18,7 @@ refines:
   - "0126"
   - "0127"
   - "0151"
-status: "Proposed"
+status: "Accepted"
 summary: "A heading with records=\"<type>\" in its annotation makes the headings one level below it records of that type, while the rest of the document stays prose; the heading names its set as a typed table does, and nothing is written in the catalogue."
 topic: "Format and domain"
 ---
