@@ -111,3 +111,13 @@ export {
   type PlannedField,
   type TableDataPlan,
 } from './table-data.js';
+export {
+  addSectionRecord,
+  addTableRecord,
+  setSectionRecord,
+  setTableRecord,
+  type DocumentEdit,
+  type NewValues,
+  type SectionPlace,
+  type TablePlace,
+} from './edit-records.js';

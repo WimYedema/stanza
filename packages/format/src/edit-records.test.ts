@@ -1,0 +1,249 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { NodeId } from '@stanza/core';
+import {
+  addSectionRecord,
+  addTableRecord,
+  parseDocument,
+  parseProject,
+  serializeDocument,
+  setSectionRecord,
+  setTableRecord,
+  type DocumentEdit,
+  type SectionPlace,
+  type TablePlace,
+} from './index.js';
+
+const ID = 'n3w1d00000' as NodeId;
+const file = (path: string): string =>
+  readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+const textOf = (edit: DocumentEdit): string => {
+  if (!edit.ok) throw new Error(edit.message);
+  return serializeDocument(edit.document);
+};
+const messageOf = (edit: DocumentEdit): string => (edit.ok ? 'no refusal' : edit.message);
+/** The lines that only one of the texts has, with - and +. */
+const changes = (before: string, after: string): string[] => {
+  const [a, b] = [before.split('\n'), after.split('\n')];
+  return [
+    ...a.filter((line) => !b.includes(line)).map((line) => `-${line}`),
+    ...b.filter((line) => !a.includes(line)).map((line) => `+${line}`),
+  ];
+};
+
+const PROJECT = `stanza-format: 1
+title: 'P'
+stylesheet: 's.yaml'
+record-types:
+  item:
+    key: number
+    fields:
+      number: { type: text, sequence: 'B-0', required: true }
+      title: { type: text, required: true }
+      size: { type: choice, values: [S, M] }
+      needs: { type: list, of: reference, to: item }
+      theme: { type: text }
+      text: { type: rich-text }
+  note:
+    fields:
+      title: { type: text, required: true }
+      tags: { type: list, of: text }
+      text: { type: rich-text }
+document-types:
+  backlog:
+    records:
+      type: item
+      level: 3
+      body: text
+      group: { level: 2, field: theme }
+      heading: '{number}: {title}'
+  notes:
+    records: { type: note, level: 2, body: text }
+`;
+const { settings } = parseProject(PROJECT);
+const typeOf = (name: string) => {
+  const type = settings.recordTypes?.find((each) => each.name === name);
+  if (type === undefined) throw new Error(name);
+  return type;
+};
+const sections = (text: string, name: string): SectionPlace => {
+  const documentType = settings.documentTypes?.find((each) => each.name === name);
+  if (documentType?.records === undefined) throw new Error(name);
+  return {
+    document: parseDocument(text).document,
+    documentType,
+    recordType: typeOf(documentType.records.type),
+  };
+};
+
+const BACKLOG = `---
+stanza-format: 1
+title: "Backlog"
+type: "backlog"
+---
+
+<!-- stanza: #aaaaaaaaaa -->
+## Now
+
+<!-- stanza: #bbbbbbbbbb -->
+### B-1: First with *stress*
+
+- size: S
+- note: no field
+
+The text.
+
+<!-- stanza: #cccccccccc -->
+### B-2: Second
+
+<!-- stanza: #dddddddddd -->
+## Later
+
+Nothing yet.
+`;
+const backlog = sections(BACKLOG, 'backlog');
+
+describe('setSectionRecord', () => {
+  it('sets, adds and takes away fields, each in its place in the list', () => {
+    expect(changes(BACKLOG, textOf(setSectionRecord(backlog, 'B-1', { size: 'M' })))).toEqual([
+      '-- size: S',
+      '+- size: M',
+    ]);
+    const more = textOf(setSectionRecord(backlog, 'B-1', { needs: ['B-2', 'B-3'] }));
+    expect(more).toContain('- size: S\n- needs: B-2, B-3\n- note: no field\n');
+    expect(textOf(setSectionRecord(backlog, 'B-2', { size: 'M' }))).toContain(
+      '### B-2: Second\n\n- size: M\n',
+    );
+    const less = textOf(
+      setSectionRecord(sections(more, 'backlog'), 'B-1', { needs: [], size: '' }),
+    );
+    expect(less).toContain('*stress*\n\n- note: no field\n');
+  });
+
+  it('sets the title and the key in the heading, and the text under the list', () => {
+    expect(textOf(setSectionRecord(backlog, 'B-1', { title: 'New *name*' }))).toContain(
+      '<!-- stanza: #bbbbbbbbbb -->\n### B-1: New \\*name\\*\n',
+    );
+    expect(textOf(setSectionRecord(backlog, 'B-1', { number: 'B-9' }))).toContain(
+      '### B-9: First with *stress*\n',
+    );
+    expect(
+      changes(BACKLOG, textOf(setSectionRecord(backlog, 'B-1', { text: 'One.\n\n- a\n- *b*' }))),
+    ).toEqual(['-The text.', '+One.', '+- a', '+- *b*']);
+  });
+
+  it('finds a record without a key field by the ID of its heading', () => {
+    const notes = sections(
+      '---\nstanza-format: 1\ntype: "notes"\n---\n\n<!-- stanza: #aaaaaaaaaa -->\n## One\n',
+      'notes',
+    );
+    expect(textOf(setSectionRecord(notes, 'aaaaaaaaaa', { tags: ['x', 'y'] }))).toContain(
+      '## One\n\n- tags: x, y\n',
+    );
+  });
+
+  it('refuses what a section cannot hold', () => {
+    const refusal = (key: string, values: Record<string, string | string[]>): string =>
+      messageOf(setSectionRecord(backlog, key, values));
+    expect(refusal('B-7', {})).toBe('There is no record B-7 here.');
+    expect(refusal('B-1', { title: ' ' })).toMatch(/is not empty/);
+    expect(refusal('B-1', { number: '12' })).toMatch(/"12" is no key for a heading/);
+    expect(refusal('B-1', { theme: 'Later' })).toMatch(/not moved yet/);
+    expect(refusal('B-1', { theme: 'Now' })).toBe('no refusal');
+    expect(refusal('B-1', { size: 'S\nM' })).toMatch(/one line/);
+    expect(refusal('B-1', { needs: ['B-1, B-2'] })).toMatch(/no comma/);
+    expect(refusal('B-1', { text: '# A heading' })).toMatch(/paragraphs and lists, not a heading/);
+    expect(refusal('B-1', { text: '| a |\n| --- |\n| b |' })).toMatch(/not a table/);
+    const table = sections(BACKLOG.replace('The text.', '| a |\n| --- |\n| b |'), 'backlog');
+    expect(messageOf(setSectionRecord(table, 'B-1', { text: 'x' }))).toMatch(/so it stays/);
+  });
+
+  it('changes one line of the backlog of this repository, and no other', () => {
+    const docs = parseProject(file('docs/stanza.yaml')).settings;
+    const documentType = docs.documentTypes?.find((each) => each.name === 'backlog');
+    const recordType = docs.recordTypes?.find((each) => each.name === 'backlog-item');
+    if (documentType === undefined || recordType === undefined) throw new Error('No backlog.');
+    const text = file('docs/documents/backlog.stanza.md');
+    const place = { document: parseDocument(text).document, documentType, recordType };
+    const after = textOf(setSectionRecord(place, 'B-466', { size: 'XL' }));
+    const lines = after.split('\n');
+    const differs = text.split('\n').filter((line, index) => line !== lines[index]);
+    expect(lines).toHaveLength(text.split('\n').length);
+    expect(differs).toHaveLength(1);
+    expect(differs[0]).toMatch(/^- size: /);
+  });
+});
+
+describe('addSectionRecord', () => {
+  it('adds a record at the end of its group, its fields in order', () => {
+    const values = { number: 'B-3', title: 'Third', text: 'Why.', needs: ['B-1'], size: 'S' };
+    const now = textOf(addSectionRecord(backlog, ID, { ...values, theme: 'Now' }));
+    const section = `<!-- stanza: #${ID} -->\n### B-3: Third\n\n- size: S\n- needs: B-1\n\nWhy.\n\n`;
+    expect(now).toBe(
+      BACKLOG.replace('<!-- stanza: #dddddddddd', `${section}<!-- stanza: #dddddddddd`),
+    );
+    const later = textOf(addSectionRecord(backlog, ID, { ...values, theme: 'Later' }));
+    expect(later).toBe(`${BACKLOG}\n${section.slice(0, -1)}`);
+  });
+
+  it('adds one after the last when the type has no groups, and the first at the end', () => {
+    const empty = '---\nstanza-format: 1\ntype: "notes"\n---\n\nProse.\n';
+    const first = textOf(addSectionRecord(sections(empty, 'notes'), ID, { title: 'One' }));
+    expect(first).toBe(`${empty}\n<!-- stanza: #${ID} -->\n## One\n`);
+  });
+
+  it('refuses a group that is not there and a record without a title', () => {
+    expect(messageOf(addSectionRecord(backlog, ID, { title: 'A', theme: 'Never' }))).toMatch(
+      /none "Never"; there are Now, Later/,
+    );
+    expect(messageOf(addSectionRecord(backlog, ID, { theme: 'Now' }))).toMatch(/needs a title/);
+  });
+});
+
+describe('rows of typed tables', () => {
+  const table = (
+    rows: string,
+    type = 'item',
+    header = 'Number | Title | Needs | Text',
+  ): TablePlace => ({
+    document: parseDocument(
+      `---\nstanza-format: 1\n---\n\n- In a list:\n\n<!-- stanza: #tttttttttt type="${type}" -->\n| ${header} |\n| ${header
+        .split('|')
+        .map(() => '---')
+        .join(' | ')} |\n${rows}`,
+    ).document,
+    table: 'tttttttttt' as NodeId,
+    recordType: typeOf(type),
+  });
+  const items = table('| B-1 | One | B-2, B-3 | *a* |\n| B-2 | Two |  |  |\n');
+
+  it('sets cells by the names of their fields', () => {
+    const after = textOf(
+      setTableRecord(items, 'B-2', { title: 'Zwei | drei', needs: ['B-1'], text: '**x**' }),
+    );
+    expect(changes(serializeDocument(items.document), after)).toEqual([
+      '-| B-2 | Two |  |  |',
+      '+| B-2 | Zwei \\| drei | B-1 | **x** |',
+    ]);
+    expect(textOf(setTableRecord(items, 'B-1', { needs: 'B-2,B-3', text: '' }))).toContain(
+      '| B-1 | One | B-2, B-3 |  |\n',
+    );
+  });
+
+  it("adds a row at the end, with a key of Stanza's own when the type has no key field", () => {
+    expect(textOf(addTableRecord(items, ID, { number: 'B-3', title: 'Three' }))).toBe(
+      `${serializeDocument(items.document)}| B-3 | Three |  |  |\n`,
+    );
+    const notes = table('| One | aaaaaaaaaa |\n', 'note', 'Title | key');
+    expect(textOf(addTableRecord(notes, ID, { title: 'Two' }))).toContain(`| Two | ${ID} |\n`);
+  });
+
+  it('refuses a field without a column, a key that is not there, and rows without keys', () => {
+    expect(messageOf(setTableRecord(items, 'B-1', { size: 'S' }))).toMatch(/no column for size/);
+    expect(messageOf(setTableRecord(items, 'B-9', { title: 'x' }))).toMatch(/no record B-9/);
+    const twice = table('| B-1 | One |  |  |\n| B-1 | Two |  |  |\n');
+    expect(messageOf(setTableRecord(twice, 'B-1', { title: 'x' }))).toMatch(/2 records have/);
+    const bare = table('| One |\n', 'note', 'Title');
+    expect(messageOf(addTableRecord(bare, ID, { title: 'x' }))).toMatch(/rows without a key/);
+  });
+});
