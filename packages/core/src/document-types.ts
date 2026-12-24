@@ -2,6 +2,7 @@ import type { DataRecord, RecordSet } from './data-sets.js';
 import { RECORD_HEADING_STYLE } from './default-styles.js';
 import type { Diagnostic } from './diagnostic.js';
 import { inlineText, type Block, type Document, type Heading, type List } from './document.js';
+import type { NodeId } from './ids.js';
 import { isSafeRelativePath } from './paths.js';
 import { HARDCODED_FIELD_NAMES, type FieldDeclaration } from './project.js';
 import {
@@ -345,16 +346,111 @@ export interface RecordSection extends DocumentSection {
 }
 
 /**
- * The sections of a document that are records of its type (ADR 0118): each heading of the level
- * of `records` that is no section the type names, with the group heading above it.
+ * Where a document has records in sections: a whole document, by its document type (ADR 0118), or
+ * the part under one heading, from `recordAreas` (ADR 0176). A `DocumentType` is one as it is.
  */
-export function recordSections(document: Document, type: DocumentType): readonly RecordSection[] {
-  const rule = type.records;
+export interface RecordArea extends Pick<DocumentType, 'name' | 'records' | 'sections'> {
+  /** The heading whose section it is; the whole document when it is left out. */
+  readonly under?: NodeId;
+}
+
+/** The part of a document under a heading with `records` (ADR 0176); its name is the record type's. */
+export interface HeadingArea extends RecordArea {
+  readonly records: RecordsRule;
+  readonly under: NodeId;
+  /** The set its records are in: the one the heading names, or the one named after the type. */
+  readonly set: string;
+}
+
+/**
+ * The parts of a document whose headings are records because the heading above them says so (ADR
+ * 0176), in order, and what is wrong with the headings that say so where it cannot be. Such a
+ * heading gives no part, and neither does one without an ID, which the checks of IDs report.
+ */
+export function recordAreas(
+  document: Document,
+  types: {
+    readonly recordTypes: readonly RecordType[];
+    readonly documentTypes: readonly DocumentType[];
+  },
+): { readonly areas: readonly HeadingArea[]; readonly problems: readonly Diagnostic[] } {
+  const recordTypes = new Map(types.recordTypes.map((type) => [type.name, type]));
+  const documentType = types.documentTypes.find((type) => type.name === document.meta.type);
+  const areas: HeadingArea[] = [];
+  const problems: Diagnostic[] = [];
+  /** The index after the section of the last heading with `records`. */
+  let end = 0;
+  for (const { heading, index, blocks, text } of documentSections(document)) {
+    const { records, id } = heading;
+    if (records === undefined) continue;
+    const where = id === undefined ? { path: `blocks[${String(index)}]` } : { nodeId: id };
+    const report = (message: string, code = 'records-not-allowed'): void => {
+      problems.push({ severity: 'error', code, message, ...where });
+    };
+    const inside = index < end;
+    if (!inside) end = index + 1 + blocks.length;
+    if (documentType?.records !== undefined) {
+      report(
+        `The sections of a document of the type ${documentType.name} are records already, so "${text}" cannot make its own.`,
+      );
+      continue;
+    }
+    if (inside) {
+      report(
+        `"${text}" is in a section whose headings are records, and a record holds no records.`,
+      );
+      continue;
+    }
+    if (heading.level === 6) {
+      report(`"${text}" is a heading of level 6, so there are no headings below it to be records.`);
+      continue;
+    }
+    const type = recordTypes.get(records.type);
+    if (type === undefined) {
+      report(`"${records.type}" is no record type of the project.`, 'unknown-record-type');
+      continue;
+    }
+    const rich = type.fields.filter((field) => field.type.kind === 'rich-text');
+    if (records.body === undefined && rich.length > 1) {
+      report(
+        `The record type ${type.name} has more than one field of rich text; say which holds the text under the headings with body="${rich[0]?.name ?? ''}".`,
+        'unknown-records-type',
+      );
+      continue;
+    }
+    const body = records.body ?? rich[0]?.name;
+    const rule: RecordsRule = {
+      type: type.name,
+      level: heading.level + 1,
+      ...(body !== undefined ? { body } : {}),
+      ...(type.key !== undefined ? { heading: `{${type.key}}: {title}` } : {}),
+    };
+    const wrong = recordsRuleProblems(rule, recordTypes, '');
+    for (const problem of wrong) report(problem.message, problem.code);
+    if (wrong.length > 0 || id === undefined) continue;
+    const set = records.set ?? type.name;
+    areas.push({ name: type.name, records: rule, sections: [], under: id, set });
+  }
+  return { areas, problems };
+}
+
+/**
+ * The sections of a document that are records of an area of it (ADR 0118, ADR 0176): each heading
+ * of the level of `records` that is no section the type names, with the group heading above it.
+ */
+export function recordSections(document: Document, area: RecordArea): readonly RecordSection[] {
+  const rule = area.records;
   if (rule === undefined) return [];
   const named = new Set(
-    type.sections.filter((s) => s.level === rule.level).map((section) => section.heading),
+    area.sections.filter((s) => s.level === rule.level).map((section) => section.heading),
   );
-  const sections = documentSections(document);
+  const all = documentSections(document);
+  const top = area.under === undefined ? undefined : all.find((s) => s.heading.id === area.under);
+  if (area.under !== undefined && top === undefined) return [];
+  const sections =
+    top === undefined
+      ? all
+      : all.filter((s) => s.index > top.index && s.index <= top.index + top.blocks.length);
   return sections.flatMap((section): RecordSection[] => {
     if (section.heading.level !== rule.level || named.has(section.text)) return [];
     let group: string | undefined;
@@ -384,9 +480,9 @@ export function recordSections(document: Document, type: DocumentType): readonly
  * The document with each record heading that has no style of its own in `record-heading` (ADR
  * 0126), for what draws, numbers and lists headings. Never written back to the file.
  */
-export function withRecordHeadingStyles(document: Document, type: DocumentType): Document {
+export function withRecordHeadingStyles(document: Document, area: RecordArea): Document {
   const indices = new Set(
-    recordSections(document, type)
+    recordSections(document, area)
       .filter((section) => section.heading.style === undefined)
       .map((section) => section.index),
   );
