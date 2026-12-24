@@ -952,3 +952,66 @@ data:
     });
   });
 });
+
+describe('sections that get properties from the page (ADR 0177)', () => {
+  const NOTE = `${FRONT}<!-- stanza: #k7m2q9x4zb -->
+# Note
+
+<!-- stanza: #rr00000000 -->
+## Requirements
+
+<!-- stanza: #ff00000001 -->
+### Single sign-on
+
+- owner: Ann
+`;
+  const sets = (): string[] => {
+    const sent = (world.posted as HostMessage[]).flatMap((message) =>
+      message.type === 'data-sets' ? [message.sets] : [],
+    );
+    return (sent.at(-1) ?? []).map((set) => `${set.name}: ${String(set.records.length)}`);
+  };
+  const started = async (extra: Record<string, string> = {}): Promise<void> => {
+    open(NOTE, '\n', files(extra));
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect((world.posted as HostMessage[]).some((m) => m.type === 'project-ready')).toBe(true);
+    });
+  };
+
+  it('writes the type and the document, and sends the page the records', async () => {
+    await started();
+    fromWebview({
+      type: 'make-section-data',
+      under: 'rr00000000',
+      name: 'requirements',
+      label: 'Requirements',
+      fields: [{ name: 'owner', label: 'Owner', type: { kind: 'text' }, required: false }],
+    });
+    await settled(() => {
+      expect(sets()).toEqual(['requirements: 1']);
+    });
+    expect(world.warnings).toEqual([]);
+    expect(world.document?.getText()).toContain('#rr00000000 records="requirements" -->');
+    expect(diagnosticsPosted().at(-1)?.diagnostics ?? []).toEqual([]);
+  });
+
+  it('puts them in a set of their own beside a data file of the type', async () => {
+    await started({
+      '/w/p/stanza.yaml': `${PROJECT}record-types:
+  need:
+    fields:
+      title: { type: text, required: true }
+      owner: { type: text }
+data:
+  need: { source: 'data/needs.csv', type: need }
+`,
+      '/w/p/data/needs.csv': 'title,owner\nFirst,Ann\n',
+    });
+    fromWebview({ type: 'use-section-type', under: 'rr00000000', recordType: 'need' });
+    await settled(() => {
+      expect(sets()).toEqual(['need: 1', 'need-sections: 1']);
+    });
+    expect(world.document?.getText()).toContain('records="need" set="need-sections"');
+  });
+});

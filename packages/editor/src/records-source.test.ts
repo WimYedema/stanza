@@ -232,6 +232,21 @@ describe('records under a heading that says so (ADR 0176)', () => {
     expect(api.getSelectionPath().map((level) => level.label)).toContain('§ 1.4 Closing');
   });
 
+  it('are filled in by their heading and field, on the line they have or a new one', () => {
+    const api = open();
+    expect(api.fillField({ heading: 'a000000007', field: 'owner' })).toBe(true);
+    viewOf().dispatch(viewOf().state.tr.insertText(' Lee'));
+    expect(text(api)).toContain('- owner: Ann Lee');
+    expect(api.fillField({ heading: 'a000000007', field: 'nothing' })).toBe(false);
+    expect(api.fillField({ heading: 'a000000003', field: 'priority' })).toBe(false);
+    cursorIn('Late');
+    expect(api.addPropertyLine()).toBe(true);
+    viewOf().dispatch(viewOf().state.tr.insertText('cost: 3'));
+    expect(text(api)).toContain('- priority: 2\n- cost: 3\n');
+    cursorIn('Next steps');
+    expect(api.addPropertyLine()).toBe(false);
+  });
+
   it('are not inserted in the prose', () => {
     const api = open();
     cursorIn('Next steps');

@@ -52,5 +52,8 @@ Built: The product owner agreed to the design on 2026-12-24, with its three choi
 - items: B-414
 - contracts: protocol.ts, editor, format
 - depends-on: W-13, W-17
+- done: 2026-12-24
 
 The design of W-15 in the Properties tab, with the line that says what was written and Undo.
+
+Built: `section-setup.ts` holds both forms. What is typed in + New property is kept while the tab is drawn again. The cursor goes into the new property once the project has the type. On a section with properties, + New property adds the line that the button of the page adds. The path bar and the way up no longer name the section before a heading as if it held it.

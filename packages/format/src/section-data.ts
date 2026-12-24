@@ -266,14 +266,23 @@ export interface SectionData {
   readonly prefix?: string;
 }
 
+/** A document whose sections under a heading got properties. */
+export interface SectionDataChange {
+  readonly document: Document;
+  /** The IDs given, in the order of the document. */
+  readonly ids: readonly string[];
+  /** How many sections there are. */
+  readonly sections: number;
+}
+
 /**
- * The document with the sections under a heading as records, and the IDs given, in order; undefined
+ * The document with the sections under a heading as records; undefined
  * when the heading is not there any more or says something of its sections already.
  */
 export function withSectionData(
   document: Document,
   data: SectionData,
-): { readonly document: Document; readonly ids: readonly string[] } | undefined {
+): SectionDataChange | undefined {
   const at = document.blocks.findIndex((block) => block.id === data.under);
   const heading = document.blocks[at];
   if (heading?.type !== 'heading' || heading.records !== undefined) return undefined;
@@ -282,8 +291,8 @@ export function withSectionData(
     [at, { ...heading, records: { type: recordType, ...(set !== undefined ? { set } : {}) } }],
   ]);
   const ids: string[] = [];
+  const sections = sectionsUnder(document, heading);
   if (prefix !== undefined) {
-    const sections = sectionsUnder(document, heading);
     const used = sections.flatMap((section) => splitRecordHeading(section.text)?.key ?? []);
     for (const section of sections) {
       if (splitRecordHeading(section.text) !== undefined) continue;
@@ -298,6 +307,7 @@ export function withSectionData(
       blocks: document.blocks.map((block, index) => changed.get(index) ?? block),
     },
     ids,
+    sections: sections.length,
   };
 }
 

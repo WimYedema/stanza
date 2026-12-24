@@ -56,6 +56,32 @@ describe('findRecordHints: Create records (item 360, ADR 0134)', () => {
   });
 });
 
+describe('findRecordHints: Create records under a heading (ADR 0177)', () => {
+  const blocks = [
+    heading(1, 'Note'),
+    heading(2, 'Requirements'),
+    heading(3, 'REQ-1: First'),
+    heading(3, 'REQ-2: Second'),
+    heading(2, 'Actions'),
+    heading(3, 'A-1: Call'),
+    heading(2, 'B-1: A chapter'),
+  ];
+
+  it('is offered once under each heading, and once for the whole document', () => {
+    expect(kinds(blocks)).toEqual(['create-records@2', 'create-records@5', 'create-records@6']);
+  });
+
+  it('is not offered on a chapter of a document with a type, or beside a section of records', () => {
+    expect(kinds(blocks, { typed: true })).toEqual(['create-records@2', 'create-records@5']);
+    const part = { level: 3, recordType: 'action', fields: new Set<string>(), first: 5, last: 6 };
+    expect(kinds(blocks, { typed: false, records: [part] })).toEqual(['create-records@2']);
+  });
+
+  it('is not offered on a heading that skips a level', () => {
+    expect(kinds([heading(1, 'Note'), heading(2, 'Part'), heading(4, 'A-1: Deep')])).toEqual([]);
+  });
+});
+
 describe('findRecordHints: Add field (item 360, ADR 0134)', () => {
   const records: RecordHintContext = {
     typed: true,
@@ -109,6 +135,7 @@ describe('findRecordHints: Add field (item 360, ADR 0134)', () => {
       'add-field@3',
       'create-records@5',
     ]);
-    expect(findRecordHints(blocks, { ...context, typed: true })).toHaveLength(1);
+    // The rest can get properties in a document with a type too (ADR 0177).
+    expect(findRecordHints(blocks, { ...context, typed: true })).toHaveLength(2);
   });
 });

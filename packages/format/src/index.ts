@@ -106,6 +106,7 @@ export {
   withSectionData,
   withoutSectionData,
   type SectionData,
+  type SectionDataChange,
   type SectionDataOffer,
   type SectionDataPlan,
   type SectionDataUndo,

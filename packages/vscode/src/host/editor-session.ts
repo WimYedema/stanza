@@ -12,7 +12,7 @@ import {
   newHintKinds,
   type ImageAsset,
 } from '@stanza/core';
-import { parseDocument, serializeDocument } from '@stanza/format';
+import { parseDocument, serializeDocument, setNameOf } from '@stanza/format';
 import { plainDataSets, recordTypeUses, type LoadedProject } from '@stanza/project';
 import {
   MAX_TEXT_LENGTH,
@@ -55,10 +55,12 @@ import { watchFiles } from './watch-files.js';
 import {
   addRecordField,
   createDataSet,
+  makeSectionData,
   makeTableData,
   addTableColumn,
   storeDiagram,
   useTableType,
+  type SectionTyping,
 } from './project-edits.js';
 import { addTerm, undoTerm, withoutLinks } from './term-edits.js';
 import { otherUsesOfType } from './table-column.js';
@@ -364,6 +366,10 @@ export class EditorSession {
       case 'use-table-type':
         await this.useTableType(message.table, message.recordType, message.set);
         return;
+      case 'make-section-data':
+      case 'use-section-type':
+        await this.makeSectionData(message);
+        return;
       case 'add-table-column':
         await this.addTableColumn(message.table, message.column);
         return;
@@ -574,6 +580,62 @@ export class EditorSession {
       (loaded.settings?.recordTypes ?? []).some((type) => type.name === name) &&
       recordTypeUses(loaded, name).length === 0;
     if (!(await makeTableData(root, edited, { id: table }, setup, reread, replacing))) return;
+    await reread();
+  }
+
+  /** Gives the sections under a heading properties (ADR 0177), and checks the project again. */
+  private async makeSectionData(
+    message: Extract<WebviewMessage, { type: 'make-section-data' | 'use-section-type' }>,
+  ): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    const edited = { text: () => this.text(), apply: (text: string) => this.apply(text, false) };
+    const reread = async (): Promise<void> => {
+      await this.diagnostics.refresh(root);
+      await this.refresh();
+    };
+    const loaded = await this.diagnostics.load(root);
+    const types = loaded.settings?.recordTypes ?? [];
+    const { under } = message;
+    let typing: SectionTyping;
+    if (message.type === 'make-section-data') {
+      const { name, label, fields, prefix, property } = message;
+      typing = {
+        kind: 'new',
+        name,
+        label,
+        fields,
+        ...(prefix !== undefined ? { prefix } : {}),
+        ...(property !== undefined ? { property } : {}),
+        replacing:
+          types.some((type) => type.name === name) && recordTypeUses(loaded, name).length === 0,
+      };
+    } else {
+      const recordType = types.find((type) => type.name === message.recordType);
+      if (recordType === undefined) {
+        await vscode.window.showWarningMessage(
+          `Stanza: the sections were not given properties. The project has no type ${message.recordType}.`,
+        );
+        return;
+      }
+      // A set is of tables or of sections (ADR 0176): beside a set of another kind with the name
+      // of the type, the sections are a set of their own.
+      const same = loaded.data.find((set) => set.name === recordType.name);
+      const own = same !== undefined && same.source.kind !== 'headings';
+      typing = {
+        kind: 'existing',
+        recordType,
+        ...(own
+          ? {
+              set: setNameOf(
+                `${recordType.name}-sections`,
+                new Set(loaded.data.map((set) => set.name)),
+              ),
+            }
+          : {}),
+      };
+    }
+    if (!(await makeSectionData(root, edited, under, typing, reread))) return;
     await reread();
   }
 

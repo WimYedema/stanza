@@ -16,21 +16,27 @@ import {
   withBuiltInStyles,
   type RecordType,
   type Table,
+  inlineText,
 } from '@stanza/core';
 import {
   parseDocument,
+  idPrefix,
   planRecordSetup,
+  withSectionData,
+  withoutSectionData,
   serializeDocument,
   withTableData,
   withoutTableData,
   type DataStep,
 } from '@stanza/format';
 import { storeDiagramPicture, typeFilePath } from '@stanza/project';
+import type { FieldDraft } from '../shared/data-protocol.js';
 import type { WebviewMessage } from '../shared/protocol.js';
 import { reasonOf } from './errors.js';
 import {
   addFieldSteps,
   createDataSetSteps,
+  sectionDataSteps,
   tableDataSteps,
   type TableDataSetup,
 } from './field-change.js';
@@ -298,6 +304,122 @@ async function typeTable(
       if (reason !== undefined) await vscode.window.showWarningMessage(`Stanza: ${reason}`);
     });
   return true;
+}
+
+/** What the sections under a heading become: a new type, or one that the project has. */
+export type SectionTyping =
+  | {
+      readonly kind: 'new';
+      readonly name: string;
+      readonly label: string;
+      /** The properties, besides the title and the text that every section has. */
+      readonly fields: readonly FieldDraft[];
+      /** What the IDs start with, when the sections get them. */
+      readonly prefix?: string;
+      /** The property that the author added, whose empty line Undo takes back. */
+      readonly property?: string;
+      /** Whether a type of the name is there that nothing uses, to be written again (B-441). */
+      readonly replacing: boolean;
+    }
+  | {
+      readonly kind: 'existing';
+      readonly recordType: RecordType;
+      /** The set of the sections, when it is not the one named after the type. */
+      readonly set?: string;
+    };
+
+/**
+ * The sections under a heading get properties (ADR 0177): the record type in a file of its own,
+ * saved, unless the project has it; then `records="…"` on the heading and the IDs, as one edit of
+ * the document. A message says what was written, with Undo, which takes back both and keeps what
+ * the author wrote since. Says whether it did.
+ */
+export async function makeSectionData(
+  root: vscode.Uri,
+  edited: EditedText,
+  under: string,
+  typing: SectionTyping,
+  /** Called after Undo, to read the project again. */
+  undone: () => Promise<void>,
+): Promise<boolean> {
+  const refuse = async (reason: string): Promise<false> => {
+    await vscode.window.showWarningMessage(
+      `Stanza: the sections were not given properties. ${reason}`,
+    );
+    return false;
+  };
+  const before = edited.text();
+  if (!reviewText(before).ok) {
+    return refuse(
+      'Format the document first (Stanza: Format), so that only these sections change.',
+    );
+  }
+  const { document } = parseDocument(before);
+  const area = document.blocks.find((block) => block.type === 'heading' && block.id === under);
+  const id = area?.id;
+  if (area?.type !== 'heading' || id === undefined) {
+    return refuse('The heading above them is not in the document any more.');
+  }
+  const type = typing.kind === 'new' ? typing.name : typing.recordType.name;
+  const prefix = typing.kind === 'new' ? typing.prefix : idPrefix(typing.recordType);
+  const made = withSectionData(document, {
+    under: id,
+    recordType: type,
+    ...(typing.kind === 'existing' && typing.set !== undefined ? { set: typing.set } : {}),
+    ...(prefix !== undefined ? { prefix } : {}),
+  });
+  if (made === undefined) return refuse('They have properties already.');
+  const written =
+    typing.kind === 'existing'
+      ? undefined
+      : await writeProjectFilesKept(
+          root,
+          () => sectionDataSteps(typing),
+          typing.replacing ? typing.name : undefined,
+        );
+  if (written !== undefined && 'refused' in written) return refuse(written.refused);
+  if (edited.text() !== before || !(await edited.apply(serializeDocument(made.document)))) {
+    return refuse(
+      written === undefined
+        ? 'The document changed meanwhile.'
+        : `${named(written.files)} changed, but the document changed meanwhile: add records="${type}" to the heading by hand.`,
+    );
+  }
+  const title = area.content.map(inlineText).join('').trim();
+  const count = made.sections;
+  const ids = made.ids.length === 0 ? '' : ` New IDs: ${made.ids.join(', ')}.`;
+  const sections = `the ${count === 1 ? 'section' : `${String(count)} sections`} under "${title}"`;
+  const have = count === 1 ? 'has' : 'have';
+  const said =
+    typing.kind === 'existing'
+      ? `${sections} ${have} the properties of ${typing.recordType.label} now.${ids}`
+      : `${sections} ${have} ${propertiesNamed(typing.fields)} now. Their type is in ${typeFilePath(type)}, which is saved.${ids}`;
+  void vscode.window.showInformationMessage(`Stanza: ${said}`, 'Undo').then(async (chosen) => {
+    if (chosen !== 'Undo') return;
+    const reason =
+      written === undefined ? undefined : await restoreProjectFiles(root, written.files);
+    const without = withoutSectionData(parseDocument(edited.text()).document, {
+      under: id,
+      ids: made.ids,
+      ...(typing.kind === 'new' && typing.property !== undefined
+        ? { property: typing.property }
+        : {}),
+    });
+    await edited.apply(serializeDocument(without));
+    await undone();
+    if (reason !== undefined) await vscode.window.showWarningMessage(`Stanza: ${reason}`);
+  });
+  return true;
+}
+
+/** "the property Priority", "the properties Priority and Owner". */
+function propertiesNamed(fields: readonly FieldDraft[]): string {
+  const labels = fields.map((field) => field.label);
+  const last = labels.pop();
+  if (last === undefined) return 'properties';
+  return labels.length === 0
+    ? `the property ${last}`
+    : `the properties ${labels.join(', ')} and ${last}`;
 }
 
 /**

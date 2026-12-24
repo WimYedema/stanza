@@ -103,6 +103,22 @@ export type WebviewMessage =
       readonly set?: string;
     }
   /**
+   * The sections under a heading get properties (ADR 0177): a record type of the name with these
+   * properties, besides the title and the text that every section has, and an ID with `prefix`
+   * when it is given. `property` is the one that the author added, whose empty line Undo takes back.
+   */
+  | {
+      readonly type: 'make-section-data';
+      readonly under: string;
+      readonly name: string;
+      readonly label: string;
+      readonly fields: readonly FieldDraft[];
+      readonly prefix?: string;
+      readonly property?: string;
+    }
+  /** The sections under a heading become records of a type that the project has (ADR 0177). */
+  | { readonly type: 'use-section-type'; readonly under: string; readonly recordType: string }
+  /**
    * + Column on a table of data (ADR 0160): the host adds a property to its type and the column
    * at `column` (from 0; without it, after the last property) to the table, after asking when
    * other tables or sections use the type.
@@ -187,6 +203,31 @@ export type WebviewMessage =
 /** The most dismissed hints a document keeps, and the longest key, since the webview is not trusted. */
 export const MAX_DISMISSED_HINTS = 1000;
 export const MAX_HINT_KEY_LENGTH = 400;
+
+/** A name of a record type, a set or a field: lowercase words joined by hyphens. */
+const isName = (text: unknown): text is string =>
+  typeof text === 'string' &&
+  text.length <= MAX_NAME_LENGTH &&
+  /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(text);
+
+/** The letters that the IDs in headings start with, such as `REQ-`. */
+const isIdPrefix = (text: unknown): text is string =>
+  typeof text === 'string' && /^[A-Za-z]{1,20}-?$/.test(text);
+
+/** The fields of a new record type, or undefined when one is not as it should be. */
+function parseDrafts(fields: unknown): FieldDraft[] | undefined {
+  if (!Array.isArray(fields) || fields.length > 100) return undefined;
+  const drafts: FieldDraft[] = [];
+  for (const field of fields as unknown[]) {
+    if (typeof field !== 'object' || field === null) return undefined;
+    const { name, label, type: written, required } = field as Record<string, unknown>;
+    const type = parseFieldType(written);
+    if (!isName(name) || type === undefined || typeof label !== 'string') return undefined;
+    if (label.length > MAX_NAME_LENGTH || typeof required !== 'boolean') return undefined;
+    drafts.push({ name, label, type, required });
+  }
+  return drafts;
+}
 
 /** The message from the webview, or undefined for anything else. */
 export function parseWebviewMessage(value: unknown): WebviewMessage | undefined {
@@ -285,34 +326,44 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       if (typeof level !== 'number' || !Number.isInteger(level) || level < 1 || level > 6) {
         return undefined;
       }
-      if (typeof prefix !== 'string' || !/^[A-Za-z]{1,20}-?$/.test(prefix)) return undefined;
+      if (!isIdPrefix(prefix)) return undefined;
       return { type: 'create-data-set', name, level, prefix };
+    }
+    case 'make-section-data': {
+      const { under, name, label, fields, prefix, property } = value;
+      if (typeof under !== 'string' || !NODE_ID.test(under) || !isName(name)) return undefined;
+      if (typeof label !== 'string' || label.length === 0 || label.length > MAX_NAME_LENGTH) {
+        return undefined;
+      }
+      const drafts = parseDrafts(fields);
+      if (drafts === undefined) return undefined;
+      if (prefix !== undefined && !isIdPrefix(prefix)) return undefined;
+      if (property !== undefined && !drafts.some((draft) => draft.name === property)) {
+        return undefined;
+      }
+      return {
+        type: 'make-section-data',
+        under,
+        name,
+        label,
+        fields: drafts,
+        ...(prefix !== undefined ? { prefix } : {}),
+        ...(typeof property === 'string' ? { property } : {}),
+      };
+    }
+    case 'use-section-type': {
+      const { under, recordType } = value;
+      if (typeof under !== 'string' || !NODE_ID.test(under)) return undefined;
+      return isName(recordType) ? { type: 'use-section-type', under, recordType } : undefined;
     }
     case 'make-table-data': {
       const { table, name, label, fields, key } = value;
-      const isName = (text: unknown): text is string =>
-        typeof text === 'string' &&
-        text.length <= MAX_NAME_LENGTH &&
-        /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(text);
       if (typeof table !== 'string' || !NODE_ID.test(table) || !isName(name)) return undefined;
       if (typeof label !== 'string' || label.length === 0 || label.length > MAX_NAME_LENGTH) {
         return undefined;
       }
-      if (!Array.isArray(fields) || fields.length === 0 || fields.length > 100) return undefined;
-      const drafts: FieldDraft[] = [];
-      for (const field of fields as unknown[]) {
-        if (typeof field !== 'object' || field === null) return undefined;
-        const draft = field as Record<string, unknown>;
-        const type = parseFieldType(draft['type']);
-        const fieldLabel = draft['label'];
-        if (!isName(draft['name']) || type === undefined || typeof fieldLabel !== 'string') {
-          return undefined;
-        }
-        if (fieldLabel.length > MAX_NAME_LENGTH || typeof draft['required'] !== 'boolean') {
-          return undefined;
-        }
-        drafts.push({ name: draft['name'], label: fieldLabel, type, required: draft['required'] });
-      }
+      const drafts = parseDrafts(fields);
+      if (drafts === undefined || drafts.length === 0) return undefined;
       if (key !== undefined && !drafts.some((draft) => draft.name === key)) return undefined;
       return {
         type: 'make-table-data',
@@ -325,10 +376,6 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
     }
     case 'use-table-type': {
       const { table, recordType, set } = value;
-      const isName = (text: unknown): text is string =>
-        typeof text === 'string' &&
-        text.length <= MAX_NAME_LENGTH &&
-        /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(text);
       if (typeof table !== 'string' || !NODE_ID.test(table)) return undefined;
       if (!isName(recordType) || (set !== undefined && !isName(set))) return undefined;
       return { type: 'use-table-type', table, recordType, ...(set !== undefined ? { set } : {}) };

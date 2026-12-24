@@ -354,3 +354,46 @@ describe('what the host sends about the project', () => {
     expect(drawn()).toBe(false);
   });
 });
+
+describe('+ New property on a heading of prose (ADR 0177)', () => {
+  it('asks the host, and puts the cursor in the property once the project has it', async () => {
+    const { sent, receive } = await startWebview();
+    const note = (records: string): string =>
+      `---\nstanza-format: ${records === '' ? '1' : '3'}\n---\n\n<!-- stanza: #tt00000000 -->\n# Note\n\n<!-- stanza: #rr00000000${records} -->\n## Needs\n\n<!-- stanza: #ff00000001 -->\n### First\n`;
+    receive(init(note(''), { recordTypes: [], dataSets: [], records: [] }));
+    receive({ type: 'reveal', block: 2 });
+    const button = (words: string): HTMLButtonElement | undefined =>
+      [...document.querySelectorAll<HTMLButtonElement>('#inspector button')].find(
+        (each) => each.textContent === words,
+      );
+    document.querySelector<HTMLElement>('#inspector-tab-object')?.click();
+    button('+ New property')?.click();
+    const name = document.querySelector<HTMLInputElement>('[aria-label="Name of the property"]');
+    if (name === null) throw new Error('No form.');
+    name.value = 'Owner';
+    name.dispatchEvent(new Event('input'));
+    button('Add property')?.click();
+    expect(sent.at(-1)).toEqual({
+      type: 'make-section-data',
+      under: 'rr00000000',
+      name: 'needs',
+      label: 'Needs',
+      fields: [{ name: 'owner', label: 'Owner', type: { kind: 'text' }, required: false }],
+      property: 'owner',
+    });
+    receive({ type: 'external-text', text: note(' records="needs"') });
+    expect(document.querySelector(`.${RECORD_FIELDS_CLASS}`)).toBeNull();
+    const field = (each: string) => ({
+      name: each,
+      label: each,
+      type: { kind: 'text' },
+      required: false,
+    });
+    receive({
+      type: 'record-types',
+      types: [{ name: 'needs', label: 'Needs', fields: [field('title'), field('owner')] }],
+    });
+    expect(document.querySelectorAll('li[data-stanza-field="owner"]')).toHaveLength(1);
+    expect(document.activeElement?.classList.contains('ProseMirror')).toBe(true);
+  });
+});

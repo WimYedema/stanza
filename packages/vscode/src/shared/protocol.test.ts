@@ -802,6 +802,39 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseWebviewMessage({ ...add, definition: 'two\nlines' })).toBeUndefined();
   });
 
+  it('gives sections properties, with fields whose names and types it checks (ADR 0177)', () => {
+    const make = {
+      type: 'make-section-data',
+      under: 'rr00000000',
+      name: 'requirements',
+      label: 'Requirements',
+      fields: [
+        {
+          name: 'priority',
+          label: 'Priority',
+          type: { kind: 'choice', values: ['high', 'low'] },
+          required: false,
+        },
+      ],
+      prefix: 'REQ-',
+      property: 'priority',
+    };
+    expect(parseWebviewMessage(make)).toEqual(make);
+    for (const wrong of [
+      { under: 'not an id' },
+      { name: 'Requirements' },
+      { label: '' },
+      { fields: [{ name: 'priority' }] },
+      { prefix: '1-' },
+      { property: 'owner' },
+    ]) {
+      expect(parseWebviewMessage({ ...make, ...wrong })).toBeUndefined();
+    }
+    const use = { type: 'use-section-type', under: 'rr00000000', recordType: 'requirement' };
+    expect(parseWebviewMessage(use)).toEqual(use);
+    expect(parseWebviewMessage({ ...use, recordType: '' })).toBeUndefined();
+  });
+
   it('makes a table data with fields whose names and types it checks (ADR 0145)', () => {
     const make = {
       type: 'make-table-data',

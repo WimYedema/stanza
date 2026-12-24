@@ -51,7 +51,7 @@ export class ProjectRecords {
   current(): EditorRecords {
     const { dataSets } = this;
     const places = dataSets === undefined ? {} : { places: recordPlaces(dataSets) };
-    if (this.views.some((view) => view.documentType === this.documentType)) {
+    if (this.recordsOfType()) {
       const document = typeRecords(this.views, this.recordTypes, this.documentType);
       return { ...(document !== undefined ? { document } : {}), ...places };
     }
@@ -60,6 +60,11 @@ export class ProjectRecords {
         ?.find((set) => set.name === name)
         ?.records.flatMap((record) => (record.key === undefined ? [] : [record.key])) ?? [];
     return { types: this.recordTypes, setKeys, ...places };
+  }
+
+  /** Whether the document has a type that gives its sections properties (ADR 0118). */
+  recordsOfType(): boolean {
+    return this.views.some((view) => view.documentType === this.documentType);
   }
 
   /** The set that holds the project's terms (ADR 0158), once the sets of data are known. */

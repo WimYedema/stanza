@@ -47,6 +47,8 @@ export interface DataSectionsHost {
   readonly openData: (target: DataTarget) => void;
   /** Adds a field to a record type and saves the project file (ADR 0127). */
   readonly addField?: (field: NewField) => void;
+  /** Adds an empty line for a new property to the section at the cursor (ADR 0148). */
+  readonly addPropertyLine?: () => void;
   /** Adds a column to a table of data, and its property to the type (ADR 0160). */
   readonly addColumn?: (table: string) => void;
   /** Whether Show keys is on, for this person (ADR 0145, B-447). */
@@ -364,6 +366,16 @@ export function sectionRecordSection(
       ),
       actions,
     ];
+  }
+  const { addPropertyLine } = host;
+  if (addPropertyLine !== undefined) {
+    actions.prepend(
+      button(
+        '+ New property',
+        'Add a line for a property of your own, written as "name: value"',
+        addPropertyLine,
+      ),
+    );
   }
   const parts: HTMLElement[] = [row('Each section is a', type.label)];
   parts.push(

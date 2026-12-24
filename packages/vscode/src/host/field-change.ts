@@ -16,6 +16,7 @@ import {
   type ProjectFiles,
   type DataValue,
   type RecordSetup,
+  sectionTypeFields,
 } from '@stanza/format';
 import type { LoadedProject } from '@stanza/project';
 import type { FieldDraft, FieldEffectView, SourcePlace } from '../shared/data-protocol.js';
@@ -261,4 +262,26 @@ export function tableDataSteps(setup: TableDataSetup): DataStep[] {
   return [
     { part: { part: 'record-type', recordType: setup.name }, change: { kind: 'add', value: type } },
   ];
+}
+
+/** What sections that get properties write into the project (ADR 0177). */
+export interface SectionDataSetup {
+  readonly name: string;
+  readonly label: string;
+  readonly fields: readonly FieldDraft[];
+  readonly prefix?: string;
+}
+
+/**
+ * The step that gives sections their record type (ADR 0177): the properties between the title and
+ * the text, with an ID first when there is a prefix. The heading names the set, by the type.
+ */
+export function sectionDataSteps(setup: SectionDataSetup): DataStep[] {
+  const { fields, key } = sectionTypeFields(setup.fields, setup.prefix);
+  return tableDataSteps({
+    name: setup.name,
+    label: setup.label,
+    fields,
+    ...(key !== undefined ? { key } : {}),
+  });
 }

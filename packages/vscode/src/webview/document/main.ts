@@ -11,6 +11,7 @@ import { ownData } from './data-sections.js';
 import {
   parseDocument,
   parseStylesheet,
+  offerSectionData,
   planTableData,
   referableRows,
   serializeDocument,
@@ -35,6 +36,7 @@ import {
   type TitleHintContext,
   type TitleProperty,
   type Table,
+  isNodeId,
 } from '@stanza/core';
 import {
   droppedImagesText,
@@ -79,7 +81,7 @@ import { createReviewRoundBar } from './review-round-bar.js';
 import { createSheet, templateOf } from '../shared/sheet.js';
 import { createPathBar, isPathBarKey } from './path-bar.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
-import { createObjectTab } from './object-tab.js';
+import { SET_UP_CONTROL, createObjectTab } from './object-tab.js';
 import { buildToolbar } from './toolbar.js';
 import {
   anchoredScroll,
@@ -308,6 +310,7 @@ function takenNames(): ReadonlySet<string> {
     }
   }
   for (const block of editor?.getDocument().document?.blocks ?? []) {
+    if (block.type === 'heading' && block.records !== undefined) used.add(block.records.type);
     if (block.type !== 'table') continue;
     if (block.recordType !== undefined) used.add(block.recordType);
     if (block.form !== undefined) used.add(block.form);
@@ -355,6 +358,30 @@ function freshId(): string {
     const id = nodeIdFromRandomBytes(crypto.getRandomValues(new Uint8Array(10)));
     if (!usedIds.has(id) && tableOf(id) === undefined) return id;
   }
+}
+
+/**
+ * The property that the author added to a section (ADR 0177), whose value they go on to write once
+ * the host has written the type and the document: then the section is a record that has it.
+ */
+let propertyAsked:
+  { readonly heading: string; readonly field: string; readonly at: number } | undefined;
+/** The host was asked to give sections properties, and the page says so till the document changes. */
+let settingUp = false;
+/** After this long, the author is doing something else, or the host refused. */
+const PROPERTY_WAIT_MS = 10_000;
+
+function writeAskedProperty(): void {
+  if (propertyAsked === undefined || editor === undefined) return;
+  const late = performance.now() - propertyAsked.at > PROPERTY_WAIT_MS;
+  if (late || editor.fillField(propertyAsked)) propertyAsked = undefined;
+}
+
+/** Whether the project is read, which giving sections properties needs; says so when it is not. */
+function canSetUp(): boolean {
+  if (editor !== undefined && ready && project.dataSets !== undefined) return true;
+  say('The project is not read yet; try again in a moment.');
+  return false;
 }
 
 /** The term that the host is adding to the list of terms kept elsewhere (ADR 0159). */
@@ -682,6 +709,33 @@ const objectTab = createObjectTab(objectPanel, {
     editor?.setShowKeys(shown);
     send({ type: 'show-keys', shown });
   },
+  sectionData: (id) => {
+    const document = editor?.getDocument().document;
+    // A document of a type with records has them by that type alone (ADR 0176).
+    if (document === undefined || project.recordsOfType() || !isNodeId(id)) return undefined;
+    return offerSectionData(document, id, takenNames());
+  },
+  makeSectionData: (plan, setup, added) => {
+    if (!canSetUp()) return;
+    propertyAsked = added === undefined ? undefined : { ...added, at: performance.now() };
+    outgoing.flush();
+    send({
+      type: 'make-section-data',
+      under: plan.under,
+      name: setup.name,
+      label: plan.label,
+      fields: setup.fields,
+      ...(setup.prefix !== undefined ? { prefix: setup.prefix } : {}),
+      ...(added !== undefined ? { property: added.field } : {}),
+    });
+    settingUp = true;
+    say(`Setting up properties for "${plan.title}"…`);
+  },
+  useSectionType: (plan, recordType) => {
+    if (!canSetUp()) return;
+    outgoing.flush();
+    send({ type: 'use-section-type', under: plan.under, recordType });
+  },
   tablePlan: (id) => {
     const found = tableOf(id);
     if (found === undefined) return undefined;
@@ -845,7 +899,7 @@ function showHintAction(hint: EditorHint): void {
   // The action may be under More, which opens for it (ADR 0167).
   objectTab.focus(
     hint.conversion.action === 'create-data-set'
-      ? '[aria-label="Name of the type"]'
+      ? SET_UP_CONTROL
       : 'select[aria-label^="Type of "]',
   );
 }
@@ -1318,6 +1372,9 @@ function externalText(message: Extract<HostMessage, { type: 'external-text' }>):
   pages.update({ document: parsed.document });
   metadata.update({ meta: parsed.document.meta }, true);
   if (project.setDocumentType(parsed.document.meta.type)) refreshRecords();
+  if (settingUp) say('');
+  settingUp = false;
+  writeAskedProperty();
   // Text from outside, as VS Code's Undo of Apply all, can bring hints back (B-445).
   hintsTab.refresh();
 }
@@ -1441,6 +1498,7 @@ function handle(message: HostMessage): void {
       project.recordTypes = message.types;
       editor?.setRecordTypes(project.recordTypes);
       editor?.setRecords(project.current());
+      writeAskedProperty();
       if (editor !== undefined) {
         const now = editor.getDocument().document;
         if (now !== undefined) updateRowKeys(now);

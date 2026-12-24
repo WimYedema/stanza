@@ -19,5 +19,8 @@ The tasks of this component, made by the architect from the backlog items of the
 - items: B-414
 - contracts: protocol.ts
 - depends-on: W-15, W-16
+- done: 2026-12-24
 
 What the page asks the host, with its parser: the heading, and the names the author chose or the defaults. `create-data-set` stays for a whole document, unless the ADR of W-09 says otherwise.
+
+Built: `make-section-data` gives the sections under a heading a new type, with the properties as they are to be and the letters of the IDs; `use-section-type` gives them a type of the project. The host finds the set and says what was written.
