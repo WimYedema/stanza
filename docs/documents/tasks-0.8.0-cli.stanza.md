@@ -18,10 +18,13 @@ The tasks of this component, made by the architect from the backlog items of the
 - size: S
 - items: B-466
 - contracts: project, core
+- done: 2026-12-24
 
 `list` filters and sorts as a view does (ADR 0111), with the same code, and prints a table, or JSON with `--json`. `get` prints one record with its fields and its text. A set, field or key that does not exist is named, with the ones there are.
 
 It only reads, so it does not wait for W-01.
+
+Built: `list` reads its options as a view, so it filters on a choice or yes-no field only, as a view does. Values are canonical, not formatted by the stylesheet. An unknown key is answered with the number of records and not with every key. The set `revisions`, from Git, is not offered. Any command now ends quietly when what reads its output stops early.
 
 <!-- stanza: #6k5av93ppc -->
 ## W-07: stanza records set and new

@@ -6,6 +6,7 @@ import type { DrawerResult } from './mermaid-drawer.js';
 import { nodeRemove, nodeStorage } from './node-storage.js';
 import { cliVersion, docxVersion } from './versions.js';
 import { usageError, USAGE } from './commands/common.js';
+import { recordsCommand } from './commands/records.js';
 import { reviewCommand, reviewPush } from './commands/review.js';
 import { newDocumentCommand } from './commands/new-document.js';
 import { bringInCommand, importCoverCommand } from './commands/bring-in.js';
@@ -66,6 +67,10 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         force: { type: 'boolean' },
         name: { type: 'string' },
         type: { type: 'string' },
+        filter: { type: 'string', multiple: true },
+        sort: { type: 'string' },
+        fields: { type: 'string' },
+        json: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
       },
@@ -94,9 +99,19 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     command !== 'migrate' &&
     command !== 'diagrams' &&
     command !== 'review' &&
+    command !== 'records' &&
     command !== 'new'
   ) {
     return usage(command === undefined ? 'no command given.' : `unknown command "${command}".`);
+  }
+  if (command === 'records') return recordsCommand(io, positionals.slice(1), values);
+  if (
+    values.filter !== undefined ||
+    values.sort !== undefined ||
+    values.fields !== undefined ||
+    values.json === true
+  ) {
+    return usage('--filter, --sort, --fields and --json apply to records only.');
   }
   const pushing = command === 'review' && positionals[1] === 'push';
   if (!pushing && (values.new === true || values.force === true)) {

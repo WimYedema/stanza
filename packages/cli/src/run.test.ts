@@ -621,6 +621,14 @@ describe('stanza usage', () => {
     [['build', '--date', '2026-13-45'], '--date must be'],
     [['build', '--date', '2026-03-04T10:00'], '--date must be'],
     [['build', '--date', '1979-12-31'], '--date must be'],
+    [['records'], 'records needs list or get'],
+    [['records', 'get', 'risks'], 'records get needs a key'],
+    [['records', 'list', 'risks', '.', 'more'], 'unexpected argument "more"'],
+    [['records', 'list', 'risks', '--check'], 'records list takes --filter, --sort'],
+    [['records', 'get', 'risks', 'R-001', '--sort', 'title'], 'records get takes --json only'],
+    [['records', 'list', 'risks', '--filter', 'status'], '--filter is field=value'],
+    [['records', 'list', 'risks', '--fields', 'title,title'], 'in fields more than once'],
+    [['validate', '--json'], '--filter, --sort, --fields and --json apply to records only'],
     [['build', '--out', '../x'], '--out must be a relative path'],
     [['build', '--out', '/x'], '--out must be a relative path'],
     [['import'], 'import needs a Word file'],
@@ -1175,5 +1183,96 @@ describe('stanza hints (ADR 0152)', () => {
     const result = await stanza('hints', 'project', '--file', 'documents/reference.stanza.md');
     expect(result.code).toBe(0);
     expect(result.out).not.toContain('introduction');
+  });
+});
+
+describe('stanza records (B-466)', () => {
+  const REGISTER = fileURLToPath(new URL('../../../examples/risk-register/', import.meta.url));
+  const list = (...options: string[]): ReturnType<typeof stanza> =>
+    stanza('records', 'list', 'risks', REGISTER, ...options);
+
+  it('lists the records with their fields, without the long text', async () => {
+    const result = await list();
+    expect(result).toMatchObject({ code: 0, err: '' });
+    const lines = result.out.split('\n');
+    expect(lines[0]).toMatch(/^number {2}title {2,}owner {2,}likelihood {2}impact/);
+    expect(lines[0]).not.toContain('mitigation');
+    expect(lines[1]).toMatch(/^R-001 {3}The basement floods in heavy rain {2,}Ann Example/);
+    expect(result.out).toMatch(/\n\n4 records\.\n$/);
+  });
+
+  it('filters and sorts as a view does, and shows the fields that are asked for', async () => {
+    const result = await list(
+      '--filter',
+      'status=open',
+      '--filter',
+      'impact=high',
+      '--filter',
+      'impact=low',
+      '--sort=-likelihood,number',
+      '--fields',
+      'likelihood, number',
+    );
+    expect(result.out).toBe(
+      'likelihood  number\nmedium      R-001\nlow         R-002\n\n2 records.\n',
+    );
+  });
+
+  it('gives JSON with the canonical values and where each record is', async () => {
+    const result = await list('--json', '--fields', 'cost,insured,review', '--sort', 'number');
+    const records = JSON.parse(result.out) as unknown[];
+    expect(records).toHaveLength(4);
+    expect(records[0]).toEqual({
+      key: 'R-001',
+      values: { cost: '25000', insured: 'yes', review: '2027-03-01' },
+      source: { path: 'data/risks.yaml', line: 1 },
+    });
+  });
+
+  it('shows one record, its text under its fields', async () => {
+    const result = await stanza('records', 'get', 'risks', 'R-002', REGISTER);
+    expect(result.code).toBe(0);
+    expect(result.out).toMatch(/^number: R-002\ntitle: The main server fails\nowner: Ben Sample\n/);
+    expect(result.out).toMatch(
+      /\nstatus: open\n\nmitigation:\n\nA second server takes over within an hour\.\n$/,
+    );
+    const same = await stanza('records', 'get', 'risks', 'R-002', REGISTER, '--json');
+    expect(JSON.parse(same.out)).toMatchObject({ key: 'R-002', values: { cost: '8000' } });
+  });
+
+  it('names a set, a field, a value or a key that is not there, with exit code 1', async () => {
+    const refused = async (...argv: string[]): Promise<string> => {
+      const result = await stanza('records', ...argv);
+      expect(result).toMatchObject({ code: 1, out: '' });
+      return result.err;
+    };
+    expect(await refused('list', 'dangers', REGISTER)).toMatch(
+      /"dangers" is no set of the catalogue; the sets are .*owners, risks/,
+    );
+    expect(await refused('list', 'risks', REGISTER, '--fields', 'colour')).toMatch(
+      /"colour" is no field of risk; its fields are number, title/,
+    );
+    expect(await refused('list', 'risks', REGISTER, '--filter', 'status=done')).toMatch(
+      /done is not one of open, mitigated, closed/,
+    );
+    expect(await refused('list', 'risks', REGISTER, '--filter', 'owner=Ann')).toMatch(
+      /filters on a choice or yes-no field/,
+    );
+    expect(await refused('get', 'risks', 'R-009', REGISTER)).toMatch(
+      /no record of "risks" has the key "R-009"; it has 4 records/,
+    );
+  });
+
+  it('says when the set has errors, and gives an error for a key of two records', async () => {
+    const root = join(work, 'register');
+    cpSync(REGISTER, root, { recursive: true, filter: (source) => basename(source) !== 'build' });
+    const file = join(root, 'data', 'risks.yaml');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('R-002', 'R-001'));
+    const all = await stanza('records', 'list', 'risks', root);
+    expect(all.code).toBe(0);
+    expect(all.err).toContain('the set "risks" has errors');
+    const one = await stanza('records', 'get', 'risks', 'R-001', root);
+    expect(one.code).toBe(1);
+    expect(one.err).toContain('2 records of "risks" have the key "R-001"');
   });
 });
