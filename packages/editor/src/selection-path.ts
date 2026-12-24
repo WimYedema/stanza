@@ -270,6 +270,12 @@ function sections(state: EditorState, top: number, stylesheet: Stylesheet): Path
     }
     pos += node.nodeSize;
   }
+  // A heading ends the sections beside it, so with the cursor on it they do not hold it.
+  const own = top < doc.childCount ? doc.child(top) : undefined;
+  if (own?.type.name === 'heading') {
+    const level = Number(own.attrs['level']);
+    while (open.length > 0 && (open.at(-1)?.level ?? 0) >= level) open.pop();
+  }
   return open.map(({ level, index, pos: at }) => {
     const label = labels[index];
     const heading = doc.child(index);

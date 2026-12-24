@@ -51,5 +51,8 @@ Built: with W-11, since the new kind of source did not compile without it. The s
 - items: B-414
 - contracts: protocol.ts, format
 - depends-on: W-11, W-17
+- done: 2026-12-24
 
 The record type is written into `stanza.yaml`, or a file of its own, and saved, as for a whole document. It refuses while `stanza.yaml` has unsaved changes.
+
+Built: `makeSectionData` writes the type file and then the document, with one message and Undo for both. Sections of a type whose own set is a table or a data file get a set of their own, since a set is of one kind.

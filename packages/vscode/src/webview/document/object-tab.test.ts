@@ -4,8 +4,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createStanzaEditor, type PathLevel, type StanzaEditor } from '@stanza/editor';
-import type { RecordType } from '@stanza/core';
-import { parseDocument, parseStylesheet } from '@stanza/format';
+import type { NodeId, RecordType } from '@stanza/core';
+import { offerSectionData, parseDocument, parseStylesheet } from '@stanza/format';
 import { describeAppearance } from './appearance.js';
 import { createObjectTab, referenceTo, type ObjectTab } from './object-tab.js';
 
@@ -588,5 +588,193 @@ describe('the appearance of a style', () => {
     const text = describeAppearance(stylesheet, 'paragraph', 'heading-1' as never);
     expect(text).toMatch(/^Based on body\. /);
     expect(text).toContain('(from body)');
+  });
+});
+
+describe('properties on a heading of prose (ADR 0177)', () => {
+  const NOTE = `---
+stanza-format: 1
+---
+
+<!-- stanza: #tt00000000 -->
+# Note
+
+<!-- stanza: #rr00000000 -->
+## Requirements
+
+<!-- stanza: #ff00000001 -->
+### Single sign-on
+
+- owner: Ann
+
+<!-- stanza: #ff00000002 -->
+### Audit log
+`;
+  const makeSectionData = vi.fn();
+  const useSectionType = vi.fn();
+  const need: RecordType = {
+    name: 'need',
+    label: 'Need',
+    fields: ['title', 'owner'].map((name) => ({
+      name,
+      label: name,
+      type: { kind: 'text' },
+      required: false,
+    })),
+  };
+
+  beforeEach(() => {
+    editor.setDocument(parseDocument(NOTE).document);
+    makeSectionData.mockClear();
+    useSectionType.mockClear();
+    tab = createObjectTab(root, {
+      ...host,
+      editor: () => editor,
+      stylesheet: () => editor.getStylesheet(),
+      visible: () => visible,
+      documentPanel: () => properties,
+      dataSets: () => [],
+      recordTypes: () => types,
+      sectionData: (id) => {
+        const { document: now } = editor.getDocument();
+        return now && offerSectionData(now, id as NodeId, new Set());
+      },
+      makeSectionData,
+      useSectionType,
+    });
+  });
+
+  const control = (label: string): HTMLElement => {
+    const found = root.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+    if (found === null) throw new Error(`No ${label}: ${root.textContent}`);
+    return found;
+  };
+  const press = (words: string): void => {
+    const found = [...root.querySelectorAll('button')].find((each) => each.textContent === words);
+    if (found === undefined) throw new Error(`No ${words}: ${root.textContent}`);
+    found.click();
+  };
+  const type = (label: string, value: string): void => {
+    const field = control(label) as HTMLInputElement;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+  };
+  const choose = (label: string, words: string): void => {
+    const list = control(label) as HTMLSelectElement;
+    list.value = [...list.options].find((each) => each.text === words)?.value ?? '';
+    list.dispatchEvent(new Event('change'));
+  };
+
+  it('asks for one property, says what it changes, and keeps what is typed', () => {
+    editor.setPosition({ block: 4, offset: 0 });
+    tab.refresh();
+    press('+ New property');
+    expect(document.activeElement).toBe(control('Name of the property'));
+    expect(root.textContent).toContain(
+      'The 2 sections under "Requirements" get this property. Writes the type requirements to types/requirements.yaml and saves it.',
+    );
+    expect(root.textContent).toContain('Found in 1 of them, and set up too: Owner (Text).');
+    type('Name of the property', 'Priority');
+    choose('Type of the property', 'Choice');
+    expect(root.textContent).toContain('Write the choices, with a comma between them.');
+    type('Choices, with a comma between them', 'high, low, high');
+    // Something else changed: the tab is drawn again with the form as it is.
+    types = [need];
+    tab.refresh();
+    expect((control('Name of the property') as HTMLInputElement).value).toBe('Priority');
+    press('Add property');
+    expect(makeSectionData).toHaveBeenCalledWith(
+      expect.objectContaining({ under: 'rr00000000', label: 'Requirements' }),
+      {
+        name: 'requirements',
+        fields: [
+          { name: 'owner', label: 'Owner', type: { kind: 'text' }, required: false },
+          {
+            name: 'priority',
+            label: 'Priority',
+            type: { kind: 'choice', values: ['high', 'low'] },
+            required: false,
+          },
+        ],
+      },
+      { heading: 'ff00000002', field: 'priority' },
+    );
+  });
+
+  it('takes the name of a property found as that one, and refuses the title and no name', () => {
+    editor.setPosition({ block: 4, offset: 0 });
+    tab.refresh();
+    press('+ New property');
+    const add = (): HTMLButtonElement | undefined =>
+      [...root.querySelectorAll('button')].find((each) => each.textContent === 'Add property');
+    expect(add()?.disabled).toBe(true);
+    type('Name of the property', 'Title');
+    expect(root.textContent).toContain('The heading gives each section its title already.');
+    expect(add()?.disabled).toBe(true);
+    type('Name of the property', 'owner');
+    expect(root.textContent).not.toContain('set up too: Owner');
+    control('Name of the property').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    expect(makeSectionData.mock.calls[0]?.[1]).toMatchObject({
+      fields: [{ name: 'owner', label: 'Owner' }],
+    });
+  });
+
+  it('closes the form with Escape, with the focus on its button', () => {
+    editor.setPosition({ block: 4, offset: 0 });
+    tab.refresh();
+    press('+ New property');
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    control('Name of the property').dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(true);
+    expect(document.activeElement?.textContent).toBe('+ New property');
+  });
+
+  it('opens the questions under More, with the types and the IDs to change', () => {
+    editor.setPosition({ block: 4, offset: 0 });
+    tab.refresh();
+    press('Set up properties…');
+    expect(document.activeElement).toBe(control('Name of the type'));
+    type('Name of the type', 'Need');
+    expect(root.textContent).toContain('The name is lowercase words joined by hyphens.');
+    type('Name of the type', 'needs');
+    choose('Type of Owner', 'Multiple values');
+    (control('Owner is required') as HTMLInputElement).click();
+    (control('Give each section an ID') as HTMLInputElement).click();
+    type('What the IDs start with', 'N-');
+    press('Set up properties');
+    expect(makeSectionData.mock.calls[0]?.[1]).toEqual({
+      name: 'needs',
+      fields: [
+        {
+          name: 'owner',
+          label: 'Owner',
+          type: { kind: 'list', of: { kind: 'text' } },
+          required: true,
+        },
+      ],
+      prefix: 'N-',
+    });
+  });
+
+  it('offers a type of the project that has the properties found', () => {
+    types = [need];
+    editor.setPosition({ block: 4, offset: 0 });
+    tab.refresh();
+    press('Set up properties…');
+    expect(document.activeElement).toBe(control('Each section is a'));
+    press('Use the properties of Need');
+    expect(useSectionType).toHaveBeenCalledWith(
+      expect.objectContaining({ under: 'rr00000000' }),
+      'need',
+    );
+  });
+
+  it('has only the questions for a whole document directly under the title', () => {
+    editor.setPosition({ block: 1, offset: 0 });
+    tab.refresh();
+    expect(root.textContent).not.toContain('+ New property');
+    expect(root.textContent).toContain('Give the sections at this level properties');
   });
 });

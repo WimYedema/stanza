@@ -854,6 +854,43 @@ function addNewLine(view: EditorView, records: EditorRecords, headingPos: number
 }
 
 /**
+ * Puts the cursor in the value of a field of the record with this heading, whose line it adds when
+ * there is none; false when there is no such record or field.
+ */
+export function fillField(
+  view: EditorView,
+  records: EditorRecords | undefined,
+  at: { readonly heading: string; readonly field: string },
+): boolean {
+  const { doc } = view.state;
+  const record = recordsOf(doc, records).find((each) => each.heading.attrs['id'] === at.heading);
+  const field = record && listFields(record.of).find((each) => each.name === at.field);
+  if (records === undefined || record === undefined || field === undefined) return false;
+  const line = record.lines.find((each) => each.name === at.field);
+  if (line === undefined) {
+    addField(view, records, record.headingPos, field);
+    return true;
+  }
+  const { tr } = view.state;
+  tr.setSelection(
+    line.item.type.name === RECORD_CHOICE_NODE
+      ? NodeSelection.create(tr.doc, line.itemPos)
+      : TextSelection.create(tr.doc, line.end),
+  );
+  view.dispatch(tr.scrollIntoView());
+  view.focus();
+  return true;
+}
+
+/** Adds the line of + New property to the record at the cursor (ADR 0148); false without one. */
+export function newPropertyLine(view: EditorView, records: EditorRecords | undefined): boolean {
+  const record = recordAtCursor(view.state, records);
+  if (records === undefined || record === undefined) return false;
+  addNewLine(view, records, record.headingPos);
+  return true;
+}
+
+/**
  * The offer under the list of the record at the cursor: the fields it does not have, and
  * + New property for one its type does not have (ADR 0148).
  */

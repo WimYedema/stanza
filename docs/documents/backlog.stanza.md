@@ -414,8 +414,11 @@ Built: A heading with `records` makes the headings one level below it records of
 - size: S
 - depends-on: B-413, B-426
 - release: 0.8.0
+- done: 2026-12-24
 
 The way in for sections, as the column menu of B-411 is for tables. The Properties tab of any heading has "+ Property", and a section that has a list of `name: value` lines, or whose siblings have one, shows them there. The first property added under a heading makes the headings at its level, under the same parent, the records of B-413 at once, with defaults: a record type named after the parent heading, its fields from the lines of the siblings, and a key only when the headings already start with one (ADR 0126). A line says what was written to `stanza.yaml`, with Undo. Create data set (ADR 0127) on such a section does the same with its questions, in any document; it writes `records="…"` into the parent heading's annotation rather than a document type. The hint of ADR 0134 offers it on such a section in a document that has a type too, where today it offers nothing. The Create data set of today, which makes a document type of a whole document, stays for a document without a type, and the ADR of B-413 says which of the two a heading at the top level offers.
+
+Built: + New property and Set up properties… in the Properties tab of a heading (ADR 0177, `design-properties-on-a-heading`). To check by hand: a note with three subsections under one heading; give one a property, type its value, and press Undo in the message.
 
 <!-- stanza: #prb0165y8q -->
 ### B-415: Turn a table of records into sections, and back
@@ -1126,6 +1129,13 @@ Spike: do space before and space after between neighbouring paragraphs give the 
 - size: S
 
 Stylesheet checks: styles with identical properties, styles that no document uses (the usage index of ADR 0052), and a stylesheet with many fonts or sizes. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+<!-- stanza: #ywzjqjm2v1 -->
+### B-469: The outline numbers the headings of records
+
+- size: XS
+
+The project outline in the Explorer numbers every heading by its level. A heading of a record has no number in the document, the DOCX and the path bar (ADR 0126), so with a stylesheet that numbers headings the outline shows numbers there that nothing else has, and the headings after them can get another number than in the document. Found by reading `headings.ts` while building W-13, not seen on screen. It is so for documents of a type with records and for records under a heading.
 
 <!-- stanza: #0t4eew8jv5 -->
 ## Theme: Content inclusion and source excerpts

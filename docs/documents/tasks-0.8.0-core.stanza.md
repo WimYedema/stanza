@@ -41,5 +41,8 @@ Built: ADR 0176, `records` on a heading, and `recordAreas`, which gives each par
 - items: B-414
 - contracts: core
 - depends-on: W-09
+- done: 2026-12-24
 
 The hint of ADR 0134 is offered on a section whose subsections have lines of `name: value` in a document that has a type too, and opens Create data set there.
+
+Built: The hint is given once for the headings beside each other, not once per level, also in a document with a type; there not directly under the title. It opens Set up properties….

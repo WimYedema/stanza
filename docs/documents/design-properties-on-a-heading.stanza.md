@@ -6,7 +6,7 @@ title: "Design: properties on a heading"
 <!-- stanza: #cw3s2jtq1e -->
 # Design: properties on a heading
 
-For backlog item B-414, task W-15, proposed by the UX designer on 2026-12-24. The product owner has not decided it yet. It builds on ADR 0176 (records under one section), ADR 0127 (Create data set and Add property), ADR 0145 (a table becomes data from its columns) and ADR 0167 (what the Properties tab shows first).
+For backlog item B-414, task W-15, proposed by the UX designer on 2026-12-24. The product owner agreed to it on the same day, with the three choices at its end, and ADR 0177 records it. It builds on ADR 0176 (records under one section), ADR 0127 (Create data set and Add property), ADR 0145 (a table becomes data from its columns) and ADR 0167 (what the Properties tab shows first).
 
 <!-- stanza: #c87vabswxz -->
 ## Who and when
@@ -108,7 +108,7 @@ The Properties section is as it is today. "+ New property" is under it and does 
 | Directly under the title, in a document with a type | Not there | The headings beside it, under the title |
 | With none above it, in a document with a type | Not there | Not there |
 | In a document whose type gives its sections properties | Not there, but on a section with properties | Not there |
-| Inside a section that has properties | Not there. The section says: "REQ-1 has the properties of this section." with REQ-1 as a link to it | Not there |
+| Inside a section that has properties | Not there. The tab shows the properties of that section, as it does today | Not there |
 
 The title is a level 1 heading when it is the only one. A document with several has chapters, and each chapter can have sections with properties.
 
@@ -152,7 +152,7 @@ The document: `records="requirements"` in the annotation of the heading above, t
 <!-- stanza: #sypkd9gfgd -->
 ## The principles
 
-- **4 and 10, what is not here and why:** a heading inside a section with properties says where they are. In the other places where the buttons are absent, nothing is said. A line on every chapter of every document would be the crowding that ADR 0167 removed.
+- **4 and 10, what is not here and why:** a heading inside a section with properties shows them. Where sections elsewhere in the document are why there is no list, the tab says so. In the other places where the buttons are absent, nothing is said. A line on every chapter of every document would be the crowding that ADR 0167 removed.
 - **5, frequency decides distance:** most headings never get a property, so a button on each one is closer than its use asks for. It is there because an author who does not know that sections can have properties finds it nowhere else. It is one line. The design bends the principle here.
 - **17, never surprise with the files:** the form says how many sections change and which file is written.
 - **18 and 19, one thing, one name:** the same words as for a table and on the page.

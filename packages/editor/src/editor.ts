@@ -90,6 +90,8 @@ import {
   RECORD_OFFER_CLASS,
   RecordSections,
   recordViewAt,
+  fillField,
+  newPropertyLine,
   recordViews,
   type EditorRecords,
   type RecordView,
@@ -549,6 +551,13 @@ export interface StanzaEditor {
    * type, or that of the section with the cursor (ADR 0176).
    */
   getRecordList(): RecordList | undefined;
+  /**
+   * Puts the cursor in the value of a field of the record whose heading has this ID, on a new line
+   * when it has none; false when there is no such record or field.
+   */
+  fillField(at: { readonly heading: string; readonly field: string }): boolean;
+  /** Adds an empty line for a new property to the record at the cursor (ADR 0148). */
+  addPropertyLine(): boolean;
   /** The records in the sections of the document, in order. */
   getRecords(): readonly RecordView[];
   /** Read-only previews cannot run editing commands or change the document through input. */
@@ -1016,6 +1025,8 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         : recordViewAt(editor.state.doc, records, editor.state.selection.from),
     getRecordList: () =>
       recordPartAt(editor.state.doc, records, editor.state.selection.$from.index(0))?.of,
+    fillField: (at) => fillField(editor.view, records, at),
+    addPropertyLine: () => newPropertyLine(editor.view, records),
     getRecords: () => (records === undefined ? [] : recordViews(editor.state.doc, records)),
     acceptNoteSuggestion: (index) => acceptNoteSuggestion(editor.view, index),
     noteAt: () => noteAt(editor.state),

@@ -33,6 +33,8 @@ import {
   recordTypeOfHeaders,
   setNameOf,
   type TableDataPlan,
+  type SectionDataOffer,
+  type SectionDataPlan,
 } from '@stanza/format';
 import { viewForm } from './view-form.js';
 import {
@@ -46,6 +48,12 @@ import {
   type NewDataSet,
   type NewField,
 } from './data-sections.js';
+import {
+  newPropertyForm,
+  sectionSetUp,
+  type PropertyDraft,
+  type SectionSetup,
+} from './section-setup.js';
 import { catalogued } from './views.js';
 
 /**
@@ -88,6 +96,19 @@ export interface ObjectTabHost {
   showKeys?(shown: boolean): void;
   /** Makes the headings at a level records of a new data set (ADR 0127). */
   createDataSet(setup: NewDataSet): void;
+  /** What the heading with this ID can be given (ADR 0177); undefined where nothing can be. */
+  sectionData?(id: string): SectionDataOffer | undefined;
+  /**
+   * Gives the sections under a heading properties (ADR 0177); `added` is the one to go on writing
+   * in, and the heading of its section.
+   */
+  makeSectionData?(
+    plan: SectionDataPlan,
+    setup: SectionSetup,
+    added?: { readonly heading: string; readonly field: string },
+  ): void;
+  /** Makes the sections under a heading records of a type that the project has. */
+  useSectionType?(plan: SectionDataPlan, recordType: string): void;
   /** The plan of a table without a type as data, or why not (ADR 0145). */
   tablePlan(
     id: string,
@@ -135,6 +156,12 @@ export interface ObjectTab {
 }
 
 const DRAW_DELAY_MS = 80;
+
+const FOR_SECTIONS = 'Properties for sections';
+const NEW_PROPERTY_CLASS = 'inspector-add-property';
+
+/** The first control of Set up properties…, for sections and for a whole document. */
+export const SET_UP_CONTROL = '[aria-label="Each section is a"], [aria-label="Name of the type"]';
 
 const MARK_NAMES: Readonly<Record<VariantMark, string>> = {
   strong: 'Strong',
@@ -303,6 +330,8 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
   let waiting: ReturnType<typeof setTimeout> | undefined;
   /** Whether More is open; once opened it stays open for the session (ADR 0167). */
   let moreOpen = false;
+  /** The form of + New property that is open, and what is typed in it. */
+  let adding: { readonly heading: string; readonly draft: PropertyDraft } | undefined;
 
   /** The chosen level is the block at the cursor, so that commands on the selection act on it. */
   const atCursor = (path: readonly PathLevel[], level: PathLevel): boolean =>
@@ -766,6 +795,9 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     addField: (field) => {
       host.addField(field);
     },
+    addPropertyLine: () => {
+      host.editor()?.addPropertyLine();
+    },
     addColumn: (table) => {
       host.addColumn(table);
     },
@@ -797,7 +829,6 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     return section('Properties', ...sectionRecordSection(record, problems, dataHost()));
   }
 
-  /** Create data set on a heading of a document without a type (ADR 0127). */
   /** The note the cursor is in (ADR 0157): its kind, which a choice changes. */
   function noteSection(editor: StanzaEditor): HTMLElement | undefined {
     const at = editor.noteAt();
@@ -819,13 +850,92 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     return section('Note', row('Kind', choice));
   }
 
+  /** What the heading that the tab shows can be given (ADR 0177). */
+  function offerAt(level: PathLevel): SectionDataOffer | undefined {
+    const onHeading =
+      level.kind === 'section' || (level.kind === 'block' && level.level !== undefined);
+    return onHeading && level.id !== undefined ? host.sectionData?.(level.id) : undefined;
+  }
+
+  /** + New property and Set up properties… on a heading of prose, or the form of the first. */
+  function newPropertyPart(
+    level: PathLevel,
+    offer: SectionDataOffer | undefined,
+  ): HTMLElement | undefined {
+    const { id } = level;
+    if (offer?.kind !== 'sections' || id === undefined) return undefined;
+    const { plan } = offer;
+    if (adding?.heading === id) {
+      const close = (): void => {
+        adding = undefined;
+        drawn = undefined;
+        draw();
+      };
+      return section(
+        'Properties',
+        ...newPropertyForm(plan, adding.draft, {
+          recordTypes: host.recordTypes(),
+          add: (setup, field) => {
+            close();
+            host.makeSectionData?.(plan, setup, { heading: id, field });
+          },
+          cancel: () => {
+            close();
+            root.querySelector<HTMLElement>(`.${NEW_PROPERTY_CLASS}`)?.focus();
+          },
+        }),
+      );
+    }
+    const actions = el('div', 'inspector-actions');
+    const add = el('button', NEW_PROPERTY_CLASS, '+ New property');
+    add.type = 'button';
+    add.title = 'Give this section and the ones beside it a property, such as Priority';
+    add.addEventListener('click', () => {
+      adding = { heading: id, draft: { label: '', choices: '' } };
+      drawn = undefined;
+      draw();
+      root.querySelector<HTMLElement>('[aria-label="Name of the property"]')?.focus();
+    });
+    const setUp = el('button', undefined, 'Set up properties…');
+    setUp.type = 'button';
+    setUp.title = 'Choose the properties, their types and IDs for these sections';
+    setUp.addEventListener('click', () => {
+      focusControl(SET_UP_CONTROL);
+    });
+    actions.append(add, setUp);
+    return section('Properties', actions);
+  }
+
+  /** Properties for sections: with questions, of the sections beside a heading or the document. */
+  function forSectionsPart(
+    editor: StanzaEditor,
+    level: PathLevel,
+    offer: SectionDataOffer | undefined,
+  ): HTMLElement | undefined {
+    if (offer === undefined || offer.kind === 'document') return createDataSetPart(editor, level);
+    if (offer.kind === 'none') {
+      return offer.reason === undefined
+        ? undefined
+        : section(FOR_SECTIONS, el('p', 'muted', offer.reason));
+    }
+    const { plan } = offer;
+    return section(
+      FOR_SECTIONS,
+      ...sectionSetUp(plan, {
+        recordTypes: host.recordTypes(),
+        make: (setup) => host.makeSectionData?.(plan, setup),
+        use: (recordType) => host.useSectionType?.(plan, recordType),
+      }),
+    );
+  }
+
   function createDataSetPart(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
     const document = editor.getDocument().document;
     if (document === undefined) return undefined;
     const parts = createDataSetSection(document, level, dataHost(), (setup) => {
       host.createDataSet(setup);
     });
-    return parts.length === 0 ? undefined : section('Properties for sections', ...parts);
+    return parts.length === 0 ? undefined : section(FOR_SECTIONS, ...parts);
   }
 
   /**
@@ -1144,6 +1254,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const places = level.id === undefined ? [] : editor.referencesTo(level.id);
     const data = level.kind === 'document' ? documentData(editor) : undefined;
     const record = level.kind === 'document' ? undefined : sectionRecordPart(editor);
+    const offer = record === undefined ? offerAt(level) : undefined;
     const href = editor.getLinkHref();
     const linkTarget =
       href === undefined
@@ -1154,6 +1265,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       linkTarget,
       data?.textContent ?? '',
       record?.textContent ?? '',
+      offer ?? '',
       path,
       context.marks,
       context.characterStyles,
@@ -1189,8 +1301,8 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         view: viewSection(editor, level),
         form: formSection(editor, table ?? level),
         row: recordPart(path, table ?? level, diagnostics),
-        properties: record,
-        'for-sections': createDataSetPart(editor, level),
+        properties: record ?? newPropertyPart(level, offer),
+        'for-sections': forSectionsPart(editor, level, offer),
         columns: tableSetUpPart(editor, table ?? level),
         caption: captionSection(editor, level),
         reference: referenceSection(editor, level),
@@ -1232,6 +1344,20 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     });
   }
 
+  function focusControl(selector: string): boolean {
+    draw();
+    let control = root.querySelector<HTMLElement>(selector);
+    if (control?.closest('[hidden]') != null) {
+      moreOpen = true;
+      drawn = undefined;
+      draw();
+      control = root.querySelector<HTMLElement>(selector);
+    }
+    if (control === null) return false;
+    control.focus();
+    return true;
+  }
+
   return {
     refresh: draw,
     schedule() {
@@ -1267,19 +1393,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       target.focus();
       return true;
     },
-    focus(selector) {
-      draw();
-      let control = root.querySelector<HTMLElement>(selector);
-      if (control?.closest('[hidden]') != null) {
-        moreOpen = true;
-        drawn = undefined;
-        draw();
-        control = root.querySelector<HTMLElement>(selector);
-      }
-      if (control === null) return false;
-      control.focus();
-      return true;
-    },
+    focus: focusControl,
   };
 }
 

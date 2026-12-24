@@ -80,6 +80,12 @@ describe('the selection path', () => {
     });
   });
 
+  it('leaves out the sections beside a heading when the cursor is on that heading', () => {
+    editor.setDocument(parseDocument('# One\n\n## First\n\nText.\n\n## Second\n').document);
+    editor.setPosition({ block: 3, offset: 0 });
+    expect(labels().slice(1)).toEqual(['§ One', '¶ heading-2']);
+  });
+
   it('closes a section at the next heading of the same level or above', () => {
     editor.setPosition({ block: 7, offset: 3 });
     expect(labels()).toEqual(['Harbour Pump Station Refit', '§ Results', 'Figure 1', '¶ caption']);

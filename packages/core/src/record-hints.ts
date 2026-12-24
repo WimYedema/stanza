@@ -4,14 +4,14 @@ import type { Hint } from './hints.js';
 
 /**
  * The hints of records written by hand (ADR 0134, item 360): a heading with a key, or `name: value`
- * lists under headings, in a document without a type, offers Create records; a line of a record's
+ * lists under headings, offers Create records; a line of a record's
  * fields that names no field of its type offers Add field. Both open the Properties tab, since they
  * write `stanza.yaml` and ask for something first.
  */
 
 /** What the record hints need to know of the document besides its blocks. */
 export interface RecordHintContext {
-  /** The document has a type: Create data set is not offered (ADR 0127). */
+  /** The document has a type, so it cannot get one for all its sections (ADR 0127). */
   readonly typed: boolean;
   /** The parts of the document whose sections are records: all of it, or some (ADR 0176). */
   readonly records?: readonly RecordHintPart[];
@@ -46,42 +46,71 @@ const CREATE_WHY = {
 } as const;
 
 /**
- * Create records, once per level, on the first heading that was touched or whose list was. A heading
- * in a part whose sections are records already is not looked at.
+ * The sections that a heading would get properties with (ADR 0177): those beside it, by the index
+ * of the heading above them, or the whole document at its level, directly under the title or with
+ * no heading above; undefined where it cannot get them, since it skips a level.
+ */
+function groupOf(blocks: readonly Block[], index: number): number | 'document' | undefined {
+  const own = blocks[index];
+  if (own?.type !== 'heading') return undefined;
+  let at = index - 1;
+  for (; at >= 0; at -= 1) {
+    const block = blocks[at];
+    if (block?.type === 'heading' && block.level < own.level) break;
+  }
+  const above = blocks[at];
+  if (above?.type !== 'heading') return 'document';
+  const headings = blocks.flatMap((block) => (block.type === 'heading' ? [block] : []));
+  const titled =
+    above === headings[0] &&
+    above.level === 1 &&
+    headings.every((each) => each === above || each.level > 1);
+  if (titled) return 'document';
+  return above.level === own.level - 1 ? at : undefined;
+}
+
+/**
+ * Create records, once for the headings beside each other, on the first that was touched or whose
+ * list was. A heading in a part whose sections are records already is not looked at. A type for the
+ * whole document is for one without a type, in which no section has records.
  */
 function createHints(
   blocks: readonly Block[],
-  parts: readonly RecordHintPart[],
+  context: RecordHintContext,
   only: (index: number) => boolean,
 ): Hint[] {
-  const done = (index: number): boolean =>
-    parts.some((part) => index >= part.first && index < part.last);
-  const listed = new Map<number, number>();
-  blocks.forEach((block, index) => {
-    if (block.type !== 'heading' || done(index)) return;
-    if (fieldList(blocks[index + 1]) !== undefined) {
-      listed.set(block.level, (listed.get(block.level) ?? 0) + 1);
-    }
-  });
-  const offered = new Set<number>();
-  const hints: Hint[] = [];
-  blocks.forEach((block, index) => {
-    if (block.type !== 'heading' || done(index) || offered.has(block.level)) return;
+  const parts = context.records ?? [];
+  const whole = !context.typed && parts.length === 0;
+  const candidates = blocks.flatMap((block, index) => {
+    if (block.type !== 'heading') return [];
+    if (parts.some((part) => index >= part.first && index < part.last)) return [];
     const keyed = splitRecordHeading(textOf(block)) !== undefined;
-    const lists = (listed.get(block.level) ?? 0) >= 2 && fieldList(blocks[index + 1]) !== undefined;
-    const touched = only(index) || (lists && only(index + 1));
-    if (!touched || (!keyed && !lists)) return;
-    offered.add(block.level);
-    hints.push({
-      kind: 'create-records',
-      first: index,
-      last: index,
-      label: 'Add properties to these sections…',
-      why: keyed ? CREATE_WHY.key : CREATE_WHY.lists,
-      conversion: { type: 'open', action: 'create-data-set' },
-    });
+    const fields = fieldList(blocks[index + 1]) !== undefined;
+    if (!keyed && !fields) return [];
+    const group = groupOf(blocks, index);
+    if (group === undefined || (group === 'document' && !whole)) return [];
+    return [{ index, keyed, fields, beside: `${String(group)}/${String(block.level)}` }];
   });
-  return hints;
+  const listed = (beside: string): number =>
+    candidates.filter((each) => each.beside === beside && each.fields).length;
+  const offered = new Set<string>();
+  return candidates.flatMap(({ index, keyed, fields, beside }): Hint[] => {
+    if (offered.has(beside)) return [];
+    const lists = fields && listed(beside) >= 2;
+    const touched = only(index) || (lists && only(index + 1));
+    if (!touched || (!keyed && !lists)) return [];
+    offered.add(beside);
+    return [
+      {
+        kind: 'create-records',
+        first: index,
+        last: index,
+        label: 'Add properties to these sections…',
+        why: keyed ? CREATE_WHY.key : CREATE_WHY.lists,
+        conversion: { type: 'open', action: 'create-data-set' },
+      },
+    ];
+  });
 }
 
 /** Add field, on the list of fields of a record that has lines naming no field of its type. */
@@ -124,6 +153,5 @@ export function findRecordHints(
 ): Hint[] {
   const parts = context.records ?? [];
   const hints = parts.flatMap((part) => addFieldHints(blocks, part, only));
-  if (context.typed) return hints;
-  return [...hints, ...createHints(blocks, parts, only)].sort((a, b) => a.first - b.first);
+  return [...hints, ...createHints(blocks, context, only)].sort((a, b) => a.first - b.first);
 }
