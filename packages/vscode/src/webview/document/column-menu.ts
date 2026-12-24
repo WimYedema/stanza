@@ -7,7 +7,7 @@ import { cellText, type ColumnChoice } from '@stanza/format';
  * what the column holds, in the words of the editor (principle 19 of `ux-principles`), and whether
  * a value is required. The first choice makes the table data, with the defaults of the rest; Set
  * column types shows the plan first, in the Properties tab. Every table has the alignment of the
- * column (ADR 0154). Show keys, which ADR 0145 put here, is in the Properties tab (B-447).
+ * column (ADR 0154), and Move left and Move right (ADR 0185). Show keys, which ADR 0145 put here, is in the Properties tab (B-447).
  */
 
 export interface ColumnMenuHost {
@@ -25,6 +25,8 @@ export interface ColumnMenuHost {
   align(request: ColumnMenuRequest, align: ColumnAlign): void;
   /** Makes a column space to fill in by hand, or not (ADR 0172). */
   fill(request: ColumnMenuRequest, byHand: boolean): void;
+  /** Moves a column one to the left or the right (ADR 0185). */
+  move(request: ColumnMenuRequest, direction: 'left' | 'right'): void;
 }
 
 /** The choices of the alignment of a column, in the words of the editor (ADR 0154). */
@@ -172,6 +174,19 @@ export function createColumnMenu(root: HTMLElement, host: ColumnMenuHost): Colum
         button.setAttribute('role', 'menuitemradio');
         return button;
       });
+      // Its place among the columns (ADR 0185): the first has no Move left, the last no Move right.
+      const moves = (['left', 'right'] as const)
+        .filter((direction) => request.canMove[direction])
+        .map((direction) =>
+          item(
+            `Move ${direction}`,
+            () => {
+              close(true);
+              host.move(request, direction);
+            },
+            `Move the column one place to the ${direction}`,
+          ),
+        );
       const line = (): HTMLHRElement => document.createElement('hr');
       // Whether the column is left to fill in by hand (ADR 0172), which every table may have.
       const byHand = table.fill?.[request.column] === 'by-hand';
@@ -187,9 +202,15 @@ export function createColumnMenu(root: HTMLElement, host: ColumnMenuHost): Colum
       fill.setAttribute('aria-checked', String(byHand));
       if (request.typed) {
         // A table of data: the alignment; Show keys is in the Properties tab (B-447).
-        root.replaceChildren(...aligns, line(), fill);
+        root.replaceChildren(
+          ...moves,
+          ...(moves.length > 0 ? [line()] : []),
+          ...aligns,
+          line(),
+          fill,
+        );
         place();
-        aligns[0]?.focus();
+        (moves[0] ?? aligns[0])?.focus();
         return;
       }
       const values = table.rows.map((row) => cellText(row[request.column] ?? { blocks: [] }));
@@ -229,6 +250,8 @@ export function createColumnMenu(root: HTMLElement, host: ColumnMenuHost): Colum
         line(),
         setUp,
         line(),
+        ...moves,
+        ...(moves.length > 0 ? [line()] : []),
         ...aligns,
         line(),
         fill,

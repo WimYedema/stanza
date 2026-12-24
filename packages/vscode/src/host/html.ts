@@ -141,6 +141,8 @@ ${CHROME_CSS}
   #hint-menu button:hover, #hint-menu button:focus, #column-menu button:hover, #column-menu button:focus { outline: none; background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
   #column-menu { max-height: calc(100vh - 8px); overflow-y: auto; }
   #column-menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--vscode-menu-separatorBackground, #454545); }
+  /* What only a screen reader says, such as where a moved row is now (ADR 0185). */
+  .heard { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* The button of a header cell that opens the menu of its column (ADR 0145). */
   th { position: relative; }
   .stanza-column-menu { position: absolute; top: 2px; right: 2px; padding: 0 4px; border: 0; border-radius: 3px; background: transparent;
@@ -322,6 +324,7 @@ ${CHROME_CSS}
   <div id="note-kinds" hidden></div>
 <div id="hint-menu" hidden></div>
 <div id="column-menu" hidden></div>
+<div id="heard" class="heard" role="status"></div>
   <div id="desk" class="paper" data-vscode-context='{"webviewSection": "editor"}'>
     <div id="sheets">
       <div id="cover" class="sheet" hidden></div>

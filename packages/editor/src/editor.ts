@@ -3,6 +3,13 @@ import { ColumnFill } from './column-fill.js';
 import { GROUP_REST_CLASS, MarkedRows } from './marked-rows.js';
 import { Notes, acceptNoteSuggestion, noteAt, type NoteAt, type NoteSuggestions } from './notes.js';
 import { ColumnMenu, type ColumnMenuRequest } from './column-menu.js';
+import {
+  MoveRows,
+  ROW_AT_CURSOR_CLASS,
+  ROW_GRIP_CLASS,
+  ROW_LANDING_CLASS,
+  type RowMoveAnswer,
+} from './move-rows.js';
 import { OWN_KEY_CLASS, OwnKeys, ROW_KEY_CLASS, keysShown, setShowKeys } from './own-keys.js';
 import { Editor, Extension, getMarkAttributes, type Extensions } from '@tiptap/core';
 import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state';
@@ -308,6 +315,54 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   pointer-events: none;
 }
 
+/* The handle of a row (ADR 0185): on its left edge, shown for the row under the pointer and the row
+   with the cursor. */
+.${SCOPE_CLASS} :is(td, th):has(> .${ROW_GRIP_CLASS}) {
+  position: relative;
+}
+
+.${SCOPE_CLASS} .${ROW_GRIP_CLASS} {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translate(-75%, -50%);
+  width: 12px;
+  height: 18px;
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px #b8b8b8;
+  color: #5a5a5a;
+  font: 12px/18px sans-serif;
+  text-align: center;
+  text-indent: 0;
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+  user-select: none;
+  z-index: 2;
+}
+
+.${SCOPE_CLASS} .${ROW_GRIP_CLASS}::before {
+  content: '\\283F';
+}
+
+.${SCOPE_CLASS} tr:hover > * > .${ROW_GRIP_CLASS},
+.${SCOPE_CLASS} .${ROW_AT_CURSOR_CLASS} > * > .${ROW_GRIP_CLASS} {
+  opacity: 1;
+}
+
+.${SCOPE_CLASS}.stanza-moving-row {
+  cursor: grabbing;
+}
+
+.${ROW_LANDING_CLASS} {
+  position: fixed;
+  height: 3px;
+  background: #0060df;
+  pointer-events: none;
+  z-index: 4;
+}
+
 .${SCOPE_CLASS} .${FORM_CONTROL_CLASS} {
   font: inherit;
   margin: 0;
@@ -411,8 +466,9 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   background-color: #e8f1ff;
 }
 
+/* Over the colour that the table style gives the cell, or a selected group row would not show. */
 .${SCOPE_CLASS} .selectedCell {
-  background-color: #C8DCFF;
+  background-color: #C8DCFF !important;
 }
 
 .${SCOPE_CLASS} .ProseMirror-gapcursor {
@@ -513,6 +569,8 @@ export interface StanzaEditorOptions {
    * false, the editor adds the column to the table alone.
    */
   readonly onAddTableColumn?: (request: TableColumnRequest) => boolean;
+  /** Told what came of moving a row by its keys or its handle, to say it (ADR 0185). */
+  readonly onRowMove?: (answer: RowMoveAnswer) => void;
   /**
    * Whether the keys of Stanza's own, which tables of data do not show, are drawn in the margin
    * beside their rows (ADR 0145); kept per person.
@@ -914,6 +972,11 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         editable: () => editable,
         recordTypes: () => recordTypes,
       }),
+      MoveRows.configure({
+        editable: () => editable,
+        recordTypes: () => recordTypes,
+        answered: (answer) => options.onRowMove?.(answer),
+      }),
       ColumnAlignment.configure({ recordTypes: () => recordTypes }),
       ColumnFill,
       MarkedRows,
@@ -1276,7 +1339,9 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
               editor.view.dispatch(tr);
             },
             // A row of a table of records gets its key (B-393).
-            command.type === 'add-row' ? { ...command, recordTypes } : command,
+            command.type === 'add-row' || command.type === 'move-column'
+              ? { ...command, recordTypes }
+              : command,
             stylesheet,
             linkSchemes,
           ),

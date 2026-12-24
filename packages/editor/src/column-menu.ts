@@ -4,6 +4,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import type { RecordType } from '@stanza/core';
 import { RECORD_TYPES_META } from './forms.js';
+import { columnBeside } from './move-cells.js';
 import { ownKeyColumnOf } from './own-keys.js';
 
 /**
@@ -29,6 +30,8 @@ export interface ColumnMenuRequest {
   readonly ownKeys: boolean;
   /** Whether the table is data: it has a record type (ADR 0108). */
   readonly typed: boolean;
+  /** Whether the column can move to the left and to the right (ADR 0185). */
+  readonly canMove: { readonly left: boolean; readonly right: boolean };
 }
 
 export interface ColumnMenuOptions {
@@ -68,6 +71,10 @@ function buttons(
         cellPos += cell.nodeSize;
         return;
       }
+      const canMove = {
+        left: columnBeside(table, column, 'left', types) !== undefined,
+        right: columnBeside(table, column, 'right', types) !== undefined,
+      };
       found.push(
         Decoration.widget(
           cellPos + 1,
@@ -91,11 +98,16 @@ function buttons(
                 anchor: button,
                 ownKeys: own !== undefined,
                 typed,
+                canMove,
               });
             });
             return button;
           },
-          { side: -1, key: `column-menu-${id}-${String(column)}`, ignoreSelection: true },
+          {
+            side: -1,
+            key: `column-menu-${id}-${String(column)}-${text}-${String(canMove.right)}`,
+            ignoreSelection: true,
+          },
         ),
       );
       cellPos += cell.nodeSize;
