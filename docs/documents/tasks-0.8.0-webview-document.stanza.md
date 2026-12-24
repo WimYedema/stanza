@@ -37,6 +37,8 @@ Built: The Properties tab shows the record at the cursor with the set its sectio
 
 By the UX designer: "+ Property" on a heading of plain prose, what the first property does to the headings next to it, what the line with Undo says, and Create data set on such a section. It covers a heading in a document that has a type, and headings with and without a key.
 
+Design: `design-properties-on-a-heading`, proposed on 2026-12-24. Done when the product owner has agreed to it.
+
 <!-- stanza: #y9zwtmkg2j -->
 ## W-19: + Property and Create data set on a section
 
