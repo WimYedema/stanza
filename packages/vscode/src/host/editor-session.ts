@@ -890,7 +890,7 @@ export class EditorSession {
     sent.remember('records', records);
     sent.remember('dataSets', dataSets);
     sent.forget('images');
-    sent.remember('figureImages', {});
+    sent.remember('figureImages', { urls: {}, dropped: [] });
     const dismissed = dismissedHints(this.context.workspaceState, this.document.uri);
     // The kinds of hint new since this person last opened the document (ADR 0152).
     const version = this.version();
@@ -1023,14 +1023,18 @@ export class EditorSession {
   /** Sends the images of the figures of this document when they differ from those sent last. */
   private async postFigureImages(loaded: LoadedProject, own: string): Promise<void> {
     const document = loaded.documents.find((entry) => entry.path === own)?.document;
-    const urls = figureImageUrls(
+    const { urls, dropped } = figureImageUrls(
       document,
       own,
       loaded.figureImages,
       MAX_TEXT_LENGTH,
       loaded.diagramPictures,
     );
-    await this.postChanged('figureImages', urls, { type: 'figure-images', images: urls });
+    await this.postChanged(
+      'figureImages',
+      { urls, dropped },
+      { type: 'figure-images', images: urls, ...(dropped.length > 0 ? { dropped } : {}) },
+    );
   }
 
   /** The headings of the other documents, for the list of references, when they changed (B-125). */
