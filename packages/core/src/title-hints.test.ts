@@ -158,3 +158,18 @@ describe('applyMetaPatch', () => {
     });
   });
 });
+
+describe('a typed version (B-485)', () => {
+  it("becomes the document's own version with the other lines", () => {
+    const [hint] = findTitleHints(
+      [paragraph('Author: Ann Example'), paragraph('Version: 2')],
+      DEFAULT_STYLESHEET_STYLES,
+      context(),
+    );
+    expect(hint).toMatchObject({
+      first: 0,
+      last: 1,
+      conversion: { patch: { authors: ['Ann Example'], fields: { version: '2' } } },
+    });
+  });
+});

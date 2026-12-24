@@ -5,10 +5,13 @@ import { Plugin, TextSelection, type EditorState, type Transaction } from '@tipt
 /**
  * Lets the cursor stand before or after a block that text cannot be put in, such as a table at the
  * start or end of the document. Typing or Enter there makes a paragraph (B-440): ProseMirror's own
- * gap cursor would make the first block that holds text, which after a table is its caption.
+ * gap cursor would make the first block that holds text, which after a table is its caption. A note
+ * counts as such a block, so that the cursor can go past a note at the start or end of the document
+ * and between a table and a note (B-478).
  */
 export const GapCursor = Extension.create({
   name: 'stanzaGapCursor',
+  extendNodeSchema: (extension) => (extension.name === 'note' ? { createGapCursor: true } : {}),
   addProseMirrorPlugins: () => [
     new Plugin({
       props: {

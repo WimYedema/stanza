@@ -3,6 +3,7 @@ import { splitListItem } from '@tiptap/pm/schema-list';
 import type { Transaction } from '@tiptap/pm/state';
 import type { Stylesheet } from '@stanza/core';
 import { runCommand, type EditorCommand } from './commands.js';
+import { enterInNote } from './notes.js';
 import type { Notice } from './notice.js';
 import { breakBeforeOnEnter, breakOnEnter } from './breaks.js';
 
@@ -90,6 +91,7 @@ export const StanzaKeys = Extension.create<StanzaKeysOptions>({
             editor.view.dispatch(tr);
           };
           return (
+            enterInNote(editor.state, dispatch) ||
             breakOnEnter(editor.state, dispatch, notice) ||
             breakBeforeOnEnter(editor.state, dispatch, notice)
           );

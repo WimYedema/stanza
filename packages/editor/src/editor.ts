@@ -70,7 +70,13 @@ import { TableEnter, TABLE_OFFER_CLASS, type TableColumnRequest } from './table-
 import { editorContext, type EditorContext } from './context.js';
 import { ContextClasses, REFRESH_CLASSES, contextClassesKey } from './context-classes.js';
 import { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
-import { CAPTION_NUMBER_CLASS, CaptionNumbers, captionPositions, editorIndex } from './captions.js';
+import {
+  CAPTION_NUMBER_CLASS,
+  CAPTION_PLACEHOLDER_CLASS,
+  CaptionNumbers,
+  captionPositions,
+  editorIndex,
+} from './captions.js';
 import {
   SELECTION_PATH_CSS,
   SelectionPath,
@@ -500,6 +506,13 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 
 /** The number of a caption is drawn, not typed (ADR 0102). */
 const CAPTION_CSS = `.${SCOPE_CLASS} .${CAPTION_NUMBER_CLASS} {
+  user-select: none;
+}
+
+/* What to type in an empty caption, in the look of the empty fields of the title block. */
+.${SCOPE_CLASS} .${CAPTION_PLACEHOLDER_CLASS} {
+  opacity: 0.45;
+  pointer-events: none;
   user-select: none;
 }
 `;
