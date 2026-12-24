@@ -38,6 +38,11 @@ Commands:
                        and add it to the list of documents. With --type, it is a document of
                        that type: it gets the next number, the sections the type requires as
                        headings, and the file name the type gives. Nothing is replaced.
+  records list <set> [project]
+                       List the records of a set of the catalogue, one per line, with their
+                       fields; long text is left out unless --fields names it.
+  records get <set> <key> [project]
+                       Show one record: its fields, and its text under them.
   review inspect <file.docx> [project]
                        Read the comments of a reviewed DOCX that the project exported, and
                        list each one by document and heading, through the bookmarks of the
@@ -72,6 +77,16 @@ Options for build:
   --doc-version <text> The version the documents show, in place of the one in their front
                        matter and the one from Git: the tag of the commit, or the last tag and
                        "draft". The date they show is --date, else the date of the commit.
+
+Options for records:
+  --filter <field>=<value>
+                       List only the records with this value, of a choice or yes-no field, as
+                       a view does; repeat it for more fields, or for more values of one.
+  --sort <fields>      Sort by these fields, separated by commas; -field is the other way
+                       round, as in --sort=-done,number.
+  --fields <fields>    Show these fields, separated by commas, in this order.
+  --json               Write JSON: the key, the values in the form Stanza writes them, and
+                       where the record is. The first three options are for list.
 
 Options for review push:
   --new                Write a new file beside the one that is there, named with the day,
