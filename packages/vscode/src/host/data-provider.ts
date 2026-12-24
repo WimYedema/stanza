@@ -3,11 +3,17 @@ import * as vscode from 'vscode';
 import { collectBlockIds, nodeIdFromRandomBytes, parseDataSource } from '@stanza/core';
 import { dataFileFormat, editProjectFiles, type DataStep, type ProjectFiles } from '@stanza/format';
 import {
-  PROJECT_FILE,
-  TYPES_FOLDER,
+  addRecord,
   loadProject,
+  PROJECT_FILE,
+  recordChangeCount,
+  removeRecord,
+  setRecordField,
+  TYPES_FOLDER,
   type LoadedProject,
+  type OwnedFile,
   type ProjectStorage,
+  type RecordEdit,
 } from '@stanza/project';
 import {
   parseDataWebviewMessage,
@@ -23,14 +29,6 @@ import { buildDataHtml } from './data-html.js';
 import { dataChangeCount, dataModel, placedViews, recordSets } from './data-model.js';
 import { fieldEffect, fieldSteps } from './field-change.js';
 import { lineEdit } from './line-diff.js';
-import {
-  addRecord,
-  editRecordValue,
-  recordChangeCount,
-  removeRecord,
-  type OwnedFile,
-  type RecordEdit,
-} from './record-edit.js';
 import { sectionEffect, sectionSteps } from './section-change.js';
 import { changedFiles, readProjectFiles } from './record-setup.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
@@ -463,7 +461,7 @@ class DataSession {
       case 'edit-record':
         if (this.accepted) {
           await this.editOwnedFile(message.set, (text, file) =>
-            editRecordValue(text, file, message.record, message.field, message.value),
+            setRecordField(text, file, message),
           );
         }
         return;

@@ -186,3 +186,13 @@ export {
   type TermAdded,
 } from './terms-document.js';
 export { recordTypeUses, type RecordTypeUse } from './type-uses.js';
+export {
+  addRecord,
+  recordChangeCount,
+  removeRecord,
+  setRecordField,
+  type OwnedFile,
+  type RecordEdit,
+  type RecordFieldChange,
+  type ShownRecord,
+} from './record-edit.js';
