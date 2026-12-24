@@ -32,7 +32,7 @@ const nameOf = (path: string): string => {
  * reports it; documents that the list leaves out come last.
  */
 export function outlineOf(
-  project: Pick<LoadedProject, 'documents' | 'outline' | 'stylesheet'>,
+  project: Pick<LoadedProject, 'documents' | 'outline' | 'stylesheet' | 'settings'>,
 ): readonly OutlineItem[] {
   const byPath = new Map(project.documents.map((loaded) => [loaded.path, loaded]));
   const shown = new Set<string>();
@@ -44,7 +44,7 @@ export function outlineOf(
       kind: 'document',
       path,
       title: loaded.document.meta.title ?? nameOf(path),
-      headings: nestHeadings(headingsOf(loaded.document, project.stylesheet)),
+      headings: nestHeadings(headingsOf(loaded.document, project)),
       listed: loaded.listed,
     };
   };

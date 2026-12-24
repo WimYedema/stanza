@@ -117,6 +117,11 @@ export function indexReferences(document: Document): ReferenceIndex {
       case 'figure':
         if (block.caption !== undefined) collect(block.caption, `${path}.caption`, block.id);
         break;
+      case 'note':
+        block.blocks.forEach((child, index) => {
+          visit(child, `${path}.blocks[${String(index)}]`);
+        });
+        break;
       case 'code':
       case 'stanza':
         break;

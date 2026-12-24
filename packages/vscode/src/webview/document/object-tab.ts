@@ -88,6 +88,8 @@ export interface ObjectTabHost {
   showKeys?(shown: boolean): void;
   /** Makes the headings at a level records of a new data set (ADR 0127). */
   createDataSet(setup: NewDataSet): void;
+  /** The document with its record headings in the style they are drawn in, for their numbers. */
+  styled?(document: Document): Document;
   /** The plan of a table without a type as data, or why not (ADR 0145). */
   tablePlan(
     id: string,
@@ -618,7 +620,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const term = termOfLink(host.terms?.(), href);
     const said =
       term === undefined
-        ? [el('p', undefined, describeLink(href, editor.getDocument().document, sheet))]
+        ? [el('p', undefined, describeLink(href, documentOf(editor), sheet))]
         : [
             el('p', undefined, `The term ${term.term}, defined in the list of terms:`),
             ...(term.lines.length === 0
@@ -817,6 +819,11 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       host.answered(command, editor.run(command));
     });
     return section('Note', row('Kind', choice));
+  }
+
+  function documentOf(editor: StanzaEditor): Document | undefined {
+    const { document } = editor.getDocument();
+    return document && (host.styled?.(document) ?? document);
   }
 
   function createDataSetPart(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
@@ -1146,9 +1153,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const record = level.kind === 'document' ? undefined : sectionRecordPart(editor);
     const href = editor.getLinkHref();
     const linkTarget =
-      href === undefined
-        ? undefined
-        : describeLink(href, editor.getDocument().document, host.stylesheet());
+      href === undefined ? undefined : describeLink(href, documentOf(editor), host.stylesheet());
     const key = JSON.stringify([
       href,
       linkTarget,

@@ -9,6 +9,8 @@ import {
   projectTerms,
   recordField,
   termsSet,
+  withStyledRecordHeadings,
+  type Document,
   type PlainDataSet,
   type RecordType,
   type Stylesheet,
@@ -51,6 +53,20 @@ export class ProjectRecords {
     const records = editorRecords(this.views, this.recordTypes, this.documentType);
     if (records === undefined || this.dataSets === undefined) return records;
     return { ...records, places: recordPlaces(this.dataSets) };
+  }
+
+  /**
+   * A document with its record headings in the style they are drawn in, which has no number: for
+   * what lists the headings with their numbers.
+   */
+  styled(document: Document): Document {
+    return withStyledRecordHeadings(document, {
+      documentTypes: this.views.map((view) => ({
+        name: view.documentType,
+        records: { type: view.recordType, level: view.level },
+        sections: view.named.map((heading) => ({ heading, level: view.level, required: false })),
+      })),
+    });
   }
 
   /** The set that holds the project's terms (ADR 0158), once the sets of data are known. */

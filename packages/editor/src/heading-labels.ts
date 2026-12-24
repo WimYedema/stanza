@@ -7,7 +7,8 @@ import {
   type Stylesheet,
 } from '@stanza/core';
 import { styleOf } from './block-styles.js';
-import { recordHeadingPositions, type EditorRecords } from './record-sections.js';
+import { recordHeadingPositions } from './record-sections.js';
+import type { RecordHeadings } from './records-source.js';
 
 /**
  * The numbers of the headings of the editor, by top-level index, as `numberHeadings` gives them
@@ -15,7 +16,7 @@ import { recordHeadingPositions, type EditorRecords } from './record-sections.js
  */
 
 /** The headings of the top level as blocks of the model, which is all that the numbering reads. */
-function headingBlocks(doc: EditorNode, records?: EditorRecords): Block[] {
+function headingBlocks(doc: EditorNode, records?: RecordHeadings): Block[] {
   const blocks: Block[] = [];
   const recordHeadings = recordHeadingPositions(doc, records);
   doc.forEach((node, pos) => {
@@ -39,7 +40,7 @@ function headingBlocks(doc: EditorNode, records?: EditorRecords): Block[] {
 export function editorHeadingLabels(
   doc: EditorNode,
   stylesheet: Stylesheet,
-  records?: EditorRecords,
+  records?: RecordHeadings,
 ): readonly (string | undefined)[] {
   return numberHeadings({ meta: { fields: {} }, blocks: headingBlocks(doc, records) }, stylesheet)
     .labels;

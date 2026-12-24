@@ -13,7 +13,7 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { VIEW_STANZA_KIND, captionStyle, type CaptionKind, type Stylesheet } from '@stanza/core';
 import { editorHeadingLabels } from './heading-labels.js';
 import { numberSuggestionsAt } from './number-suggestions.js';
-import type { EditorRecords } from './record-sections.js';
+import type { RecordHeadings } from './records-source.js';
 import { captionSide, isCaption } from './schema.js';
 
 /**
@@ -149,7 +149,7 @@ export function editorIndex(doc: EditorNode, block: number): number | undefined 
 export function editorNumbers(
   doc: EditorNode,
   stylesheet: Stylesheet,
-  records?: EditorRecords,
+  records?: RecordHeadings,
 ): ReadonlyMap<string, string> {
   const owned = numberedCaptions(doc);
   const headings = editorHeadingLabels(doc, stylesheet, records);

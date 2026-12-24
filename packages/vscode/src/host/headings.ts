@@ -1,11 +1,15 @@
 import {
   inlineText,
   numberHeadings,
+  withStyledRecordHeadings,
   type Document,
   type Inline,
-  type Stylesheet,
 } from '@stanza/core';
 import { parseDocument } from '@stanza/format';
+import type { LoadedProject } from '@stanza/project';
+
+/** What the numbers of headings depend on: the stylesheet, and the types that make records. */
+export type HeadingProject = Pick<LoadedProject, 'stylesheet' | 'settings'>;
 
 export interface HeadingItem {
   /** The number of the heading among the top-level blocks of the document. */
@@ -23,12 +27,19 @@ export interface HeadingNode extends HeadingItem {
 
 const plain = (content: readonly Inline[]): string => content.map(inlineText).join('');
 
-/** The headings of a document in the order they are written, with their numbers (ADR 0011). */
+/**
+ * The headings of a document in the order they are written, with their numbers (ADR 0011). The
+ * heading of a record has none, as in the document (ADR 0126).
+ */
 export function headingsOf(
   document: Document,
-  stylesheet: Stylesheet | undefined,
+  project: HeadingProject | undefined,
 ): readonly HeadingItem[] {
-  const labels = stylesheet === undefined ? [] : numberHeadings(document, stylesheet).labels;
+  const { stylesheet, settings } = project ?? {};
+  const labels =
+    stylesheet === undefined
+      ? []
+      : numberHeadings(withStyledRecordHeadings(document, settings ?? {}), stylesheet).labels;
   return document.blocks.flatMap((block, index) =>
     block.type === 'heading'
       ? [{ block: index, level: block.level, number: labels[index], title: plain(block.content) }]
@@ -39,9 +50,9 @@ export function headingsOf(
 /** The headings of the text of a document. */
 export function listHeadings(
   text: string,
-  stylesheet: Stylesheet | undefined,
+  project: HeadingProject | undefined,
 ): readonly HeadingItem[] {
-  return headingsOf(parseDocument(text).document, stylesheet);
+  return headingsOf(parseDocument(text).document, project);
 }
 
 interface Building {

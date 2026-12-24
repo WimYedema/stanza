@@ -25,9 +25,8 @@ export function registerGoToHeading(
     // The text as it is in the editor, saved or not.
     const text = (await vscode.workspace.openTextDocument(file)).getText();
     const root = await findRoot(file);
-    const stylesheet =
-      root === undefined ? undefined : (await loadProject(storageOf(root))).stylesheet;
-    const headings = listHeadings(text.replace(/\r\n?/g, '\n'), stylesheet);
+    const project = root === undefined ? undefined : await loadProject(storageOf(root));
+    const headings = listHeadings(text.replace(/\r\n?/g, '\n'), project);
     if (headings.length === 0) {
       void vscode.window.showInformationMessage('Stanza: this document has no headings.');
       return;

@@ -401,6 +401,19 @@ export function withRecordHeadingStyles(document: Document, type: DocumentType):
   };
 }
 
+/**
+ * The document with the headings of all its records in `record-heading`, when its type has
+ * records: what lists, numbers or checks headings takes this one, or it gives a record
+ * a number that the document does not show, and the headings after it another than theirs.
+ */
+export function withStyledRecordHeadings(
+  document: Document,
+  types: { readonly documentTypes?: readonly DocumentType[] | undefined },
+): Document {
+  const type = types.documentTypes?.find((each) => each.name === document.meta.type);
+  return type?.records === undefined ? document : withRecordHeadingStyles(document, type);
+}
+
 /** A line of a list of fields: `name: value`, or why it is not one. */
 export type FieldLine =
   | { readonly ok: true; readonly name: string; readonly value: string }

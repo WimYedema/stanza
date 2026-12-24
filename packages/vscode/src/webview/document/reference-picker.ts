@@ -35,6 +35,8 @@ export interface ReferencePickerHost {
   rows?(document: Document): readonly RowCandidate[];
   /** The headings of the other documents of the project, as the host last sent them (B-125). */
   otherHeadings?(): readonly OtherDocumentHeadings[];
+  /** The document with its record headings in the style they are drawn in, for their numbers. */
+  styled?(document: Document): Document;
   /** The terms of the project, a group of their own (ADR 0158). */
   terms?(): readonly EditorTerm[] | undefined;
 }
@@ -340,7 +342,8 @@ export function createReferencePicker(
     open(options) {
       const editor = host.editor();
       if (editor === undefined) return;
-      headings = editor.getDocument().document;
+      const now = editor.getDocument().document;
+      headings = now && (host.styled?.(now) ?? now);
       terms = host.terms?.() ?? [];
       // The rows of the list of terms are offered as terms, not as rows (ADR 0158).
       const targets = new Set(terms.flatMap((term) => term.target ?? []));

@@ -184,6 +184,17 @@ describe('broken references in the validation', () => {
     ]);
   });
 
+  it('reports one in a note', () => {
+    const note = {
+      type: 'note',
+      kind: 'note',
+      blocks: [paragraph(run('see', to(C)))],
+    } as const;
+    expect(problems(documentOf(heading(A, run('H')), note))).toEqual([
+      ['error', 'blocks[1].blocks[0].content', undefined],
+    ]);
+  });
+
   it('does not report web links', () => {
     expect(
       problems(
