@@ -87,5 +87,8 @@ Built: `records="…"`, with `set` and `body`, is read and written on a heading 
 - items: B-414
 - contracts: format
 - depends-on: W-10, W-15
+- done: 2026-12-24
 
 As `planRecordSetup` does for a whole document (ADR 0127): from the document and a heading, the record type with its fields taken from the lines of the headings, the keys, and what changes in the document. It writes nothing. The page shows the plan and the host carries it out, so both use this.
+
+Built: `offerSectionData` says what a heading can be given and plans it, `recordTypeOfSections` finds a type of the project that fits, `sectionTypeFields` gives the fields of a new one, and `withSectionData` and `withoutSectionData` change the document and take it back.

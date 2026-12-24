@@ -99,6 +99,19 @@ export {
   type RecordSetupPlan,
 } from './record-sections.js';
 export {
+  idPrefix,
+  offerSectionData,
+  recordTypeOfSections,
+  sectionTypeFields,
+  withSectionData,
+  withoutSectionData,
+  type SectionData,
+  type SectionDataOffer,
+  type SectionDataPlan,
+  type SectionDataUndo,
+  type SectionField,
+} from './section-data.js';
+export {
   guessColumnType,
   isPlanName,
   nameOf,
