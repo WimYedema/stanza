@@ -277,6 +277,31 @@ describe('records in sections in the editor (ADR 0118)', () => {
     expect(text(api)).toContain('- estimate: one twomany\n\n');
   });
 
+  it('copies a record with the names of its fields, and a value without its name (B-468)', () => {
+    /** The document with what is between two places copied to the end of its last line. */
+    const copied = (from: (api: StanzaEditor) => number, to: (api: StanzaEditor) => number) => {
+      editor?.destroy();
+      const api = open(`${BODY}\nLast.\n`);
+      const view = viewOf();
+      const { dom } = view.serializeForClipboard(view.state.doc.slice(from(api), to(api)));
+      api.selectAt(lineStart(api, 'Last.') + 'Last.'.length);
+      view.pasteHTML(dom.innerHTML, new Event('paste') as unknown as ClipboardEvent);
+      return text(api);
+    };
+    const start = (): number => linePos('estimate') + 1;
+    const end = (): number => start() + 'many'.length;
+    expect(copied(start, end)).toContain('\nLast.many\n');
+    // From the first value to the last: the first goes into the text at the cursor, with its name.
+    expect(copied(() => linePos('number') + 1, end)).toContain(
+      '\nLast.number: 3\n\n- size: M\n- estimate: many\n',
+    );
+    const record = copied(
+      (api) => lineStart(api, 'First item') - 1,
+      (api) => lineStart(api, 'Second item') - 1,
+    );
+    expect(record.match(/- number: 3\n- size: M\n- estimate: many\n/g)).toHaveLength(2);
+  });
+
   it('removes an empty line with Backspace, and the list with its last line (ADR 0137)', () => {
     const api = open();
     const view = viewOf();

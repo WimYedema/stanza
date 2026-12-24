@@ -273,6 +273,16 @@ The page named a record of an owned data file by its place. When R-001 was remov
 
 Built: an edit and a removal name the record by its key, with its place and the count of records for a record whose key is missing or not its own. The host finds it in the file as it is by then, and refuses with a message when it is gone or cannot be told apart. The selection and a removal that waits stay with their record when others come or go. The tests cover it; by hand it is a matter of being quick.
 
+<!-- stanza: #t99bew78t8 -->
+### B-468: A copied record loses the names of its properties
+
+- size: XS
+- done: 2026-12-24
+
+Copying a section with properties and pasting it, in the same document or another, wrote the values of typed properties without their names: `- 3` where `- number: 3` was copied. Properties chosen from a list kept theirs. No message said so, and the pasted section then missed its required properties. Not found by the acceptance test, but while building W-12 for release 0.8.0; reproduced on 2026-12-24.
+
+Built: a line of properties is pasted as the file writes it, `name: value`. A part of one value, copied alone, is still pasted as only that text. To check by hand: copy a whole item of a backlog and paste it at the end of the document.
+
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Working in components
 
