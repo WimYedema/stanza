@@ -1550,6 +1550,8 @@ For non-table dataset, I'm not sure, perhaps re-ordering in the Data Editor only
 
 23-12-2026: Agreed with the product owner. Rows: a drag handle on hover, which also moves several selected rows, and Alt+Up and Alt+Down as in VS Code. Columns: Move left and Move right in the column menu (ADR 0145); dragging a column heading maybe later. Records in sections: moved in the Data Editor and in the outline. Design first (`ux-designer`).
 
+24-12-2026: Design: `design-moving-rows-and-columns`, proposed.
+
 <!-- stanza: #979vngjgh5 -->
 ### B-463: Sorting and slicing datasets
 
