@@ -2,7 +2,13 @@ import { referredRows, tableRows } from './row-references.js';
 import { applyDefaults, isSafeRelativePath, type ReviewProtection } from '@stanza/core';
 import { exportDocx } from '@stanza/export-docx';
 import { applyProjectChecks } from './checks.js';
-import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
+import {
+  hasErrors,
+  inFile,
+  ofDrawn,
+  withoutRepeats,
+  type ProjectDiagnostic,
+} from './diagnostics.js';
 import { drawDocumentRecords, withRecordLinks, withoutOwnKeys } from './record-drawing.js';
 import { drawDocumentViews, plainDataSets, viewData } from './views.js';
 import { drawDocumentGlossary, withGlossaryRows } from './glossary.js';
@@ -153,12 +159,12 @@ export async function buildProject(
       stops: (found) =>
         hasErrors(
           applyProjectChecks(
-            { ...loaded.checks, baselineProblems: [], found: inFile(path, found) },
+            { ...loaded.checks, baselineProblems: [], found: inFile(path, ofDrawn(found)) },
             new Set([path]),
           ).shown,
         ),
     });
-    diagnostics.push(...inFile(path, result.diagnostics));
+    diagnostics.push(...inFile(path, ofDrawn(result.diagnostics)));
     if (result.bytes !== undefined) {
       outputs.push({ path: outputPath(options.outDir, path), bytes: result.bytes });
     }
