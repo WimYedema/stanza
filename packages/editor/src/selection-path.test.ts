@@ -86,6 +86,28 @@ describe('the selection path', () => {
     expect(labels().slice(1)).toEqual(['§ One', '¶ heading-2']);
   });
 
+  it('gives the heading of a record no number, as the document does (B-471)', () => {
+    const { stylesheet } = COMMANDS_STYLESHEET;
+    const styles = new Map(stylesheet.paragraphStyles);
+    for (const [name, style] of styles) {
+      if (/^heading-[12]$/.test(name)) {
+        styles.set(name, { ...style, paragraph: { ...style.paragraph, numbered: true } });
+      }
+    }
+    editor.setStylesheet({ ...stylesheet, paragraphStyles: styles });
+    const text = { kind: 'text' } as const;
+    const title = { name: 'title', label: 'Title', type: text, required: true };
+    editor.setRecords({
+      document: {
+        rule: { type: 'need', level: 2 },
+        recordType: { name: 'need', label: 'Need', fields: [title] },
+      },
+    });
+    editor.setDocument(parseDocument('# One\n\n## First\n\nText.\n').document);
+    editor.setPosition({ block: 2, offset: 0 });
+    expect(labels().slice(1)).toEqual(['§ 1 One', '§ First', '¶ body']);
+  });
+
   it('closes a section at the next heading of the same level or above', () => {
     editor.setPosition({ block: 7, offset: 3 });
     expect(labels()).toEqual(['Harbour Pump Station Refit', '§ Results', 'Figure 1', '¶ caption']);

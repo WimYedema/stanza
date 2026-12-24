@@ -160,6 +160,20 @@ describe('references with computed text in the editor (ADR 0102)', () => {
     });
   });
 
+  it('are pasted as references, not as their words (B-471)', () => {
+    const api = open();
+    const { view } = (
+      element.querySelector('.ProseMirror') as unknown as { editor: { view: EditorView } }
+    ).editor;
+    const { state } = view;
+    const { dom } = view.serializeForClipboard(state.doc.slice(0, state.doc.child(0).nodeSize));
+    api.setPosition({ block: 5, offset: 5 });
+    view.pasteHTML(dom.innerHTML, new Event('paste') as unknown as ClipboardEvent);
+    const { document } = api.getDocument();
+    const text = document === undefined ? '' : serializeDocument(document);
+    expect(text.match(/stanza:number:k7m2q9x4zb/g)).toHaveLength(2);
+  });
+
   it('give the editor block of a document block, counting a block and its caption as one', () => {
     const api = open();
     // The table caption is drawn above the table, so the heading is the editor's sixth block.

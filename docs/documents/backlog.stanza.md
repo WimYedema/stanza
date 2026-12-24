@@ -1140,7 +1140,6 @@ Stylesheet checks: styles with identical properties, styles that no document use
 ### B-469: The outline numbers the headings of records
 
 - size: XS
-- release: 0.8.0
 - done: 2026-12-24
 
 The project outline in the Explorer numbers every heading by its level. A heading of a record has no number in the document, the DOCX and the path bar (ADR 0126), so with a stylesheet that numbers headings the outline shows numbers there that nothing else has, and the headings after them can get another number than in the document. Found by reading `headings.ts` while building W-13, not seen on screen. It is so for documents of a type with records and for records under a heading.
@@ -1151,12 +1150,23 @@ Built: `withStyledRecordHeadings` in `core` gives a document with its record hea
 ### B-470: References in a note are checked too
 
 - size: XS
-- release: 0.8.0
 - done: 2026-12-24
 
 A reference in a note is not among the references of its document, so a broken one is not reported, the block it points at does not say that it is referred to, and a path to a document that moved is not put right. The last also holds for a reference in a caption. Found while building B-415.
 
 Built: the references of a document hold those in notes, and paths are put right in notes and in captions.
+
+<!-- stanza: #k31s5mqc6k -->
+### B-471: The path bar on headings, and pasted numbers of figures
+
+- size: XS
+- done: 2026-12-24
+
+Three small faults of the document editor, found and put right while building release 0.8.0:
+
+- With the cursor on a heading, the path bar showed the section before it, at the same level, as if it held the heading.
+- The path bar gave the heading of a record a number, which the document does not (ADR 0126), and counted it for the headings after it.
+- A copied reference such as "figure 1" was pasted as the word "figure" instead of the reference.
 
 <!-- stanza: #0t4eew8jv5 -->
 ## Theme: Content inclusion and source excerpts
