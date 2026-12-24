@@ -43,9 +43,12 @@ describe('outlineOf', () => {
       loaded('documents/a.stanza.md', `${FRONT('First')}# One\n\nText.\n\n## Sub\n\n# Two\n`),
       loaded('documents/b.stanza.md', `${FRONT('Second')}# Only\n`),
     ];
-    const outline = outlineOf({ stylesheet, documents, outline: flat(...documents) }).filter(
-      (item): item is OutlineDocument => item.kind === 'document',
-    );
+    const outline = outlineOf({
+      settings: undefined,
+      stylesheet,
+      documents,
+      outline: flat(...documents),
+    }).filter((item): item is OutlineDocument => item.kind === 'document');
     expect(outline.map((entry) => [entry.path, entry.title])).toEqual([
       ['documents/a.stanza.md', 'First'],
       ['documents/b.stanza.md', 'Second'],
@@ -67,6 +70,7 @@ describe('outlineOf', () => {
       loaded('c.stanza.md', `${FRONT('C')}# C\n`),
     ];
     const outline = outlineOf({
+      settings: undefined,
       stylesheet,
       documents,
       outline: [
@@ -92,7 +96,11 @@ describe('outlineOf', () => {
       loaded('z.stanza.md', `${FRONT('Z')}# Z\n`, false),
       loaded('m.stanza.md', `${FRONT('M')}# M\n`, false),
     ];
-    expect(shape(outlineOf({ stylesheet, documents, outline: [doc('b.stanza.md')] }))).toEqual([
+    expect(
+      shape(
+        outlineOf({ settings: undefined, stylesheet, documents, outline: [doc('b.stanza.md')] }),
+      ),
+    ).toEqual([
       ['b.stanza.md', true],
       ['m.stanza.md', false],
       ['z.stanza.md', false],
@@ -102,6 +110,7 @@ describe('outlineOf', () => {
   it('leaves out a listed document that does not exist, and keeps its group', () => {
     const documents = [loaded('a.stanza.md', `${FRONT('A')}# A\n`)];
     const outline = outlineOf({
+      settings: undefined,
       stylesheet,
       documents,
       outline: [{ kind: 'group', title: 'G', items: [doc('gone.stanza.md')] }, doc('a.stanza.md')],
@@ -114,7 +123,12 @@ describe('outlineOf', () => {
 
   it('takes the name of the file for a document without a title', () => {
     const documents = [loaded('documents/meeting-notes.stanza.md', `${FRONT()}# Hi\n`)];
-    const [entry] = outlineOf({ stylesheet, documents, outline: flat(...documents) });
+    const [entry] = outlineOf({
+      settings: undefined,
+      stylesheet,
+      documents,
+      outline: flat(...documents),
+    });
     expect(entry?.kind === 'document' ? entry.title : undefined).toBe('meeting-notes');
   });
 
@@ -123,12 +137,17 @@ describe('outlineOf', () => {
       loaded('documents/a.stanza.md', `${FRONT('A')}# One\n`),
       loaded('documents/b.stanza.md', `${FRONT('B')}Text only.\n`),
     ];
-    const [a, b] = outlineOf({ stylesheet: undefined, documents, outline: flat(...documents) });
+    const [a, b] = outlineOf({
+      settings: undefined,
+      stylesheet: undefined,
+      documents,
+      outline: flat(...documents),
+    });
     expect(a?.kind === 'document' ? a.headings[0]?.number : 'x').toBeUndefined();
     expect(b?.kind === 'document' ? b.headings : 'x').toEqual([]);
   });
 
   it('is empty for a project that has no documents', () => {
-    expect(outlineOf({ stylesheet, documents: [], outline: [] })).toEqual([]);
+    expect(outlineOf({ settings: undefined, stylesheet, documents: [], outline: [] })).toEqual([]);
   });
 });

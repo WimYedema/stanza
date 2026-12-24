@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { withBuiltInStyles, type ProjectSettings } from '@stanza/core';
 import { checkDocumentText } from './check.js';
 import { parseProject } from './project.js';
 import { parseStylesheet } from './stylesheet.js';
@@ -34,6 +35,23 @@ describe('checkDocumentText', () => {
     const once = serializeDocument(parseDocument(source).document);
     expect(once).toBe(source);
     expect(serializeDocument(parseDocument(once).document)).toBe(once);
+  });
+
+  it('counts the headings as the document numbers them, without those of records (B-469)', () => {
+    const { recordTypes, documentTypes } = parseProject(
+      'stanza-format: 1\nstylesheet: s.yaml\nrecord-types:\n  need:\n    fields:\n      title: { type: text }\ndocument-types:\n  needs:\n    records: { type: need, level: 3 }\n',
+    ).settings;
+    const text = (typed: string): string =>
+      `---\nstanza-format: 1\ntype: needs\n---\n\n<!-- stanza: #rr00000000 -->\n# Note\n\n<!-- stanza: #rr00000001 -->\n## Needs\n\n<!-- stanza: #rr00000002 -->\n### First\n\n<!-- stanza: #rr00000003 -->\n## Rest\n\nSee section ${typed}.\n`;
+    const codes = (typed: string): string[] =>
+      checkDocumentText(text(typed), withBuiltInStyles(stylesheet), {
+        ...settings,
+        fields: undefined,
+        recordTypes,
+        documentTypes,
+      } as ProjectSettings).diagnostics.map((each) => each.code);
+    expect(codes('1.2')).toEqual([]);
+    expect(codes('1.1.1')).toEqual(['typed-reference-no-target']);
   });
 
   it('warns about a figure in a document of format 1, which formatting upgrades (ADR 0102)', () => {
