@@ -527,6 +527,7 @@ export {
   HEADING_KEY,
   HEADING_KEY_SEPARATOR,
   RECORD_TITLE_FIELD,
+  titleField,
   checkDocumentSectionRules,
   checkDocumentSections,
   checkDocumentTypeName,
@@ -630,3 +631,4 @@ export {
   type PropertyText,
 } from './property-references.js';
 export type { PlacedProperty } from './references.js';
+export { retargetReferences, type Retargeted, type Retargeting } from './retarget.js';

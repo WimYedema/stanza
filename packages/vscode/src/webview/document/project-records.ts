@@ -129,7 +129,7 @@ export function recordPlaces(
       if (record.key === undefined || record.source === undefined) continue;
       const name = `${set.type.name}\n${record.key}`;
       if (places.has(name)) continue;
-      const title = record.values['title'];
+      const title = record.values[set.type.shows ?? 'title'];
       places.set(name, {
         source: record.source,
         ...(typeof title === 'string' && title !== '' ? { title } : {}),

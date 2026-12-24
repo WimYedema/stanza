@@ -426,8 +426,11 @@ Built: + New property and Set up properties… in the Properties tab of a headin
 - size: M
 - depends-on: B-411, B-413
 - release: 0.8.0
+- done: 2026-12-24
 
 A data set often starts as a table and outgrows it: a cell gets a paragraph, then a list. Turn into sections, in the Properties tab of a typed table, writes each row as a section of B-413 under a new heading with the table's caption as its text, with the same record type, the key in the heading (ADR 0126) and the longest text field as the body; Turn into a table does the reverse when no record has a body of more than one paragraph. References to rows (`#<table>/<key>`, ADR 0121) are written to the new section's ID in the project, and the set's `source` follows. One step for Undo in the document; the references in other documents are written and saved, and the action says how many before it does so. After B-411 and B-413.
+
+Built: Turn into sections… and Turn into a table… in the Properties tab, under More (ADR 0179). A set that has other tables or sections too cannot hold both kinds, so the records become a set of their own then, and the form says so. A reference that showed the number of the table becomes a link, as a heading here has no number.
 
 <!-- stanza: #sz9f6nmnxc -->
 ### B-427: Insert a table of a list from the project

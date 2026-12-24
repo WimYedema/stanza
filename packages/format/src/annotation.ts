@@ -26,6 +26,8 @@ export interface Annotation {
   readonly set?: string;
   /** The field that holds the text of the records below a heading (ADR 0176). */
   readonly body?: string;
+  /** The field that the headings below hold, for a type without a field `title` (ADR 0179). */
+  readonly title?: string;
   /** The record type of a form (ADR 0113). */
   readonly form?: string;
   /** The size of a figure; `full` is not recorded (ADR 0102). */
@@ -69,6 +71,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
   let recordType: string | undefined;
   let records: string | undefined;
   let body: string | undefined;
+  let title: string | undefined;
   let set: string | undefined;
   let form: string | undefined;
   let size: 'half' | undefined;
@@ -130,6 +133,10 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
         const value = pair[2] ?? '';
         if (isRecordName(value)) body = value;
         else report('error', 'annotation-invalid-field', `Invalid field name "${value}".`);
+      } else if (pair?.[1] === 'title') {
+        const value = pair[2] ?? '';
+        if (isRecordName(value)) title = value;
+        else report('error', 'annotation-invalid-field', `Invalid field name "${value}".`);
       } else if (pair?.[1] === 'set') {
         const value = pair[2] ?? '';
         if (isRecordName(value)) set = value;
@@ -181,6 +188,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
     ...(records !== undefined ? { records } : {}),
     ...(set !== undefined ? { set } : {}),
     ...(body !== undefined ? { body } : {}),
+    ...(title !== undefined ? { title } : {}),
     ...(form !== undefined ? { form } : {}),
     ...(size !== undefined ? { size } : {}),
     ...(decorative !== undefined ? { decorative } : {}),
@@ -200,6 +208,7 @@ export function formatAnnotation(annotation: Annotation): string | undefined {
   if (annotation.recordType !== undefined) parts.push(`type="${annotation.recordType}"`);
   if (annotation.records !== undefined) parts.push(`records="${annotation.records}"`);
   if (annotation.set !== undefined) parts.push(`set="${annotation.set}"`);
+  if (annotation.title !== undefined) parts.push(`title="${annotation.title}"`);
   if (annotation.body !== undefined) parts.push(`body="${annotation.body}"`);
   if (annotation.form !== undefined) parts.push(`form="${annotation.form}"`);
   if (annotation.widths !== undefined) parts.push(`widths="${annotation.widths.join(' ')}"`);

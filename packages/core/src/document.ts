@@ -62,6 +62,8 @@ export interface HeadingRecords {
   readonly set?: string;
   /** The rich-text field that holds their text, for a type with more than one. */
   readonly body?: string;
+  /** The text field that their headings hold, for a type without a field `title` (ADR 0179). */
+  readonly title?: string;
 }
 
 export interface Heading extends BlockBase {

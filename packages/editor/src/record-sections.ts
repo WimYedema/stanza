@@ -13,7 +13,7 @@ import { Decoration, DecorationSet, type EditorView, type NodeView } from '@tipt
 import {
   BODY_STYLE,
   HEADING_KEY_SEPARATOR,
-  RECORD_TITLE_FIELD,
+  titleField,
   RESERVED_TABLE_STYLE,
   fieldLine,
   headingKeyField,
@@ -229,7 +229,7 @@ function recordsIn(
 
 /** The fields that a list may not hold, since the heading, the group or the body gives them. */
 function givenFields(rule: RecordsRule): ReadonlySet<string> {
-  const given = new Set([RECORD_TITLE_FIELD]);
+  const given = new Set([titleField(rule)]);
   if (rule.group !== undefined) given.add(rule.group.field);
   if (rule.body !== undefined) given.add(rule.body);
   const key = headingKey(rule);
@@ -511,7 +511,7 @@ function decorations(
       } else if (field === undefined) {
         classes.push(FORM_INVALID_CLASS);
         title = given.has(line.name)
-          ? `The field ${line.name} is not written in the list; the ${line.name === RECORD_TITLE_FIELD || line.name === headingKey(rule) ? 'heading' : line.name === rule.body ? 'text under the list' : 'heading above'} gives it.`
+          ? `The field ${line.name} is not written in the list; the ${line.name === titleField(rule) || line.name === headingKey(rule) ? 'heading' : line.name === rule.body ? 'text under the list' : 'heading above'} gives it.`
           : `"${line.name}" is not a property of ${type.label}.`;
       } else if (seen.has(field.name)) {
         classes.push(FORM_INVALID_CLASS);
@@ -1046,6 +1046,8 @@ export interface RecordView {
   readonly key?: string;
   /** Its title, the heading without the key. */
   readonly title: string;
+  /** The field that the heading holds: `title`, or the one that the section names (ADR 0179). */
+  readonly titleField: string;
   /** The lines of its list of fields that name a field, with their values, as written. */
   readonly fields: readonly { readonly name: string; readonly value: string }[];
   /** Whether it has text after its list of fields. */
@@ -1106,6 +1108,7 @@ function recordView(doc: EditorNode, record: RecordAt): RecordView {
     ...(key !== undefined ? { key } : {}),
     ...(group !== undefined ? { group } : {}),
     title: split?.title ?? text,
+    titleField: titleField(rule),
     fields,
     unknown,
     body: after < record.end,

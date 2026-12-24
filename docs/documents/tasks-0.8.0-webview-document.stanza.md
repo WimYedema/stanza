@@ -84,5 +84,8 @@ Built: the section This reference, with Shows and Follow, and the group Properti
 - items: B-415
 - contracts: protocol.ts, format
 - depends-on: W-28
+- done: 2026-12-24
 
 Both in the Properties tab, under More, with the form of ADR 0179: which column is the heading and which the text, what moves, and how many references change in which documents.
+
+Built: `record-form.ts`. Tried in a browser with made-up answers of the host, not in VS Code.

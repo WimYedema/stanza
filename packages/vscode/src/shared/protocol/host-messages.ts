@@ -13,9 +13,11 @@ import {
 } from './review.js';
 import {
   type DataSetView,
+  type RecordFormView,
   type RecordTypeView,
   type RecordsView,
   isDataSetView,
+  parseRecordFormView,
   parseRecordTypes,
   parseRecords,
 } from './records.js';
@@ -168,6 +170,8 @@ export type HostMessage =
    * becomes a reference to it.
    */
   | { readonly type: 'term-added'; readonly term: string; readonly href: string }
+  /** What would change, or what is in the way: the answer to `plan-record-form` (ADR 0179). */
+  | { readonly type: 'record-form-plan'; readonly plan: RecordFormView }
   /** The project's sets of data, read and checked, for the views (ADR 0111); again when they change. */
   | { readonly type: 'data-sets'; readonly sets: readonly DataSetView[] }
   /**
@@ -405,6 +409,10 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         href.length <= MAX_TEXT_LENGTH
         ? { type: 'term-added', term, href }
         : undefined;
+    }
+    case 'record-form-plan': {
+      const plan = parseRecordFormView(value['plan']);
+      return plan === undefined ? undefined : { type: 'record-form-plan', plan };
     }
     case 'data-sets': {
       const sets = value['sets'];

@@ -2,6 +2,7 @@ import {
   HEADING_KEY,
   HEADING_KEY_SEPARATOR,
   RECORD_TITLE_FIELD,
+  titleField,
   fieldLine,
   fieldLines,
   headingKeyField,
@@ -47,7 +48,7 @@ function where(section: RecordSection, block?: Block, index?: number): Partial<D
 
 /** The fields that a record's list may not hold, since its heading or its group gives them. */
 function givenFields(type: RecordArea): ReadonlySet<string> {
-  const given = new Set([RECORD_TITLE_FIELD]);
+  const given = new Set([titleField(type.records)]);
   if (type.records?.group !== undefined) given.add(type.records.group.field);
   if (type.records?.body !== undefined) given.add(type.records.body);
   return given;
@@ -79,7 +80,7 @@ export function sectionRecords(
     };
     const name = `The record "${section.text}"`;
     const values = new Map<string, RawValue>();
-    values.set(RECORD_TITLE_FIELD, section.text);
+    values.set(titleField(rule), section.text);
     // The key in the heading, before the title (ADR 0126).
     const keyField = rule.heading === undefined ? undefined : headingKeyField(rule.heading);
     if (keyField !== undefined) {
@@ -91,7 +92,7 @@ export function sectionRecords(
           `${name} has no key in its heading: it starts with the key, a colon and a space, such as "B-158: ${section.text}". A key is letters, an optional hyphen and digits.`,
         );
       } else {
-        values.set(RECORD_TITLE_FIELD, split.title);
+        values.set(titleField(rule), split.title);
         values.set(keyField, split.key);
       }
     }
@@ -126,7 +127,7 @@ export function sectionRecords(
           'record-field-unknown',
           field === undefined
             ? `${name}: "${line.name}" is no field of ${recordType.name}.`
-            : `${name}: ${line.name} comes from ${line.name === RECORD_TITLE_FIELD ? 'the heading' : line.name === rule.body ? 'the text after the list' : 'the heading of the group'}, not from the list.`,
+            : `${name}: ${line.name} comes from ${line.name === titleField(rule) ? 'the heading' : line.name === rule.body ? 'the text after the list' : 'the heading of the group'}, not from the list.`,
         );
         continue;
       }

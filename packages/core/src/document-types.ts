@@ -54,10 +54,16 @@ export interface RecordsRule {
   readonly group?: { readonly level: number; readonly field: string };
   /** The heading holds the key before the title, as written: `'{number}: {title}'` (ADR 0126). */
   readonly heading?: string;
+  /** The text field that the heading holds, when it is not `title` (ADR 0179). */
+  readonly title?: string;
 }
 
 /** The field of a record type that holds the heading of a record in a section (ADR 0118). */
 export const RECORD_TITLE_FIELD = 'title';
+
+/** The field that the headings of records hold: the one their rule names, else `title`. */
+export const titleField = (rule: Pick<RecordsRule, 'title'> | undefined): string =>
+  rule?.title ?? RECORD_TITLE_FIELD;
 
 /**
  * The form of a key in a heading, and of a key that is found in text (ADR 0126): letters, an
@@ -139,11 +145,13 @@ function recordsRuleProblems(
     report('unknown-records-type', `"${rule.type}" is no record type.`, `${path}.type`);
     return problems;
   }
-  const title = recordField(record, RECORD_TITLE_FIELD);
+  const title = recordField(record, titleField(rule));
   if (title?.type.kind !== 'text') {
     report(
       'unknown-records-type',
-      `The record type ${record.name} needs a text field "${RECORD_TITLE_FIELD}", which the heading of a record holds.`,
+      rule.title === undefined
+        ? `The record type ${record.name} needs a text field "${RECORD_TITLE_FIELD}", which the heading of a record holds.`
+        : `"${rule.title}" is no text field of ${record.name}, so the heading of a record cannot hold it.`,
       `${path}.type`,
     );
   }
@@ -170,7 +178,7 @@ function recordsRuleProblems(
         `The field of a group, "${group.field}", is a field of ${record.name} that holds one plain value.`,
         `${path}.group.field`,
       );
-    } else if (field.name === RECORD_TITLE_FIELD || field.name === rule.body) {
+    } else if (field.name === titleField(rule) || field.name === rule.body) {
       report(
         'invalid-document-type',
         'The field of a group is neither the title nor the body.',
@@ -427,6 +435,7 @@ export function recordAreas(
       level: heading.level + 1,
       ...(body !== undefined ? { body } : {}),
       ...(type.key !== undefined ? { heading: `{${type.key}}: {title}` } : {}),
+      ...(records.title !== undefined ? { title: records.title } : {}),
     };
     const wrong = recordsRuleProblems(rule, recordTypes, '');
     for (const problem of wrong) report(problem.message, problem.code);

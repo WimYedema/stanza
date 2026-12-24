@@ -185,6 +185,25 @@ function planOf(
 }
 
 /**
+ * The text field of a record type that a heading can hold (ADR 0179): `title`, else the first that
+ * is required and no ID, else the first that is no ID.
+ */
+export function headingField(type: RecordType): string | undefined {
+  const texts = type.fields.filter(
+    (field) => field.type.kind === 'text' && field.name !== type.key,
+  );
+  const found =
+    texts.find((field) => field.name === RECORD_TITLE_FIELD) ??
+    texts.find((field) => field.required) ??
+    texts[0];
+  return found?.name;
+}
+
+/** What the annotation of a heading says of that field: nothing when it is `title`. */
+export const titleSaid = (field: string): { readonly title?: string } =>
+  field === RECORD_TITLE_FIELD ? {} : { title: field };
+
+/**
  * The first record type of the project that the sections can be of, in place of a new one: it has
  * every property found, one at least, and no two fields of rich text, of which the heading would
  * have to say which holds the text. A type with an ID fits when the headings have IDs, or when it
@@ -197,7 +216,9 @@ export function recordTypeOfSections(
   if (plan.fields.length === 0) return undefined;
   return types.find((type) => {
     if (type.fields.filter((field) => field.type.kind === 'rich-text').length > 1) return false;
-    if (!type.fields.some((field) => field.name === RECORD_TITLE_FIELD)) return false;
+    const heading = headingField(type);
+    // The heading holds this one, so that no line can.
+    if (heading === undefined || plan.fields.some((found) => found.name === heading)) return false;
     if (type.key === undefined ? plan.prefix !== undefined : idPrefix(type) === undefined) {
       return false;
     }
@@ -262,6 +283,8 @@ export interface SectionData {
   readonly recordType: string;
   /** The set, when it is not the one named after the type. */
   readonly set?: string;
+  /** The field that the headings hold, when it is not `title`. */
+  readonly title?: string;
   /** Gives each heading without an ID the next one with this prefix. */
   readonly prefix?: string;
 }
@@ -286,9 +309,19 @@ export function withSectionData(
   const at = document.blocks.findIndex((block) => block.id === data.under);
   const heading = document.blocks[at];
   if (heading?.type !== 'heading' || heading.records !== undefined) return undefined;
-  const { recordType, set, prefix } = data;
+  const { recordType, set, title, prefix } = data;
   const changed = new Map<number, Block>([
-    [at, { ...heading, records: { type: recordType, ...(set !== undefined ? { set } : {}) } }],
+    [
+      at,
+      {
+        ...heading,
+        records: {
+          type: recordType,
+          ...(set !== undefined ? { set } : {}),
+          ...(title !== undefined ? { title } : {}),
+        },
+      },
+    ],
   ]);
   const ids: string[] = [];
   const sections = sectionsUnder(document, heading);

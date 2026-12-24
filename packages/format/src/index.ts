@@ -101,7 +101,9 @@ export {
 export {
   idPrefix,
   offerSectionData,
+  headingField,
   recordTypeOfSections,
+  titleSaid,
   sectionTypeFields,
   withSectionData,
   withoutSectionData,
@@ -135,3 +137,13 @@ export {
   type SectionPlace,
   type TablePlace,
 } from './edit-records.js';
+export {
+  sectionColumns,
+  sectionsAsTable,
+  tableAsSections,
+  type RecordFormContext,
+  type SectionColumnChoices,
+  type SectionColumns,
+  type SectionsAsTable,
+  type TableAsSections,
+} from './table-sections.js';

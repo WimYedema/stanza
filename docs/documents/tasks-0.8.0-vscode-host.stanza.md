@@ -67,5 +67,8 @@ Built: `makeSectionData` writes the type file and then the document, with one me
 - items: B-415
 - contracts: protocol.ts, format, project
 - depends-on: W-26, W-27
+- done: 2026-12-24
 
 The message, the change of the document, of the other documents and of the project's files, and one Undo for all. It refuses while one of them has unsaved changes, and names it.
+
+Built: `plan-record-form`, which the host answers with `record-form-plan`, and `change-record-form`. Undo takes back all files or none.

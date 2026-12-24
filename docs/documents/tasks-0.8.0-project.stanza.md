@@ -91,5 +91,8 @@ Built: `properties.ts` in `project`; `property-reference-unknown` and `property-
 - items: B-415
 - contracts: project
 - depends-on: W-26
+- done: 2026-12-24
 
 The documents of a project whose references point at given targets, with those references changed to others: links, numbers and properties. The words of a reference stay.
+
+Built: `retargetReferences` in `core` and `planRecordForm` in `project`, which also chooses the set: records that leave a set with others become a set of their own.

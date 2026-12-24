@@ -488,9 +488,9 @@ function annotate(
   pending: { annotation: Annotation; token: Token },
 ): Block {
   const { token } = pending;
-  const { recordType, set, form, records, body, ...rest } = pending.annotation;
+  const { recordType, set, form, records, body, title, ...rest } = pending.annotation;
   const annotated = annotateBlock(state, block, { annotation: rest, token });
-  if (records !== undefined || body !== undefined) {
+  if (records !== undefined || body !== undefined || title !== undefined) {
     // What a heading says of the headings below it (ADR 0176).
     if (annotated.type !== 'heading' || records === undefined) {
       report(
@@ -498,7 +498,7 @@ function annotate(
         'warning',
         'records-not-heading',
         records === undefined
-          ? 'body="…" names the field for the text of records; give the heading records="…" too.'
+          ? 'body="…" and title="…" name the fields for the text and the title of records; give the heading records="…" too.'
           : 'records="…" makes the headings below a heading records, so it applies to headings only.',
         token,
       );
@@ -510,6 +510,7 @@ function annotate(
         type: records,
         ...(set !== undefined ? { set } : {}),
         ...(body !== undefined ? { body } : {}),
+        ...(title !== undefined ? { title } : {}),
       },
     };
   }

@@ -117,8 +117,11 @@ Built: `PropertyReference` in `core`, with `parsePropertyAtom` and `propertyAtom
 - size: S
 - items: B-415
 - contracts: core, format
+- done: 2026-12-24
 
 `title="<field>"` in the annotation of a heading with `records` names the field that the headings below give, when the type has no field `title` (ADR 0179). Every place that reads, writes, checks or edits such records takes the name from the rule, not the word `title`.
+
+Built: the annotation has `title`, and `titleField` gives the field of a rule. A type without `title` can also be used in Set up properties….
 
 <!-- stanza: #33qq172xt6 -->
 ## W-26: A table of data as sections, and back
@@ -130,5 +133,8 @@ Built: `PropertyReference` in `core`, with `parsePropertyAtom` and `propertyAtom
 - items: B-415
 - contracts: format
 - depends-on: W-25
+- done: 2026-12-24
 
 From a document and a table or heading, the plan of the other form, or what is in the way, with the target that each reference gets. It writes nothing. The page shows the plan and the host carries it out.
+
+Built: `tableAsSections` and `sectionsAsTable` in `table-sections.ts` give the document, the new target of each reference and the blocks that go. Each reads its result back and refuses when a value would change.

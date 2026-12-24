@@ -59,6 +59,7 @@ import {
   type PropertyDraft,
   type SectionSetup,
 } from './section-setup.js';
+import { recordForm, type RecordForms } from './record-form.js';
 import { catalogued } from './views.js';
 
 /**
@@ -118,6 +119,8 @@ export interface ObjectTabHost {
   ): void;
   /** Makes the sections under a heading records of a type that the project has. */
   useSectionType?(plan: SectionDataPlan, recordType: string): void;
+  /** Turns a table of data into sections, and sections into a table (ADR 0179). */
+  readonly recordForms?: RecordForms;
   /** The plan of a table without a type as data, or why not (ADR 0145). */
   tablePlan(
     id: string,
@@ -168,6 +171,7 @@ const DRAW_DELAY_MS = 80;
 
 const FOR_SECTIONS = 'Properties for sections';
 const NEW_PROPERTY_CLASS = 'inspector-add-property';
+const RECORD_FORM_CLASS = 'inspector-turn-into';
 
 /** The first control of Set up properties…, for sections and for a whole document. */
 export const SET_UP_CONTROL = '[aria-label="Each section is a"], [aria-label="Name of the type"]';
@@ -272,6 +276,7 @@ export function firstKeys(
 const MORE_ORDER: readonly string[] = [
   'marks-in',
   'for-sections',
+  'record-form',
   'form',
   'caption',
   'style',
@@ -348,6 +353,8 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
   let types: readonly RecordType[] | undefined;
   let waiting: ReturnType<typeof setTimeout> | undefined;
   /** Whether More is open; once opened it stays open for the session (ADR 0167). */
+  /** The table or heading whose form of Turn into… is open. */
+  let turning: string | undefined;
   let moreOpen = false;
   /** The form of + New property that is open, and what is typed in it. */
   let adding: { readonly heading: string; readonly draft: PropertyDraft } | undefined;
@@ -1018,6 +1025,56 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     );
   }
 
+  /** Turn into sections…, on a table of data, and Turn into a table…, or the form of one of them. */
+  function recordFormPart(level: PathLevel): HTMLElement | undefined {
+    const forms = host.recordForms;
+    const into = level.id === undefined ? undefined : forms?.into(level.id);
+    if (forms === undefined || level.id === undefined || into === undefined) return undefined;
+    const { id } = level;
+    const redraw = (): void => {
+      drawn = undefined;
+      draw();
+    };
+    if (turning !== id) {
+      const open = button(
+        into === 'sections' ? 'Turn into sections…' : 'Turn into a table…',
+        () => {
+          turning = id;
+          forms.ask({ into, id });
+          redraw();
+          root.querySelector<HTMLElement>('.inspector-record-form :is(select, button)')?.focus();
+        },
+        into === 'sections'
+          ? 'Write each row as a section with properties, with room for more text'
+          : 'Write the sections under this heading as the rows of one table',
+      );
+      open.classList.add(RECORD_FORM_CLASS);
+      const actions = el('div', 'inspector-actions');
+      actions.append(open);
+      return section(into === 'sections' ? 'As sections' : 'As a table', actions);
+    }
+    const close = (): void => {
+      turning = undefined;
+      redraw();
+    };
+    return section(
+      into === 'sections' ? 'As sections' : 'As a table',
+      ...recordForm(into, forms.planned(id), {
+        choose: (columns) => {
+          forms.ask({ into, id, ...columns });
+        },
+        change: (columns) => {
+          close();
+          forms.change({ into, id, ...columns });
+        },
+        cancel: () => {
+          close();
+          root.querySelector<HTMLElement>(`.${RECORD_FORM_CLASS}`)?.focus();
+        },
+      }),
+    );
+  }
+
   function createDataSetPart(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
     const document = editor.getDocument().document;
     if (document === undefined) return undefined;
@@ -1354,6 +1411,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       data?.textContent ?? '',
       record?.textContent ?? '',
       offer ?? '',
+      turning === undefined ? '' : (host.recordForms?.planned(turning) ?? turning),
       reference ?? '',
       path,
       context.marks,
@@ -1393,6 +1451,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         row: recordPart(path, table ?? level, diagnostics),
         properties: record ?? newPropertyPart(level, offer),
         'for-sections': forSectionsPart(editor, level, offer),
+        'record-form': recordFormPart(table ?? level),
         columns: tableSetUpPart(editor, table ?? level),
         caption: captionSection(editor, level),
         reference: referenceSection(editor, level),

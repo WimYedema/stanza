@@ -44,6 +44,7 @@ import {
   MAX_TEXT_LENGTH,
   type DroppedImage,
   type HostMessage,
+  type RecordFormView,
   type InlineFix,
   type MetadataField,
   type OtherDocumentHeadings as HostOtherHeadings,
@@ -381,6 +382,9 @@ function writeAskedProperty(): void {
 }
 
 /** Whether the project is read, which giving sections properties needs; says so when it is not. */
+/** What Turn into sections… or Turn into a table… would change, as the host last said. */
+let recordFormPlan: RecordFormView | undefined;
+
 function canSetUp(): boolean {
   if (editor !== undefined && ready && project.dataSets !== undefined) return true;
   say('The project is not read yet; try again in a moment.');
@@ -740,6 +744,25 @@ const objectTab = createObjectTab(objectPanel, {
     if (!canSetUp()) return;
     outgoing.flush();
     send({ type: 'use-section-type', under: plan.under, recordType });
+  },
+  recordForms: {
+    into: (id) => {
+      if (project.dataSets === undefined || !isNodeId(id)) return undefined;
+      const block = editor?.getDocument().document?.blocks.find((each) => each.id === id);
+      if (block?.type === 'table' && block.recordType !== undefined) return 'sections';
+      return block?.type === 'heading' && block.records !== undefined ? 'table' : undefined;
+    },
+    ask: (request) => {
+      if (!canSetUp()) return;
+      outgoing.flush();
+      send({ type: 'plan-record-form', request });
+    },
+    planned: (id) => (recordFormPlan?.id === id ? recordFormPlan : undefined),
+    change: (request) => {
+      if (!canSetUp()) return;
+      outgoing.flush();
+      send({ type: 'change-record-form', request });
+    },
   },
   tablePlan: (id) => {
     const found = tableOf(id);
@@ -1636,6 +1659,10 @@ function handle(message: HostMessage): void {
       return;
     case 'navigation-finished':
       navigation.finish();
+      return;
+    case 'record-form-plan':
+      recordFormPlan = message.plan;
+      objectTab.refresh();
       return;
     case 'term-added':
       termAdded(message.term, message.href);

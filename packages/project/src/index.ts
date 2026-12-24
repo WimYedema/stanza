@@ -209,3 +209,9 @@ export {
   type RecordEdit,
   type ShownRecord,
 } from './record-edit.js';
+export {
+  planRecordForm,
+  type RecordFormChange,
+  type RecordFormRefused,
+  type RecordFormRequest,
+} from './record-form.js';
