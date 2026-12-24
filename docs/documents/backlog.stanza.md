@@ -881,6 +881,7 @@ B-408 in every other place inline text can be: headings, list items and table ce
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-24
 
 Commands to read and change the records of any data set of the catalogue, a table, sections or a document type, as the Data Editor does, for scripts and for Claude, who now edits the backlog with ad hoc scripts that nothing checks until `docs:check`. Proposed on 2026-12-23 and taken into 0.8.0 by the product owner.
 
@@ -890,6 +891,8 @@ Commands to read and change the records of any data set of the catalogue, a tabl
 - `stanza records new <set> [--key <key>] field=value …`: a new record, with the next free key when the key type gives one (`B-466`), its ID and its fields in their declared order. For a set whose records are documents, such as the ADRs (ADR 0109), it makes the document as `stanza new document --type` does, with the next number, and fills in its metadata fields.
 
 The CLI and the Data Editor make an edit through the same function, so that the two cannot drift; where it lives is a question for the architect, with B-457. Rich-text fields take `--text-file`, or stay with the editor at first; the ADR decides. Local files only, so validate and build stay offline. Later, `move` for the order of records (B-462). Most of `scripts/docs.mjs` can then use it.
+
+Built: `list` and `get` read a set as a view does; `set` and `new` change and add a record in a data file, a table, a section or a document, by the calls that the Data Editor uses too (ADR 0175). `--text-file` came along. Left for later: `move` (B-462), forms, and `scripts/docs.mjs` on top of it.
 
 <!-- stanza: #24tf95qzy4 -->
 ### B-308: The test "applies to the stylesheets of the example projects"

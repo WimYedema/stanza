@@ -43,6 +43,14 @@ Commands:
                        fields; long text is left out unless --fields names it.
   records get <set> <key> [project]
                        Show one record: its fields, and its text under them.
+  records set <set> <key> [project] <field>=<value> ...
+                       Change fields of one record, wherever it is: in a data file that Stanza
+                       owns, a table, a section, or the front matter of a document. An empty
+                       value takes the field away; commas separate the values of a list. When
+                       a value does not fit, it is reported and nothing is written.
+  records new <set> [project] <field>=<value> ...
+                       Add a record with the next key: at the end of its file, table or group,
+                       or as a new document.
   review inspect <file.docx> [project]
                        Read the comments of a reviewed DOCX that the project exported, and
                        list each one by document and heading, through the bookmarks of the
@@ -87,6 +95,10 @@ Options for records:
   --fields <fields>    Show these fields, separated by commas, in this order.
   --json               Write JSON: the key, the values in the form Stanza writes them, and
                        where the record is. The first three options are for list.
+  --into <document>    The document a new record goes into, when the set is in more than one.
+  --text-file <path>   For set and new: the long text of the record, as Markdown, from a file or
+                       with - from the standard input. <field>=<path> names the field when the
+                       type has more than one of rich text.
 
 Options for review push:
   --new                Write a new file beside the one that is there, named with the day,
