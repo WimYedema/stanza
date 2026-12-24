@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import type { RecordType } from '@stanza/core';
 import { addTableColumn, makeSectionData, type SectionTyping } from './project-edits.js';
+import { FollowedEdit, type FiledEdit } from './undone-files.js';
 import { reset, world } from './vscode-fake.testing.js';
 
 vi.mock('vscode', async () => {
@@ -48,6 +49,8 @@ const edited = (start = TEXT) => {
 
 const place = { table: 'aaaaaaaaa1', column: 2 };
 const undone = () => Promise.resolve();
+const filed = (edit: Omit<FiledEdit, 'root' | 'used'>): FollowedEdit =>
+  new FollowedEdit({ ...edit, root, used: () => Promise.resolve(false) });
 
 beforeEach(() => {
   reset(
@@ -127,7 +130,7 @@ title: "Note"
   const TYPE_FILE = `${ROOT}/types/requirements.yaml`;
   it('writes the type, the heading and the IDs, and says so', async () => {
     const document = edited(NOTE);
-    expect(await makeSectionData(root, document, 'rr00000000', typing, undone)).toBe(true);
+    expect(await makeSectionData(root, document, 'rr00000000', typing, undone, filed)).toBe(true);
     expect(document.text()).toContain('#rr00000000 records="requirements" -->\n## Requirements');
     expect(document.text()).toContain('### REQ-2: Audit log');
     const written = world.files.get(TYPE_FILE) ?? '';
@@ -144,7 +147,7 @@ title: "Note"
     world.infoChoice = 'Undo';
     const document = edited(NOTE);
     const again = vi.fn(() => Promise.resolve());
-    expect(await makeSectionData(root, document, 'rr00000000', typing, again)).toBe(true);
+    expect(await makeSectionData(root, document, 'rr00000000', typing, again, filed)).toBe(true);
     await vi.waitFor(() => {
       expect(again).toHaveBeenCalledTimes(1);
     });
@@ -156,7 +159,7 @@ title: "Note"
     const document = edited(NOTE.replace('REQ-1: ', ''));
     const pump: SectionTyping = { kind: 'existing', recordType: PUMP, set: 'pump-sections' };
     const before = [...world.files.keys()];
-    expect(await makeSectionData(root, document, 'rr00000000', pump, undone)).toBe(true);
+    expect(await makeSectionData(root, document, 'rr00000000', pump, undone, filed)).toBe(true);
     expect(document.text()).toContain('records="pump" set="pump-sections"');
     expect([...world.files.keys()]).toEqual(before);
     expect(world.infos.at(-1)).toBe(
@@ -175,7 +178,7 @@ title: "Note"
       [made, 'rr00000000', /have properties already/],
     ] as const) {
       const document = edited(text);
-      expect(await makeSectionData(root, document, under, typing, undone)).toBe(false);
+      expect(await makeSectionData(root, document, under, typing, undone, filed)).toBe(false);
       expect(document.text()).toBe(text);
       expect(world.warnings.at(-1)).toMatch(reason);
     }

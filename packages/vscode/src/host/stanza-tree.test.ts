@@ -176,8 +176,14 @@ describe('the Stanza tree', () => {
     const changed = vi.fn();
     tree.onDidChangeTreeData(changed);
     for (const listener of world.changeListeners) {
-      listener({ document: { fileName: '/w/p/documents/introduction.stanza.md' } as never });
-      listener({ document: { fileName: '/w/p/documents/introduction.stanza.md' } as never });
+      listener({
+        document: { fileName: '/w/p/documents/introduction.stanza.md' } as never,
+        contentChanges: [],
+      });
+      listener({
+        document: { fileName: '/w/p/documents/introduction.stanza.md' } as never,
+        contentChanges: [],
+      });
     }
     expect(changed).not.toHaveBeenCalled();
     vi.advanceTimersByTime(400);
@@ -190,7 +196,7 @@ describe('the Stanza tree', () => {
     const changed = vi.fn();
     tree.onDidChangeTreeData(changed);
     for (const listener of world.changeListeners) {
-      listener({ document: { fileName: '/w/p/notes.txt' } as never });
+      listener({ document: { fileName: '/w/p/notes.txt' } as never, contentChanges: [] });
     }
     vi.advanceTimersByTime(400);
     expect(changed).not.toHaveBeenCalled();

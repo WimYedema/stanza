@@ -6,7 +6,7 @@ import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
-import { CAPTION_NUMBER_CLASS } from './captions.js';
+import { CAPTION_NUMBER_CLASS, CAPTION_PLACEHOLDER_CLASS } from './captions.js';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
 
 const stylesheet = parseStylesheet(
@@ -156,8 +156,10 @@ describe('captions in the editor (ADR 0102)', () => {
     );
     api.setPosition({ block: 0, offset: 0 });
     expect(api.run({ type: 'insert-caption' })).toEqual({ ok: true });
-    // The caption is empty until it is typed, so it has no number yet, as in the document.
-    expect(numbers()).toEqual([]);
+    // The caption is empty until it is typed, and shows the number it will have (B-482).
+    expect(numbers()).toEqual(['Table 1. ']);
+    const caption = element.querySelector(`.${CAPTION_PLACEHOLDER_CLASS}`);
+    expect(caption?.textContent).toContain('Caption');
     expect(api.getContext().textStyle).toBe('caption');
   });
 });
@@ -179,9 +181,10 @@ describe('a list of figures or tables in the editor (ADR 0103)', () => {
     api.setPosition({ block: 2, offset: 0 });
     expect(api.run({ type: 'insert-figure', src: 'r.png', alt: 'A third' })).toEqual({ ok: true });
     expect(api.run({ type: 'insert-caption' })).toEqual({ ok: true });
-    // An empty caption is no caption in the document, so it gets no number and no entry.
+    // An empty caption is no caption in the document, so it gets no entry; the editor
+    // shows the number it will have, and those after it keep theirs until it is typed (B-482).
     expect(list()).toEqual(['Figure 1. The pump house.', 'Figure 2. The intake.']);
-    expect(numbers()).toEqual(['Figure 1. ', 'Table 1. ', 'Figure 2. ']);
+    expect(numbers()).toEqual(['Figure 1. ', 'Figure 2. ', 'Table 1. ', 'Figure 2. ']);
   });
 });
 

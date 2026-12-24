@@ -1,6 +1,12 @@
 import { Extension } from '@tiptap/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey, TextSelection, type EditorState } from '@tiptap/pm/state';
+import {
+  Plugin,
+  PluginKey,
+  TextSelection,
+  type EditorState,
+  type Transaction,
+} from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { NOTE_KINDS, type NoteKind, type StyleName } from '@stanza/core';
 import { styleOf } from './block-styles.js';
@@ -94,6 +100,34 @@ export function noteAt(state: EditorState): NoteAt | undefined {
     return { pos: $from.before(depth), kind, ...(style !== undefined ? { style } : {}) };
   }
   return undefined;
+}
+
+/**
+ * Enter in an empty last paragraph of a note leaves the note, as in a list (B-478): the paragraph
+ * goes, and a new one after the note gets the cursor. A note with nothing else becomes a paragraph.
+ */
+export function enterInNote(state: EditorState, dispatch: (tr: Transaction) => void): boolean {
+  const { selection, schema } = state;
+  const { $from } = selection;
+  const paragraph = schema.nodes['paragraph'];
+  if (!selection.empty || paragraph === undefined || $from.depth < 2) return false;
+  if ($from.parent.type !== paragraph || $from.parent.content.size > 0) return false;
+  const depth = $from.depth - 1;
+  const note = $from.node(depth);
+  if (note.type.name !== 'note' || $from.index(depth) !== note.childCount - 1) return false;
+  const start = $from.before(depth);
+  const tr = state.tr;
+  if (note.childCount === 1) {
+    tr.replaceWith(start, start + note.nodeSize, paragraph.create());
+    tr.setSelection(TextSelection.create(tr.doc, start + 1));
+  } else {
+    tr.delete($from.before(), $from.after());
+    const after = tr.mapping.map(start + note.nodeSize);
+    tr.insert(after, paragraph.create());
+    tr.setSelection(TextSelection.create(tr.doc, after + 1));
+  }
+  dispatch(tr.scrollIntoView());
+  return true;
 }
 
 export interface NotesOptions {

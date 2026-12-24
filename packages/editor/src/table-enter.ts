@@ -277,7 +277,11 @@ export function enterInTable(
   const paragraph = $from.parent;
   if (!holdsTextAlone(table, column, types)) {
     if (paragraph.content.size > 0) return false;
-    if (at.cell.childCount > 1) tr.delete($from.before(), $from.after());
+    if (at.cell.childCount > 1) {
+      tr.delete($from.before(), $from.after());
+      // The end of the last cell is followed by the next block, where the cursor would go (B-477).
+      toCell(tr, tablePos, row, column);
+    }
   }
 
   const map = TableMap.get(table);
