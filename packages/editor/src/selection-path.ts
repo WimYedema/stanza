@@ -10,14 +10,12 @@ import {
   RESERVED_TABLE_STYLE,
   VIEW_STANZA_KIND,
   isStyleName,
-  numberHeadings,
-  type Block,
-  type HeadingLevel,
   type StyleName,
   type Stylesheet,
 } from '@stanza/core';
 import type { FigureState } from './context.js';
 import { listStyleOf, styleOf, textStyle } from './block-styles.js';
+import { editorHeadingLabels } from './heading-labels.js';
 import { recordsIn } from './records-source.js';
 import { cellText, formOf } from './forms.js';
 import { captionIndex, captionOwners, editorNumbers } from './captions.js';
@@ -259,21 +257,8 @@ function numbered(node: EditorNode, numbers: ReadonlyMap<string, string>, kind: 
 /** The headings that hold a top-level block: each one before it whose level is above the next. */
 function sections(state: EditorState, top: number, stylesheet: Stylesheet): PathLevel[] {
   const { doc } = state;
-  const blocks: Block[] = [];
-  doc.forEach((node) => {
-    const style = styleOf(node);
-    blocks.push(
-      node.type.name === 'heading'
-        ? {
-            type: 'heading',
-            level: Number(node.attrs['level']) as HeadingLevel,
-            content: [],
-            ...(style !== undefined ? { style } : {}),
-          }
-        : { type: 'paragraph', content: [] },
-    );
-  });
-  const { labels } = numberHeadings({ meta: { fields: {} }, blocks }, stylesheet);
+  // As the document draws them: the heading of a record has no number.
+  const labels = editorHeadingLabels(doc, stylesheet, recordsIn(state));
   const open: { level: number; index: number; pos: number }[] = [];
   let pos = 0;
   for (let index = 0; index < top && index < doc.childCount; index += 1) {
@@ -284,6 +269,12 @@ function sections(state: EditorState, top: number, stylesheet: Stylesheet): Path
       open.push({ level, index, pos });
     }
     pos += node.nodeSize;
+  }
+  // A heading ends the sections beside it, so with the cursor on it they do not hold it.
+  const own = top < doc.childCount ? doc.child(top) : undefined;
+  if (own?.type.name === 'heading') {
+    const level = Number(own.attrs['level']);
+    while (open.length > 0 && (open.at(-1)?.level ?? 0) >= level) open.pop();
   }
   return open.map(({ level, index, pos: at }) => {
     const label = labels[index];
@@ -445,7 +436,7 @@ export function selectionPath(
   const nodes = nodeLevels(
     state,
     stylesheet,
-    () => (numbers ??= editorNumbers(state.doc, stylesheet)),
+    () => (numbers ??= editorNumbers(state.doc, stylesheet, recordsIn(state))),
   );
   const levels: PathLevel[] = [
     {

@@ -4,12 +4,15 @@ import {
   resolveLink,
   type LinkSchemes,
   type Stylesheet,
+  isNodeId,
 } from '@stanza/core';
 import { isAllowedHref } from './commands.js';
 import type { Notice } from './notice.js';
 import {
   BREAK_ATTRIBUTE,
   KIND_ATTRIBUTE,
+  LABEL_ATTRIBUTE,
+  TARGET_ATTRIBUTE,
   LINK_SOURCE_ATTRIBUTE,
   PREFIX_ATTRIBUTE,
   STYLE_ATTRIBUTE,
@@ -200,6 +203,17 @@ export function normalizePastedHtml(
     if (tag === 'div') {
       // A division of text is a paragraph, and a division of blocks is only a container.
       wrap(from, into, from.querySelector(BLOCKS) === null ? 'p' : null);
+      return;
+    }
+    if (tag === 'span' && isNodeId(from.getAttribute(TARGET_ATTRIBUTE) ?? '')) {
+      // A reference with computed text (ADR 0102), copied from the editor.
+      const kept = [TARGET_ATTRIBUTE, LABEL_ATTRIBUTE];
+      wrap(
+        from,
+        into,
+        'span',
+        Object.fromEntries(kept.map((name) => [name, from.getAttribute(name) ?? ''])),
+      );
       return;
     }
     if (tag === 'span' && from.hasAttribute(STYLE_ATTRIBUTE)) {

@@ -33,7 +33,7 @@ import {
 } from '@stanza/core';
 import { RECORD_LABEL_CLASS, markClass, paragraphClass } from '@stanza/css';
 import { DRAWN_CLASS } from './drawn.js';
-import { recordsSourceKey } from './records-source.js';
+import { recordsSourceKey, type RecordHeadings } from './records-source.js';
 import {
   FORM_ACTIVE_CLASS,
   FORM_CONTROL_CLASS,
@@ -185,7 +185,7 @@ function lineOf(item: EditorNode, itemPos: number): LineAt {
 }
 
 /** The records of a document: each heading at the level of the rule, except the named ones. */
-export function recordsOf(doc: EditorNode, records: EditorRecords): readonly RecordAt[] {
+export function recordsOf(doc: EditorNode, records: RecordHeadings): readonly RecordAt[] {
   const { rule } = records;
   const named = new Set(records.named ?? []);
   const blocks: { node: EditorNode; pos: number }[] = [];
@@ -968,7 +968,7 @@ function pasteInFields(view: EditorView, slice: Slice): boolean {
 /** The positions of the headings of the records, which take the style `record-heading` (ADR 0126). */
 export function recordHeadingPositions(
   doc: EditorNode,
-  records: EditorRecords | undefined,
+  records: RecordHeadings | undefined,
 ): ReadonlySet<number> {
   if (records === undefined) return new Set();
   return new Set(recordsOf(doc, records).map((record) => record.headingPos));
