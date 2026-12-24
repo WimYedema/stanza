@@ -1,5 +1,6 @@
 import {
   NOTE_KINDS,
+  RESERVED_TABLE_STYLE,
   resolveNoteStyle,
   resolveTableStyle,
   type StyleName,
@@ -10,6 +11,7 @@ import {
   LIST_CLASS,
   SCOPE_CLASS,
   breakClass,
+  cellClass,
   characterClass,
   noteClass,
   listItemClass,
@@ -177,6 +179,26 @@ export function createSamples(options: SamplesOptions): Samples {
     return note;
   }
 
+  /** A cell in the style, between two of the default table, so that what the style adds is seen. */
+  function cellBody(sample: Sample): HTMLElement {
+    const table = el('table', tableClass(RESERVED_TABLE_STYLE));
+    const paragraph = paragraphClass(cellStyleOf(RESERVED_TABLE_STYLE));
+    const row = el('tr');
+    for (const [text, look] of [
+      ['Before', undefined],
+      [sample.label ?? sample.name, cellClass(sample.name)],
+      ['After', undefined],
+    ] as const) {
+      const cell = el('td', look);
+      cell.append(el('p', paragraph, text));
+      row.append(cell);
+    }
+    const body = el('tbody');
+    body.append(row);
+    table.append(body);
+    return table;
+  }
+
   function tableBody(sample: Sample): HTMLElement {
     const cellStyle = cellStyleOf(sample.name);
     const table = el('table', tableClass(sample.name));
@@ -275,7 +297,9 @@ export function createSamples(options: SamplesOptions): Samples {
                 ? characterBody(sample)
                 : sample.kind === 'note-style'
                   ? noteBody(sample)
-                  : paragraphBody(sample),
+                  : sample.kind === 'cell-style'
+                    ? cellBody(sample)
+                    : paragraphBody(sample),
           ]),
     );
     item.append(label, body);
@@ -300,7 +324,9 @@ export function createSamples(options: SamplesOptions): Samples {
 
   /** The style a new one of the group is based on: its first style, built in or not. */
   function baseFor(group: SampleGroup, kind: StyleKind): string | undefined {
-    if (kind === 'character-style' || kind === 'break-style') return undefined;
+    if (kind === 'character-style' || kind === 'break-style' || kind === 'cell-style') {
+      return undefined;
+    }
     if (kind === 'note-style') return 'note';
     const first = all.find(
       (sample) => sample.group === group && sample.kind === kind && !sample.builtIn,
@@ -317,9 +343,10 @@ export function createSamples(options: SamplesOptions): Samples {
     for (const { id, title, kind } of SAMPLE_GROUPS) {
       const members = all.filter((sample) => sample.group === id);
       const shown = members.filter((sample) => matches(sample, find));
-      // An empty group is left out, apart from Character styles, so that New style can be reached.
-      if (shown.length === 0 && (find !== '' || members.length > 0 || id !== 'characters'))
-        continue;
+      // An empty group is left out, apart from Character and Cell styles, so that New style can be
+      // reached.
+      const kept = id === 'characters' || id === 'cells';
+      if (shown.length === 0 && (find !== '' || members.length > 0 || !kept)) continue;
       const open = !collapsed.has(id) || find !== '';
       const section = el('section', 'sample-group');
       section.dataset['group'] = id;

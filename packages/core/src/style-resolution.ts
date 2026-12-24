@@ -7,6 +7,8 @@ import {
   DEFAULT_NOTE_STYLE,
   VARIANT_MARKS,
   type BreakStyle,
+  type CellStyle,
+  type ColorValue,
   type HeaderRow,
   type NoteStyle,
   type BandedRows,
@@ -318,6 +320,25 @@ export function resolveNoteStyle(
     ...(labelStyle !== undefined ? { labelStyle } : {}),
     ...(paragraphStyle !== undefined ? { paragraphStyle } : {}),
     ...(spaceAfterPt !== undefined ? { spaceAfterPt } : {}),
+  };
+}
+
+/** The background and the character style of a cell style through its bases (ADR 0181). */
+export function resolveCellStyle(
+  { cellStyles = new Map() }: Pick<Stylesheet, 'cellStyles'>,
+  name: StyleName,
+): Pick<CellStyle, 'background' | 'textStyle'> | undefined {
+  const result = inheritanceChain(cellStyles, name);
+  if (!result.ok) return undefined;
+  let background: ColorValue | undefined;
+  let textStyle: StyleName | undefined;
+  for (const style of result.chain) {
+    background = style.background ?? background;
+    textStyle = style.textStyle ?? textStyle;
+  }
+  return {
+    ...(background !== undefined ? { background } : {}),
+    ...(textStyle !== undefined ? { textStyle } : {}),
   };
 }
 

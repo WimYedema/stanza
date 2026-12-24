@@ -34,6 +34,7 @@ const FAMILY: Record<StyleKind, string> = {
   'table-style': 'table style',
   'break-style': 'break style',
   'note-style': 'note style',
+  'cell-style': 'cell style',
 };
 
 /** The kind of a use in a few words. */
@@ -59,6 +60,17 @@ export function createUsesView({ root, request, open }: UsesViewOptions): UsesVi
       return;
     }
     const head = el('h2', undefined, `Uses of ${style.title}`);
+    if (style.kind === 'cell-style') {
+      root.replaceChildren(
+        head,
+        el(
+          'p',
+          'uses-empty',
+          'Documents do not name a cell style: the values of a choice have it. The Inspect tab lists them.',
+        ),
+      );
+      return;
+    }
     if (uses === undefined) {
       root.replaceChildren(head, el('p', 'uses-empty', 'Looking through the documents…'));
       return;

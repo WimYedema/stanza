@@ -20,6 +20,7 @@ export type SampleGroup =
   | 'tables'
   | 'breaks'
   | 'notes'
+  | 'cells'
   | 'characters';
 
 export const SAMPLE_GROUPS: readonly {
@@ -35,6 +36,7 @@ export const SAMPLE_GROUPS: readonly {
   { id: 'tables', title: 'Tables', kind: 'table-style' },
   { id: 'breaks', title: 'Breaks', kind: 'break-style' },
   { id: 'notes', title: 'Notes', kind: 'note-style' },
+  { id: 'cells', title: 'Cell styles', kind: 'cell-style' },
   { id: 'characters', title: 'Character styles', kind: 'character-style' },
 ];
 
@@ -77,7 +79,7 @@ export interface Sample {
 }
 
 /**
- * Every paragraph, table, break, note and character style once, in the order of the file, with the
+ * Every paragraph, table, break, note, cell and character style once, in the order of the file, with the
  * built-in styles that the file leaves out after those of their kind.
  */
 export function samplesOf(stylesheet: Stylesheet): readonly Sample[] {
@@ -123,6 +125,16 @@ export function samplesOf(stylesheet: Stylesheet): readonly Sample[] {
       basedOn: style.basedOn,
       builtIn: stylesheet.noteStyles?.has(name) !== true,
       group: 'notes',
+    });
+  }
+  for (const [name, style] of stylesheet.cellStyles ?? []) {
+    samples.push({
+      kind: 'cell-style',
+      name,
+      label: style.label,
+      basedOn: style.basedOn,
+      builtIn: false,
+      group: 'cells',
     });
   }
   for (const [name, style] of stylesheet.characterStyles) {

@@ -157,6 +157,20 @@ export interface NoteStyle {
   readonly spaceAfterPt?: number;
 }
 
+/**
+ * The look of a cell with a certain value (ADR 0181): a background, and a character style for its
+ * text. A choice field of a record type names one for a value.
+ */
+export interface CellStyle {
+  readonly basedOn?: StyleName;
+  readonly label?: string;
+  /** Checks this style suppresses, each with its reason (ADR 0130); not inherited. */
+  readonly suppress?: StyleSuppressions;
+  readonly background?: ColorValue;
+  /** The character style of the text. */
+  readonly textStyle?: StyleName;
+}
+
 export interface Tokens {
   /** Token name to `#RRGGBB`. */
   readonly colors: ReadonlyMap<string, string>;
@@ -374,6 +388,8 @@ export interface Stylesheet {
   readonly breakStyles?: ReadonlyMap<StyleName, BreakStyle>;
   /** The frames of notes, one style per kind (ADR 0157); a kind without a style uses `note`. */
   readonly noteStyles?: ReadonlyMap<StyleName, NoteStyle>;
+  /** The looks of cells by their value (ADR 0181), which choice fields name. */
+  readonly cellStyles?: ReadonlyMap<StyleName, CellStyle>;
   /** How the properties of records are drawn (ADR 0180); absent means as a key-value table. */
   readonly recordFields?: RecordFieldsStyle;
   /** Named page templates, keyed like styles. May be empty (ADR 0016). */

@@ -20,6 +20,7 @@ const WORD_OF: Record<StyleKind, string> = {
   'table-style': 'table',
   'break-style': 'break',
   'note-style': 'note',
+  'cell-style': 'cell',
 };
 
 /** The styles of a kind; the break and note styles with the built-in one, which a new one can be based on. */
@@ -35,6 +36,8 @@ export function stylesOf(stylesheet: Stylesheet, kind: StyleKind): ReadonlyMap<S
       return breakStyles(stylesheet);
     case 'note-style':
       return noteStyles(stylesheet);
+    case 'cell-style':
+      return stylesheet.cellStyles ?? new Map();
   }
 }
 

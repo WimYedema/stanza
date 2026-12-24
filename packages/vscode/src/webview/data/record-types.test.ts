@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
+  CellStyleView,
   DataModel,
   FieldEffectView,
   FieldView,
@@ -65,6 +66,7 @@ const MODEL: DataModel = {
   recordTypes: [RISK, { ...RISK, name: 'owner', label: 'Owner', key: 'name', fields: [] }],
   documentTypes: [],
   documentTypeNames: [],
+  cellStyles: [],
   problemCount: { shown: 0, accepted: 0 },
   everyDocument: { ...RISK, name: 'metadata-fields', label: 'Metadata' },
 };
@@ -189,6 +191,10 @@ const field = (name: string): FieldView => {
 };
 const STATUS = field('status');
 const TYPES = ['risk', 'owner'];
+const CELLS: readonly CellStyleView[] = [
+  { name: 'alarm', label: 'Alarm', background: '#F9DEDA', color: '#9B2C1C', bold: true },
+  { name: 'calm', label: 'Calm' },
+];
 
 const fieldSpies = {
   change: vi.fn(),
@@ -214,7 +220,7 @@ const lastDraft = (): unknown => fieldSpies.change.mock.lastCall?.[0];
 
 describe('fieldInspector', () => {
   it('edits the name, label, type and required as a draft of the whole field', () => {
-    root.append(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, fieldAct));
+    root.append(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, CELLS, fieldAct));
     expect(root.querySelector('.breadcrumb')?.textContent).toBe('Record types › risk › status');
     const name = input('Name');
     name.value = 'state';
@@ -234,19 +240,21 @@ describe('fieldInspector', () => {
         { documentType: 'backlog-done', kind: 'fields' },
       ],
     };
-    root.append(fieldInspector(RISK, theme, undefined, undefined, TYPES, fieldAct));
+    root.append(fieldInspector(RISK, theme, undefined, undefined, TYPES, CELLS, fieldAct));
     expect([...root.querySelectorAll('.field-sources li')].map((each) => each.textContent)).toEqual(
       [
         'From the heading one level up, in backlog.',
         "Only from the record's own list of fields, in backlog-done; empty where it does not name it.",
       ],
     );
-    root.replaceChildren(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, fieldAct));
+    root.replaceChildren(
+      fieldInspector(RISK, STATUS, undefined, undefined, TYPES, CELLS, fieldAct),
+    );
     expect(root.querySelector('.field-sources')).toBeNull();
   });
 
   it('lists the built-in types first, then a reference to each record type', () => {
-    root.append(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, fieldAct));
+    root.append(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, CELLS, fieldAct));
     const type = select('Type');
     expect([...type.options].map((each) => each.textContent)).toEqual([
       'text',
@@ -269,8 +277,37 @@ describe('fieldInspector', () => {
     expect(lastDraft()).toMatchObject({ type: { kind: 'reference', to: 'owner' } });
   });
 
+  it('gives each value a cell style, which goes when the value goes (ADR 0181)', () => {
+    const styled: FieldView = { ...STATUS, styles: { open: 'alarm' } };
+    root.append(fieldInspector(RISK, styled, undefined, undefined, TYPES, CELLS, fieldAct));
+    const value = root.querySelector<HTMLElement>('.choice-values .value');
+    expect(value?.style.backgroundColor).toBe('rgb(249, 222, 218)');
+    const open = select('Cell style of open');
+    expect(open.value).toBe('alarm');
+    expect([...open.options].map((each) => each.textContent)).toEqual([
+      '(no cell style)',
+      'Alarm',
+      'Calm',
+    ]);
+    const closed = select('Cell style of closed');
+    closed.value = 'calm';
+    closed.dispatchEvent(new Event('change'));
+    expect(lastDraft()).toMatchObject({ styles: { open: 'alarm', closed: 'calm' } });
+    root.querySelector<HTMLButtonElement>('.choice-values button[title="Remove open"]')?.click();
+    expect(lastDraft()).not.toHaveProperty('styles');
+    open.value = '';
+    open.dispatchEvent(new Event('change'));
+    expect(lastDraft()).not.toHaveProperty('styles');
+  });
+
+  it('says where to make a cell style when the stylesheet has none', () => {
+    root.append(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, [], fieldAct));
+    expect(root.querySelector('select.cell-style')).toBeNull();
+    expect(root.textContent).toContain('add one in the style editor, under Cell styles');
+  });
+
   it('gives a choice its values with their records, moved, removed, added and allowed', () => {
-    root.append(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, fieldAct));
+    root.append(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, CELLS, fieldAct));
     expect(
       [...root.querySelectorAll('.choice-values li')].map(
         (li) => li.querySelector('.muted')?.textContent,
@@ -292,13 +329,15 @@ describe('fieldInspector', () => {
   });
 
   it('gives the key field its sequence and no Remove, and a list what it holds', () => {
-    root.append(fieldInspector(RISK, field('number'), undefined, undefined, TYPES, fieldAct));
+    root.append(
+      fieldInspector(RISK, field('number'), undefined, undefined, TYPES, CELLS, fieldAct),
+    );
     expect(input('Sequence').value).toBe('R-000');
     expect([...root.querySelectorAll('button')].map((b) => b.textContent)).not.toContain(
       'Remove field',
     );
     root.replaceChildren(
-      fieldInspector(RISK, field('owner'), undefined, undefined, TYPES, fieldAct),
+      fieldInspector(RISK, field('owner'), undefined, undefined, TYPES, CELLS, fieldAct),
     );
     expect(select('A list of').value).toBe('reference:owner');
     byText('Remove field').click();
@@ -306,7 +345,7 @@ describe('fieldInspector', () => {
   });
 
   it('shows where the field is used', () => {
-    root.append(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, fieldAct));
+    root.append(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, CELLS, fieldAct));
     expect(root.textContent).toContain('3 of 3 records have a value.');
     byText('register.stanza.md (grid)').click();
     expect(fieldSpies.open).toHaveBeenCalledWith({
@@ -345,7 +384,7 @@ describe('a change not kept yet', () => {
   };
 
   it('waits for what it does before it can be kept', () => {
-    root.append(fieldInspector(RISK, STATUS, draft, undefined, TYPES, fieldAct));
+    root.append(fieldInspector(RISK, STATUS, draft, undefined, TYPES, CELLS, fieldAct));
     expect(root.textContent).toContain('Working out what it does…');
     expect(byText('Keep the change').disabled).toBe(true);
     byText('Cancel').click();
@@ -353,7 +392,7 @@ describe('a change not kept yet', () => {
   });
 
   it('shows the records that would no longer fit, those that would, and the views', () => {
-    root.append(fieldInspector(RISK, STATUS, draft, EFFECT, TYPES, fieldAct));
+    root.append(fieldInspector(RISK, STATUS, draft, EFFECT, TYPES, CELLS, fieldAct));
     expect([...root.querySelectorAll('.effect > li')].map((li) => li.textContent)).toEqual([
       '1 record of risks would no longer fitR-2: Status "closed" is not one of open.',
       '1 record of risks would come to fit',
@@ -367,7 +406,15 @@ describe('a change not kept yet', () => {
 
   it('cannot keep a change that stanza.yaml refuses, and says when nothing changes', () => {
     root.append(
-      fieldInspector(RISK, STATUS, null, { sets: [], views: [], refused: 'No.' }, TYPES, fieldAct),
+      fieldInspector(
+        RISK,
+        STATUS,
+        null,
+        { sets: [], views: [], refused: 'No.' },
+        TYPES,
+        CELLS,
+        fieldAct,
+      ),
     );
     expect(root.textContent).toContain('The field status is removed when the change is kept.');
     expect(root.querySelector('p.error')?.textContent).toBe('No.');

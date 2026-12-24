@@ -28,6 +28,12 @@ tokens:
     warning-surface: '#FFF4E0'
     caution: '#C2412D'
     caution-surface: '#FBECE9'
+    positive: '#1E6B40'
+    positive-surface: '#DDF0E4'
+    attention: '#7A5200'
+    attention-surface: '#FFEFCC'
+    critical: '#9B2C1C'
+    critical-surface: '#F9DEDA'
   fonts:
     body: ['Calibri', 'Arial']
     mono: ['Consolas', 'Courier New']
@@ -171,6 +177,19 @@ character-styles:
   marker:
     bold: true
     color: brand
+  # The text of the cell styles below.
+  positive-text:
+    label: 'Positive text'
+    bold: true
+    color: positive
+  attention-text:
+    label: 'Attention text'
+    bold: true
+    color: attention
+  critical-text:
+    label: 'Critical text'
+    bold: true
+    color: critical
 
 table-styles:
   table:
@@ -230,6 +249,22 @@ note-styles:
     based-on: note
     border: { width: 1, color: caution }
     background: caution-surface
+
+# The looks of cells by their value. A choice of a record type gives a value one of them:
+# styles: { done: positive }.
+cell-styles:
+  positive:
+    label: 'Positive'
+    background: positive-surface
+    text: positive-text
+  attention:
+    label: 'Attention'
+    background: attention-surface
+    text: attention-text
+  critical:
+    label: 'Critical'
+    background: critical-surface
+    text: critical-text
 
 # A document chooses its template in its properties: page, or page-cover for a cover page.
 page-templates:

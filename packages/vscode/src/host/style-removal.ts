@@ -5,7 +5,7 @@ import {
   type StyleName,
   type Stylesheet,
 } from '@stanza/core';
-import type { StyleUse } from '@stanza/project';
+import type { CellStyleUse, StyleUse } from '@stanza/project';
 
 const MAX_FILES = 5;
 
@@ -15,6 +15,7 @@ const FAMILY_MAPS = {
   table: (sheet: Stylesheet) => sheet.tableStyles,
   break: (sheet: Stylesheet) => sheet.breakStyles ?? new Map(),
   note: (sheet: Stylesheet) => sheet.noteStyles ?? new Map(),
+  cell: (sheet: Stylesheet) => sheet.cellStyles ?? new Map(),
 } as const;
 
 /** `a.stanza.md (2 blocks), b.stanza.md (1 block)`, for the uses that are not through a derived style. */
@@ -40,6 +41,7 @@ export function removalBlockers(
   family: StyleFamily,
   name: StyleName,
   uses: readonly StyleUse[],
+  cellUses: readonly CellStyleUse[] = [],
 ): readonly string[] {
   if (!FAMILY_MAPS[family](stylesheet).has(name)) {
     return [`There is no ${family} style "${name}".`];
@@ -50,6 +52,12 @@ export function removalBlockers(
   const found: string[] = [];
   const used = whereUsed(uses);
   if (used !== '') found.push(`The documents use it: ${used}.`);
+  if (family === 'cell') {
+    for (const { style, recordType, field, value } of cellUses) {
+      if (style !== String(name)) continue;
+      found.push(`The record type "${recordType}" gives it to "${value}" of "${field}".`);
+    }
+  }
   found.push(...styleReferences(stylesheet, family, name));
   return found;
 }

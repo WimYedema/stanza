@@ -378,6 +378,7 @@ export {
   type BandedRows,
   type Border,
   type BreakStyle,
+  type CellStyle,
   type NoteStyle,
   type CharacterStyle,
   type ColorValue,
@@ -430,6 +431,7 @@ export {
   markAllowed,
   propertyState,
   resolveBreakStyle,
+  resolveCellStyle,
   resolveNoteStyle,
   resolveCharacterStyle,
   resolveParagraphStyle,
@@ -635,3 +637,4 @@ export {
 } from './property-references.js';
 export type { PlacedProperty } from './references.js';
 export { retargetReferences, type Retargeted, type Retargeting } from './retarget.js';
+export { hasCellStyles, labelledField, valueCellStyle, withValueStyles } from './cell-styles.js';

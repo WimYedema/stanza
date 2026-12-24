@@ -12,7 +12,11 @@ import {
   nextInSequence,
   parseSequence,
   recordField,
+  resolveCellStyle,
+  resolveCharacterStyle,
   type Block,
+  type ColorValue,
+  type Stylesheet,
   type DocumentType,
   type FileDiagnostic,
   type ListItemBlock,
@@ -33,6 +37,7 @@ import {
 } from '@stanza/project';
 import type {
   BlockUse,
+  CellStyleView,
   DataModel,
   DataSetView,
   DocumentTypeView,
@@ -361,6 +366,30 @@ function typeFrom(loaded: LoadedDataSet, settings: ProjectSettings): DataSetView
  * The data editor's model of a project. `project.settings` must be there: without them the
  * project file has errors, and the editor says so instead.
  */
+/** The cell styles of the stylesheet with how they look (ADR 0181), for the values of a choice. */
+export function cellStyleViews(stylesheet: Stylesheet | undefined): CellStyleView[] {
+  if (stylesheet === undefined) return [];
+  const hex = (color: ColorValue | undefined): string | undefined =>
+    color === undefined || color.kind === 'hex'
+      ? color?.hex
+      : stylesheet.tokens.colors.get(color.name);
+  return [...(stylesheet.cellStyles ?? [])].map(([name, style]) => {
+    const look = resolveCellStyle(stylesheet, name);
+    const text =
+      look?.textStyle === undefined ? undefined : resolveCharacterStyle(stylesheet, look.textStyle);
+    const background = hex(look?.background);
+    const color = hex(text?.color);
+    return {
+      name,
+      label: style.label ?? name,
+      ...(background !== undefined ? { background } : {}),
+      ...(color !== undefined ? { color } : {}),
+      ...(text?.bold === true ? { bold: true } : {}),
+      ...(text?.italic === true ? { italic: true } : {}),
+    };
+  });
+}
+
 export function dataModel(project: LoadedProject, settings: ProjectSettings): DataModel {
   const placed = placedViews(project);
   const views = viewUses(placed);
@@ -501,6 +530,7 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
           label: field.label,
           type: field.type,
           required: field.required,
+          ...(field.styles !== undefined ? { styles: field.styles } : {}),
           ...(field.sequence !== undefined ? { sequence: field.sequence } : {}),
           filled: count?.filled ?? 0,
           ...(count?.values !== undefined ? { counts: count.values } : {}),
@@ -541,6 +571,7 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
     recordTypes,
     documentTypes,
     documentTypeNames: documentTypes.map((type) => type.name),
+    cellStyles: cellStyleViews(project.stylesheet),
     ...(settings.fields !== undefined && settings.fields.size > 0
       ? { everyDocument: typeView(metadataRecordType(settings.fields)) }
       : {}),

@@ -95,3 +95,42 @@ describe('column alignment in the editor (ADR 0154)', () => {
     );
   });
 });
+
+describe('cell styles in the editor (ADR 0181)', () => {
+  const STATUS: RecordType = {
+    name: 'risk',
+    label: 'Risk',
+    fields: [
+      { name: 'name', label: 'Name', type: { kind: 'text' }, required: true },
+      {
+        name: 'status',
+        label: 'Status',
+        type: { kind: 'choice', values: ['open', 'closed'] },
+        styles: { open: 'alarm' },
+        required: false,
+      },
+    ],
+  };
+  const styled = (): string[] =>
+    [...element.querySelectorAll('[class*="stanza-cell-"]')].map(
+      (cell) => `${cell.tagName} ${cell.textContent}`,
+    );
+
+  it('give the cell of a value its class, in a table of data', () => {
+    const table = (type: string): string =>
+      `---\nstanza-format: 1\n---\n\n<!-- stanza: #tb00000003${type} -->\n| Name | Status |\n| --- | --- |\n| Fire | open |\n| Flood | closed |\n`;
+    open(table(' type="risk"'), [STATUS]);
+    expect(styled()).toEqual(['TD open']);
+    editor?.destroy();
+    open(table(''), [STATUS]);
+    expect(styled()).toEqual([]);
+  });
+
+  it('give the chosen value of a form its class', () => {
+    open(
+      '---\nstanza-format: 1\n---\n\n<!-- stanza: #tb00000004 form="risk" -->\n| Name | Fire |\n| --- | --- |\n| Status | open |\n',
+      [STATUS],
+    );
+    expect(element.querySelectorAll('td.stanza-cell-alarm, th.stanza-cell-alarm')).toHaveLength(1);
+  });
+});

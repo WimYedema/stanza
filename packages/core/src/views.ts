@@ -1,3 +1,5 @@
+import { valueCellStyle } from './cell-styles.js';
+import type { StyleName } from './style-name.js';
 import type { CheckedRecord, CheckedSet } from './data-sets.js';
 import type { Diagnostic } from './diagnostic.js';
 import {
@@ -416,6 +418,8 @@ export interface ViewCell {
   readonly text: string;
   /** True for a value of a `rich-text` field, whose text is Markdown. */
   readonly rich: boolean;
+  /** The cell style of a value of a choice that has one (ADR 0181). */
+  readonly style?: StyleName;
   /**
    * The text in parts, where some part names a record: a reference, or the key of the row's own
    * record. Joined, the parts are the text. Written views link those parts (ADR 0120).
@@ -493,7 +497,8 @@ function columns(view: ViewDefinition, type: RecordType, options: DrawOptions): 
           if (isEmpty(value)) return { text: '', rich };
           const text = formatValue(fieldType, value, formats, options.reference);
           if (field.name === type.key) return own(record, text);
-          if (to === undefined) return { text, rich };
+          const style = typeof value === 'string' ? valueCellStyle(field, value) : undefined;
+          if (to === undefined) return { text, rich, ...(style !== undefined ? { style } : {}) };
           // A reference, or a list of them: each value names a record of the type it refers to.
           const keys = typeof value === 'string' ? [value] : value;
           const parts = keys.flatMap((key, index): ViewCellPart[] => [

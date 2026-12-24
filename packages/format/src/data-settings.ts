@@ -45,7 +45,7 @@ const OPTIONS: Readonly<Partial<Record<string, readonly string[]>>> = {
   text: ['sequence'],
   'rich-text': [],
   number: [],
-  choice: ['values'],
+  choice: ['values', 'styles'],
   date: ['month'],
   'yes-no': [],
   reference: ['to'],
@@ -70,6 +70,23 @@ function readValues(map: Data, path: string, report: Report): readonly string[] 
     return undefined;
   }
   return raw.map(String);
+}
+
+/** The cell style of each value of a choice (ADR 0181): `styles`, from a value to a style. */
+function readValueStyles(
+  map: Data,
+  path: string,
+  report: Report,
+): Readonly<Record<string, string>> | undefined {
+  if (map['styles'] === undefined) return undefined;
+  const at = join(path, 'styles');
+  const styles = asMap(map['styles'], at, report);
+  if (styles === undefined) return undefined;
+  const read = Object.keys(styles).flatMap((value): [string, string][] => {
+    const name = readString(styles, value, at, report);
+    return name === undefined ? [] : [[value, name]];
+  });
+  return read.length === 0 ? undefined : Object.fromEntries(read);
 }
 
 /** A value type from its kind and the options in `map`, or undefined when it cannot be read. */
@@ -148,12 +165,14 @@ function readField(name: string, map: Data, path: string, report: Report): Recor
   const label = readString(map, 'label', path, report);
   const required = readBoolean(map, 'required', path, report);
   const sequence = kind === 'text' ? readString(map, 'sequence', path, report) : undefined;
+  const styles = kind === 'choice' ? readValueStyles(map, path, report) : undefined;
   if (type === undefined) return undefined;
   return {
     name,
     label: label ?? defaultLabel(name),
     type,
     required: required ?? false,
+    ...(styles !== undefined ? { styles } : {}),
     ...(sequence !== undefined ? { sequence } : {}),
   };
 }

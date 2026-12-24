@@ -70,6 +70,9 @@ export function viewDrawer(
         const from = row.record === undefined ? undefined : data.sourceOf(row.record);
         return {
           cells: row.cells.map(cellLines),
+          ...(row.cells.some((cell) => cell.style !== undefined)
+            ? { styles: row.cells.map((cell) => cell.style) }
+            : {}),
           ...(from !== undefined ? { source: from } : {}),
         };
       }),

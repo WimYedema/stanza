@@ -172,7 +172,8 @@ export function checkDocumentViews(
 
 function cellOf(cell: ViewCell): TableCell {
   if (cell.rich) return { blocks: parseCellMarkdown(cell.text) };
-  return plainCell(cell.text === '' ? [] : [{ type: 'text', text: cell.text, marks: [] }]);
+  const drawn = plainCell(cell.text === '' ? [] : [{ type: 'text', text: cell.text, marks: [] }]);
+  return cell.style === undefined ? drawn : { ...drawn, style: cell.style };
 }
 
 /** The table a view draws, as a table of the document with the view's ID, style and caption. */

@@ -14,6 +14,7 @@ import {
   type BandedRows,
   type Border,
   type BreakStyle,
+  type CellStyle,
   type NoteStyle,
   type CaptionKind,
   type CaptionNumbering,
@@ -376,6 +377,23 @@ function readNoteStyle(map: Data, path: string, report: Report): NoteStyle {
   return style;
 }
 
+/** The look of a cell with a certain value (ADR 0181): its background and its character style. */
+function readCellStyle(map: Data, path: string, report: Report): CellStyle {
+  checkKeys(map, propertyKeys('cell-style'), path, report);
+  const basedOn = readName(map, 'based-on', path, report);
+  const label = readString(map, 'label', path, report);
+  const suppress = readSuppress(map, path, report);
+  const background = readColor(map, 'background', path, report);
+  const textStyle = readName(map, 'text', path, report);
+  return {
+    ...(basedOn !== undefined ? { basedOn } : {}),
+    ...(label !== undefined ? { label } : {}),
+    ...(suppress !== undefined ? { suppress } : {}),
+    ...(background !== undefined ? { background } : {}),
+    ...(textStyle !== undefined ? { textStyle } : {}),
+  };
+}
+
 function readTableOfContents(data: Data, report: Report): TableOfContentsOptions {
   const path = 'table-of-contents';
   if (data[path] === undefined) return DEFAULT_TABLE_OF_CONTENTS;
@@ -584,6 +602,7 @@ export function parseStylesheet(
       'table-styles',
       'break-styles',
       'note-styles',
+      'cell-styles',
       'record-fields',
       'page-templates',
       'table-of-contents',
@@ -628,6 +647,10 @@ export function parseStylesheet(
     data['note-styles'] === undefined
       ? undefined
       : readSection(data, 'note-styles', (m, p) => readNoteStyle(m, p, report), report);
+  const cellStyles =
+    data['cell-styles'] === undefined
+      ? undefined
+      : readSection(data, 'cell-styles', (m, p) => readCellStyle(m, p, report), report);
   const recordFields = readRecordFields(data, report);
   const captions = readCaptions(data, report);
   const referenceCase = readReferenceCase(data, report);
@@ -638,6 +661,7 @@ export function parseStylesheet(
     ...stylesheet,
     ...(breakStyles === undefined ? {} : { breakStyles }),
     ...(noteStyles === undefined ? {} : { noteStyles }),
+    ...(cellStyles === undefined ? {} : { cellStyles }),
     ...(recordFields === undefined ? {} : { recordFields }),
     ...(captions === undefined ? {} : { captions }),
     ...(referenceCase === undefined ? {} : { referenceCase }),

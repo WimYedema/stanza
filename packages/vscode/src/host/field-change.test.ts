@@ -409,3 +409,38 @@ describe('the edit of a table that becomes data (ADR 0145)', () => {
     expect(typeIn('notes', edit.types.get('notes'))?.key).toBeUndefined();
   });
 });
+
+describe('the cell styles of a choice (ADR 0181)', () => {
+  const draft: FieldDraft = {
+    name: 'status',
+    label: 'Status',
+    type: { kind: 'choice', values: ['high', 'low'] },
+    required: false,
+    styles: { gone: 'calm', high: 'alarm' },
+  };
+
+  it('are written for the values the choice still has', () => {
+    expect(fieldDeclaration(draft)).toEqual({
+      type: 'choice',
+      values: ['high', 'low'],
+      styles: { high: 'alarm' },
+    });
+    expect(fieldDeclaration({ ...draft, type: { kind: 'text' } })).toEqual({ type: 'text' });
+  });
+
+  it('stay with the type, as does the field its references show, when a field is renamed', () => {
+    const type = {
+      name: 'risk',
+      label: 'Risk',
+      shows: 'status',
+      fields: [{ ...draft, styles: { high: 'alarm' } }],
+    };
+    const changed = changedType(type, 'status', { ...draft, name: 'state' });
+    expect(changed.shows).toBe('state');
+    expect(changed.fields[0]?.styles).toEqual({ high: 'alarm' });
+    expect(fieldSteps(type, 'status', { ...draft, name: 'state' })).toContainEqual({
+      part: { part: 'record-type', recordType: 'risk' },
+      change: { kind: 'set-property', property: 'shows', value: 'state' },
+    });
+  });
+});

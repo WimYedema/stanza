@@ -447,10 +447,13 @@ Built: "Table from a list ▾" in the insert group of the top bar, and in the In
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-24
 
 Cell styles chosen by the content of the cell: named cell styles (background, and text properties such as bold) and rules on a table style, "a cell whose whole text equals X (trimmed, case-insensitive) gets cell style Y", resolved when rendering and exporting, so the document stays plain text. Compiled to the browser CSS and to cell shading in DOCX (generated output, centralised). ADR first, including whether a value without a rule is reported. Added at the request of the product owner. Weigh first a cell style per value of a choice field (ADR 0108), which fits the record types better, with matching on the text only for plain tables (product owner, 2026-12-06).
 
 23-12-2026: Decided: a cell style per value of a choice field first, such as the status of a backlog item; matching on the text only for plain tables, after it.
+
+Built: a stylesheet has `cell-styles`, each with a label, a base, a background and a character style for its text; a choice field of a record type gives a value one of them, `styles: { high: critical }`. The cell of the value has the look in a table of data, a form, a view and the properties under a heading, in the editor and in the DOCX; where properties are drawn as lines, the text alone has it. The style editor has a group Cell styles, which also says which values have a style; the data editor has a cell style beside each value of a choice. A new project starts with Positive, Attention and Critical. A style the stylesheet lacks is an error in the file of the type.
 
 <!-- stanza: #ze32acragw -->
 ### B-204: Tables, column alignment
@@ -598,6 +601,14 @@ Built: as ADR 0172 decides. `fill="- - by-hand"` in a table's annotation is read
 - size: S
 
 A paragraph property that leaves out the space before and after a paragraph beside one of the same style, as "Don't add space between paragraphs of the same style" does in Word. The properties of a record drawn as lines (ADR 0180) then stand close together, with space after the last one; now the text after them stands as close as the lines do. It would also serve lists and addresses. An ADR first, as it is a new property. Found while building B-361.
+
+<!-- stanza: #e4z1xpaq41 -->
+### B-473: Cell styles by the text of a plain table
+
+- size: S
+- depends-on: B-99
+
+A table that is no table of data has no choice fields, so its cells get no cell style (B-99, ADR 0181). A rule on a table style could give one to a cell by its text: a cell whose whole text is X, trimmed and in any case, is drawn in cell style Y. The document stays plain text, and the look is worked out when it is shown and built. Needs an ADR, which also weighs whether to turn the table into data instead, which gives the same look today.
 
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review

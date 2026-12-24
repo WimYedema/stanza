@@ -409,13 +409,17 @@ describe('the link to Uses in project (ADR 0107)', () => {
     const link = root.querySelector<HTMLButtonElement>('.uses-link');
     expect(link?.hidden).toBe(true);
     const none = { blocks: 0, documents: 0, inherited: 0 };
-    panel.setUsage({
-      'paragraph-style': { 'heading-1': { blocks: 3, documents: 1, inherited: 0 }, body: none },
-      'character-style': {},
-      'table-style': {},
-      'break-style': {},
-      'note-style': {},
-    });
+    panel.setUsage(
+      {
+        'paragraph-style': { 'heading-1': { blocks: 3, documents: 1, inherited: 0 }, body: none },
+        'character-style': {},
+        'table-style': {},
+        'break-style': {},
+        'note-style': {},
+        'cell-style': {},
+      },
+      {},
+    );
     expect(link?.hidden).toBe(false);
     link?.click();
     expect(openUses).toHaveBeenCalledOnce();
@@ -732,17 +736,21 @@ describe('the uses in the project', () => {
 
   it('says how often the style is used, once counted', () => {
     expect(uses()).toBe('Not counted yet.');
-    panel.setUsage({
-      'paragraph-style': {
-        'heading-1': { blocks: 3, documents: 2, inherited: 0 },
-        body: { blocks: 1, documents: 1, inherited: 4 },
-        'list-bulleted': none,
+    panel.setUsage(
+      {
+        'paragraph-style': {
+          'heading-1': { blocks: 3, documents: 2, inherited: 0 },
+          body: { blocks: 1, documents: 1, inherited: 4 },
+          'list-bulleted': none,
+        },
+        'character-style': {},
+        'table-style': {},
+        'break-style': {},
+        'note-style': {},
+        'cell-style': {},
       },
-      'character-style': {},
-      'table-style': {},
-      'break-style': {},
-      'note-style': {},
-    });
+      {},
+    );
     expect(uses()).toBe('3 blocks in 2 documents.');
     panel.show(entry('body'), stylesheet);
     expect(uses()).toBe('1 block in 1 document. 4 more through the styles based on it.');
@@ -1049,5 +1057,37 @@ describe('deleting a style', () => {
     panel.refused('The character style "quote" was not deleted.');
     button()?.click();
     expect(root.querySelector('.status')?.textContent).toBe('');
+  });
+});
+
+describe('a cell style (ADR 0181)', () => {
+  it('has a background and a text style, and says which values have it', () => {
+    const { stylesheet: cells } = parseStylesheet(
+      `stanza-format: 1\nparagraph-styles:\n  body: {}\ncell-styles:\n  alarm: { label: Alarm, background: '#F9DEDA' }\n`,
+    );
+    const alarm = {
+      family: 'cells',
+      kind: 'cell-style',
+      name: 'alarm',
+      label: 'Alarm',
+      basedOn: undefined,
+    } as const;
+    expect(panel.show(alarm, cells)).toBe(true);
+    expect(root.textContent).toContain('Background');
+    expect(root.textContent).toContain('Text style');
+    const none = {
+      'paragraph-style': {},
+      'character-style': {},
+      'table-style': {},
+      'break-style': {},
+      'note-style': {},
+      'cell-style': {},
+    };
+    panel.setUsage(none, {});
+    expect(root.querySelector('.uses')?.textContent).toContain('No value of a choice has it yet.');
+    panel.setUsage(none, { alarm: ['risk › status: high'] });
+    expect(root.querySelector('.uses')?.textContent).toBe(
+      'Values that have it: risk › status: high.',
+    );
   });
 });

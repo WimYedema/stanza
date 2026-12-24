@@ -13,7 +13,11 @@ import {
   type Inline,
   type ListItemBlock,
   type Paragraph,
+  resolveCellStyle,
+  valueCellStyle,
   type RecordFieldsStyle,
+  type StyleName,
+  type Stylesheet,
   type RecordSource,
   type RecordType,
   type ReferenceText,
@@ -66,12 +70,19 @@ interface FieldDrawing {
   readonly links: RecordLinks | undefined;
 }
 
+interface ShownField {
+  readonly label: string;
+  readonly value: readonly Inline[];
+  /** The cell style of a value of a choice that has one (ADR 0181). */
+  readonly style?: StyleName;
+}
+
 /** The fields of a list that have a value, in the order of the type, as they are shown. */
 function shownFields(
   lines: ReturnType<typeof fieldLines>,
   type: RecordType,
   { formats, reference, links }: FieldDrawing,
-): readonly { readonly label: string; readonly value: readonly Inline[] }[] {
+): readonly ShownField[] {
   const values = new Map<string, string>();
   for (const line of lines) {
     if (line.ok && line.value !== '' && !values.has(line.name)) values.set(line.name, line.value);
@@ -86,27 +97,49 @@ function shownFields(
       return [{ label: field.label, value: linkedKeys(to, keys, reference, links) }];
     }
     const shown = read.ok ? formatValue(field.type, read.value, formats, reference) : text;
-    return [{ label: field.label, value: plainText(shown) }];
+    const style = valueCellStyle(field, text);
+    return [
+      { label: field.label, value: plainText(shown), ...(style !== undefined ? { style } : {}) },
+    ];
   });
 }
 
 /** The key-value table of a list of fields: a row for each, its label in a header column. */
-const fieldTable = (fields: ReturnType<typeof shownFields>): Table => ({
+const fieldTable = (fields: readonly ShownField[]): Table => ({
   type: 'table',
   header: [],
-  rows: fields.map(({ label, value }) => [plainCell(plainText(label)), plainCell(value)]),
+  rows: fields.map(({ label, value, style }) => [
+    plainCell(plainText(label)),
+    { ...plainCell(value), ...(style !== undefined ? { style } : {}) },
+  ]),
   headerColumn: true,
 });
+
+/** What the stylesheet says of the properties of records: how they are drawn, and their values. */
+export type RecordLooks = Pick<Stylesheet, 'recordFields' | 'cellStyles'>;
+
+/** A value on a line in the character style of its cell style; a line has no cell to color. */
+function inValueStyle(
+  value: readonly Inline[],
+  style: StyleName | undefined,
+  stylesheet: RecordLooks,
+): readonly Inline[] {
+  const name = style === undefined ? undefined : resolveCellStyle(stylesheet, style)?.textStyle;
+  return name === undefined
+    ? value
+    : value.map((run) => ({ ...run, marks: [...run.marks, { type: 'style', name }] }));
+}
 
 /**
  * The lines of a list of fields (ADR 0180): each its label, a tab, which goes to the hanging indent
  * of the paragraph style, and its value.
  */
 const fieldParagraphs = (
-  fields: ReturnType<typeof shownFields>,
+  fields: readonly ShownField[],
   { style, label: look }: RecordFieldsStyle,
+  stylesheet: RecordLooks,
 ): readonly Paragraph[] =>
-  fields.map(({ label, value }) => ({
+  fields.map(({ label, value, style: valueStyle }) => ({
     type: 'paragraph',
     style,
     content: normalizeInlines([
@@ -116,7 +149,7 @@ const fieldParagraphs = (
         marks: look === undefined ? [] : [{ type: 'style', name: look }],
       },
       { type: 'text', text: '\t', marks: [] },
-      ...value,
+      ...inValueStyle(value, valueStyle, stylesheet),
     ]),
   }));
 
@@ -132,7 +165,7 @@ export function drawDocumentRecords(
   formats?: ValueFormats,
   reference?: ReferenceText,
   links?: RecordLinks,
-  asLines?: RecordFieldsStyle,
+  looks: RecordLooks = {},
 ): Document {
   const areas = areasOf(document, { recordTypes, documentTypes });
   if (areas.length === 0) return document;
@@ -149,9 +182,9 @@ export function drawDocumentRecords(
       const blocks =
         fields.length === 0
           ? []
-          : asLines === undefined
+          : looks.recordFields === undefined
             ? [fieldTable(fields)]
-            : fieldParagraphs(fields, asLines);
+            : fieldParagraphs(fields, looks.recordFields, looks);
       drawn.set(section.index + 1, blocks);
     }
   }

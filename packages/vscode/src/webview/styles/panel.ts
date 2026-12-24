@@ -10,6 +10,7 @@ import {
   resolveTableStyle,
   type Border,
   type BreakStyle,
+  type CellStyle,
   type NoteStyle,
   type Diagnostic,
   type PropertyPlace,
@@ -65,6 +66,7 @@ const FAMILY_OF: Record<StyleKind, StyleFamily> = {
   'table-style': 'table',
   'break-style': 'break',
   'note-style': 'note',
+  'cell-style': 'cell',
 };
 
 /** The first level of the breadcrumb. */
@@ -74,6 +76,7 @@ const FAMILY_TITLE: Record<StyleKind, string> = {
   'table-style': 'Table styles',
   'break-style': 'Break styles',
   'note-style': 'Note styles',
+  'cell-style': 'Cell styles',
 };
 
 export interface PanelOptions {
@@ -110,7 +113,10 @@ export interface Panel {
    */
   show(entry: Entry | undefined, stylesheet: Stylesheet, context?: ShowContext): boolean;
   /** How much the documents of the project use each style, from the host. */
-  setUsage(usage: Readonly<Record<StyleKind, Readonly<Record<string, StyleUseCount>>>>): void;
+  setUsage(
+    usage: Readonly<Record<StyleKind, Readonly<Record<string, StyleUseCount>>>>,
+    cellValues: Readonly<Record<string, readonly string[]>>,
+  ): void;
   /** A change was refused: says why, and shows the stylesheet as it is. */
   refused(message: string): void;
 }
@@ -235,6 +241,19 @@ export function specsOf(kind: StyleKind, family: Family): readonly Spec[] {
       note('paragraph-style', (s) => s.paragraphStyle),
     ];
   }
+  if (kind === 'cell-style') {
+    const cell = (key: string, read: (style: CellStyle) => unknown): Spec => ({
+      title: titleOf(key),
+      group: 'Cell',
+      path: [key],
+      type: typeAt('cell-style', key),
+      read,
+    });
+    return [
+      cell('background', (s) => s.background),
+      { ...cell('text', (s) => s.textStyle), title: 'Text style' },
+    ];
+  }
   type Table = Stylesheet['tableStyles'] extends ReadonlyMap<StyleName, infer T> ? T : never;
   const table = (
     group: string,
@@ -294,6 +313,12 @@ function variantText(props: TextProps): string {
   return words.length === 0 ? 'no changes of its own' : words.join(', ');
 }
 
+/** Which values of choices have a cell style (ADR 0181). */
+const cellUsesText = (values: readonly string[]): string =>
+  values.length === 0
+    ? 'No value of a choice has it yet. A value gets it in the data editor, at its field.'
+    : `Values that have it: ${values.join(', ')}.`;
+
 const usesText = (count: StyleUseCount | undefined): string => {
   if (count === undefined) return 'Not counted yet.';
   const parts: string[] = [];
@@ -348,6 +373,7 @@ export function createPanel({
   let part: TablePart = 'table';
   let partRows: (() => void)[] = [];
   let familyCrumb: HTMLButtonElement | undefined;
+  let cellValues: Readonly<Record<string, readonly string[]>> = {};
   let usage: Readonly<Record<StyleKind, Readonly<Record<string, StyleUseCount>>>> | undefined;
 
   // The parts that are filled for each style.
@@ -425,6 +451,7 @@ export function createPanel({
     if (current.kind === 'table-style') return sheet.tableStyles;
     if (current.kind === 'break-style') return breakStyles(sheet);
     if (current.kind === 'note-style') return noteStylesOfKinds(sheet);
+    if (current.kind === 'cell-style') return sheet.cellStyles ?? new Map();
     return current.kind === 'character-style' ? sheet.characterStyles : sheet.paragraphStyles;
   };
   const style = () => (current === undefined ? undefined : named().get(current.name));
@@ -905,7 +932,10 @@ export function createPanel({
     partsSection.hidden = current.kind !== 'table-style';
     for (const each of partRows) each();
     const count = usage?.[current.kind][current.name];
-    uses.textContent = usesText(count);
+    uses.textContent =
+      current.kind === 'cell-style'
+        ? cellUsesText(cellValues[current.name] ?? [])
+        : usesText(count);
     usesLink.hidden =
       openUses === undefined || count === undefined || count.blocks + count.inherited === 0;
   }
@@ -943,7 +973,8 @@ export function createPanel({
         entry?.kind !== 'character-style' &&
         entry?.kind !== 'table-style' &&
         entry?.kind !== 'break-style' &&
-        entry?.kind !== 'note-style'
+        entry?.kind !== 'note-style' &&
+        entry?.kind !== 'cell-style'
       ) {
         current = undefined;
         builtKey = undefined;
@@ -978,8 +1009,9 @@ export function createPanel({
       }
       return true;
     },
-    setUsage(next) {
+    setUsage(next, values) {
       usage = next;
+      cellValues = values;
       update();
     },
     refused(message) {

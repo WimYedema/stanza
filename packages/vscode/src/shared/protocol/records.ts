@@ -20,6 +20,8 @@ export interface RecordFieldView {
   readonly label: string;
   readonly type: ValueTypeView | { readonly kind: 'list'; readonly of: ValueTypeView };
   readonly required: boolean;
+  /** The cell style of a value of a choice (ADR 0181). */
+  readonly styles?: Readonly<Record<string, string>>;
   readonly sequence?: string;
   readonly builtIn?: boolean;
 }
@@ -127,6 +129,9 @@ const isRecordField = (value: unknown): boolean =>
   typeof value['name'] === 'string' &&
   typeof value['label'] === 'string' &&
   typeof value['required'] === 'boolean' &&
+  (value['styles'] === undefined ||
+    (isRecord(value['styles']) &&
+      Object.values(value['styles']).every((style) => typeof style === 'string'))) &&
   isRecord(value['type']) &&
   (value['type']['kind'] === 'list'
     ? isValueType(value['type']['of'])

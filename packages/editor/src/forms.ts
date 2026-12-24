@@ -5,11 +5,12 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import {
   isEmptyValue,
   readFieldValue,
+  valueCellStyle,
   type RawValue,
   type RecordField,
   type RecordType,
 } from '@stanza/core';
-import { FORM_LABEL_CLASS, FORM_VALUE_CLASS } from '@stanza/css';
+import { FORM_LABEL_CLASS, FORM_VALUE_CLASS, cellClass } from '@stanza/css';
 import { DRAWN_CLASS } from './drawn.js';
 
 /**
@@ -184,7 +185,9 @@ function choiceControl(
 ): (view: EditorView, getPos: () => number | undefined) => HTMLElement {
   return (view, getPos) => {
     const select = view.dom.ownerDocument.createElement('select');
-    select.className = FORM_CONTROL_CLASS;
+    const look = valueCellStyle(field, current);
+    select.className =
+      look === undefined ? FORM_CONTROL_CLASS : `${FORM_CONTROL_CLASS} ${cellClass(look)}`;
     select.setAttribute('aria-label', field.label);
     for (const value of ['', ...values]) {
       const option = view.dom.ownerDocument.createElement('option');
@@ -279,6 +282,8 @@ function decorations(doc: EditorNode, types: readonly RecordType[]): DecorationS
           }
         }
         const current = cellText(row.valueCell);
+        const look = valueCellStyle(field, current);
+        if (look !== undefined) classes.push(cellClass(look));
         const control =
           field.type.kind === 'choice'
             ? choiceControl(field, field.type.values, current)

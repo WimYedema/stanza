@@ -54,6 +54,7 @@ const MODEL: DataModel = {
     },
   ],
   documentTypeNames: ['note'],
+  cellStyles: [],
   problemCount: { shown: 0, accepted: 0 },
 };
 

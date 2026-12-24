@@ -141,6 +141,11 @@ export type CellBlock = Paragraph | List;
 /** A cell is empty (no blocks), plain text (one paragraph), or more. */
 export interface TableCell {
   readonly blocks: readonly CellBlock[];
+  /**
+   * The cell style it is drawn in (ADR 0181), which a build works out from its value. A file never
+   * holds it.
+   */
+  readonly style?: StyleName;
 }
 
 export interface CodeBlock extends BlockBase {
