@@ -258,6 +258,14 @@ function numbered(node: EditorNode, numbers: ReadonlyMap<string, string>, kind: 
   return (typeof id === 'string' ? numbers.get(id) : undefined) ?? kind;
 }
 
+/** What the path bar calls a heading: its number, when it has one, and its text. */
+function headingLabel(heading: EditorNode, number: string | undefined): string {
+  const name = [number, heading.textContent.trim()]
+    .filter((part) => part !== undefined && part !== '')
+    .join(' ');
+  return `§ ${shorten(name === '' ? 'Heading' : name)}`;
+}
+
 /** The headings that hold a top-level block: each one before it whose level is above the next. */
 function sections(state: EditorState, top: number, stylesheet: Stylesheet): PathLevel[] {
   const { doc } = state;
@@ -281,13 +289,10 @@ function sections(state: EditorState, top: number, stylesheet: Stylesheet): Path
     while (open.length > 0 && (open.at(-1)?.level ?? 0) >= level) open.pop();
   }
   return open.map(({ level, index, pos: at }) => {
-    const label = labels[index];
     const heading = doc.child(index);
-    const text = heading.textContent.trim();
-    const name = [label, text].filter((part) => part !== undefined && part !== '').join(' ');
     return {
       kind: 'section',
-      label: `§ ${shorten(name === '' ? 'Heading' : name)}`,
+      label: headingLabel(heading, labels[index]),
       level,
       pos: at,
       chosen: false,
@@ -419,6 +424,22 @@ function nodeLevels(
           captioned: captioned(pos),
         });
         return;
+      // Named as the section it begins, or the path ends at the section before it (B-476).
+      case 'heading':
+        levels.push({
+          kind: 'block',
+          label: headingLabel(
+            node,
+            doc.resolve(pos).depth === 0
+              ? editorHeadingLabels(doc, stylesheet, recordsIn(state))[index]
+              : undefined,
+          ),
+          pos,
+          chosen: false,
+          ...details,
+          level: Number(node.attrs['level']),
+        });
+        return;
       default:
         levels.push({
           kind: 'block',
@@ -426,7 +447,6 @@ function nodeLevels(
           pos,
           chosen: false,
           ...details,
-          ...(node.type.name === 'heading' ? { level: Number(node.attrs['level']) } : {}),
         });
     }
   };
