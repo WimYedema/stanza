@@ -307,14 +307,16 @@ The text of the first item.
       document: parseDocument(BACKLOG).document,
       recordTypes: [ITEM],
       records: {
-        rule: {
-          type: 'backlog-item',
-          level: 2,
-          body: 'text',
-          group: { level: 1, field: 'theme' },
-          heading: '{number}: {title}',
+        document: {
+          rule: {
+            type: 'backlog-item',
+            level: 2,
+            body: 'text',
+            group: { level: 1, field: 'theme' },
+            heading: '{number}: {title}',
+          },
+          recordType: ITEM,
         },
-        recordType: ITEM,
       },
     });
   });
@@ -353,8 +355,10 @@ The text of the first item.
         .document,
       recordTypes: [ITEM],
       records: {
-        rule: { type: 'backlog-item', level: 2, body: 'text', heading: '{number}: {title}' },
-        recordType: ITEM,
+        document: {
+          rule: { type: 'backlog-item', level: 2, body: 'text', heading: '{number}: {title}' },
+          recordType: ITEM,
+        },
       },
     });
     backlog.setPosition({ block: 3, offset: 0 });

@@ -39,6 +39,7 @@ export {
   RECORD_NEW_LINE_CLASS,
   RECORD_OFFER_CLASS,
   type EditorRecords,
+  type RecordList,
   type RecordPlace,
   type RecordView,
 } from './record-sections.js';

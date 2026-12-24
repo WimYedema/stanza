@@ -19,5 +19,8 @@ The tasks of this component, made by the architect from the backlog items of the
 - items: B-413
 - contracts: editor, core
 - depends-on: W-09
+- done: 2026-12-24
 
 The fields under the headings of such a section are edited as those of a document with `records` are (ADR 0118, ADR 0137), and the rest of the document is prose. The heading keeps its record type when it is moved, copied or changed of level, and Undo restores it.
+
+Built: The editor takes what finds the records (`EditorRecords`): those of the document's type, or the record types that a heading can name, with the keys of each set. A document can have several lists of records, each with its own type. `getRecordList` gives the list at the cursor, where Insert record adds one. A heading keeps its record type when its level changes, when it is moved and when it is copied; a heading split in its middle keeps it on the part with its ID. The hint for properties leaves out sections that have them already, and looks at each list for lines that name no property.

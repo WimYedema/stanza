@@ -360,6 +360,9 @@ export interface HeadingArea extends RecordArea {
   readonly under: NodeId;
   /** The set its records are in: the one the heading names, or the one named after the type. */
   readonly set: string;
+  /** The index of its first block, after the heading, and the index after its last. */
+  readonly first: number;
+  readonly last: number;
 }
 
 /**
@@ -429,7 +432,15 @@ export function recordAreas(
     for (const problem of wrong) report(problem.message, problem.code);
     if (wrong.length > 0 || id === undefined) continue;
     const set = records.set ?? type.name;
-    areas.push({ name: type.name, records: rule, sections: [], under: id, set });
+    areas.push({
+      name: type.name,
+      records: rule,
+      sections: [],
+      under: id,
+      set,
+      first: index + 1,
+      last: end,
+    });
   }
   return { areas, problems };
 }

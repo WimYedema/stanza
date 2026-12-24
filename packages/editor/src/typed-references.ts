@@ -49,10 +49,9 @@ function textOf(block: EditorNode): string {
 /** The keys of the records in sections whose headings hold them, with the ID of each heading. */
 function recordKeys(doc: EditorNode, records: EditorRecords | undefined): Map<string, string> {
   const keys = new Map<string, string>();
-  if (records?.rule.heading === undefined || headingKeyField(records.rule.heading) === undefined) {
-    return keys;
-  }
   for (const record of recordsOf(doc, records)) {
+    const { heading } = record.of.rule;
+    if (heading === undefined || headingKeyField(heading) === undefined) continue;
     const key = splitRecordHeading(record.heading.textContent)?.key;
     const id: unknown = record.heading.attrs['id'];
     if (key !== undefined && typeof id === 'string') keys.set(key, id);

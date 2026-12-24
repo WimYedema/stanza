@@ -59,7 +59,15 @@ describe('findRecordHints: Create records (item 360, ADR 0134)', () => {
 describe('findRecordHints: Add field (item 360, ADR 0134)', () => {
   const records: RecordHintContext = {
     typed: true,
-    records: { level: 3, recordType: 'backlog-item', fields: new Set(['size', 'done']) },
+    records: [
+      {
+        level: 3,
+        recordType: 'backlog-item',
+        fields: new Set(['size', 'done']),
+        first: 0,
+        last: 100,
+      },
+    ],
   };
 
   it('offers it on a list of fields with a line that names no field, and opens the record', () => {
@@ -82,5 +90,25 @@ describe('findRecordHints: Add field (item 360, ADR 0134)', () => {
     expect(kinds(blocks, records, (index) => index === 0)).toEqual([]);
     expect(kinds([heading(2, 'Theme'), list('owner: Ann')], records)).toEqual([]);
     expect(kinds([heading(3, 'B-1: First'), list('size: M')], records)).toEqual([]);
+  });
+
+  it('looks at the parts whose sections are records for it, and at the rest for Create records', () => {
+    const blocks = [
+      heading(1, 'Note'),
+      heading(2, 'Requirements'),
+      heading(3, 'REQ-1: First'),
+      list('size: M', 'owner: Ann'),
+      heading(2, 'Actions'),
+      heading(3, 'A-1: First'),
+      list('size: M', 'owner: Ann'),
+    ];
+    const part = { level: 3, recordType: 'requirement', fields: new Set(['size']) };
+    const context = { typed: false, records: [{ ...part, first: 2, last: 4 }] };
+    const found = findRecordHints(blocks, context);
+    expect(found.map((hint) => `${hint.kind}@${String(hint.first)}`)).toEqual([
+      'add-field@3',
+      'create-records@5',
+    ]);
+    expect(findRecordHints(blocks, { ...context, typed: true })).toHaveLength(1);
   });
 });

@@ -20,6 +20,7 @@ import {
 import { blockStarts, diffBlocks } from './change-marks.js';
 import { changedBlocks } from './changed-blocks.js';
 import { RECORDS_META, type EditorRecords } from './record-sections.js';
+import { recordParts } from './records-source.js';
 import { typedReferencesIn } from './typed-references.js';
 import { RECORD_FIELDS_NODE, recordLineText } from './schema.js';
 
@@ -192,15 +193,20 @@ function tableShapeOf(node: EditorNode): Block {
 }
 
 /** What the record hints know of the document: whether it has a type, and its records. */
-function recordContext(typed: boolean, records: EditorRecords | undefined): RecordHintContext {
-  if (records === undefined) return { typed };
+function recordContext(
+  doc: EditorNode,
+  typed: boolean,
+  records: EditorRecords | undefined,
+): RecordHintContext {
   return {
     typed,
-    records: {
-      level: records.rule.level,
-      recordType: records.recordType.name,
-      fields: new Set(records.recordType.fields.map((field) => field.name)),
-    },
+    records: recordParts(doc, records).map(({ of, first, last }) => ({
+      level: of.rule.level,
+      recordType: of.recordType.name,
+      fields: new Set(of.recordType.fields.map((field) => field.name)),
+      first,
+      last,
+    })),
   };
 }
 
@@ -212,7 +218,7 @@ function detect(
   touched: readonly number[],
   dismissed: ReadonlySet<string>,
   stylesheet: Stylesheet,
-  context: RecordHintContext,
+  typed: boolean,
   records: EditorRecords | undefined,
   rowKeys: ReadonlyMap<string, string>,
   title: TitleHintContext | undefined,
@@ -232,11 +238,11 @@ function detect(
   const blocks = blocksOf(doc, read);
   const found = [
     ...findHints(blocks, stylesheet, only),
-    ...findRecordHints(blocks, context, only),
+    ...findRecordHints(blocks, recordContext(doc, typed, records), only),
     ...(title === undefined ? [] : findTitleHints(blocks, stylesheet, title, only)),
   ];
   found.sort((a, b) => a.first - b.first);
-  const typed = typedReferencesIn(doc, looked, stylesheet, records, rowKeys).flatMap(
+  const references = typedReferencesIn(doc, looked, stylesheet, records, rowKeys).flatMap(
     (reference): EditorHint[] => {
       const index = doc.resolve(reference.from).index(0);
       const from = starts[index];
@@ -276,7 +282,7 @@ function detect(
       },
     ];
   });
-  return [...blockHints, ...typed].sort(
+  return [...blockHints, ...references].sort(
     (a, b) => a.from - b.from || (a.span?.from ?? 0) - (b.span?.from ?? 0),
   );
 }
@@ -393,7 +399,7 @@ export const shownHints = (state: EditorState): readonly EditorHint[] =>
 /** What the detectors read besides the document. */
 interface HintsContext {
   readonly stylesheet: Stylesheet;
-  readonly context: RecordHintContext;
+  readonly typed: boolean;
   readonly records: EditorRecords | undefined;
   readonly rowKeys: ReadonlyMap<string, string>;
   readonly title: TitleHintContext | undefined;
@@ -427,14 +433,14 @@ export function documentHints(state: EditorState): readonly DocumentHint[] {
   const plugin = hintsKey.get(state);
   const read = (plugin?.spec as { context?: () => HintsContext } | undefined)?.context;
   if (read === undefined) return [];
-  const { stylesheet, context, records, rowKeys, title } = read();
+  const { stylesheet, typed, records, rowKeys, title } = read();
   const dismissed = hintsKey.getState(state)?.dismissed ?? new Set<string>();
   const all = detect(
     state.doc,
     blockStarts(state.doc),
     new Set(),
     stylesheet,
-    context,
+    typed,
     records,
     rowKeys,
     title,
@@ -625,7 +631,7 @@ export const Hints = Extension.create<HintsOptions>({
         // What the detectors need, for the hints of the whole document (ADR 0152).
         context: (): HintsContext => ({
           stylesheet: stylesheet(),
-          context: recordContext(typed(), records()),
+          typed: typed(),
           records: records(),
           rowKeys: rowKeys(),
           title: titleMatter(),
@@ -661,7 +667,7 @@ export const Hints = Extension.create<HintsOptions>({
                     touched,
                     dismissed,
                     stylesheet(),
-                    recordContext(typed(), records()),
+                    typed(),
                     records(),
                     rowKeys(),
                     titleMatter(),

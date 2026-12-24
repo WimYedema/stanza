@@ -33,7 +33,13 @@ import {
 } from '@stanza/core';
 import { RECORD_LABEL_CLASS, markClass, paragraphClass } from '@stanza/css';
 import { DRAWN_CLASS } from './drawn.js';
-import { recordsSourceKey } from './records-source.js';
+import {
+  recordPartAt,
+  recordParts,
+  recordsSourceKey,
+  type EditorRecords,
+  type RecordList,
+} from './records-source.js';
 import {
   FORM_ACTIVE_CLASS,
   FORM_CONTROL_CLASS,
@@ -49,7 +55,7 @@ import {
 
 /**
  * Records in sections in the editor (ADR 0118, item 318). In a document whose type has `records`,
- * the list of fields under the heading of a record is edited as a form is (ADR 0113): each line
+ * and under a heading that says its sections are records (ADR 0176), the list of fields under the heading of a record is edited as a form is (ADR 0113): each line
  * shows the label of its field; a choice is chosen from its values and yes or no with a check box;
  * a required empty field and a value that does not fit are marked. Lines are not added by typing:
  * the record that holds the cursor offers its missing fields, and Insert record adds a record with
@@ -62,26 +68,7 @@ import {
  * stays a list.
  */
 
-/** The records of the document's type, and what the editor needs to know of them. */
-export interface EditorRecords {
-  readonly rule: RecordsRule;
-  readonly recordType: RecordType;
-  /** The headings at the level of the records that are sections of the type, not records. */
-  readonly named?: readonly string[];
-  /** The keys of the records of the set, as the project was last read, for the next number. */
-  readonly keys?: readonly string[];
-  /**
-   * Where the record of a type with a key is, and its title, as the project was last read: a key in
-   * a reference field is drawn as a link to it (ADR 0142).
-   */
-  readonly places?: (type: string, key: string) => RecordPlace | undefined;
-}
-
-/** Where a record is, and its title when it has one. */
-export interface RecordPlace {
-  readonly source: RecordSource;
-  readonly title?: string;
-}
+export type { EditorRecords, RecordList, RecordPlace } from './records-source.js';
 
 /** A key in a reference field that names a record, drawn as a link to it (ADR 0142). */
 export const RECORD_LINK_CLASS = 'stanza-record-link';
@@ -119,6 +106,8 @@ interface LineAt {
 
 /** A record in a section: its heading and its list of fields, if it has one. */
 export interface RecordAt {
+  /** The list of records it is in. */
+  readonly of: RecordList;
   readonly headingPos: number;
   readonly heading: EditorNode;
   readonly listPos?: number;
@@ -146,7 +135,7 @@ function plainText(item: EditorNode): string | undefined {
  * The text of a line of a reference field whose text has links and no other marks: a written link
  * in such a field is its key (ADR 0142), so the line is a field that holds its text.
  */
-function referenceText(item: EditorNode, records: EditorRecords): string | undefined {
+function referenceText(item: EditorNode, records: RecordList): string | undefined {
   const paragraph = item.firstChild;
   if (item.childCount !== 1 || paragraph?.type.name !== 'paragraph') return undefined;
   const linksOnly = paragraph.content.content.every(
@@ -184,12 +173,25 @@ function lineOf(item: EditorNode, itemPos: number): LineAt {
     : { itemPos, item, start, end, value: '', held: false };
 }
 
-/** The records of a document: each heading at the level of the rule, except the named ones. */
-export function recordsOf(doc: EditorNode, records: EditorRecords): readonly RecordAt[] {
-  const { rule } = records;
-  const named = new Set(records.named ?? []);
+/** The records of a document, in order: those of each part of it that has them. */
+export function recordsOf(
+  doc: EditorNode,
+  records: EditorRecords | undefined,
+): readonly RecordAt[] {
+  const parts = recordParts(doc, records);
+  if (parts.length === 0) return [];
   const blocks: { node: EditorNode; pos: number }[] = [];
   doc.forEach((node, pos) => blocks.push({ node, pos }));
+  return parts.flatMap((part) => recordsIn(blocks.slice(part.first, part.last), part.of));
+}
+
+/** The records in the blocks of a part: each heading at the level of the rule, but the named ones. */
+function recordsIn(
+  blocks: readonly { readonly node: EditorNode; readonly pos: number }[],
+  of: RecordList,
+): readonly RecordAt[] {
+  const { rule } = of;
+  const named = new Set(of.named ?? []);
   const found: RecordAt[] = [];
   blocks.forEach(({ node, pos }, index) => {
     if (node.type.name !== 'heading' || level(node) !== rule.level) return;
@@ -214,6 +216,7 @@ export function recordsOf(doc: EditorNode, records: EditorRecords): readonly Rec
     const lines: LineAt[] = [];
     list?.node.forEach((item, offset) => lines.push(lineOf(item, list.pos + 1 + offset)));
     found.push({
+      of,
       headingPos: pos,
       heading: node,
       ...(list !== undefined ? { listPos: list.pos, list: list.node } : {}),
@@ -240,7 +243,7 @@ function headingKey(rule: RecordsRule): string | undefined {
 }
 
 /** The fields a list of fields can hold, in the order of the type. */
-function listFields(records: EditorRecords): readonly RecordField[] {
+function listFields(records: RecordList): readonly RecordField[] {
   const given = givenFields(records.rule);
   return records.recordType.fields.filter(
     (field) => !given.has(field.name) && field.builtIn !== true,
@@ -270,7 +273,7 @@ const prefixOf = (name: string): string => `${name}: `;
 function lineFor(
   schema: Schema,
   text: string,
-  records: EditorRecords,
+  records: RecordList,
 ): { readonly node: EditorNode; readonly cut: number } {
   const free = (): { node: EditorNode; cut: number } => ({
     node: schemaNode(schema, RECORD_FIELD_NODE).create(
@@ -310,11 +313,7 @@ function schemaNode(schema: Schema, name: string) {
 }
 
 /** The node of fields for a bulleted list whose items are all one paragraph of plain text. */
-function fieldsFor(
-  schema: Schema,
-  list: EditorNode,
-  records: EditorRecords,
-): EditorNode | undefined {
+function fieldsFor(schema: Schema, list: EditorNode, records: RecordList): EditorNode | undefined {
   const texts: string[] = [];
   for (let index = 0; index < list.childCount; index += 1) {
     const item = list.child(index);
@@ -358,15 +357,20 @@ export function fieldsTransaction(
   const head = state.selection.head;
   type Change =
     | { readonly kind: 'replace'; readonly from: number; readonly to: number; node: EditorNode }
-    | { readonly kind: 'line'; readonly pos: number; readonly line: EditorNode };
+    | {
+        readonly kind: 'line';
+        readonly pos: number;
+        readonly line: EditorNode;
+        readonly of: RecordList;
+      };
   const changes: Change[] = [];
   const theirs = new Set<number>();
-  for (const record of records === undefined ? [] : recordsOf(doc, records)) {
-    const { list, listPos } = record;
-    if (list === undefined || listPos === undefined || records === undefined) continue;
+  for (const record of recordsOf(doc, records)) {
+    const { list, listPos, of } = record;
+    if (list === undefined || listPos === undefined) continue;
     theirs.add(listPos);
     if (list.type.name === 'bulletList') {
-      const node = fieldsFor(schema, list, records);
+      const node = fieldsFor(schema, list, of);
       if (node !== undefined) {
         changes.push({ kind: 'replace', from: listPos, to: listPos + list.nodeSize, node });
       }
@@ -374,7 +378,7 @@ export function fieldsTransaction(
     }
     for (const line of record.lines) {
       if (!all && head >= line.itemPos && head <= line.itemPos + line.item.nodeSize) continue;
-      changes.push({ kind: 'line', pos: line.itemPos, line: line.item });
+      changes.push({ kind: 'line', pos: line.itemPos, line: line.item, of });
     }
   }
   doc.forEach((node, pos) => {
@@ -404,9 +408,8 @@ export function fieldsTransaction(
       if (cursor !== undefined) fix = { from: change.from, at: tr.steps.length, ...cursor };
       continue;
     }
-    const { pos, line } = change;
-    if (records === undefined) continue;
-    const wanted = lineFor(schema, recordLineText(line), records);
+    const { pos, line, of } = change;
+    const wanted = lineFor(schema, recordLineText(line), of);
     const next = wanted.node;
     const same =
       next.type === line.type &&
@@ -475,12 +478,12 @@ function decorations(
   stylesheet: Stylesheet,
 ): DecorationSet {
   if (records === undefined) return DecorationSet.empty;
-  const { recordType: type } = records;
-  const given = givenFields(records.rule);
   const cellStyle = resolveTableStyle(stylesheet, RESERVED_TABLE_STYLE)?.cellStyle ?? BODY_STYLE;
   const found: Decoration[] = [];
   for (const record of recordsOf(doc, records)) {
     if (!isFields(record.list)) continue;
+    const { rule, recordType: type } = record.of;
+    const given = givenFields(rule);
     const seen = new Set<string>();
     for (const line of record.lines) {
       const itemEnd = line.itemPos + line.item.nodeSize;
@@ -491,7 +494,7 @@ function decorations(
       const classes = [paragraphClass(cellStyle)];
       let title: string | undefined;
       // A line typed into a field is made one when the cursor leaves it; till then it is text.
-      const typing = !line.held && listFields(records).some((each) => each.name === line.name);
+      const typing = !line.held && listFields(record.of).some((each) => each.name === line.name);
       // An empty line, as + New property adds, shows what to write in it (ADR 0148).
       const empty =
         line.name === undefined &&
@@ -508,7 +511,7 @@ function decorations(
       } else if (field === undefined) {
         classes.push(FORM_INVALID_CLASS);
         title = given.has(line.name)
-          ? `The field ${line.name} is not written in the list; the ${line.name === RECORD_TITLE_FIELD || line.name === headingKey(records.rule) ? 'heading' : line.name === records.rule.body ? 'text under the list' : 'heading above'} gives it.`
+          ? `The field ${line.name} is not written in the list; the ${line.name === RECORD_TITLE_FIELD || line.name === headingKey(rule) ? 'heading' : line.name === rule.body ? 'text under the list' : 'heading above'} gives it.`
           : `"${line.name}" is not a property of ${type.label}.`;
       } else if (seen.has(field.name)) {
         classes.push(FORM_INVALID_CLASS);
@@ -530,16 +533,19 @@ function decorations(
         found.push(...keyLinks(line, referenceTo(type, field.name), records));
       }
       found.push(
-        Decoration.node(line.itemPos, itemEnd, {
-          class: classes.join(' '),
-          ...(title !== undefined ? { title } : {}),
-        }),
+        Decoration.node(
+          line.itemPos,
+          itemEnd,
+          { class: classes.join(' '), ...(title !== undefined ? { title } : {}) },
+          // A chosen line is drawn with the values of its type (`choiceView`).
+          { [LINE_TYPE_SPEC]: type },
+        ),
       );
       // A chosen line draws its label with its control.
       if (field === undefined || line.item.type.name === RECORD_CHOICE_NODE) continue;
       found.push(
         Decoration.widget(line.start, labelWidget(field, type), {
-          key: `record-label-${field.label}`,
+          key: `record-label-${type.name}-${field.label}`,
           side: -1,
           ignoreSelection: true,
           stopEvent: () => true,
@@ -586,6 +592,9 @@ function keyLinks(
   }
   return found;
 }
+
+/** The record type of a line of fields, in the spec of its decoration. */
+const LINE_TYPE_SPEC = 'recordType';
 
 /** Marks the decoration of a key drawn as a link, to find the one the cursor is in. */
 const KEY_LINK_SPEC = { keyLink: true };
@@ -691,26 +700,40 @@ function labelWidget(field: RecordField, type: RecordType) {
   return (view: EditorView): HTMLElement => labelElement(view, field, type);
 }
 
+/** The record type of the line that a node view draws, from its decorations. */
+function lineType(decorations: readonly Decoration[]): RecordType | undefined {
+  for (const { spec } of decorations) {
+    const type = (spec as Readonly<Record<string, unknown>>)[LINE_TYPE_SPEC];
+    if (type !== undefined) return type as RecordType;
+  }
+  return undefined;
+}
+
 /** How a chosen line is drawn: its label, and its list of values or its check box. */
-function choiceView(records: () => EditorRecords | undefined) {
-  return (initial: EditorNode, view: EditorView, getPos: () => number | undefined): NodeView => {
+function choiceView() {
+  return (
+    initial: EditorNode,
+    view: EditorView,
+    getPos: () => number | undefined,
+    decorations: readonly Decoration[],
+  ): NodeView => {
     const dom = view.dom.ownerDocument.createElement('li');
     let node = initial;
-    let drawn: { node: EditorNode; records: EditorRecords | undefined } | undefined;
+    let type = lineType(decorations);
+    let drawn: { node: EditorNode; type: RecordType | undefined } | undefined;
     const draw = (): void => {
-      const current = records();
-      if (drawn !== undefined && drawn.node.eq(node) && drawn.records === current) return;
-      drawn = { node, records: current };
+      if (drawn !== undefined && drawn.node.eq(node) && drawn.type === type) return;
+      drawn = { node, type };
       dom.replaceChildren();
       const name = String(node.attrs['name']);
       const value = String(node.attrs['value']);
       dom.dataset['stanzaField'] = name;
-      const field = current?.recordType.fields.find((each) => each.name === name);
-      if (field === undefined || current === undefined) {
+      const field = type?.fields.find((each) => each.name === name);
+      if (field === undefined || type === undefined) {
         dom.textContent = recordLineText(node);
         return;
       }
-      dom.append(labelElement(view, field, current.recordType));
+      dom.append(labelElement(view, field, type));
       if (field.type.kind === 'choice') {
         dom.append(choiceControl(view, getPos, field, field.type.values, value));
       } else dom.append(yesNoControl(view, getPos, field, value));
@@ -718,9 +741,10 @@ function choiceView(records: () => EditorRecords | undefined) {
     draw();
     return {
       dom,
-      update: (next) => {
+      update: (next, nextDecorations) => {
         if (next.type !== node.type) return false;
         node = next;
+        type = lineType(nextDecorations);
         draw();
         return true;
       },
@@ -731,7 +755,10 @@ function choiceView(records: () => EditorRecords | undefined) {
 }
 
 /** The record that holds the cursor, if any. */
-function recordAtCursor(state: EditorState, records: EditorRecords): RecordAt | undefined {
+function recordAtCursor(
+  state: EditorState,
+  records: EditorRecords | undefined,
+): RecordAt | undefined {
   const { from } = state.selection;
   return recordsOf(state.doc, records).find(
     (record) => from >= record.headingPos && from < record.end,
@@ -753,7 +780,7 @@ function addField(
   const line = chosen(field)
     ? schemaNode(schema, RECORD_CHOICE_NODE).create({ name: field.name, prefix, value: '' })
     : schemaNode(schema, RECORD_FIELD_NODE).create({ name: field.name, prefix });
-  const order = listFields(records).map((each) => each.name);
+  const order = listFields(record.of).map((each) => each.name);
   const rank = order.indexOf(field.name);
   const tr = state.tr;
   let at: number;
@@ -831,11 +858,10 @@ function addNewLine(view: EditorView, records: EditorRecords, headingPos: number
  * + New property for one its type does not have (ADR 0148).
  */
 function offer(state: EditorState, records: EditorRecords | undefined): Decoration | undefined {
-  if (records === undefined) return undefined;
   const record = recordAtCursor(state, records);
-  if (record === undefined) return undefined;
+  if (records === undefined || record === undefined) return undefined;
   const have = new Set(record.lines.map((line) => line.name));
-  const missing = listFields(records).filter((field) => !have.has(field.name));
+  const missing = listFields(record.of).filter((field) => !have.has(field.name));
   const at =
     record.list !== undefined && record.listPos !== undefined
       ? record.listPos + record.list.nodeSize
@@ -881,7 +907,7 @@ function offer(state: EditorState, records: EditorRecords | undefined): Decorati
       return bar;
     },
     {
-      key: `record-offer-${String(headingPos)}-${missing.map((f) => f.name).join(',')}`,
+      key: `record-offer-${record.of.recordType.name}-${String(headingPos)}-${missing.map((f) => f.name).join(',')}`,
       side: -1,
       ignoreSelection: true,
       stopEvent: () => true,
@@ -970,7 +996,6 @@ export function recordHeadingPositions(
   doc: EditorNode,
   records: EditorRecords | undefined,
 ): ReadonlySet<number> {
-  if (records === undefined) return new Set();
   return new Set(recordsOf(doc, records).map((record) => record.headingPos));
 }
 
@@ -978,6 +1003,8 @@ export function recordHeadingPositions(
 export interface RecordView {
   /** The name of its record type. */
   readonly recordType: string;
+  /** The name of its set, when a heading makes it a record (ADR 0176). */
+  readonly set?: string;
   /** Its key: from the heading (ADR 0126) or its list; undefined when it has none. */
   readonly key?: string;
   /** Its title, the heading without the key. */
@@ -1003,8 +1030,8 @@ export interface RecordView {
 }
 
 /** What a record of the document is, as `recordsOf` finds it. */
-function recordView(doc: EditorNode, record: RecordAt, records: EditorRecords): RecordView {
-  const { rule, recordType } = records;
+function recordView(doc: EditorNode, record: RecordAt): RecordView {
+  const { rule, recordType, set } = record.of;
   const text = record.heading.textContent.trim();
   const inHeading = headingKey(rule);
   const split = inHeading === undefined ? undefined : splitRecordHeading(text);
@@ -1038,6 +1065,7 @@ function recordView(doc: EditorNode, record: RecordAt, records: EditorRecords): 
   }
   return {
     recordType: recordType.name,
+    ...(set !== undefined ? { set } : {}),
     ...(key !== undefined ? { key } : {}),
     ...(group !== undefined ? { group } : {}),
     title: split?.title ?? text,
@@ -1051,7 +1079,7 @@ function recordView(doc: EditorNode, record: RecordAt, records: EditorRecords): 
 
 /** The records of the document, as the inspector shows them. */
 export function recordViews(doc: EditorNode, records: EditorRecords): readonly RecordView[] {
-  return recordsOf(doc, records).map((record) => recordView(doc, record, records));
+  return recordsOf(doc, records).map((record) => recordView(doc, record));
 }
 
 /** The record that holds a position, from its heading to the end of its body. */
@@ -1061,11 +1089,12 @@ export function recordViewAt(
   pos: number,
 ): RecordView | undefined {
   const record = recordsOf(doc, records).find((each) => pos >= each.headingPos && pos < each.end);
-  return record === undefined ? undefined : recordView(doc, record, records);
+  return record === undefined ? undefined : recordView(doc, record);
 }
 
 /**
- * Insert record: a heading and its list of fields, after the record at the cursor (ADR 0118). The
+ * Insert record: a heading and its list of fields, after the record at the cursor (ADR 0118), of
+ * the type of the records at the cursor (ADR 0176). The
  * list is written as text, as in the file; the editor turns it into fields (ADR 0137).
  */
 export function insertRecord(state: EditorState, records: EditorRecords): Transaction | string {
@@ -1074,11 +1103,13 @@ export function insertRecord(state: EditorState, records: EditorRecords): Transa
     return 'This editor has no headings or lists.';
   }
   if (paragraph === undefined) return 'This editor has no paragraphs.';
-  const { rule, recordType: type } = records;
-  // After the block of the cursor and what follows it, up to the next heading of the records'
-  // level or above: the end of the record at the cursor, or before the first record that follows.
   const { doc } = state;
   const index = state.selection.$from.index(0);
+  const part = recordPartAt(doc, records, index);
+  if (part === undefined) return 'Put the cursor in a section that has properties.';
+  const { rule, recordType: type } = part.of;
+  // After the block of the cursor and what follows it, up to the next heading of the records'
+  // level or above: the end of the record at the cursor, or before the first record that follows.
   let at = doc.content.size;
   let pos = 0;
   for (let child = 0; child < doc.childCount; child += 1) {
@@ -1093,16 +1124,17 @@ export function insertRecord(state: EditorState, records: EditorRecords): Transa
   const keyField =
     type.key === undefined ? undefined : type.fields.find((f) => f.name === type.key);
   const sequence = keyField?.sequence === undefined ? undefined : parseSequence(keyField.sequence);
-  const keys = new Set(records.keys ?? []);
+  const keys = new Set(part.of.keys ?? []);
   const inHeading = headingKey(rule) !== undefined && headingKey(rule) === keyField?.name;
   for (const record of recordsOf(doc, records)) {
+    if (record.of.recordType !== type) continue;
     const split = inHeading ? splitRecordHeading(record.heading.textContent.trim()) : undefined;
     if (split !== undefined) keys.add(split.key);
     for (const line of record.lines) {
       if (line.name === keyField?.name && line.value !== '') keys.add(line.value);
     }
   }
-  const lines = listFields(records).flatMap((field): string[] => {
+  const lines = listFields(part.of).flatMap((field): string[] => {
     if (field === keyField && sequence !== undefined)
       return [`${field.name}: ${nextInSequence(sequence, keys)}`];
     return field.required ? [`${field.name}:`] : [];
@@ -1131,7 +1163,7 @@ export function insertRecord(state: EditorState, records: EditorRecords): Transa
 const recordsKey = new PluginKey<DecorationSet>('stanza-record-sections');
 
 export interface RecordSectionsOptions {
-  /** The records of the document's type, if it has them. */
+  /** The records in the sections of the document, if it can have them. */
   readonly records: () => EditorRecords | undefined;
   readonly stylesheet: () => Stylesheet;
   /** Opens a record where it is, for a key in a reference field (ADR 0142). */
@@ -1179,7 +1211,7 @@ export const RecordSections = Extension.create<RecordSectionsOptions>({
               : old,
         },
         props: {
-          nodeViews: { [RECORD_CHOICE_NODE]: choiceView(records) },
+          nodeViews: { [RECORD_CHOICE_NODE]: choiceView() },
           handlePaste: (view, _event, slice) => pasteInFields(view, slice),
           handleDOMEvents: {
             mousedown: (_view, event) => openKeyLink(event, records(), openRecord),
@@ -1194,7 +1226,7 @@ export const RecordSections = Extension.create<RecordSectionsOptions>({
               state,
             );
             const current = records();
-            const record = current === undefined ? undefined : recordAtCursor(state, current);
+            const record = recordAtCursor(state, current);
             const extra: Decoration[] = [];
             const offered = offer(state, current);
             if (offered !== undefined) extra.push(offered);

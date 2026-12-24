@@ -474,6 +474,7 @@ describe('headings and styles', () => {
     expect(outcome.next.doc.firstChild?.attrs).toEqual({
       id: 'k7m2q9x4zb',
       level: 1,
+      records: null,
       style: null,
       suppress: null,
     });

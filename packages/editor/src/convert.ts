@@ -32,7 +32,13 @@ import {
 import type { JSONContent } from '@tiptap/core';
 import { DEFAULT_CAPTION_POSITIONS, captionOwners, type CaptionPositions } from './captions.js';
 import type { Mark as EditorMark, Node as EditorNode } from '@tiptap/pm/model';
-import { CAPTION_NODE, RECORD_FIELDS_NODE, isCaption, recordLineText } from './schema.js';
+import {
+  CAPTION_NODE,
+  RECORD_FIELDS_NODE,
+  isCaption,
+  readHeadingRecords,
+  recordLineText,
+} from './schema.js';
 
 /**
  * Conversion between the domain model and the content of the editor (ADR 0022). Both directions are
@@ -178,7 +184,10 @@ function blockJson(block: Block): JSONContent {
   if (block.type !== 'heading') return itemBlockJson(block);
   return {
     type: 'heading',
-    attrs: attributes(block, { level: block.level }),
+    attrs: attributes(block, {
+      level: block.level,
+      ...(block.records !== undefined ? { records: block.records } : {}),
+    }),
     content: inlinesJson(block.content),
   };
 }
@@ -579,10 +588,16 @@ class Reader {
     const level: unknown = node.attrs['level'];
     const found = HEADING_LEVELS.find((candidate) => candidate === level);
     if (found === undefined) this.problem('A heading level is from 1 to 6.', path);
+    const own: unknown = node.attrs['records'] ?? undefined;
+    const records = readHeadingRecords(own);
+    if (own !== undefined && records === undefined) {
+      this.problem('The records of a heading must name a record type in kebab-case.', path);
+    }
     return {
       type: 'heading',
       level: found ?? 1,
       ...this.base(node, path),
+      ...(records !== undefined ? { records } : {}),
       content: this.inlines(node, path),
     };
   }

@@ -283,14 +283,16 @@ describe('record hints (item 360, ADR 0134)', () => {
 
   it('offers Add field on a list of fields typed with a line that names no field', () => {
     const records: EditorRecords = {
-      rule: { type: 'item', level: 3 },
-      recordType: {
-        name: 'item',
-        label: 'Item',
-        fields: [
-          { name: 'title', label: 'Title', type: { kind: 'text' }, required: true },
-          { name: 'size', label: 'Size', type: { kind: 'text' }, required: false },
-        ],
+      document: {
+        rule: { type: 'item', level: 3 },
+        recordType: {
+          name: 'item',
+          label: 'Item',
+          fields: [
+            { name: 'title', label: 'Title', type: { kind: 'text' }, required: true },
+            { name: 'size', label: 'Size', type: { kind: 'text' }, required: false },
+          ],
+        },
       },
     };
     const current = openWith(

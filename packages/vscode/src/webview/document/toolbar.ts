@@ -399,8 +399,8 @@ export interface ToolbarHost {
   moreEntries?(): readonly MenuSection[];
   /** The record types of the project, each of which can be inserted as a form (ADR 0113). */
   recordTypes?(): readonly RecordType[];
-  /** The records in the sections of the document, when its type has them (ADR 0118). */
-  records?(): EditorRecords | undefined;
+  /** The type of the records at the cursor, when it is among records, and what finds them. */
+  records?(): { readonly recordType: RecordType; readonly records: EditorRecords } | undefined;
   /** The lists of the project that a view can show as a table (ADR 0111), with their rows (B-427). */
   projectLists?(): readonly ProjectList[];
 }
@@ -797,16 +797,17 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
         ];
   });
   insert.element.prepend(tableMenu.button);
-  // A record in a section, in a document whose type has records (ADR 0118).
+  // A record in a section, among the records of the type of the document (ADR 0118) or of the
+  // section at the cursor (ADR 0176).
   const recordSpecs = (): ButtonSpec[] => {
-    const records = host.records?.();
-    return records === undefined
+    const at = host.records?.();
+    return at === undefined
       ? []
       : [
           {
-            text: `New ${records.recordType.label}`,
-            label: `Insert a new ${records.recordType.label} after the section at the cursor`,
-            command: { type: 'insert-record', records },
+            text: `New ${at.recordType.label}`,
+            label: `Insert a new ${at.recordType.label} after the section at the cursor`,
+            command: { type: 'insert-record', records: at.records },
           },
         ];
   };

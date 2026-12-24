@@ -238,7 +238,7 @@ export {
   type TitleHintContext,
   type TitleProperty,
 } from './title-hints.js';
-export { findRecordHints, type RecordHintContext } from './record-hints.js';
+export { findRecordHints, type RecordHintContext, type RecordHintPart } from './record-hints.js';
 export { slotText, slotValue } from './slot-values.js';
 export {
   COVER_END_RESERVE_PT,

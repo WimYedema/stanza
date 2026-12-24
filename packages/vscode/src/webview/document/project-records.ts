@@ -15,7 +15,7 @@ import {
 } from '@stanza/core';
 import type { EditorRecords, EditorTerm, RecordPlace } from '@stanza/editor';
 import type { DataSetView, RecordsView } from '../../shared/protocol.js';
-import { editorRecords } from './records.js';
+import { typeRecords } from './records.js';
 import { cellLines, viewDrawer } from './views.js';
 
 export class ProjectRecords {
@@ -44,13 +44,22 @@ export class ProjectRecords {
   }
 
   /**
-   * The records in sections of this document, for the editor, if its type has them, with where the
-   * records of the project are, for the keys in its reference fields (ADR 0142).
+   * What finds the records in sections of this document, for the editor: its type, or else the
+   * headings that say so (ADR 0176), with the keys of their sets and where the records of the
+   * project are, for the keys in reference fields (ADR 0142).
    */
-  current(): EditorRecords | undefined {
-    const records = editorRecords(this.views, this.recordTypes, this.documentType);
-    if (records === undefined || this.dataSets === undefined) return records;
-    return { ...records, places: recordPlaces(this.dataSets) };
+  current(): EditorRecords {
+    const { dataSets } = this;
+    const places = dataSets === undefined ? {} : { places: recordPlaces(dataSets) };
+    if (this.views.some((view) => view.documentType === this.documentType)) {
+      const document = typeRecords(this.views, this.recordTypes, this.documentType);
+      return { ...(document !== undefined ? { document } : {}), ...places };
+    }
+    const setKeys = (name: string): readonly string[] =>
+      dataSets
+        ?.find((set) => set.name === name)
+        ?.records.flatMap((record) => (record.key === undefined ? [] : [record.key])) ?? [];
+    return { types: this.recordTypes, setKeys, ...places };
   }
 
   /** The set that holds the project's terms (ADR 0158), once the sets of data are known. */
