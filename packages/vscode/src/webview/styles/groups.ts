@@ -21,7 +21,15 @@ const NUMBERED_ELSEWHERE =
 const FLOW_GROUP: GroupSpec = { title: 'Flow', keys: FLOW };
 const SPACING_GROUP: GroupSpec = {
   title: 'Spacing and alignment',
-  keys: ['space-before', 'space-after', ...INDENTS, 'line-spacing', 'alignment', 'background'],
+  keys: [
+    'space-before',
+    'space-after',
+    'space-between-same',
+    ...INDENTS,
+    'line-spacing',
+    'alignment',
+    'background',
+  ],
 };
 
 export function paragraphGroups(family: Family): readonly GroupSpec[] {
@@ -45,7 +53,14 @@ export function paragraphGroups(family: Family): readonly GroupSpec[] {
         },
         {
           title: 'Spacing and alignment',
-          keys: ['space-before', 'space-after', 'line-spacing', 'alignment', 'background'],
+          keys: [
+            'space-before',
+            'space-after',
+            'space-between-same',
+            'line-spacing',
+            'alignment',
+            'background',
+          ],
         },
         FLOW_GROUP,
         { title: 'Numbering', hint: NUMBERED_ELSEWHERE, keys: ['numbered'] },

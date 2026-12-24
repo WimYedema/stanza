@@ -43,6 +43,7 @@ export interface Look {
   alignment?: Alignment;
   spaceBeforePt?: number;
   spaceAfterPt?: number;
+  spaceBetweenSame?: boolean;
   lineSpacing?: LineSpacing;
   indentLeftPt?: number;
 }

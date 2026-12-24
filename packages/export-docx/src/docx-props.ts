@@ -68,6 +68,7 @@ export function paragraphProps(
   const spacing: Writable<NonNullable<IParagraphStylePropertiesOptions['spacing']>> = {};
   if (props.spaceBeforePt !== undefined) spacing.before = twips(props.spaceBeforePt);
   if (props.spaceAfterPt !== undefined) spacing.after = twips(props.spaceAfterPt);
+  if (props.spaceBetweenSame !== undefined) out.contextualSpacing = !props.spaceBetweenSame;
   const line = props.lineSpacing;
   if (line?.rule === 'multiple') {
     spacing.line = Math.round(line.factor * 240);

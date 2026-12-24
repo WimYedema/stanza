@@ -116,6 +116,7 @@ export async function reportTemplate(logo: Uint8Array = smallPng()): Promise<Uin
           id: 'meta',
           name: 'meta',
           basedOn: 'base',
+          paragraph: { contextualSpacing: true },
           run: { size: 20 },
         },
         {

@@ -132,6 +132,7 @@ export class GridBuilder {
         : {}),
       spaceBeforePt: look.spaceBeforePt ?? 0,
       spaceAfterPt: look.spaceAfterPt ?? 0,
+      ...(look.spaceBetweenSame === false ? { spaceBetweenSame: false } : {}),
       ...(look.lineSpacing !== undefined ? { lineSpacing: look.lineSpacing } : {}),
       ...(look.indentLeftPt !== undefined && look.indentLeftPt !== 0
         ? { indentLeftPt: look.indentLeftPt }

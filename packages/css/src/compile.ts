@@ -196,6 +196,9 @@ class Compiler {
     return [
       this.rule([fields], list),
       this.rule([`${fields} > li`], line),
+      ...(style.paragraph.spaceBetweenSame === false
+        ? this.close([`${fields} > li + li`], [`${fields} > li:has(+ li)`])
+        : []),
       this.rule([`${fields} .${RECORD_LABEL_CLASS}`], label),
       // A line has no cell to color: the value keeps the character style of its cell style alone.
       ...[...(this.stylesheet.cellStyles ?? new Map()).keys()].map((name: StyleName) =>
@@ -242,6 +245,7 @@ class Compiler {
       const selector = `.${listItem ? listItemClass(name) : paragraphClass(name)}`;
       rules.push(this.rule([selector], declarations));
     }
+    if (style.paragraph.spaceBetweenSame === false) rules.push(...this.closeRules(name));
     for (const mark of VARIANT_MARKS) {
       const variant = style.variants[mark];
       if (variant === undefined) continue;
@@ -254,6 +258,32 @@ class Compiler {
       );
     }
     return rules;
+  }
+
+  /**
+   * No space between two paragraphs in a row in a style (ADR 0183): not under the first, nor above
+   * the second. An item of a list has its spacing on the item, which also holds the lists in it.
+   */
+  private closeRules(name: StyleName): string[] {
+    const text = `.${paragraphClass(name)}`;
+    const item = `.${listItemClass(name)}`;
+    return this.close(
+      [`${text} + ${text}`, `${item} + ${item}`, `${item} > * > ${item}:first-child`],
+      [
+        `${text}:has(+ ${text})`,
+        `${item}:has(+ ${item})`,
+        // The last item of a list in an item, when an item comes after that one.
+        `${item}:has(+ ${item}) ${item}:last-child`,
+      ],
+    );
+  }
+
+  /** The paragraphs without the space above them, and those without the space under them. */
+  private close(above: readonly string[], below: readonly string[]): string[] {
+    return [
+      this.rule(above, new Map([['margin-top', '0']])),
+      this.rule(below, new Map([['margin-bottom', '0']])),
+    ];
   }
 
   private characterRule(name: StyleName): string[] {

@@ -23,6 +23,7 @@ export interface ImportedParagraphStyle {
   readonly alignment?: Alignment;
   readonly spaceBeforePt?: number;
   readonly spaceAfterPt?: number;
+  readonly spaceBetweenSame?: boolean;
   readonly lineSpacing?: LineSpacing;
   readonly indentLeftPt?: number;
 }

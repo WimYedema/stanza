@@ -16,13 +16,15 @@ import { el, option } from '../shared/dom.js';
 /** The names of the styles that Lines writes when the stylesheet does not have them. */
 const LINE_STYLE = 'record-field';
 const LABEL_STYLE = 'field-label';
-/** The properties of a line that is new: a column for the labels, and no space between the lines. */
+/**
+ * The properties of a line that is new: a column for the labels, and no space between the lines. The
+ * space after the last one is that of body (ADR 0183).
+ */
 const NEW_LINE_STYLE = {
   'based-on': 'body',
   'indent-left': 90,
   'first-line-indent': -90,
-  'space-before': 0,
-  'space-after': 0,
+  'space-between-same': false,
 };
 
 const PROPERTIES: readonly (readonly [string, string])[] = [

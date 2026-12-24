@@ -73,8 +73,15 @@ export function valueText(type: PropertyType, value: unknown): string {
   }
 }
 
+/** Names that the words of the key do not say well enough. */
+const TITLES: Readonly<Record<string, string>> = {
+  'space-between-same': 'Space between paragraphs of this style',
+};
+
 /** The name of a property for people: `space-before` is "Space before". */
 export function titleOf(key: string): string {
+  const title = TITLES[key];
+  if (title !== undefined) return title;
   const words = key.replaceAll('-', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
