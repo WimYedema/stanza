@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "A table of data becomes sections, and back"
 type: "adr"
+decided: "2026-12-24"
 items:
   - "B-415"
 number: "0179"
@@ -14,7 +15,7 @@ packages:
 refines:
   - "0176"
   - "0121"
-status: "Proposed"
+status: "Accepted"
 summary: "Turn into sections writes each row of a table of data as a section with properties, and Turn into a table does the reverse; references to the rows follow in the whole project; title=\"<field>\" on a heading names the field its sections have as title."
 topic: "Format and domain"
 ---

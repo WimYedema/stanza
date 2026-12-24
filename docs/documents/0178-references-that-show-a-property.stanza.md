@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "References that show a property"
 type: "adr"
+decided: "2026-12-24"
 items:
   - "B-408"
   - "B-409"
@@ -18,7 +19,7 @@ refines:
   - "0133"
   - "0121"
   - "0142"
-status: "Proposed"
+status: "Accepted"
 summary: "stanza:title and stanza:field show a value of this document, or with a target the text of a heading or caption or a field of a record, also in another document; shows on a record type says what references to its records show."
 topic: "Format and domain"
 ---
