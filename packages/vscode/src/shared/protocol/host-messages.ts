@@ -53,6 +53,8 @@ export interface OtherDocumentHeadings {
     readonly text: string;
     readonly number?: string;
   }[];
+  /** The captions of its figures and tables, for references that show them (ADR 0178). */
+  readonly captions?: readonly { readonly id: string; readonly text: string }[];
 }
 
 /** The longest version or date a build value may be. */
@@ -489,12 +491,18 @@ function isOtherHeading(value: unknown): boolean {
 /** The headings of another document: its path, its title and its headings. */
 function isOtherHeadings(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  const { path, title, headings } = value;
+  const { path, title, headings, captions } = value;
+  const isCaption = (each: unknown): boolean =>
+    isRecord(each) &&
+    typeof each['id'] === 'string' &&
+    NODE_ID.test(each['id']) &&
+    typeof each['text'] === 'string';
   return (
     typeof path === 'string' &&
     typeof title === 'string' &&
     Array.isArray(headings) &&
-    headings.every(isOtherHeading)
+    headings.every(isOtherHeading) &&
+    (captions === undefined || (Array.isArray(captions) && captions.every(isCaption)))
   );
 }
 

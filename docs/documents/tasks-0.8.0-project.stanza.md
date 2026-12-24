@@ -64,3 +64,32 @@ Built: the answer also holds the documents whose written views show the change, 
 Such a section is loaded as a set, whether the catalogue names it or not, and checked with its references. Views draw it, the DOCX draws the fields of its records as for a whole document (`record-drawing.ts`), and the uses of the type name it.
 
 Built: the headings that name one set are together one set, a new kind of source with the heading of each record. A set of tables and one of sections with one name is an error, as ADR 0176 says. Checks, views, the DOCX, `stanza format`, the uses of a type and `stanza records` take them through one function, `areasOf`, which gives the parts of a document whose sections are records.
+
+<!-- stanza: #nh11epr97v -->
+## W-22: The project checks and builds references that show a property
+
+- component: project
+- release: 0.8.0
+- kind: Build
+- size: S
+- items: B-408
+- contracts: core, project
+- depends-on: W-21
+- done: 2026-12-24
+
+Each reference is checked against the documents and data that were read, and is text with a link in the DOCX. A record type can say what references to its records show.
+
+Built: `properties.ts` in `project`; `property-reference-unknown` and `property-reference-empty`; `shows` on a record type. A build puts the text in before the exporter, which needed no change. The ADR index shows the numbers of the ADRs it refines.
+
+<!-- stanza: #5efvj17tsd -->
+## W-27: References follow their target to another place
+
+- component: project
+- release: 0.8.0
+- kind: Build
+- size: S
+- items: B-415
+- contracts: project
+- depends-on: W-26
+
+The documents of a project whose references point at given targets, with those references changed to others: links, numbers and properties. The words of a reference stay.

@@ -16,7 +16,9 @@ import {
   type OutlineEntry,
   type ProjectSettings,
   type Stylesheet,
+  parseRowTarget,
 } from '@stanza/core';
+import { checkProperties, projectProperties } from './properties.js';
 import {
   LEGACY_FORMAT_CODE,
   LEGACY_FORMAT_MESSAGE,
@@ -313,10 +315,24 @@ export async function loadProject(
   diagnostics.push(...checkRowReferences(documents, references, tableRows(data.sets)));
   // The views of the documents are checked against the sets just read (ADR 0111).
   const views = viewData(data.sets);
+  // What the references that show a property show, from every document and set (ADR 0178).
+  const properties = projectProperties({
+    documents,
+    settings,
+    stylesheet,
+    data: data.sets,
+    reference: views.reference,
+  });
+  const rows = tableRows(data.sets);
+  const exists = (target: string): boolean => {
+    const row = parseRowTarget(target);
+    return row === undefined ? ids.has(target) : rows.get(row.table)?.has(row.key) === true;
+  };
   // The list of terms has what a term needs, and a glossary has a list to draw from (ADR 0158).
   diagnostics.push(...checkTermsSet(settings, data.sets));
   for (const { path, document } of documents) {
     diagnostics.push(...inFile(path, checkGlossaries(document, settings)));
+    diagnostics.push(...inFile(path, checkProperties(document, properties(document), exists)));
     diagnostics.push(...inFile(path, checkDocumentViews(document, views, stylesheet.values)));
     // Their written rows are what they give now (ADR 0120).
     diagnostics.push(...inFile(path, checkWrittenViews(document, path, views, stylesheet.values)));

@@ -51,6 +51,11 @@ export interface RecordType {
   readonly fields: readonly RecordField[];
   /** The name of the field that is the key, if the type has one. */
   readonly key?: string;
+  /**
+   * The field that a reference field of another record shows of a record of this type (ADR 0178);
+   * its title when left out.
+   */
+  readonly shows?: string;
 }
 
 /** The name Stanza writes its own keys under, so no field can have it. */
@@ -150,6 +155,8 @@ export function recordKeyFromRandomBytes(bytes: Uint8Array): string {
  * Checks the record types as declared: names, keys, sequences, choices and the types a reference
  * names. A bad declaration is an `invalid-record-type` error with the path of its property.
  */
+const SHOWN_KINDS: readonly RecordFieldKind[] = ['text', 'number', 'choice'];
+
 export function validateRecordTypes(types: readonly RecordType[]): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const names = new Set(types.map((type) => type.name));
@@ -194,6 +201,14 @@ export function validateRecordTypes(types: readonly RecordType[]): readonly Diag
             `The sequence "${field.sequence}" must be a prefix followed by at least one 0.`,
           );
         }
+      }
+    }
+    if (type.shows !== undefined) {
+      const shown = recordField(type, type.shows);
+      if (shown === undefined) {
+        report(`${at}.shows`, `"${type.shows}", which it shows, is no field of "${type.name}".`);
+      } else if (!SHOWN_KINDS.includes(shown.type.kind)) {
+        report(`${at}.shows`, `A reference can only show text, a number or a choice.`);
       }
     }
     if (type.key !== undefined) {

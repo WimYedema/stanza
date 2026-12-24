@@ -15,6 +15,7 @@ import {
 } from '@stanza/core';
 import type { FigureState } from './context.js';
 import { listStyleOf, styleOf, textStyle } from './block-styles.js';
+import { PROPERTY_REF_NODE } from './schema.js';
 import { editorHeadingLabels } from './heading-labels.js';
 import { recordsIn } from './records-source.js';
 import { cellText, formOf } from './forms.js';
@@ -210,6 +211,9 @@ function styleLabel(
     case 'stanzaBlock':
       // A view draws a table, with a table style (ADR 0111).
       return isView(node) ? (styleOf(node) ?? RESERVED_TABLE_STYLE) : String(node.attrs['kind']);
+    case 'numberRef':
+    case PROPERTY_REF_NODE:
+      return 'reference';
     // The lines of a record's properties, in the author's words, not the node's (B-443).
     case RECORD_FIELDS_NODE:
       return 'properties';
@@ -594,7 +598,8 @@ export function referencesTo(doc: EditorNode, id: string): readonly ReferencePla
           return mark.type.name === 'link' && typeof href === 'string' && href.endsWith(`#${id}`);
         });
       const place = { block: index, pos, text: shorten(block.textContent.trim()) };
-      if (node.type.name === 'numberRef' && target === id) found.push(place);
+      const computed = node.type.name === 'numberRef' || node.type.name === PROPERTY_REF_NODE;
+      if (computed && target === id) found.push(place);
       else if (linked) {
         if (pos !== linkEnd) found.push(place);
         linkEnd = pos + node.nodeSize;

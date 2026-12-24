@@ -9,6 +9,7 @@ import {
   type RowSuggestion,
 } from '@stanza/core';
 import type { CommandResult, EditorCommand, EditorTerm, StanzaEditor } from '@stanza/editor';
+import type { PropertyChoice } from './properties.js';
 
 /**
  * The list for "Make reference" (ADR 0069): the headings of the document, and after them those of
@@ -26,6 +27,9 @@ import type { CommandResult, EditorCommand, EditorTerm, StanzaEditor } from '@st
  * this document, the headings and each table under a heading of their own, indented under it.
  */
 
+/** A property of this document as the list offers it, with its value. */
+type OwnProperty = PropertyChoice & { readonly text: string };
+
 export interface ReferencePickerHost {
   /** The editor, or nothing while there is none. */
   editor(): StanzaEditor | undefined;
@@ -37,6 +41,8 @@ export interface ReferencePickerHost {
   otherHeadings?(): readonly OtherDocumentHeadings[];
   /** The document with its record headings in the style they are drawn in, for their numbers. */
   styled?(document: Document): Document;
+  /** The properties of this document that have a value, a group of their own (ADR 0178). */
+  properties?(): readonly OwnProperty[];
   /** The terms of the project, a group of their own (ADR 0158). */
   terms?(): readonly EditorTerm[] | undefined;
 }
@@ -56,7 +62,24 @@ const INDENT_PX = 12;
 type Entry =
   | { readonly kind: 'block'; readonly suggestion: ReferenceSuggestion }
   | { readonly kind: 'row'; readonly suggestion: RowSuggestion }
-  | { readonly kind: 'term'; readonly suggestion: TermSuggestion };
+  | { readonly kind: 'term'; readonly suggestion: TermSuggestion }
+  | { readonly kind: 'property'; readonly suggestion: PropertySuggestion };
+
+/** A property of this document, with how its name or value matched what is typed. */
+interface PropertySuggestion extends OwnProperty {
+  readonly match?: 'contains';
+}
+
+function propertySuggestions(
+  properties: readonly OwnProperty[],
+  query: string,
+): readonly PropertySuggestion[] {
+  const wanted = query.replace(/\s+/g, ' ').trim().toLowerCase();
+  if (wanted === '') return properties;
+  return properties
+    .filter((each) => `${each.label} ${each.text}`.toLowerCase().includes(wanted))
+    .map((each) => ({ ...each, match: 'contains' as const }));
+}
 
 /** A term of the project as the list offers it (ADR 0158), with how it matched what is typed. */
 interface TermSuggestion {
@@ -133,6 +156,7 @@ export function createReferencePicker(
   let rows: readonly RowCandidate[] = [];
   let others: readonly OtherDocumentHeadings[] = [];
   let terms: readonly EditorTerm[] = [];
+  let own: readonly OwnProperty[] = [];
   let selected = '';
   let replaces: string | undefined;
   let shown: readonly Entry[] = [];
@@ -146,6 +170,10 @@ export function createReferencePicker(
 
   function commandOf(entry: Entry): EditorCommand {
     const replacing = replaces !== undefined ? { replaces } : {};
+    if (entry.kind === 'property') {
+      const { property } = entry.suggestion;
+      return { type: 'insert-property-reference', property, ...replacing };
+    }
     if (entry.kind === 'term') {
       // A use of a term is a reference to its record (ADR 0158), named by the term.
       const { target, term } = entry.suggestion;
@@ -207,11 +235,13 @@ export function createReferencePicker(
     item.id = `reference-${String(index)}`;
     item.setAttribute('role', 'option');
     const text =
-      entry.kind === 'term'
-        ? entry.suggestion.term.term
-        : entry.kind === 'row'
-          ? rowText(entry.suggestion)
-          : blockText(entry.suggestion);
+      entry.kind === 'property'
+        ? `${entry.suggestion.label}: ${entry.suggestion.text}`
+        : entry.kind === 'term'
+          ? entry.suggestion.term.term
+          : entry.kind === 'row'
+            ? rowText(entry.suggestion)
+            : blockText(entry.suggestion);
     item.textContent = text;
     item.title =
       entry.kind === 'term' && entry.suggestion.term.lines.length > 0
@@ -298,6 +328,15 @@ export function createReferencePicker(
       }
     }
     if (!termsFirst) termEntries();
+    const properties = propertySuggestions(own, input.value);
+    if (properties.length > 0) {
+      items.push(note('group', 'Properties of this document'));
+      for (const suggestion of properties) {
+        const entry: Entry = { kind: 'property', suggestion };
+        items.push(option(entry, entries.length, 1));
+        entries.push(entry);
+      }
+    }
     shown = entries;
     active = 0;
     const looking = input.value.trim() !== '';
@@ -350,7 +389,8 @@ export function createReferencePicker(
       rows = (headings === undefined ? [] : (host.rows?.(headings) ?? [])).filter(
         (row) => !targets.has(`${row.table}/${encodeURIComponent(row.key)}`),
       );
-      others = host.otherHeadings?.() ?? [];
+      own = host.properties?.() ?? [];
+      others = (host.otherHeadings?.() ?? []).filter((other) => other.headings.length > 0);
       if (options?.replaces !== undefined) {
         if (
           headings === undefined ||

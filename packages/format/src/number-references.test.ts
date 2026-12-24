@@ -72,9 +72,9 @@ describe('a reference with computed text (ADR 0102)', () => {
   });
 
   it('keeps the bracket text of a value Stanza does not compute yet, and says so', () => {
-    const parsed = parseDocument('---\nstanza-format: 2\n---\n\nBy ![title](stanza:title).\n');
+    const parsed = parseDocument('---\nstanza-format: 2\n---\n\nBy ![page](stanza:page).\n');
     expect(parsed.diagnostics.map((d) => d.code)).toEqual(['computed-value-unsupported']);
-    expect(parsed.document.blocks[0]).toMatchObject({ content: [{ text: 'By title.' }] });
+    expect(parsed.document.blocks[0]).toMatchObject({ content: [{ text: 'By page.' }] });
   });
 
   it('needs a target with a number, in the same document', () => {

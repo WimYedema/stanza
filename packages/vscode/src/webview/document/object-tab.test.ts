@@ -778,3 +778,34 @@ stanza-format: 1
     expect(root.textContent).toContain('Give the sections at this level properties');
   });
 });
+
+describe('what a reference shows (ADR 0178)', () => {
+  it('is chosen in place, from what its target has', () => {
+    const element = document.createElement('div');
+    document.body.append(element);
+    tab = createObjectTab(root, {
+      ...host,
+      editor: () => editor,
+      stylesheet: () => editor.getStylesheet(),
+      visible: () => visible,
+      documentPanel: () => properties,
+      dataSets: () => [],
+      recordTypes: () => types,
+      referenceChoices: () => [{ property: 'title', label: 'Title' }],
+    });
+    editor.setPosition({ block: 1, offset: 16 });
+    tab.refresh();
+    const choice = root.querySelector<HTMLSelectElement>(
+      '[aria-label="What this reference shows"]',
+    );
+    if (choice === null) throw new Error(`No choice: ${root.textContent}`);
+    expect([...choice.options].map((each) => each.text)).toEqual([
+      'Text you typed',
+      'Number',
+      'Title',
+    ]);
+    choice.value = 'title';
+    choice.dispatchEvent(new Event('change'));
+    expect(editor.getReferenceAt()).toMatchObject({ shows: 'title', text: 'Design' });
+  });
+});

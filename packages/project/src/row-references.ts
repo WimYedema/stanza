@@ -76,7 +76,7 @@ export function checkRowReferences(
       if (message === undefined) continue;
       found.push({
         severity: 'error',
-        code: 'broken-reference',
+        code: reference.property === true ? 'property-reference-unknown' : 'broken-reference',
         message,
         path: reference.path,
         ...(reference.blockId !== undefined ? { nodeId: reference.blockId } : {}),

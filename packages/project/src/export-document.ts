@@ -1,5 +1,11 @@
 import { referredRows, tableRows } from './row-references.js';
-import { applyDefaults, indexProjectReferences, indexReferences } from '@stanza/core';
+import {
+  applyDefaults,
+  indexProjectReferences,
+  indexReferences,
+  drawProperties,
+} from '@stanza/core';
+import { projectProperties } from './properties.js';
 import { exportDocx } from '@stanza/export-docx';
 import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
 import { drawDocumentRecords, withRecordLinks, withoutOwnKeys } from './record-drawing.js';
@@ -110,19 +116,28 @@ export async function documentBytes(
     stylesheet,
   );
   const effective = {
-    ...drawDocumentRecords(
-      withoutOwnKeys(
-        withColumnAlignments(
-          drawDocumentViews(glossary.document, views, stylesheet.values),
+    ...drawProperties(
+      drawDocumentRecords(
+        withoutOwnKeys(
+          withColumnAlignments(
+            drawDocumentViews(glossary.document, views, stylesheet.values),
+            settings.recordTypes ?? [],
+          ),
           settings.recordTypes ?? [],
         ),
+        settings.documentTypes ?? [],
         settings.recordTypes ?? [],
+        stylesheet.values,
+        views.reference,
+        { path: documentPath, place: views.place ?? (() => undefined) },
       ),
-      settings.documentTypes ?? [],
-      settings.recordTypes ?? [],
-      stylesheet.values,
-      views.reference,
-      { path: documentPath, place: views.place ?? (() => undefined) },
+      projectProperties({
+        documents: loaded.documents,
+        settings,
+        stylesheet,
+        data: loaded.data,
+        reference: views.reference,
+      })(found.document),
     ),
     meta: withBuildValues(
       applyDefaults(settings, found.document.meta),

@@ -56,3 +56,16 @@ Built: with W-11, since the new kind of source did not compile without it. The s
 The record type is written into `stanza.yaml`, or a file of its own, and saved, as for a whole document. It refuses while `stanza.yaml` has unsaved changes.
 
 Built: `makeSectionData` writes the type file and then the document, with one message and Undo for both. Sections of a type whose own set is a table or a data file get a set of their own, since a set is of one kind.
+
+<!-- stanza: #3pbgdyc9bv -->
+## W-28: The host turns a table into sections and back
+
+- component: vscode-host
+- release: 0.8.0
+- kind: Build
+- size: M
+- items: B-415
+- contracts: protocol.ts, format, project
+- depends-on: W-26, W-27
+
+The message, the change of the document, of the other documents and of the project's files, and one Undo for all. It refuses while one of them has unsaved changes, and names it.

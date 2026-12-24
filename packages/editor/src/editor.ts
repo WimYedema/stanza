@@ -96,6 +96,13 @@ import {
   type EditorRecords,
   type RecordView,
 } from './record-sections.js';
+import {
+  PROPERTY_REF_CSS,
+  PropertyRefView,
+  referenceAt,
+  type PropertyReader,
+  type ReferenceAt,
+} from './property-refs.js';
 import { recordPartAt, type RecordList } from './records-source.js';
 import { FIGURE_CSS, FigureView, type DiagramPanel } from './figure-view.js';
 import { NUMBER_REF_CSS, NumberRefView } from './number-ref-view.js';
@@ -483,6 +490,8 @@ export interface StanzaEditorOptions {
   readonly drawView?: ViewDrawer;
   /** The project's terms (ADR 0158), for the glossary and the hover of their uses. */
   readonly terms?: readonly EditorTerm[];
+  /** What the references that show a property show (ADR 0178), as the project was last read. */
+  readonly properties?: PropertyReader;
   /** Called when a row of a view is opened with Ctrl or Cmd and a click, with its record's source. */
   readonly onOpenRecord?: (source: RecordSource) => void;
   /**
@@ -534,6 +543,10 @@ export interface StanzaEditor {
   setLinkSchemes(schemes: LinkSchemes): void;
   /** Draws the views again with the project's data as it is now (ADR 0111). */
   setViewDrawer(drawer: ViewDrawer | undefined): void;
+  /** Takes what the references that show a property show now (ADR 0178), and draws them again. */
+  setProperties(reader: PropertyReader | undefined): void;
+  /** The reference at the cursor: a link to a block or row, or one with computed text. */
+  getReferenceAt(): ReferenceAt | undefined;
   /** Takes the project's terms (ADR 0158): the glossaries are drawn again, and their uses say them. */
   setTerms(terms: readonly EditorTerm[] | undefined): void;
   /** Draws the forms again with the record types of the project as they are now (ADR 0113). */
@@ -729,6 +742,7 @@ function compile(stylesheet: Stylesheet): { css: string; diagnostics: readonly D
             SELECTION_PATH_CSS(SCOPE_CLASS),
             BREAK_CSS(SCOPE_CLASS),
             NUMBER_REF_CSS(SCOPE_CLASS),
+            PROPERTY_REF_CSS(SCOPE_CLASS),
           ].join('\n'),
     diagnostics,
   };
@@ -767,6 +781,7 @@ export function stanzaExtensions(
     readonly terms: () => readonly EditorTerm[] | undefined;
     readonly titles: () => LinkTitles;
   } = { terms: () => undefined, titles: () => () => undefined },
+  properties: () => PropertyReader | undefined = () => undefined,
 ): Extensions {
   return [
     ...schemaExtensions(schemes, glossary.titles),
@@ -793,6 +808,7 @@ export function stanzaExtensions(
     CaptionNumbers.configure({ stylesheet }),
     SelectionPath.configure({ stylesheet }),
     NumberRefView.configure({ stylesheet, records }),
+    PropertyRefView.configure({ read: properties, records }),
     // Before the keys of the editor, so that Enter and Tab can take a suggestion (item 220).
     NumberSuggestionsPlugin.configure({ stylesheet, records, changed: numberSuggestions }),
     TypingShortcuts.configure({ stylesheet, notice, typed: shortcutTyped }),
@@ -815,6 +831,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
   let linkSchemes = options.linkSchemes ?? {};
   let viewDrawer = options.drawView;
   let terms = options.terms;
+  let { properties } = options;
   let titles = termTitles(terms);
   let recordTypes = options.recordTypes ?? [];
   let records = options.records;
@@ -866,6 +883,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
           },
         },
         { terms: () => terms, titles: () => titles },
+        () => properties,
       ),
       Sections.configure({
         changed: (ids) => {
@@ -1001,6 +1019,11 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       viewDrawer = drawer;
       editor.view.dispatch(editor.state.tr.setMeta('views', true));
     },
+    setProperties(reader) {
+      properties = reader;
+      editor.view.dispatch(editor.state.tr.setMeta('properties', true));
+    },
+    getReferenceAt: () => referenceAt(editor.state, stylesheet),
     setTerms(next) {
       terms = next;
       titles = termTitles(next);

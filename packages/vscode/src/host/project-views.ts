@@ -1,5 +1,5 @@
 /** What the document editor's webview is sent of the loaded project, as plain data. */
-import { collectBlockIds, documentHeadings, type ProjectSettings } from '@stanza/core';
+import { collectBlockIds, documentHeadings, type ProjectSettings, blockTitles } from '@stanza/core';
 import type { LoadedProject } from '@stanza/project';
 import type { InlineDiagnostic, MetadataField, OtherDocumentHeadings } from '../shared/protocol.js';
 
@@ -19,24 +19,34 @@ export function usedIds(loaded: LoadedProject, own: string): readonly string[] {
 
 /**
  * The headings of the other documents of the project, in its order, for the list of references
- * (ADR 0073, B-125): each document by its title, or by its path when it has none.
+ * (ADR 0073, B-125): each document by its title, or by its path when it has none; and the captions
+ * of its figures and tables, which a reference can show (ADR 0178).
  */
 export function otherHeadings(loaded: LoadedProject, own: string): OtherDocumentHeadings[] {
   const stylesheet = loaded.stylesheet ?? {};
   return loaded.documents
     .filter((entry) => entry.path !== own)
-    .map((entry) => ({
+    .map((entry) => {
+      const shown = documentHeadings(entry.document, stylesheet);
+      const headings = new Set<string>(shown.map((heading) => heading.id));
+      const captions = [...blockTitles(entry.document)]
+        .filter(([id]) => !headings.has(id))
+        .map(([id, text]) => ({ id, text }));
+      return { entry, shown, captions };
+    })
+    .map(({ entry, shown, captions }) => ({
       path: entry.path,
       title: entry.document.meta.title ?? entry.path,
-      headings: documentHeadings(entry.document, stylesheet).map((heading) => ({
+      headings: shown.map((heading) => ({
         id: heading.id,
         kind: 'heading' as const,
         level: heading.level,
         text: heading.text,
         ...(heading.number !== undefined ? { number: heading.number } : {}),
       })),
+      ...(captions.length > 0 ? { captions } : {}),
     }))
-    .filter((entry) => entry.headings.length > 0);
+    .filter((entry) => entry.headings.length > 0 || 'captions' in entry);
 }
 
 /** What the checks of the project say about one of its documents, for the editor to show. */

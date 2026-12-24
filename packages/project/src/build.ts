@@ -1,5 +1,11 @@
 import { referredRows, tableRows } from './row-references.js';
-import { applyDefaults, isSafeRelativePath, type ReviewProtection } from '@stanza/core';
+import {
+  applyDefaults,
+  isSafeRelativePath,
+  type ReviewProtection,
+  drawProperties,
+} from '@stanza/core';
+import { projectProperties } from './properties.js';
 import { exportDocx } from '@stanza/export-docx';
 import { applyProjectChecks } from './checks.js';
 import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
@@ -108,6 +114,14 @@ export async function buildProject(
     options.revisions,
   );
   const views = viewData(loaded.data);
+  // What the references that show a property show (ADR 0178).
+  const properties = projectProperties({
+    documents: loaded.documents,
+    settings,
+    stylesheet,
+    data: loaded.data,
+    reference: views.reference,
+  });
   // Git is read once for the build, not for each document (ADR 0153).
   const information = await readBuildInformation(options.information);
   // The rows that references point at get bookmarks (ADR 0121), also those that only a reference
@@ -123,19 +137,22 @@ export async function buildProject(
     // The effective metadata has the project's defaults filled in, and the views are drawn as
     // tables from the data that was read (ADR 0111).
     const effective = {
-      ...drawDocumentRecords(
-        withoutOwnKeys(
-          withColumnAlignments(
-            drawDocumentViews(glossary.document, views, stylesheet.values),
+      ...drawProperties(
+        drawDocumentRecords(
+          withoutOwnKeys(
+            withColumnAlignments(
+              drawDocumentViews(glossary.document, views, stylesheet.values),
+              settings.recordTypes ?? [],
+            ),
             settings.recordTypes ?? [],
           ),
+          settings.documentTypes ?? [],
           settings.recordTypes ?? [],
+          stylesheet.values,
+          views.reference,
+          { path, place: views.place ?? (() => undefined) },
         ),
-        settings.documentTypes ?? [],
-        settings.recordTypes ?? [],
-        stylesheet.values,
-        views.reference,
-        { path, place: views.place ?? (() => undefined) },
+        properties(document),
       ),
       meta: withBuildValues(applyDefaults(settings, document.meta), information, stylesheet.values),
     };

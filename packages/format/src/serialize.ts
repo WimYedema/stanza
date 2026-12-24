@@ -16,6 +16,8 @@ import {
   type Mark,
   type Table,
   type TableCell,
+  hasPropertyReference,
+  propertyAtom,
 } from '@stanza/core';
 import { formatAnnotation } from './annotation.js';
 import {
@@ -40,11 +42,15 @@ export function serializeDocument(document: Document): string {
 }
 
 /**
- * Format 3 for a document with records under a heading (ADR 0176), format 2 for one with a figure
+ * Format 3 for a document with records under a heading (ADR 0176) or a reference that shows a
+ * property (ADR 0178), format 2 for one with a figure
  * or a computed reference (ADR 0102), else format 1.
  */
 export function documentFormatVersion(document: Document): number {
-  if (document.blocks.some((block) => block.type === 'heading' && block.records !== undefined)) {
+  const records = document.blocks.some(
+    (block) => block.type === 'heading' && block.records !== undefined,
+  );
+  if (records || hasPropertyReference(document)) {
     return DOCUMENT_FORMAT_VERSION;
   }
   return document.blocks.some((block) => block.type === 'figure') || hasNumberReference(document)
@@ -319,6 +325,10 @@ function closer(mark: Mark, html: boolean): string {
   }
 }
 
+/** What a reference with computed text names, after `stanza:` (ADRs 0102, 0178). */
+const atomOf = (run: Exclude<Inline, { type: 'text' }>): string =>
+  run.type === 'number' ? `number:${run.target}` : propertyAtom(run);
+
 function sameRuns(a: readonly Inline[], b: readonly Inline[]): boolean {
   return (
     a.length === b.length &&
@@ -328,7 +338,7 @@ function sameRuns(a: readonly Inline[], b: readonly Inline[]): boolean {
         other !== undefined &&
         (run.type === 'text'
           ? other.type === 'text' && run.text === other.text
-          : other.type === 'number' && run.target === other.target && run.label === other.label) &&
+          : other.type !== 'text' && atomOf(run) === atomOf(other) && run.label === other.label) &&
         run.marks.length === other.marks.length &&
         run.marks.every((mark, i) => {
           const counterpart = other.marks[i];
@@ -376,9 +386,9 @@ function renderInlines(runs: readonly Inline[], context: Context, html: boolean)
       out += opener(mark, html);
       stack.push(mark);
     }
-    if (run.type === 'number') {
+    if (run.type !== 'text') {
       // `![label](stanza:number:id)`, in the notation of ADR 0081 (ADR 0102).
-      out += `![${escapeText(run.label, context, false, true)}](stanza:number:${run.target})`;
+      out += `![${escapeText(run.label, context, false, true)}](stanza:${atomOf(run)})`;
       continue;
     }
     out += run.marks.some((mark) => mark.type === 'code')

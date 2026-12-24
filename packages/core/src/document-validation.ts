@@ -7,7 +7,7 @@ import {
   LIST_STYLES,
   defaultHeadingStyle as headingStyle,
 } from './default-styles.js';
-import { CAPTION_STYLE, collectCaptionEntries, numberTargets } from './captions.js';
+import { CAPTION_STYLE, collectCaptionEntries, numberTargets, captionOf } from './captions.js';
 import { FIGURE_STYLE, figureSrcPath, hasFigureExtension } from './figure.js';
 import { diagramSourceProblems } from './diagram.js';
 import { isDiagram } from './document.js';
@@ -163,7 +163,7 @@ export function validateDocument(
     const reported = new Set<string>();
     for (const run of content) {
       // A computed reference is a link of its own (ADR 0102).
-      if (run.type === 'number' && run.marks.some((m) => m.type === 'link' || m.type === 'code')) {
+      if (run.type !== 'text' && run.marks.some((m) => m.type === 'link' || m.type === 'code')) {
         report(
           'error',
           'number-reference-mark',
@@ -641,7 +641,7 @@ export function validateDocument(
     }
     report(
       'error',
-      'broken-reference',
+      broken.property === true ? 'property-reference-unknown' : 'broken-reference',
       row !== undefined
         ? `The reference "${broken.text}" points at a row of ${row.table}, which is not a table in ${scope}.`
         : isNodeId(broken.target)
@@ -651,6 +651,21 @@ export function validateDocument(
       broken.blockId,
     );
   }
+  // A title that shows a title could go round in a circle, so it cannot yet (ADR 0178, B-409).
+  document.blocks.forEach((block, blockIndex) => {
+    const [content, place] =
+      block.type === 'heading' ? [block.content, 'heading'] : [captionOf(block) ?? [], 'caption'];
+    for (const run of content) {
+      if (run.type !== 'property') continue;
+      report(
+        'error',
+        'property-reference-place',
+        `The reference "${run.label}" shows a property, which a ${place} cannot hold yet; type the text, or put it in a paragraph.`,
+        `blocks[${String(blockIndex)}]`,
+        block.id,
+      );
+    }
+  });
   // A computed reference shows the number of its target, which needs one (ADRs 0102, 0133).
   const numbers = numberTargets(document, stylesheet);
   for (const reference of index.references) {

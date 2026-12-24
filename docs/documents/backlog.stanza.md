@@ -876,18 +876,21 @@ A document can have two or more parts, each with styles of its own: the body, th
 
 - size: L
 - release: 0.8.0
+- done: 2026-12-24
 
 One kind of inline reference that shows a property of its target, kept up to date, in place of four items merged on 2026-12-13 (B-176, B-199, B-200 and B-321): a value of the document's own metadata, such as its number (ADR 0081), which since ADR 0109 is a record of its document type's metadata record type; the title of a heading or the caption of a figure or table; and a field of a record that a reference names, also in a view (the column Refines of `adr-index` could show numbers). Document format 2 and the atoms of ADRs 0102 and 0133, `stanza:<property>[:<name>][:<target>]`, are built and carry it. The ADR decides the form of each, whether a title may point into another document, as a number may not, and the default a record type gives, such as `shows: number`. Then build it for top-level paragraphs, with the editor showing the value and the field on hover, and the DOCX the value, and the rows written into a file following it (ADR 0120). An unknown field is a diagnostic; the label is never shown in place of a value.
 
 22-12-2026: At least the refinement of this ticket in 0.8.
 
+Built: References that show a property (ADR 0178): a value of this document, the title of a heading, figure, table or record, or a field of a record, also in another document, in paragraphs, lists and cells. To check by hand: type @ and choose a property of the document; put the cursor in a reference to a risk and choose what it shows in the Properties tab.
+
 <!-- stanza: #6pzgvp5s5c -->
-### B-409: References to properties in headings, lists and cells
+### B-409: References to properties in headings and captions
 
 - size: M
 - depends-on: B-408
 
-B-408 in every other place inline text can be: headings, list items and table cells, with the table of contents, the navigation and the DOCX agreeing, and marks, references and the source kept through editing, the clipboard and round trips. What B-200 asked for.
+B-408 in headings and captions, with the table of contents, the navigation and the DOCX agreeing. A title that shows a title can go round in a circle, which has to be found and refused. What B-200 asked for; lists and cells came with B-408 (ADR 0178).
 
 <!-- stanza: #8z7rczgp9h -->
 ## Theme: Pipeline (CLI, no editor)

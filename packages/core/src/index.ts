@@ -616,3 +616,17 @@ export { alignColumns, columnAlignments } from './column-align.js';
 export { cellIsBlank, fillsByHand, isSpaceToFill } from './column-fill.js';
 export { HINT_SINCE, isLaterVersion, newHintKinds } from './hint-versions.js';
 export { REVISIONS_SET, REVISION_TYPE, revisionRecords, type VersionTag } from './revisions.js';
+export { hasPropertyReference } from './inlines.js';
+export {
+  blockTitles,
+  drawProperties,
+  parsePropertyAtom,
+  propertyAtom,
+  propertyLabel,
+  propertyTexts,
+  type PropertyName,
+  type PropertySources,
+  type PropertyTarget,
+  type PropertyText,
+} from './property-references.js';
+export type { PlacedProperty } from './references.js';

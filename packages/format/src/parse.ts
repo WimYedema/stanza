@@ -26,6 +26,7 @@ import {
   type ListItemBlock,
   type Mark,
   type TableCell,
+  parsePropertyAtom,
 } from '@stanza/core';
 import MarkdownIt, { type Token } from 'markdown-it';
 import { parseAnnotation, type Annotation } from './annotation.js';
@@ -888,6 +889,13 @@ function inlineRuns(
         if (atom !== undefined && isNodeId(id)) {
           // The number of a figure or table (ADR 0102); the label only names it.
           runs.push({ type: 'number', target: id, label: altText(child), marks: [...marks] });
+          break;
+        }
+        const shown =
+          atom === undefined ? undefined : parsePropertyAtom(atom.slice(STANZA_ATOM.length));
+        if (shown !== undefined) {
+          // A property of this document or of a target (ADR 0178); the label only names it.
+          runs.push({ type: 'property', ...shown, label: altText(child), marks: [...marks] });
           break;
         }
         if (atom !== undefined) {

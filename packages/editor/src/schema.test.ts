@@ -54,6 +54,7 @@ describe('the schema against the vocabulary of core', () => {
       'note',
       'figure',
       'numberRef',
+      'propertyRef',
       'recordFields',
       'recordField',
       'recordChoice',

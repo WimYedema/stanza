@@ -159,9 +159,10 @@ function readField(name: string, map: Data, path: string, report: Report): Recor
 }
 
 function readRecordType(name: string, map: Data, path: string, report: Report): RecordType {
-  checkKeys(map, ['label', 'key', 'fields'], path, report);
+  checkKeys(map, ['label', 'key', 'shows', 'fields'], path, report);
   const label = readString(map, 'label', path, report);
   const key = readString(map, 'key', path, report);
+  const shows = readString(map, 'shows', path, report);
   const fields: RecordField[] = [];
   if (map['fields'] === undefined) {
     report('missing-property', 'A record type needs its "fields".', path);
@@ -181,6 +182,7 @@ function readRecordType(name: string, map: Data, path: string, report: Report): 
     label: label ?? defaultLabel(name),
     fields,
     ...(key !== undefined ? { key } : {}),
+    ...(shows !== undefined ? { shows } : {}),
   };
 }
 

@@ -569,8 +569,9 @@ export function drawView(
 }
 
 /**
- * The text of references to the records of these sets: the record's `title` when its type has
- * one (as the built-in field of a set of documents), otherwise its key.
+ * The text of references to the records of these sets: the field that their type `shows` (ADR
+ * 0178), else the record's `title` when its type has one (as the built-in field of a set of
+ * documents), otherwise its key.
  */
 export function referenceTexts(sets: Iterable<CheckedSet>): ReferenceText {
   const titles = new Map<string, Map<string, string>>();
@@ -578,7 +579,7 @@ export function referenceTexts(sets: Iterable<CheckedSet>): ReferenceText {
     let byKey = titles.get(set.type.name);
     if (byKey === undefined) titles.set(set.type.name, (byKey = new Map<string, string>()));
     for (const record of set.records) {
-      const title = record.values.get('title');
+      const title = record.values.get(set.type.shows ?? 'title');
       if (record.key !== undefined && typeof title === 'string' && title !== '') {
         byKey.set(record.key, title);
       }

@@ -92,3 +92,43 @@ Built: `records="…"`, with `set` and `body`, is read and written on a heading 
 As `planRecordSetup` does for a whole document (ADR 0127): from the document and a heading, the record type with its fields taken from the lines of the headings, the keys, and what changes in the document. It writes nothing. The page shows the plan and the host carries it out, so both use this.
 
 Built: `offerSectionData` says what a heading can be given and plans it, `recordTypeOfSections` finds a type of the project that fits, `sectionTypeFields` gives the fields of a new one, and `withSectionData` and `withoutSectionData` change the document and take it back.
+
+<!-- stanza: #achakmghdd -->
+## W-21: A reference that shows a property
+
+- component: format
+- release: 0.8.0
+- kind: Contract
+- size: M
+- items: B-408
+- contracts: core, format
+- done: 2026-12-24
+
+The atoms `stanza:title` and `stanza:field:<name>`, with or without a target, in the model, read and written, in document format 3 (ADR 0178). What each shows is worked out in one place, for the build and the editor.
+
+Built: `PropertyReference` in `core`, with `parsePropertyAtom` and `propertyAtom`. `propertyTexts` gives what a reference shows, or why it shows nothing, from metadata, titles and sets as plain data. `drawProperties` gives a document with the text in place.
+
+<!-- stanza: #j52rmzh6at -->
+## W-25: The field that a heading gives, by its name
+
+- component: format
+- release: 0.8.0
+- kind: Contract
+- size: S
+- items: B-415
+- contracts: core, format
+
+`title="<field>"` in the annotation of a heading with `records` names the field that the headings below give, when the type has no field `title` (ADR 0179). Every place that reads, writes, checks or edits such records takes the name from the rule, not the word `title`.
+
+<!-- stanza: #33qq172xt6 -->
+## W-26: A table of data as sections, and back
+
+- component: format
+- release: 0.8.0
+- kind: Contract
+- size: M
+- items: B-415
+- contracts: format
+- depends-on: W-25
+
+From a document and a table or heading, the plan of the other form, or what is in the way, with the target that each reference gets. It writes nothing. The page shows the plan and the host carries it out.
