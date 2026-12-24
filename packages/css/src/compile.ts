@@ -383,7 +383,14 @@ class Compiler {
     // per item, the label of its field in a header column and the value beside it.
     const fields = `${table}.${RECORD_FIELDS_CLASS}`;
     const padding = pt(style.cellPaddingPt ?? 0);
-    const list: Declarations = new Map([['list-style', 'none']]);
+    // The space and the indent that a browser gives a list would push it out of the margins (B-474).
+    const list: Declarations = new Map([
+      ['list-style', 'none'],
+      ['box-sizing', 'border-box'],
+      ['margin-top', '0'],
+      ...(style.spaceAfterPt === undefined ? [['margin-bottom', '0'] as const] : []),
+      ['padding', '0'],
+    ]);
     if (outerBorder !== undefined) list.set('border', outerBorder);
     rules.push(this.rule([fields], list));
     // A line holds its text and its label (ADR 0137); the label stands in the column on the left.

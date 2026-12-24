@@ -7,7 +7,13 @@ import {
 } from '@stanza/core';
 import { projectProperties } from './properties.js';
 import { exportDocx } from '@stanza/export-docx';
-import { hasErrors, inFile, withoutRepeats, type ProjectDiagnostic } from './diagnostics.js';
+import {
+  hasErrors,
+  inFile,
+  ofDrawn,
+  withoutRepeats,
+  type ProjectDiagnostic,
+} from './diagnostics.js';
 import { drawDocumentRecords, withRecordLinks, withoutOwnKeys } from './record-drawing.js';
 import { drawDocumentViews, plainDataSets, viewData } from './views.js';
 import { drawDocumentGlossary, withGlossaryRows } from './glossary.js';
@@ -163,7 +169,7 @@ export async function documentBytes(
   });
   // The exporter checks the document again, so its findings repeat those of loading.
   const known = new Set(loaded.diagnostics.map((d) => JSON.stringify([d.file, d.code, d.message])));
-  const diagnostics = withoutRepeats(inFile(documentPath, result.diagnostics)).filter(
+  const diagnostics = withoutRepeats(inFile(documentPath, ofDrawn(result.diagnostics))).filter(
     (d) => !known.has(JSON.stringify([d.file, d.code, d.message])),
   );
   if (result.bytes === undefined || hasErrors(diagnostics)) {

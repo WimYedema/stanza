@@ -355,7 +355,15 @@ describe('compileStylesheetToCss', () => {
       ),
     );
     const fields = '.stanza-document .stanza-t-table.stanza-record-fields';
-    expect(rule(text, fields)).toEqual(['list-style: none;', 'border: 0.75pt solid #BFBFBF;']);
+    // As wide as the text and no wider, whatever a browser gives a list (B-474).
+    expect(rule(text, fields)).toEqual([
+      'list-style: none;',
+      'box-sizing: border-box;',
+      'margin-top: 0;',
+      'margin-bottom: 0;',
+      'padding: 0;',
+      'border: 0.75pt solid #BFBFBF;',
+    ]);
     expect(rule(text, `${fields} > li + li`)).toEqual(['border-top: 0.5pt solid #BFBFBF;']);
     // A line holds its text and its label (ADR 0137); a line with an empty value keeps its height.
     expect(rule(text, `${fields} > li`)).toEqual([
