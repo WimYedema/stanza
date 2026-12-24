@@ -40,6 +40,22 @@ function recordListeners(target: Window | Document): void {
   );
 }
 
+/**
+ * Records the timers that the script starts from now on, to stop them after the test: the tabs draw
+ * a moment after a change, and by then the page of the test, or jsdom itself, may be gone.
+ */
+function recordTimers(): void {
+  const start = globalThis.setTimeout;
+  const recorded = (...args: Parameters<typeof setTimeout>): ReturnType<typeof setTimeout> => {
+    const timer = start(...args);
+    cleanups.push(() => {
+      clearTimeout(timer);
+    });
+    return timer;
+  };
+  vi.stubGlobal('setTimeout', recorded);
+}
+
 /** Loads the webview script on a fresh page, with what it sends kept and frames run by hand. */
 async function startWebview(): Promise<{
   readonly sent: WebviewMessage[];
@@ -49,6 +65,7 @@ async function startWebview(): Promise<{
   vi.resetModules();
   recordListeners(window);
   recordListeners(document);
+  recordTimers();
   const html = buildHtml({ nonce: 'test', scriptUri: 'webview.js', cspSource: 'test:' });
   document.documentElement.innerHTML = new DOMParser().parseFromString(
     html,
