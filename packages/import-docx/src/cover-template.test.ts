@@ -144,6 +144,8 @@ describe('importCoverTemplate (ADR 0094)', () => {
       alignment: 'center',
       color: 'test-color-1',
     });
+    // Word's "Don't add space between paragraphs of the same style" (ADR 0183).
+    expect(byName.get('test-meta')).toMatchObject({ spaceBetweenSame: false });
     // The borders of the table have no color of their own, so they are black.
     expect(imported.colors).toEqual([
       ['test-color-1', '#AA3300'],

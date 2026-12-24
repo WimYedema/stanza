@@ -66,6 +66,15 @@ describe('paragraphProps', () => {
     });
   });
 
+  it('turns the space between paragraphs of a style into contextual spacing (ADR 0183)', () => {
+    expect(paragraphProps(tokens, { spaceBetweenSame: false })).toEqual({
+      contextualSpacing: true,
+    });
+    expect(paragraphProps(tokens, { spaceBetweenSame: true })).toEqual({
+      contextualSpacing: false,
+    });
+  });
+
   it('maps a positive first-line indent and fixed line spacing', () => {
     expect(
       paragraphProps(tokens, { firstLineIndentPt: 18, lineSpacing: { rule: 'exactly', pt: 14 } }),

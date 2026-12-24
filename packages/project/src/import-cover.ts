@@ -55,6 +55,7 @@ function paragraphStyleLines(style: ImportedParagraphStyle): string[] {
     ...(style.alignment !== undefined ? [`alignment: ${style.alignment}`] : []),
     ...(style.spaceBeforePt !== undefined ? [`space-before: ${String(style.spaceBeforePt)}`] : []),
     ...(style.spaceAfterPt !== undefined ? [`space-after: ${String(style.spaceAfterPt)}`] : []),
+    ...(style.spaceBetweenSame === false ? ['space-between-same: false'] : []),
     ...(spacing === undefined
       ? []
       : [

@@ -36,6 +36,7 @@ describe('the list of style properties', () => {
     const paragraph = [
       'space-before',
       'space-after',
+      'space-between-same',
       'indent-left',
       'first-line-indent',
       'line-spacing',
@@ -87,6 +88,7 @@ describe('the list of style properties', () => {
     };
     const paragraph: Required<ParagraphProps> = {
       spaceBeforePt: 1,
+      spaceBetweenSame: true,
       spaceAfterPt: 1,
       lineSpacing: { rule: 'multiple', factor: 1 },
       indentLeftPt: 1,

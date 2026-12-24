@@ -113,6 +113,8 @@ export const PARAGRAPH_PROPERTIES: readonly ParagraphProperty[] = [
     ...paragraph('space-after', 'spaceAfterPt', pt('non-negative')),
     places: ['paragraph-style', 'table-style', 'note-style'],
   },
+  // Word's "Don't add space between paragraphs of the same style", the other way round (ADR 0183).
+  paragraph('space-between-same', 'spaceBetweenSame', flag),
   paragraph('indent-left', 'indentLeftPt', pt('non-negative')),
   paragraph('first-line-indent', 'firstLineIndentPt', pt('any')),
   paragraph('line-spacing', 'lineSpacing', { kind: 'line-spacing' }),

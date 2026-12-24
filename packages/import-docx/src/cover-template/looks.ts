@@ -144,6 +144,10 @@ export class Looks {
     if (before !== undefined) next.spaceBeforePt = before;
     const after = twipsToPt(spacing?.attrs['after']);
     if (after !== undefined) next.spaceAfterPt = after;
+    const contextual = childOf(properties, 'contextualSpacing');
+    if (contextual !== undefined) {
+      next.spaceBetweenSame = ['0', 'false', 'off'].includes(contextual.attrs['val'] ?? '');
+    }
     const line = spacing?.attrs['line'];
     if (line !== undefined && /^\d+$/.test(line)) {
       const rule = spacing?.attrs['lineRule'] ?? 'auto';

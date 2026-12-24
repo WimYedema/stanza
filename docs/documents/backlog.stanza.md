@@ -600,8 +600,11 @@ Built: as ADR 0172 decides. `fill="- - by-hand"` in a table's annotation is read
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-24
 
 A paragraph property that leaves out the space before and after a paragraph beside one of the same style, as "Don't add space between paragraphs of the same style" does in Word. The properties of a record drawn as lines (ADR 0180) then stand close together, with space after the last one; now the text after them stands as close as the lines do. It would also serve lists and addresses. An ADR first, as it is a new property. Found while building B-361.
+
+Built: as ADR 0183 decides. A paragraph style may set `space-between-same: false`, in the style editor "Space between paragraphs of this style". It works for text, for lists, also nested ones, and for the properties of a record drawn as lines, in the editor and in the DOCX. "Lines" in the style editor makes the style of a line with it, with the space of body after the last line. The import of a cover reads it.
 
 <!-- stanza: #e4z1xpaq41 -->
 ### B-473: Cell styles by the text of a plain table

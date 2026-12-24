@@ -31,6 +31,8 @@ export type Alignment = 'left' | 'center' | 'right' | 'justify';
 export interface ParagraphProps {
   readonly spaceBeforePt?: number;
   readonly spaceAfterPt?: number;
+  /** `false` leaves out the space between two paragraphs in a row in this style (ADR 0183). */
+  readonly spaceBetweenSame?: boolean;
   readonly lineSpacing?: LineSpacing;
   readonly indentLeftPt?: number;
   /** Signed: a negative value is a hanging indent. */

@@ -437,6 +437,16 @@ describe('compileStylesheetToCss', () => {
 });
 
 describe('the properties of a record as lines (ADR 0180)', () => {
+  it('stand close together in a style that says so, and keep the space around them (ADR 0183)', () => {
+    const of = (line: string): string => css(sheet('', `  body: {}\n  line: { ${line} }\n`));
+    const text = of('space-before: 3, space-after: 8, space-between-same: false');
+    const line = '.stanza-document .stanza-p-line';
+    expect(rule(text, line)).toContain('margin-bottom: 8pt;');
+    expect(text).toContain(`${line} + .stanza-p-line,`);
+    expect(text).toContain(`${line}:has(+ .stanza-p-line),`);
+    expect(of('space-after: 8')).not.toContain(':has(+ .stanza-p-line)');
+  });
+
   it('draw a value with a cell style without its color (ADR 0181)', () => {
     const text = css(
       sheet(
