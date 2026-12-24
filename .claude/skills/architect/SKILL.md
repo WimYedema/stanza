@@ -50,7 +50,7 @@ A new release is first added to the values of `release` in `docs/stanza.yaml`. T
 ```stanza-view
 data: tasks
 written: false
-fields: [number, title, component, kind, size, items, depends-on, done]
+fields: [number, title, component, kind, size, items, depends-on, done, steps, tokens]
 filter: { release: '0.8.0' }
 sort: [number]
 ```
@@ -64,7 +64,8 @@ Run `npm run docs:fix` and `npm run docs:check` afterwards. Present the plan to 
 - A contract is what a component offers and what it may use. It is held by something that fails: an import rule, a typed entry point, a contract test, the message trace. A contract only in prose is a wish; propose the check.
 - In a review or a plan, look for a change that reaches past a contract: an import of another component's internals, a webview reading host state it was not sent, a message sent and handled with different shapes. Name it, and say which contract it breaks.
 - When a contract must change, the change is a Contract task and, for a contract in the components ADR, a new ADR that refines it (ADR 0005: accepted ADRs are not rewritten). Keep it short, about 2 KB, plain English.
-- When a task finishes, its pull request changes only its own task sections and items (ADR 0150), with `- done: YYYY-MM-DD`. An item is done when all its tasks are.
+- When a task finishes, its pull request changes only its own task sections and items (ADR 0150), with `- done: YYYY-MM-DD`, and with the `steps` and `tokens` that `node scripts/task-tokens.mjs <branch>` prints. A task done in a cloud session is not in the local transcripts: leave the two fields out, do not estimate them. An item is done when all its tasks are.
+- At the release, compare the tasks: steps against size, to calibrate the estimates, and tokens per step for each component. A high or rising value says that the component is too large or that its contracts leak.
 
 ## What you do not do
 

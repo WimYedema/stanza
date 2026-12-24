@@ -10,6 +10,7 @@ Stanza is a VS Code editor and toolchain for documents in a Markdown dialect, wi
 - `npm run examples` builds the example projects; `npm run docs:fix` assigns IDs in `docs/`.
 - `node scripts/module-map.mjs [folder]` (`npm run map`) prints each source file with the first sentence of the comment that describes it: read it before opening files to find where something lives. A new source file starts with a doc comment that says what it holds; `docs:check` fails without one.
 - `node scripts/trace-message.mjs <type>` lists where a message between the extension host and a webview is declared, sent and handled; with no type, the declared ones never sent or handled, which is part of `npm run check`.
+- `node scripts/task-tokens.mjs <branch>` sums the steps and tokens of a branch from the local transcripts of Claude Code, for the fields of its task (B-458); it finds nothing for a cloud session.
 - `node scripts/cover-rows.mjs <project or stylesheet>` prints where the cover rows of each page template sit on the page and what is in them; check a cover layout with it before rendering anything in Word.
 
 ## Packages
