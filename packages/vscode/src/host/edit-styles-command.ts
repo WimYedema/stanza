@@ -21,6 +21,7 @@ const KINDS: readonly unknown[] = [
   'character-style',
   'table-style',
   'break-style',
+  'note-style',
 ];
 
 /** The style to select, from the argument of the command, or nothing for anything else. */

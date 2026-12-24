@@ -6,9 +6,11 @@ import {
   propertiesAt,
   propertyState,
   breakStyles,
+  noteStylesOfKinds,
   resolveTableStyle,
   type Border,
   type BreakStyle,
+  type NoteStyle,
   type Diagnostic,
   type PropertyPlace,
   type PropertyState,
@@ -21,7 +23,11 @@ import {
   type VariantMark,
 } from '@stanza/core';
 import { DEFAULT_VARIANTS } from '@stanza/format';
-import type { StyleUseCount, StylesWebviewMessage } from '../../shared/styles-protocol.js';
+import type {
+  StyleKind,
+  StyleUseCount,
+  StylesWebviewMessage,
+} from '../../shared/styles-protocol.js';
 import type { Entry, Family } from './families.js';
 import { el, option } from '../shared/dom.js';
 import {
@@ -53,13 +59,12 @@ import { TABLE_PARTS, partTitle, type TablePart } from './table-parts.js';
  * so the focus stays where it is when the file comes back (ADR 0037).
  */
 
-type StyleKind = 'paragraph-style' | 'character-style' | 'table-style' | 'break-style';
-
 const FAMILY_OF: Record<StyleKind, StyleFamily> = {
   'paragraph-style': 'paragraph',
   'character-style': 'character',
   'table-style': 'table',
   'break-style': 'break',
+  'note-style': 'note',
 };
 
 /** The first level of the breadcrumb. */
@@ -68,6 +73,7 @@ const FAMILY_TITLE: Record<StyleKind, string> = {
   'character-style': 'Character styles',
   'table-style': 'Table styles',
   'break-style': 'Break styles',
+  'note-style': 'Note styles',
 };
 
 export interface PanelOptions {
@@ -99,7 +105,7 @@ export interface ShowContext {
 
 export interface Panel {
   /**
-   * Shows a paragraph, character, table or break style, or hides the panel for anything else, and says
+   * Shows a paragraph, character, table, break or note style, or hides the panel for anything else, and says
    * whether it is shown. The same style is updated in place.
    */
   show(entry: Entry | undefined, stylesheet: Stylesheet, context?: ShowContext): boolean;
@@ -210,6 +216,23 @@ export function specsOf(kind: StyleKind, family: Family): readonly Spec[] {
         excludes: rule,
       },
       { ...rule, title: 'Rule', group: 'Break', type: BORDER, excludes: text },
+    ];
+  }
+  if (kind === 'note-style') {
+    const note = (key: string, read: (style: NoteStyle) => unknown): Spec => ({
+      title: titleOf(key),
+      group: 'Note',
+      path: [key],
+      type: typeAt('note-style', key),
+      read,
+    });
+    return [
+      note('border', (s) => s.border),
+      note('background', (s) => s.background),
+      note('padding', (s) => s.paddingPt),
+      note('space-after', (s) => s.spaceAfterPt),
+      note('label-style', (s) => s.labelStyle),
+      note('paragraph-style', (s) => s.paragraphStyle),
     ];
   }
   type Table = Stylesheet['tableStyles'] extends ReadonlyMap<StyleName, infer T> ? T : never;
@@ -401,6 +424,7 @@ export function createPanel({
     const sheet = current.stylesheet;
     if (current.kind === 'table-style') return sheet.tableStyles;
     if (current.kind === 'break-style') return breakStyles(sheet);
+    if (current.kind === 'note-style') return noteStylesOfKinds(sheet);
     return current.kind === 'character-style' ? sheet.characterStyles : sheet.paragraphStyles;
   };
   const style = () => (current === undefined ? undefined : named().get(current.name));
@@ -429,10 +453,11 @@ export function createPanel({
           openToken,
         );
       case 'style-name':
-        return styleNameControl(
-          () => [...(current?.stylesheet.paragraphStyles.keys() ?? [])],
-          commit,
-        );
+        return styleNameControl(() => {
+          const sheet = current?.stylesheet;
+          const styles = type.of === 'character' ? sheet?.characterStyles : sheet?.paragraphStyles;
+          return [...(styles?.keys() ?? [])];
+        }, commit);
       default:
         return textControl(commit, String, (text) => text.trim() || null);
     }
@@ -917,7 +942,8 @@ export function createPanel({
         entry?.kind !== 'paragraph-style' &&
         entry?.kind !== 'character-style' &&
         entry?.kind !== 'table-style' &&
-        entry?.kind !== 'break-style'
+        entry?.kind !== 'break-style' &&
+        entry?.kind !== 'note-style'
       ) {
         current = undefined;
         builtKey = undefined;

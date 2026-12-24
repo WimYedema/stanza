@@ -592,6 +592,23 @@ describe('the appearance of a style', () => {
   });
 });
 
+describe('a note (B-435)', () => {
+  it('opens the style editor at the frame of its kind', () => {
+    editor.setDocument(
+      parseDocument('---\nstanza-format: 1\n---\n\n> [!WARNING]\n> Hot.\n').document,
+    );
+    editor.setPosition({ block: 0, offset: 0 });
+    tab.refresh();
+    const note = [...root.querySelectorAll('section')].find(
+      (each) => each.querySelector('[aria-label="Kind of note"]') !== null,
+    );
+    note?.querySelectorAll('button').forEach((each) => {
+      if (each.textContent === 'Edit style') each.click();
+    });
+    expect(host.editStyle).toHaveBeenCalledWith('note-style', 'warning');
+  });
+});
+
 describe('records in their other form (ADR 0179)', () => {
   it('opens a form under More, asks the host, and changes what is asked', () => {
     editor.setDocument(

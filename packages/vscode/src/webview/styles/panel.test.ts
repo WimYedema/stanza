@@ -414,6 +414,7 @@ describe('the link to Uses in project (ADR 0107)', () => {
       'character-style': {},
       'table-style': {},
       'break-style': {},
+      'note-style': {},
     });
     expect(link?.hidden).toBe(false);
     link?.click();
@@ -684,6 +685,39 @@ describe('a break style (ADR 0117)', () => {
   });
 });
 
+describe('a note style (B-435)', () => {
+  it('shows what the kind takes from note, and sets a property of its own', () => {
+    const warning: Entry = {
+      family: 'notes',
+      kind: 'note-style',
+      name: 'warning',
+      label: 'Warning',
+      basedOn: 'note',
+    };
+    panel.show(warning, stylesheet, { builtIn: true });
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe('Note styles › Warning');
+    expect(specsOf('note-style', 'notes').map((spec) => spec.title)).toEqual([
+      'Border',
+      'Background',
+      'Padding',
+      'Space after',
+      'Label style',
+      'Paragraph style',
+    ]);
+    expect(root.querySelector('.inherited')?.textContent).toContain('Padding');
+    change(control('Padding', 'input'), '10');
+    expect(send).toHaveBeenLastCalledWith({
+      type: 'set',
+      path: ['note-styles', 'warning', 'padding'],
+      value: 10,
+    });
+    const styles = (label: string): string[] =>
+      [...control(label, 'select').options].map((each) => each.value);
+    expect(styles('Paragraph style')).toContain('heading-1');
+    expect(styles('Label style')).not.toContain('heading-1');
+  });
+});
+
 describe('a built-in style', () => {
   it('says that the file does not have it yet, and offers no Delete', () => {
     panel.show(entry('body'), stylesheet, { builtIn: true });
@@ -707,6 +741,7 @@ describe('the uses in the project', () => {
       'character-style': {},
       'table-style': {},
       'break-style': {},
+      'note-style': {},
     });
     expect(uses()).toBe('3 blocks in 2 documents.');
     panel.show(entry('body'), stylesheet);

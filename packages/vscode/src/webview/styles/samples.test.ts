@@ -82,6 +82,7 @@ describe('the samples of the Styles view (ADR 0107)', () => {
       'contents 2',
       'tables 2',
       'breaks 1',
+      'notes 5',
       'characters 1',
     ]);
   });
@@ -183,11 +184,11 @@ describe('the samples of the Styles view (ADR 0107)', () => {
   it('filters by Find, with the groups that match open', () => {
     toggle('text').click();
     samples.setFind('NOTE');
-    expect(groups()).toEqual(['text 1']);
+    expect(groups()).toEqual(['text 1', 'notes 1']);
     samples.setFind('nothing');
     expect(root.textContent).toBe('No style matches “nothing”.');
     samples.setFind('');
-    expect(groups()).toHaveLength(8);
+    expect(groups()).toHaveLength(9);
   });
 
   it('opens the form for a new style in the group, based on its first style', () => {
@@ -274,6 +275,25 @@ describe('the parts of a table style in its sample (ADR 0107)', () => {
     expect(body?.querySelector('.stanza-break > .break-line')).not.toBeNull();
     scene.click();
     expect(samples.selected()).toMatchObject({ kind: 'break-style', name: 'break', builtIn: true });
+  });
+
+  it('draws each kind of note in its frame, one without a style as built in (B-435)', () => {
+    samples.show(
+      parseStylesheet(
+        `${SOURCE}note-styles:\n  note: { padding: 4, paragraph-style: table-text }\n  aside: { based-on: note, label: Aside }\n`,
+      ).stylesheet,
+    );
+    expect(groups()).toContain('notes 6');
+    const about = (name: string): string | null | undefined =>
+      sample(`note-style:${name}`).querySelector('.about')?.textContent;
+    expect(about('note')).toBeUndefined();
+    expect(about('warning')).toBe('built in · based on note');
+    expect(about('aside')).toBe('based on note');
+    const frame = sample('note-style:aside').querySelector('.sample-body > aside');
+    expect(frame?.className).toBe('stanza-note-aside');
+    expect(frame?.querySelector('p')?.className).toBe('stanza-p-table-text');
+    sample('note-style:warning').click();
+    expect(samples.selected()).toMatchObject({ kind: 'note-style', name: 'warning' });
   });
 
   it('draws a derived table in the cell style it inherits', () => {

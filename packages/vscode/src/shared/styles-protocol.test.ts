@@ -256,6 +256,7 @@ describe('the messages of the Styles view (ADR 0107)', () => {
         'character-style': {},
         'table-style': { table: { blocks: 0, documents: 0, inherited: 0 } },
         'break-style': { break: { blocks: 1, documents: 1, inherited: 0 } },
+        'note-style': { tip: { blocks: 1, documents: 1, inherited: 0 } },
       },
     };
     expect(parseStylesHostMessage(usage)).toEqual(usage);

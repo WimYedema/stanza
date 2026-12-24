@@ -5,6 +5,10 @@ import {
   BUILT_IN_BREAK_STYLE,
   DEFAULT_BREAK_STYLE,
   breakStyles,
+  noteStyles,
+  noteStylesOfKinds,
+  BUILT_IN_NOTE_STYLE,
+  DEFAULT_NOTE_STYLE,
   isStyleName,
   withBuiltInStyles,
   type CheckLevel,
@@ -12,6 +16,7 @@ import {
   type StyleName,
   type Stylesheet,
   type VariantMark,
+  type ColorValue,
 } from '@stanza/core';
 import {
   addTitleBlock,
@@ -57,6 +62,7 @@ const FAMILY: Record<StyleKind, StyleFamily> = {
   'character-style': 'character',
   'table-style': 'table',
   'break-style': 'break',
+  'note-style': 'note',
 };
 
 /** A style to select in the style editor of a stylesheet (ADR 0054). */
@@ -159,6 +165,35 @@ export function useCounts(
 }
 
 /**
+ * The stylesheet with the built-in style of notes written into it. Its colors go into the tokens,
+ * since a style names a token: one that has the color already, else a new one.
+ */
+function withNoteWritten(text: string, sheet: Stylesheet): string {
+  let next = text;
+  const taken = new Map(sheet.tokens.colors);
+  const token = (color: ColorValue | undefined, wanted: string): string => {
+    if (color?.kind !== 'hex') return color?.name ?? wanted;
+    const same = [...taken].find(([, hex]) => hex.toUpperCase() === color.hex.toUpperCase());
+    if (same !== undefined) return same[0];
+    let name = wanted;
+    for (let count = 2; taken.has(name); count += 1) name = `${wanted}-${String(count)}`;
+    taken.set(name, color.hex);
+    const added = setProperty(next, ['tokens', 'colors', name], color.hex);
+    if (added.ok) next = added.text;
+    return name;
+  };
+  const { border, background, paddingPt, spaceAfterPt } = BUILT_IN_NOTE_STYLE;
+  const value = {
+    border: { width: border?.widthPt ?? 1, color: token(border?.color, 'note') },
+    background: token(background, 'note-surface'),
+    padding: paddingPt ?? 0,
+    'space-after': spaceAfterPt ?? 0,
+  };
+  const written = setProperty(next, ['note-styles', String(DEFAULT_NOTE_STYLE)], value);
+  return written.ok ? written.text : text;
+}
+
+/**
  * A change to a built-in style that the file leaves out (ADR 0102, ADR 0103) first writes the whole
  * built-in style into the file, so that it looks as before apart from the change (ADR 0107).
  */
@@ -173,6 +208,17 @@ export function withBuiltInWritten(text: string, path: readonly string[]): strin
     const written = setProperty(text, ['break-styles', name], {
       text: BUILT_IN_BREAK_STYLE.text ?? '',
     });
+    return written.ok ? written.text : text;
+  }
+  if (section === 'note-styles') {
+    // A kind of note without a style of its own (B-435) is drawn as `note`, and so starts there.
+    const sheet = parseStylesheet(text).stylesheet;
+    if (!isStyleName(name) || sheet.noteStyles?.has(name) === true) return text;
+    const style = noteStylesOfKinds(sheet).get(name);
+    if (style === undefined) return text;
+    if (name === DEFAULT_NOTE_STYLE) return withNoteWritten(text, sheet);
+    const value = { label: style.label ?? name, 'based-on': String(DEFAULT_NOTE_STYLE) };
+    const written = setProperty(text, ['note-styles', name], value);
     return written.ok ? written.text : text;
   }
   if (section !== 'paragraph-styles') return text;
@@ -227,7 +273,7 @@ export function requestStyleSelection(uri: vscode.Uri, selection: StyleSelection
   sessions.get(key)?.deliverSelection();
 }
 
-/** The styles of a kind; the break styles with the built-in one, which a new style can be based on. */
+/** The styles of a kind; the break and note styles with the built-in one, which a new style can be based on. */
 function stylesOf(sheet: Stylesheet, kind: StyleKind): ReadonlyMap<StyleName, unknown> {
   switch (kind) {
     case 'paragraph-style':
@@ -238,6 +284,8 @@ function stylesOf(sheet: Stylesheet, kind: StyleKind): ReadonlyMap<StyleName, un
       return sheet.tableStyles;
     case 'break-style':
       return breakStyles(sheet);
+    case 'note-style':
+      return noteStyles(sheet);
   }
 }
 
@@ -255,6 +303,8 @@ function usesOfFamily(
       return usage.tableStyles;
     case 'break':
       return usage.breakStyles;
+    case 'note':
+      return usage.noteStyles;
   }
 }
 
@@ -471,6 +521,7 @@ class StylesSession {
         'character-style': useCounts(usage.characterStyles),
         'table-style': useCounts(usage.tableStyles),
         'break-style': useCounts(usage.breakStyles),
+        'note-style': useCounts(usage.noteStyles),
       },
     });
     if (this.usesShown !== undefined) await this.sendUses(this.usesShown.kind, this.usesShown.name);

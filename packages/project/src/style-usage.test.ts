@@ -30,6 +30,8 @@ table-styles:
   table-grid: { based-on: table, cell-style: table-text }
 break-styles:
   scene: { paragraph-style: note, text: '* * *' }
+note-styles:
+  warning: { based-on: note, label-style: status, paragraph-style: table-text }
 `).stylesheet;
 
 const text = (value: string, marks: Text['marks'] = []): Text => ({
@@ -51,7 +53,7 @@ const doc = (path: string, ...blocks: Block[]): LoadedDocument => ({
 
 /** The uses of a style as `kind path` and `via`, for short assertions. */
 const usesOf = (
-  family: 'paragraphStyles' | 'characterStyles' | 'tableStyles' | 'breakStyles',
+  family: 'paragraphStyles' | 'characterStyles' | 'tableStyles' | 'breakStyles' | 'noteStyles',
   documents: readonly LoadedDocument[],
   name: string,
 ): string[] =>
@@ -66,6 +68,24 @@ describe('styleUsage', () => {
     expect(usage.paragraphStyles.get('note' as never)).toEqual([]);
     expect([...usage.characterStyles.keys()]).toEqual(['status', 'status-high']);
     expect([...usage.tableStyles.keys()]).toEqual(['table', 'table-grid']);
+  });
+
+  it('counts a note for its kind, and what its style names for its label and text (B-435)', () => {
+    const note = (kind: 'warning' | 'tip'): Block => ({
+      type: 'note',
+      kind,
+      blocks: [paragraph('P') as never, paragraph('Q', { style: 'warning-note' }) as never],
+    });
+    const documents = [doc('a.stanza.md', note('warning'), note('tip'))];
+    const at = 'a.stanza.md:blocks[0]';
+    expect(usesOf('noteStyles', documents, 'warning')).toEqual([`default ${at}`]);
+    expect(usesOf('noteStyles', documents, 'tip')).toEqual(['default a.stanza.md:blocks[1]']);
+    expect(usesOf('noteStyles', documents, 'note')).toHaveLength(2);
+    expect(usesOf('characterStyles', documents, 'status')).toEqual([`default ${at}`]);
+    expect(usesOf('paragraphStyles', documents, 'table-text')).toEqual([`default ${at}.blocks[0]`]);
+    expect(usesOf('paragraphStyles', documents, 'warning-note')).toContain(
+      `direct ${at}.blocks[1]`,
+    );
   });
 
   it('counts a block without a style as a default use of the style of its kind', () => {

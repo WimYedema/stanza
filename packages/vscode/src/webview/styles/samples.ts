@@ -1,10 +1,17 @@
-import { resolveTableStyle, type StyleName, type Stylesheet } from '@stanza/core';
+import {
+  NOTE_KINDS,
+  resolveNoteStyle,
+  resolveTableStyle,
+  type StyleName,
+  type Stylesheet,
+} from '@stanza/core';
 import {
   BREAK_CLASS,
   LIST_CLASS,
   SCOPE_CLASS,
   breakClass,
   characterClass,
+  noteClass,
   listItemClass,
   paragraphClass,
   tableClass,
@@ -22,7 +29,7 @@ import {
 } from './style-groups.js';
 
 /**
- * The samples of the Styles view (ADR 0107): every paragraph, table, break and character style
+ * The samples of the Styles view (ADR 0107): every paragraph, table, break, note and character style
  * once, in groups that can be collapsed, each sample labelled with its label, name and base and
  * drawn with the CSS of the stylesheet on real content where there is some. They are read-only; a click or
  * Enter selects a style for the inspector. A table style is selected with one of its parts, by
@@ -147,6 +154,22 @@ export function createSamples(options: SamplesOptions): Samples {
     return [el('p', body, 'The end of one part.'), line, el('p', body, 'The start of the next.')];
   }
 
+  /** A note in its frame, headed by its label, with its text in the paragraph style of the style. */
+  function noteBody(sample: Sample): HTMLElement {
+    const kind = NOTE_KINDS.find((each) => each === sample.name) ?? 'note';
+    const resolved =
+      stylesheet === undefined ? undefined : resolveNoteStyle(stylesheet, kind, sample.name);
+    const note = el('aside', noteClass(sample.name));
+    note.append(
+      el(
+        'p',
+        paragraphClass(resolved?.paragraphStyle ?? ('body' as StyleName)),
+        'The pumps stand still while the filters are changed.',
+      ),
+    );
+    return note;
+  }
+
   function tableBody(sample: Sample): HTMLElement {
     const cellStyle = cellStyleOf(sample.name);
     const table = el('table', tableClass(sample.name));
@@ -243,7 +266,9 @@ export function createSamples(options: SamplesOptions): Samples {
               ? tableBody(sample)
               : sample.kind === 'character-style'
                 ? characterBody(sample)
-                : paragraphBody(sample),
+                : sample.kind === 'note-style'
+                  ? noteBody(sample)
+                  : paragraphBody(sample),
           ]),
     );
     item.append(label, body);
@@ -269,6 +294,7 @@ export function createSamples(options: SamplesOptions): Samples {
   /** The style a new one of the group is based on: its first style, built in or not. */
   function baseFor(group: SampleGroup, kind: StyleKind): string | undefined {
     if (kind === 'character-style' || kind === 'break-style') return undefined;
+    if (kind === 'note-style') return 'note';
     const first = all.find(
       (sample) => sample.group === group && sample.kind === kind && !sample.builtIn,
     );

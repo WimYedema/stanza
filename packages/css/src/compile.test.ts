@@ -429,6 +429,16 @@ describe('compileStylesheetToCss', () => {
 });
 
 describe('notes (ADR 0157)', () => {
+  it('draw the frame of a style that a note names, after those of the kinds (B-435)', () => {
+    const text = css(
+      sheet('note-styles:\n  note: { padding: 6 }\n  aside: { based-on: note, label: Aside }\n'),
+    );
+    expect(rule(text, '.stanza-document .stanza-note-aside')).toEqual(['padding: 6pt;']);
+    expect(text.indexOf('.stanza-note-aside')).toBeGreaterThan(
+      text.indexOf('.stanza-note-caution'),
+    );
+  });
+
   it('draw the frame of each kind from its note style, and its label', () => {
     const text = css(
       sheet(

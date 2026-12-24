@@ -2,7 +2,8 @@ import { Extension } from '@tiptap/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection, type EditorState } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
-import { NOTE_KINDS, type NoteKind } from '@stanza/core';
+import { NOTE_KINDS, type NoteKind, type StyleName } from '@stanza/core';
+import { styleOf } from './block-styles.js';
 
 /**
  * Notes in the editor (ADR 0157): typing `>` and a space at the start of a paragraph offers the
@@ -26,6 +27,8 @@ export interface NoteSuggestions {
 export interface NoteAt {
   readonly pos: number;
   readonly kind: NoteKind;
+  /** The style that its annotation names, when it is not that of its kind. */
+  readonly style?: StyleName;
 }
 
 interface State {
@@ -87,7 +90,8 @@ export function noteAt(state: EditorState): NoteAt | undefined {
     const node: EditorNode = $from.node(depth);
     if (node.type.name !== 'note') continue;
     const kind = NOTE_KINDS.find((each) => each === node.attrs['kind']) ?? 'note';
-    return { pos: $from.before(depth), kind };
+    const style = styleOf(node);
+    return { pos: $from.before(depth), kind, ...(style !== undefined ? { style } : {}) };
   }
   return undefined;
 }

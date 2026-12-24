@@ -844,8 +844,11 @@ Built in part (ADR 0157): the file, the editor and the checks. A GitHub alert, `
 - size: S
 - depends-on: B-420
 - release: 0.8.0
+- done: 2026-12-24
 
 The style editor shows paragraph, character, table and break styles; note styles (ADR 0157) are edited in the stylesheet's text. Show them as a family of their own, with a sample of a frame per kind, their border, background, padding, label and the two styles, and + Add; a token that a note style uses opens it. In the document editor, the paragraphs of a note take the note style's paragraph style, as they do in the DOCX.
+
+Built: Notes are a group of the Styles view, with the five kinds in their frames and any other note style. A kind that the stylesheet has no style for is shown as `note` draws it, and its first change writes a style for it. Edit style is beside the kind of a note in the Properties tab. In the document editor the paragraphs of a note and its label are in the note style's paragraph style, and a style that a note names is drawn. The uses of a style now count notes and what is in them, which they left out.
 
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references

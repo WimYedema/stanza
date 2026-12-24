@@ -7,7 +7,7 @@ import {
   type Stylesheet,
 } from './stylesheet.js';
 
-export type StyleFamily = 'paragraph' | 'character' | 'table' | 'break';
+export type StyleFamily = 'paragraph' | 'character' | 'table' | 'break' | 'note';
 
 /** The styles that every stylesheet must define (ADR 0006), which cannot be deleted. */
 export function isReservedStyle(family: StyleFamily, name: StyleName): boolean {
@@ -39,6 +39,7 @@ export function styleReferences(
     character: stylesheet.characterStyles,
     table: stylesheet.tableStyles,
     break: stylesheet.breakStyles ?? new Map(),
+    note: stylesheet.noteStyles ?? new Map(),
   };
   for (const [other, style] of bases[family]) {
     if (style.basedOn === name) found.push(`The ${family} style "${other}" is based on it.`);

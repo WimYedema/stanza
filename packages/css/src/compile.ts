@@ -4,6 +4,7 @@ import {
   NOTE_KINDS,
   breakStyles,
   resolveBreakStyle,
+  noteStyles,
   resolveNoteStyle,
   resolveCharacterStyle,
   resolveParagraphStyle,
@@ -394,9 +395,9 @@ class Compiler {
    * round, the background, the padding and the space under it, and the label that heads it in its
    * character style, or bold.
    */
-  private noteRules(kind: (typeof NOTE_KINDS)[number]): string[] {
-    const style = resolveNoteStyle(this.stylesheet, kind);
-    const selector = `.${noteClass(kind)}`;
+  private noteRules(kind: (typeof NOTE_KINDS)[number], own?: StyleName): string[] {
+    const style = resolveNoteStyle(this.stylesheet, kind, own);
+    const selector = `.${noteClass(own ?? kind)}`;
     const frame: Declarations = new Map();
     const color = style.border === undefined ? undefined : this.color(style.border.color);
     if (style.border !== undefined && color !== undefined) {
@@ -411,6 +412,9 @@ class Compiler {
       style.labelStyle === undefined
         ? undefined
         : resolveCharacterStyle(this.stylesheet, style.labelStyle);
+    // The label is a line of the note's text, as in the DOCX, before its own look.
+    const line = resolveParagraphStyle(this.stylesheet, style.paragraphStyle ?? BODY_STYLE);
+    if (line !== undefined) this.text(line.text, label);
     if (labelText === undefined) label.set('font-weight', '700');
     else this.text(labelText, label);
     return [this.rule([selector], frame), this.rule([`${selector}::before`], label)];
@@ -446,6 +450,10 @@ class Compiler {
     for (const name of this.stylesheet.tableStyles.keys()) rules.push(...this.tableRules(name));
     for (const name of breakStyles(this.stylesheet).keys()) rules.push(...this.breakRules(name));
     for (const kind of NOTE_KINDS) rules.push(...this.noteRules(kind));
+    // A style that a note names in its annotation, after those of the kinds, which it wins over.
+    for (const name of noteStyles(this.stylesheet).keys()) {
+      if (!NOTE_KINDS.some((kind) => kind === name)) rules.push(...this.noteRules('note', name));
+    }
     return `${rules.join('\n\n')}\n`;
   }
 }

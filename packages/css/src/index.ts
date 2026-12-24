@@ -13,6 +13,7 @@ export {
   characterClass,
   listItemClass,
   markClass,
+  noteClass,
   paragraphClass,
   tableClass,
 } from './class-names.js';

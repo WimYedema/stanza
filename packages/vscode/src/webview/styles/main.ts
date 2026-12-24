@@ -235,9 +235,10 @@ const theme = createThemePanel({
         samples.select('table-style', place.style, true, place.part);
         return;
       case 'break-style':
+      case 'note-style':
         showView('styles');
         showPart('samples');
-        samples.select('break-style', place.style, true);
+        samples.select(place.kind, place.style, true);
         return;
       case 'page-layout':
         part = place.area === 'cover' ? 'cover' : 'body';
@@ -245,8 +246,6 @@ const theme = createThemePanel({
         showView('layout');
         if (latest !== undefined) drawParts(latest);
         return;
-      // Note styles are edited in the stylesheet's text until the style editor has them.
-      case 'note-style':
       case 'diagrams':
         return;
     }
@@ -285,9 +284,11 @@ const entryOf = (sample: Sample): Entry => ({
       ? 'tables'
       : sample.kind === 'break-style'
         ? 'breaks'
-        : sample.kind === 'character-style'
-          ? 'characters'
-          : paragraphFamily(sample.name),
+        : sample.kind === 'note-style'
+          ? 'notes'
+          : sample.kind === 'character-style'
+            ? 'characters'
+            : paragraphFamily(sample.name),
   kind: sample.kind,
   name: sample.name,
   label: sample.label,
