@@ -402,6 +402,97 @@ The text of the first item.
   });
 });
 
+describe('records under headings that say so (ADR 0176)', () => {
+  const type = (name: string, label: string): RecordType => ({
+    name,
+    label,
+    fields: [
+      { name: 'title', label: 'Title', type: { kind: 'text' }, required: true },
+      { name: 'size', label: 'Size', type: { kind: 'text' }, required: false },
+    ],
+  });
+  const types = [type('need', 'Need'), type('risk', 'Risk')];
+  const NOTE = `---
+stanza-format: 3
+---
+
+# Note
+
+<!-- stanza: #n1abcdefgh records="need" set="needs" -->
+## Needs
+
+<!-- stanza: #n2abcdefgh -->
+### Sign in once
+
+- size: M
+
+<!-- stanza: #n3abcdefgh records="risk" -->
+## Risks
+
+<!-- stanza: #n4abcdefgh -->
+### Late
+
+<!-- stanza: #n5abcdefgh -->
+### Costly
+`;
+  const NEEDS: DataSetView = {
+    name: 'needs',
+    catalogued: true,
+    hasErrors: false,
+    type: { name: 'need', label: 'Need', fields: [] },
+    records: [],
+  };
+  let note: StanzaEditor;
+
+  beforeEach(() => {
+    const element = document.createElement('div');
+    document.body.append(element);
+    note = createStanzaEditor({
+      element,
+      stylesheet,
+      document: parseDocument(NOTE).document,
+      recordTypes: types,
+      records: { types },
+    });
+  });
+  afterEach(() => {
+    note.destroy();
+  });
+
+  it('gives the record at the cursor with the set its section names, and none in the prose', () => {
+    const openData = vi.fn();
+    note.setPosition({ block: 3, offset: 0 });
+    const record = note.getRecordAt();
+    if (record === undefined) throw new Error('No record.');
+    const parts = sectionRecordSection(record, [], {
+      recordTypes: types,
+      dataSets: [NEEDS],
+      openData,
+    });
+    expect(text(parts).join(' ')).toContain('Need');
+    click(parts, 'Show all needs');
+    expect(openData).toHaveBeenCalledWith({ set: 'needs' });
+    note.setPosition({ block: 0, offset: 0 });
+    expect(note.getRecordAt()).toBeUndefined();
+  });
+
+  it('gives an entry for each list in the data of the document', () => {
+    const host = { recordTypes: types, dataSets: [NEEDS], openData: vi.fn() };
+    const section = documentDataSection([], new Map(), host, note.getRecords());
+    expect([...(section?.querySelectorAll('li') ?? [])].map((li) => li.textContent)).toEqual([
+      'Need sections 1 section with properties · needs Open',
+      'Risk sections 2 sections with properties Open',
+    ]);
+  });
+
+  it('does not offer a type for the whole document, which would refuse its sections', () => {
+    const heading = { kind: 'section', label: '§ Risks', level: 2, pos: 0, chosen: true } as const;
+    const host = { recordTypes: types, dataSets: [], openData: vi.fn() };
+    const { document: written } = parseDocument(NOTE);
+    expect(createDataSetSection(written, heading, host, vi.fn())).toEqual([]);
+  });
+});
+
 describe('createDataSetSection (ADR 0127)', () => {
   const document = parseDocument(`---
 stanza-format: 1

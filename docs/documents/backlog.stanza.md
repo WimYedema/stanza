@@ -392,8 +392,11 @@ Built (ADR 0145): the hint "Set column types…" on a top-level table without a 
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-24
 
 GitHub issue #67, 2026-12-14. Records in sections (ADR 0118) are every heading of one level in every document of a type, so the subsections of one section, such as the requirements under "Requirements" in a design note, cannot be records while the rest of the document is prose, and Create data set is not offered in a document that has a type (ADR 0127). Proposal: the record type travels with the section, as it does with a table. The annotation of a heading names it, `<!-- stanza: #rq4k2m8x1d records="requirement" -->`, and the headings one level below it, up to the next heading of its level or higher, are records of that type, with a field list and a body as ADR 0118 has them. The set names the section as it names a table, `{ source: 'design.stanza.md#rq4k2m8x1d' }`, and a reference names a record by key as for a row (ADR 0121). A document type's `records` stays as it is, for documents that are all records, such as the backlog. The ADR decides which field holds the body (the first `rich-text` field of the type, or a `body` in the annotation), whether a group level (ADR 0118) is possible here, and what a section of records inside a document type with `records` does: refused, or reported. Alternatives to weigh: `records: { under: <id> }` on the document type, which ties a type to one document; and a list of `records` per document type.
+
+Built: A heading with `records` makes the headings one level below it records of a type (ADR 0176): checked, listed in views, built to DOCX, changed in the data editor and on the command line, and edited in the document editor, with the rest of the document as prose. Offering it from the editor is B-414.
 
 <!-- stanza: #qw9c8r076b -->
 ### B-414: Properties on a section, and Create data set on a section with subsections

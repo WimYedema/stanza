@@ -10,14 +10,12 @@ import {
   RESERVED_TABLE_STYLE,
   VIEW_STANZA_KIND,
   isStyleName,
-  numberHeadings,
-  type Block,
-  type HeadingLevel,
   type StyleName,
   type Stylesheet,
 } from '@stanza/core';
 import type { FigureState } from './context.js';
 import { listStyleOf, styleOf, textStyle } from './block-styles.js';
+import { editorHeadingLabels } from './heading-labels.js';
 import { recordsIn } from './records-source.js';
 import { cellText, formOf } from './forms.js';
 import { captionIndex, captionOwners, editorNumbers } from './captions.js';
@@ -259,21 +257,8 @@ function numbered(node: EditorNode, numbers: ReadonlyMap<string, string>, kind: 
 /** The headings that hold a top-level block: each one before it whose level is above the next. */
 function sections(state: EditorState, top: number, stylesheet: Stylesheet): PathLevel[] {
   const { doc } = state;
-  const blocks: Block[] = [];
-  doc.forEach((node) => {
-    const style = styleOf(node);
-    blocks.push(
-      node.type.name === 'heading'
-        ? {
-            type: 'heading',
-            level: Number(node.attrs['level']) as HeadingLevel,
-            content: [],
-            ...(style !== undefined ? { style } : {}),
-          }
-        : { type: 'paragraph', content: [] },
-    );
-  });
-  const { labels } = numberHeadings({ meta: { fields: {} }, blocks }, stylesheet);
+  // As the document draws them: the heading of a record has no number.
+  const labels = editorHeadingLabels(doc, stylesheet, recordsIn(state));
   const open: { level: number; index: number; pos: number }[] = [];
   let pos = 0;
   for (let index = 0; index < top && index < doc.childCount; index += 1) {
