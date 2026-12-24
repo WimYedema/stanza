@@ -42,6 +42,16 @@ function valueOptions(type: ValueType): Record<string, DataValue> {
   }
 }
 
+/** The cell styles of the values a choice still has (ADR 0181), in the order of the values. */
+function valueStyles({ type, styles }: FieldDraft): { styles?: Record<string, string> } {
+  if (type.kind !== 'choice' || styles === undefined) return {};
+  const kept = type.values.flatMap((value): [string, string][] => {
+    const style = Object.hasOwn(styles, value) ? styles[value] : undefined;
+    return style === undefined ? [] : [[value, style]];
+  });
+  return kept.length === 0 ? {} : { styles: Object.fromEntries(kept) };
+}
+
 /**
  * The declaration of a field, as `stanza.yaml` writes it: the label only when it is not the one the
  * name gives, the options of a list's values beside `of`, and `required` only when it is so.
@@ -56,6 +66,7 @@ export function fieldDeclaration(draft: FieldDraft): Record<string, DataValue> {
     ...(label !== '' && label !== defaultLabel(draft.name) ? { label } : {}),
     ...type,
     ...(draft.required ? { required: true } : {}),
+    ...valueStyles(draft),
     ...(draft.sequence !== undefined && draft.type.kind === 'text'
       ? { sequence: draft.sequence }
       : {}),
@@ -69,6 +80,7 @@ export function recordFieldOf(draft: FieldDraft): RecordField {
     label: label === '' ? defaultLabel(draft.name) : label,
     type: draft.type,
     required: draft.required,
+    ...valueStyles(draft),
     ...(draft.sequence !== undefined && draft.type.kind === 'text'
       ? { sequence: draft.sequence }
       : {}),
@@ -86,11 +98,13 @@ export function changedType(
       ? type.fields.filter((each) => each.name !== field)
       : type.fields.map((each) => (each.name === field ? recordFieldOf(draft) : each));
   const key = type.key === field ? draft?.name : type.key;
+  const shows = type.shows === field ? draft?.name : type.shows;
   return {
     name: type.name,
     label: type.label,
     fields,
     ...(key !== undefined ? { key } : {}),
+    ...(shows !== undefined ? { shows } : {}),
   };
 }
 
@@ -112,6 +126,12 @@ export function fieldSteps(
       steps.push({
         part: { part: 'record-type', recordType: type.name },
         change: { kind: 'set-property', property: 'key', value: draft.name },
+      });
+    }
+    if (type.shows === field) {
+      steps.push({
+        part: { part: 'record-type', recordType: type.name },
+        change: { kind: 'set-property', property: 'shows', value: draft.name },
       });
     }
   }

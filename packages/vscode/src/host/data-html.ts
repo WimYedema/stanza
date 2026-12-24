@@ -149,7 +149,8 @@ ${CHROME_CSS}
   .side .choice-values { gap: 2px; }
   .choice-values li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 4px; align-items: center; }
   .choice-values.unlisted li { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .choice-values .value { overflow-wrap: anywhere; }
+  .choice-values .value { overflow-wrap: anywhere; justify-self: start; padding: 1px 6px; }
+  .side .choice-values .cell-style { grid-column: 1 / -1; margin-bottom: 6px; }
   .side form.add-value { flex-direction: row; }
   .side form.add-value input { flex: 1; min-width: 0; }
   .side .records-broken { margin: 4px 0 0 12px; gap: 2px; }

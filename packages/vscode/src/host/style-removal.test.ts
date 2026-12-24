@@ -44,6 +44,26 @@ const use = (file: string, path: string, kind: StyleUse['kind'] = 'direct'): Sty
 });
 
 describe('removalBlockers', () => {
+  it('keeps a cell style that a value has, and the character style of its text (ADR 0181)', () => {
+    const sheet = {
+      ...stylesheet,
+      cellStyles: new Map([[n('alarm'), { textStyle: n('status') }]]),
+    };
+    expect(removalBlockers(sheet, 'cell', n('alarm'), [])).toEqual([]);
+    expect(
+      removalBlockers(
+        sheet,
+        'cell',
+        n('alarm'),
+        [],
+        [{ style: 'alarm', recordType: 'risk', field: 'status', value: 'high' }],
+      ),
+    ).toEqual(['The record type "risk" gives it to "high" of "status".']);
+    expect(removalBlockers(sheet, 'character', n('status'), [])).toEqual([
+      'The cell style "alarm" has it as the style of its text.',
+    ]);
+  });
+
   it('lets a style that nothing uses or refers to go', () => {
     expect(removalBlockers(stylesheet, 'paragraph', n('unused'), [])).toEqual([]);
     expect(removalBlockers(stylesheet, 'character', n('status'), [])).toEqual([]);

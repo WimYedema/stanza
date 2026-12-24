@@ -53,6 +53,8 @@ export type StylesHostMessage =
   | {
       readonly type: 'usage';
       readonly usage: Readonly<Record<StyleKind, Readonly<Record<string, StyleUseCount>>>>;
+      /** The values of choices that have each cell style (ADR 0181), in words, by its name. */
+      readonly cellValues: Readonly<Record<string, readonly string[]>>;
     }
   /** How many changes the stylesheet has against its saved version; 0 when it is saved. */
   | { readonly type: 'changes'; readonly count: number }
@@ -135,7 +137,12 @@ export type StylesWebviewMessage =
   | { readonly type: 'open-use'; readonly file: string; readonly block: number };
 
 export type StyleKind =
-  'paragraph-style' | 'character-style' | 'table-style' | 'break-style' | 'note-style';
+  | 'paragraph-style'
+  | 'character-style'
+  | 'table-style'
+  | 'break-style'
+  | 'note-style'
+  | 'cell-style';
 
 const STYLE_KINDS: readonly unknown[] = [
   'paragraph-style',
@@ -143,6 +150,7 @@ const STYLE_KINDS: readonly unknown[] = [
   'table-style',
   'break-style',
   'note-style',
+  'cell-style',
 ];
 
 /** A level of a check in `stanza.yaml` (ADR 0110), as core has it. */
@@ -279,6 +287,9 @@ const isUseCount = (value: unknown): value is StyleUseCount =>
 const isSampleText = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= MAX_TEXT_LENGTH;
 
+const isTextList = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((each) => typeof each === 'string');
+
 const isCharacterSample = (value: unknown): value is CharacterSample =>
   isRecord(value) &&
   isSampleText(value['before']) &&
@@ -351,7 +362,9 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
     }
     case 'usage': {
       const usage = value['usage'];
-      if (!isRecord(usage)) return undefined;
+      const cellValues = value['cellValues'];
+      if (!isRecord(usage) || !isRecord(cellValues)) return undefined;
+      if (!Object.values(cellValues).every(isTextList)) return undefined;
       const kinds = STYLE_KINDS.map((kind) => [kind, usage[kind as string]] as const);
       if (
         !kinds.every(([, counts]) => isRecord(counts) && Object.values(counts).every(isUseCount))
@@ -361,6 +374,7 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
       return {
         type: 'usage',
         usage: Object.fromEntries(kinds) as Record<StyleKind, Record<string, StyleUseCount>>,
+        cellValues: cellValues as Record<string, readonly string[]>,
       };
     }
     case 'check-levels': {

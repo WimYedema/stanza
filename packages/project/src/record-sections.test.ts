@@ -211,6 +211,37 @@ describe('records in sections (ADR 0118)', () => {
     ).toEqual([null, null, 'record-heading', 'record-heading']);
   });
 
+  it('gives the cell of a value its cell style, and its line only the text style (ADR 0181)', () => {
+    const { settings: parsed } = parseProject(
+      settings.replace(
+        'values: [XS, S, M, L, XL]',
+        'values: [XS, S, M, L, XL], styles: { S: calm }',
+      ),
+    );
+    const drawn = (looks: Parameters<typeof drawDocumentRecords>[6]) =>
+      drawDocumentRecords(
+        parseDocument(open).document,
+        parsed.documentTypes ?? [],
+        parsed.recordTypes ?? [],
+        undefined,
+        undefined,
+        undefined,
+        looks,
+      ).blocks;
+    const cellStyles = new Map([['calm' as StyleName, { textStyle: 'loud' as StyleName }]]);
+    const styled = drawn({ cellStyles }).flatMap((block) =>
+      block.type === 'table' ? block.rows.flat().filter((cell) => cell.style !== undefined) : [],
+    );
+    expect(styled.map((cell) => cell.style)).toEqual(['calm']);
+    const marked = drawn({ cellStyles, recordFields: { style: 'line' as StyleName } }).flatMap(
+      (block) =>
+        block.type === 'paragraph' && block.style === 'line'
+          ? block.content.filter((run) => run.marks.length > 0).map(inlineText)
+          : [],
+    );
+    expect(marked).toEqual(['S']);
+  });
+
   it('draws the fields as lines when the stylesheet says so (ADR 0180)', () => {
     const { settings: parsed } = parseProject(settings);
     const drawn = drawDocumentRecords(
@@ -220,7 +251,7 @@ describe('records in sections (ADR 0118)', () => {
       undefined,
       undefined,
       undefined,
-      { style: 'line' as StyleName, label: 'loud' as StyleName },
+      { recordFields: { style: 'line' as StyleName, label: 'loud' as StyleName } },
     );
     expect(drawn.blocks.some((block) => block.type === 'table' || block.type === 'list')).toBe(
       false,

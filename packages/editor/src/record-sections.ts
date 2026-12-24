@@ -24,6 +24,7 @@ import {
   referenceTo,
   resolveTableStyle,
   splitRecordHeading,
+  valueCellStyle,
   type RawValue,
   type RecordField,
   type RecordSource,
@@ -31,7 +32,7 @@ import {
   type RecordsRule,
   type Stylesheet,
 } from '@stanza/core';
-import { RECORD_LABEL_CLASS, markClass, paragraphClass } from '@stanza/css';
+import { RECORD_LABEL_CLASS, cellClass, markClass, paragraphClass } from '@stanza/css';
 import { DRAWN_CLASS } from './drawn.js';
 import {
   recordPartAt,
@@ -645,7 +646,10 @@ function choiceControl(
   current: string,
 ): HTMLElement {
   const select = view.dom.ownerDocument.createElement('select');
-  select.className = FORM_CONTROL_CLASS;
+  // The value looks as its cell does in the document that is built (ADR 0181).
+  const look = valueCellStyle(field, current);
+  select.className =
+    look === undefined ? FORM_CONTROL_CLASS : `${FORM_CONTROL_CLASS} ${cellClass(look)}`;
   select.setAttribute('aria-label', field.label);
   for (const value of ['', ...values]) {
     const option = view.dom.ownerDocument.createElement('option');

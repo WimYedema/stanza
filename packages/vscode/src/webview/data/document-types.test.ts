@@ -74,6 +74,7 @@ const MODEL: DataModel = {
   recordTypes: [],
   documentTypes: [NOTE, { ...NOTE, name: 'memo', sections: [], documents: 0 }],
   documentTypeNames: ['note', 'memo'],
+  cellStyles: [],
   problemCount: { shown: 0, accepted: 0 },
 };
 

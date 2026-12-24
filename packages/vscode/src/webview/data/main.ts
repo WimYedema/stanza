@@ -532,6 +532,7 @@ function drawRecordTypes(current: DataModel): void {
       draft,
       fieldEffect,
       current.recordTypes.map((each) => each.name),
+      current.cellStyles,
       fieldActions,
     ),
   );

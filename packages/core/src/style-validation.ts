@@ -242,6 +242,7 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
   checkInheritance(stylesheet.tableStyles, 'table-styles');
   checkInheritance(breakStyles(stylesheet), 'break-styles');
   checkInheritance(noteStyles(stylesheet), 'note-styles');
+  checkInheritance(stylesheet.cellStyles ?? new Map(), 'cell-styles');
 
   // Labels are compared ignoring case, as Word compares the names of styles, across all kinds.
   const labelOwners = new Map<string, string>();
@@ -254,6 +255,7 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
     ['table-styles', stylesheet.tableStyles],
     ['break-styles', stylesheet.breakStyles ?? new Map()],
     ['note-styles', stylesheet.noteStyles ?? new Map()],
+    ['cell-styles', stylesheet.cellStyles ?? new Map()],
   ];
   for (const [section, styles] of labelled) {
     for (const [name, { label }] of styles) {
@@ -611,6 +613,16 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
         'unknown-note-label-style',
         `The character style "${style.labelStyle}" does not exist.`,
         `${path}.label-style`,
+      );
+    }
+  }
+  for (const [name, style] of stylesheet.cellStyles ?? []) {
+    checkColor(style.background, `cell-styles.${name}.background`);
+    if (style.textStyle !== undefined && !stylesheet.characterStyles.has(style.textStyle)) {
+      error(
+        'unknown-cell-text-style',
+        `The character style "${style.textStyle}" does not exist.`,
+        `cell-styles.${name}.text`,
       );
     }
   }

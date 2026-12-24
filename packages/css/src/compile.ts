@@ -5,6 +5,7 @@ import {
   breakStyles,
   resolveBreakStyle,
   noteStyles,
+  resolveCellStyle,
   resolveNoteStyle,
   resolveCharacterStyle,
   resolveParagraphStyle,
@@ -35,6 +36,7 @@ import {
   listItemClass,
   markClass,
   noteClass,
+  cellClass,
   paragraphClass,
   tableClass,
 } from './class-names.js';
@@ -195,7 +197,38 @@ class Compiler {
       this.rule([fields], list),
       this.rule([`${fields} > li`], line),
       this.rule([`${fields} .${RECORD_LABEL_CLASS}`], label),
+      // A line has no cell to color: the value keeps the character style of its cell style alone.
+      ...[...(this.stylesheet.cellStyles ?? new Map()).keys()].map((name: StyleName) =>
+        this.rule([`${fields} .${cellClass(name)}`], new Map([['background-image', 'none']])),
+      ),
     ];
+  }
+
+  /**
+   * A cell whose value has a cell style (ADR 0181). Its color is drawn as an image, which lies over
+   * the background that the header column or a banded row gives the cell, whichever rule that is.
+   * Its text is in a paragraph, whose own style would else win.
+   */
+  private cellRules(name: StyleName): string[] {
+    const style = resolveCellStyle(this.stylesheet, name);
+    if (style === undefined) return [];
+    const rules: string[] = [];
+    const selector = `.${cellClass(name)}`;
+    const color = style.background === undefined ? undefined : this.color(style.background);
+    if (color !== undefined) {
+      const image = `linear-gradient(${color}, ${color})`;
+      rules.push(this.rule([selector], new Map([['background-image', image]])));
+    }
+    const look =
+      style.textStyle === undefined
+        ? undefined
+        : resolveCharacterStyle(this.stylesheet, style.textStyle);
+    if (look !== undefined) {
+      const text: Declarations = new Map();
+      this.text(look, text);
+      if (text.size > 0) rules.push(this.rule([selector, `${selector} > p`], text));
+    }
+    return rules;
   }
 
   private paragraphRules(name: StyleName): string[] {
@@ -493,6 +526,8 @@ class Compiler {
     for (const name of this.stylesheet.characterStyles.keys())
       rules.push(...this.characterRule(name));
     for (const name of this.stylesheet.tableStyles.keys()) rules.push(...this.tableRules(name));
+    for (const name of this.stylesheet.cellStyles?.keys() ?? [])
+      rules.push(...this.cellRules(name));
     rules.push(...this.recordLineRules());
     for (const name of breakStyles(this.stylesheet).keys()) rules.push(...this.breakRules(name));
     for (const kind of NOTE_KINDS) rules.push(...this.noteRules(kind));

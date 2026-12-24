@@ -12,6 +12,7 @@ export type Family =
   | 'tables'
   | 'breaks'
   | 'notes'
+  | 'cells'
   | 'characters'
   | 'pages'
   | 'theme';
@@ -23,6 +24,7 @@ export const FAMILIES: readonly { readonly id: Family; readonly title: string }[
   { id: 'tables', title: 'Tables' },
   { id: 'breaks', title: 'Breaks' },
   { id: 'notes', title: 'Notes' },
+  { id: 'cells', title: 'Cell styles' },
   { id: 'characters', title: 'Character styles' },
   { id: 'pages', title: 'Page layout' },
   { id: 'theme', title: 'Theme' },
@@ -34,6 +36,7 @@ export type EntryKind =
   | 'table-style'
   | 'break-style'
   | 'note-style'
+  | 'cell-style'
   | 'page-part'
   | 'color'
   | 'font';
@@ -109,6 +112,15 @@ export function entriesOf(stylesheet: Stylesheet): readonly Entry[] {
       basedOn: style.basedOn,
     });
   }
+  for (const [name, style] of stylesheet.cellStyles ?? []) {
+    entries.push({
+      family: 'cells',
+      kind: 'cell-style',
+      name,
+      label: style.label,
+      basedOn: style.basedOn,
+    });
+  }
   for (const [name, style] of stylesheet.characterStyles) {
     entries.push({
       family: 'characters',
@@ -145,6 +157,7 @@ export function describeEntry(
     case 'table-style':
     case 'break-style':
     case 'note-style':
+    case 'cell-style':
       if (entry.label !== undefined) lines.push(['Label', entry.label]);
       lines.push(['Based on', entry.basedOn ?? 'nothing']);
       break;

@@ -257,7 +257,9 @@ describe('the messages of the Styles view (ADR 0107)', () => {
         'table-style': { table: { blocks: 0, documents: 0, inherited: 0 } },
         'break-style': { break: { blocks: 1, documents: 1, inherited: 0 } },
         'note-style': { tip: { blocks: 1, documents: 1, inherited: 0 } },
+        'cell-style': {},
       },
+      cellValues: { alarm: ['risk › status: high'] },
     };
     expect(parseStylesHostMessage(usage)).toEqual(usage);
   });

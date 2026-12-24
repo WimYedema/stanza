@@ -14,6 +14,7 @@ export {
   listItemClass,
   markClass,
   noteClass,
+  cellClass,
   paragraphClass,
   tableClass,
 } from './class-names.js';

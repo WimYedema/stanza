@@ -1,6 +1,7 @@
 import { defaultLabel } from '@stanza/core';
 import {
   RECORD_FIELD_KINDS,
+  type CellStyleView,
   type FieldDraft,
   type FieldEffectView,
   type FieldSourceView,
@@ -36,6 +37,7 @@ export function draftOf(field: FieldView): FieldDraft {
     label: field.label,
     type: field.type,
     required: field.required,
+    ...(field.styles !== undefined ? { styles: field.styles } : {}),
     ...(field.sequence !== undefined ? { sequence: field.sequence } : {}),
   };
 }
@@ -123,19 +125,71 @@ function checkbox(label: string, checked: boolean, set: (value: boolean) => void
   return wrap;
 }
 
-/** The values of a choice in their order, each with its records, moved, removed and added. */
+/** Draws a value as its cell looks in the documents (ADR 0181). */
+function drawnIn(element: HTMLElement, style: CellStyleView | undefined): void {
+  element.style.backgroundColor = style?.background ?? '';
+  // Without a color of its own the text would have the theme's, which need not show on the cell's.
+  element.style.color = style?.color ?? (style?.background === undefined ? '' : '#000000');
+  element.style.fontWeight = style?.bold === true ? 'bold' : '';
+  element.style.fontStyle = style?.italic === true ? 'italic' : '';
+}
+
+/** The cell style of a value: none, or one of the stylesheet, or a name the stylesheet lacks. */
+function cellStyleSelect(
+  value: string,
+  current: string | undefined,
+  styles: readonly CellStyleView[],
+  set: (style: string | undefined) => void,
+): HTMLSelectElement {
+  const select = el('select', 'cell-style');
+  const label = `Cell style of ${value}`;
+  select.setAttribute('aria-label', label);
+  select.title = label;
+  select.dataset['control'] = label;
+  select.append(option('', '(no cell style)'));
+  for (const style of styles) select.append(option(style.name, style.label));
+  if (current !== undefined && !styles.some((style) => style.name === current)) {
+    select.append(option(current, `${current} (not in the stylesheet)`));
+  }
+  select.value = current ?? '';
+  select.addEventListener('change', () => {
+    set(select.value === '' ? undefined : select.value);
+  });
+  return select;
+}
+
+/** What the values of a single choice need for their cell styles; a list of choices has none. */
+interface ValueStyles {
+  readonly all: readonly CellStyleView[];
+  readonly current: Readonly<Record<string, string>>;
+  readonly set: (value: string, style: string | undefined) => void;
+}
+
+/**
+ * The values of a choice in their order, each with its records and its cell style, moved, removed
+ * and added.
+ */
 function choiceValues(
   values: readonly string[],
   field: FieldView,
   set: (values: readonly string[]) => void,
+  looks: ValueStyles | undefined,
 ): HTMLElement[] {
   const counts = new Map((field.counts ?? []).map((each) => [each.value, each.count]));
   const list = el('ul', 'choice-values');
   values.forEach((value, index) => {
     const item = el('li');
     const count = counts.get(value) ?? 0;
+    const text = el('span', 'value', value);
+    const style = looks === undefined ? undefined : styleOf(looks.current, value);
+    if (looks !== undefined) {
+      drawnIn(
+        text,
+        looks.all.find((each) => each.name === style),
+      );
+    }
     item.append(
-      el('span', 'value', value),
+      text,
       el('span', 'muted', `${String(count)} ${count === 1 ? 'record' : 'records'}`),
     );
     const moved = (to: number) => () => {
@@ -155,9 +209,26 @@ function choiceValues(
         set(values.filter((each) => each !== value));
       }),
     );
+    // A stylesheet without cell styles has nothing to choose, and says so once, under the list.
+    if (looks !== undefined && (looks.all.length > 0 || style !== undefined)) {
+      item.append(
+        cellStyleSelect(value, style, looks.all, (next) => {
+          looks.set(value, next);
+        }),
+      );
+    }
     list.append(item);
   });
   const parts: HTMLElement[] = [el('h2', undefined, 'Values'), list];
+  if (looks?.all.length === 0 && values.length > 0) {
+    parts.push(
+      el(
+        'p',
+        'muted',
+        'A value can have a cell style, which colors its cell. The stylesheet has none yet: add one in the style editor, under Cell styles.',
+      ),
+    );
+  }
   // Values the records have that the type does not list, which can be added.
   const unlisted = (field.counts ?? []).filter(
     (each) => !each.allowed && !values.includes(each.value),
@@ -198,12 +269,35 @@ function choiceValues(
   return parts;
 }
 
+/** The cell style of a value, when it has one. */
+const styleOf = (styles: Readonly<Record<string, string>>, value: string): string | undefined =>
+  Object.hasOwn(styles, value) ? styles[value] : undefined;
+
+/** The draft with the cell styles of its values, in their order; a value that went takes its style. */
+function withStyles(draft: FieldDraft, styles: Readonly<Record<string, string>>): FieldDraft {
+  const values = draft.type.kind === 'choice' ? draft.type.values : [];
+  const kept = values.flatMap((value): [string, string][] => {
+    const style = styleOf(styles, value);
+    return style === undefined ? [] : [[value, style]];
+  });
+  const { name, label, type, required, sequence } = draft;
+  return {
+    name,
+    label,
+    type,
+    required,
+    ...(kept.length > 0 ? { styles: Object.fromEntries(kept) } : {}),
+    ...(sequence !== undefined ? { sequence } : {}),
+  };
+}
+
 /** What only the field's type has: values of a choice, what a list holds, a month, a sequence. */
 function typeDetails(
   draft: FieldDraft,
   field: FieldView,
   type: RecordTypeView,
   types: readonly string[],
+  cellStyles: readonly CellStyleView[],
   change: (draft: FieldDraft) => void,
 ): HTMLElement[] {
   const parts: HTMLElement[] = [];
@@ -237,9 +331,26 @@ function typeDetails(
   }
   if (single.kind === 'choice') {
     parts.push(
-      ...choiceValues(single.values, field, (values) => {
-        change({ ...draft, type: withSingle({ kind: 'choice', values }) });
-      }),
+      ...choiceValues(
+        single.values,
+        field,
+        (values) => {
+          const next = { ...draft, type: withSingle({ kind: 'choice', values }) };
+          change(withStyles(next, draft.styles ?? {}));
+        },
+        // A cell with several values has no style (ADR 0181).
+        draft.type.kind === 'list'
+          ? undefined
+          : {
+              all: cellStyles,
+              current: draft.styles ?? {},
+              set: (value, style) => {
+                const others = Object.entries(draft.styles ?? {}).filter(([of]) => of !== value);
+                const own: [string, string][] = style === undefined ? [] : [[value, style]];
+                change(withStyles(draft, Object.fromEntries([...others, ...own])));
+              },
+            },
+      ),
     );
   }
   return parts;
@@ -366,6 +477,7 @@ export function fieldInspector(
   draft: FieldDraft | null | undefined,
   effect: FieldEffectView | undefined,
   types: readonly string[],
+  cellStyles: readonly CellStyleView[],
   actions: FieldActions,
 ): HTMLElement {
   const root = el('div', 'field-inspector');
@@ -390,7 +502,9 @@ export function fieldInspector(
     const kind = el('label', undefined, 'Type');
     kind.append(
       typeSelect(current.type, types, true, 'Type', (value) => {
-        change({ ...current, type: fieldTypeOf(value, current.type) });
+        change(
+          withStyles({ ...current, type: fieldTypeOf(value, current.type) }, current.styles ?? {}),
+        );
       }),
     );
     form.append(
@@ -398,7 +512,7 @@ export function fieldInspector(
       checkbox('Required', current.required, (required) => {
         change({ ...current, required });
       }),
-      ...typeDetails(current, field, type, types, change),
+      ...typeDetails(current, field, type, types, cellStyles, change),
     );
     root.append(form);
   }

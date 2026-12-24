@@ -651,7 +651,13 @@ function plan(text: string, root: Root, part: DataPart, change: DataChange): Edi
           : find(root, [...parent, change.name]) !== undefined;
       if (change.name === (part.part === 'choice-value' ? part.value : segment)) return [];
       if (taken) throw new Refusal('exists', `"${change.name}" is there already.`);
-      return [planRename(root, path, change.name)];
+      const renamed = planRename(root, path, change.name);
+      if (part.part !== 'choice-value') return [renamed];
+      // The cell style of the value goes along (ADR 0181).
+      const style = [...parent.slice(0, -1), 'styles', part.value];
+      return find(root, style) === undefined
+        ? [renamed]
+        : [renamed, planRename(root, style, change.name)];
     }
     case 'move': {
       const moved = planMove(text, root, path, change.to);

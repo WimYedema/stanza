@@ -38,6 +38,7 @@ import { hasErrors, inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { DOCUMENT_SUFFIX, PROJECT_FILE, findDocuments, readText } from './files.js';
 import { LEGACY_PROJECT_FILE } from './migrate.js';
 import type { ProjectStorage } from './storage.js';
+import { checkCellStyles } from './cell-style-uses.js';
 import { parseProjectWithTypes } from './type-files.js';
 
 export interface LoadedDocument {
@@ -155,6 +156,7 @@ export async function loadProjectConfiguration(
     return stopped(settings);
   }
 
+  diagnostics.push(...checkCellStyles(settings, stylesheet, read.typeFiles.files));
   const images = await loadCoverImages(storage, stylesheet, settings.stylesheet, diagnostics);
   return { settings, stylesheet, stylesheetText, images, diagnostics };
 }

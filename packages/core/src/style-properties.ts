@@ -15,6 +15,8 @@ export type PropertyPlace =
   | 'break-style'
   /** The frame of a note of one kind (ADR 0157). */
   | 'note-style'
+  /** The look of a cell with a certain value (ADR 0181). */
+  | 'cell-style'
   /** The text properties of a mark in `variants`. */
   | 'variant'
   | 'header-row'
@@ -131,17 +133,38 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   {
     key: 'based-on',
     type: { kind: 'style-name', of: 'same-kind' },
-    places: ['paragraph-style', 'character-style', 'table-style', 'break-style', 'note-style'],
+    places: [
+      'paragraph-style',
+      'character-style',
+      'table-style',
+      'break-style',
+      'note-style',
+      'cell-style',
+    ],
   },
   {
     key: 'label',
     type: { kind: 'text' },
-    places: ['paragraph-style', 'character-style', 'table-style', 'break-style', 'note-style'],
+    places: [
+      'paragraph-style',
+      'character-style',
+      'table-style',
+      'break-style',
+      'note-style',
+      'cell-style',
+    ],
   },
   {
     key: 'suppress',
     type: { kind: 'suppress' },
-    places: ['paragraph-style', 'character-style', 'table-style', 'break-style', 'note-style'],
+    places: [
+      'paragraph-style',
+      'character-style',
+      'table-style',
+      'break-style',
+      'note-style',
+      'cell-style',
+    ],
   },
   ...TEXT_PROPERTIES,
   ...PARAGRAPH_PROPERTIES,
@@ -171,7 +194,8 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   },
   { key: 'text', type: { kind: 'text' }, places: ['break-style'] },
   { key: 'rule', type: { kind: 'border' }, places: ['break-style'] },
-  { key: 'background', type: { kind: 'color' }, places: ['header-row'] },
+  { key: 'text', type: { kind: 'style-name', of: 'character' }, places: ['cell-style'] },
+  { key: 'background', type: { kind: 'color' }, places: ['header-row', 'cell-style'] },
   { key: 'repeat', type: flag, places: ['header-row'] },
   { key: 'odd', type: { kind: 'color' }, places: ['banded-rows'] },
   { key: 'even', type: { kind: 'color' }, places: ['banded-rows'] },

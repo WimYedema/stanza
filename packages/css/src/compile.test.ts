@@ -429,6 +429,21 @@ describe('compileStylesheetToCss', () => {
 });
 
 describe('the properties of a record as lines (ADR 0180)', () => {
+  it('draw a value with a cell style without its color (ADR 0181)', () => {
+    const text = css(
+      sheet(
+        `tokens:\n  colors: { rule: '#BFBFBF' }\nrecord-fields: { style: code }\ncharacter-styles:\n  loud: { bold: true }\ncell-styles:\n  alarm: { background: rule, text: loud }\n`,
+      ),
+    );
+    const cell = '.stanza-document .stanza-cell-alarm';
+    // An image lies over the background of a header column or a banded row.
+    expect(rule(text, cell)).toEqual(['background-image: linear-gradient(#BFBFBF, #BFBFBF);']);
+    expect(text).toContain(`${cell},\n${cell} > p {\n  font-weight: 700;`);
+    expect(rule(text, '.stanza-document .stanza-record-fields .stanza-cell-alarm')).toEqual([
+      'background-image: none;',
+    ]);
+  });
+
   it('hang their label in the indent of the paragraph style, and draw no table', () => {
     const text = css(
       sheet(

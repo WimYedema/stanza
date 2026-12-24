@@ -168,6 +168,8 @@ export interface FieldView {
   readonly label: string;
   readonly type: RecordFieldType;
   readonly required: boolean;
+  /** The cell style of a value of a choice (ADR 0181), by the value. */
+  readonly styles?: Readonly<Record<string, string>>;
   readonly sequence?: string;
   /** How many records of the type's sets have a value in it. */
   readonly filled: number;
@@ -209,6 +211,8 @@ export interface FieldDraft {
   readonly label: string;
   readonly type: RecordFieldType;
   readonly required: boolean;
+  /** The cell style of a value of a choice (ADR 0181), by the value. */
+  readonly styles?: Readonly<Record<string, string>>;
   readonly sequence?: string;
 }
 
@@ -318,11 +322,24 @@ export interface SectionEffectView {
   readonly refused?: string;
 }
 
+/** A cell style of the stylesheet as the inspector offers and draws it (ADR 0181). */
+export interface CellStyleView {
+  readonly name: string;
+  readonly label: string;
+  /** `#RRGGBB`, as resolved from the tokens. */
+  readonly background?: string;
+  readonly color?: string;
+  readonly bold?: boolean;
+  readonly italic?: boolean;
+}
+
 export interface DataModel {
   readonly sets: readonly DataSetView[];
   readonly recordTypes: readonly RecordTypeView[];
   readonly documentTypes: readonly DocumentTypeView[];
   readonly documentTypeNames: readonly string[];
+  /** The cell styles of the stylesheet, which the values of a choice can have. */
+  readonly cellStyles: readonly CellStyleView[];
   /** `metadata-fields`, the fields of every document, as a record type. */
   readonly everyDocument?: RecordTypeView;
   /** The problems of the catalogue that are shown, and those the baseline accepts. */
@@ -498,6 +515,16 @@ export function parseFieldType(value: unknown): RecordFieldType | undefined {
   return of === undefined ? undefined : { kind: 'list', of };
 }
 
+/** The cell styles of the values of a choice, those that name one. */
+function parseValueStyles(value: unknown): Readonly<Record<string, string>> | undefined {
+  if (!isObject(value)) return undefined;
+  const styles = Object.entries(value).flatMap(([of, style]): [string, string][] => {
+    const name = text(style);
+    return name === undefined ? [] : [[of, name]];
+  });
+  return styles.length === 0 ? undefined : Object.fromEntries(styles);
+}
+
 function parseFieldDraft(value: unknown): FieldDraft | undefined {
   if (!isObject(value)) return undefined;
   const name = text(value['name']);
@@ -505,11 +532,13 @@ function parseFieldDraft(value: unknown): FieldDraft | undefined {
   const type = parseFieldType(value['type']);
   const sequence = text(value['sequence']);
   if (name === undefined || typeof label !== 'string' || type === undefined) return undefined;
+  const styles = parseValueStyles(value['styles']);
   return {
     name,
     label,
     type,
     required: value['required'] === true,
+    ...(styles !== undefined ? { styles } : {}),
     ...(sequence !== undefined ? { sequence } : {}),
   };
 }

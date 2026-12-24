@@ -236,6 +236,7 @@ const theme = createThemePanel({
         return;
       case 'break-style':
       case 'note-style':
+      case 'cell-style':
         showView('styles');
         showPart('samples');
         samples.select(place.kind, place.style, true);
@@ -286,9 +287,11 @@ const entryOf = (sample: Sample): Entry => ({
         ? 'breaks'
         : sample.kind === 'note-style'
           ? 'notes'
-          : sample.kind === 'character-style'
-            ? 'characters'
-            : paragraphFamily(sample.name),
+          : sample.kind === 'cell-style'
+            ? 'cells'
+            : sample.kind === 'character-style'
+              ? 'characters'
+              : paragraphFamily(sample.name),
   kind: sample.kind,
   name: sample.name,
   label: sample.label,
@@ -605,7 +608,7 @@ function handle(message: StylesHostMessage): void {
       topBar.setChanges(message.count);
       return;
     case 'usage':
-      panel.setUsage(message.usage);
+      panel.setUsage(message.usage, message.cellValues);
       return;
     case 'check-levels':
       checkLevels = new Map(Object.entries(message.levels));

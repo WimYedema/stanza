@@ -23,6 +23,7 @@ import {
   resolveLink,
   type LinkSchemes,
   resolveBreakStyle,
+  resolveCellStyle,
   resolveNoteStyle,
   resolveTableStyle,
   isSpaceToFill,
@@ -61,6 +62,7 @@ import {
   ImageRun,
   InternalHyperlink,
   Paragraph,
+  ShadingType,
   Tab,
   Table,
   TableCell,
@@ -73,6 +75,7 @@ import {
   type ParagraphChild,
 } from 'docx';
 import { bookmarkName, rowBookmarkName, tocBookmarkName } from './bookmark-name.js';
+import { colorHex } from './docx-props.js';
 import { LIST_IDENTIFIERS, entryField } from './fields.js';
 import { MAX_LIST_LEVEL, type ListNumbering } from './list-numbering.js';
 import type { PageGeometry } from './page.js';
@@ -621,6 +624,23 @@ function tableCell(
 ): TableCell {
   // The alignment of the column (ADR 0154) is the paragraphs' own; their lists keep their style's.
   const aligned = align === 'default' ? {} : { alignment: CELL_ALIGNMENTS[align] };
+  // The look of the value (ADR 0181): Word has no styles for cells, so its color is the cell's own.
+  const look =
+    cell.style === undefined ? undefined : resolveCellStyle(context.stylesheet, cell.style);
+  const fill =
+    look?.background === undefined
+      ? undefined
+      : colorHex(context.stylesheet.tokens, look.background);
+  const inLook = (content: readonly Inline[]): readonly Inline[] => {
+    const name = look?.textStyle;
+    return name === undefined
+      ? content
+      : content.map((run) =>
+          run.type !== 'text' || run.marks.some((mark) => mark.type === 'style')
+            ? run
+            : { ...run, marks: [...run.marks, { type: 'style', name }] },
+        );
+  };
   const paragraphs = cell.blocks.flatMap((block, index): Paragraph[] => {
     if (block.type === 'list') {
       // The lists of a cell are numbered like any other, from the stylesheet's list styles.
@@ -630,7 +650,7 @@ function tableCell(
     }
     const children = inNamedBookmarks(
       index === 0 ? bookmarks : [],
-      inlineChildren(block.content, style, context, runContext),
+      inlineChildren(inLook(block.content), style, context, runContext),
     );
     return [new Paragraph({ style: wordStyleId(style), ...aligned, children })];
   });
@@ -646,6 +666,9 @@ function tableCell(
   }
   return new TableCell({
     ...(width !== undefined ? { width: { size: width, type: WidthType.PERCENTAGE } } : {}),
+    ...(fill !== undefined
+      ? { shading: { type: ShadingType.CLEAR, color: 'auto', fill: fill.replace(/^#/, '') } }
+      : {}),
     children: paragraphs,
   });
 }

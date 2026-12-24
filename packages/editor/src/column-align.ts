@@ -2,13 +2,22 @@
  * The alignment of the columns of tables in the editor (ADR 0154): a class on each table that names
  * the alignment of each of its columns, `stanza-align-2-right`, which the page's style sheet turns
  * into the alignment of that column's cells. A column of a number field of a typed table is right
- * when its `align` says nothing, as in the build.
+ * when its `align` says nothing, as in the build. The cells of its choices get the class of the cell
+ * style of their value (ADR 0181).
  */
 import { Extension } from '@tiptap/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { alignColumns, type ColumnAlign, type RecordType } from '@stanza/core';
+import {
+  alignColumns,
+  hasCellStyles,
+  labelledField,
+  valueCellStyle,
+  type ColumnAlign,
+  type RecordType,
+} from '@stanza/core';
+import { cellClass } from '@stanza/css';
 
 /** The prefix of the class of a column's alignment. */
 export const ALIGN_CLASS = 'stanza-align';
@@ -43,6 +52,26 @@ function alignedColumns(node: EditorNode, types: readonly RecordType[]): readonl
   return alignColumns(Array.isArray(align) ? (align as ColumnAlign[]) : undefined, headers, type);
 }
 
+/** The cells of a table of data whose value has a cell style, with the class of the style. */
+function styledCells(table: EditorNode, pos: number, type: RecordType): Decoration[] {
+  if (!hasCellStyles(type)) return [];
+  const fields: ReturnType<typeof labelledField>[] = [];
+  table.firstChild?.forEach((cell) => fields.push(labelledField(type, cell.textContent)));
+  const found: Decoration[] = [];
+  table.forEach((row, rowOffset, rowIndex) => {
+    if (rowIndex === 0) return;
+    row.forEach((cell, offset, column) => {
+      const field = fields[column];
+      const style =
+        field === undefined ? undefined : valueCellStyle(field, cell.textContent.trim());
+      if (style === undefined) return;
+      const at = pos + 1 + rowOffset + 1 + offset;
+      found.push(Decoration.node(at, at + cell.nodeSize, { class: cellClass(style) }));
+    });
+  });
+  return found;
+}
+
 const KEY = new PluginKey<DecorationSet>('columnAlignment');
 
 export const ColumnAlignment = Extension.create<ColumnAlignmentOptions>({
@@ -59,6 +88,8 @@ export const ColumnAlignment = Extension.create<ColumnAlignmentOptions>({
         if (classes !== '') {
           decorations.push(Decoration.node(pos, pos + node.nodeSize, { class: classes }));
         }
+        const type = types.find((each) => each.name === node.attrs['recordType']);
+        if (type !== undefined) decorations.push(...styledCells(node, pos, type));
         return false;
       });
       return DecorationSet.create(doc, decorations);

@@ -64,6 +64,8 @@ export function placeText(place: TokenPlace): string {
       return `${place.style} › Rule`;
     case 'note-style':
       return `${place.style} (note)`;
+    case 'cell-style':
+      return `${place.style} (cell style)`;
     case 'page-layout':
       return `Page layout ${place.template} › ${titleOf(place.area)}`;
     case 'diagrams':

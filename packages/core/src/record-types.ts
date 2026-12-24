@@ -1,6 +1,7 @@
 import type { Diagnostic } from './diagnostic.js';
 import { nodeIdFromRandomBytes } from './ids.js';
 import type { FieldDeclaration } from './project.js';
+import { isStyleName } from './style-name.js';
 
 /** A type a single value can have (ADR 0108). */
 export type ValueType =
@@ -35,6 +36,8 @@ export interface RecordField {
   readonly label: string;
   readonly type: RecordFieldType;
   readonly required: boolean;
+  /** The cell style of each value of a choice that has one (ADR 0181), by the value. */
+  readonly styles?: Readonly<Record<string, string>>;
   /** A sequence pattern on a `text` key field, such as `'0000'` or `'S-0'`. */
   readonly sequence?: string;
   /**
@@ -186,6 +189,16 @@ export function validateRecordTypes(types: readonly RecordType[]): readonly Diag
         const unique = new Set(value.values);
         if (unique.size !== value.values.length) {
           report(fieldAt, `The choice "${field.name}" has a value more than once.`);
+        }
+      }
+      if (field.styles !== undefined) {
+        const values = field.type.kind === 'choice' ? field.type.values : [];
+        for (const [styled, style] of Object.entries(field.styles)) {
+          if (!values.includes(styled)) {
+            report(`${fieldAt}.styles`, `"${styled}" is no value of the choice "${field.name}".`);
+          } else if (!isStyleName(style)) {
+            report(`${fieldAt}.styles`, `"${style}" is no name of a cell style.`);
+          }
         }
       }
       if (value.kind === 'reference' && !names.has(value.to)) {

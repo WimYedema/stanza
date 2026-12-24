@@ -95,6 +95,7 @@ const MODEL: DataModel = {
   ],
   documentTypes: [],
   documentTypeNames: ['adr'],
+  cellStyles: [],
   problemCount: { shown: 1, accepted: 1 },
 };
 

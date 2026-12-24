@@ -130,7 +130,7 @@ export async function documentBytes(
         stylesheet.values,
         views.reference,
         { path: documentPath, place: views.place ?? (() => undefined) },
-        stylesheet.recordFields,
+        stylesheet,
       ),
       projectProperties({
         documents: loaded.documents,

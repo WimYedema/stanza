@@ -33,7 +33,9 @@ import {
   loadProject,
   projectImages,
   styleSamples,
+  cellStyleUses,
   styleUsage,
+  type CellStyleUse,
   useText,
   type LoadedDocument,
   type StyleUse,
@@ -63,6 +65,7 @@ const FAMILY: Record<StyleKind, StyleFamily> = {
   'table-style': 'table',
   'break-style': 'break',
   'note-style': 'note',
+  'cell-style': 'cell',
 };
 
 /** A style to select in the style editor of a stylesheet (ADR 0054). */
@@ -286,7 +289,18 @@ function stylesOf(sheet: Stylesheet, kind: StyleKind): ReadonlyMap<StyleName, un
       return breakStyles(sheet);
     case 'note-style':
       return noteStyles(sheet);
+    case 'cell-style':
+      return sheet.cellStyles ?? new Map();
   }
+}
+
+/** The values that have each cell style, as the inspector lists them: `risk › status: high`. */
+function cellValues(uses: readonly CellStyleUse[]): Record<string, readonly string[]> {
+  const values = new Map<string, string[]>();
+  for (const { style, recordType, field, value } of uses) {
+    values.set(style, [...(values.get(style) ?? []), `${recordType} › ${field}: ${value}`]);
+  }
+  return Object.fromEntries(values);
 }
 
 /** The uses of the styles of a family. */
@@ -305,6 +319,9 @@ function usesOfFamily(
       return usage.breakStyles;
     case 'note':
       return usage.noteStyles;
+    // The values of choices name a cell style, not the documents (ADR 0181).
+    case 'cell':
+      return new Map();
   }
 }
 
@@ -522,7 +539,9 @@ class StylesSession {
         'table-style': useCounts(usage.tableStyles),
         'break-style': useCounts(usage.breakStyles),
         'note-style': useCounts(usage.noteStyles),
+        'cell-style': {},
       },
+      cellValues: cellValues(cellStyleUses(loaded.settings ?? {})),
     });
     if (this.usesShown !== undefined) await this.sendUses(this.usesShown.kind, this.usesShown.name);
   }
@@ -711,7 +730,7 @@ class StylesSession {
     sheet: Stylesheet,
     family: StyleFamily,
     name: StyleName,
-  ): Promise<readonly StyleUse[] | string> {
+  ): Promise<{ uses: readonly StyleUse[]; cells: readonly CellStyleUse[] } | string> {
     const root = await findRoot(this.document.uri);
     if (root === undefined) return 'The project of the stylesheet was not found.';
     const loaded = await loadProject(storageOf(root));
@@ -719,7 +738,10 @@ class StylesSession {
       return 'The project has errors, so the documents that use the style cannot be known.';
     }
     const usage = styleUsage(loaded.documents, sheet);
-    return usesOfFamily(usage, family).get(name) ?? [];
+    return {
+      uses: usesOfFamily(usage, family).get(name) ?? [],
+      cells: cellStyleUses(loaded.settings ?? {}),
+    };
   }
 
   /** Deletes a style that nothing uses or refers to, after the person says yes (ADR 0053). */
@@ -734,12 +756,12 @@ class StylesSession {
       await this.refuse(`There is no ${family} style "${name}".`);
       return;
     }
-    const uses = await this.usesOf(current.sheet, family, name);
-    if (typeof uses === 'string') {
-      await this.refuse(uses);
+    const found = await this.usesOf(current.sheet, family, name);
+    if (typeof found === 'string') {
+      await this.refuse(found);
       return;
     }
-    const blockers = removalBlockers(current.sheet, family, name, uses);
+    const blockers = removalBlockers(current.sheet, family, name, found.uses, found.cells);
     if (blockers.length > 0) {
       await this.refuse(`The ${family} style "${name}" was not deleted. ${blockers.join(' ')}`);
       return;

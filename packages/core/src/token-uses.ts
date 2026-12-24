@@ -35,6 +35,8 @@ export type TokenPlace =
   | { readonly kind: 'break-style'; readonly style: StyleName }
   /** The border and background of a note's frame (ADR 0157). */
   | { readonly kind: 'note-style'; readonly style: StyleName }
+  /** The background of a cell with a certain value (ADR 0181). */
+  | { readonly kind: 'cell-style'; readonly style: StyleName }
   | {
       readonly kind: 'page-layout';
       readonly template: StyleName;
@@ -107,6 +109,9 @@ export function tokenUses(stylesheet: Stylesheet): readonly TokenUse[] {
   for (const [name, style] of stylesheet.noteStyles ?? []) {
     color(style.border?.color, { kind: 'note-style', style: name }, 'border');
     color(style.background, { kind: 'note-style', style: name }, 'background');
+  }
+  for (const [name, style] of stylesheet.cellStyles ?? []) {
+    color(style.background, { kind: 'cell-style', style: name }, 'background');
   }
   const cover = (shape: Cover | undefined, place: TokenPlace): void => {
     if (shape === undefined || shape.kind === 'list') return;

@@ -23,7 +23,7 @@ import {
   RECORD_HEADING_STYLE,
 } from '@stanza/core';
 import { isRecordHeading, type EditorRecords } from './records-source.js';
-import { paragraphClass, tableClass } from '@stanza/css';
+import { paragraphClass, tableClass, cellClass } from '@stanza/css';
 import { styleOf } from './block-styles.js';
 import { captionText, editorNumbers, numberedCaptions } from './captions.js';
 import { DRAWN_CLASS } from './drawn.js';
@@ -46,6 +46,8 @@ export const VIEW_PROBLEM_CLASS = 'stanza-view-problem';
 /** A row of the table a view draws: its cells, each as the lines of its text, and its record. */
 export interface DrawnViewRow {
   readonly cells: readonly (readonly string[])[];
+  /** The cell style of each cell whose value has one (ADR 0181), by its place in the row. */
+  readonly styles?: readonly (string | undefined)[];
   /** Where its record is, in a grid. */
   readonly source?: RecordSource;
 }
@@ -219,8 +221,9 @@ function drawView(
   const cellStyle = resolveTableStyle(stylesheet, style)?.cellStyle ?? BODY_STYLE;
   const table = owner.createElement('table');
   table.className = tableClass(style);
-  const cell = (tag: 'th' | 'td', lines: readonly string[]): HTMLElement => {
+  const cell = (tag: 'th' | 'td', lines: readonly string[], look?: string): HTMLElement => {
     const made = owner.createElement(tag);
+    if (look !== undefined) made.className = cellClass(look);
     for (const line of lines) {
       const paragraph = owner.createElement('p');
       paragraph.className = paragraphClass(cellStyle);
@@ -239,7 +242,7 @@ function drawView(
     const line = owner.createElement('tr');
     line.append(
       ...row.cells.map((lines, index) =>
-        cell(drawn.layout === 'key-value' && index === 0 ? 'th' : 'td', lines),
+        cell(drawn.layout === 'key-value' && index === 0 ? 'th' : 'td', lines, row.styles?.[index]),
       ),
     );
     if (drawn.layout === 'grid') linkTo(line, row.source, open);

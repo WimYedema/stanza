@@ -83,6 +83,7 @@ describe('the samples of the Styles view (ADR 0107)', () => {
       'tables 2',
       'breaks 1',
       'notes 5',
+      'cells 0',
       'characters 1',
     ]);
   });
@@ -188,7 +189,7 @@ describe('the samples of the Styles view (ADR 0107)', () => {
     samples.setFind('nothing');
     expect(root.textContent).toBe('No style matches “nothing”.');
     samples.setFind('');
-    expect(groups()).toHaveLength(9);
+    expect(groups()).toHaveLength(10);
   });
 
   it('opens the form for a new style in the group, based on its first style', () => {

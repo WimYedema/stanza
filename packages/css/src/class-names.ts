@@ -41,6 +41,9 @@ export const BREAK_CLASS = 'stanza-break';
 /** A break in a break style. */
 export const breakClass = (name: StyleName): string => `stanza-b-${name}`;
 
+/** A cell, or the control in it, whose value has a cell style (ADR 0181). */
+export const cellClass = (name: string): string => `stanza-cell-${name}`;
+
 /** The frame of a note of one kind (ADR 0157), which the editor's note node carries. */
 export const noteClass = (kind: string): string => `stanza-note-${kind}`;
 

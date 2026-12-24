@@ -454,6 +454,21 @@ describe('values of a choice', () => {
     );
   });
 
+  it('takes the cell style of a value along with its new name (ADR 0181)', () => {
+    const styled = replaced(
+      PROJECT,
+      'values: [open, mitigated, closed]',
+      'values: [open, mitigated, closed], styles: { open: alarm }',
+    );
+    expect(edit(styled, value('open'), { kind: 'rename', name: 'live' })).toBe(
+      replaced(
+        styled,
+        'values: [open, mitigated, closed], styles: { open: alarm }',
+        'values: [live, mitigated, closed], styles: { live: alarm }',
+      ),
+    );
+  });
+
   it('refuses the last value, a value that is there, and a value set rather than renamed', () => {
     const one = replaced(PROJECT, '[open, mitigated, closed]', '[open]');
     expect(failure(editProjectData(one, value('open'), { kind: 'remove' }))).toBe('invalid-result');

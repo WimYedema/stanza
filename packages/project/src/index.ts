@@ -215,3 +215,4 @@ export {
   type RecordFormRefused,
   type RecordFormRequest,
 } from './record-form.js';
+export { cellStyleUses, type CellStyleUse } from './cell-style-uses.js';
