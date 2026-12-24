@@ -1195,6 +1195,22 @@ Three small faults of the document editor, found and put right while building re
 - The path bar gave the heading of a record a number, which the document does not (ADR 0126), and counted it for the headings after it.
 - A copied reference such as "figure 1" was pasted as the word "figure" instead of the reference.
 
+<!-- stanza: #d825cycqht -->
+### B-474: The properties of a record stay within the margins in the editor
+
+- size: XS
+- done: 2026-12-24
+
+The document editor drew the properties under a heading with the indent and the space a browser gives a list: an empty strip on the left, and the frame past the right margin. The table is now as wide as the text, as in the DOCX. Found while building B-99.
+
+<!-- stanza: #7t2gqp1d15 -->
+### B-475: A build does not ask for the ID of a table it draws
+
+- size: XS
+- done: 2026-12-24
+
+A build warned "This block has no ID" for the properties of each record, which it draws as a table and which cannot have one; a project that sets `missing-id` to error could not build. Missing IDs are now only reported for the blocks of the file. Found while building B-99.
+
 <!-- stanza: #0t4eew8jv5 -->
 ## Theme: Content inclusion and source excerpts
 

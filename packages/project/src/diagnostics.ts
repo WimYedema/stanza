@@ -15,6 +15,13 @@ export function inFile(
   return diagnostics.map((diagnostic) => ({ ...diagnostic, file }));
 }
 
+/**
+ * What the exporter found in a document as it is drawn, without its missing IDs: loading reports
+ * those of the file, and a table that the build draws, as of a record, has no ID to add (B-475).
+ */
+export const ofDrawn = (diagnostics: readonly Diagnostic[]): readonly Diagnostic[] =>
+  diagnostics.filter((diagnostic) => diagnostic.code !== 'missing-id');
+
 /** Drops diagnostics that repeat an earlier one: the same problem found by two checks. */
 export function withoutRepeats(
   diagnostics: readonly ProjectDiagnostic[],
