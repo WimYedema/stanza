@@ -1,6 +1,6 @@
 // The sample files of the Word spikes of the acceptance test of 0.7.0 (tests T-22 and T-23): notes
 // in two forms of frame (B-420, ADR 0157), and numbers with units aligned on their decimal mark
-// (B-431). They are made with the `docx` library that the exporter uses, into a folder that is
+// (B-431). And long tables with group rows and with merged cells (B-205). They are made with the `docx` library that the exporter uses, into a folder that is
 // given, outside the repository, and are opened in Word desktop, Word online and LibreOffice.
 //
 //   node scripts/spike-samples.mjs <folder>
@@ -18,6 +18,7 @@ import {
   TableCell,
   TableRow,
   TextRun,
+  VerticalMergeType,
   WidthType,
 } from 'docx';
 
@@ -165,7 +166,129 @@ function numbers() {
   return new Document({ sections: [{ children }] });
 }
 
+/** Groups of records: small ones, and one that is longer than a page. */
+const GROUPS = [
+  ['Safety', 9],
+  ['Planning', 14],
+  ['Installation', 16],
+  ['Operation', 60],
+  ['Maintenance', 7],
+];
+
+/**
+ * A long table of grouped records, with a header row that repeats, rows kept whole and a footer row.
+ * `rows`: a row across the table above each group. `merged`: the group in one merged cell per group.
+ * With `keep`, a group row stays with its first record, or the rows of a merged group stay together.
+ */
+function grouped(form, keep) {
+  const cell = (text, options = {}) => {
+    const { bold = false, keepNext = false, ...rest } = options;
+    return new TableCell({
+      ...rest,
+      children: [new Paragraph({ keepNext, children: [new TextRun({ text, bold })] })],
+    });
+  };
+  const fill = (color) => ({ type: ShadingType.CLEAR, color: 'auto', fill: color });
+  const merged = form === 'merged';
+  const names = [...(merged ? ['Group'] : []), 'Number', 'Requirement', 'Owner'];
+  const rows = [
+    new TableRow({
+      tableHeader: true,
+      cantSplit: true,
+      children: names.map((name) => cell(name, { bold: true, shading: fill('D9E2F3') })),
+    }),
+  ];
+  let number = 0;
+  for (const [group, count] of GROUPS) {
+    if (!merged) {
+      const options = { bold: true, keepNext: keep, columnSpan: 3, shading: fill('EDEDED') };
+      rows.push(new TableRow({ cantSplit: true, children: [cell(group, options)] }));
+    }
+    for (let i = 0; i < count; i++) {
+      number++;
+      const keepNext = merged && keep && i < count - 1;
+      const text = `Requirement ${String(i + 1)} of ${String(count)} in ${group}. `;
+      const first = cell(i === 0 ? group : '', {
+        keepNext,
+        verticalMerge: i === 0 ? VerticalMergeType.RESTART : VerticalMergeType.CONTINUE,
+      });
+      rows.push(
+        new TableRow({
+          cantSplit: true,
+          children: [
+            ...(merged ? [first] : []),
+            cell(String(number), { keepNext }),
+            cell(text.repeat(i % 4 === 3 ? 4 : 1), { keepNext }),
+            cell('Owner', { keepNext }),
+          ],
+        }),
+      );
+    }
+  }
+  const total = { bold: true, columnSpan: names.length - 1, shading: fill('D9E2F3') };
+  rows.push(
+    new TableRow({
+      cantSplit: true,
+      children: [cell('Total', total), cell(String(number), { shading: fill('D9E2F3') })],
+    }),
+  );
+  return new Document({
+    sections: [
+      {
+        children: [
+          new Paragraph(`Grouped by ${form}, ${keep ? 'kept together' : 'not kept together'}`),
+          new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows }),
+          new Paragraph('After the table.'),
+        ],
+      },
+    ],
+  });
+}
+
+/**
+ * Groups of one record, so that a group row falls on the last line of a page in one of each two
+ * tables, which start one row apart. The first two are not kept together, the last two are.
+ */
+function pageEnds() {
+  const table = (keep, shift) => {
+    const row = (text, options = {}, keepNext = false) =>
+      new TableRow({
+        cantSplit: true,
+        tableHeader: options.header === true,
+        children: [
+          new TableCell({ ...options.cell, children: [new Paragraph({ text, keepNext })] }),
+          ...(options.cell === undefined
+            ? [new TableCell({ children: [new Paragraph('x')] })]
+            : []),
+        ],
+      });
+    const rows = [row('Header', { header: true })];
+    for (let i = 0; i < shift; i++) rows.push(row('Shift'));
+    for (let i = 1; i <= 60; i++) {
+      const shading = { type: ShadingType.CLEAR, color: 'auto', fill: 'EDEDED' };
+      rows.push(row(`Group ${String(i)}`, { cell: { columnSpan: 2, shading } }, keep));
+      rows.push(row(`Record of group ${String(i)}`));
+    }
+    return new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows });
+  };
+  const section = (keep, shift) => ({
+    children: [
+      new Paragraph(`${keep ? 'Kept' : 'Not kept'} together, ${String(shift)} rows before`),
+      table(keep, shift),
+      new Paragraph('After the table.'),
+    ],
+  });
+  return new Document({
+    sections: [section(false, 0), section(false, 1), section(true, 0), section(true, 1)],
+  });
+}
+
 const files = {
+  'group-rows-at-page-end.docx': pageEnds(),
+  'group-rows.docx': grouped('rows', false),
+  'group-rows-kept.docx': grouped('rows', true),
+  'merged-cells.docx': grouped('merged', false),
+  'merged-cells-kept.docx': grouped('merged', true),
   'notes-as-tables.docx': notes('table'),
   'notes-as-paragraphs.docx': notes('paragraph'),
   'numbers-with-units.docx': numbers(),
