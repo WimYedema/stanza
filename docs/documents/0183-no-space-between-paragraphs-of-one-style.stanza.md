@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "No space between paragraphs of one style"
 type: "adr"
+decided: "2026-12-24"
 items:
   - "B-472"
 number: "0183"
@@ -14,7 +15,7 @@ packages:
 refines:
   - "0033"
   - "0180"
-status: "Proposed"
+status: "Accepted"
 summary: "A paragraph style may set `space-between-same: false`: no space between two paragraphs in that style, with the space before the first and after the last kept."
 topic: "Stylesheet and pages"
 ---

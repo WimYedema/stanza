@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Width of the label column"
 type: "adr"
+decided: "2026-12-24"
 items:
   - "B-236"
 number: "0182"
@@ -17,7 +18,7 @@ refines:
   - "0089"
   - "0113"
   - "0118"
-status: "Proposed"
+status: "Accepted"
 summary: "A table style may set `label-width`, the width of the label column of a table of labels and values: `auto`, the default, from the longest label, or a percentage or points."
 topic: "Stylesheet and pages"
 ---
