@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Changing the records of any set"
 type: "adr"
+decided: "2026-12-24"
 items:
   - "B-466"
 number: "0175"
@@ -14,7 +15,7 @@ refines:
   - "0112"
   - "0118"
   - "0174"
-status: "Proposed"
+status: "Accepted"
 summary: "project offers two calls, changeRecord and addRecord, that find a record of any set by its key and give the new text of the file it is in; the command line and the data editor both use them, and what a value does wrong is an answer the caller must look at."
 topic: "Project and CLI"
 ---
