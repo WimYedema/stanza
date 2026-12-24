@@ -20,8 +20,12 @@ export interface Annotation {
   readonly fill?: readonly ColumnFill[];
   /** The record type of a table's rows (ADR 0108). */
   readonly recordType?: string;
-  /** The set of a typed table's rows (ADR 0151). */
+  /** The record type of the headings below a heading (ADR 0176). */
+  readonly records?: string;
+  /** The set of a typed table's rows (ADR 0151), or of the headings below a heading (ADR 0176). */
   readonly set?: string;
+  /** The field that holds the text of the records below a heading (ADR 0176). */
+  readonly body?: string;
   /** The record type of a form (ADR 0113). */
   readonly form?: string;
   /** The size of a figure; `full` is not recorded (ADR 0102). */
@@ -50,8 +54,8 @@ const KEY_VALUE = /^([A-Za-z][\w-]*)="([^"]*)"$/;
  * Returns undefined when the line is not an annotation.
  */
 export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotation | undefined {
-  const body = COMMENT.exec(line.trim())?.[1];
-  if (body === undefined) return undefined;
+  const content = COMMENT.exec(line.trim())?.[1];
+  if (content === undefined) return undefined;
 
   const diagnostics: Diagnostic[] = [];
   const report = (severity: Diagnostic['severity'], code: string, message: string): void => {
@@ -63,6 +67,8 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
   let align: readonly ColumnAlign[] | undefined;
   let fill: readonly ColumnFill[] | undefined;
   let recordType: string | undefined;
+  let records: string | undefined;
+  let body: string | undefined;
   let set: string | undefined;
   let form: string | undefined;
   let size: 'half' | undefined;
@@ -71,7 +77,7 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
   let suppress: readonly BlockSuppression[] | undefined;
   let written: true | undefined;
 
-  for (const [token] of body.matchAll(TOKEN)) {
+  for (const [token] of content.matchAll(TOKEN)) {
     if (token.startsWith('#')) {
       const value = token.slice(1);
       if (!isNodeId(value)) report('error', 'annotation-invalid-id', `Invalid ID "${value}".`);
@@ -116,6 +122,14 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
         const value = pair[2] ?? '';
         if (isRecordName(value)) recordType = value;
         else report('error', 'annotation-invalid-type', `Invalid record type name "${value}".`);
+      } else if (pair?.[1] === 'records') {
+        const value = pair[2] ?? '';
+        if (isRecordName(value)) records = value;
+        else report('error', 'annotation-invalid-type', `Invalid record type name "${value}".`);
+      } else if (pair?.[1] === 'body') {
+        const value = pair[2] ?? '';
+        if (isRecordName(value)) body = value;
+        else report('error', 'annotation-invalid-field', `Invalid field name "${value}".`);
       } else if (pair?.[1] === 'set') {
         const value = pair[2] ?? '';
         if (isRecordName(value)) set = value;
@@ -164,7 +178,9 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
     ...(align !== undefined ? { align } : {}),
     ...(fill !== undefined ? { fill } : {}),
     ...(recordType !== undefined ? { recordType } : {}),
+    ...(records !== undefined ? { records } : {}),
     ...(set !== undefined ? { set } : {}),
+    ...(body !== undefined ? { body } : {}),
     ...(form !== undefined ? { form } : {}),
     ...(size !== undefined ? { size } : {}),
     ...(decorative !== undefined ? { decorative } : {}),
@@ -182,7 +198,9 @@ export function formatAnnotation(annotation: Annotation): string | undefined {
   if (annotation.id !== undefined) parts.push(`#${annotation.id}`);
   if (annotation.style !== undefined) parts.push(`.${annotation.style}`);
   if (annotation.recordType !== undefined) parts.push(`type="${annotation.recordType}"`);
+  if (annotation.records !== undefined) parts.push(`records="${annotation.records}"`);
   if (annotation.set !== undefined) parts.push(`set="${annotation.set}"`);
+  if (annotation.body !== undefined) parts.push(`body="${annotation.body}"`);
   if (annotation.form !== undefined) parts.push(`form="${annotation.form}"`);
   if (annotation.widths !== undefined) parts.push(`widths="${annotation.widths.join(' ')}"`);
   if (annotation.align !== undefined && annotation.align.some((each) => each !== 'default')) {

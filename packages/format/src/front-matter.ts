@@ -5,11 +5,14 @@ import { LEGACY_FORMAT_CODE, LEGACY_FORMAT_KEY, LEGACY_FORMAT_MESSAGE } from './
 /** The format of projects and stylesheets, and of documents that need nothing newer. */
 export const FORMAT_VERSION = 1;
 
+/** The format of a document with a figure or a computed reference (ADR 0081, ADR 0102). */
+export const FIGURE_FORMAT_VERSION = 2;
+
 /**
- * The newest document format (ADR 0081, ADR 0102). A document is written in it only when it holds
- * something that format 1 cannot, so that an older Stanza refuses it instead of dropping that.
+ * The newest document format, for records under a heading (ADR 0176). A document is written in it only when it holds
+ * something that an older format cannot, so that an older Stanza refuses it instead of dropping that.
  */
-export const DOCUMENT_FORMAT_VERSION = 2;
+export const DOCUMENT_FORMAT_VERSION = 3;
 
 const KEBAB_CASE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const HARDCODED_KEYS = new Set([

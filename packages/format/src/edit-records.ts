@@ -20,7 +20,6 @@ import {
   type CellBlock,
   type DataRecord,
   type Document,
-  type DocumentType,
   type FieldValue,
   type Heading,
   type HeadingLevel,
@@ -28,7 +27,7 @@ import {
   type ListItem,
   type ListItemBlock,
   type NodeId,
-  type RecordSection,
+  type RecordArea,
   type RecordType,
   type Table,
   type TableCell,
@@ -38,10 +37,10 @@ import { completeRecordTable } from './record-tables.js';
 import { sectionRecords } from './record-sections.js';
 import { cellText, cellValue, matchColumns, splitList, tableRecords } from './records.js';
 
-/** The records in the sections of a document of a type with `records`. */
+/** The records in the sections of a document: of its whole type, or under one heading. */
 export interface SectionPlace {
   readonly document: Document;
-  readonly documentType: DocumentType;
+  readonly area: RecordArea;
   readonly recordType: RecordType;
 }
 
@@ -132,7 +131,7 @@ function withSectionValues(
   | { readonly ok: true; readonly parts: SectionParts }
   | { readonly ok: false; readonly message: string } {
   const { recordType } = place;
-  const rule = place.documentType.records;
+  const rule = place.area.records;
   const keyField = rule?.heading === undefined ? undefined : headingKeyField(rule.heading);
   const text = parts.heading.content.map(inlineText).join('');
   const split = keyField === undefined ? undefined : splitRecordHeading(text);
@@ -231,11 +230,11 @@ export function setSectionRecord(
   key: string,
   values: NewValues,
 ): DocumentEdit {
-  const { document, documentType, recordType } = place;
-  const { records } = sectionRecords(document, documentType, recordType);
+  const { document, area, recordType } = place;
+  const { records } = sectionRecords(document, area, recordType);
   const found = indexOfKey(records, recordType, key);
   if (!found.ok) return found;
-  const section = recordSections(document, documentType)[found.index];
+  const section = recordSections(document, area)[found.index];
   if (section === undefined) return no(`There is no record ${key} here.`);
   const edited = withSectionValues(
     place,
@@ -254,15 +253,21 @@ export function setSectionRecord(
  * the type has a key field, is among the values.
  */
 export function addSectionRecord(place: SectionPlace, id: NodeId, values: NewValues): DocumentEdit {
-  const { document, documentType } = place;
-  const rule = documentType.records;
-  if (rule === undefined) return no(`Documents of the type ${documentType.name} hold no records.`);
-  const sections = recordSections(document, documentType);
-  const endOf = (section: RecordSection | undefined): number =>
-    section === undefined ? document.blocks.length : section.index + 1 + section.blocks.length;
+  const { document, area } = place;
+  const rule = area.records;
+  if (rule === undefined) return no(`Documents of the type ${area.name} hold no records.`);
+  const sections = recordSections(document, area);
+  // After the last record, else at the end of the section that holds them, or of the document.
+  const last =
+    sections.at(-1) ??
+    documentSections(document).find(
+      (each) => area.under !== undefined && each.heading.id === area.under,
+    );
+  if (last === undefined && area.under !== undefined)
+    return no('The section is not here any more.');
 
   let group: string | undefined;
-  let at = endOf(sections.at(-1));
+  let at = last === undefined ? document.blocks.length : last.index + 1 + last.blocks.length;
   if (rule.group !== undefined) {
     const { field, level } = rule.group;
     const headings = documentSections(document).filter((each) => each.heading.level === level);

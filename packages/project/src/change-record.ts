@@ -452,10 +452,10 @@ async function changeInDocument(
     const { table } = at;
     if (table !== undefined) return setTableRecord({ document, table, recordType }, key, values);
     if (fresh.set.source.kind === 'documents') return withFrontMatter(document, values);
-    const documentType = recordsTypeOf(project, document);
-    return documentType === undefined
+    const area = recordsTypeOf(project, document);
+    return area === undefined
       ? { ok: false, message: 'its document type is not there.' }
-      : setSectionRecord({ document, documentType, recordType }, key, values);
+      : setSectionRecord({ document, area, recordType }, key, values);
   });
   if (typeof edited === 'string') return refused(edited);
   return answer(project, storage, {
@@ -526,10 +526,10 @@ async function addToDocument(
   const recordType = set.type;
   const edited = await editDocument(project, storage, path, (document) => {
     if (table !== undefined) return addTableRecord({ document, table, recordType }, id, values);
-    const documentType = recordsTypeOf(project, document);
-    return documentType === undefined
+    const area = recordsTypeOf(project, document);
+    return area === undefined
       ? { ok: false, message: 'its document type is not there.' }
-      : addSectionRecord({ document, documentType, recordType }, id, values);
+      : addSectionRecord({ document, area, recordType }, id, values);
   });
   if (typeof edited === 'string') return refused(edited);
   return answer(project, storage, {

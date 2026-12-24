@@ -18,7 +18,12 @@ import {
   type TableCell,
 } from '@stanza/core';
 import { formatAnnotation } from './annotation.js';
-import { DOCUMENT_FORMAT_VERSION, FORMAT_VERSION, serializeFrontMatter } from './front-matter.js';
+import {
+  DOCUMENT_FORMAT_VERSION,
+  FIGURE_FORMAT_VERSION,
+  FORMAT_VERSION,
+  serializeFrontMatter,
+} from './front-matter.js';
 import { parseInlineText } from './parse.js';
 
 type Context = 'paragraph' | 'heading' | 'cell';
@@ -34,10 +39,16 @@ export function serializeDocument(document: Document): string {
   return `${lines.join('\n')}\n`;
 }
 
-/** Format 2 for a document with a figure or a computed reference (ADR 0102), else format 1. */
+/**
+ * Format 3 for a document with records under a heading (ADR 0176), format 2 for one with a figure
+ * or a computed reference (ADR 0102), else format 1.
+ */
 export function documentFormatVersion(document: Document): number {
+  if (document.blocks.some((block) => block.type === 'heading' && block.records !== undefined)) {
+    return DOCUMENT_FORMAT_VERSION;
+  }
   return document.blocks.some((block) => block.type === 'figure') || hasNumberReference(document)
-    ? DOCUMENT_FORMAT_VERSION
+    ? FIGURE_FORMAT_VERSION
     : FORMAT_VERSION;
 }
 
@@ -82,6 +93,13 @@ function annotationLine(block: Block): string[] {
       ? { recordType: block.recordType }
       : {}),
     ...(block.type === 'table' && block.set !== undefined ? { set: block.set } : {}),
+    ...(block.type === 'heading' && block.records !== undefined
+      ? {
+          records: block.records.type,
+          ...(block.records.set !== undefined ? { set: block.records.set } : {}),
+          ...(block.records.body !== undefined ? { body: block.records.body } : {}),
+        }
+      : {}),
     ...(block.type === 'table' && block.form !== undefined ? { form: block.form } : {}),
     ...(block.type === 'figure' && block.size !== undefined ? { size: block.size } : {}),
     ...(block.type === 'figure' && block.decorative !== undefined
