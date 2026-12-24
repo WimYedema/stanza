@@ -227,7 +227,7 @@ export type Block = Heading | Figure | Note | ListItemBlock;
 
 export type ListItemBlock = Paragraph | List | Table | CodeBlock | StanzaBlock | Break;
 
-export type Inline = Text | NumberReference;
+export type Inline = Text | NumberReference | PropertyReference;
 
 export interface Text {
   readonly type: 'text';
@@ -243,6 +243,21 @@ export interface NumberReference {
   readonly type: 'number';
   readonly target: NodeId;
   /** The text in brackets in the file, which names the reference; it is not its value. */
+  readonly label: string;
+  readonly marks: readonly Mark[];
+}
+
+/**
+ * A reference that shows a property (ADR 0178): a value of this document's metadata, or with a
+ * target the title or a field of what it points at, and a link to it. The value is never stored.
+ */
+export interface PropertyReference {
+  readonly type: 'property';
+  /** `title`, another built-in value of the document's own metadata, or a field by its name. */
+  readonly property: 'title' | 'authors' | 'classification' | `field:${string}`;
+  /** The ID of a block, or of a table with the key of a row (ADR 0121); this document without. */
+  readonly target?: string;
+  /** The text in brackets in the file, which names the property; it is not its value. */
   readonly label: string;
   readonly marks: readonly Mark[];
 }

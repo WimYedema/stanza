@@ -12,10 +12,12 @@ import {
   type NoteKind,
   type Stylesheet,
   type VariantMark,
+  type PropertyName,
 } from '@stanza/core';
 import { liftListItem, sinkListItem } from '@tiptap/pm/schema-list';
 import type { EditorState, Transaction } from '@tiptap/pm/state';
 import { introducedViolations } from './block-styles.js';
+import { planPropertyReference, planReferenceShows, type ReferenceShows } from './property-refs.js';
 import { recordsIn } from './records-source.js';
 import { insertRecord, type EditorRecords } from './record-sections.js';
 import {
@@ -89,6 +91,18 @@ export type EditorCommand =
       /** Text that stands just before the cursor and goes, such as the `@` that opened the list. */
       readonly replaces?: string;
     }
+  /**
+   * A reference that shows a property (ADR 0178), in place of the selection or at the cursor: a
+   * value of this document, or with a target the title or a field of what it points at.
+   */
+  | {
+      readonly type: 'insert-property-reference';
+      readonly property: PropertyName;
+      readonly target?: string;
+      readonly replaces?: string;
+    }
+  /** Changes what the reference at the cursor shows: its text, a number or a property. */
+  | { readonly type: 'set-reference-shows'; readonly shows: ReferenceShows }
   | { readonly type: 'remove-link' }
   | { readonly type: 'toggle-character-style'; readonly style: StyleName }
   | { readonly type: 'set-heading'; readonly level: HeadingLevel }
@@ -253,6 +267,10 @@ function plan(
       return planRemoveLink(state);
     case 'insert-number-reference':
       return planNumberReference(state, command.target, command.label, command.replaces);
+    case 'insert-property-reference':
+      return planPropertyReference(state, command, command.replaces);
+    case 'set-reference-shows':
+      return planReferenceShows(state, command.shows, stylesheet);
     case 'toggle-character-style':
       return planCharacterStyle(state, command.style, stylesheet);
     case 'set-heading':

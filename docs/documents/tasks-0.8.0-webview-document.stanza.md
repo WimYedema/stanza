@@ -57,3 +57,32 @@ Built: The product owner agreed to the design on 2026-12-24, with its three choi
 The design of W-15 in the Properties tab, with the line that says what was written and Undo.
 
 Built: `section-setup.ts` holds both forms. What is typed in + New property is kept while the tab is drawn again. The cursor goes into the new property once the project has the type. On a section with properties, + New property adds the line that the button of the page adds. The path bar and the way up no longer name the section before a heading as if it held it.
+
+<!-- stanza: #b2jkcreaak -->
+## W-24: Choosing what a reference shows
+
+- component: webview-document
+- release: 0.8.0
+- kind: Build
+- size: S
+- items: B-408
+- contracts: editor, protocol.ts
+- depends-on: W-22, W-23
+- done: 2026-12-24
+
+"Shows" in the Properties tab of a reference, and the properties of the document in the list of `@`.
+
+Built: the section This reference, with Shows and Follow, and the group Properties of this document. The host sends the captions of other documents with their headings.
+
+<!-- stanza: #731kw1zfkq -->
+## W-29: Turn into sections and Turn into a table
+
+- component: webview-document
+- release: 0.8.0
+- kind: Build
+- size: S
+- items: B-415
+- contracts: protocol.ts, format
+- depends-on: W-28
+
+Both in the Properties tab, under More, with the form of ADR 0179: which column is the heading and which the text, what moves, and how many references change in which documents.

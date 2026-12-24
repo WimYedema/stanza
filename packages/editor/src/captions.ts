@@ -92,10 +92,14 @@ export function numberedCaptions(doc: EditorNode): ReadonlyMap<number, Owned> {
 export function captionText(node: EditorNode, numbers: ReadonlyMap<string, string>): string {
   let text = '';
   node.forEach((child) => {
-    text +=
-      child.type.name === 'numberRef'
-        ? (numbers.get(String(child.attrs['target'])) ?? String(child.attrs['label']))
-        : (child.text ?? '');
+    if (child.isText) {
+      text += child.text ?? '';
+      return;
+    }
+    const { target, label } = child.attrs as { readonly target?: string; readonly label?: string };
+    const number =
+      child.type.name === 'numberRef' && target !== undefined ? numbers.get(target) : undefined;
+    text += number ?? label ?? '';
   });
   return text;
 }

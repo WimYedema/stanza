@@ -197,6 +197,9 @@ const CODES = {
 
   // Checks of references and links.
   'broken-reference': check(),
+  'property-reference-unknown': check(),
+  'property-reference-empty': check('warning'),
+  'property-reference-place': check(),
   'invalid-reference-path': check(),
   'stale-reference-path': check('warning'),
   'missing-linked-document': check(),

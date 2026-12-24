@@ -496,6 +496,37 @@ const NumberRef = Node.create({
   ],
 });
 
+/** A reference that shows a property (ADR 0178), drawn by `PropertyRefView`. */
+export const PROPERTY_REF_CLASS = 'stanza-property-ref';
+export const PROPERTY_REF_NODE = 'propertyRef';
+export const PROPERTY_ATTRIBUTE = 'data-stanza-property';
+export const POINTS_AT_ATTRIBUTE = 'data-stanza-points-at';
+
+const PropertyRef = Node.create({
+  name: PROPERTY_REF_NODE,
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes: () => ({
+    property: fromHtml(PROPERTY_ATTRIBUTE),
+    // What it points at; empty for a value of this document.
+    target: fromHtml(POINTS_AT_ATTRIBUTE),
+    label: fromHtml(LABEL_ATTRIBUTE),
+  }),
+  parseHTML: () => [{ tag: `span[${PROPERTY_ATTRIBUTE}]` }],
+  renderHTML: ({ node }) => [
+    'span',
+    {
+      class: PROPERTY_REF_CLASS,
+      [PROPERTY_ATTRIBUTE]: String(node.attrs['property']),
+      [POINTS_AT_ATTRIBUTE]: String(node.attrs['target']),
+      [LABEL_ATTRIBUTE]: String(node.attrs['label']),
+    },
+    String(node.attrs['label']),
+  ],
+});
+
 // Merged cells and resizable columns are not part of the document, so these attributes only
 // exist because the table commands of the library read them.
 const cellAttributes = (): Attributes => ({
@@ -743,6 +774,7 @@ export function schemaExtensions(
     Doc,
     Text,
     NumberRef,
+    PropertyRef,
     Paragraph,
     Heading,
     BulletList,

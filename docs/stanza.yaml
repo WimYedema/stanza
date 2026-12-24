@@ -5,6 +5,8 @@ record-types:
   adr:
     label: 'ADR'
     key: number
+    # The column Refines of the index shows the numbers, which the text of an ADR uses (ADR 0178).
+    shows: number
     fields:
       number: { type: text, sequence: '0000', required: true }
       status: { type: choice, values: [Proposed, Accepted, Superseded], required: true }

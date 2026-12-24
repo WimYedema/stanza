@@ -30,6 +30,8 @@ export interface RecordTypeView {
   readonly label: string;
   readonly fields: readonly RecordFieldView[];
   readonly key?: string;
+  /** The field that references to its records show (ADR 0178). */
+  readonly shows?: string;
 }
 
 /** Where a record is: its file, the block of its table, or its line in a data file. */
@@ -137,6 +139,7 @@ const isRecordTypeView = (type: unknown): boolean =>
   typeof type['name'] === 'string' &&
   typeof type['label'] === 'string' &&
   (type['key'] === undefined || typeof type['key'] === 'string') &&
+  (type['shows'] === undefined || typeof type['shows'] === 'string') &&
   Array.isArray(type['fields']) &&
   type['fields'].every(isRecordField);
 

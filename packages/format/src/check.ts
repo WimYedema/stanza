@@ -25,7 +25,7 @@ function formatVersionCheck(parsed: ParseResult): Diagnostic[] {
     {
       severity: 'warning',
       code: figure ? 'format-version-figure' : 'format-version-records',
-      message: `A document with ${figure ? 'a figure or a reference with computed text' : 'records under a heading'} needs "stanza-format: ${String(needed)}", or an older Stanza drops them; formatting or saving the document writes it.`,
+      message: `A document with ${figure ? 'a figure or a reference with computed text' : 'records under a heading or a reference that shows a property'} needs "stanza-format: ${String(needed)}", or an older Stanza drops them; formatting or saving the document writes it.`,
       line: 1,
     },
   ];

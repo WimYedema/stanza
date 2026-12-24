@@ -19,6 +19,9 @@ function* blockInlines(block: Block | ListItemBlock | CellBlock): Generator<read
     case 'figure':
       if (block.caption !== undefined) yield block.caption;
       return;
+    case 'note':
+      for (const child of block.blocks) yield* blockInlines(child);
+      return;
     case 'code':
     case 'stanza':
       return;
@@ -28,6 +31,14 @@ function* blockInlines(block: Block | ListItemBlock | CellBlock): Generator<read
 /** Every inline content of a document, in document order. */
 export function* documentInlines(document: Document): Generator<readonly Inline[]> {
   for (const block of document.blocks) yield* blockInlines(block);
+}
+
+/** Whether a document holds a reference that shows a property (ADR 0178). */
+export function hasPropertyReference(document: Document): boolean {
+  for (const content of documentInlines(document)) {
+    if (content.some((inline) => inline.type === 'property')) return true;
+  }
+  return false;
 }
 
 /** Whether a document holds a reference whose text Stanza computes (ADR 0102). */

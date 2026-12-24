@@ -4,6 +4,7 @@ import {
   type Document,
   type Inline,
   type LinkMark,
+  type PropertyReference,
   type ListItemBlock,
   type TableCell,
 } from './document.js';
@@ -30,6 +31,8 @@ export interface Reference {
   readonly blockId?: NodeId;
   /** True for a reference whose text Stanza computes, "Figure 3" (ADR 0102). */
   readonly computed?: true;
+  /** True for a reference that shows a property of its target (ADR 0178). */
+  readonly property?: true;
 }
 
 export interface ReferenceIndex {
@@ -37,6 +40,15 @@ export interface ReferenceIndex {
   readonly targets: ReadonlyMap<NodeId, ReferenceTarget>;
   /** In document order. */
   readonly references: readonly Reference[];
+  /** The references that show a property (ADR 0178), also of the document itself, in order. */
+  readonly properties: readonly PlacedProperty[];
+}
+
+/** A reference that shows a property, with the path of the content that holds it. */
+export interface PlacedProperty {
+  readonly reference: PropertyReference;
+  readonly path: string;
+  readonly blockId?: NodeId;
 }
 
 const linkOf = (inline: Inline | undefined): LinkMark | undefined =>
@@ -46,6 +58,7 @@ const linkOf = (inline: Inline | undefined): LinkMark | undefined =>
 export function indexReferences(document: Document): ReferenceIndex {
   const targets = new Map<NodeId, ReferenceTarget>();
   const references: Reference[] = [];
+  const properties: PlacedProperty[] = [];
 
   const collect = (content: readonly Inline[], path: string, blockId: NodeId | undefined): void => {
     let index = 0;
@@ -59,6 +72,25 @@ export function indexReferences(document: Document): ReferenceIndex {
           ...(blockId !== undefined ? { blockId } : {}),
           computed: true,
         });
+        index += 1;
+        continue;
+      }
+      if (inline?.type === 'property') {
+        properties.push({
+          reference: inline,
+          path,
+          ...(blockId !== undefined ? { blockId } : {}),
+        });
+        // A value of the document's own metadata points at nothing.
+        if (inline.target !== undefined) {
+          references.push({
+            target: inline.target,
+            text: inline.label,
+            path,
+            ...(blockId !== undefined ? { blockId } : {}),
+            property: true,
+          });
+        }
         index += 1;
         continue;
       }
@@ -126,7 +158,7 @@ export function indexReferences(document: Document): ReferenceIndex {
   document.blocks.forEach((block, index) => {
     visit(block, `blocks[${String(index)}]`);
   });
-  return { targets, references };
+  return { targets, references, properties };
 }
 
 /** A row of a table of a record type, as a reference names it (ADR 0121). */

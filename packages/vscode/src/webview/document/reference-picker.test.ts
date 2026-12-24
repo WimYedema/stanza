@@ -497,3 +497,31 @@ describe('the terms of the project in the list (ADR 0158)', () => {
     expect(termSuggestions(terms, 'e').map((s) => s.term.term)).toEqual(['Weir']);
   });
 });
+
+describe('the properties of this document (ADR 0178)', () => {
+  it('are a group of their own at the end, found by name or value', () => {
+    const own = createReferencePicker(root, {
+      editor: () => editor,
+      answered,
+      properties: () => [
+        { property: 'title', label: 'Title', text: 'Pumps' },
+        { property: 'field:version', label: 'Version', text: '2' },
+      ],
+    });
+    own.open();
+    expect(items().slice(-3)).toEqual([
+      'Properties of this document',
+      'Title: Pumps',
+      'Version: 2',
+    ]);
+    input().value = 'version';
+    input().dispatchEvent(new Event('input'));
+    const option = [...root.querySelectorAll<HTMLElement>('[role="option"]')].at(-1);
+    expect(option?.textContent).toBe('Version: 2');
+    option?.click();
+    expect(run).toHaveBeenCalledWith({
+      type: 'insert-property-reference',
+      property: 'field:version',
+    });
+  });
+});

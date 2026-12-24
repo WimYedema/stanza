@@ -4,12 +4,18 @@ import {
   resolveLink,
   type LinkSchemes,
   type Stylesheet,
+  isNodeId,
+  parsePropertyAtom,
 } from '@stanza/core';
 import { isAllowedHref } from './commands.js';
 import type { Notice } from './notice.js';
 import {
   BREAK_ATTRIBUTE,
   KIND_ATTRIBUTE,
+  LABEL_ATTRIBUTE,
+  POINTS_AT_ATTRIBUTE,
+  PROPERTY_ATTRIBUTE,
+  TARGET_ATTRIBUTE,
   LINK_SOURCE_ATTRIBUTE,
   PREFIX_ATTRIBUTE,
   RECORDS_ATTRIBUTE,
@@ -98,6 +104,17 @@ function declared(element: Element, property: string): string | undefined {
 
 const isBold = (weight: string): boolean =>
   weight === 'bold' || weight === 'bolder' || Number(weight) >= 600;
+
+/** Whether an element is a reference with computed text as the editor copies it. */
+function computedReference(from: Element): boolean {
+  if (isNodeId(from.getAttribute(TARGET_ATTRIBUTE) ?? '')) return true;
+  const target = from.getAttribute(POINTS_AT_ATTRIBUTE) ?? '';
+  const property = from.getAttribute(PROPERTY_ATTRIBUTE);
+  return (
+    property !== null &&
+    parsePropertyAtom(target === '' ? property : `${property}:${target}`) !== undefined
+  );
+}
 
 const isItalic = (style: string): boolean => style === 'italic' || style === 'oblique';
 
@@ -203,6 +220,23 @@ export function normalizePastedHtml(
       // A division of text is a paragraph, and a division of blocks is only a container.
       wrap(from, into, from.querySelector(BLOCKS) === null ? 'p' : null);
       return;
+    }
+    if (tag === 'span') {
+      // A reference with computed text (ADRs 0102, 0178), copied from the editor.
+      const kept = from.hasAttribute(TARGET_ATTRIBUTE)
+        ? [TARGET_ATTRIBUTE, LABEL_ATTRIBUTE]
+        : from.hasAttribute(PROPERTY_ATTRIBUTE)
+          ? [PROPERTY_ATTRIBUTE, POINTS_AT_ATTRIBUTE, LABEL_ATTRIBUTE]
+          : [];
+      if (computedReference(from)) {
+        wrap(
+          from,
+          into,
+          'span',
+          Object.fromEntries(kept.map((name) => [name, from.getAttribute(name) ?? ''])),
+        );
+        return;
+      }
     }
     if (tag === 'span' && from.hasAttribute(STYLE_ATTRIBUTE)) {
       const style = styleName(from, stylesheet.characterStyles);

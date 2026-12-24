@@ -13,6 +13,8 @@ import {
   type Stylesheet,
   type VariantMark,
   type Table,
+  propertyLabel,
+  type PropertyName,
 } from '@stanza/core';
 import {
   termOfLink,
@@ -22,6 +24,8 @@ import {
   type EditorTerm,
   type PathLevel,
   type StanzaEditor,
+  type ReferenceAt,
+  type ReferenceShows,
 } from '@stanza/editor';
 import { describeAppearance } from './appearance.js';
 import { el, option, redrawKeepingFocus } from '../shared/dom.js';
@@ -48,6 +52,7 @@ import {
   type NewDataSet,
   type NewField,
 } from './data-sections.js';
+import type { PropertyChoice } from './properties.js';
 import {
   newPropertyForm,
   sectionSetUp,
@@ -98,6 +103,8 @@ export interface ObjectTabHost {
   createDataSet(setup: NewDataSet): void;
   /** The document with its record headings in the style they are drawn in, for their numbers. */
   styled?(document: Document): Document;
+  /** What a reference to this target can show besides its text and number (ADR 0178). */
+  referenceChoices?(target: string): readonly PropertyChoice[];
   /** What the heading with this ID can be given (ADR 0177); undefined where nothing can be. */
   sectionData?(id: string): SectionDataOffer | undefined;
   /**
@@ -246,8 +253,18 @@ export function firstKeys(
         : ['problems', 'style', 'columns', 'reference'];
     default:
       return typed
-        ? ['problems', 'note', 'row', 'style', 'properties', 'link', 'marks', 'reference']
-        : ['problems', 'note', 'style', 'properties', 'columns', 'link', 'marks', 'reference'];
+        ? ['problems', 'note', 'row', 'shows', 'style', 'properties', 'link', 'marks', 'reference']
+        : [
+            'problems',
+            'note',
+            'shows',
+            'style',
+            'properties',
+            'columns',
+            'link',
+            'marks',
+            'reference',
+          ];
   }
 }
 
@@ -857,6 +874,71 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     return document && (host.styled?.(document) ?? document);
   }
 
+  /**
+   * What the reference at the cursor shows (ADR 0178): the text its author typed, the number of its
+   * target, or a property, to change in place.
+   */
+  function showsSection(
+    editor: StanzaEditor,
+    at: ReferenceAt | undefined,
+  ): HTMLElement | undefined {
+    if (at === undefined) return undefined;
+    const { target } = at;
+    if (target === undefined) {
+      return section(
+        'This reference',
+        row('Shows', propertyLabel(at.shows as PropertyName)),
+        el(
+          'p',
+          'muted',
+          'A property of this document. Change it in the properties of the document.',
+        ),
+      );
+    }
+    const command = (shows: ReferenceShows): EditorCommand => ({
+      type: 'set-reference-shows',
+      shows,
+    });
+    const choices: { readonly shows: ReferenceShows; readonly label: string }[] = [
+      { shows: 'text', label: 'Text you typed' },
+      { shows: 'number', label: 'Number' },
+      ...(host.referenceChoices?.(target) ?? []).map(({ property, label }) => ({
+        shows: property,
+        label,
+      })),
+    ];
+    // What it shows now is always there, also when its target has it no more.
+    if (!choices.some((each) => each.shows === at.shows)) {
+      choices.push({ shows: at.shows, label: propertyLabel(at.shows as PropertyName) });
+    }
+    const choice = el('select');
+    choice.setAttribute('aria-label', 'What this reference shows');
+    for (const { shows, label } of choices) {
+      if (shows !== at.shows && !editor.check(command(shows)).ok) continue;
+      choice.append(option(shows, label));
+    }
+    choice.value = at.shows;
+    choice.addEventListener('change', () => {
+      const chosen = choices.find((each) => each.shows === choice.value);
+      if (chosen === undefined) return;
+      const run = command(chosen.shows);
+      host.answered(run, editor.run(run));
+    });
+    const line = el('div', 'inspector-row');
+    line.append(el('span', 'term', 'Shows'), choice);
+    const actions = el('div', 'inspector-actions');
+    actions.append(
+      button(
+        'Follow',
+        () => {
+          host.followLink(`#${target}`);
+        },
+        'Go to what it refers to',
+      ),
+    );
+    return section('This reference', line, ...(at.shows === 'text' ? [] : [actions]));
+  }
+
   /** What the heading that the tab shows can be given (ADR 0177). */
   function offerAt(level: PathLevel): SectionDataOffer | undefined {
     const onHeading =
@@ -1262,6 +1344,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const data = level.kind === 'document' ? documentData(editor) : undefined;
     const record = level.kind === 'document' ? undefined : sectionRecordPart(editor);
     const offer = record === undefined ? offerAt(level) : undefined;
+    const reference = editor.getReferenceAt();
     const href = editor.getLinkHref();
     const linkTarget =
       href === undefined ? undefined : describeLink(href, documentOf(editor), host.stylesheet());
@@ -1271,6 +1354,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       data?.textContent ?? '',
       record?.textContent ?? '',
       offer ?? '',
+      reference ?? '',
       path,
       context.marks,
       context.characterStyles,
@@ -1299,6 +1383,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         note: noteSection(editor),
         style: styleSection(editor, context, path, level),
         link: linkSection(editor, path, level, href),
+        shows: showsSection(editor, reference),
         marks: marksOnSection(editor, context, path, level),
         'marks-in': marksSection(editor, context, path, level),
         source: sourceSection(level),

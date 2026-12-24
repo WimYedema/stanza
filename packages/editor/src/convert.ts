@@ -34,11 +34,13 @@ import { DEFAULT_CAPTION_POSITIONS, captionOwners, type CaptionPositions } from 
 import type { Mark as EditorMark, Node as EditorNode } from '@tiptap/pm/model';
 import {
   CAPTION_NODE,
+  PROPERTY_REF_NODE,
   RECORD_FIELDS_NODE,
   isCaption,
   readHeadingRecords,
   recordLineText,
 } from './schema.js';
+import { propertyOf } from './property-refs.js';
 
 /**
  * Conversion between the domain model and the content of the editor (ADR 0022). Both directions are
@@ -80,7 +82,16 @@ const inlinesJson = (inlines: readonly Inline[]): JSONContent[] =>
     .map((inline) => ({
       ...(inline.type === 'text'
         ? { type: 'text', text: inline.text }
-        : { type: 'numberRef', attrs: { target: inline.target, label: inline.label } }),
+        : inline.type === 'number'
+          ? { type: 'numberRef', attrs: { target: inline.target, label: inline.label } }
+          : {
+              type: PROPERTY_REF_NODE,
+              attrs: {
+                property: inline.property,
+                target: inline.target ?? '',
+                label: inline.label,
+              },
+            }),
       ...(inline.marks.length > 0 ? { marks: inline.marks.map(markJson) } : {}),
     }));
 
@@ -315,6 +326,12 @@ class Reader {
         }
         const label = this.optionalString(child, 'label', path) ?? '';
         result.push({ type: 'number', target, label, marks });
+        return;
+      }
+      if (child.type.name === PROPERTY_REF_NODE) {
+        const of = propertyOf(child);
+        if (of === undefined) this.problem('A reference names no property.', path);
+        else result.push({ type: 'property', ...of, label: String(child.attrs['label']), marks });
         return;
       }
       if (child.type.name !== 'text') {

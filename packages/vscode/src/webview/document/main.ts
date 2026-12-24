@@ -29,7 +29,7 @@ import {
   type DocumentMeta,
   type Document,
   type FieldDeclaration,
-  type OtherDocumentHeadings,
+  defaultLabel,
   type ProjectDefaults,
   type StyleName,
   type Stylesheet,
@@ -81,6 +81,7 @@ import { createReviewRoundBar } from './review-round-bar.js';
 import { createSheet, templateOf } from '../shared/sheet.js';
 import { createPathBar, isPathBarKey } from './path-bar.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
+import { documentProperties, type DocumentProperties, type OtherDocument } from './properties.js';
 import { SET_UP_CONTROL, createObjectTab } from './object-tab.js';
 import { buildToolbar } from './toolbar.js';
 import {
@@ -129,11 +130,11 @@ const nonce =
 let editor: StanzaEditor | undefined;
 let usedIds = new Set<string>();
 /** The headings of the other documents of the project, for the list of references (B-125). */
-let otherDocuments: readonly OtherDocumentHeadings[] = [];
+let otherDocuments: readonly OtherDocument[] = [];
 /** The headings as the host sent them, whose IDs the parser of the message checked. */
 const asOtherHeadings = (
   documents: readonly HostOtherHeadings[] | undefined,
-): readonly OtherDocumentHeadings[] => (documents ?? []) as readonly OtherDocumentHeadings[];
+): readonly OtherDocument[] => (documents ?? []) as readonly OtherDocument[];
 /** The images of the figures, and the drawings of diagrams not stored yet (ADR 0102, item 268). */
 const figureImages = new FigureImages((images) => {
   editor?.setFigureImages(images);
@@ -238,6 +239,7 @@ const references = createReferencePicker(element('references'), {
   otherHeadings: () => otherDocuments,
   styled: (document) => project.styled(document),
   terms: () => project.terms(),
+  properties: () => properties?.own ?? [],
 });
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
 const termPrompt = createTermPrompt(element('term-prompt'), { editor: () => editor });
@@ -711,6 +713,7 @@ const objectTab = createObjectTab(objectPanel, {
     send({ type: 'show-keys', shown });
   },
   styled: (document) => project.styled(document),
+  referenceChoices: (target) => properties?.choices(target) ?? [],
   sectionData: (id) => {
     const document = editor?.getDocument().document;
     // A document of a type with records has them by that type alone (ADR 0176).
@@ -1153,9 +1156,31 @@ function onChange(result: ReturnType<StanzaEditor['getDocument']>): void {
   // A hint can move typed title matter into the properties (ADR 0143): the tab shows them.
   if (result.document.meta !== shownMeta) {
     shownMeta = result.document.meta;
+    refreshProperties();
     metadata.update({ meta: shownMeta }, true);
   }
   updateRowKeys(result.document);
+}
+
+/** What the references that show a property can show (ADR 0178), once the project is read. */
+let properties: DocumentProperties | undefined;
+
+/** Works out again what the references show, after the project or the metadata changed. */
+function refreshProperties(): void {
+  const meta = editor?.getDocument().document?.meta;
+  const { dataSets } = project;
+  if (editor === undefined || meta === undefined || dataSets === undefined) return;
+  properties = documentProperties({
+    meta,
+    defaults: projectDefaults,
+    fields: new Map(
+      [...(projectFields ?? [])].map(([name, field]) => [name, field.label ?? defaultLabel(name)]),
+    ),
+    others: otherDocuments,
+    sets: dataSets,
+    ...(shownStylesheet?.values !== undefined ? { formats: shownStylesheet.values } : {}),
+  });
+  editor.setProperties(properties.read);
 }
 
 /** The metadata the Properties tab was last told of from the editor's content. */
@@ -1325,6 +1350,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   if (message.newHints !== undefined) {
     hintsTab.news(message.newHints.version, message.newHints.kinds);
   }
+  refreshProperties();
   step('editor');
   pages.update({
     stylesheet: sheet.stylesheet,
@@ -1373,6 +1399,7 @@ function externalText(message: Extract<HostMessage, { type: 'external-text' }>):
   outgoing.text = serializeDocument(parsed.document);
   pages.update({ document: parsed.document });
   metadata.update({ meta: parsed.document.meta }, true);
+  refreshProperties();
   if (project.setDocumentType(parsed.document.meta.type)) refreshRecords();
   if (settingUp) say('');
   settingUp = false;
@@ -1396,6 +1423,7 @@ function metadataResult(message: Extract<HostMessage, { type: 'metadata-result' 
       return;
     }
     editor.setMetadata(parsed.document.meta);
+    refreshProperties();
     if (project.setDocumentType(parsed.document.meta.type)) refreshRecords();
     pathBar.refresh();
     outgoing.text = message.text;
@@ -1448,6 +1476,7 @@ function stylesheetChanged(message: Extract<HostMessage, { type: 'stylesheet' }>
   say(problems.map((d) => d.message).join(' '));
   if (editor !== undefined && problems.every((d) => d.severity !== 'error')) {
     shownStylesheet = sheet.stylesheet;
+    refreshProperties();
     sendStyles(sheet.stylesheet);
     pages.update({ stylesheet: sheet.stylesheet });
     objectTab.refresh();
@@ -1494,6 +1523,7 @@ function handle(message: HostMessage): void {
       editor?.setTerms(project.terms());
       // The keys in reference fields link to the records as they now are (ADR 0142).
       editor?.setRecords(project.current());
+      refreshProperties();
       objectTab.refresh();
       return;
     case 'record-types':
@@ -1527,6 +1557,7 @@ function handle(message: HostMessage): void {
         editor?.setTerms(project.terms());
         editor?.setRecords(project.current());
       }
+      refreshProperties();
       projectReady(true);
       toolbar.refresh();
       return;
@@ -1535,6 +1566,7 @@ function handle(message: HostMessage): void {
       return;
     case 'metadata-fields':
       metadata.update({ fields: (projectFields = fieldMap(message.fields)) });
+      refreshProperties();
       return;
     case 'metadata-result':
       metadataResult(message);
@@ -1559,12 +1591,14 @@ function handle(message: HostMessage): void {
       projectDefaults = message.defaults;
       pages.update({ defaults: message.defaults });
       metadata.update({ defaults: message.defaults });
+      refreshProperties();
       return;
     case 'used-ids':
       usedIds = new Set(message.ids);
       return;
     case 'other-headings':
       otherDocuments = asOtherHeadings(message.documents);
+      refreshProperties();
       return;
     case 'build-values':
       pages.update({ build: message.values });

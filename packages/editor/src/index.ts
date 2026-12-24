@@ -77,3 +77,4 @@ export { ALIGN_CLASS, ColumnAlignment, alignClasses, columnAlignCss } from './co
 export type { DocumentHint } from './hints.js';
 export { NOTE_LABELS } from './schema.js';
 export type { NoteAt, NoteSuggestions } from './notes.js';
+export type { PropertyReader, ReferenceAt, ReferenceShows } from './property-refs.js';
