@@ -10,6 +10,7 @@ import {
   type RecordMove,
 } from '@stanza/project';
 import { lineEdit } from './line-diff.js';
+import { applyOwnEdit } from './own-edits.js';
 import { storageOf, uriInProject } from './project-files.js';
 import { normalized } from './review.js';
 
@@ -57,7 +58,8 @@ export async function moveInDocument(
   const dirty = document.isDirty;
   const stop = keep?.(path, uri, dirty);
   if (stop !== undefined) return { refused: stop };
-  const edit = lineEdit(normalized(document.getText()), normalized(changed.text));
+  const after = normalized(changed.text);
+  const edit = lineEdit(normalized(document.getText()), after);
   if (edit === undefined) return { path, place };
   const workspaceEdit = new vscode.WorkspaceEdit();
   workspaceEdit.replace(
@@ -65,7 +67,7 @@ export async function moveInDocument(
     new vscode.Range(edit.start.line, edit.start.character, edit.end.line, edit.end.character),
     edit.text,
   );
-  if (!(await vscode.workspace.applyEdit(workspaceEdit))) {
+  if (!(await applyOwnEdit(uri, workspaceEdit, after))) {
     return { refused: `The edit of ${path} was not applied.` };
   }
   if (keep === undefined && !dirty) await document.save();
