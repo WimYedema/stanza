@@ -89,12 +89,11 @@ describe('the selection path', () => {
   it('gives the heading of a record no number, as the document does (B-471)', () => {
     const { stylesheet } = COMMANDS_STYLESHEET;
     const styles = new Map(stylesheet.paragraphStyles);
-    const [name, first] = [...styles].find(([each]) => each === 'heading-1') ?? [];
-    if (name === undefined || first === undefined) throw new Error('No heading-1.');
-    styles.set(name, {
-      ...first,
-      paragraph: { ...first.paragraph, numbered: true },
-    });
+    for (const [name, style] of styles) {
+      if (/^heading-[12]$/.test(name)) {
+        styles.set(name, { ...style, paragraph: { ...style.paragraph, numbered: true } });
+      }
+    }
     editor.setStylesheet({ ...stylesheet, paragraphStyles: styles });
     const text = { kind: 'text' } as const;
     const title = { name: 'title', label: 'Title', type: text, required: true };
