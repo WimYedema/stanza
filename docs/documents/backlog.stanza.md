@@ -340,12 +340,11 @@ Two faults of the Properties tab of B-461. T-29, second run: a section folded wi
 T-29, second run: + Caption adds an empty centred line with the cursor in it, and "Table 3" or "Figure 2" only shows once something is typed, so the author has to guess what the line is for. The empty caption shows its label and number at once, and a placeholder such as "Caption" after them, as the empty fields of the title block do.
 
 <!-- stanza: #b2hqrvr5fy -->
-### B-483: Text pasted from a plain text editor gets empty lines, and a Markdown table stays text
+### B-483: Text pasted from a plain text editor gets empty lines between its lines
 
-- size: S
-- depends-on: B-204
+- size: XS
 
-T-08, second run: three lines of a Markdown table, copied from a plain text editor on Windows and pasted into the Stanza editor, stayed text, with an empty paragraph between each line. The empty paragraphs come from the Windows line ends of the copied text: plain text is pasted one paragraph per line, without the empty ones. Pipe tables are read from the file (ADR 0154), but a paste into the editor never reads Markdown. Plain text that is a pipe table, a header row, a row of markers and rows, is pasted as a table, with the alignment of its markers. Other Markdown in plain text stays text.
+T-08, second run: three lines of a Markdown table, copied from a plain text editor on Windows and pasted into the Stanza editor, stayed text, with an empty paragraph between each line. The empty paragraphs come from the Windows line ends of the copied text: plain text is pasted one paragraph per line, without the empty ones. That a pasted Markdown table stays text is not a fault but a feature not yet built, B-487, after this release.
 
 <!-- stanza: #d8bhtkn036 -->
 ### B-484: A reference to a table shows its ID
@@ -368,7 +367,7 @@ T-03, second run: of the lines "Author: Ann Example" and "Version: 2" under the 
 
 - size: XS
 
-T-16 opens a copy of `risk-register`, which has no hints, so the Hints tab cannot show what is new in 0.7.0: Setup copies `imported-report` in its place, whose table has the hint of B-412. T-03 says to make a document "without a type", which reads as without title matter. T-30 and T-32 did not say how to add a character style and `fill-height`. The checks of B-467 to B-475, which went to release 0.7 during the test, have steps: T-34 and step 7 of T-11.
+T-16 opens a copy of `risk-register`, which has no hints, so the Hints tab cannot show what is new in 0.7.0: Setup copies `imported-report` in its place, whose table has the hint of B-412. T-03 says to make a document "without a type", which reads as without title matter. T-08 pastes a Markdown table into the Stanza editor, which reads no Markdown (B-487): it pastes the lines into the file as text instead, and checks that the editor then draws the column aligned. T-30 and T-32 did not say how to add a character style and `fill-height`. The checks of B-467 to B-475, which went to release 0.7 during the test, have steps: T-34 and step 7 of T-11.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Working in components
@@ -1572,6 +1571,14 @@ I would like to be able to re-order rows/columns in a table. In a table I imagin
 For non-table dataset, I'm not sure, perhaps re-ordering in the Data Editor only is better.
 
 23-12-2026: Agreed with the product owner. Rows: a drag handle on hover, which also moves several selected rows, and Alt+Up and Alt+Down as in VS Code. Columns: Move left and Move right in the column menu (ADR 0145); dragging a column heading maybe later. Records in sections: moved in the Data Editor and in the outline. Design first (`ux-designer`).
+
+<!-- stanza: #fpgzkzes2t -->
+### B-487: A Markdown table pasted as text becomes a table
+
+- size: S
+- depends-on: B-204
+
+Found by T-08 in the second run of the acceptance test of 0.7.0: three lines of a pipe table, copied from a plain text editor and pasted into the Stanza editor, stay text. Pipe tables are read from the file (ADR 0154), but a paste into the editor never reads Markdown. Plain text that is a pipe table, a header row, a row of markers and rows, is pasted as a table, with the alignment of its markers. Other Markdown in plain text stays text. A new feature, not for release 0.7 (product owner, 2026-12-24).
 
 <!-- stanza: #979vngjgh5 -->
 ### B-463: Sorting and slicing datasets
