@@ -366,6 +366,20 @@ data:
     expect(textOf(added)).toMatch(/\| Lid \| B-1 \| eeeeeeeeee \|\n\| Box \| {2}\| n\d{9} \|\n/);
   });
 
+  it('changes and adds records under a heading, in the set that the heading names', async () => {
+    const design = `${head().replace('stanza-format: 1', 'stanza-format: 3')}<!-- stanza: #hhhhhhhhhh -->\n# Design\n\n<!-- stanza: #jjjjjjjjjj records="item" set="needs" -->\n## Needs\n\nProse.\n\n<!-- stanza: #kkkkkkkkkk -->\n### B-1: One\n\n- size: S\n\n<!-- stanza: #mmmmmmmmmm -->\n## Rest\n`;
+    const path = 'documents/design.stanza.md';
+    const with_ = { ...all, [path]: design };
+    const answer = await change('needs', 'B-1', { size: 'M' }, with_);
+    expect(answer).toMatchObject({ outcome: 'changed', key: 'B-1', place: 1, path });
+    expect(textOf(answer)).toBe(design.replace('size: S', 'size: M'));
+    const added = await add('needs', { title: 'Two', size: 'S' }, undefined, with_);
+    expect(added).toMatchObject({ outcome: 'changed', key: 'B-2', place: 2, path });
+    expect(textOf(added)).toMatch(
+      /- size: S\n\n<!-- stanza: #n\d{9} -->\n### B-2: Two\n\n- size: S\n\n<!-- stanza: #mmmm/,
+    );
+  });
+
   it('changes the front matter of a document that is a record, and makes a new one', async () => {
     const answer = await change('decisions', '0004', { status: 'done' });
     expect(answer).toMatchObject({ outcome: 'changed', path: 'documents/0004-four.stanza.md' });

@@ -42,6 +42,25 @@ async function model(overrides: Readonly<Record<string, string>> = {}) {
 }
 
 describe('dataModel', () => {
+  it('lists records under a heading as a set in a document, each opened at its heading', async () => {
+    const { sets } = await model({
+      'extra.stanza.md':
+        '---\nstanza-format: 3\n---\n\n<!-- stanza: #aaaaaaaaaa records="risk" set="new-risks" -->\n## New risks\n\n<!-- stanza: #bbbbbbbbbb -->\n### R-101: Theft\n\n- likelihood: low\n- impact: high\n- status: open\n',
+    });
+    const set = sets.find((each) => each.name === 'new-risks');
+    expect(set).toMatchObject({
+      group: 'documents',
+      source: 'sections of the type risk, in extra.stanza.md',
+      typeFrom: 'annotation',
+      type: 'risk',
+      problems: [],
+    });
+    expect(set?.access).toBeUndefined();
+    expect(set?.records).toMatchObject([
+      { key: 'R-101', source: { path: 'extra.stanza.md', nodeId: 'bbbbbbbbbb' } },
+    ]);
+  });
+
   it('lists the sets by where they are, with their source, type, access and records', async () => {
     const { sets } = await model();
     const risks = sets.find((set) => set.name === 'risks');

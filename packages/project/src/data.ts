@@ -3,6 +3,7 @@ import {
   checkReferences,
   documentSet,
   parseDataSource,
+  recordAreas,
   type Block,
   type CheckedSet,
   type DataRecord,
@@ -61,8 +62,27 @@ export type SetSource =
       readonly types: readonly string[];
       readonly paths: readonly string[];
     }
+  /**
+   * The sections under headings that name their record type (ADR 0176), in the set that the heading
+   * or its type names: the headings in the order of the documents, and the heading of each record.
+   */
+  | {
+      readonly kind: 'headings';
+      readonly type: string;
+      readonly headings: readonly { readonly document: string; readonly id: NodeId }[];
+      /** The index in `headings` of the heading of each record, in order. */
+      readonly of: readonly number[];
+    }
   /** The version tags of Git, the set `revisions` that Stanza makes (ADR 0173); no file holds it. */
   | { readonly kind: 'git' };
+
+/** The document of each record of a set of sections, in order. */
+export const sectionPaths = (
+  source: Extract<SetSource, { kind: 'sections' | 'headings' }>,
+): readonly string[] =>
+  source.kind === 'sections'
+    ? source.paths
+    : source.of.map((index) => source.headings[index]?.document ?? '');
 
 export interface LoadedDataSet {
   /**
@@ -111,8 +131,8 @@ function located(
   const moved =
     source.kind === 'documents'
       ? inDocuments(name, source.paths, diagnostics)
-      : source.kind === 'sections'
-        ? inSections(name, source.paths, diagnostics)
+      : source.kind === 'sections' || source.kind === 'headings'
+        ? inSections(name, sectionPaths(source), diagnostics)
         : source.kind === 'tables'
           ? inTables(name, source, diagnostics)
           : inFile(file, diagnostics);
@@ -537,6 +557,66 @@ export async function loadData(
     const file = tables[0]?.path ?? PROJECT_FILE;
     // A view can show the set by its name, as one of the catalogue (ADR 0151).
     add(setName, true, source, file, type, records, true, reading);
+  }
+
+  // The sections under headings that name their record type are the set that the heading or the
+  // type names (ADR 0176), as typed tables are.
+  const parts = new Map<
+    string,
+    {
+      type: RecordType;
+      headings: { document: string; id: NodeId }[];
+      of: number[];
+      records: DataRecord[];
+      reading: ProjectDiagnostic[];
+    }
+  >();
+  for (const { path, document } of documents) {
+    const found = recordAreas(document, { recordTypes: [...types.values()], documentTypes });
+    diagnostics.push(...inFile(path, found.problems));
+    for (const area of found.areas) {
+      const type = types.get(area.name);
+      if (type === undefined) continue;
+      const nameless = (message: string): void => {
+        diagnostics.push({
+          file: path,
+          severity: 'error',
+          code: 'invalid-data-set',
+          message,
+          nodeId: area.under,
+        });
+      };
+      if (catalogue.has(area.set)) {
+        nameless(
+          `The set "${area.set}" of these sections is named in ${PROJECT_FILE} too; take it out of the catalogue, or give the heading set="…" with another name.`,
+        );
+        continue;
+      }
+      if (groups.has(area.set)) {
+        nameless(
+          `The set "${area.set}" holds the rows of a table already, and a set is of tables or of sections; give the heading or the table set="…" with another name.`,
+        );
+        continue;
+      }
+      const part = parts.get(area.set) ?? { type, headings: [], of: [], records: [], reading: [] };
+      if (part.type !== type) {
+        nameless(
+          `The set "${area.set}" holds records of the type ${part.type.name}, and these sections are of ${type.name}; give the heading set="…" with another name.`,
+        );
+        continue;
+      }
+      parts.set(area.set, part);
+      const read = sectionRecords(document, area, type);
+      part.records.push(...read.records);
+      part.of.push(...read.records.map(() => part.headings.length));
+      part.headings.push({ document: path, id: area.under });
+      part.reading.push(...inFile(path, read.problems));
+    }
+  }
+  for (const [name, { type, headings, of, records, reading }] of parts) {
+    diagnostics.push(...reading);
+    const source: SetSource = { kind: 'headings', type: type.name, headings, of };
+    add(name, true, source, headings[0]?.document ?? PROJECT_FILE, type, records, true, reading);
   }
 
   for (const documentType of documentTypes) {

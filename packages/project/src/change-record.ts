@@ -33,6 +33,7 @@ import { PROJECT_FILE } from './files.js';
 import { completeRecords } from './format.js';
 import type { LoadedDocument, LoadedProject } from './load.js';
 import { planTypedDocument } from './new-document.js';
+import { areasOf } from './record-areas.js';
 import {
   addToOwnedFile,
   setRecordFields,
@@ -292,6 +293,8 @@ function documentsOf(project: LoadedProject, source: SetSource): readonly string
       return [source.document];
     case 'tables':
       return [...new Set(source.tables.map((table) => table.document))];
+    case 'headings':
+      return [...new Set(source.headings.map((heading) => heading.document))];
     case 'documents':
       return source.paths;
     case 'sections':
@@ -342,6 +345,8 @@ async function freshSet(
 interface Place {
   readonly path: string;
   readonly table?: NodeId;
+  /** The heading that the section is under, when that names the record type (ADR 0176). */
+  readonly under?: NodeId;
 }
 
 function placeOf(source: SetSource, place: number): Place | undefined {
@@ -351,6 +356,10 @@ function placeOf(source: SetSource, place: number): Place | undefined {
     case 'tables': {
       const table = source.tables[source.of[place - 1] ?? -1];
       return table === undefined ? undefined : { path: table.document, table: table.id };
+    }
+    case 'headings': {
+      const heading = source.headings[source.of[place - 1] ?? -1];
+      return heading === undefined ? undefined : { path: heading.document, under: heading.id };
     }
     case 'documents':
     case 'sections': {
@@ -424,9 +433,9 @@ function withFrontMatter(document: Document, values: RecordValues): DocumentEdit
   return { ok: true, document: { ...document, meta: { ...document.meta, fields } } };
 }
 
-/** The document type with `records` that a document is of. */
-const recordsTypeOf = (project: LoadedProject, document: Document) =>
-  project.settings?.documentTypes?.find((each) => each.name === document.meta.type);
+/** The part of a document whose sections are records: under a heading, or the whole of it. */
+const areaOf = (project: LoadedProject, document: Document, under?: NodeId) =>
+  areasOf(document, project.settings ?? {}).find(({ area }) => area.under === under)?.area;
 
 async function changeInDocument(
   project: LoadedProject,
@@ -452,9 +461,9 @@ async function changeInDocument(
     const { table } = at;
     if (table !== undefined) return setTableRecord({ document, table, recordType }, key, values);
     if (fresh.set.source.kind === 'documents') return withFrontMatter(document, values);
-    const area = recordsTypeOf(project, document);
+    const area = areaOf(project, document, at.under);
     return area === undefined
-      ? { ok: false, message: 'its document type is not there.' }
+      ? { ok: false, message: 'its sections are no records any more.' }
       : setSectionRecord({ document, area, recordType }, key, values);
   });
   if (typeof edited === 'string') return refused(edited);
@@ -511,24 +520,28 @@ async function addToDocument(
         : `The set "${set.name}" is not in ${added.into}; it is in ${paths.join(', ')}.`,
     );
   }
-  const tables =
+  // The tables or the headings of the set in the document; a document of records has neither.
+  const ids =
     source.kind === 'tables'
       ? source.tables.filter((each) => each.document === path).map((each) => each.id)
-      : source.kind === 'table'
-        ? [source.id]
-        : [];
-  if (tables.length > 1) {
+      : source.kind === 'headings'
+        ? source.headings.filter((each) => each.document === path).map((each) => each.id)
+        : source.kind === 'table'
+          ? [source.id]
+          : [];
+  if (ids.length > 1) {
     return refused(
-      `${path} has ${String(tables.length)} tables of the set "${set.name}", so it is not clear which gets the record.`,
+      `${path} has ${String(ids.length)} ${source.kind === 'headings' ? 'sections' : 'tables'} of the set "${set.name}", so it is not clear which gets the record.`,
     );
   }
-  const [table] = tables;
+  const under = source.kind === 'headings' ? ids[0] : undefined;
+  const table = source.kind === 'headings' ? undefined : ids[0];
   const recordType = set.type;
   const edited = await editDocument(project, storage, path, (document) => {
     if (table !== undefined) return addTableRecord({ document, table, recordType }, id, values);
-    const area = recordsTypeOf(project, document);
+    const area = areaOf(project, document, under);
     return area === undefined
-      ? { ok: false, message: 'its document type is not there.' }
+      ? { ok: false, message: 'its sections are no records any more.' }
       : addSectionRecord({ document, area, recordType }, id, values);
   });
   if (typeof edited === 'string') return refused(edited);

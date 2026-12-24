@@ -30,6 +30,7 @@ import {
 import { inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { DOCUMENT_SUFFIX, PROJECT_FILE, findDocuments, readText } from './files.js';
 import { loadProject } from './load.js';
+import { areasOf } from './record-areas.js';
 import type { ProjectStorage } from './storage.js';
 import { parseProjectWithTypes } from './type-files.js';
 import { hasView, viewData, writeDocumentViews, type ViewData } from './views.js';
@@ -243,13 +244,11 @@ export function completeRecords(
     ...(generateKey !== undefined ? { generateKey } : {}),
   });
   const sorted = sortedTermsDocument(tables.document, recordTypes);
-  const documentType = documentTypes.find((each) => each.name === sorted.meta.type);
-  const recordType = recordTypes.find((each) => each.name === documentType?.records?.type);
   return {
-    document:
-      documentType === undefined || recordType === undefined
-        ? sorted
-        : completeRecordSections(sorted, documentType, recordType),
+    document: areasOf(sorted, { recordTypes, documentTypes }).reduce(
+      (each, { area, recordType }) => completeRecordSections(each, area, recordType),
+      sorted,
+    ),
     keys: tables.keys,
   };
 }
