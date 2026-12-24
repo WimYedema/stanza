@@ -87,6 +87,9 @@ record-types:
       kind: { type: choice, values: [Design, Contract, Build], required: true }
       # The architect's estimate when planning; B-458 compares it with what the task cost.
       size: { type: choice, values: [XS, S, M, L, XL] }
+      # What the task cost, from scripts/task-tokens.mjs; empty when it was not measured.
+      steps: { type: number }
+      tokens: { type: number }
       items: { label: 'Backlog items', type: list, of: reference, to: backlog-item, required: true }
       contracts: { label: 'Contracts', type: list, of: text }
       depends-on: { label: 'Depends on', type: list, of: reference, to: task }

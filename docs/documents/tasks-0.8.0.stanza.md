@@ -13,7 +13,7 @@ The first batch, agreed with the product owner on 2026-12-24, is B-466, B-458, B
 ```stanza-view
 data: tasks
 written: false
-fields: [number, title, component, kind, size, items, depends-on, done]
+fields: [number, title, component, kind, size, items, depends-on, done, steps, tokens]
 filter: { release: '0.8.0' }
 sort: [number]
 ```

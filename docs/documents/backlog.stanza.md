@@ -306,6 +306,7 @@ Built: ADR 0174 names the components, and `contract-principles` says what a good
 - size: S
 - depends-on: B-456
 - release: 0.8.0
+- done: 2026-12-24
 
 Record what each task cost, so the architect can see when the components or the process need to change, and calibrate the sizes. Claude Code's local transcripts hold the token usage of each step and the branch it ran on, but they are deleted after about 30 days and do not hold cloud sessions, so the numbers are written down when a task is done.
 
@@ -314,6 +315,8 @@ Record what each task cost, so the architect can see when the components or the 
 - The overview of a release shows them in its view. At the release the architect compares them: steps against size, to calibrate the estimates; context per step per component, where a high or rising value says the component is too large or its contracts leak.
 
 A first count from the transcripts left (2026-12-21): context is over 99 % of the tokens, about 440,000 per step on large branches, so the cost is steps times context per step. Tokens are recorded, not prices, which change.
+
+Built: the script counts an answer of the model once, however many lines the transcript has of it, takes the steps of subagents too, and prints the fields for the task. It was written in a cloud session and tried on a made-up transcript only, so its first use on a real one is still to be checked. Tasks done in a cloud session have no numbers.
 
 <!-- stanza: #ren5cydk5e -->
 ## Theme: Data: records, tables and forms
