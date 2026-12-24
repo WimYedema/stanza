@@ -207,21 +207,9 @@ export async function formatDocuments(
       document = result.document;
       assigned = result.assigned.length;
     }
-    let keys = 0;
-    if (options.recordTypes !== undefined && options.recordTypes.length > 0) {
-      const completed = completeRecordTables(document, options.recordTypes, {
-        ...(generate !== undefined ? { generateKey: generate } : {}),
-      });
-      document = sortedTermsDocument(completed.document, options.recordTypes);
-      keys = completed.keys;
-      // The lists of fields of records in sections, in the order of their type (ADR 0118).
-      const documentType = options.documentTypes?.find((t) => t.name === document.meta.type);
-      const rule = documentType?.records;
-      const recordType = options.recordTypes.find((type) => type.name === rule?.type);
-      if (documentType !== undefined && recordType !== undefined) {
-        document = completeRecordSections(document, documentType, recordType);
-      }
-    }
+    const completed = completeRecords(document, options, generate);
+    document = completed.document;
+    const { keys } = completed;
     if (options.views !== undefined) {
       document = writeDocumentViews(document, path, options.views.data, options.views.formats);
     }
@@ -234,6 +222,36 @@ export async function formatDocuments(
     }
   }
   return { files, diagnostics };
+}
+
+/**
+ * A document with its records as `stanza format` writes them: the tables of record types, the terms
+ * in order, and the lists of fields of records in sections (ADR 0118). Without `generateKey` no
+ * row gets a key.
+ */
+export function completeRecords(
+  document: Document,
+  types: {
+    readonly recordTypes?: readonly RecordType[];
+    readonly documentTypes?: readonly DocumentType[];
+  },
+  generateKey?: () => string,
+): { readonly document: Document; readonly keys: number } {
+  const { recordTypes = [], documentTypes = [] } = types;
+  if (recordTypes.length === 0) return { document, keys: 0 };
+  const tables = completeRecordTables(document, recordTypes, {
+    ...(generateKey !== undefined ? { generateKey } : {}),
+  });
+  const sorted = sortedTermsDocument(tables.document, recordTypes);
+  const documentType = documentTypes.find((each) => each.name === sorted.meta.type);
+  const recordType = recordTypes.find((each) => each.name === documentType?.records?.type);
+  return {
+    document:
+      documentType === undefined || recordType === undefined
+        ? sorted
+        : completeRecordSections(sorted, documentType, recordType),
+    keys: tables.keys,
+  };
 }
 
 /**

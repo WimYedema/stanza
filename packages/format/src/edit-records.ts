@@ -360,6 +360,7 @@ export function setTableRecord(place: TablePlace, key: string, values: NewValues
   const { document, recordType } = place;
   const table = findTable(document.blocks, place.table);
   if (table === undefined) return no('The table is not here any more.');
+  if (table.form !== undefined) return no('A form is not changed this way yet.');
   const found = indexOfKey(tableRecords(table, recordType), recordType, key);
   if (!found.ok) return found;
   const edited = withRowValues(table, recordType, table.rows[found.index] ?? [], values);
@@ -382,6 +383,7 @@ export function addTableRecord(place: TablePlace, id: NodeId, values: NewValues)
   const { document, recordType } = place;
   const table = findTable(document.blocks, place.table);
   if (table === undefined) return no('The table is not here any more.');
+  if (table.form !== undefined) return no('A form is not changed this way yet.');
   const edited = withRowValues(
     table,
     recordType,
