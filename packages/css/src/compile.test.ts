@@ -433,6 +433,9 @@ describe('compileStylesheetToCss', () => {
       ),
     );
     expect(rule(text, selector)).toEqual(['font-weight: 400;', 'font-style: italic;']);
+    expect(rule(text, selector.replaceAll('group-row', 'footer-row'))).toEqual([
+      'font-weight: 700;',
+    ]);
     const row = 'tr:first-child > th:last-child:not(.stanza-form-value)';
     const table = '.stanza-document .stanza-t-table';
     expect(

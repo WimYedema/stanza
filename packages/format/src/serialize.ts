@@ -95,6 +95,8 @@ function annotationLine(block: Block): string[] {
     ...(block.type === 'table' && block.widths !== undefined ? { widths: block.widths } : {}),
     ...(block.type === 'table' && block.align !== undefined ? { align: block.align } : {}),
     ...(block.type === 'table' && block.fill !== undefined ? { fill: block.fill } : {}),
+    ...(block.type === 'table' && block.groupRows !== undefined ? { groupRows: true } : {}),
+    ...(block.type === 'table' && block.footerRow !== undefined ? { footerRow: true } : {}),
     ...(block.type === 'table' && block.recordType !== undefined
       ? { recordType: block.recordType }
       : {}),

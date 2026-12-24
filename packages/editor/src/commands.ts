@@ -197,6 +197,13 @@ export type EditorCommand =
   | { readonly type: 'delete-row' }
   | { readonly type: 'delete-column' }
   | { readonly type: 'delete-table' }
+  /**
+   * Makes the rows with text only in their first cell group rows (ADR 0184), from one of them, or
+   * plain rows again.
+   */
+  | { readonly type: 'toggle-group-rows' }
+  /** Makes the last row the footer of the table, with the cursor in it, or a plain row again. */
+  | { readonly type: 'toggle-footer-row' }
   /** A form of a record type, a row per field with its label (ADR 0113). */
   | { readonly type: 'insert-form'; readonly recordType: RecordType }
   /** The table at the cursor as a form, its labels the fields of the record type (ADR 0113). */
@@ -229,7 +236,11 @@ export type RefusalReason =
   | 'not-applicable';
 
 export type CommandResult =
-  | { readonly ok: true }
+  | {
+      readonly ok: true;
+      /** What the command did that is not plain to see, to say to the author. */
+      readonly note?: string;
+    }
   | {
       readonly ok: false;
       readonly reason: RefusalReason;
@@ -412,5 +423,5 @@ export function runCommand(
   const planned = evaluate(state, command, stylesheet, schemes);
   if (isRefusal(planned)) return planned;
   for (const tr of planned.transactions) dispatch(tr);
-  return { ok: true };
+  return { ok: true, ...(planned.note !== undefined ? { note: planned.note } : {}) };
 }

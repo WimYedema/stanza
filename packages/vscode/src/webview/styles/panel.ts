@@ -294,6 +294,14 @@ export function specsOf(kind: StyleKind, family: Family): readonly Spec[] {
       (s) => s.groupRow?.background,
     ),
     ...textSpecs('Group row', ['group-row'], (s: Table) => s.groupRow?.text),
+    // The last row of a table with a footer (ADR 0184).
+    table(
+      'Footer row',
+      ['footer-row', 'background'],
+      typeAt('footer-row', 'background'),
+      (s) => s.footerRow?.background,
+    ),
+    ...textSpecs('Footer row', ['footer-row'], (s: Table) => s.footerRow?.text),
     table(
       'Banded rows',
       ['banded-rows', 'odd'],
@@ -648,7 +656,7 @@ export function createPanel({
           });
         link.replaceChildren(
           el('b', undefined, title),
-          `: ${words.length > 0 ? words.join(', ') : id === 'group-row' ? 'bold' : 'nothing set'}`,
+          `: ${words.length > 0 ? words.join(', ') : id === 'group-row' || id === 'footer-row' ? 'bold' : 'nothing set'}`,
         );
       });
     }

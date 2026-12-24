@@ -154,11 +154,22 @@ export function createNotices(
     );
   }
 
+  const tell = (text: string): void => {
+    if (note === undefined) {
+      say(text);
+      return;
+    }
+    closeNote(false);
+    say('');
+    openNote(text);
+  };
+
   const answered = (command: EditorCommand, result: CommandResult): void => {
     retry = undefined;
     closeNote(false);
     if (result.ok) {
       say('');
+      if (result.note !== undefined) tell(result.note);
       return;
     }
     const { fix, leftOff } = result;
@@ -206,15 +217,7 @@ export function createNotices(
 
   return {
     say,
-    tell(text) {
-      if (note === undefined) {
-        say(text);
-        return;
-      }
-      closeNote(false);
-      say('');
-      openNote(text);
-    },
+    tell,
     answered,
     declared(ok, message) {
       const command = retry;

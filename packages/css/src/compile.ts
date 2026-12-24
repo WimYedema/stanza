@@ -11,7 +11,7 @@ import {
   resolveParagraphStyle,
   resolveTableStyle,
   DEFAULT_FILL_HEIGHT_PT,
-  groupRowLook,
+  rowLook,
   validateStylesheet,
   VARIANT_MARKS,
   type ColorValue,
@@ -26,6 +26,7 @@ import {
   BREAK_CLASS,
   CAPTION_ATTRIBUTE,
   FILL_CELL_CLASS,
+  FOOTER_ROW_CLASS,
   GROUP_CELL_CLASS,
   GROUP_ROW_CLASS,
   FORM_LABEL_CLASS,
@@ -418,23 +419,25 @@ class Compiler {
     };
     band(style.bandedRows?.odd, 'even', 'odd');
     band(style.bandedRows?.even, 'odd', 'even');
-    // A group row (ADR 0184) goes over the bands, which count it as a row, as Word does.
-    const group = groupRowLook(style);
-    const groupText: Declarations = new Map();
-    this.text(group.text, groupText);
-    const groupCell = `td.${GROUP_ROW_CLASS}`;
-    rules.push(
-      this.rule(
-        [`${table} ${groupCell}`, `${table} ${groupCell} p`, `${table} ${groupCell} li`],
-        groupText,
-      ),
-    );
-    const groupColor = group.background === undefined ? undefined : this.color(group.background);
-    if (groupColor !== undefined) {
+    // A group row or a footer row (ADR 0184) goes over the bands, which count it as a row, as Word
+    // does.
+    for (const [marked, row] of [
+      [GROUP_ROW_CLASS, 'groupRow'],
+      [FOOTER_ROW_CLASS, 'footerRow'],
+    ] as const) {
+      const look = rowLook(style, row);
+      const text: Declarations = new Map();
+      this.text(look.text, text);
+      const cell = `td.${marked}`;
+      rules.push(
+        this.rule([`${table} ${cell}`, `${table} ${cell} p`, `${table} ${cell} li`], text),
+      );
+      const color = look.background === undefined ? undefined : this.color(look.background);
+      if (color === undefined) continue;
       rules.push(
         this.rule(
-          [`${headed} tr > ${groupCell}`, `${headless} tr > ${groupCell}`],
-          new Map([['background-color', groupColor]]),
+          [`${headed} tr > ${cell}`, `${headless} tr > ${cell}`],
+          new Map([['background-color', color]]),
         ),
       );
     }

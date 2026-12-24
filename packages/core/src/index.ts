@@ -403,7 +403,7 @@ export {
   type CoverRowHeight,
   type FontValue,
   type HeaderRow,
-  type GroupRow,
+  type RowLook,
   type HeaderFooter,
   type LineSpacing,
   type PageMargins,
@@ -439,7 +439,7 @@ export {
   resolveCharacterStyle,
   resolveParagraphStyle,
   resolveTableStyle,
-  groupRowLook,
+  rowLook,
   resolveTextProps,
   styleLineage,
   type InheritanceChain,
@@ -628,6 +628,7 @@ export {
 } from './views.js';
 export { DRAFT, gitVersion, type GitBuildState } from './build-info.js';
 export { alignColumns, columnAlignments } from './column-align.js';
+export { holdsRecords, tableRowKinds, type TableRowKind } from './table-rows.js';
 export { cellIsBlank, fillsByHand, isSpaceToFill } from './column-fill.js';
 export { HINT_SINCE, isLaterVersion, newHintKinds } from './hint-versions.js';
 export { REVISIONS_SET, REVISION_TYPE, revisionRecords, type VersionTag } from './revisions.js';

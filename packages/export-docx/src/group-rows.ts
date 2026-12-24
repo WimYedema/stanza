@@ -1,5 +1,5 @@
 import {
-  groupRowLook,
+  rowLook,
   resolveTableStyle,
   type Diagnostic,
   type StyleName,
@@ -39,7 +39,7 @@ export class GroupRowStyles {
   /** The format of the group rows of a table style, whose cells have this paragraph style. */
   format(style: StyleName, cellStyle: StyleName): GroupRowFormat {
     const { tokens, tableStyles } = this.stylesheet;
-    const look = groupRowLook(resolveTableStyle(this.stylesheet, style));
+    const look = rowLook(resolveTableStyle(this.stylesheet, style), 'groupRow');
     const id = `${wordStyleId(style)}GroupRow`;
     const name = `${wordStyleName(style, tableStyles.get(style)?.label)} Group Row`;
     if (!this.generated.has(style)) {

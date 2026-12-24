@@ -1,5 +1,6 @@
 import { COLUMN_ALIGNMENT_META, ColumnAlignment } from './column-align.js';
 import { ColumnFill } from './column-fill.js';
+import { GROUP_REST_CLASS, MarkedRows } from './marked-rows.js';
 import { Notes, acceptNoteSuggestion, noteAt, type NoteAt, type NoteSuggestions } from './notes.js';
 import { ColumnMenu, type ColumnMenuRequest } from './column-menu.js';
 import { OWN_KEY_CLASS, OwnKeys, ROW_KEY_CLASS, keysShown, setShowKeys } from './own-keys.js';
@@ -247,6 +248,11 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
    author's; the stylesheet's CSS gives it its height. */
 .${SCOPE_CLASS} td.${FILL_CELL_CLASS} {
   background-color: color-mix(in srgb, currentColor 6%, transparent);
+}
+
+/* The cells of a group row that its first cell is drawn over (ADR 0184). */
+.${SCOPE_CLASS} td.${GROUP_REST_CLASS} {
+  display: none;
 }
 
 /* The labels of a form are drawn; the wash goes while the cursor is in the form, and the table
@@ -910,6 +916,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       }),
       ColumnAlignment.configure({ recordTypes: () => recordTypes }),
       ColumnFill,
+      MarkedRows,
       Notes.configure({ changed: options.onNoteSuggestions }),
       OwnKeys.configure({
         recordTypes: () => recordTypes,

@@ -12,6 +12,7 @@ import {
 } from '@stanza/core';
 import type { Mark } from '@tiptap/pm/model';
 import { NodeSelection, type EditorState } from '@tiptap/pm/state';
+import { rowKindOf } from './marked-rows.js';
 import { styleOf, textStyle } from './block-styles.js';
 import { recordsIn } from './records-source.js';
 import { selectedFigure } from './commands.js';
@@ -48,6 +49,8 @@ export interface EditorContext {
   readonly break?: { readonly style: StyleName };
   /** The first block is anywhere in a table, so that the commands on the table apply. */
   readonly inTable: boolean;
+  /** The row at the cursor is a group row or the footer row of its table (ADR 0184). */
+  readonly tableRow?: 'group' | 'footer';
   /**
    * The first block is in a note (ADR 0157), whose paragraphs and lists take the style of the
    * note and have none of their own, and which holds no other blocks (B-442).
@@ -82,6 +85,16 @@ export interface EditorContext {
     readonly table: ReadonlyMap<StyleName, string>;
     readonly break: ReadonlyMap<StyleName, string>;
   };
+}
+
+/** The group row or footer row that holds the cursor. */
+function markedRowAt({ selection: { $from } }: EditorState): 'group' | 'footer' | undefined {
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    if ($from.node(depth).type.name !== 'tableRow') continue;
+    const kind = rowKindOf($from.node(depth - 1), $from.index(depth - 1));
+    return kind === 'body' ? undefined : kind;
+  }
+  return undefined;
 }
 
 function activeCharacterStyles(state: EditorState): readonly StyleName[] {
@@ -169,6 +182,7 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
   const level: unknown = block === 'heading' ? first?.node.attrs['level'] : undefined;
   const figure = selectedFigure(state)?.node.attrs;
   const { selection } = state;
+  const row = markedRowAt(state);
   const selectedBreak =
     selection instanceof NodeSelection && selection.node.type.name === 'break'
       ? selection.node
@@ -191,6 +205,7 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
         }
       : {}),
     inTable: place !== undefined,
+    ...(row !== undefined ? { tableRow: row } : {}),
     inNote: first !== undefined && inNote(state.doc.resolve(first.pos)),
     level:
       typeof level === 'number' && level >= 1 && level <= 6 ? (level as HeadingLevel) : undefined,

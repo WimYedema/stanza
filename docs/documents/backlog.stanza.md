@@ -516,10 +516,13 @@ Spike, merged cells in Word: generate long tables with `gridSpan` and `vMerge` a
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-24
 
 Tables, group rows and footer row: a group row is a row whose only cell spans the whole width (requirements per category, a budget per phase), with its own style in the table style (background, text properties); a footer row style for totals. In a pipe table a group row is written as a row with the title in the first cell and the others empty, marked in the annotation, so that GitHub still shows a table. This covers most uses of item 169, which then stays for general merges and is reconsidered. ADR first: the dialect, `gridSpan` in DOCX, `colspan` in the CSS, the editor command. Item 205 first. Added after the table discussion of 2026-11-13.
 
 23-12-2026: One ADR with B-208 and B-463, grouping in tables and views: a view grouped by a field is drawn with group rows or with merged cells. The footer row is a style only, with no calculations yet (product owner).
+
+Built: `group-rows` and `footer-row` in the annotation of a table written by hand (ADR 0184), with their look in `group-row` and `footer-row` of the table style. The toolbar has "Group row" and "Footer row" for the row at the cursor. A group row is drawn as one cell, and with its cells while the cursor is in it, so that a row that is being typed can still get text in the others. A row added after the footer goes above it, and a table whose footer row is deleted has none. In the DOCX a group row goes across the table and stays with the next row, and the footer is the last row of the table style. The items that ADR 0184 covers are done; B-169 can be closed.
 
 <!-- stanza: #60p3hptpvm -->
 ### B-168: Tables, header rows and columns

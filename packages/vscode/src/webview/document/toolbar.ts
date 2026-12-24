@@ -245,6 +245,18 @@ const TABLE_GROUP: GroupSpec = {
       command: { type: 'add-column', where: 'after' },
       action: 'add-column',
     },
+    {
+      text: 'Group row',
+      label: 'Group row',
+      command: { type: 'toggle-group-rows' },
+      pressed: (context) => context.tableRow === 'group',
+    },
+    {
+      text: 'Footer row',
+      label: 'Footer row',
+      command: { type: 'toggle-footer-row' },
+      pressed: (context) => context.tableRow === 'footer',
+    },
     { text: '− Row', label: 'Delete row', command: { type: 'delete-row' } },
     { text: '− Column', label: 'Delete column', command: { type: 'delete-column' } },
     { text: '− Table', label: 'Delete table', command: { type: 'delete-table' } },

@@ -574,10 +574,10 @@ function annotateBlock(
       token,
     );
   }
-  const aligned = withFill(
+  const aligned = withMarkedRows(
     state,
-    withAlign(state, block, annotation.align, token),
-    annotation.fill,
+    withFill(state, withAlign(state, block, annotation.align, token), annotation.fill, token),
+    annotation,
     token,
   );
   if (annotation.widths === undefined) return identify(aligned, annotation);
@@ -653,6 +653,31 @@ function withFill(
     return block;
   }
   return fill.every((each) => each === 'none') ? block : { ...block, fill };
+}
+
+/** A table with the group rows and the footer row its annotation says it has (ADR 0184). */
+function withMarkedRows(
+  state: State,
+  block: Block,
+  { groupRows, footerRow }: Annotation,
+  token: Token,
+): Block {
+  if (groupRows === undefined && footerRow === undefined) return block;
+  if (block.type !== 'table') {
+    report(
+      state,
+      'warning',
+      'marked-rows-not-table',
+      'Group rows and a footer row apply to tables only.',
+      token,
+    );
+    return block;
+  }
+  return {
+    ...block,
+    ...(groupRows !== undefined ? { groupRows } : {}),
+    ...(footerRow !== undefined ? { footerRow } : {}),
+  };
 }
 
 function parseList(state: State, open: Token): Block {

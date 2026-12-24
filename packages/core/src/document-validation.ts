@@ -38,6 +38,7 @@ import {
   type ResolvedParagraphStyle,
 } from './style-resolution.js';
 import { RESERVED_TABLE_STYLE, type Stylesheet } from './stylesheet.js';
+import { holdsRecords } from './table-rows.js';
 import { TOC_STANZA_KIND, readTocOptions, tocStyleName } from './toc.js';
 import {
   findTypedReferences,
@@ -258,6 +259,15 @@ export function validateDocument(
         );
       }
     });
+    if ((table.groupRows === true || table.footerRow === true) && holdsRecords(table)) {
+      report(
+        'warning',
+        'marked-rows-of-data',
+        'Each row of a table of data is a record, so it has no group rows and no footer row; a view of the table can have groups.',
+        path,
+        id,
+      );
+    }
     if (table.widths !== undefined && table.widths.length !== columns) {
       report(
         'error',

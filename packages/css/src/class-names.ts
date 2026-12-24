@@ -73,6 +73,9 @@ export const FORM_VALUE_CLASS = 'stanza-form-value';
 /** The one cell of a group row, across the table (ADR 0184). */
 export const GROUP_ROW_CLASS = 'stanza-group-row';
 
+/** A cell of the footer row of a table (ADR 0184). */
+export const FOOTER_ROW_CLASS = 'stanza-footer-row';
+
 /** The first cell of a group that is merged with those of the rows under it (ADR 0184). */
 export const GROUP_CELL_CLASS = 'stanza-group-cell';
 

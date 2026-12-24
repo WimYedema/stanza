@@ -14,7 +14,13 @@ import type { EditorState, Transaction } from '@tiptap/pm/state';
 import type { CommandResult, RefusalReason } from '../commands.js';
 
 export type Refusal = Extract<CommandResult, { ok: false }>;
-export type Plan = { readonly transactions: readonly Transaction[] } | Refusal;
+export type Plan =
+  | {
+      readonly transactions: readonly Transaction[];
+      /** What the command did that is not plain to see. */
+      readonly note?: string;
+    }
+  | Refusal;
 
 export const refuse = (
   reason: RefusalReason,
