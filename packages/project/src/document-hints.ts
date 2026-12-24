@@ -16,6 +16,7 @@ import {
   resolvePageTemplate,
   typedTarget,
   typedTargets,
+  withStyledRecordHeadings,
   typedText,
   typedTextsOf,
   type Document,
@@ -101,7 +102,7 @@ export function documentHints(
     ...findTitleHints(blocks, stylesheet, titleContext(document, settings, stylesheet)),
   ].map((hint) => ({ block: hint.first, kind: hint.kind, label: hint.label }));
   // Typed numbers that a reference can take the place of (ADR 0135), as the editor finds them.
-  const targets = typedTargets(document, stylesheet);
+  const targets = typedTargets(withStyledRecordHeadings(document, settings), stylesheet);
   blocks.forEach((block, index) => {
     for (const content of typedTextsOf(block)) {
       const text = typedText(content);

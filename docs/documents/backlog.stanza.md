@@ -1134,8 +1134,12 @@ Stylesheet checks: styles with identical properties, styles that no document use
 ### B-469: The outline numbers the headings of records
 
 - size: XS
+- release: 0.8.0
+- done: 2026-12-24
 
 The project outline in the Explorer numbers every heading by its level. A heading of a record has no number in the document, the DOCX and the path bar (ADR 0126), so with a stylesheet that numbers headings the outline shows numbers there that nothing else has, and the headings after them can get another number than in the document. Found by reading `headings.ts` while building W-13, not seen on screen. It is so for documents of a type with records and for records under a heading.
+
+Built: `withStyledRecordHeadings` in `core` gives a document with its record headings in `record-heading`, and everything that numbers headings takes that one. It was more than the outline: Go to Heading, the picker of references, the contents drawn in the editor, which listed records that the DOCX leaves out, and the check of a typed "section 2.3", which counted records.
 
 <!-- stanza: #0t4eew8jv5 -->
 ## Theme: Content inclusion and source excerpts

@@ -236,6 +236,7 @@ const references = createReferencePicker(element('references'), {
   // The rows of its tables of record types, from the document as it is in the editor (item 322).
   rows: (document) => referableRows(document, project.recordTypes),
   otherHeadings: () => otherDocuments,
+  styled: (document) => project.styled(document),
   terms: () => project.terms(),
 });
 const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
@@ -709,6 +710,7 @@ const objectTab = createObjectTab(objectPanel, {
     editor?.setShowKeys(shown);
     send({ type: 'show-keys', shown });
   },
+  styled: (document) => project.styled(document),
   sectionData: (id) => {
     const document = editor?.getDocument().document;
     // A document of a type with records has them by that type alone (ADR 0176).

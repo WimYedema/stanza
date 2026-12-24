@@ -780,6 +780,7 @@ export function stanzaExtensions(
       stylesheet,
       views,
       terms: glossary.terms,
+      records,
       ...(openRecord !== undefined ? { openRecord } : {}),
     }),
     FigureView.configure({ images: figureImages, panel: diagramPanel }),

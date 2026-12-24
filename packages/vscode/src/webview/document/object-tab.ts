@@ -96,6 +96,8 @@ export interface ObjectTabHost {
   showKeys?(shown: boolean): void;
   /** Makes the headings at a level records of a new data set (ADR 0127). */
   createDataSet(setup: NewDataSet): void;
+  /** The document with its record headings in the style they are drawn in, for their numbers. */
+  styled?(document: Document): Document;
   /** What the heading with this ID can be given (ADR 0177); undefined where nothing can be. */
   sectionData?(id: string): SectionDataOffer | undefined;
   /**
@@ -647,7 +649,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const term = termOfLink(host.terms?.(), href);
     const said =
       term === undefined
-        ? [el('p', undefined, describeLink(href, editor.getDocument().document, sheet))]
+        ? [el('p', undefined, describeLink(href, documentOf(editor), sheet))]
         : [
             el('p', undefined, `The term ${term.term}, defined in the list of terms:`),
             ...(term.lines.length === 0
@@ -848,6 +850,11 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       host.answered(command, editor.run(command));
     });
     return section('Note', row('Kind', choice));
+  }
+
+  function documentOf(editor: StanzaEditor): Document | undefined {
+    const { document } = editor.getDocument();
+    return document && (host.styled?.(document) ?? document);
   }
 
   /** What the heading that the tab shows can be given (ADR 0177). */
@@ -1257,9 +1264,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const offer = record === undefined ? offerAt(level) : undefined;
     const href = editor.getLinkHref();
     const linkTarget =
-      href === undefined
-        ? undefined
-        : describeLink(href, editor.getDocument().document, host.stylesheet());
+      href === undefined ? undefined : describeLink(href, documentOf(editor), host.stylesheet());
     const key = JSON.stringify([
       href,
       linkTarget,

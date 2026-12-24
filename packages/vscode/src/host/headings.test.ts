@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ProjectSettings, RecordType } from '@stanza/core';
 import { parseStylesheet } from '@stanza/format';
 import { listHeadings, nestHeadings } from './headings.js';
 
@@ -18,11 +19,30 @@ const stylesheet = parseStylesheet(
   `stanza-format: 1\nparagraph-styles:\n  body: {}\n  heading-1:\n    numbered: true\n  heading-2:\n    based-on: heading-1\n${RESERVED}table-styles:\n  table: {}\n`,
 ).stylesheet;
 
+const SETTINGS: ProjectSettings = {
+  stylesheet: 'styles/default.yaml',
+  defaults: {},
+  fields: undefined,
+};
+const NEED: RecordType = {
+  name: 'need',
+  label: 'Need',
+  fields: [{ name: 'title', label: 'Title', type: { kind: 'text' }, required: true }],
+};
+
 describe('listHeadings', () => {
+  it('gives the headings of records no number, as the document does (B-469)', () => {
+    const text = `${FRONT.replace('format: 1', 'format: 3')}<!-- stanza: #rr00000000 records="need" -->\n# Needs\n\n## First\n\n# Rest\n\n## Part\n`;
+    const numbers = (settings: ProjectSettings) =>
+      listHeadings(text, { stylesheet, settings }).map((heading) => heading.number);
+    expect(numbers({ ...SETTINGS, recordTypes: [NEED] })).toEqual(['1', undefined, '2', '2.1']);
+    expect(numbers(SETTINGS)).toEqual(['1', '1.1', '2', '2.1']);
+  });
+
   const text = `${FRONT}# One\n\nText with **strong** words.\n\n## Two\n\n- an item\n\n# *Three* done\n`;
 
   it('gives the number of the block, the level, the number and the plain title of each heading', () => {
-    expect(listHeadings(text, stylesheet)).toEqual([
+    expect(listHeadings(text, { stylesheet, settings: undefined })).toEqual([
       { block: 0, level: 1, number: '1', title: 'One' },
       { block: 2, level: 2, number: '1.1', title: 'Two' },
       { block: 4, level: 1, number: '2', title: 'Three done' },
@@ -38,7 +58,7 @@ describe('listHeadings', () => {
   });
 
   it('has no headings for a document without any', () => {
-    expect(listHeadings(`${FRONT}Only text.\n`, stylesheet)).toEqual([]);
+    expect(listHeadings(`${FRONT}Only text.\n`, { stylesheet, settings: undefined })).toEqual([]);
   });
 });
 

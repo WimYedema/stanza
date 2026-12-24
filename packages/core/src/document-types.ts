@@ -508,6 +508,27 @@ export function withRecordHeadingStyles(document: Document, area: RecordArea): D
   };
 }
 
+/**
+ * The document with the headings of all its records in `record-heading`, by its type or by the
+ * headings that say so: what lists, numbers or checks headings takes this one, or it gives a record
+ * a number that the document does not show, and the headings after it another than theirs.
+ */
+export function withStyledRecordHeadings(
+  document: Document,
+  types: {
+    readonly recordTypes?: readonly RecordType[] | undefined;
+    readonly documentTypes?: readonly DocumentType[] | undefined;
+  },
+): Document {
+  const { recordTypes = [], documentTypes = [] } = types;
+  const type = documentTypes.find((each) => each.name === document.meta.type);
+  const areas: readonly RecordArea[] =
+    type?.records !== undefined
+      ? [type]
+      : recordAreas(document, { recordTypes, documentTypes }).areas;
+  return areas.reduce(withRecordHeadingStyles, document);
+}
+
 /** A line of a list of fields: `name: value`, or why it is not one. */
 export type FieldLine =
   | { readonly ok: true; readonly name: string; readonly value: string }
