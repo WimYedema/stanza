@@ -19,7 +19,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Then what the acceptance test found, B-436 to B-455, all before the release (product owner, 2026-12-20), and B-461, a less crowded Properties tab (product owner, 2026-12-21). What the second run found, B-476 to B-486, before the release too (product owner, 2026-12-24). Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
+The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Then what the acceptance test found, B-436 to B-455, all before the release (product owner, 2026-12-20), and B-461, a less crowded Properties tab (product owner, 2026-12-21). What the second run found, B-476 to B-486 and B-489, and B-488 of GitHub issue #112, before the release too (product owner, 2026-12-24). Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
@@ -28,7 +28,7 @@ The content of release 0.8.0 is the items with `release: 0.8.0`, agreed with the
 <!-- stanza: #6g7nbwg1k8 -->
 ## Theme: Found by the acceptance test of 0.7.0
 
-What the acceptance test of 0.7.0 found, run by the product owner on 2026-12-20, who asked on the same day that all of it be fixed before the release. The second run, on 2026-12-24, found B-476 to B-486, also to fix before the release. The bugs come first, then what works as written but was hard to find or use, then the test's own faults.
+What the acceptance test of 0.7.0 found, run by the product owner on 2026-12-20, who asked on the same day that all of it be fixed before the release. The second run, on 2026-12-24, found B-476 to B-486 and B-489, also to fix before the release. The bugs come first, then what works as written but was hard to find or use, then the test's own faults.
 
 <!-- stanza: #ebw8tym6e1 -->
 ### B-436: The version of a build counts the build output as a change
@@ -368,6 +368,21 @@ T-03, second run: of the lines "Author: Ann Example" and "Version: 2" under the 
 - size: XS
 
 T-16 opens a copy of `risk-register`, which has no hints, so the Hints tab cannot show what is new in 0.7.0: Setup copies `imported-report` in its place, whose table has the hint of B-412. T-03 says to make a document "without a type", which reads as without title matter. T-08 pastes a Markdown table into the Stanza editor, which reads no Markdown (B-487): it pastes the lines into the file as text instead, and checks that the editor then draws the column aligned. T-30 and T-32 did not say how to add a character style and `fill-height`. The checks of B-467 to B-475, which went to release 0.7 during the test, have steps: T-34 and step 7 of T-11.
+
+<!-- stanza: #4wfqgh54nn -->
+### B-488: Undo and Stanza's own edits are shown as changes from outside
+
+- size: S
+
+GitHub issue #112, 2026-12-18; not found by the acceptance test. An undo, or an edit that Stanza makes itself, can show the banner of changes made outside the editor. The editor marks every new text from the host as changed from outside (ADR 0062), unless the host says it is undoing. Edits that Stanza makes through the host, such as a column type, a term, Apply all of the Hints tab, Format and Assign IDs, and the Undo of their notifications, come back as such a text, marked. Only text from another editor or tool is marked; what the author did or undid in Stanza is not.
+
+<!-- stanza: #g4g7xkmyvd -->
+### B-489: Ctrl+Z after a table becomes data leaves its type in `types/`
+
+- size: S
+- depends-on: B-441
+
+T-06, second run: after a table became data from its column menu, Ctrl+Z took back the table but left the file of the new record type in `types/`, used by nothing. Undo in the notification takes back both (B-441). Ctrl+Z takes back the file too, as the notification does.
 
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Working in components
