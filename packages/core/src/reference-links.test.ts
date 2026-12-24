@@ -84,6 +84,22 @@ describe('reference location hints', () => {
     ).toMatchObject([{ code: 'missing-linked-document', severity: 'error' }]);
   });
 
+  it('fixes a path in a note and in a caption too', () => {
+    const [paragraph] = source('missing.stanza.md#aaaaaaaaaa').blocks;
+    const [right] = source('new/target%20file.stanza.md#aaaaaaaaaa').blocks;
+    if (paragraph?.type !== 'paragraph' || right?.type !== 'paragraph') throw new Error('text');
+    const holding = (text: typeof paragraph): Document => ({
+      meta: { fields: {} },
+      blocks: [
+        { type: 'note', kind: 'note', blocks: [text] },
+        { type: 'table', header: [], rows: [], caption: text.content },
+      ],
+    });
+    expect(fixReferencePaths(holding(paragraph), 'source.stanza.md', index)).toEqual(
+      holding(right),
+    );
+  });
+
   it('does not resolve or fix an ambiguous ID', () => {
     const ambiguous = indexProjectReferences([
       { file: 'one.stanza.md', document: target },

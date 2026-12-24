@@ -50,7 +50,7 @@ export function relativeReferenceFile(source: string, target: string): string {
   return [...from.map(() => '..'), ...to.map(encodeURIComponent)].join('/');
 }
 
-/** Visit and optionally replace link destinations, including links inside lists and table cells. */
+/** Visit and optionally replace link destinations, including links inside lists, table cells, notes and captions. */
 export function mapDocumentLinks(
   document: Document,
   /** The new href of a link, or undefined to take the link off and keep its text. */
@@ -89,8 +89,20 @@ export function mapDocumentLinks(
           rows: block.rows.map((row, i) =>
             row.map((value, j) => cell(value, `${path}.rows[${String(i)}][${String(j)}]`)),
           ),
+          ...(block.caption !== undefined
+            ? { caption: content(block.caption, `${path}.caption`) }
+            : {}),
         };
       }
+      case 'figure':
+        return block.caption === undefined
+          ? block
+          : { ...block, caption: content(block.caption, `${path}.caption`) };
+      case 'note':
+        return {
+          ...block,
+          blocks: block.blocks.map((child, i) => visit(child, `${path}.blocks[${String(i)}]`)),
+        };
       default:
         return block;
     }
