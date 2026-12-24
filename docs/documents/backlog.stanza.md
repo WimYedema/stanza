@@ -807,8 +807,11 @@ Built: a typing shortcut of ADR 0128. An address that starts with `http://`, `ht
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-24
 
 GitHub issue #47, 2026-12-09. Each heading in the path bar (ADR 0105) gets a ▾ that lists the headings at its level under the same parent, the one shown marked, and the first level lists the top-level headings; choosing one goes to it, by its ID. B-192 was closed with this left out on 2026-12-13; the issue asks for it. The group and the document of the project in the path stay out, as B-192 has them.
+
+Built: a ▾ beside each heading in the path bar that has others beside it, also when the cursor is on the heading. Down on the level opens the same list, with the focus on the section it is in. Choosing one puts the cursor in its heading. A menu that is higher than the window scrolls.
 
 <!-- stanza: #ew7bmb0kcz -->
 ### B-418: Ctrl and the mouse wheel zoom the page

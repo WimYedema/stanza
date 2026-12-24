@@ -67,6 +67,8 @@ import {
   SELECTION_PATH_CSS,
   SelectionPath,
   choosePathLevel,
+  sectionsBeside,
+  type SectionBeside,
   previewPathLevel,
   referencesTo,
   selectionPath,
@@ -656,6 +658,11 @@ export interface StanzaEditor {
   getSelectionPath(): readonly PathLevel[];
   /** Chooses a level of the path: it is outlined on the page, and the selection stays. */
   choosePathLevel(level: PathLevel): void;
+  /**
+   * The sections beside the one whose heading starts at a position, with it, for the menus of the
+   * path bar (B-417); none when no heading of the top level starts there.
+   */
+  getSectionsBeside(pos: number): readonly SectionBeside[];
   /** Outlines the level that has the focus in the path bar, or stops when it is undefined. */
   previewPathLevel(level: PathLevel | undefined): void;
   /** The diagnostics of the checks about the node at a position, for the inspector (ADR 0105). */
@@ -1286,6 +1293,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       const node = doc.nodeAt(pos);
       return node === null ? '' : node.textBetween(0, node.content.size, ' ', ' ');
     },
+    getSectionsBeside: (pos) => sectionsBeside(editor.state, pos, stylesheet),
     choosePathLevel: (level) => {
       editor.view.dispatch(choosePathLevel(editor.state, level));
     },

@@ -296,6 +296,47 @@ function sections(state: EditorState, top: number, stylesheet: Stylesheet): Path
   });
 }
 
+/** A section in a list of those beside each other. */
+export interface SectionBeside {
+  /** Its heading with its number, `2.1 Measurements`, in full. */
+  readonly label: string;
+  /** Where its heading starts in the editor. */
+  readonly pos: number;
+  /** Whether it is the one that was asked about. */
+  readonly current: boolean;
+}
+
+/**
+ * The sections beside the one whose heading starts at `pos`, itself among them, in order: the
+ * headings of its level under the same heading, or of the whole document when none is above them.
+ */
+export function sectionsBeside(
+  state: EditorState,
+  pos: number,
+  stylesheet: Stylesheet,
+): readonly SectionBeside[] {
+  const { doc } = state;
+  const own = doc.nodeAt(pos);
+  if (own?.type.name !== 'heading' || doc.resolve(pos).depth !== 0) return [];
+  const level = Number(own.attrs['level']);
+  const labels = editorHeadingLabels(doc, stylesheet, recordsIn(state));
+  let beside: SectionBeside[] = [];
+  let past = false;
+  doc.forEach((node, at, index) => {
+    if (past || node.type.name !== 'heading') return;
+    const each = Number(node.attrs['level']);
+    if (each < level) {
+      // A heading above ends the sections before it: either those asked for, or none of them.
+      if (at > pos) past = true;
+      else beside = [];
+    } else if (each === level) {
+      const name = [labels[index], node.textContent.trim()].filter((part) => part).join(' ');
+      beside.push({ label: name === '' ? 'Heading' : name, pos: at, current: at === pos });
+    }
+  });
+  return beside;
+}
+
 /** The levels of the nodes from the top-level block down to the target, without sections. */
 function nodeLevels(
   state: EditorState,

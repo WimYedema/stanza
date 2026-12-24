@@ -25,7 +25,13 @@ export type { DiagramPanel } from './figure-view.js';
 export type { Notice } from './notice.js';
 export type { NumberSuggestion, NumberSuggestions } from './number-suggestions.js';
 export type { EditorPosition } from './position.js';
-export type { FormState, PathLevel, PathLevelKind, ReferencePlace } from './selection-path.js';
+export type {
+  FormState,
+  PathLevel,
+  PathLevelKind,
+  ReferencePlace,
+  SectionBeside,
+} from './selection-path.js';
 export {
   FORM_ACTIVE_CLASS,
   FORM_CLASS,

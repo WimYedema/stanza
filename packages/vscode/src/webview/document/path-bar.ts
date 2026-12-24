@@ -1,4 +1,5 @@
-import type { PathLevel } from '@stanza/editor';
+import type { PathLevel, SectionBeside } from '@stanza/editor';
+import { createMenuButton } from '../shared/menu.js';
 
 /**
  * The path bar (ADR 0105): the path of the selection under the top bar, one button per level, from
@@ -9,12 +10,19 @@ import type { PathLevel } from '@stanza/editor';
  * The bar is one tab stop: the arrows move between the levels, Enter or Space chooses one, and
  * Escape goes back to the text. `Ctrl+Shift+.` (`Cmd+Shift+.`) brings the focus here, as for the
  * breadcrumbs of VS Code.
+ *
+ * A heading with others beside it has a `▾` that lists them (B-417), which Down opens too; choosing
+ * one goes to it.
  */
 
 /** What the bar needs of the editor. */
 export interface PathSource {
   getSelectionPath(): readonly PathLevel[];
   choosePathLevel(level: PathLevel): void;
+  /** The sections beside the one whose heading starts at a position, with it. */
+  getSectionsBeside(pos: number): readonly SectionBeside[];
+  /** Puts the cursor in the node that starts at a position, and shows it. */
+  selectAt(pos: number): void;
   /** Outlines a level while it has the focus here, before it is chosen; undefined stops. */
   previewPathLevel(level: PathLevel | undefined): void;
   focus(): void;
@@ -100,6 +108,58 @@ export function createPathBar(root: HTMLElement, editor: () => PathSource | unde
     const button = index < 0 ? undefined : buttons[index];
     return button !== undefined && index >= folded ? button : reachable().at(-1);
   };
+
+  /** The position whose sections the menu lists. */
+  let besideOf: number | undefined;
+  const beside = createMenuButton('▾', 'Sections beside this one', () => [
+    {
+      entries: (besideOf === undefined ? [] : (editor()?.getSectionsBeside(besideOf) ?? [])).map(
+        ({ label, pos, current }) => ({
+          label,
+          checked: current,
+          run: () => {
+            const source = editor();
+            source?.selectAt(pos);
+            source?.focus();
+          },
+        }),
+      ),
+    },
+  ]);
+
+  /** Lists the sections beside a level, under the button at `at`, with the focus on its own. */
+  function openBeside(level: PathLevel, at: HTMLElement): void {
+    closeMenu();
+    besideOf = level.pos;
+    beside.open(true, at);
+    beside.menu.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+  }
+
+  /** The button that lists the sections beside a level; none for one that is alone. */
+  function besideButton(level: PathLevel): HTMLButtonElement | undefined {
+    if (level.level === undefined || level.pos === undefined) return undefined;
+    const sections = editor()?.getSectionsBeside(level.pos) ?? [];
+    if (sections.length < 2) return undefined;
+    const made = document.createElement('button');
+    made.type = 'button';
+    made.className = 'crumb crumb-beside';
+    made.textContent = '▾';
+    // The arrows go from level to level; Down on the level opens the same list.
+    made.tabIndex = -1;
+    const label = `Sections beside ${sections.find((each) => each.current)?.label ?? level.label}`;
+    made.setAttribute('aria-label', label);
+    made.title = label;
+    made.setAttribute('aria-haspopup', 'menu');
+    made.setAttribute('aria-expanded', 'false');
+    made.addEventListener('mousedown', (event) => {
+      event.preventDefault();
+    });
+    made.addEventListener('click', () => {
+      if (beside.isOpen() && besideOf === level.pos) beside.close();
+      else openBeside(level, made);
+    });
+    return made;
+  }
 
   function closeMenu(): void {
     menu.hidden = true;
@@ -190,10 +250,17 @@ export function createPathBar(root: HTMLElement, editor: () => PathSource | unde
         choose(index);
       });
       item.append(button);
+      const list = besideButton(level);
+      if (list !== undefined) {
+        item.append(list);
+        button.setAttribute('aria-keyshortcuts', 'ArrowDown');
+        button.title = 'Down lists the sections beside it';
+      }
       items.push(item);
       buttons.push(button);
     });
     closeMenu();
+    beside.close();
     root.replaceChildren(more, ...items);
     fold();
     rove(chosenButton());
@@ -219,6 +286,14 @@ export function createPathBar(root: HTMLElement, editor: () => PathSource | unde
         event.preventDefault();
         entries[(at + step + entries.length) % entries.length]?.focus();
       }
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      const level = levelOf(event.target);
+      const button = event.target as HTMLElement;
+      if (level === undefined || button.nextElementSibling === null) return;
+      event.preventDefault();
+      openBeside(level, button);
       return;
     }
     const order = reachable();

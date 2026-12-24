@@ -11,12 +11,19 @@ import {
 
 const LEVELS: readonly PathLevel[] = [
   { kind: 'document', label: 'Harbour Pump Station Refit', chosen: false },
-  { kind: 'section', label: '§ 2 Design', pos: 0, chosen: false },
+  { kind: 'section', label: '§ 2 Design', level: 1, pos: 0, chosen: false },
   { kind: 'table', label: 'Table 1', pos: 40, chosen: false },
   { kind: 'row', label: 'Row 2', pos: 52, chosen: false },
   { kind: 'cell', label: 'Cell 3', pos: 60, chosen: false },
   { kind: 'block', label: '¶ table-cell', pos: 61, chosen: true },
 ];
+
+const BESIDE = [
+  { label: '1 Aim', pos: 90, current: false },
+  { label: '2 Design', pos: 0, current: true },
+  { label: '3 Results', pos: 95, current: false },
+];
+const selected: number[] = [];
 
 let root: HTMLElement;
 let bar: PathBar;
@@ -33,6 +40,10 @@ const source: PathSource = {
   previewPathLevel: (level) => {
     previewed.push(level?.label);
   },
+  getSectionsBeside: (pos) => (pos === 0 ? BESIDE : []),
+  selectAt: (pos) => {
+    selected.push(pos);
+  },
   focus: () => {
     focused += 1;
   },
@@ -44,16 +55,18 @@ beforeEach(() => {
   levels = [...LEVELS];
   focused = 0;
   chosen.length = 0;
+  selected.length = 0;
   previewed.length = 0;
   bar = createPathBar(root, () => source);
   bar.refresh();
 });
 afterEach(() => {
   root.remove();
+  document.querySelector('.bar-menu')?.remove();
 });
 
 const crumbs = (): HTMLButtonElement[] => [
-  ...root.querySelectorAll<HTMLButtonElement>('.path-level button'),
+  ...root.querySelectorAll<HTMLButtonElement>('.path-level button:not(.crumb-beside)'),
 ];
 const press = (target: Element, key: string): void => {
   target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
@@ -131,6 +144,36 @@ describe('the path bar (ADR 0105)', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('lists the sections beside a heading, and goes to the one chosen (B-417)', () => {
+    const lists = [...root.querySelectorAll<HTMLButtonElement>('.crumb-beside')];
+    expect(lists.map((list) => list.getAttribute('aria-label'))).toEqual([
+      'Sections beside 2 Design',
+    ]);
+    lists[0]?.click();
+    const entries = [...document.querySelectorAll<HTMLButtonElement>('.bar-menu button')];
+    expect(entries.map((entry) => entry.textContent)).toEqual(['1 Aim', '2 Design', '3 Results']);
+    expect(document.activeElement).toBe(entries[1]);
+    expect(entries[1]?.getAttribute('aria-checked')).toBe('true');
+    expect(lists[0]?.getAttribute('aria-expanded')).toBe('true');
+    entries[2]?.click();
+    expect(selected).toEqual([95]);
+    expect(focused).toBe(1);
+  });
+
+  it('opens that list with Down, and Escape goes back to the level', () => {
+    const design = crumbs()[1];
+    design?.focus();
+    press(design as Element, 'ArrowDown');
+    expect(document.activeElement?.textContent).toBe('2 Design');
+    press(document.activeElement as Element, 'Escape');
+    expect(document.activeElement).toBe(design);
+    // A level that is alone has no list.
+    const table = crumbs()[2];
+    table?.focus();
+    press(table as Element, 'ArrowDown');
+    expect(document.activeElement).toBe(table);
   });
 
   it('is empty where there is no editor', () => {

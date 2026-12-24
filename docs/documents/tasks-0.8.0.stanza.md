@@ -12,6 +12,8 @@ The first batch, agreed with the product owner on 2026-12-24, is B-466, B-458, B
 
 The second batch, agreed with the product owner on 2026-12-24, is B-415, B-469 and B-408. B-469 is a small fix, done from its backlog item. B-415 and B-408 start with a design and an ADR; their tasks are written once those are decided.
 
+The third batch, agreed with the product owner on 2026-12-24, is B-417, B-361, B-435 and B-99. B-417 is small and has its design in its backlog item, so it is done from there. B-99 starts with an ADR.
+
 ```stanza-view
 data: tasks
 written: false
