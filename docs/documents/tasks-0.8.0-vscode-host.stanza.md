@@ -19,8 +19,11 @@ The tasks of this component, made by the architect from the backlog items of the
 - items: B-466
 - contracts: project
 - depends-on: W-01
+- done: 2026-12-24
 
 The data editor uses the call of W-01 for the owned files it edits today, so the two cannot drift. What an author sees does not change: a value that does not fit is still written and marked.
+
+Built: with W-01, since both the old and the new call were named `addRecord`. The host side of the data editor has its first test, with the case of B-467. Removing a record still has a call of its own.
 
 <!-- stanza: #twhxy3vwzb -->
 ## W-14: The data editor shows sets of a section

@@ -18,6 +18,7 @@ The tasks of this component, made by the architect from the backlog items of the
 - size: M
 - items: B-466
 - contracts: project
+- done: 2026-12-24
 
 The ADR of B-466 and the names in `project` that follow from it. The product owner decides the ADR before the code starts. It settles:
 
@@ -27,6 +28,8 @@ The ADR of B-466 and the names in `project` that follow from it. The product own
 - whether rich-text fields can be set, and which sets refuse an edit: a file that Stanza does not own, and the revisions from Git.
 
 A record of an owned data file works at the end of this task, by `record-edit.ts`; the other sources are refused with a message until W-05. The tests go through the index. An agent with only the contract writes the calls of W-07, as `contract-principles` asks.
+
+Built: ADR 0175, with `changeRecord` and `addRecord`. The errors are found by reading the sets with the change and without it, so a broken reference in another set counts too. The answer also gives the file and the place of the record. An agent that saw only the types wrote both commands and got each stated outcome right; its questions, on the notation of values, on what is refused and on the path when nothing changes, are answered in the contract since.
 
 <!-- stanza: #mjqwdnagsj -->
 ## W-05: Every source of a set can be changed

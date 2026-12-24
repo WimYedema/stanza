@@ -188,11 +188,18 @@ export {
 export { recordTypeUses, type RecordTypeUse } from './type-uses.js';
 export {
   addRecord,
+  changeRecord,
+  type ChangedFile,
+  type NewRecord,
+  type RecordAnswer,
+  type RecordChange,
+  type RecordName,
+  type RecordValues,
+} from './change-record.js';
+export {
   recordChangeCount,
   removeRecord,
-  setRecordField,
   type OwnedFile,
   type RecordEdit,
-  type RecordFieldChange,
   type ShownRecord,
 } from './record-edit.js';

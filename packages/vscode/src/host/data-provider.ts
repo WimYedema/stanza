@@ -4,15 +4,16 @@ import { collectBlockIds, nodeIdFromRandomBytes, parseDataSource } from '@stanza
 import { dataFileFormat, editProjectFiles, type DataStep, type ProjectFiles } from '@stanza/format';
 import {
   addRecord,
+  changeRecord,
   loadProject,
   PROJECT_FILE,
   recordChangeCount,
   removeRecord,
-  setRecordField,
   TYPES_FOLDER,
   type LoadedProject,
   type OwnedFile,
   type ProjectStorage,
+  type RecordAnswer,
   type RecordEdit,
 } from '@stanza/project';
 import {
@@ -48,6 +49,20 @@ interface ChangedFile {
   /** For a data file, what is needed to count the records changed. */
   readonly owned?: OwnedFile;
 }
+
+/** The new text of an owned file, or none when it stays as it is, and the place of the record. */
+type Edit =
+  | { readonly ok: true; readonly text: string | undefined; readonly place: number }
+  | { readonly ok: false; readonly message: string };
+
+/**
+ * An answer of the project as an edit of the one owned file. A value that does not fit is written
+ * too: the author sees it marked in the editor, where it is mended (ADR 0114).
+ */
+const editOf = (answer: RecordAnswer): Edit =>
+  answer.outcome === 'refused'
+    ? { ok: false, message: answer.message }
+    : { ok: true, text: answer.files[0]?.text, place: answer.place };
 
 const sessions = new Map<string, DataSession>();
 const selections = new Map<string, DataSelection>();
@@ -309,20 +324,17 @@ class DataSession {
   }
 
   /**
-   * Reads the project with the text of the project file as it is in the editor, saved or not, and
-   * the other files as they are on disk, and sends what the editor shows.
+   * The files of the project as this editor has them: the project file and the data files it
+   * changed as they are open, saved or not, and the others as they are on disk.
    */
-  private async sendModel(): Promise<void> {
-    if (!this.accepted) return;
-    const root = await findRoot(this.document.uri);
-    if (root === undefined) return;
+  private storage(root: vscode.Uri): ProjectStorage {
     const disk = storageOf(root);
     const text = this.text();
     // A data file with changes that are not saved is read as it is open, as the project file is.
     const unsaved = new Map(
       this.unsavedDataFiles().map(({ document, file }) => [file.path, document.getText()]),
     );
-    const storage: ProjectStorage = {
+    return {
       readText: (path) =>
         path === PROJECT_FILE
           ? Promise.resolve(text)
@@ -337,7 +349,17 @@ class DataSession {
       writeFile: (path, content) => disk.writeFile(path, content),
       writeText: (path, written) => disk.writeText(path, written),
     };
-    const project = await loadProject(storage);
+  }
+
+  /**
+   * Reads the project with the text of the project file as it is in the editor, saved or not, and
+   * the other files as they are on disk, and sends what the editor shows.
+   */
+  private async sendModel(): Promise<void> {
+    if (!this.accepted) return;
+    const root = await findRoot(this.document.uri);
+    if (root === undefined) return;
+    const project = await loadProject(this.storage(root));
     this.project = project;
     if (project.settings === undefined) {
       // The record types in files of their own are part of the project file (ADR 0151).
@@ -460,15 +482,20 @@ class DataSession {
         return;
       case 'edit-record':
         if (this.accepted) {
-          await this.editOwnedFile(message.set, (text, file) =>
-            setRecordField(text, file, message),
+          const { set, record, field, value } = message;
+          await this.editOwnedFile(set, async (project, storage) =>
+            editOf(
+              await changeRecord(project, storage, { set, record, values: { [field]: value } }),
+            ),
           );
         }
         return;
       case 'add-record':
         if (this.accepted) {
-          const added = await this.editOwnedFile(message.set, (text, file) =>
-            addRecord(text, file, () => nodeIdFromRandomBytes(randomBytes(10))),
+          const { set } = message;
+          const generate = (): string => nodeIdFromRandomBytes(randomBytes(10));
+          const added = await this.editOwnedFile(set, async (project, storage) =>
+            editOf(await addRecord(project, storage, { set, values: {}, generate })),
           );
           if (added !== undefined) {
             await this.post({ type: 'record-added', set: message.set, place: added });
@@ -477,8 +504,8 @@ class DataSession {
         return;
       case 'remove-record':
         if (this.accepted) {
-          await this.editOwnedFile(message.set, (text, file) =>
-            removeRecord(text, file, message.record),
+          await this.editOwnedFile(message.set, async (_project, storage, file) =>
+            removeRecord(await storage.readText(file.path), file, message.record),
           );
         }
         return;
@@ -532,11 +559,16 @@ class DataSession {
    */
   private async editOwnedFile(
     set: string,
-    change: (text: string, file: OwnedFile) => RecordEdit,
+    change: (
+      project: LoadedProject,
+      storage: ProjectStorage,
+      file: OwnedFile,
+    ) => Promise<Edit | RecordEdit>,
   ): Promise<number | undefined> {
     const root = await findRoot(this.document.uri);
     const file = this.ownedFile(set);
-    if (typeof file === 'string' || root === undefined) {
+    const { project } = this;
+    if (typeof file === 'string' || root === undefined || project === undefined) {
       if (typeof file === 'string') await this.post({ type: 'edit-refused', message: file });
       return undefined;
     }
@@ -549,12 +581,25 @@ class DataSession {
       return undefined;
     }
     const text = normalized(document.getText());
-    const result = change(text, file);
+    // The edit is made in the text as it is open here, saved or not.
+    const disk = this.storage(root);
+    const result = await change(
+      project,
+      {
+        ...disk,
+        readText: (path) => (path === file.path ? Promise.resolve(text) : disk.readText(path)),
+        readBytes: (path) =>
+          path === file.path
+            ? Promise.resolve(new TextEncoder().encode(text))
+            : disk.readBytes(path),
+      },
+      file,
+    );
     if (!result.ok) {
       await this.post({ type: 'edit-refused', message: result.message });
       return undefined;
     }
-    const edit = lineEdit(text, result.text);
+    const edit = lineEdit(text, result.text ?? text);
     if (edit !== undefined) {
       const workspaceEdit = new vscode.WorkspaceEdit();
       workspaceEdit.replace(

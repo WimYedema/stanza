@@ -13,8 +13,8 @@ import {
 } from '@stanza/format';
 
 /**
- * Edits of the records of a data file that Stanza owns (ADR 0112, ADR 0114): a value of one field
- * of one record, or a new record at the end with the next key. The file is read whole and written
+ * Edits of the records of a data file that Stanza owns (ADR 0112, ADR 0114): values of one record, a
+ * new record at the end with the next key, or one record less. The file is read whole and written
  * back in its normal form, as `stanza format` writes it, so an edit never leaves it half written.
  * A file that cannot be read whole is refused. Nothing is saved here: the new text goes back to the
  * caller.
@@ -45,13 +45,6 @@ export interface ShownRecord {
   readonly of: number;
 }
 
-/** A field of a record and the value it gets; an empty value removes the field from the record. */
-export interface RecordFieldChange {
-  readonly record: ShownRecord;
-  readonly field: string;
-  readonly value: FieldValue;
-}
-
 function readWhole(
   text: string,
   file: OwnedFile,
@@ -78,7 +71,7 @@ function readWhole(
 function indexOf(
   records: readonly DataRecord[],
   file: OwnedFile,
-  shown: ShownRecord,
+  named: { readonly key: string } | ShownRecord,
 ): { ok: true; index: number } | { ok: false; message: string } {
   const keys = checkRecordSet({
     name: file.path,
@@ -86,18 +79,25 @@ function indexOf(
     records,
     writesKeys: true,
   }).set.records.map((record) => record.key);
-  if (shown.key !== undefined) {
-    const index = keys.indexOf(shown.key);
-    if (index < 0) {
+  const { key } = named;
+  const count = keys.filter((each) => each === key).length;
+  if (key !== undefined) {
+    if (count === 0) {
       return {
         ok: false,
-        message: `${file.path} has no record ${shown.key} any more, so nothing was changed.`,
+        message: `${file.path} has no record ${key} any more, so nothing was changed.`,
       };
     }
-    if (keys.lastIndexOf(shown.key) === index) return { ok: true, index };
+    if (count === 1) return { ok: true, index: keys.indexOf(key) };
   }
-  const index = shown.place - 1;
-  return records.length === shown.of && index < keys.length && keys[index] === shown.key
+  if (!('place' in named)) {
+    return {
+      ok: false,
+      message: `${file.path} has ${String(count)} records with the key ${key ?? ''}, so nothing was changed.`,
+    };
+  }
+  const index = named.place - 1;
+  return records.length === named.of && index < keys.length && keys[index] === key
     ? { ok: true, index }
     : {
         ok: false,
@@ -109,49 +109,61 @@ function indexOf(
 const isEmpty = (value: FieldValue): boolean =>
   typeof value === 'string' ? value.trim() === '' : value.every((item) => item.trim() === '');
 
+/** The values with some of them set, trimmed; an empty one takes its field away. */
+function withValues(
+  values: ReadonlyMap<string, RawValue>,
+  changes: Readonly<Record<string, FieldValue>>,
+): ReadonlyMap<string, RawValue> {
+  const result = new Map(values);
+  for (const [field, value] of Object.entries(changes)) {
+    if (isEmpty(value)) result.delete(field);
+    else {
+      result.set(
+        field,
+        typeof value === 'string'
+          ? value.trim()
+          : value.map((item) => item.trim()).filter((item) => item !== ''),
+      );
+    }
+  }
+  return result;
+}
+
 /**
- * The file with one field of one record changed. The record's other values, its key of Stanza's own
- * and names that are no field are kept. A value that does not fit the field is written too, for the
- * checks to report; a field that the type does not have is refused.
+ * The file with fields of one record changed. The record's other values, its key of Stanza's own
+ * and names that are no field are kept. A value that does not fit its field is written too, for
+ * the checks to report.
  */
-export function setRecordField(
+export function setRecordFields(
   text: string,
   file: OwnedFile,
-  change: RecordFieldChange,
+  record: { readonly key: string } | ShownRecord,
+  changes: Readonly<Record<string, FieldValue>>,
 ): RecordEdit {
-  const { record, field, value } = change;
-  if (!file.type.fields.some((each) => each.name === field)) {
-    return { ok: false, message: `${file.type.name} has no field "${field}".` };
-  }
   const read = readWhole(text, file);
   if (!read.ok) return read;
   const found = indexOf(read.records, file, record);
   if (!found.ok) return found;
-  const values = new Map<string, RawValue>(read.records[found.index]?.values);
-  if (isEmpty(value)) values.delete(field);
-  else {
-    values.set(
-      field,
-      typeof value === 'string'
-        ? value.trim()
-        : value.map((item) => item.trim()).filter((item) => item !== ''),
-    );
-  }
   const records = read.records.map((each, index) =>
-    index === found.index ? { ...each, values } : each,
+    index === found.index ? { ...each, values: withValues(each.values, changes) } : each,
   );
   return { ok: true, text: writeDataFile(records, file), place: found.index + 1 };
 }
 
 /**
- * The file with a new, empty record at the end, with its key: the next number of the key field's
- * sequence, or a key of Stanza's own from `generate` when the type has no key field. A key field
- * without a sequence is left empty, for the person to fill.
+ * The file with a new record at the end. Without a key among its values it gets one: the next
+ * number of the key field's sequence, or a key of Stanza's own from `generate` when the type has
+ * no key field. A key field without a sequence is left empty, for the person to fill.
  */
-export function addRecord(text: string, file: OwnedFile, generate: () => string): RecordEdit {
+export function addToOwnedFile(
+  text: string,
+  file: OwnedFile,
+  values: Readonly<Record<string, FieldValue>>,
+  generate: () => string,
+): RecordEdit {
   const read = readWhole(text, file);
   if (!read.ok) return read;
-  const added = [...read.records, { values: new Map<string, RawValue>() }];
+  const added = [...read.records, { values: withValues(new Map(), values) }];
   const { records } = completeDataRecords(added, file.type, generate);
   return { ok: true, text: writeDataFile(records, file), place: records.length };
 }
