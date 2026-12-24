@@ -1213,7 +1213,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     },
     useHint(hint) {
       if (!editable) return false;
-      const tr = useHint(editor.state, hint);
+      const tr = useHint(editor.state, hint, stylesheet);
       if (tr === undefined) return false;
       // Typed title matter moves into the properties: they change with the blocks, as one edit.
       if (hint.conversion.type === 'properties') {

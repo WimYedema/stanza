@@ -149,7 +149,7 @@ describe('inline hints (ADR 0132)', () => {
     typeBoldLine(current, 0, 'Water damage');
     const [hint] = shownHints(current.state);
     if (hint === undefined) throw new Error('No hint.');
-    const tr = useHint(current.state, hint);
+    const tr = useHint(current.state, hint, stylesheet);
     if (tr === undefined) throw new Error('The hint was not used.');
     current.view.dispatch(tr);
     const block = current.state.doc.child(1);
@@ -165,7 +165,7 @@ describe('inline hints (ADR 0132)', () => {
     const before = current.getJSON();
     const [hint] = shownHints(current.state);
     if (hint === undefined) throw new Error('No hint.');
-    const used = useHint(current.state, hint);
+    const used = useHint(current.state, hint, stylesheet);
     if (used === undefined) throw new Error('The hint was not used.');
     current.view.dispatch(used);
     replacing = true;
@@ -272,7 +272,7 @@ describe('record hints (item 360, ADR 0134)', () => {
       conversion: { type: 'open', action: 'create-data-set' },
     });
     if (hint === undefined) throw new Error('No hint.');
-    expect(useHint(current.state, hint)).toBeUndefined();
+    expect(useHint(current.state, hint, stylesheet)).toBeUndefined();
   });
 
   it('offers nothing of the kind in a document that has a type', () => {
@@ -330,5 +330,74 @@ describe('the hints of the whole document (ADR 0152)', () => {
     if (first === undefined) throw new Error('No hint.');
     current.view.dispatch(dismissHint(current.state, first.hint));
     expect(documentHints(current.state).map((each) => each.dismissed)).toEqual([true]);
+  });
+});
+
+describe('structure typed as plain text (B-333, B-347, B-351)', () => {
+  /** Pastes lines of text into the last paragraph, and uses the one hint that shows. */
+  function pasteAndUse(current: Editor, pasted: string): string {
+    current.commands.setTextSelection(current.state.doc.content.size - 1);
+    const event = new Event('paste') as unknown as ClipboardEvent;
+    if (pasted.startsWith('<')) current.view.pasteHTML(pasted, event);
+    else current.view.pasteText(pasted, event);
+    const hints = shownHints(current.state);
+    expect(hints).toHaveLength(1);
+    const [hint] = hints;
+    if (hint === undefined) return '';
+    const tr = useHint(current.state, hint, stylesheet);
+    if (tr === undefined) throw new Error('The hint was not used.');
+    current.view.dispatch(tr);
+    current.state.doc.check();
+    expect(shownHints(current.state)).toEqual([]);
+    return current.state.doc.toString();
+  }
+  const empty = { type: 'paragraph' };
+
+  it('makes pasted bullets one list, with a list in it for a deeper indent', () => {
+    const current = open(heading(1, 'Parts'), empty);
+    expect(pasteAndUse(current, '• Pipes\n  - long\n• Pumps')).toBe(
+      'doc(heading("Parts"), bulletList(listItem(paragraph("Pipes"), bulletList(listItem(paragraph("long")))), listItem(paragraph("Pumps"))))',
+    );
+  });
+
+  it('makes a numbered list of numbered paragraphs, and keeps their marks', () => {
+    const current = open(heading(1, 'Steps'), empty);
+    expect(pasteAndUse(current, '<p>1. Drain</p><p>2. <b>Clean</b> it</p>')).toBe(
+      'doc(heading("Steps"), orderedList(listItem(paragraph("Drain")), listItem(paragraph(strong("Clean"), " it"))))',
+    );
+  });
+
+  it('takes the typed number out of a heading', () => {
+    const current = open(heading(1, 'Parts'), heading(2, ''.padEnd(1, 'x')));
+    const at = startOf(current, 1) + 1;
+    current.view.dispatch(current.state.tr.insertText('1.1 Pumps', at, at + 1));
+    const [hint] = shownHints(current.state);
+    if (hint === undefined) throw new Error('No hint.');
+    expect(hint.label).toBe('Remove number');
+    const tr = useHint(current.state, hint, stylesheet);
+    expect(tr?.doc.child(1).textContent).toBe('Pumps');
+  });
+
+  it('makes a typed line the caption of the figure above or the table below', () => {
+    const figure = { type: 'figure', attrs: { src: 'a.png', alt: 'A', id: 'fg00000001' } };
+    const current = open(figure, empty);
+    expect(pasteAndUse(current, '<p><b>Figure 3: The pump house</b></p>')).toBe(
+      'doc(figure, captionBelow("The pump house"))',
+    );
+    editor?.destroy();
+    const cell = (type: string) => ({ type, content: [{ type: 'paragraph' }] });
+    const table = {
+      type: 'table',
+      attrs: { id: 'tb00000001' },
+      content: [
+        { type: 'tableRow', content: [cell('tableHeader')] },
+        { type: 'tableRow', content: [cell('tableCell')] },
+      ],
+    };
+    const other = open(table, empty);
+    // Typed below the table, it is drawn above it, where the stylesheet has the captions of tables.
+    expect(pasteAndUse(other, '<p>Table 1. Costs</p>')).toMatch(
+      /^doc\(captionAbove\("Costs"\), table\(/,
+    );
   });
 });
