@@ -1,4 +1,5 @@
 import {
+  withStyledRecordHeadings,
   fieldLines,
   formatValue,
   plainCell,
@@ -6,7 +7,6 @@ import {
   recordField,
   recordSections,
   referenceTo,
-  withRecordHeadingStyles,
   type Block,
   type Document,
   type DocumentType,
@@ -101,7 +101,7 @@ export function drawDocumentRecords(
   const areas = areasOf(document, { recordTypes, documentTypes });
   if (areas.length === 0) return document;
   const drawn = new Map<number, Table | undefined>();
-  const styled = areas.reduce((each, { area }) => withRecordHeadingStyles(each, area), document);
+  const styled = withStyledRecordHeadings(document, { recordTypes, documentTypes });
   for (const { area, recordType } of areas) {
     for (const section of recordSections(styled, area)) {
       if (section.fields === undefined) continue;

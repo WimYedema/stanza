@@ -247,6 +247,20 @@ describe('records under a heading that says so (ADR 0176)', () => {
     expect(api.addPropertyLine()).toBe(false);
   });
 
+  it('are left out of the contents, as in the DOCX, till they are records no more', () => {
+    const contents = TEXT.replace('## Closing', '## Closing\n\n```stanza-toc\n```');
+    const parsed = parseDocument(contents);
+    const api = open();
+    api.setStylesheet(parseStylesheet(NUMBERED).stylesheet);
+    api.setDocument(parsed.document);
+    const lines = (): (string | null)[] =>
+      all('[class*="stanza-p-toc"], .stanza-block p').map((line) => line.textContent);
+    expect(lines().join()).not.toContain('Single sign-on');
+    expect(lines()).toContain('1.4 Closing');
+    api.setRecords({});
+    expect(lines()).toContain('1.2.1 REQ-1: Single sign-on');
+  });
+
   it('are not inserted in the prose', () => {
     const api = open();
     cursorIn('Next steps');

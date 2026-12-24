@@ -10,6 +10,8 @@ The tasks of the release across the components (ADR 0165, ADR 0174). Each is wri
 
 The first batch, agreed with the product owner on 2026-12-24, is B-466, B-458, B-413 and B-414. B-458, the tokens a task cost, is a script of this repository and touches no component, so it has no task here and is done from its backlog item.
 
+The second batch, agreed with the product owner on 2026-12-24, is B-415, B-469 and B-408. B-469 is a small fix, done from its backlog item. B-415 and B-408 start with a design and an ADR; their tasks are written once those are decided.
+
 ```stanza-view
 data: tasks
 written: false

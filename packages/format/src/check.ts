@@ -6,6 +6,7 @@ import {
   type Document,
   type ProjectSettings,
   type Stylesheet,
+  withStyledRecordHeadings,
 } from '@stanza/core';
 import { DOCUMENT_FORMAT_VERSION } from './front-matter.js';
 import { parseDocument, type ParseResult } from './parse.js';
@@ -68,7 +69,7 @@ export function checkParsedDocument(
     diagnostics: [
       ...parsed.diagnostics,
       ...formatVersionCheck(parsed),
-      ...validateDocument(parsed.document, stylesheet, {
+      ...validateDocument(withStyledRecordHeadings(parsed.document, settings ?? {}), stylesheet, {
         ...options,
         ...(settings?.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
       }),

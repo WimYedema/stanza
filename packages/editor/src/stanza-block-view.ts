@@ -20,7 +20,9 @@ import {
   type Block,
   type HeadingLevel,
   type Stylesheet,
+  RECORD_HEADING_STYLE,
 } from '@stanza/core';
+import { isRecordHeading, type EditorRecords } from './records-source.js';
 import { paragraphClass, tableClass } from '@stanza/css';
 import { styleOf } from './block-styles.js';
 import { captionText, editorNumbers, numberedCaptions } from './captions.js';
@@ -71,11 +73,15 @@ export type ViewDrawer = (text: string) => DrawnView;
 const HEADING_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6];
 
 /** The blocks of the document as far as the entries need them: the headings, in their places. */
-function headingBlocks(doc: EditorNode, stylesheet: Stylesheet): Block[] {
+function headingBlocks(
+  doc: EditorNode,
+  stylesheet: Stylesheet,
+  records: EditorRecords | undefined,
+): Block[] {
   const blocks: Block[] = [];
   // A reference with computed text in a heading shows its number, as in the DOCX (ADR 0102).
-  const numbers = editorNumbers(doc, stylesheet);
-  doc.forEach((node) => {
+  const numbers = editorNumbers(doc, stylesheet, records);
+  doc.forEach((node, pos) => {
     const level: unknown = node.attrs['level'];
     if (
       node.type.name !== 'heading' ||
@@ -85,7 +91,9 @@ function headingBlocks(doc: EditorNode, stylesheet: Stylesheet): Block[] {
       blocks.push({ type: 'paragraph', content: [] });
       return;
     }
-    const style = styleOf(node);
+    const style =
+      styleOf(node) ??
+      (isRecordHeading(doc, pos, node, records) ? RECORD_HEADING_STYLE : undefined);
     blocks.push({
       type: 'heading',
       level: level as HeadingLevel,
@@ -101,18 +109,18 @@ function drawToc(
   node: EditorNode,
   doc: EditorNode,
   stylesheet: Stylesheet,
-  glossary: readonly EditorTerm[] | undefined,
+  views: ViewOptions,
 ): void {
   const { depth, of, terms } = readTocOptions(String(node.attrs['text'])).options;
   if (terms === true) {
-    drawGlossary(root, node, doc, stylesheet, glossary, STANZA_BLOCK_EMPTY_CLASS);
+    drawGlossary(root, node, doc, stylesheet, views.terms(), STANZA_BLOCK_EMPTY_CLASS);
     return;
   }
   if (of !== undefined) {
-    drawCaptionList(root, of, doc, stylesheet);
+    drawCaptionList(root, of, doc, stylesheet, views.records());
     return;
   }
-  const blocks = headingBlocks(doc, stylesheet);
+  const blocks = headingBlocks(doc, stylesheet, views.records());
   const { labels } = numberHeadings({ meta: { fields: {} }, blocks }, stylesheet);
   const entries = collectTocEntries(blocks, labels, depth);
   const owner = root.ownerDocument;
@@ -142,12 +150,13 @@ function drawCaptionList(
   kind: CaptionKind,
   doc: EditorNode,
   stylesheet: Stylesheet,
+  records: EditorRecords | undefined,
 ): void {
   const owner = root.ownerDocument;
   root.replaceChildren();
   const { label: word, separator } = captionStyle(stylesheet, kind);
   let count = 0;
-  const numbers = editorNumbers(doc, stylesheet);
+  const numbers = editorNumbers(doc, stylesheet, records);
   for (const [index, owned] of numberedCaptions(doc)) {
     if (owned.kind !== kind) continue;
     count += 1;
@@ -293,7 +302,7 @@ function draw(
 ): void {
   const kind = String(node.attrs['kind']);
   const drawer = views.drawer();
-  if (kind === TOC_STANZA_KIND) drawToc(root, node, doc, stylesheet, views.terms());
+  if (kind === TOC_STANZA_KIND) drawToc(root, node, doc, stylesheet, views);
   else if (kind === VIEW_STANZA_KIND) {
     drawView(root, node, stylesheet, drawer, views.open);
   } else root.textContent = `Stanza block "${kind}"`;
@@ -306,9 +315,12 @@ interface ViewOptions {
   readonly drawer: () => ViewDrawer | undefined;
   readonly terms: () => readonly EditorTerm[] | undefined;
   readonly open?: (source: RecordSource) => void;
+  readonly records: () => EditorRecords | undefined;
 }
 
 export interface StanzaBlockViewOptions {
+  /** What finds the records of the document, whose headings have no number in the contents. */
+  readonly records?: () => EditorRecords | undefined;
   /** The stylesheet in force, read whenever a block is drawn. */
   readonly stylesheet: () => Stylesheet;
   /** Draws a view from the project's data (ADR 0111); none until the host has the data. */
@@ -332,6 +344,7 @@ export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
     const views: ViewOptions = {
       drawer: this.options.views,
       terms: this.options.terms ?? (() => undefined),
+      records: this.options.records ?? (() => undefined),
       ...(this.options.openRecord !== undefined ? { open: this.options.openRecord } : {}),
     };
     // The blocks that are on the screen, which the headings and the stylesheet can change.
@@ -339,6 +352,7 @@ export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
     let drawnWith: Stylesheet | undefined;
     let drawnViews: ViewDrawer | undefined;
     let drawnTerms: readonly EditorTerm[] | undefined;
+    let drawnRecords: EditorRecords | undefined;
 
     return [
       new Plugin({
@@ -378,13 +392,15 @@ export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
               view.state.doc === previous.doc &&
               sheet === drawnWith &&
               drawer === drawnViews &&
-              terms === drawnTerms
+              terms === drawnTerms &&
+              views.records() === drawnRecords
             ) {
               return;
             }
             drawnWith = sheet;
             drawnViews = drawer;
             drawnTerms = terms;
+            drawnRecords = views.records();
             for (const { root, node } of drawn.values()) {
               draw(root, node(), view.state.doc, sheet, views);
             }

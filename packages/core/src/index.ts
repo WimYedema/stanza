@@ -546,6 +546,7 @@ export {
   recordSections,
   splitRecordHeading,
   withRecordHeadingStyles,
+  withStyledRecordHeadings,
   titleSlug,
   validateDocumentTypes,
   type DocumentSection,
