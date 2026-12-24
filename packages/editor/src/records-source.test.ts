@@ -3,12 +3,12 @@ import { TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RecordType } from '@stanza/core';
-import { parseDocument, serializeDocument } from '@stanza/format';
+import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
 import { RECORD_FIELDS_CLASS, RECORD_LABEL_CLASS } from '@stanza/css';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
 import { RECORD_OFFER_CLASS } from './record-sections.js';
 import type { EditorRecords } from './records-source.js';
-import { COMMANDS_STYLESHEET } from './styles.testing.js';
+import { COMMANDS_STYLESHEET, COMMANDS_STYLESHEET_TEXT } from './styles.testing.js';
 
 /** Records under a heading that says so (ADR 0176), in a document of prose. */
 
@@ -48,6 +48,12 @@ const RECORDS: EditorRecords = {
   types: [REQUIREMENT, RISK],
   setKeys: (set) => (set === 'needs' ? ['REQ-7'] : []),
 };
+
+/** The stylesheet with numbers before the headings of the first three levels. */
+const NUMBERED = COMMANDS_STYLESHEET_TEXT.replace(
+  /( {2}heading-[123]: \{)/g,
+  '$1 numbered: true, ',
+);
 
 const TEXT = `---
 stanza-format: 3
@@ -213,6 +219,17 @@ describe('records under a heading that says so (ADR 0176)', () => {
     expect(written).toMatch(
       /### REQ-8:\s*\n[^#]*- priority:\n[^#]*#\w+ records="risk" -->\n## Risks/,
     );
+  });
+
+  it('have no number in the path of the cursor, as in the document', () => {
+    const numbered = parseStylesheet(NUMBERED);
+    expect(numbered.diagnostics).toEqual([]);
+    const api = open();
+    api.setStylesheet(numbered.stylesheet);
+    cursorIn('A user signs in once.');
+    expect(api.getSelectionPath().map((level) => level.label)).toContain('§ REQ-1: Single sign-on');
+    cursorIn('Next steps');
+    expect(api.getSelectionPath().map((level) => level.label)).toContain('§ 1.4 Closing');
   });
 
   it('are not inserted in the prose', () => {

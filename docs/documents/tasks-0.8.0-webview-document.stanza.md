@@ -19,8 +19,11 @@ The tasks of this component, made by the architect from the backlog items of the
 - items: B-413
 - contracts: editor, protocol.ts
 - depends-on: W-10, W-12
+- done: 2026-12-24
 
 The Properties tab, the outline and the path bar show the records of the section as they show those of a whole document. The record types are in the messages already, so no new message is expected; if one is needed, it is a Contract task first.
+
+Built: The Properties tab shows the record at the cursor with the set its section names, and the document's data has an entry for each list of records. New in the toolbar shows the type of the list at the cursor. The path bar numbers headings as the document does, so a record has no number there. A type for the whole document is not offered where a heading makes records, since it would refuse them. The outline is unchanged: it shows these headings as it shows any. No new message was needed.
 
 <!-- stanza: #j8y1sxfxpp -->
 ## W-15: Properties on a heading

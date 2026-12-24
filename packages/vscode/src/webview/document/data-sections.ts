@@ -173,6 +173,12 @@ export function setOfTable(
   )?.name;
 }
 
+/** The set of a record in a section: the one its section names (ADR 0176), or the one it is in. */
+function setOfRecord(sets: readonly DataSetView[], record: RecordView): string | undefined {
+  const named = sets.find((set) => set.catalogued && set.name === record.set);
+  return named?.name ?? setOfTable(sets, record.headingId);
+}
+
 /** The column of each field of a type, matched by its label or its name, case aside. */
 function columnsOf(type: RecordType, header: readonly string[]): ReadonlyMap<string, number> {
   const columns = new Map<string, number>();
@@ -334,7 +340,7 @@ export function sectionRecordSection(
 ): HTMLElement[] {
   const { recordType } = record;
   const type = host.recordTypes.find((each) => each.name === recordType);
-  const set = setOfTable(host.dataSets, record.headingId);
+  const set = setOfRecord(host.dataSets, record);
   const actions = el('div', 'inspector-actions');
   actions.append(
     button('Edit properties…', `Open the properties of ${recordType} in the data editor`, () => {
@@ -453,8 +459,24 @@ function dataBlocks(
   });
 }
 
-/** The records in the sections of a document as one entry (B-356), with their problems. */
+/**
+ * The records in the sections of a document (B-356), an entry for each type and set of them (ADR
+ * 0176), with their problems.
+ */
 function sectionRecordBlocks(
+  records: readonly RecordView[],
+  problems: ReadonlyMap<string, number>,
+  host: DataSectionsHost,
+): DataBlock[] {
+  const lists = new Map<string, RecordView[]>();
+  for (const record of records) {
+    const name = `${record.recordType}\n${record.set ?? ''}`;
+    lists.set(name, [...(lists.get(name) ?? []), record]);
+  }
+  return [...lists.values()].flatMap((list) => sectionRecordBlock(list, problems, host));
+}
+
+function sectionRecordBlock(
   records: readonly RecordView[],
   problems: ReadonlyMap<string, number>,
   host: DataSectionsHost,
@@ -462,7 +484,7 @@ function sectionRecordBlocks(
   const [first] = records;
   if (first === undefined) return [];
   const type = host.recordTypes.find((each) => each.name === first.recordType);
-  const set = setOfTable(host.dataSets, records.find((r) => r.headingId !== undefined)?.headingId);
+  const set = setOfRecord(host.dataSets, records.find((r) => r.headingId !== undefined) ?? first);
   let count = 0;
   for (const record of records) {
     count += record.headingId === undefined ? 0 : (problems.get(record.headingId) ?? 0);
@@ -551,7 +573,8 @@ export function keyPrefix(heading: string, name: string): string {
  * Create data set (ADR 0127), on a heading of a document without a type, as a section or as the
  * block at the cursor: the headings at its
  * level become records, with a key before each title. It asks for the name and the prefix, says
- * what it will do in `stanza.yaml` and in the document, and refuses a name that is taken.
+ * what it will do in `stanza.yaml` and in the document, and refuses a name that is taken. Not in a
+ * document with a heading whose sections are records (ADR 0176), which a type would refuse.
  */
 export function createDataSetSection(
   document: Document,
@@ -563,6 +586,9 @@ export function createDataSetSection(
   // The section of a heading, or the heading itself with the cursor in it (B-379).
   const onHeading = heading.kind === 'section' || heading.kind === 'block';
   if (!onHeading || level === undefined || document.meta.type !== undefined) {
+    return [];
+  }
+  if (document.blocks.some((block) => block.type === 'heading' && block.records !== undefined)) {
     return [];
   }
   const name = el('input');
@@ -629,7 +655,7 @@ export function ownData(
   sets: readonly DataSetView[],
 ): Partial<{ readonly set: string; readonly recordType: string }> {
   for (const record of records) {
-    const set = setOfTable(sets, record.headingId);
+    const set = setOfRecord(sets, record);
     if (set !== undefined) return { set };
   }
   const [first] = records;
