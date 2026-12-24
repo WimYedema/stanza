@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inlineText, type TableCell } from '@stanza/core';
+import { inlineText, type StyleName, type TableCell } from '@stanza/core';
 import { parseDocument, parseProject } from '@stanza/format';
 import { formatProject } from './format.js';
 import { loadProject } from './load.js';
@@ -209,6 +209,35 @@ describe('records in sections (ADR 0118)', () => {
     expect(
       drawn.blocks.flatMap((block) => (block.type === 'heading' ? [block.style ?? null] : [])),
     ).toEqual([null, null, 'record-heading', 'record-heading']);
+  });
+
+  it('draws the fields as lines when the stylesheet says so (ADR 0180)', () => {
+    const { settings: parsed } = parseProject(settings);
+    const drawn = drawDocumentRecords(
+      parseDocument(open).document,
+      parsed.documentTypes ?? [],
+      parsed.recordTypes ?? [],
+      undefined,
+      undefined,
+      undefined,
+      { style: 'line' as StyleName, label: 'loud' as StyleName },
+    );
+    expect(drawn.blocks.some((block) => block.type === 'table' || block.type === 'list')).toBe(
+      false,
+    );
+    const lines = drawn.blocks.flatMap((block) =>
+      block.type === 'paragraph' && block.style === 'line' ? [block] : [],
+    );
+    expect(lines.slice(0, 3).map((line) => line.content.map(inlineText).join(''))).toEqual([
+      'Number\t158',
+      'Size\tS',
+      'Depends on\t207, 317',
+    ]);
+    expect(lines[0]?.content[0]).toEqual({
+      type: 'text',
+      text: 'Number',
+      marks: [{ type: 'style', name: 'loud' }],
+    });
   });
 });
 

@@ -562,8 +562,11 @@ Tables, merged cells: `colspan` and `rowspan`, probably as a marker on the cell 
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-24
 
 Record fields drawn as a list: a document type, or the stylesheet, chooses how the fields of a record in a section are drawn (ADR 0118): `table`, the key-value table of today, or `list`, each field as its label in a lead-in style, a tab and its value, with a hanging indent and a tab stop so that the values line up in one column; a label longer than the tab stop is followed by its value on the same line. A tab stop in DOCX and a grid of two columns in CSS. The file stays `- size: M` either way: it holds the name of the field and not its label, and a bold label would be a mark that is easy to break. It can use the lead-in style of [B-345](#phacs1ce0b) but does not wait for it. Low priority (product owner, 2026-12-09).
+
+Built: `record-fields` in the stylesheet names a paragraph style, and a character style for the labels (ADR 0180). The Styles view shows the properties of a record under the tables, with the choice between Table and Lines; Lines writes the styles `record-field` and `field-label` when they are not there.
 
 <!-- stanza: #1fxzja0fmj -->
 ### B-459: Enter and buttons in a table, ADR first
@@ -588,6 +591,13 @@ A cell marked as space to fill in by hand, such as the signature rows of a sign-
 Design: who and when: an author writes a sign-off table, or a list of attendees, whose cells are meant to be filled in on paper. Where: the column menu of the table (ADR 0145), next to Align, because it is about a column, as alignment is (principle 1); a sign-off table is set up once, so a menu is near enough (principle 5). It writes `fill="- - by-hand by-hand"` in the table's annotation, which the author sees in the file (principle 17). The words: the menu entry "Space to fill in", checked or not, with the tooltip "Leave the empty cells of this column to be filled in by hand, as for a signature." In each state: an empty cell of such a column is a light area, as tall as the table style's `fill-height`, with no placeholder text, so it does not look like text to delete (principle 4); a screen reader reads it as "To fill in by hand". A cell of the column with text in it is an ordinary cell. The header row never is. The keys: the column menu is reached as it is today; Enter in a row of such cells goes down a row and does not leave the table (ADR 0166). Not allowed: a single cell to fill in, in a column that is not; and a line or a box drawn by Stanza in the cell, which would be direct formatting; the table style's borders draw that. ADR 0172, accepted on 2026-12-23.
 
 Built: as ADR 0172 decides. `fill="- - by-hand"` in a table's annotation is read and written by `format`, in both forms of a table; a word that is not `by-hand` or `-`, or a count that is not the count of columns, is reported. In `core`, `Table.fill`, `isSpaceToFill`, and `byHand` on a record, whose required check then passes; a column to fill in needs no field while it is empty. The table style's `fill-height`, 28 pt by default, gives a row with space to fill in its least height in the DOCX and in the CSS; the style editor and the Appearance section show it. In the editor, an empty body cell of such a column is a light area with the label "To fill in by hand", a row of them is not empty for B-459, and the column menu has "Space to fill in" (`set-column-fill`). T-32 tests it by hand.
+
+<!-- stanza: #k2w873nh6s -->
+### B-472: No space between paragraphs of the same style
+
+- size: S
+
+A paragraph property that leaves out the space before and after a paragraph beside one of the same style, as "Don't add space between paragraphs of the same style" does in Word. The properties of a record drawn as lines (ADR 0180) then stand close together, with space after the last one; now the text after them stands as close as the lines do. It would also serve lists and addresses. An ADR first, as it is a new property. Found while building B-361.
 
 <!-- stanza: #6naw95319d -->
 ## Theme: Editor and review

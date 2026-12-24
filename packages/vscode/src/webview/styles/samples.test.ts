@@ -38,7 +38,7 @@ const addForm = createAddForm({ send, added: () => undefined });
 
 function make(collapsed: readonly SampleGroup[] = []): void {
   root.replaceChildren();
-  samples = createSamples({ root, addForm, select, collapsed, keepCollapsed });
+  samples = createSamples({ root, send, addForm, select, collapsed, keepCollapsed });
   samples.show(stylesheet);
 }
 

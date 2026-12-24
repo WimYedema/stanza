@@ -356,6 +356,15 @@ export interface PageTemplate {
   readonly suppress?: StyleSuppressions;
 }
 
+/**
+ * How the properties of a record under its heading are drawn as lines (ADR 0180): each its label in
+ * the character style, a tab and its value. The hanging indent of the paragraph style is the column.
+ */
+export interface RecordFieldsStyle {
+  readonly style: StyleName;
+  readonly label?: StyleName;
+}
+
 export interface Stylesheet {
   readonly tokens: Tokens;
   readonly paragraphStyles: ReadonlyMap<StyleName, ParagraphStyle>;
@@ -365,6 +374,8 @@ export interface Stylesheet {
   readonly breakStyles?: ReadonlyMap<StyleName, BreakStyle>;
   /** The frames of notes, one style per kind (ADR 0157); a kind without a style uses `note`. */
   readonly noteStyles?: ReadonlyMap<StyleName, NoteStyle>;
+  /** How the properties of records are drawn (ADR 0180); absent means as a key-value table. */
+  readonly recordFields?: RecordFieldsStyle;
   /** Named page templates, keyed like styles. May be empty (ADR 0016). */
   readonly pageTemplates: ReadonlyMap<StyleName, PageTemplate>;
   readonly tableOfContents: TableOfContentsOptions;

@@ -2,9 +2,9 @@ import {
   withStyledRecordHeadings,
   fieldLines,
   formatValue,
+  normalizeInlines,
   plainCell,
   readFieldValue,
-  recordField,
   recordSections,
   referenceTo,
   type Block,
@@ -12,11 +12,12 @@ import {
   type DocumentType,
   type Inline,
   type ListItemBlock,
+  type Paragraph,
+  type RecordFieldsStyle,
   type RecordSource,
   type RecordType,
   type ReferenceText,
   type Table,
-  type TableCell,
   type ValueFormats,
 } from '@stanza/core';
 import { ownKeyColumn, splitList } from '@stanza/format';
@@ -36,10 +37,9 @@ export interface RecordLinks {
   readonly place: (type: string, key: string) => RecordSource | undefined;
 }
 
-const textCell = (text: string): TableCell =>
-  plainCell(text === '' ? [] : [{ type: 'text', text, marks: [] }]);
+const plainText = (text: string): readonly Inline[] =>
+  text === '' ? [] : [{ type: 'text', text, marks: [] }];
 
-/** The key-value table of a list of fields, or undefined when it has no field with a value. */
 /** The keys of a reference field as linked text: each its record's title or key (ADR 0142). */
 function linkedKeys(
   to: string,
@@ -59,36 +59,71 @@ function linkedKeys(
   });
 }
 
-function fieldTable(
+/** How the values of a record are written, and where its references go. */
+interface FieldDrawing {
+  readonly formats: ValueFormats | undefined;
+  readonly reference: ReferenceText | undefined;
+  readonly links: RecordLinks | undefined;
+}
+
+/** The fields of a list that have a value, in the order of the type, as they are shown. */
+function shownFields(
   lines: ReturnType<typeof fieldLines>,
   type: RecordType,
-  formats: ValueFormats | undefined,
-  reference: ReferenceText | undefined,
-  links: RecordLinks | undefined,
-): Table | undefined {
+  { formats, reference, links }: FieldDrawing,
+): readonly { readonly label: string; readonly value: readonly Inline[] }[] {
   const values = new Map<string, string>();
   for (const line of lines) {
     if (line.ok && line.value !== '' && !values.has(line.name)) values.set(line.name, line.value);
   }
-  const rows = type.fields.flatMap((field): TableCell[][] => {
+  return type.fields.flatMap((field) => {
     const text = values.get(field.name);
-    if (text === undefined || recordField(type, field.name) === undefined) return [];
+    if (text === undefined) return [];
     const read = readFieldValue(field.type, field.type.kind === 'list' ? splitList(text) : text);
     const to = referenceTo(type, field.name);
     if (read.ok && to !== undefined) {
       const keys = typeof read.value === 'string' ? [read.value] : read.value;
-      return [[textCell(field.label), plainCell(linkedKeys(to, keys, reference, links))]];
+      return [{ label: field.label, value: linkedKeys(to, keys, reference, links) }];
     }
     const shown = read.ok ? formatValue(field.type, read.value, formats, reference) : text;
-    return [[textCell(field.label), textCell(shown)]];
+    return [{ label: field.label, value: plainText(shown) }];
   });
-  if (rows.length === 0) return undefined;
-  return { type: 'table', header: [], rows, headerColumn: true };
 }
 
+/** The key-value table of a list of fields: a row for each, its label in a header column. */
+const fieldTable = (fields: ReturnType<typeof shownFields>): Table => ({
+  type: 'table',
+  header: [],
+  rows: fields.map(({ label, value }) => [plainCell(plainText(label)), plainCell(value)]),
+  headerColumn: true,
+});
+
 /**
- * The document with the lists of fields of its records drawn as key-value tables, and its record
- * headings in the style `record-heading` (ADR 0126).
+ * The lines of a list of fields (ADR 0180): each its label, a tab, which goes to the hanging indent
+ * of the paragraph style, and its value.
+ */
+const fieldParagraphs = (
+  fields: ReturnType<typeof shownFields>,
+  { style, label: look }: RecordFieldsStyle,
+): readonly Paragraph[] =>
+  fields.map(({ label, value }) => ({
+    type: 'paragraph',
+    style,
+    content: normalizeInlines([
+      {
+        type: 'text',
+        text: label,
+        marks: look === undefined ? [] : [{ type: 'style', name: look }],
+      },
+      { type: 'text', text: '\t', marks: [] },
+      ...value,
+    ]),
+  }));
+
+/**
+ * The document with the lists of fields of its records drawn, and its record headings in the style
+ * `record-heading` (ADR 0126). The fields are a key-value table, or lines in the paragraph style
+ * that the stylesheet names for them (ADR 0180).
  */
 export function drawDocumentRecords(
   document: Document,
@@ -97,28 +132,33 @@ export function drawDocumentRecords(
   formats?: ValueFormats,
   reference?: ReferenceText,
   links?: RecordLinks,
+  asLines?: RecordFieldsStyle,
 ): Document {
   const areas = areasOf(document, { recordTypes, documentTypes });
   if (areas.length === 0) return document;
-  const drawn = new Map<number, Table | undefined>();
+  const drawn = new Map<number, readonly Block[]>();
   const styled = withStyledRecordHeadings(document, { recordTypes, documentTypes });
   for (const { area, recordType } of areas) {
     for (const section of recordSections(styled, area)) {
       if (section.fields === undefined) continue;
-      drawn.set(
-        section.index + 1,
-        fieldTable(fieldLines(section.fields), recordType, formats, reference, links),
-      );
+      const fields = shownFields(fieldLines(section.fields), recordType, {
+        formats,
+        reference,
+        links,
+      });
+      const blocks =
+        fields.length === 0
+          ? []
+          : asLines === undefined
+            ? [fieldTable(fields)]
+            : fieldParagraphs(fields, asLines);
+      drawn.set(section.index + 1, blocks);
     }
   }
   if (drawn.size === 0) return styled;
   return {
     ...styled,
-    blocks: styled.blocks.flatMap((block, index): Block[] => {
-      if (!drawn.has(index)) return [block];
-      const table = drawn.get(index);
-      return table === undefined ? [] : [table];
-    }),
+    blocks: styled.blocks.flatMap((block, index) => drawn.get(index) ?? [block]),
   };
 }
 

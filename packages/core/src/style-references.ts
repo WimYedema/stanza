@@ -64,6 +64,13 @@ export function styleReferences(
       found.push(`The note style "${note}" has it as the style of its label.`);
     }
   }
+  const { recordFields } = stylesheet;
+  if (family === 'paragraph' && recordFields?.style === name) {
+    found.push('The properties of records are drawn in it.');
+  }
+  if (family === 'character' && recordFields?.label === name) {
+    found.push('The labels of the properties of records are drawn in it.');
+  }
   for (const [template, page] of stylesheet.pageTemplates) {
     if (family === 'paragraph') {
       if (page.header?.style === name)

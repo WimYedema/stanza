@@ -16,7 +16,11 @@ import {
   paragraphClass,
   tableClass,
 } from '@stanza/css';
-import type { CharacterSample, StyleKind } from '../../shared/styles-protocol.js';
+import type {
+  CharacterSample,
+  StyleKind,
+  StylesWebviewMessage,
+} from '../../shared/styles-protocol.js';
 import { el } from '../shared/dom.js';
 import type { AddForm } from './add.js';
 import { TABLE_PARTS, partAt, type TablePart } from './table-parts.js';
@@ -27,6 +31,7 @@ import {
   type Sample,
   type SampleGroup,
 } from './style-groups.js';
+import { recordFieldsCard } from './record-fields.js';
 
 /**
  * The samples of the Styles view (ADR 0107): every paragraph, table, break, note and character style
@@ -43,6 +48,8 @@ export interface SampleTexts {
 }
 
 export interface SamplesOptions {
+  /** Asks for a change of the stylesheet, for how properties are drawn (ADR 0180). */
+  readonly send: (message: StylesWebviewMessage) => void;
   readonly root: HTMLElement;
   readonly addForm: AddForm;
   /** Called when a style is selected, or undefined when the selected one is gone. */
@@ -344,6 +351,13 @@ export function createSamples(options: SamplesOptions): Samples {
       if (open) {
         const list = el('div', 'group-samples');
         list.append(...shown.flatMap(sampleElement));
+        if (id === 'tables' && find === '' && stylesheet !== undefined) {
+          list.append(
+            ...recordFieldsCard(stylesheet, options.send, (style, name) => {
+              selectStyle(style, name, true);
+            }),
+          );
+        }
         section.append(list);
       }
       sections.push(section);
