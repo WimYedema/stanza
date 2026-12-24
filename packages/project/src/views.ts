@@ -27,7 +27,7 @@ import {
   type ViewTable,
 } from '@stanza/core';
 import { parseCellMarkdown, readViewBlock, serializeDocument } from '@stanza/format';
-import type { LoadedDataSet } from './data.js';
+import { sectionPaths, type LoadedDataSet } from './data.js';
 
 /** What the views of a project draw from: its sets of data, read and checked (ADR 0111). */
 export interface ViewData {
@@ -62,8 +62,8 @@ function sourceOf(loaded: LoadedDataSet, record: CheckedRecord): RecordSource | 
   }
   // A revision is a tag of Git, which no file holds (ADR 0173).
   if (source.kind === 'git') return undefined;
-  if (source.kind === 'sections') {
-    const path = source.paths[record.place - 1];
+  if (source.kind === 'sections' || source.kind === 'headings') {
+    const path = sectionPaths(source)[record.place - 1];
     const nodeId = record.record.nodeId;
     return path === undefined ? undefined : { path, ...(nodeId !== undefined ? { nodeId } : {}) };
   }

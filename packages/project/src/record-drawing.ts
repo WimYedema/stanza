@@ -20,6 +20,7 @@ import {
   type ValueFormats,
 } from '@stanza/core';
 import { ownKeyColumn, splitList } from '@stanza/format';
+import { areasOf } from './record-areas.js';
 import { hrefOf } from './views.js';
 
 /**
@@ -97,18 +98,18 @@ export function drawDocumentRecords(
   reference?: ReferenceText,
   links?: RecordLinks,
 ): Document {
-  const documentType = documentTypes.find((type) => type.name === document.meta.type);
-  const rule = documentType?.records;
-  const type = recordTypes.find((each) => each.name === rule?.type);
-  if (documentType === undefined || type === undefined) return document;
+  const areas = areasOf(document, { recordTypes, documentTypes });
+  if (areas.length === 0) return document;
   const drawn = new Map<number, Table | undefined>();
-  const styled = withRecordHeadingStyles(document, documentType);
-  for (const section of recordSections(styled, documentType)) {
-    if (section.fields === undefined) continue;
-    drawn.set(
-      section.index + 1,
-      fieldTable(fieldLines(section.fields), type, formats, reference, links),
-    );
+  const styled = areas.reduce((each, { area }) => withRecordHeadingStyles(each, area), document);
+  for (const { area, recordType } of areas) {
+    for (const section of recordSections(styled, area)) {
+      if (section.fields === undefined) continue;
+      drawn.set(
+        section.index + 1,
+        fieldTable(fieldLines(section.fields), recordType, formats, reference, links),
+      );
+    }
   }
   if (drawn.size === 0) return styled;
   return {

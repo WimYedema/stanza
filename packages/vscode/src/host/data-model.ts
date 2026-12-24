@@ -25,6 +25,7 @@ import {
 } from '@stanza/core';
 import { parseProject, readViewBlock } from '@stanza/format';
 import {
+  sectionPaths,
   PROJECT_FILE,
   type LoadedDataSet,
   type LoadedProject,
@@ -144,6 +145,7 @@ export function recordSets(project: LoadedProject, settings: ProjectSettings): R
         loaded.source.kind === 'table' ||
         loaded.source.kind === 'tables' ||
         loaded.source.kind === 'sections' ||
+        loaded.source.kind === 'headings' ||
         entry?.owned === true,
     };
   });
@@ -197,6 +199,11 @@ function sourceText(loaded: LoadedDataSet): string {
   if (source.kind === 'file') return source.path;
   if (source.kind === 'sections')
     return `sections of documents of the type ${source.types.join(', ')}`;
+  if (source.kind === 'headings') {
+    // Named in the annotations of the headings above them, or after their type (ADR 0176).
+    const documents = [...new Set(source.headings.map((heading) => heading.document))];
+    return `sections of the type ${source.type}, in ${documents.join(', ')}`;
+  }
   // The revisions, which Stanza makes from the version tags of Git (ADR 0173).
   if (source.kind === 'git') return 'the version tags of Git';
   return `documents of the type ${source.type}`;
@@ -216,8 +223,8 @@ export function recordSource(loaded: LoadedDataSet, place: number): SourcePlace 
     const path = source.paths[place - 1];
     return path === undefined ? undefined : { path };
   }
-  if (source.kind === 'sections') {
-    const path = source.paths[place - 1];
+  if (source.kind === 'sections' || source.kind === 'headings') {
+    const path = sectionPaths(source)[place - 1];
     const nodeId = record?.record.nodeId;
     return path === undefined ? undefined : { path, ...(nodeId !== undefined ? { nodeId } : {}) };
   }

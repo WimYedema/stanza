@@ -35,8 +35,11 @@ Built: with W-01, since both the old and the new call were named `addRecord`. Th
 - items: B-413
 - contracts: project, data-protocol.ts
 - depends-on: W-11
+- done: 2026-12-24
 
 The set is listed with its records, and a record opens where it is written. The data editor does not change it, as it does not change other sections.
+
+Built: with W-11, since the new kind of source did not compile without it. The set is under the documents, and says in which documents its sections are.
 
 <!-- stanza: #wev4vs3scp -->
 ## W-18: The host makes a section a data set

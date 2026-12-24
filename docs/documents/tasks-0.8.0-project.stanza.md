@@ -59,5 +59,8 @@ Built: the answer also holds the documents whose written views show the change, 
 - items: B-413
 - contracts: project, format, core
 - depends-on: W-10
+- done: 2026-12-24
 
 Such a section is loaded as a set, whether the catalogue names it or not, and checked with its references. Views draw it, the DOCX draws the fields of its records as for a whole document (`record-drawing.ts`), and the uses of the type name it.
+
+Built: the headings that name one set are together one set, a new kind of source with the heading of each record. A set of tables and one of sections with one name is an error, as ADR 0176 says. Checks, views, the DOCX, `stanza format`, the uses of a type and `stanza records` take them through one function, `areasOf`, which gives the parts of a document whose sections are records.
