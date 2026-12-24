@@ -851,6 +851,14 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseWebviewMessage({ ...use, recordType: '' })).toBeUndefined();
   });
 
+  it('keeps which sections are folded, by kind, and not a list that is no such list (B-481)', () => {
+    const folded = { type: 'folded-sections', kinds: ['style'] };
+    expect(parseWebviewMessage(folded)).toEqual(folded);
+    expect(parseWebviewMessage({ ...folded, kinds: [1] })).toBeUndefined();
+    expect(parseWebviewMessage({ ...folded, kinds: 'style' })).toBeUndefined();
+    expect(parseWebviewMessage({ ...folded, kinds: Array(101).fill('a') })).toBeUndefined();
+  });
+
   it('makes a table data with fields whose names and types it checks (ADR 0145)', () => {
     const make = {
       type: 'make-table-data',

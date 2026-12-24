@@ -30,7 +30,7 @@ $uat = "$env:USERPROFILE\stanza-uat"
 $stanza = 'C:\Users\wimye\git\phrase\packages\cli\dist\main.js'
 ```
 
-`npm run uat` builds and installs the extension, and fills the folder `stanza-uat` in your home folder again: copies of the example projects `technical-note`, `risk-register`, `classic-cover` and `imported-report` and of the project `docs`, an empty folder `new` for a new project, the sample files of the Word spikes in `spike`, and for T-16 a copy of `risk-register` named `old-risk-register-` and the time of the run. Run it again to start over; it empties the folder first. Close any DOCX from that folder in Word before you do.
+`npm run uat` builds and installs the extension, and fills the folder `stanza-uat` in your home folder again: copies of the example projects `technical-note`, `risk-register`, `classic-cover` and `imported-report` and of the project `docs`, an empty folder `new` for a new project, the sample files of the Word spikes in `spike`, and for T-16 a copy of `imported-report` named `old-imported-report-` and the time of the run. Run it again to start over; it empties the folder first. Close any DOCX from that folder in Word before you do.
 
 Reload VS Code after the install (Ctrl+Shift+P, Developer: Reload Window). When a test names a folder, open it with File, Open Folder; a `.stanza.md` file then opens in the Stanza editor. The command line of the tests is `node $stanza`, in a terminal in the folder that the test names.
 
@@ -71,25 +71,25 @@ Expected: the title and the authors are typed in place, and the front matter has
 <!-- stanza: #zwfw7e386h -->
 ### T-03: Title matter typed by hand
 
-- items: B-424, B-428, B-454
+- items: B-424, B-428, B-454, B-485
 - where: VS Code
 - result: Not run
 
 In the folder `new`, after T-01.
 
-1. Run Stanza: New Document, without a type, with the title "Pump test".
+1. Run Stanza: New Document, with the title "Pump test". It has title matter from the start.
 1. At the top, as the first block, type a level 1 heading "Pump test", the same as the title, then the lines "Author: Ann Example" and "Version: 2".
 1. Use the hint on the heading, then the hint on the lines.
 1. In the style editor, take the title block and the cover off the page template, as in T-04, and open the document again.
 1. Click in the first block.
 1. At the top, type a level 1 heading "Pump trials", which differs from the title.
 
-Expected: at step 3 a hint offers to make the heading the document's title, and one to move the lines into its properties. Using them changes the front matter and takes the blocks away. At step 5, with no title matter in the template, the first block offers "Title and properties…", which opens the Properties tab at the title. At step 6, as the template shows no title, the heading offers "Make this the document's title" although it differs from the title; using it sets the title and keeps the heading.
+Expected: at step 3 a hint offers to make the heading the document's title, and one to move the lines into its properties. Using them changes the front matter and takes the blocks away, "Version: 2" too, which becomes `version`. At step 5, with no title matter in the template, the first block offers "Title and properties…", which opens the Properties tab at the title. At step 6, as the template shows no title, the heading offers "Make this the document's title" although it differs from the title; using it sets the title and keeps the heading.
 
 <!-- stanza: #tn3tpm7y52 -->
 ### T-04: A template without title matter
 
-- items: B-429
+- items: B-429, B-480
 - where: VS Code
 - result: Not run
 
@@ -99,7 +99,7 @@ In the folder `new`.
 1. Take the title block and the cover off it.
 1. Use Add title block.
 
-Expected: after step 2 the template has a warning that documents on it show their title nowhere. Add title block puts one back, and the warning goes.
+Expected: after step 2 the template has a warning, under its Layout, that documents on it show their title nowhere; the same warning on the problems line leads to the template. Add title block puts one back, and the warning goes.
 
 <!-- stanza: #46yhp54gvq -->
 ### T-05: Version and date from Git
@@ -143,7 +143,7 @@ Expected: at step 1 the view is a table of Version, Date and Change with the row
 <!-- stanza: #mbxezkw53v -->
 ### T-06: A table becomes data from a column
 
-- items: B-411, B-430, B-433, B-447, B-441
+- items: B-411, B-430, B-433, B-447, B-441, B-488, B-489
 - where: VS Code
 - result: Not run
 
@@ -153,9 +153,10 @@ In the folder `new`, in its first document.
 1. Open the menu ▾ of the header cell of the numbers and choose Number.
 1. Look at `stanza.yaml` and at `types\`.
 1. In the notification, choose Undo.
-1. Choose Number again. Put the cursor in the table, and in the Row section of the Properties tab tick Show keys.
+1. Choose Number again, press Ctrl+Z, and look at `types\`. Then press Ctrl+Y.
+1. Put the cursor in the table, and in the Row section of the Properties tab tick Show keys.
 
-Expected: at step 2 the table becomes data at once, and a notification offers Undo. The new record type is in `types\`, and `data` in `stanza.yaml` gets nothing. Undo takes both back, and leaves no file in `types\`. The numbers are a Number and aligned right, and the repeated words are a Choice. With no column that can be the ID, the rows get Stanza's own, which is not shown; Show keys, in the Properties tab and not in the menu ▾, draws it in the margin.
+Expected: at step 2 the table becomes data at once, and a notification offers Undo. The new record type is in `types\`, and `data` in `stanza.yaml` gets nothing. Undo takes both back, and leaves no file in `types\`; so does Ctrl+Z, and Ctrl+Y brings both back. None of this is shown as changed from outside. The numbers are a Number and aligned right, and the repeated words are a Choice. With no column that can be the ID, the rows get Stanza's own, which is not shown; Show keys, in the Properties tab and not in the menu ▾, draws it in the margin.
 
 <!-- stanza: #gjqgz8ct69 -->
 ### T-07: Set column types, and an existing type
@@ -176,7 +177,7 @@ Expected: at step 1 the Properties tab shows the name, each column's type, Requi
 <!-- stanza: #ykfbypf408 -->
 ### T-08: Column alignment
 
-- items: B-204
+- items: B-204, B-483
 - where: VS Code
 - result: Not run
 
@@ -185,10 +186,11 @@ In the folder `new`.
 1. In a table, choose Align right from the menu ▾ of a column.
 1. Open the file as text.
 1. Run Stanza: Build Project and open the DOCX in Word.
-1. In a plain text editor, write the three lines `| Item | Price |`, `| :--- | ---: |` and `| Pump | 12.50 |`, one under the other. Copy them, and paste them into the document.
+1. Open the file as text again, and at its end, after an empty line, paste the three lines `| Item | Price |`, `| :--- | ---: |` and `| Pump | 12.50 |`, one under the other. Go back to the Stanza editor.
 1. Run Stanza: Format and open the file as text.
+1. Copy the same three lines from a plain text editor, and paste them into the document in the Stanza editor.
 
-Expected: the column is drawn aligned right, the table's annotation has `align="…"`, and in Word the cells of the column are aligned right. The pasted table keeps the column of prices aligned right, and Stanza: Format keeps its `---:` as it was written.
+Expected: the column is drawn aligned right, the table's annotation has `align="…"`, and in Word the cells of the column are aligned right. At step 4 the editor draws the column of prices aligned right, and at step 5 Stanza: Format keeps its `---:` as it was written. At step 6 the lines stay text, as three paragraphs with no empty paragraph between them; that they become a table is B-487, after this release.
 
 <!-- stanza: #v9nweg4krp -->
 ### T-09: One Table menu, and a table from a list
@@ -223,7 +225,7 @@ Expected: the record type is in `types\<name>.yaml`, not in `stanza.yaml`. At st
 <!-- stanza: #e47ptrw57g -->
 ### T-28: Enter and buttons in a table
 
-- items: B-459
+- items: B-459, B-477
 - where: VS Code
 - result: Not run
 
@@ -232,7 +234,7 @@ In the folder `new`, in the document of T-06, whose table is data.
 1. Click in a cell of the table. Look under the table.
 1. In a cell of numbers, type a number and press Enter, twice. Then press Enter in the empty row it made, and look at the file.
 1. Type a plain table of two columns elsewhere, with Table ▾, Empty table. In a cell, type a word and press Enter, then Enter again.
-1. In its last row, press Enter in an empty paragraph, then Enter again in the new empty row.
+1. In the last cell of its last row, type a word and press Enter twice. Then press Enter again in the new empty row.
 1. Use + Caption under the table, then press Enter in the empty caption.
 1. Put an empty row in the middle of the plain table with + Row, then click in the text after the table.
 1. Use + Column under the table of data.
@@ -245,7 +247,7 @@ Expected: at step 1 "+ Row", "+ Column" and "+ Caption" stand under the table in
 <!-- stanza: #azkjvh1pe0 -->
 ### T-11: Notes and warnings
 
-- items: B-420, B-442
+- items: B-420, B-442, B-470, B-478
 - where: VS Code
 - result: Not run
 
@@ -257,8 +259,10 @@ In any document, such as the first document of `new`.
 1. In another paragraph, type "> 100 users".
 1. Choose Insert ▸ Note, and change its kind in the Properties tab.
 1. Open the file as text.
+1. Back in the Stanza editor, in the note, type `@` and choose a heading of the document. Click in that heading and look at the Properties tab. Then delete the heading and look at the Problems tab.
+1. Put a note right after a table, at the end of the document. Go from the table to the note and past it with the right and down arrows, and back with the up arrow; type a word at each place. Then press Enter twice at the end of the note.
 
-Expected: the five kinds of note are offered, Note first. Enter makes the paragraph a note in a frame, and one Ctrl+Z takes it back. "> 100 users" stays text. The file has `> [!WARNING]`, which reads as a note on GitHub. With the cursor in a note, the Properties tab and the toolbar offer only what applies to it: no Style section and no Paragraph menu whose choices do nothing.
+Expected: the five kinds of note are offered, Note first. Enter makes the paragraph a note in a frame, and one Ctrl+Z takes it back. "> 100 users" stays text. The file has `> [!WARNING]`, which reads as a note on GitHub. With the cursor in a note, the Properties tab and the toolbar offer only what applies to it: no Style section and no Paragraph menu whose choices do nothing. At step 7 the heading says Referred to by 1, and once it is deleted the Problems tab reports the broken reference in the note. At step 8 the cursor stops between the table and the note and after the note, and a word typed there starts a paragraph; the second Enter leaves the note for a new paragraph after it.
 
 <!-- stanza: #ft96wrcqp2 -->
 ### T-12: A typed web address becomes a link
@@ -277,7 +281,7 @@ Expected: the address becomes a link, without the full stop. Backspace straight 
 <!-- stanza: #8gk2say4wv -->
 ### T-13: References to other documents
 
-- items: B-125, B-449, B-444
+- items: B-125, B-449, B-444, B-484
 - where: VS Code
 - result: Not run
 
@@ -286,9 +290,10 @@ In the folder `new`, after T-03, so the project has two documents.
 1. In the first document, type `@`, or use Make reference.
 1. Type a few letters of a heading of the other document.
 1. Choose that heading.
+1. Type `@` again and choose a row of the table of T-06. Click in the reference and look at the Properties tab.
 1. Run Stanza: Build Project and open the DOCX in Word. Click the reference.
 
-Expected: the list is grouped. This document comes first, with its headings, figures and tables, and the rows under their table; then each other document under its title. The arrow keys skip the group names. A search keeps the documents with a match. The reference goes to the heading of the other document, and in Word it links to the other file. The notification of Stanza: Build Project goes away when the build is done.
+Expected: the list is grouped. This document comes first, with its headings, figures and tables, and the rows under their table; then each other document under its title. The arrow keys skip the group names. A search keeps the documents with a match. The reference to the row reads as the first text of the row, never a key such as `k7m2q9x4zb`, in the list, on the page and in the Properties tab. The reference goes to the heading of the other document, and in Word it links to the other file. The notification of Stanza: Build Project goes away when the build is done.
 
 <!-- stanza: #351x967apd -->
 ### T-14: References in the fields of records
@@ -304,6 +309,24 @@ Open the folder `docs` and `documents\backlog.stanza.md`.
 1. Open the file as text.
 
 Expected: the key is drawn as a link to that item at once, without a step of its own. Pointing at it shows the item's title, and Ctrl+click opens the item. The file has the key as typed, not a link. While the key is being typed, no part of it becomes a link, and the cursor stays where the next letter goes.
+
+<!-- stanza: #yamaws1wb2 -->
+### T-34: Records copied, numbered and built
+
+- items: B-468, B-469, B-471, B-474, B-475, B-476
+- where: VS Code
+- result: Not run
+
+Open the folder `docs` and `documents\backlog.stanza.md`. `$stanza` is the command line of Setup.
+
+1. Look at the properties under the heading of an item.
+1. Select a whole item, from its heading to the end of its text, copy it, and paste it at the end of the document. Look at its properties and at the Problems tab, then press Ctrl+Z.
+1. Put the cursor in the heading of a theme, a level 2 heading, and look at the path bar.
+1. Open `styles\default.yaml` as text. Under `heading-1:`, change `numbered: false` to `numbered: true`, and save. In the backlog, look at the headings, at the path bar with the cursor in an item, at the outline in the Explorer, and at Stanza: Go to Heading. Then put `numbered: false` back.
+1. At the end of `stanza.yaml`, add the line `checks: { missing-id: error }` and save. In PowerShell in the folder, `node $stanza build .`. Then take the line out again.
+1. In the folder `technical-note`, in `documents\cache-design.stanza.md`, select a reference that reads "figure" and its number, copy it, and paste it into another paragraph.
+
+Expected: at step 1 the properties are a table as wide as the text, with no empty strip on the left and no frame past the right margin. At step 2 the pasted item has every property with its name, as the one copied, and the Problems tab names no missing required property; a duplicate key is expected. At step 3 the path bar ends at that heading's own theme, not at the theme before it. At step 4 the title and the themes are numbered and the items are not, and a theme has the same number in the editor, the path bar, the outline and Go to Heading. At step 5 the build succeeds, with no "This block has no ID" for the properties of the items. At step 6 the pasted text is the same reference, with its number, not the word "figure".
 
 <!-- stanza: #nx4fjp7n9n -->
 ## Hints
@@ -336,10 +359,10 @@ Expected: the Hints tab is there, with a count, its hints grouped by kind. Choos
 In PowerShell. `$stanza` is the command line of Setup.
 
 1. In the folder `technical-note`: `node $stanza hints .`, then `$LASTEXITCODE`.
-1. In VS Code, open the folder `old-risk-register-…` that Setup made, a copy of `risk-register` that no later version has opened, so it counts as last opened with 0.6.0. Open `documents\register.stanza.md`.
+1. In VS Code, open the folder `old-imported-report-…` that Setup made, a copy of `imported-report` that no later version has opened, so it counts as last opened with 0.6.0. Open `documents\pump-test.stanza.md`.
 1. Open the Hints tab.
 
-Expected: step 1 prints a line for each hint with its file and line, then how many; nothing changes, and the exit code is 0. At step 2 the Hints tab is marked until it is opened; then it says once what is new in 0.7.0.
+Expected: step 1 prints a line for each hint with its file and line, then how many; nothing changes, and the exit code is 0. At step 2 the Hints tab is marked until it is opened; then it says once what is new in 0.7.0: a table that could have column types.
 
 <!-- stanza: #tmwr3f2k4m -->
 ## The editor
@@ -373,7 +396,7 @@ In the folder `new`, in the document of T-06.
 1. Open the menu of Signature again.
 1. Add a second row with + Row and leave it empty. Click in the text after the table. Then put the cursor in the Name cell of the first row and press Enter twice.
 1. Type a date in the Date cell of the first row.
-1. In the stylesheet, add `fill-height: 40` to the table style of the table. Look at the table, and at the style in the style editor.
+1. Open `styles\default.yaml` as text. Under `table-styles:`, in the style `table:`, add the line `fill-height: 40`, indented as `cell-padding` is, and save. Look at the table, and at the style Plain table in the style editor.
 1. Build the document and open the DOCX in Word.
 
 Expected: at step 2 the empty cells of Signature and Date are light areas, taller than the others, with no text in them, and the annotation of the table reads `fill="- - by-hand by-hand"`. At step 3 "Space to fill in" is checked, with the tooltip "Leave the empty cells of this column to be filled in by hand, as for a signature."; choosing it again takes it off. At step 4 the empty row stays, and Enter goes down a row and does not leave the table. At step 5 the cell with the date is an ordinary cell. At step 6 the cells to fill in are taller, and the style editor shows Fill height 40. At step 7 the rows with space to fill in are at least that tall in Word, and their cells are empty.
@@ -381,7 +404,7 @@ Expected: at step 2 the empty cells of Signature and Date are light areas, talle
 <!-- stanza: #24kh3shaxa -->
 ### T-29: The Properties tab shows first what the selection is
 
-- items: B-461
+- items: B-461, B-481, B-482
 - where: VS Code
 - result: Not run
 
@@ -396,7 +419,7 @@ In the folder `risk-register`, in `documents\register.stanza.md`.
 1. Make a problem in a block, such as a required property left empty, and click in it.
 1. Click a figure that has no caption, then a view that has none. Use + Caption under each.
 
-Expected: at step 1 the tab has, in this order, the way up on one line (`↑ Risk register`), the name of the block, Style with Edit style beside it, the character styles if the stylesheet has any, and More (2) with the full list of marks and Appearance under it. There is no Hint, no Checks and no "Nothing to report here.". At step 2 the way up reads `↑ Risk register › … › Table … › Row … › Cell …`, each name a button, and Row comes first. At step 3 Style folds, stays folded in the other paragraph, and is still folded after the document is opened again. At step 4 More stays open. At step 5 More opens by itself at "Strong: not offered" with Declare variant…. At step 6 the line reads Copy reference and Referred to by n; the button opens More at the list. At step 7 "Problems here (1)" is the first section. At step 8 "+ Caption" stands under the selected figure and view, as under a table, and adds a caption with the cursor in it; the tab has Caption under More for a table, a figure and a view.
+Expected: at step 1 the tab has, in this order, the way up on one line (`↑ Risk register`), the name of the block, Style with Edit style beside it, on one line and of one height, the character styles if the stylesheet has any, and More (2) with the full list of marks and Appearance under it. There is no Hint, no Checks and no "Nothing to report here.". At step 2 the way up reads `↑ Risk register › … › Table … › Row … › Cell …`, each name a button, and Row comes first. At step 3 Style folds, stays folded in the other paragraph, and is still folded after the document is opened again. At step 4 More stays open. At step 5 More opens by itself at "Strong: not offered" with Declare variant…. At step 6 the line reads Copy reference and Referred to by n; the button opens More at the list. At step 7 "Problems here (1)" is the first section. At step 8 "+ Caption" stands under the selected figure and view, as under a table, and adds a caption with the cursor in it, which shows its number and a grey "Caption" until it is typed; the tab has Caption under More for a table, a figure and a view.
 
 <!-- stanza: #as966qvgz9 -->
 ### T-30: Character styles from the top bar and the Command Palette
@@ -405,13 +428,13 @@ Expected: at step 1 the tab has, in this order, the way up on one line (`↑ Ris
 - where: VS Code
 - result: Not run
 
-In the folder `technical-note`, in `documents\cache-design.stanza.md`, with a stylesheet that has character styles; add one under `character-styles:` in the stylesheet if it has none.
+In the folder `technical-note`, in `documents\cache-design.stanza.md`. Its stylesheet has no character styles, so first open `styles\note.yaml` as text and, just before the line `table-styles:`, add the four lines `character-styles:`, `term:`, `label: 'Term'` and `italic: true`, one under the other, each indented two spaces more than the one before (the last two alike), and save.
 
 1. Select a word in a paragraph. Open Aa ▾ in the top bar, after Link, and choose a style. Hover it first.
 1. Open the menu again.
 1. Select another word. Ctrl+Shift+P, Stanza: Apply Character Style…, and choose the style.
 1. Put the cursor in a paragraph. Ctrl+Shift+P, Stanza: Apply Style…, and choose a style.
-1. In `keybindings.json` add `{ "key": "ctrl+alt+m", "command": "stanza.applyCharacterStyle", "args": "<the style's name>" }`, then select a word and press Ctrl+Alt+M. Change the name in `args` to one the stylesheet does not have, and press it again.
+1. In `keybindings.json` add `{ "key": "ctrl+alt+m", "command": "stanza.applyCharacterStyle", "args": "term" }`, then select a word and press Ctrl+Alt+M. Change the name in `args` to one the stylesheet does not have, and press it again.
 1. Make the window narrow, so that the marks fold into ⋯.
 
 Expected: at step 1 the tooltip reads "Character style: apply one to the selection", the menu lists the character styles by their labels, and the chosen one is applied to the word. At step 2 it is marked as on, and choosing it again removes it. At step 3 a list of the character styles opens and the style is applied. At step 4 a list of the paragraph styles opens and the paragraph takes the style. At step 5 the key applies the style with no list; with an unknown name a message names it and nothing changes. At step 6 the ⋯ menu lists the character styles with the marks. The Command Palette has the two commands, not one per style.
@@ -555,7 +578,7 @@ Expected: a notification says that "cache" is the first term of `documents/terms
 <!-- stanza: #bzfw7h19jc -->
 ### T-25: More terms, in their places
 
-- items: B-161
+- items: B-161, B-479
 - where: VS Code
 - result: Not run
 
@@ -567,7 +590,7 @@ In the folder `technical-note`, after T-24.
 1. In the notification of "worker", choose Undo.
 1. Open `documents\terms.stanza.md` as text.
 
-Expected: each term goes into the terms document in its place in the order of the alphabet, whatever its case: build, cache, index, worker. The second "cache" only becomes a reference: the notification says that it is there already, without Undo. Undo takes back the row of "worker" and the reference to it, and leaves the text "worker".
+Expected: each term goes into the terms document in its place in the order of the alphabet, whatever its case: build, cache, index, worker. The second "cache" becomes a reference at once, with no field for a definition: the notification says that it is there already, without Undo. Undo takes back the row of "worker" and the reference to it, and leaves the text "worker".
 
 <!-- stanza: #ctrc22v4bb -->
 ### T-26: The glossary, and terms in the build

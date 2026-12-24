@@ -204,6 +204,8 @@ export type WebviewMessage =
   | { readonly type: 'new-hints-seen' }
   /** Show keys turned on or off (ADR 0145), which this person's workspace keeps. */
   | { readonly type: 'show-keys'; readonly shown: boolean }
+  /** The sections folded in the Properties tab, by kind, kept for this person (ADR 0167). */
+  | { readonly type: 'folded-sections'; readonly kinds: readonly string[] }
   /**
    * A diagram that the editor drew (ADR 0104, item 268): its source, the configuration Mermaid drew
    * it with as JSON, the SVG, and the PNG in base64. The host stores the pictures when that
@@ -221,6 +223,8 @@ export type WebviewMessage =
 /** The most dismissed hints a document keeps, and the longest key, since the webview is not trusted. */
 export const MAX_DISMISSED_HINTS = 1000;
 export const MAX_HINT_KEY_LENGTH = 400;
+/** The most kinds of folded sections of the Properties tab that are kept. */
+export const MAX_FOLDED_SECTIONS = 100;
 
 /** A name of a record type, a set or a field: lowercase words joined by hyphens. */
 const isName = (text: unknown): text is string =>
@@ -286,6 +290,14 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
     case 'show-keys': {
       const shown = value['shown'];
       return typeof shown === 'boolean' ? { type: 'show-keys', shown } : undefined;
+    }
+    case 'folded-sections': {
+      const kinds: unknown = value['kinds'];
+      return Array.isArray(kinds) &&
+        kinds.length <= MAX_FOLDED_SECTIONS &&
+        kinds.every((kind) => typeof kind === 'string' && kind.length <= 40)
+        ? { type: 'folded-sections', kinds: kinds as string[] }
+        : undefined;
     }
     case 'pick-figure-image': {
       const purpose = value['purpose'];

@@ -34,6 +34,7 @@ import {
 import { storeDiagramPicture, typeFilePath } from '@stanza/project';
 import type { FieldDraft } from '../shared/data-protocol.js';
 import type { WebviewMessage } from '../shared/protocol.js';
+import type { FiledEdit, FollowedEdit } from './undone-files.js';
 import { reasonOf } from './errors.js';
 import {
   addFieldSteps,
@@ -204,6 +205,8 @@ export async function makeTableData(
   setup: TableDataSetup,
   /** Called after Undo, to read the project again. */
   undone: () => Promise<void>,
+  /** Called with the edit and the files written with it, so that they follow Ctrl+Z (B-489). */
+  filed: (edit: Omit<FiledEdit, 'root' | 'used'>) => FollowedEdit,
   /** Whether a type of the name is there that nothing uses, to be written again (B-441). */
   replacing = false,
 ): Promise<boolean> {
@@ -213,6 +216,7 @@ export async function makeTableData(
     // A type without a key field gets Stanza's own key in each row (ADR 0108).
     keys: setup.key === undefined,
     steps: tableDataSteps(setup),
+    filed,
     said: `set up the type ${setup.label} and its ${String(setup.fields.length)} columns in ${typeFilePath(setup.name)} and saved it; each row of the table is a ${setup.label}.`,
   });
 }
@@ -249,6 +253,8 @@ interface TableTyping {
   readonly steps?: readonly DataStep[];
   /** A type that nothing uses, which the change writes again (B-441). */
   readonly replacing?: string;
+  /** Called with the edit and the files written with it. */
+  readonly filed?: (edit: Omit<FiledEdit, 'root' | 'used'>) => FollowedEdit;
   readonly said: string;
 }
 
@@ -294,12 +300,15 @@ async function typeTable(
         : `${named(written.files)} changed, but the document changed meanwhile: add type="${type}" to the table by hand.`,
     );
   }
+  const followed =
+    written === undefined
+      ? undefined
+      : typing.filed?.({ before, after: typed, files: written.files });
   void vscode.window
     .showInformationMessage(`Stanza: ${typing.said}`, 'Undo')
     .then(async (chosen) => {
       if (chosen !== 'Undo') return;
-      const reason =
-        written === undefined ? undefined : await restoreProjectFiles(root, written.files);
+      const reason = await followed?.takeBack();
       const untyped = withTableType(edited.text(), table.id, { keyAdded: keys });
       if (untyped !== undefined) await edited.apply(untyped);
       await undone();
@@ -343,6 +352,8 @@ export async function makeSectionData(
   typing: SectionTyping,
   /** Called after Undo, to read the project again. */
   undone: () => Promise<void>,
+  /** Called with the edit and the files written with it, so that they follow Ctrl+Z (B-489). */
+  filed: (edit: Omit<FiledEdit, 'root' | 'used'>) => FollowedEdit,
 ): Promise<boolean> {
   const refuse = async (reason: string): Promise<false> => {
     await vscode.window.showWarningMessage(
@@ -382,13 +393,16 @@ export async function makeSectionData(
           typing.replacing ? typing.name : undefined,
         );
   if (written !== undefined && 'refused' in written) return refuse(written.refused);
-  if (edited.text() !== before || !(await edited.apply(serializeDocument(made.document)))) {
+  const after = serializeDocument(made.document);
+  if (edited.text() !== before || !(await edited.apply(after))) {
     return refuse(
       written === undefined
         ? 'The document changed meanwhile.'
         : `${named(written.files)} changed, but the document changed meanwhile: add records="${type}" to the heading by hand.`,
     );
   }
+  const followed =
+    written === undefined ? undefined : filed({ before, after, files: written.files });
   const above = area.content.map(inlineText).join('').trim();
   const count = made.sections;
   const ids = made.ids.length === 0 ? '' : ` New IDs: ${made.ids.join(', ')}.`;
@@ -400,8 +414,7 @@ export async function makeSectionData(
       : `${sections} ${have} ${propertiesNamed(typing.fields)} now. Their type is in ${typeFilePath(type)}, which is saved.${ids}`;
   void vscode.window.showInformationMessage(`Stanza: ${said}`, 'Undo').then(async (chosen) => {
     if (chosen !== 'Undo') return;
-    const reason =
-      written === undefined ? undefined : await restoreProjectFiles(root, written.files);
+    const reason = await followed?.takeBack();
     const without = withoutSectionData(parseDocument(edited.text()).document, {
       under: id,
       ids: made.ids,

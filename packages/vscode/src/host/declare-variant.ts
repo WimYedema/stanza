@@ -8,6 +8,7 @@ import {
 } from '@stanza/core';
 import { declareVariant } from '@stanza/format';
 import { loadProject } from '@stanza/project';
+import { applyOwnEdit } from './own-edits.js';
 import { lineEdit } from './line-diff.js';
 import { storageOf, uriInProject } from './project-files.js';
 import { normalized } from './review.js';
@@ -72,7 +73,7 @@ export async function replaceText(
     new vscode.Range(edit.start.line, edit.start.character, edit.end.line, edit.end.character),
     edit.text,
   );
-  return vscode.workspace.applyEdit(workspaceEdit);
+  return applyOwnEdit(document.uri, workspaceEdit, after);
 }
 
 /**
