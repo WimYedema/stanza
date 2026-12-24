@@ -1,0 +1,49 @@
+---
+stanza-format: 1
+title: "Tasks of release 0.8.0: vscode-host"
+type: "task-backlog"
+---
+
+<!-- stanza: #jeb558pj6p -->
+# Tasks of release 0.8.0: vscode-host
+
+The tasks of this component, made by the architect from the backlog items of the release (ADR 0165). The order is in `depends-on`; `tasks-0.8.0` shows them with those of the other components.
+
+<!-- stanza: #5j7ymjk78n -->
+## W-08: The data editor changes records by the same call
+
+- component: vscode-host
+- release: 0.8.0
+- kind: Build
+- size: XS
+- items: B-466
+- contracts: project
+- depends-on: W-01
+
+The data editor uses the call of W-01 for the owned files it edits today, so the two cannot drift. What an author sees does not change: a value that does not fit is still written and marked.
+
+<!-- stanza: #twhxy3vwzb -->
+## W-14: The data editor shows sets of a section
+
+- component: vscode-host
+- release: 0.8.0
+- kind: Build
+- size: XS
+- items: B-413
+- contracts: project, data-protocol.ts
+- depends-on: W-11
+
+The set is listed with its records, and a record opens where it is written. The data editor does not change it, as it does not change other sections.
+
+<!-- stanza: #wev4vs3scp -->
+## W-18: The host makes a section a data set
+
+- component: vscode-host
+- release: 0.8.0
+- kind: Build
+- size: S
+- items: B-414
+- contracts: protocol.ts, format
+- depends-on: W-11, W-17
+
+The record type is written into `stanza.yaml`, or a file of its own, and saved, as for a whole document. It refuses while `stanza.yaml` has unsaved changes.

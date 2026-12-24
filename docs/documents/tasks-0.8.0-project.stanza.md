@@ -1,0 +1,57 @@
+---
+stanza-format: 1
+title: "Tasks of release 0.8.0: project"
+type: "task-backlog"
+---
+
+<!-- stanza: #wxgn2ty5xz -->
+# Tasks of release 0.8.0: project
+
+The tasks of this component, made by the architect from the backlog items of the release (ADR 0165). The order is in `depends-on`; `tasks-0.8.0` shows them with those of the other components.
+
+<!-- stanza: #he80re28j7 -->
+## W-01: One way to change a record of any set
+
+- component: project
+- release: 0.8.0
+- kind: Contract
+- size: M
+- items: B-466
+- contracts: project
+
+The ADR of B-466 and the names in `project` that follow from it. The product owner decides the ADR before the code starts. It settles:
+
+- the calls to read, set and add a record of a set by its key, written out first for the commands of W-06 and W-07 and for the data editor;
+- how a value that its field does not allow is refused, where `setRecordField` writes it for the checks to report;
+- what comes back: the new text of each file that changes, and nothing written;
+- whether rich-text fields can be set, and which sets refuse an edit: a file that Stanza does not own, and the revisions from Git.
+
+A record of an owned data file works at the end of this task, by `record-edit.ts`; the other sources are refused with a message until W-05. The tests go through the index. An agent with only the contract writes the calls of W-07, as `contract-principles` asks.
+
+<!-- stanza: #mjqwdnagsj -->
+## W-05: Every source of a set can be changed
+
+- component: project
+- release: 0.8.0
+- kind: Build
+- size: M
+- items: B-466
+- contracts: project, format
+- depends-on: W-03, W-04
+
+The calls of W-01 for sections, for tables, also those the catalogue does not name (ADR 0151), and for documents that are records (ADR 0109): a field of those is in the front matter, and a new record is a document made as `stanza new document --type` makes it.
+
+A record is found in the document it is in. A key that more records have is refused.
+
+<!-- stanza: #9j0jsappc4 -->
+## W-11: Sets of records under one section
+
+- component: project
+- release: 0.8.0
+- kind: Build
+- size: M
+- items: B-413
+- contracts: project, format, core
+- depends-on: W-10
+
+Such a section is loaded as a set, whether the catalogue names it or not, and checked with its references. Views draw it, the DOCX draws the fields of its records as for a whole document (`record-drawing.ts`), and the uses of the type name it.

@@ -1,0 +1,79 @@
+---
+stanza-format: 1
+title: "Tasks of release 0.8.0: format"
+type: "task-backlog"
+---
+
+<!-- stanza: #d1qs693cqq -->
+# Tasks of release 0.8.0: format
+
+The tasks of this component, made by the architect from the backlog items of the release (ADR 0165). The order is in `depends-on`; `tasks-0.8.0` shows them with those of the other components.
+
+<!-- stanza: #dm9vbyschf -->
+## W-02: Change and add a record in a document
+
+- component: format
+- release: 0.8.0
+- kind: Contract
+- size: S
+- items: B-466
+- contracts: format
+- depends-on: W-01
+
+The names in `format` that change a field of a record in a section, or in a row of a typed table, and that add one. They take a parsed document and the record type, and give the new document or why not. The text around the record stays as it is.
+
+The types and the tests of what is refused come here; W-03 and W-04 fill them in.
+
+<!-- stanza: #dhbajydh1w -->
+## W-03: Records in sections are changed and added
+
+- component: format
+- release: 0.8.0
+- kind: Build
+- size: M
+- items: B-466
+- contracts: format, core
+- depends-on: W-02
+
+For a document of a type with `records` (ADR 0118): a field gets its line in the declared order, an empty value takes the line away, the title and the key are in the heading (ADR 0126), and the group is the heading above. A new record comes at the end of its group with the next key.
+
+The backlog of this repository is a test: one field of one item set, and no other line changes.
+
+<!-- stanza: #kcwx7wqaa2 -->
+## W-04: Rows of typed tables are changed and added
+
+- component: format
+- release: 0.8.0
+- kind: Build
+- size: S
+- items: B-466
+- contracts: format, core
+- depends-on: W-02
+
+For a table of a record type (ADR 0108): a cell gets the canonical form of the value, and a new row comes at the end with the next key, or with a key of Stanza's own when the type has no key field.
+
+<!-- stanza: #yt38r891c0 -->
+## W-10: The record type in the annotation of a heading
+
+- component: format
+- release: 0.8.0
+- kind: Contract
+- size: S
+- items: B-413
+- contracts: format, core
+- depends-on: W-09
+
+The annotation is read and written, and refused on any other block. `sectionRecords` and `completeRecordSections` take the records under one heading; `stanza format` gives them their keys. A document without it is written as before, to the byte.
+
+<!-- stanza: #y8bj6t8wge -->
+## W-16: The plan to make the headings under a section records
+
+- component: format
+- release: 0.8.0
+- kind: Contract
+- size: S
+- items: B-414
+- contracts: format
+- depends-on: W-10, W-15
+
+As `planRecordSetup` does for a whole document (ADR 0127): from the document and a heading, the record type with its fields taken from the lines of the headings, the keys, and what changes in the document. It writes nothing. The page shows the plan and the host carries it out, so both use this.
