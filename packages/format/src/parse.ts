@@ -210,6 +210,26 @@ export function parseCellMarkdown(text: string): CellBlock[] {
   );
 }
 
+/**
+ * The Markdown of a rich-text value (ADR 0108) as its paragraphs and lists, or why it is not one.
+ * `parseCellMarkdown` leaves out what does not belong; this is for a new value, which must not
+ * lose anything.
+ */
+export function parseRichText(
+  text: string,
+):
+  | { readonly ok: true; readonly blocks: readonly CellBlock[] }
+  | { readonly ok: false; readonly message: string } {
+  const diagnostics: Diagnostic[] = [];
+  const blocks = parseMarkdownBlocks(text.replace(/\r\n?/g, '\n'), markdown, {}, 0, diagnostics);
+  const [problem] = diagnostics;
+  if (problem !== undefined) return { ok: false, message: problem.message };
+  const other = blocks.find((block) => block.type !== 'paragraph' && block.type !== 'list');
+  return other === undefined
+    ? { ok: true, blocks: blocks as CellBlock[] }
+    : { ok: false, message: `it holds paragraphs and lists, not a ${other.type}.` };
+}
+
 function parseBlocks(state: State, closeType: string | undefined, allowHeading: boolean): Block[] {
   const blocks: Block[] = [];
   let pending: { annotation: Annotation; token: Token } | undefined;
