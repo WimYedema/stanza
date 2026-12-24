@@ -421,6 +421,28 @@ describe('compileStylesheetToCss', () => {
     expect(css(sheet(''))).not.toContain(':has(');
   });
 
+  it('writes group rows over the bands, bold unless the style says otherwise (ADR 0184)', () => {
+    const cell = '.stanza-document .stanza-t-table td.stanza-group-row';
+    const selector = `${cell},\n${cell} p,\n${cell} li`;
+    expect(rule(css(sheet('')), selector)).toEqual(['font-weight: 700;']);
+    const text = css(
+      sheet(
+        'tokens:\n  colors:\n    wash: "#EEEEEE"',
+        '  body: {}\n',
+        '  table:\n    group-row: { bold: false, italic: true, background: wash }\n',
+      ),
+    );
+    expect(rule(text, selector)).toEqual(['font-weight: 400;', 'font-style: italic;']);
+    const row = 'tr:first-child > th:last-child:not(.stanza-form-value)';
+    const table = '.stanza-document .stanza-t-table';
+    expect(
+      rule(
+        text,
+        `${table}:has(${row}) tr > td.stanza-group-row,\n${table}:not(:has(${row})) tr > td.stanza-group-row`,
+      ),
+    ).toEqual(['background-color: #EEEEEE;']);
+  });
+
   it('does not let the browser style header cells of a table without a header row', () => {
     expect(rule(css(sheet('')), HEADER_CELLS)).toEqual(['font-weight: 400;']);
     expect(css(sheet(''))).not.toContain('stanza-t-table th p');

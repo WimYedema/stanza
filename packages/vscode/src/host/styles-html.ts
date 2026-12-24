@@ -143,7 +143,8 @@ ${CHROME_CSS}
   #samples .table-parts button[aria-pressed="true"] { border-color: var(--stanza-page-selection);
     color: var(--stanza-page-selection); }
   .sample[data-part="header-row"] tr:first-child,
-  .sample[data-part="banded-rows"] tr + tr { outline: 2px solid var(--stanza-page-selection); outline-offset: -2px; }
+  .sample[data-part="group-row"] tr:has(> .stanza-group-row),
+  .sample[data-part="banded-rows"] tr + tr:not(:has(> .stanza-group-row)) { outline: 2px solid var(--stanza-page-selection); outline-offset: -2px; }
   .sample[data-part="borders"] table { outline: 2px dashed var(--stanza-page-selection); outline-offset: 3px; }
   .add-style { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 8px; padding: 8px;
     border: 1px solid #d0d7de; border-radius: 4px; background: #f6f8fa; color: #1f2328; }

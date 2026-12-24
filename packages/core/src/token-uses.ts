@@ -21,7 +21,7 @@ import {
 export type TokenKind = 'color' | 'font';
 
 /** The part of a table style a token is used in, as the Styles view names them. */
-export type TableTokenPart = 'header-row' | 'banded-rows' | 'borders';
+export type TableTokenPart = 'header-row' | 'group-row' | 'banded-rows' | 'borders';
 
 export type TokenPlace =
   | {
@@ -96,6 +96,10 @@ export function tokenUses(stylesheet: Stylesheet): readonly TokenUse[] {
     if (style.headerRow !== undefined) {
       text(style.headerRow.text, part('header-row'));
       color(style.headerRow.background, part('header-row'), 'background');
+    }
+    if (style.groupRow !== undefined) {
+      text(style.groupRow.text, part('group-row'));
+      color(style.groupRow.background, part('group-row'), 'background');
     }
     color(style.bandedRows?.odd, part('banded-rows'), 'odd');
     color(style.bandedRows?.even, part('banded-rows'), 'even');

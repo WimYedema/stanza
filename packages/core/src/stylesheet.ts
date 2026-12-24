@@ -94,6 +94,12 @@ export interface HeaderRow {
   readonly repeat?: boolean;
 }
 
+/** The look of the row above a group of rows (ADR 0184): bold with no background when left out. */
+export interface GroupRow {
+  readonly text: TextProps;
+  readonly background?: ColorValue;
+}
+
 /** The background of the odd and the even body rows. The header row is not counted. */
 export interface BandedRows {
   readonly odd?: ColorValue;
@@ -115,6 +121,7 @@ export interface TableStyle {
   readonly cellStyle?: StyleName;
   readonly border?: TableBorders;
   readonly headerRow?: HeaderRow;
+  readonly groupRow?: GroupRow;
   readonly bandedRows?: BandedRows;
   readonly cellPaddingPt?: number;
   /** The space under the table, or under its caption below it (ADR 0149). */

@@ -24,7 +24,14 @@ import {
   labelColumn,
 } from '@stanza/core';
 import { isRecordHeading, type EditorRecords } from './records-source.js';
-import { paragraphClass, tableClass, cellClass, labelWidthCss } from '@stanza/css';
+import {
+  GROUP_CELL_CLASS,
+  GROUP_ROW_CLASS,
+  paragraphClass,
+  tableClass,
+  cellClass,
+  labelWidthCss,
+} from '@stanza/css';
 import { styleOf } from './block-styles.js';
 import { captionText, editorNumbers, numberedCaptions } from './captions.js';
 import { DRAWN_CLASS } from './drawn.js';
@@ -53,6 +60,21 @@ export interface DrawnViewRow {
   readonly source?: RecordSource;
 }
 
+/** The groups of a drawn view (ADR 0184), in the order of its rows. */
+export interface DrawnViewGroups {
+  /** The label of the field, the header of the first column of merged cells. */
+  readonly label: string;
+  readonly as: 'rows' | 'cells';
+  readonly groups: readonly {
+    /** The lines of the merged cell. */
+    readonly cell: readonly string[];
+    readonly style?: string;
+    /** The text of the row above the group. */
+    readonly heading: string;
+    readonly rows: number;
+  }[];
+}
+
 /**
  * The table a view draws (ADR 0111), as the host of the editor reads, checks and draws it from the
  * project's data: the editor only shows it.
@@ -64,6 +86,8 @@ export interface DrawnView {
   /** The labels of a grid's header row; a key-value table has its labels in its first column. */
   readonly header: readonly string[];
   readonly rows: readonly DrawnViewRow[];
+  /** The groups of a grid that has them; its header and rows leave out the field. */
+  readonly group?: DrawnViewGroups;
   /** Where the one record of a key-value view is. */
   readonly source?: RecordSource;
   /** What is wrong with the view or its data, said under the table. */
@@ -236,11 +260,34 @@ function drawView(
   const body = owner.createElement('tbody');
   if (drawn.layout === 'grid' && drawn.header.length > 0) {
     const head = owner.createElement('tr');
-    head.append(...drawn.header.map((name) => cell('th', [name])));
+    const { group } = drawn;
+    const names = [...(group?.as === 'cells' ? [group.label] : []), ...drawn.header];
+    head.append(...names.map((name) => cell('th', [name])));
     body.append(head);
   }
-  for (const row of drawn.rows) {
+  // Where each group starts, by the place of its first row (ADR 0184).
+  const starts = new Map<number, DrawnViewGroups['groups'][number]>();
+  let from = 0;
+  for (const group of drawn.group?.groups ?? []) {
+    starts.set(from, group);
+    from += group.rows;
+  }
+  for (const [place, row] of drawn.rows.entries()) {
     const line = owner.createElement('tr');
+    const group = starts.get(place);
+    if (group !== undefined && drawn.group?.as === 'rows') {
+      const above = cell('td', [group.heading]);
+      above.classList.add(GROUP_ROW_CLASS);
+      above.setAttribute('colspan', String(drawn.header.length));
+      const groupLine = owner.createElement('tr');
+      groupLine.append(above);
+      body.append(groupLine);
+    } else if (group !== undefined) {
+      const beside = cell('td', group.cell, group.style);
+      beside.classList.add(GROUP_CELL_CLASS);
+      beside.setAttribute('rowspan', String(group.rows));
+      line.append(beside);
+    }
     line.append(
       ...row.cells.map((lines, index) =>
         cell(drawn.layout === 'key-value' && index === 0 ? 'th' : 'td', lines, row.styles?.[index]),

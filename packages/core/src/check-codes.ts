@@ -273,6 +273,7 @@ const CODES = {
   'unknown-set': check(),
   'unknown-view-field': check(),
   'filter-field-type': check(),
+  'group-field-type': check(),
   'key-value-records': check(),
   'view-of-invalid-set': check('warning'),
 } satisfies Record<string, CodeEntry>;

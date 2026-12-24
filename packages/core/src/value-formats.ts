@@ -16,12 +16,15 @@ export interface ValueFormats {
   readonly date: string;
   /** The words for yes and for no. */
   readonly yesNo: readonly [string, string];
+  /** The word over the records without a value, in a view with groups (ADR 0184). */
+  readonly none: string;
 }
 
 export const DEFAULT_VALUE_FORMATS: ValueFormats = {
   number: { decimal: '.', group: '' },
   date: 'YYYY-MM-DD',
   yesNo: ['yes', 'no'],
+  none: 'None',
 };
 
 export type DatePart =

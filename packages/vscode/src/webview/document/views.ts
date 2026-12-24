@@ -76,6 +76,20 @@ export function viewDrawer(
           ...(from !== undefined ? { source: from } : {}),
         };
       }),
+      ...(table.group !== undefined
+        ? {
+            group: {
+              label: table.group.label,
+              as: table.group.as,
+              groups: table.group.groups.map(({ cell, heading, rows }) => ({
+                cell: cellLines(cell),
+                ...(cell.style !== undefined ? { style: cell.style } : {}),
+                heading,
+                rows,
+              })),
+            },
+          }
+        : {}),
       ...(source !== undefined ? { source } : {}),
       problems,
     };

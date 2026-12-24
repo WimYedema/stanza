@@ -12,6 +12,7 @@ const DUTCH: ValueFormats = {
   number: { decimal: ',', group: '.' },
   date: 'D-M-YYYY',
   yesNo: ['ja', 'nee'],
+  none: 'Geen',
 };
 
 describe('the formats of values (ADR 0111)', () => {

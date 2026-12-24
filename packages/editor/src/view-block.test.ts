@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RESERVED_TABLE_STYLE, type RecordSource } from '@stanza/core';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
-import { tableClass } from '@stanza/css';
+import { GROUP_CELL_CLASS, GROUP_ROW_CLASS, tableClass } from '@stanza/css';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
 import {
   VIEW_PROBLEM_CLASS,
@@ -111,6 +111,32 @@ describe('a view in the editor (ADR 0111)', () => {
     // The document keeps the view as it was written.
     const { document: back } = api.getDocument();
     expect(serializeDocument(back ?? { meta: { fields: {} }, blocks: [] })).toBe(SOURCE);
+  });
+
+  it('draws a row above each group, or a merged cell beside it (ADR 0184)', () => {
+    const group = (as: 'rows' | 'cells'): DrawnView => ({
+      ...GRID,
+      group: {
+        label: 'Status',
+        as,
+        groups: [{ cell: ['open'], heading: 'Status: open', rows: 2 }],
+      },
+    });
+    const api = open(() => group('rows'));
+    expect(rows()).toEqual([
+      ['Risk', 'Cost'],
+      ['Status: open'],
+      ['Flood', '1,200.5'],
+      ['Fire', '• Alarms / • Sprinklers'],
+    ]);
+    expect(view()?.querySelector(`.${GROUP_ROW_CLASS}`)?.getAttribute('colspan')).toBe('2');
+    api.setViewDrawer(() => group('cells'));
+    expect(rows()).toEqual([
+      ['Status', 'Risk', 'Cost'],
+      ['open', 'Flood', '1,200.5'],
+      ['Fire', '• Alarms / • Sprinklers'],
+    ]);
+    expect(view()?.querySelector(`.${GROUP_CELL_CLASS}`)?.getAttribute('rowspan')).toBe('2');
   });
 
   it('opens the source of a record from its row', () => {
