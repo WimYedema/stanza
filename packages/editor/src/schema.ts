@@ -99,15 +99,17 @@ export function recordsFromHtml(text: string | null): HeadingRecords | null {
 /** A value read as the `records` of a heading; undefined when it is not one. */
 export function readHeadingRecords(value: unknown): HeadingRecords | undefined {
   if (typeof value !== 'object' || value === null) return undefined;
-  const { type, set, body } = value as Readonly<Record<string, unknown>>;
+  const { type, set, body, title } = value as Readonly<Record<string, unknown>>;
   const name = (each: unknown): each is string => typeof each === 'string' && isRecordName(each);
   if (!name(type)) return undefined;
   if (set !== undefined && !name(set)) return undefined;
   if (body !== undefined && !name(body)) return undefined;
+  if (title !== undefined && !name(title)) return undefined;
   return {
     type,
     ...(set !== undefined ? { set } : {}),
     ...(body !== undefined ? { body } : {}),
+    ...(title !== undefined ? { title } : {}),
   };
 }
 

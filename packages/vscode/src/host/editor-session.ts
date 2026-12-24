@@ -21,6 +21,7 @@ import {
   type ActionTimings,
   type FigurePurpose,
   type HostMessage,
+  type RecordFormRequest,
   type SectionActionView,
   type StyleFamilyView,
   type StylesShownView,
@@ -41,6 +42,7 @@ import { pickFigureImage } from './figure-image.js';
 import type { Place } from './follow-reference.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
+import { changeRecordForm, recordFormView } from './record-form.js';
 import { normalized, reviewText, type Review } from './review.js';
 import { ReviewRoundView } from './review-round-view.js';
 import { dismissedHints, hintsSeen, keepDismissedHints, keepHintsSeen } from './hint-dismissals.js';
@@ -370,6 +372,17 @@ export class EditorSession {
       case 'use-section-type':
         await this.makeSectionData(message);
         return;
+      case 'plan-record-form': {
+        const where = this.where();
+        if (where === undefined) return;
+        const project = await this.diagnostics.load(where.root);
+        const plan = recordFormView(project, where.own, this.text(), message.request);
+        await this.post({ type: 'record-form-plan', plan });
+        return;
+      }
+      case 'change-record-form':
+        await this.changeRecordForm(message.request);
+        return;
       case 'add-table-column':
         await this.addTableColumn(message.table, message.column);
         return;
@@ -474,6 +487,21 @@ export class EditorSession {
     } catch {
       await vscode.window.showErrorMessage(`Stanza: could not open "${source.path}".`);
     }
+  }
+
+  /** Turns a table of data into sections, or sections into a table (ADR 0179). */
+  private async changeRecordForm(request: RecordFormRequest): Promise<void> {
+    const where = this.where();
+    if (where === undefined) return;
+    const { root, own } = where;
+    const edited = { text: () => this.text(), apply: (text: string) => this.apply(text, false) };
+    const reread = async (): Promise<void> => {
+      await this.diagnostics.refresh(root);
+      await this.refresh();
+    };
+    const project = await this.diagnostics.load(root);
+    if (!(await changeRecordForm(root, project, own, edited, request, reread))) return;
+    await reread();
   }
 
   /** Applies only the lines that differ, so the cursor, the history and Git stay sensible. */

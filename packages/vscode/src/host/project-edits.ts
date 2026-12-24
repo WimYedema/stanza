@@ -22,6 +22,8 @@ import {
   parseDocument,
   idPrefix,
   planRecordSetup,
+  headingField,
+  titleSaid,
   withSectionData,
   withoutSectionData,
   serializeDocument,
@@ -362,9 +364,11 @@ export async function makeSectionData(
   }
   const type = typing.kind === 'new' ? typing.name : typing.recordType.name;
   const prefix = typing.kind === 'new' ? typing.prefix : idPrefix(typing.recordType);
+  const title = typing.kind === 'new' ? undefined : headingField(typing.recordType);
   const made = withSectionData(document, {
     under: id,
     recordType: type,
+    ...(title === undefined ? {} : titleSaid(title)),
     ...(typing.kind === 'existing' && typing.set !== undefined ? { set: typing.set } : {}),
     ...(prefix !== undefined ? { prefix } : {}),
   });
@@ -385,10 +389,10 @@ export async function makeSectionData(
         : `${named(written.files)} changed, but the document changed meanwhile: add records="${type}" to the heading by hand.`,
     );
   }
-  const title = area.content.map(inlineText).join('').trim();
+  const above = area.content.map(inlineText).join('').trim();
   const count = made.sections;
   const ids = made.ids.length === 0 ? '' : ` New IDs: ${made.ids.join(', ')}.`;
-  const sections = `the ${count === 1 ? 'section' : `${String(count)} sections`} under "${title}"`;
+  const sections = `the ${count === 1 ? 'section' : `${String(count)} sections`} under "${above}"`;
   const have = count === 1 ? 'has' : 'have';
   const said =
     typing.kind === 'existing'

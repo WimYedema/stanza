@@ -8,7 +8,9 @@ import { type ThreadPlaceView, parseThreadPlace } from './review.js';
 import {
   FIELD_GUESSES,
   type FieldGuess,
+  type RecordFormRequest,
   type RecordSourceView,
+  parseRecordFormRequest,
   parseRecordSource,
 } from './records.js';
 import {
@@ -118,6 +120,13 @@ export type WebviewMessage =
     }
   /** The sections under a heading become records of a type that the project has (ADR 0177). */
   | { readonly type: 'use-section-type'; readonly under: string; readonly recordType: string }
+  /**
+   * What would change when a table of data becomes sections, or sections a table (ADR 0179): the
+   * host answers with `record-form-plan` and writes nothing.
+   */
+  | { readonly type: 'plan-record-form'; readonly request: RecordFormRequest }
+  /** Changes it, with the references in all documents, and says so with Undo. */
+  | { readonly type: 'change-record-form'; readonly request: RecordFormRequest }
   /**
    * + Column on a table of data (ADR 0160): the host adds a property to its type and the column
    * at `column` (from 0; without it, after the last property) to the table, after asking when
@@ -355,6 +364,11 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       const { under, recordType } = value;
       if (typeof under !== 'string' || !NODE_ID.test(under)) return undefined;
       return isName(recordType) ? { type: 'use-section-type', under, recordType } : undefined;
+    }
+    case 'plan-record-form':
+    case 'change-record-form': {
+      const request = parseRecordFormRequest(value['request']);
+      return request === undefined ? undefined : { type: value['type'], request };
     }
     case 'make-table-data': {
       const { table, name, label, fields, key } = value;

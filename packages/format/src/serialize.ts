@@ -104,6 +104,7 @@ function annotationLine(block: Block): string[] {
           records: block.records.type,
           ...(block.records.set !== undefined ? { set: block.records.set } : {}),
           ...(block.records.body !== undefined ? { body: block.records.body } : {}),
+          ...(block.records.title !== undefined ? { title: block.records.title } : {}),
         }
       : {}),
     ...(block.type === 'table' && block.form !== undefined ? { form: block.form } : {}),

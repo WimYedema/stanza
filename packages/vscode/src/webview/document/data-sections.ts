@@ -389,7 +389,7 @@ export function sectionRecordSection(
   for (const field of type.fields) {
     if (field.builtIn === true) continue;
     const value =
-      field.name === 'title'
+      field.name === record.titleField
         ? record.title
         : field.name === type.key && record.key !== undefined
           ? record.key

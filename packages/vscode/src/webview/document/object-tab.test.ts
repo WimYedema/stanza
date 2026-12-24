@@ -7,6 +7,7 @@ import { createStanzaEditor, type PathLevel, type StanzaEditor } from '@stanza/e
 import type { NodeId, RecordType } from '@stanza/core';
 import { offerSectionData, parseDocument, parseStylesheet } from '@stanza/format';
 import { describeAppearance } from './appearance.js';
+import type { RecordFormView } from '../../shared/protocol.js';
 import { createObjectTab, referenceTo, type ObjectTab } from './object-tab.js';
 
 const SHEET_TEXT = readFileSync(
@@ -588,6 +589,46 @@ describe('the appearance of a style', () => {
     const text = describeAppearance(stylesheet, 'paragraph', 'heading-1' as never);
     expect(text).toMatch(/^Based on body\. /);
     expect(text).toContain('(from body)');
+  });
+});
+
+describe('records in their other form (ADR 0179)', () => {
+  it('opens a form under More, asks the host, and changes what is asked', () => {
+    editor.setDocument(
+      parseDocument(
+        '---\nstanza-format: 1\n---\n\n<!-- stanza: #rr00000000 records="need" -->\n# Needs\n',
+      ).document,
+    );
+    const NONE: readonly never[] = [];
+    const ask = vi.fn();
+    const change = vi.fn();
+    const planned = vi.fn((): RecordFormView | undefined => undefined);
+    tab = createObjectTab(root, {
+      ...host,
+      editor: () => editor,
+      stylesheet: () => editor.getStylesheet(),
+      visible: () => visible,
+      documentPanel: () => properties,
+      dataSets: () => NONE,
+      recordTypes: () => NONE,
+      recordForms: { into: () => 'table', ask, planned, change },
+    });
+    const press = (words: string): void => {
+      const found = [...root.querySelectorAll('button')].find((each) => each.textContent === words);
+      if (found === undefined) throw new Error(`No ${words}: ${root.textContent}`);
+      found.click();
+    };
+    editor.setPosition({ block: 0, offset: 0 });
+    tab.refresh();
+    press('Turn into a table…');
+    expect(ask).toHaveBeenCalledWith({ into: 'table', id: 'rr00000000' });
+    expect(root.textContent).toContain('Reading the project…');
+    planned.mockReturnValue({ into: 'table', id: 'rr00000000', records: 2 });
+    tab.refresh();
+    expect(root.textContent).toContain('The 2 sections become one table here.');
+    press('Turn into a table');
+    expect(change).toHaveBeenCalledWith({ into: 'table', id: 'rr00000000' });
+    expect(root.textContent).toContain('Turn into a table…');
   });
 });
 

@@ -802,6 +802,22 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseWebviewMessage({ ...add, definition: 'two\nlines' })).toBeUndefined();
   });
 
+  it('asks for records in their other form, and checks the answer (ADR 0179)', () => {
+    const request = { into: 'sections', id: 'tt00000001', title: 'name', body: 'measure' };
+    for (const type of ['plan-record-form', 'change-record-form']) {
+      expect(parseWebviewMessage({ type, request })).toEqual({ type, request });
+      for (const wrong of [{ into: 'list' }, { id: 'x' }, { title: 3 }]) {
+        expect(parseWebviewMessage({ type, request: { ...request, ...wrong } })).toBeUndefined();
+      }
+    }
+    const plan = { ...request, records: 2, others: [{ path: 'a.stanza.md', count: 1 }] };
+    const answer = { type: 'record-form-plan', plan };
+    expect(parseHostMessage(answer)).toEqual(answer);
+    for (const wrong of [{ others: [{}] }, { titles: ['name'] }, { records: '2' }, { added: 1 }]) {
+      expect(parseHostMessage({ ...answer, plan: { ...plan, ...wrong } })).toBeUndefined();
+    }
+  });
+
   it('gives sections properties, with fields whose names and types it checks (ADR 0177)', () => {
     const make = {
       type: 'make-section-data',

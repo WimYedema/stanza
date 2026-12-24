@@ -6,7 +6,7 @@
 import {
   HEADING_KEY,
   HEADING_KEY_SEPARATOR,
-  RECORD_TITLE_FIELD,
+  titleField,
   checkRecordSet,
   documentSections,
   fieldLines,
@@ -156,7 +156,7 @@ function withSectionValues(
     }
     const line = lineOf(value);
     if (line === undefined) return no(`${name} is one line, and a value of a list has no comma.`);
-    if (name === RECORD_TITLE_FIELD) {
+    if (name === titleField(rule)) {
       if (line === '') return no('The title is the heading of the record, so it is not empty.');
       title = line;
     } else if (name === keyField) {
@@ -282,8 +282,8 @@ export function addSectionRecord(place: SectionPlace, id: NodeId, values: NewVal
     at = under.index + 1 + under.blocks.length;
   }
   const heading: Heading = { type: 'heading', level: rule.level as HeadingLevel, id, content: [] };
-  if (isEmptyValue(values[RECORD_TITLE_FIELD])) {
-    return no('A new record needs a title, which is its heading.');
+  if (isEmptyValue(values[titleField(rule)])) {
+    return no(`A new record needs a ${titleField(rule)}, which is its heading.`);
   }
   const made = withSectionValues(place, { heading, fields: [], body: [] }, group, values);
   return made.ok ? replaceBlocks(document, at, at, blocksOf(made.parts)) : made;

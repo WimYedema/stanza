@@ -191,3 +191,92 @@ export function isDataSetView(value: unknown): boolean {
     )
   );
 }
+
+/** What becomes what (ADR 0179): a table of data, or the sections under a heading. */
+export interface RecordFormRequest {
+  readonly into: 'sections' | 'table';
+  /** The table, or the heading above the sections. */
+  readonly id: string;
+  /** The fields of the headings and of the text; the ones to start with when both are left out. */
+  readonly title?: string;
+  readonly body?: string;
+}
+
+interface NamedField {
+  readonly name: string;
+  readonly label: string;
+}
+
+/** What the form of a request shows: what it asks, and what would change or what is in the way. */
+export interface RecordFormView extends RecordFormRequest {
+  /** The columns that can be the headings and the text, and whether the text can be left out. */
+  readonly titles?: readonly NamedField[];
+  readonly bodies?: readonly NamedField[];
+  readonly bodyOptional?: boolean;
+  /** What is in the way; the rest is left out then. */
+  readonly refused?: string;
+  readonly records?: number;
+  /** The references to the records in this document, and in the others. */
+  readonly references?: number;
+  readonly others?: readonly { readonly path: string; readonly count: number }[];
+  /** The label of the record type. */
+  readonly label?: string;
+  readonly set?: string;
+  /** The set they leave, since it has others too. */
+  readonly leaves?: string;
+  /** The heading above the sections, whether it is new, and how many blocks come before it. */
+  readonly heading?: string;
+  readonly added?: boolean;
+  readonly moved?: number;
+  /** The field that gets paragraphs in the type. */
+  readonly richer?: string;
+}
+
+const optional = (value: unknown, kind: 'string' | 'number' | 'boolean'): boolean =>
+  value === undefined || typeof value === kind;
+
+/** A request, or undefined when the value is not one. */
+export function parseRecordFormRequest(value: unknown): RecordFormRequest | undefined {
+  if (!isRecord(value)) return undefined;
+  const { into, id, title, body } = value;
+  if (into !== 'sections' && into !== 'table') return undefined;
+  if (typeof id !== 'string' || !NODE_ID.test(id)) return undefined;
+  const isField = (field: unknown): field is string | undefined =>
+    field === undefined || (typeof field === 'string' && field.length <= MAX_NAME_LENGTH);
+  if (!isField(title) || !isField(body)) return undefined;
+  return {
+    into,
+    id,
+    ...(title !== undefined ? { title } : {}),
+    ...(body !== undefined ? { body } : {}),
+  };
+}
+
+const isNamed = (value: unknown): boolean =>
+  isRecord(value) && typeof value['name'] === 'string' && typeof value['label'] === 'string';
+
+/** What a form shows, or undefined when the value is not that. */
+export function parseRecordFormView(value: unknown): RecordFormView | undefined {
+  if (!isRecord(value) || parseRecordFormRequest(value) === undefined) return undefined;
+  const { titles, bodies, others } = value;
+  const lists = [titles, bodies].every(
+    (list) => list === undefined || (Array.isArray(list) && list.every(isNamed)),
+  );
+  const counted =
+    others === undefined ||
+    (Array.isArray(others) &&
+      others.every(
+        (each: unknown) =>
+          isRecord(each) && typeof each['path'] === 'string' && typeof each['count'] === 'number',
+      ));
+  const texts = ['refused', 'label', 'set', 'leaves', 'heading', 'richer'].every((name) =>
+    optional(value[name], 'string'),
+  );
+  const numbers = ['records', 'references', 'moved'].every((name) =>
+    optional(value[name], 'number'),
+  );
+  const flags = ['bodyOptional', 'added'].every((name) => optional(value[name], 'boolean'));
+  return lists && counted && texts && numbers && flags
+    ? (value as unknown as RecordFormView)
+    : undefined;
+}
