@@ -1,0 +1,48 @@
+---
+stanza-format: 1
+title: "Tasks of release 0.8.0: webview-document"
+type: "task-backlog"
+---
+
+<!-- stanza: #gmxz69h7sj -->
+# Tasks of release 0.8.0: webview-document
+
+The tasks of this component, made by the architect from the backlog items of the release (ADR 0165). The order is in `depends-on`; `tasks-0.8.0` shows them with those of the other components.
+
+<!-- stanza: #axhsh2kcbg -->
+## W-13: The document editor shows records under one section
+
+- component: webview-document
+- release: 0.8.0
+- kind: Build
+- size: S
+- items: B-413
+- contracts: editor, protocol.ts
+- depends-on: W-10, W-12
+
+The Properties tab, the outline and the path bar show the records of the section as they show those of a whole document. The record types are in the messages already, so no new message is expected; if one is needed, it is a Contract task first.
+
+<!-- stanza: #j8y1sxfxpp -->
+## W-15: Properties on a heading
+
+- component: webview-document
+- release: 0.8.0
+- kind: Design
+- size: S
+- items: B-414
+- depends-on: W-09
+
+By the UX designer: "+ Property" on a heading of plain prose, what the first property does to the headings next to it, what the line with Undo says, and Create data set on such a section. It covers a heading in a document that has a type, and headings with and without a key.
+
+<!-- stanza: #y9zwtmkg2j -->
+## W-19: + Property and Create data set on a section
+
+- component: webview-document
+- release: 0.8.0
+- kind: Build
+- size: S
+- items: B-414
+- contracts: protocol.ts, editor, format
+- depends-on: W-13, W-17
+
+The design of W-15 in the Properties tab, with the line that says what was written and Undo.

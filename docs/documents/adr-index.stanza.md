@@ -16,6 +16,7 @@ ADRs are `docs/documents/NNNN-*.stanza.md`. Other documents:
 - `contract-principles`: what a good contract between components looks like; read before adding to or changing what a package or the webview protocol offers.
 - `data-model`: records, record types and how documents show them; read before work on tables, forms, metadata or data files.
 - `backlog` (open work) and `backlog-done` (history), records in sections (ADR 0118).
+- `tasks-<version>`: the tasks of a release, by component, made from its backlog items (ADR 0165).
 - `spike-findings`.
 - `acceptance-test-of-<version>`: the acceptance test of a release, its tests as records with their results.
 

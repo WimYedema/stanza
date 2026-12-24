@@ -85,6 +85,8 @@ record-types:
       # A release is added here when its tasks are planned, so a view can filter on it.
       release: { type: choice, values: ['0.8.0'], required: true }
       kind: { type: choice, values: [Design, Contract, Build], required: true }
+      # The architect's estimate when planning; B-458 compares it with what the task cost.
+      size: { type: choice, values: [XS, S, M, L, XL] }
       items: { label: 'Backlog items', type: list, of: reference, to: backlog-item, required: true }
       contracts: { label: 'Contracts', type: list, of: text }
       depends-on: { label: 'Depends on', type: list, of: reference, to: task }

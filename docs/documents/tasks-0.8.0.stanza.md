@@ -1,0 +1,19 @@
+---
+stanza-format: 1
+title: "Tasks of release 0.8.0"
+---
+
+<!-- stanza: #23rxcv99k7 -->
+# Tasks of release 0.8.0
+
+The tasks of the release across the components (ADR 0165, ADR 0174). Each is written in the task backlog of its component, `tasks-0.8.0-<component>`. The architect plans the release in batches, so that what the first tasks cost can change how the next are made.
+
+The first batch, agreed with the product owner on 2026-12-24, is B-466, B-458, B-413 and B-414. B-458, the tokens a task cost, is a script of this repository and touches no component, so it has no task here and is done from its backlog item.
+
+```stanza-view
+data: tasks
+written: false
+fields: [number, title, component, kind, size, items, depends-on, done]
+filter: { release: '0.8.0' }
+sort: [number]
+```

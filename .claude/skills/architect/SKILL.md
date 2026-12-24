@@ -36,6 +36,7 @@ Write the tasks of each component into its own task backlog, `docs/documents/tas
 - component: vscode-protocol
 - release: 0.8.0
 - kind: Contract
+- size: S
 - items: B-450
 - contracts: webview protocol
 - depends-on: W-03
@@ -49,7 +50,7 @@ A new release is first added to the values of `release` in `docs/stanza.yaml`. T
 ```stanza-view
 data: tasks
 written: false
-fields: [number, title, component, kind, items, depends-on, done]
+fields: [number, title, component, kind, size, items, depends-on, done]
 filter: { release: '0.8.0' }
 sort: [number]
 ```
