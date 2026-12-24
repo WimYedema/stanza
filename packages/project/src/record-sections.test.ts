@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { inlineText, type TableCell } from '@stanza/core';
 import { parseDocument, parseProject } from '@stanza/format';
+import { buildProject } from './build.js';
+import { exportDocument } from './export-document.js';
 import { formatProject } from './format.js';
 import { loadProject } from './load.js';
 import { exampleProject, memoryStorage } from './memory-storage.testing.js';
@@ -181,6 +183,19 @@ describe('records in sections (ADR 0118)', () => {
     const written = storage.texts.get('backlog.stanza.md') ?? '';
     expect(written).toContain('- number: 317\n- size: M\n- theme-less: x\n\nIn sections.');
     expect(written).toContain('- number: 158\n- size: S\n- depends-on: 207, 317\n');
+  });
+
+  it('does not warn that a table the build draws has no ID (B-475)', async () => {
+    const storage = project();
+    const loaded = await loadProject(storage);
+    const options = { outDir: 'build', timestamp: new Date('2026-03-04T05:06:07Z') };
+    const missing = (found: readonly { readonly code: string }[]): number =>
+      found.filter((d) => d.code === 'missing-id').length;
+    expect(missing(loaded.diagnostics)).toBe(0);
+    expect(missing((await buildProject(storage, options)).diagnostics)).toBe(0);
+    const one = await exportDocument(storage, loaded, 'backlog.stanza.md', options);
+    expect(one.blocked).toBe(false);
+    expect(missing(one.diagnostics)).toBe(0);
   });
 
   it('draws the fields of each record as a key-value table for the build', () => {
