@@ -5,11 +5,19 @@
  */
 import {
   RESERVED_TABLE_STYLE,
+  labelColumn,
   resolveParagraphStyle,
   type StyleName,
   type Stylesheet,
 } from '@stanza/core';
-import { RECORD_FIELDS_CLASS, RECORD_LABEL_CLASS, SCOPE_CLASS, tableClass } from '@stanza/css';
+import {
+  LABEL_WIDTH_VARIABLE,
+  RECORD_FIELDS_CLASS,
+  RECORD_LABEL_CLASS,
+  SCOPE_CLASS,
+  labelWidthCss,
+  tableClass,
+} from '@stanza/css';
 import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { el, option } from '../shared/dom.js';
 
@@ -64,6 +72,16 @@ export function recordFieldsCard(
   name.append(el('span', 'about', 'under its heading'));
   const body = el('div', `sample-body ${SCOPE_CLASS}`);
   const list = el('ul', `${RECORD_FIELDS_CLASS} ${tableClass(RESERVED_TABLE_STYLE)}`);
+  list.style.setProperty(
+    LABEL_WIDTH_VARIABLE,
+    labelWidthCss(
+      labelColumn(
+        stylesheet,
+        RESERVED_TABLE_STYLE,
+        PROPERTIES.map(([label]) => label),
+      ),
+    ),
+  );
   for (const [label, value] of PROPERTIES) {
     const line = el('li');
     line.append(el('span', RECORD_LABEL_CLASS, label), value);

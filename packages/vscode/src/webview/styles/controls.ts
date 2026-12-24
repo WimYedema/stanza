@@ -5,6 +5,7 @@ import type {
   PropertyType,
   StyleName,
   Tokens,
+  LabelWidth,
 } from '@stanza/core';
 import type { Value } from '../../shared/styles-protocol.js';
 import { el, option } from '../shared/dom.js';
@@ -242,6 +243,51 @@ export function lineSpacingControl(commit: Commit): Control {
         spacing === undefined
           ? ''
           : String(spacing.rule === 'multiple' ? spacing.factor : spacing.pt);
+    },
+  };
+}
+
+/** The width of a label column (ADR 0182): from the labels, a part of the table, or points. */
+export function labelWidthControl(commit: Commit): Control {
+  const kinds = el('select');
+  const none = option('', '');
+  kinds.append(
+    none,
+    option('auto', 'Automatic'),
+    option('percent', 'Percent'),
+    option('points', 'Points'),
+  );
+  const amount = el('input');
+  amount.type = 'number';
+  amount.step = 'any';
+  amount.min = '0';
+  amount.setAttribute('aria-label', 'Width of the label column');
+  const send = (value: number): void => {
+    commit(kinds.value === 'percent' ? `${String(value)}%` : value);
+  };
+  kinds.addEventListener('change', () => {
+    if (kinds.value === '') commit(null);
+    else if (kinds.value === 'auto') commit('auto');
+    // The number of the other unit would say something else.
+    else send(kinds.value === 'percent' ? 25 : 90);
+  });
+  amount.addEventListener('change', () => {
+    const typed = numberFrom(amount.value);
+    if (typeof typed === 'number' && typed > 0) send(typed);
+  });
+  const node = el('span', 'control');
+  node.append(kinds, amount);
+  return {
+    node,
+    show(own, inherited) {
+      none.textContent = inheritedLabel(inherited);
+      const width = own as LabelWidth | undefined;
+      kinds.value = width?.kind ?? '';
+      amount.hidden = width === undefined || width.kind === 'auto';
+      amount.value =
+        width === undefined || width.kind === 'auto'
+          ? ''
+          : String(width.kind === 'percent' ? width.percent : width.pt);
     },
   };
 }

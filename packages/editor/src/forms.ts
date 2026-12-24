@@ -4,13 +4,17 @@ import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/p
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import {
   isEmptyValue,
+  RESERVED_TABLE_STYLE,
+  isStyleName,
+  labelColumn,
+  type Stylesheet,
   readFieldValue,
   valueCellStyle,
   type RawValue,
   type RecordField,
   type RecordType,
 } from '@stanza/core';
-import { FORM_LABEL_CLASS, FORM_VALUE_CLASS, cellClass } from '@stanza/css';
+import { FORM_LABEL_CLASS, FORM_VALUE_CLASS, cellClass, labelWidthCss } from '@stanza/css';
 import { DRAWN_CLASS } from './drawn.js';
 
 /**
@@ -232,7 +236,28 @@ function yesNoControl(
   };
 }
 
-function decorations(doc: EditorNode, types: readonly RecordType[]): DecorationSet {
+/** The width of the labels of a form: that of its annotation, or of its table style (ADR 0182). */
+function formLabelWidth(node: EditorNode, stylesheet: Stylesheet): string {
+  const widths: unknown = node.attrs['widths'];
+  const given = Array.isArray(widths) ? widths.map(Number) : [];
+  const total = given.reduce((sum, weight) => sum + weight, 0);
+  if (given[0] !== undefined && total > 0) {
+    return labelWidthCss({ kind: 'share', share: given[0] / total });
+  }
+  const labels: string[] = [];
+  node.forEach((row) => {
+    if (row.firstChild !== null) labels.push(cellText(row.firstChild));
+  });
+  const style: unknown = node.attrs['style'];
+  const name = typeof style === 'string' && isStyleName(style) ? style : RESERVED_TABLE_STYLE;
+  return labelWidthCss(labelColumn(stylesheet, name, labels));
+}
+
+function decorations(
+  doc: EditorNode,
+  types: readonly RecordType[],
+  stylesheet: Stylesheet | undefined,
+): DecorationSet {
   const found: Decoration[] = [];
   for (const { node, pos } of formsOf(doc)) {
     const name = formOf(node);
@@ -246,6 +271,7 @@ function decorations(doc: EditorNode, types: readonly RecordType[]): DecorationS
             : `A form of ${type.label}`,
       }),
     );
+    const width = stylesheet === undefined ? undefined : formLabelWidth(node, stylesheet);
     for (const row of formRowsAt(node, pos, type)) {
       const { field } = row;
       found.push(
@@ -255,6 +281,7 @@ function decorations(doc: EditorNode, types: readonly RecordType[]): DecorationS
               ? `${FORM_LABEL_CLASS} ${FORM_INVALID_CLASS}`
               : `${FORM_LABEL_CLASS} ${DRAWN_CLASS}`,
           contenteditable: 'false',
+          ...(width !== undefined ? { style: `box-sizing: border-box; width: ${width}` } : {}),
           title:
             field !== undefined && type !== undefined
               ? `The name of the property ${field.name}, from the type ${type.label}. Change the type to change it.`
@@ -331,21 +358,27 @@ export interface FormOptions {
   readonly recordTypes: () => readonly RecordType[];
   /** True while the document is replaced as a whole, which may change the rows of a form. */
   readonly replacing: () => boolean;
+  /** The stylesheet, which says how wide the labels are (ADR 0182). */
+  readonly stylesheet: () => Stylesheet | undefined;
 }
 
 export const Forms = Extension.create<FormOptions>({
   name: 'stanzaForms',
-  addOptions: () => ({ recordTypes: () => [], replacing: () => false }),
+  addOptions: () => ({
+    recordTypes: () => [],
+    replacing: () => false,
+    stylesheet: () => undefined,
+  }),
   addProseMirrorPlugins() {
-    const { recordTypes, replacing } = this.options;
+    const { recordTypes, replacing, stylesheet } = this.options;
     return [
       new Plugin<DecorationSet>({
         key: formsKey,
         state: {
-          init: (_, state) => decorations(state.doc, recordTypes()),
+          init: (_, state) => decorations(state.doc, recordTypes(), stylesheet()),
           apply: (tr, old) =>
             tr.docChanged || tr.getMeta(RECORD_TYPES_META) === true
-              ? decorations(tr.doc, recordTypes())
+              ? decorations(tr.doc, recordTypes(), stylesheet())
               : old,
         },
         props: {

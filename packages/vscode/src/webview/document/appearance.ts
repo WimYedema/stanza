@@ -53,6 +53,9 @@ export function tableRows(sheet: Stylesheet, name: StyleName): Rows {
   if (resolved.fillHeightPt !== undefined) {
     rows.push(['Fill height', `${String(resolved.fillHeightPt)} pt`]);
   }
+  if (resolved.labelWidth !== undefined) {
+    rows.push(['Label column', valueText({ kind: 'label-width' }, resolved.labelWidth)]);
+  }
   const { border, headerRow } = resolved;
   if (border?.outer !== undefined) rows.push(['Outer border', borderText(border.outer)]);
   if (border?.insideHorizontal !== undefined) {

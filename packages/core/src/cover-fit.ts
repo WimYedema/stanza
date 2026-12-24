@@ -1,3 +1,4 @@
+import { labelColumn, labelShare } from './label-column.js';
 import {
   coverAreaHeightPt,
   coverAreaWidthPt,
@@ -11,7 +12,12 @@ import { resolveParagraphStyle, resolveTableStyle } from './style-resolution.js'
 import { slotText, slotValue } from './slot-values.js';
 import { BODY_STYLE } from './default-styles.js';
 import type { StyleName } from './style-name.js';
-import type { CoverEntry, PageTemplate, SlotPart, Stylesheet } from './stylesheet.js';
+import {
+  type CoverEntry,
+  type PageTemplate,
+  type SlotPart,
+  type Stylesheet,
+} from './stylesheet.js';
 
 /**
  * An estimate of whether the text of each area of a cover fits its height, with the values of a
@@ -99,12 +105,25 @@ function neededHeight(
       const table = resolveTableStyle(stylesheet, entry.style);
       const { size, line } = metrics(stylesheet, table?.cellStyle);
       const padding = table?.cellPaddingPt ?? 0;
-      // A cover table has two columns of the same width.
-      const cell = widthPt / 2 - 2 * padding;
+      const rows = entry.rows.filter((row) => slotText(row.value, meta) !== '');
+      const labels = labelShare(
+        labelColumn(
+          stylesheet,
+          entry.style,
+          rows.map((row) => row.label),
+          false,
+        ),
+        widthPt,
+      );
+      const labelPt = widthPt * labels - 2 * padding;
+      const valuePt = widthPt * (1 - labels) - 2 * padding;
       for (const row of entry.rows) {
         const value = slotText(row.value, meta);
         if (value === '') continue;
-        const lines = Math.max(lineCount(row.label, cell, size), lineCount(value, cell, size));
+        const lines = Math.max(
+          lineCount(row.label, labelPt, size),
+          lineCount(value, valuePt, size),
+        );
         height += lines * line + 2 * padding;
       }
     }

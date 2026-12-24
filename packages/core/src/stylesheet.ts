@@ -100,6 +100,12 @@ export interface BandedRows {
   readonly even?: ColorValue;
 }
 
+/** The width of a label column: from the longest label, a part of the table, or points. */
+export type LabelWidth =
+  | { readonly kind: 'auto' }
+  | { readonly kind: 'percent'; readonly percent: number }
+  | { readonly kind: 'points'; readonly pt: number };
+
 export interface TableStyle {
   readonly basedOn?: StyleName;
   readonly label?: string;
@@ -118,6 +124,8 @@ export interface TableStyle {
    * style of the chain sets it.
    */
   readonly fillHeightPt?: number;
+  /** The width of the labels in a table of labels and values (ADR 0182); absent means `auto`. */
+  readonly labelWidth?: LabelWidth;
 }
 
 /**

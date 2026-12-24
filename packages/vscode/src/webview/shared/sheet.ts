@@ -33,8 +33,10 @@ import {
   type ProjectDefaults,
   type SlotPart,
   type Stylesheet,
+  labelColumn,
+  coverLabels,
 } from '@stanza/core';
-import { paragraphClass, tableClass } from '@stanza/css';
+import { paragraphClass, tableClass, TEXT_WIDTH_VARIABLE, labelWidthCss } from '@stanza/css';
 
 /**
  * The paper look of the editor (ADR 0028): the page of the selected template around the text, with
@@ -124,6 +126,7 @@ export function sheetCss(template: PageTemplate): string {
   width: ${pt(widthPt)};
   min-height: ${pt(heightPt)};
   padding: ${pt(topPt)} ${pt(rightPt)} ${pt(bottomPt)} ${pt(leftPt)};
+  ${TEXT_WIDTH_VARIABLE}: ${pt(widthPt - leftPt - rightPt)};
 }
 #desk.paper .band { left: ${pt(leftPt)}; right: ${pt(rightPt)}; }
 #desk.paper #header { top: ${band(topPt, template.header?.distancePt)}; }
@@ -269,6 +272,11 @@ function blockElement(
         .flatMap((cellBlock) => (cellBlock.type === 'paragraph' ? [textOf(cellBlock)] : []))
         .join(' ');
     }
+  }
+  const label = body.rows[0]?.cells[0];
+  if (label !== undefined) {
+    label.style.boxSizing = 'border-box';
+    label.style.width = labelWidthCss(labelColumn(stylesheet, style, coverLabels(block), false));
   }
   return table;
 }
@@ -462,6 +470,10 @@ function gridElement(
       'grid-column',
       `${String(area.column + 1)} / span ${String(area.columnSpan)}`,
     );
+    const areaPt = widths
+      .slice(area.column, area.column + area.columnSpan)
+      .reduce((sum, width) => sum + width, 0);
+    element.style.setProperty(TEXT_WIDTH_VARIABLE, pt(areaPt));
     const spanned = heights.slice(area.row, area.row + area.rowSpan);
     if (spanned.every((height) => height !== undefined)) {
       element.style.height = pt(spanned.reduce<number>((sum, height) => sum + height, 0));

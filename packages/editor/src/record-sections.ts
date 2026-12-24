@@ -31,8 +31,16 @@ import {
   type RecordType,
   type RecordsRule,
   type Stylesheet,
+  labelColumn,
 } from '@stanza/core';
-import { RECORD_LABEL_CLASS, cellClass, markClass, paragraphClass } from '@stanza/css';
+import {
+  LABEL_WIDTH_VARIABLE,
+  RECORD_LABEL_CLASS,
+  cellClass,
+  labelWidthCss,
+  markClass,
+  paragraphClass,
+} from '@stanza/css';
 import { DRAWN_CLASS } from './drawn.js';
 import {
   recordPartAt,
@@ -486,6 +494,14 @@ function decorations(
     const { rule, recordType: type } = record.of;
     const given = givenFields(rule);
     const seen = new Set<string>();
+    // As wide for every record of the type (ADR 0182).
+    const width = labelWidthCss(
+      labelColumn(
+        stylesheet,
+        RESERVED_TABLE_STYLE,
+        type.fields.map((each) => each.label),
+      ),
+    );
     for (const line of record.lines) {
       const itemEnd = line.itemPos + line.item.nodeSize;
       const field =
@@ -537,7 +553,11 @@ function decorations(
         Decoration.node(
           line.itemPos,
           itemEnd,
-          { class: classes.join(' '), ...(title !== undefined ? { title } : {}) },
+          {
+            class: classes.join(' '),
+            style: `${LABEL_WIDTH_VARIABLE}: ${width}`,
+            ...(title !== undefined ? { title } : {}),
+          },
           // A chosen line is drawn with the values of its type (`choiceView`).
           { [LINE_TYPE_SPEC]: type },
         ),

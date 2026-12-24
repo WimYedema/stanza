@@ -485,12 +485,15 @@ Informs B-204, which aligns columns, and an ADR for numbers with units. A unit o
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-24
 
 Label column width of cover tables: a table style property, for example `label-width: 90` (points) or `label-width: 25%`, that sets the width of the label column of a table of labels and values, the value column taking the rest. Today every cover table and title-block table (ADR 0089, ADR 0090) splits its two columns evenly. Corporate metadata tables nearly always have short labels ("Date:", "Doc. No:", "Author(s):") and long values (author lists, titles, document numbers), so an even split wastes half the width on the labels and wraps the values onto extra lines. On a cover that is worse than in the body: rows have fixed heights (ADR 0089), so a value that wraps is cut off by Word without a sign (item 231). The import cannot keep what the template has either: both the look-alike template of the `imported-report` example and the real technical report template checked for item 234 have a label column of about a fifth of the width, and the import has to drop it, which the example lists as a difference. A property of the table style, not of the entry, because it is a decision of the house style that all documents share, like the borders and the padding (no direct formatting). Export: the widths in `w:tblGrid` and `w:tcW` with a fixed layout, so that Word does not autofit them and the output stays deterministic; the same in the preview of the Pages panel. Import (ADR 0094): the width of the first column from `w:tblGrid` of the template, as a percentage of the table width. Later, the key-value layout of record types (item 207) can use the same property. Tables whose rows have different numbers of columns stay out, as for item 223. A short ADR, as an addition to ADR 0089. Found with the `imported-report` example, 2026-11-26. To be done with the other table work (product owner, 2026-11-27).
 
 22-12-2026: Isn't the cover table a regular form table? the label column width could be automatic for all form tables, couldn't it?
 
 23-12-2026: Not in the code: cover rows (ADR 0089) are page layout from the stylesheet, and forms (ADR 0113) are tables in the body. Both are tables of labels and values, so one table style property can serve both: `label-width`, with `auto` as the default, computed from the longest label and the font size, which keeps the output deterministic, since it comes from the input only. A cover needs a fixed width either way, since its rows have fixed heights.
+
+Built: as ADR 0182 decides. A table style may set `label-width`, in the style editor "Label column": automatic, a percentage or points. Automatic is the default: it fits the longest label, between 15% and 40% of the table, in forms, key-value views, the properties of a record (all labels of the record type, so that every record is the same) and the tables of a cover or title block. The editor and the DOCX take it from the same code. The `widths` of a form still win, and the editor now shows them.
 
 <!-- stanza: #b683f8apd8 -->
 ### B-149: Review dates: a `review-by` date in the front matter and a diagnostic when

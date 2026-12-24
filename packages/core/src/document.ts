@@ -133,6 +133,11 @@ export interface Table extends BlockBase {
    * a drawn table has it; a table in a file never does.
    */
   readonly headerColumn?: true;
+  /**
+   * The labels that its label column is as wide as (ADR 0182), when they are more than its own, as
+   * for the properties of a record. Only a drawn table has it.
+   */
+  readonly labels?: readonly string[];
 }
 
 /** What a table cell may hold (ADR 0048). Validation keeps list items to the same two kinds. */

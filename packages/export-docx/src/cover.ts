@@ -20,6 +20,10 @@ import {
   type DocumentMeta,
   type ImageAsset,
   type PageTemplate,
+  labelColumn,
+  labelShare,
+  coverLabels,
+  RESERVED_TABLE_STYLE,
 } from '@stanza/core';
 import {
   HeightRule,
@@ -95,6 +99,23 @@ export function imageParagraph(
   });
 }
 
+/** A table of a cover with the width of its labels (ADR 0182), a part of the place it is in. */
+function withLabelWidth(
+  { block, entry }: CoverItem & { readonly kind: 'block' },
+  widthPt: number,
+  { stylesheet }: BuildContext,
+): Block {
+  if (block.type !== 'table' || entry?.kind !== 'table') return block;
+  const column = labelColumn(
+    stylesheet,
+    block.style ?? RESERVED_TABLE_STYLE,
+    coverLabels(block),
+    false,
+  );
+  const share = labelShare(column, widthPt);
+  return { ...block, widths: [share, 1 - share] };
+}
+
 /** The items of a row in order; runs of blocks are built together, as in a document. */
 export function itemChildren(
   items: readonly CoverItem[],
@@ -110,7 +131,7 @@ export function itemChildren(
   };
   for (const item of items) {
     if (item.kind === 'block') {
-      blocks.push(item.block);
+      blocks.push(withLabelWidth(item, maxWidthPt, context));
       continue;
     }
     flush();

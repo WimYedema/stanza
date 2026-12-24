@@ -21,9 +21,10 @@ import {
   type HeadingLevel,
   type Stylesheet,
   RECORD_HEADING_STYLE,
+  labelColumn,
 } from '@stanza/core';
 import { isRecordHeading, type EditorRecords } from './records-source.js';
-import { paragraphClass, tableClass, cellClass } from '@stanza/css';
+import { paragraphClass, tableClass, cellClass, labelWidthCss } from '@stanza/css';
 import { styleOf } from './block-styles.js';
 import { captionText, editorNumbers, numberedCaptions } from './captions.js';
 import { DRAWN_CLASS } from './drawn.js';
@@ -247,6 +248,14 @@ function drawView(
     );
     if (drawn.layout === 'grid') linkTo(line, row.source, open);
     body.append(line);
+  }
+  if (drawn.layout === 'key-value') {
+    const labels = drawn.rows.map((row) => (row.cells[0] ?? []).join(' '));
+    const first = body.querySelector('th');
+    if (first !== null) {
+      first.style.boxSizing = 'border-box';
+      first.style.width = labelWidthCss(labelColumn(stylesheet, style, labels));
+    }
   }
   table.append(body);
   if (drawn.layout === 'key-value') linkTo(table, drawn.source, open);

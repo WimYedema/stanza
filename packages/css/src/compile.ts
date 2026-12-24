@@ -36,13 +36,17 @@ import {
   listItemClass,
   markClass,
   noteClass,
+  LABEL_WIDTH_VARIABLE,
   cellClass,
   paragraphClass,
   tableClass,
 } from './class-names.js';
 
-/** The width of the label column of a list of fields drawn as a key-value table (ADR 0118). */
-const RECORD_LABEL_WIDTH = '30%';
+/**
+ * The width of the label column of a list of fields drawn as a key-value table (ADR 0118), which
+ * the editor works out from the labels of the record type (ADR 0182).
+ */
+const RECORD_LABEL_WIDTH = `var(${LABEL_WIDTH_VARIABLE}, 30%)`;
 
 export interface CssOptions {
   /** The class of the editor root that every rule is scoped to. Defaults to `stanza-document`. */

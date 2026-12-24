@@ -54,6 +54,8 @@ import {
   type Stylesheet,
   type Table as TableBlock,
   type TableCell as TableCellBlock,
+  labelColumn,
+  labelShare,
 } from '@stanza/core';
 import {
   AlignmentType,
@@ -682,6 +684,25 @@ function drawnTable(table: TableBlock): TableBlock {
   return { ...table, header: [], rows: [table.header, ...table.rows], headerColumn: true };
 }
 
+/** The widths of a table of labels and values (ADR 0182), or none for another table. */
+function labelWidths(
+  table: TableBlock,
+  style: StyleName,
+  tablePt: number,
+  { stylesheet }: BuildContext,
+): readonly [number, number] | undefined {
+  if (table.headerColumn !== true || table.rows[0]?.length !== 2) return undefined;
+  const labels =
+    table.labels ??
+    table.rows.map(([label]) =>
+      (label?.blocks ?? [])
+        .map((block) => (block.type === 'paragraph' ? block.content.map(inlineText).join('') : ''))
+        .join(' '),
+    );
+  const share = labelShare(labelColumn(stylesheet, style, labels), tablePt);
+  return [share, 1 - share];
+}
+
 /**
  * Maps a table. The style's header-row text and background come from its first-row formatting;
  * header cells format their marks against a base that includes the header text properties. A
@@ -695,6 +716,7 @@ function buildTable(
 ): Table {
   const table = drawnTable(written);
   const styleName = table.style ?? RESERVED_TABLE_STYLE;
+  const tablePt = (context.page.textWidthTwips - indentTwips) / 20;
   const resolved = resolveTableStyle(context.stylesheet, styleName);
   const cellStyle = resolved?.cellStyle ?? BODY_STYLE;
   const header = resolved?.headerRow;
@@ -706,9 +728,10 @@ function buildTable(
           name: `${wordStyleName(styleName, context.stylesheet.tableStyles.get(styleName)?.label)} Header`,
           base: header.text,
         };
-  const total = table.widths?.reduce((sum, weight) => sum + weight, 0);
+  const widths = table.widths ?? labelWidths(table, styleName, tablePt, context);
+  const total = widths?.reduce((sum, weight) => sum + weight, 0);
   const width = (column: number): `${number}%` | undefined => {
-    const weight = table.widths?.[column];
+    const weight = widths?.[column];
     return weight === undefined || total === undefined ? undefined : percent(weight, total);
   };
 
