@@ -61,9 +61,9 @@ describe('front matter', () => {
   });
 
   it('reports an unsupported format version', () => {
-    const result = parseDocument('---\nstanza-format: 3\n---\n');
+    const result = parseDocument('---\nstanza-format: 4\n---\n');
     expect(result.diagnostics.map((d) => d.code)).toEqual(['format-version-unsupported']);
-    expect(result.formatVersion).toBe(3);
+    expect(result.formatVersion).toBe(4);
   });
 
   it('reads format 2, which documents with a figure use (ADR 0102)', () => {

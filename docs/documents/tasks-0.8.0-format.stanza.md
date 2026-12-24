@@ -71,8 +71,11 @@ Built: a field without a column is refused. A new row in a table whose rows have
 - items: B-413
 - contracts: format, core
 - depends-on: W-09
+- done: 2026-12-24
 
 The annotation is read and written, and refused on any other block. `sectionRecords` and `completeRecordSections` take the records under one heading; `stanza format` gives them their keys. A document without it is written as before, to the byte.
+
+Built: `records="…"`, with `set` and `body`, is read and written on a heading and refused on any other block. A document that holds it is format 3. The functions for records in sections, and the edits of W-03, take a part of a document as well as a document type. `stanza format` moves a key from the list into the heading, as it does in a document of records; it makes up no keys there either.
 
 <!-- stanza: #y8bj6t8wge -->
 ## W-16: The plan to make the headings under a section records

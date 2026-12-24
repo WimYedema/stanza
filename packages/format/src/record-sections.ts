@@ -21,6 +21,7 @@ import {
   type List,
   type ListItem,
   type RawValue,
+  type RecordArea,
   type RecordSection,
   type RecordType,
 } from '@stanza/core';
@@ -45,7 +46,7 @@ function where(section: RecordSection, block?: Block, index?: number): Partial<D
 }
 
 /** The fields that a record's list may not hold, since its heading or its group gives them. */
-function givenFields(type: DocumentType): ReadonlySet<string> {
+function givenFields(type: RecordArea): ReadonlySet<string> {
   const given = new Set([RECORD_TITLE_FIELD]);
   if (type.records?.group !== undefined) given.add(type.records.group.field);
   if (type.records?.body !== undefined) given.add(type.records.body);
@@ -53,21 +54,21 @@ function givenFields(type: DocumentType): ReadonlySet<string> {
 }
 
 /**
- * The records of a document's sections, with what is wrong with their lists of fields and their
+ * The records of an area of a document, with what is wrong with their lists of fields and their
  * bodies. The checks of the values against the record type are those of every set (ADR 0108).
  */
 export function sectionRecords(
   document: Document,
-  type: DocumentType,
+  area: RecordArea,
   recordType: RecordType,
 ): { readonly records: readonly DataRecord[]; readonly problems: readonly Diagnostic[] } {
-  const rule = type.records;
+  const rule = area.records;
   if (rule === undefined) return { records: [], problems: [] };
-  const given = givenFields(type);
+  const given = givenFields(area);
   const records: DataRecord[] = [];
   const problems: Diagnostic[] = [];
 
-  for (const section of recordSections(document, type)) {
+  for (const section of recordSections(document, area)) {
     const report = (
       severity: Diagnostic['severity'],
       code: string,
@@ -156,7 +157,7 @@ export function sectionRecords(
         'error',
         'record-body-content',
         rule.body === undefined
-          ? `${name} has no text of its own in a document of the type ${type.name}; only its list of fields.`
+          ? `${name} has no text of its own${area.under === undefined ? ` in a document of the type ${area.name}` : ''}; only its list of fields.`
           : `The text of the record "${section.text}" holds paragraphs and lists, not a ${block.type === 'heading' ? 'heading of a lower level' : block.type}.`,
         where(section, block, section.bodyIndex + offset),
       );
@@ -200,13 +201,13 @@ function withPrefix(heading: Heading, prefix: string, remove: boolean): Heading 
  */
 export function completeRecordSections(
   document: Document,
-  type: DocumentType,
+  area: RecordArea,
   recordType: RecordType,
 ): Document {
-  const sections = recordSections(document, type);
+  const sections = recordSections(document, area);
   if (sections.length === 0) return document;
   const rank = new Map(recordType.fields.map((field, index) => [field.name, index]));
-  const pattern = type.records?.heading;
+  const pattern = area.records?.heading;
   const inHeading = pattern === undefined ? undefined : headingKeyField(pattern);
   /** The blocks that change, by index; null for a block that goes. */
   const replaced = new Map<number, Block | null>();

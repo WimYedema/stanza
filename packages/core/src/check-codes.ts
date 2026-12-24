@@ -36,6 +36,7 @@ const CODES = {
   'format-version-missing': reading(),
   'format-version-unsupported': reading(),
   'format-version-figure': reading('warning'),
+  'format-version-records': reading('warning'),
   'legacy-format': reading(),
   'unknown-property': reading(),
   'invalid-type': reading(),
@@ -52,6 +53,7 @@ const CODES = {
   'annotation-invalid-decorative': reading(),
   'annotation-invalid-type': reading(),
   'annotation-invalid-set': reading(),
+  'annotation-invalid-field': reading(),
   'annotation-invalid-suppress': reading(),
   'annotation-duplicate': reading('warning'),
   'annotation-unknown-key': reading('warning'),
@@ -69,6 +71,9 @@ const CODES = {
   'type-not-table': reading('warning'),
   // set="…" on a table without type="…" (ADR 0151).
   'set-without-type': reading('warning'),
+  // records="…" on a block that is no heading, or where it cannot be (ADR 0176).
+  'records-not-heading': reading('warning'),
+  'records-not-allowed': reading(),
   'unsupported-block': reading(),
   'unsupported-inline': reading('warning'),
   'blockquote-unsupported': reading('warning'),

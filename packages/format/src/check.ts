@@ -17,14 +17,14 @@ import { documentFormatVersion } from './serialize.js';
  */
 function formatVersionCheck(parsed: ParseResult): Diagnostic[] {
   const { formatVersion } = parsed;
-  if (formatVersion === undefined || formatVersion >= documentFormatVersion(parsed.document)) {
-    return [];
-  }
+  const needed = documentFormatVersion(parsed.document);
+  if (formatVersion === undefined || formatVersion >= needed) return [];
+  const figure = needed < DOCUMENT_FORMAT_VERSION;
   return [
     {
       severity: 'warning',
-      code: 'format-version-figure',
-      message: `A document with a figure or a reference with computed text needs "stanza-format: ${String(DOCUMENT_FORMAT_VERSION)}", or an older Stanza drops them; formatting or saving the document writes it.`,
+      code: figure ? 'format-version-figure' : 'format-version-records',
+      message: `A document with ${figure ? 'a figure or a reference with computed text' : 'records under a heading'} needs "stanza-format: ${String(needed)}", or an older Stanza drops them; formatting or saving the document writes it.`,
       line: 1,
     },
   ];

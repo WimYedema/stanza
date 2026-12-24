@@ -71,7 +71,7 @@ const sections = (text: string, name: string): SectionPlace => {
   if (documentType?.records === undefined) throw new Error(name);
   return {
     document: parseDocument(text).document,
-    documentType,
+    area: documentType,
     recordType: typeOf(documentType.records.type),
   };
 };
@@ -164,7 +164,7 @@ describe('setSectionRecord', () => {
     const recordType = docs.recordTypes?.find((each) => each.name === 'backlog-item');
     if (documentType === undefined || recordType === undefined) throw new Error('No backlog.');
     const text = file('docs/documents/backlog.stanza.md');
-    const place = { document: parseDocument(text).document, documentType, recordType };
+    const place = { document: parseDocument(text).document, area: documentType, recordType };
     const after = textOf(setSectionRecord(place, 'B-466', { size: 'XL' }));
     const lines = after.split('\n');
     const differs = text.split('\n').filter((line, index) => line !== lines[index]);
