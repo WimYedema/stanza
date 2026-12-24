@@ -133,4 +133,13 @@ describe('cell styles in the editor (ADR 0181)', () => {
     );
     expect(element.querySelectorAll('td.stanza-cell-alarm, th.stanza-cell-alarm')).toHaveLength(1);
   });
+
+  it('give the labels of a form the width that fits them (ADR 0182)', () => {
+    open(
+      '---\nstanza-format: 1\n---\n\n<!-- stanza: #tb00000005 form="risk" widths="40 60" -->\n| Name | Fire |\n| --- | --- |\n| Status | open |\n',
+      [STATUS],
+    );
+    const label = element.querySelector<HTMLElement>('.stanza-form-label');
+    expect(label?.style.width).toBe('40%');
+  });
 });

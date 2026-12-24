@@ -35,6 +35,7 @@ import {
   borderControl,
   booleanControl,
   choiceControl,
+  labelWidthControl,
   lineSpacingControl,
   numberControl,
   row,
@@ -267,6 +268,8 @@ export function specsOf(kind: StyleKind, family: Family): readonly Spec[] {
     table('Table', ['space-after'], typeAt('table-style', 'space-after'), (s) => s.spaceAfterPt),
     // The least height of a row with space to fill in by hand (ADR 0172).
     table('Table', ['fill-height'], typeAt('table-style', 'fill-height'), (s) => s.fillHeightPt),
+    // The labels of forms, key-value views, properties and cover tables (ADR 0182).
+    table('Table', ['label-width'], typeAt('table-style', 'label-width'), (s) => s.labelWidth),
     table('Borders', ['border', 'outer'], BORDER, (s) => s.border?.outer),
     table('Borders', ['border', 'inside-horizontal'], BORDER, (s) => s.border?.insideHorizontal),
     table('Borders', ['border', 'inside-vertical'], BORDER, (s) => s.border?.insideVertical),
@@ -470,6 +473,8 @@ export function createPanel({
         return tokenControl('color', tokens, commit, openToken);
       case 'font':
         return tokenControl('font', tokens, commit, openToken);
+      case 'label-width':
+        return labelWidthControl(commit);
       case 'line-spacing':
         return lineSpacingControl(commit);
       case 'border':

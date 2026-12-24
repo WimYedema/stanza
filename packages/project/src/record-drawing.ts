@@ -105,7 +105,7 @@ function shownFields(
 }
 
 /** The key-value table of a list of fields: a row for each, its label in a header column. */
-const fieldTable = (fields: readonly ShownField[]): Table => ({
+const fieldTable = (fields: readonly ShownField[], type: RecordType): Table => ({
   type: 'table',
   header: [],
   rows: fields.map(({ label, value, style }) => [
@@ -113,6 +113,8 @@ const fieldTable = (fields: readonly ShownField[]): Table => ({
     { ...plainCell(value), ...(style !== undefined ? { style } : {}) },
   ]),
   headerColumn: true,
+  // As wide for every record of the type (ADR 0182).
+  labels: type.fields.map((field) => field.label),
 });
 
 /** What the stylesheet says of the properties of records: how they are drawn, and their values. */
@@ -183,7 +185,7 @@ export function drawDocumentRecords(
         fields.length === 0
           ? []
           : looks.recordFields === undefined
-            ? [fieldTable(fields)]
+            ? [fieldTable(fields, recordType)]
             : fieldParagraphs(fields, looks.recordFields, looks);
       drawn.set(section.index + 1, blocks);
     }

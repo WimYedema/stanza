@@ -14,6 +14,7 @@ import {
   type BandedRows,
   type Border,
   type BreakStyle,
+  type LabelWidth,
   type CellStyle,
   type NoteStyle,
   type CaptionKind,
@@ -162,6 +163,22 @@ function readProperties(
 // The list of properties names the fields of the model, and a test keeps the two together.
 function readText(map: Data, path: string, report: Report): TextProps {
   return readProperties(TEXT_PROPERTIES, map, path, report);
+}
+
+/** The width of a label column (ADR 0182): `auto`, a percentage as text, or points. */
+function readLabelWidth(map: Data, path: string, report: Report): LabelWidth | undefined {
+  const value = map['label-width'];
+  if (value === undefined) return undefined;
+  if (value === 'auto') return { kind: 'auto' };
+  if (typeof value === 'number' && Number.isFinite(value)) return { kind: 'points', pt: value };
+  const percent = typeof value === 'string' ? /^(\d+(?:\.\d+)?)%$/.exec(value)?.[1] : undefined;
+  if (percent !== undefined) return { kind: 'percent', percent: Number(percent) };
+  report(
+    'invalid-value',
+    'Give auto, a percentage such as 25%, or a number of points.',
+    join(path, 'label-width'),
+  );
+  return undefined;
 }
 
 function readLineSpacing(map: Data, path: string, report: Report): LineSpacing | undefined {
@@ -327,6 +344,8 @@ function readTableStyle(map: Data, path: string, report: Report): TableStyle {
   if (spaceAfter !== undefined) style.spaceAfterPt = spaceAfter;
   const fillHeight = readNumber(map, 'fill-height', path, report);
   if (fillHeight !== undefined) style.fillHeightPt = fillHeight;
+  const labelWidth = readLabelWidth(map, path, report);
+  if (labelWidth !== undefined) style.labelWidth = labelWidth;
   return style;
 }
 

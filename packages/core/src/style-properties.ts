@@ -40,6 +40,8 @@ export type PropertyType =
   | { readonly kind: 'choice'; readonly values: readonly string[] }
   /** One of `at-least` and `exactly` in points, or `multiple` as a factor. Above zero. */
   | { readonly kind: 'line-spacing' }
+  /** `auto`, a percentage as in `25%`, or points (ADR 0182). */
+  | { readonly kind: 'label-width' }
   /** Text that people read: a label. */
   | { readonly kind: 'text' }
   /** The name of a style of the same kind, of a paragraph style or of a character style. */
@@ -182,6 +184,8 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   { key: 'cell-padding', type: pt('non-negative'), places: ['table-style'] },
   // The least height of a row with space to fill in by hand (ADR 0172).
   { key: 'fill-height', type: pt('non-negative'), places: ['table-style'] },
+  // The label column of a table of labels and values (ADR 0182).
+  { key: 'label-width', type: { kind: 'label-width' }, places: ['table-style'] },
   {
     key: 'paragraph-style',
     type: { kind: 'style-name', of: 'paragraph' },

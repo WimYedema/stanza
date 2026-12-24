@@ -52,8 +52,8 @@ const files = (body: string, more: Readonly<Record<string, string>> = {}) => ({
   ...more,
 });
 
-/** The fills of the cells of the built document, those that are not `auto`, in order. */
-async function fills(body: string, more?: Readonly<Record<string, string>>): Promise<string[]> {
+/** The body of the built document. */
+async function bodyOf(body: string, more?: Readonly<Record<string, string>>): Promise<string> {
   const storage = memoryStorage(files(body, more));
   const result = await buildProject(storage, {
     outDir: 'build',
@@ -61,14 +61,39 @@ async function fills(body: string, more?: Readonly<Record<string, string>>): Pro
   });
   expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   const docx = [...storage.written].find(([path]) => path.endsWith('.docx'))?.[1];
-  const xml = strFromU8(
-    unzipSync(docx ?? new Uint8Array())['word/document.xml'] ?? new Uint8Array(),
-  );
+  return strFromU8(unzipSync(docx ?? new Uint8Array())['word/document.xml'] ?? new Uint8Array());
+}
+
+/** The fills of the cells of the built document, those that are not `auto`, in order. */
+async function fills(body: string, more?: Readonly<Record<string, string>>): Promise<string[]> {
+  const xml = await bodyOf(body, more);
   return [...xml.matchAll(/<w:tc>.*?<\/w:tc>/gs)].flatMap(([cell]) => {
     const fill = /<w:shd [^>]*w:fill="([0-9A-F]{6})"/.exec(cell)?.[1];
     return fill === undefined ? [] : [`${fill} ${cell.replace(/<[^>]+>/g, '')}`];
   });
 }
+
+describe('the label column of a form (ADR 0182)', () => {
+  const widths = async (form: string, sheet = DEFAULT_STYLESHEET): Promise<string[]> =>
+    [
+      ...(await bodyOf(form, { 'styles/default.yaml': sheet })).matchAll(
+        /<w:tcW [^>]*w:w="([\d.]+%)"/g,
+      ),
+    ].map(([, width]) => width ?? '');
+
+  it('fits its labels, and leaves a table that is no form alone', async () => {
+    // Short labels get the least part of the table.
+    expect(await widths(FORM)).toEqual(['15%', '85%', '15%', '85%']);
+    expect(await widths('| A | B |\n| - | - |\n| 1 | 2 |\n')).toEqual([]);
+  });
+
+  it('is what the table style says, unless the form has widths of its own', async () => {
+    const quarter = DEFAULT_STYLESHEET.replace('  table:\n', '  table:\n    label-width: 25%\n');
+    expect((await widths(FORM, quarter)).slice(0, 2)).toEqual(['25%', '75%']);
+    const own = FORM.replace('form="risk"', 'form="risk" widths="40 60"');
+    expect((await widths(own, quarter)).slice(0, 2)).toEqual(['40%', '60%']);
+  });
+});
 
 describe('cell styles (ADR 0181)', () => {
   it('colors the cell of a value in a table of data, not its row, and none without a style', async () => {

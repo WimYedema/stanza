@@ -9,6 +9,7 @@ import {
   type PropertyType,
   type StyleName,
   type TextProps,
+  type LabelWidth,
 } from '@stanza/core';
 
 /**
@@ -55,6 +56,14 @@ export function lineSpacingText(value: LineSpacing): string {
 export const borderText = (value: Border): string =>
   `${String(value.widthPt)} pt ${colorText(value.color)}`;
 
+/** "automatic", "25%" or "90 pt". */
+const labelWidthText = (width: LabelWidth): string =>
+  width.kind === 'auto'
+    ? 'automatic'
+    : width.kind === 'percent'
+      ? `${String(width.percent)}%`
+      : `${String(width.pt)} pt`;
+
 /** A value as a person reads it. */
 export function valueText(type: PropertyType, value: unknown): string {
   switch (type.kind) {
@@ -66,6 +75,8 @@ export function valueText(type: PropertyType, value: unknown): string {
       return fontText(value as FontValue);
     case 'line-spacing':
       return lineSpacingText(value as LineSpacing);
+    case 'label-width':
+      return labelWidthText(value as LabelWidth);
     case 'number':
       return `${String(value)} ${type.unit}`;
     default:
@@ -75,6 +86,7 @@ export function valueText(type: PropertyType, value: unknown): string {
 
 /** Names that the words of the key do not say well enough. */
 const TITLES: Readonly<Record<string, string>> = {
+  'label-width': 'Label column',
   'space-between-same': 'Space between paragraphs of this style',
 };
 

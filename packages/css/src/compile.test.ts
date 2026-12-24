@@ -370,7 +370,7 @@ describe('compileStylesheetToCss', () => {
       'position: relative;',
       'margin-left: 0;',
       'padding: 4pt;',
-      'padding-left: calc(30% + 4pt);',
+      'padding-left: calc(var(--stanza-label-width, 30%) + 4pt);',
       'text-indent: 0;',
       'min-height: 1lh;',
     ]);
@@ -379,7 +379,7 @@ describe('compileStylesheetToCss', () => {
       'top: 0;',
       'bottom: 0;',
       'left: 0;',
-      'width: 30%;',
+      'width: var(--stanza-label-width, 30%);',
       'box-sizing: border-box;',
       'padding: 4pt;',
       'overflow: hidden;',

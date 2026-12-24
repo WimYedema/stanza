@@ -378,6 +378,7 @@ export {
   type BandedRows,
   type Border,
   type BreakStyle,
+  type LabelWidth,
   type CellStyle,
   type NoteStyle,
   type CharacterStyle,
@@ -640,3 +641,5 @@ export { retargetReferences, type Retargeted, type Retargeting } from './retarge
 export { hasCellStyles, labelledField, valueCellStyle, withValueStyles } from './cell-styles.js';
 export type { TypedListItem } from './typed-structure-hints.js';
 export { isRecordHeadingAt } from './record-hints.js';
+export { LABEL_SHARE, labelColumn, labelShare, type LabelColumn } from './label-column.js';
+export { coverLabels } from './cover.js';

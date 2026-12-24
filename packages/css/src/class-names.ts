@@ -1,4 +1,4 @@
-import type { StyleName, VariantMark } from '@stanza/core';
+import { LABEL_SHARE, type LabelColumn, type StyleName, type VariantMark } from '@stanza/core';
 
 /**
  * The class names that tie the generated CSS to the DOM of the editor (ADR 0021). The compiler
@@ -43,6 +43,20 @@ export const breakClass = (name: StyleName): string => `stanza-b-${name}`;
 
 /** A cell, or the control in it, whose value has a cell style (ADR 0181). */
 export const cellClass = (name: string): string => `stanza-cell-${name}`;
+
+/** The variable with the width of the text column, which a label column is a part of (ADR 0182). */
+export const TEXT_WIDTH_VARIABLE = '--stanza-text-width';
+/** The variable with the width of the labels of the properties of a record. */
+export const LABEL_WIDTH_VARIABLE = '--stanza-label-width';
+
+/** The width of a label column in CSS. The text column of an A4 page stands in for an unknown one. */
+export function labelWidthCss(column: LabelColumn): string {
+  if (column.kind === 'share') return `${String(Math.round(column.share * 10000) / 100)}%`;
+  if (column.kind === 'points') return `${String(column.pt)}pt`;
+  const part = (share: number): string =>
+    `calc(var(${TEXT_WIDTH_VARIABLE}, 453pt) * ${String(share)})`;
+  return `clamp(${part(LABEL_SHARE.least)}, ${String(column.pt)}pt, ${part(LABEL_SHARE.most)})`;
+}
 
 /** The frame of a note of one kind (ADR 0157), which the editor's note node carries. */
 export const noteClass = (kind: string): string => `stanza-note-${kind}`;

@@ -806,7 +806,7 @@ export function stanzaExtensions(
       ...(openRecord !== undefined ? { openRecord } : {}),
     }),
     FigureView.configure({ images: figureImages, panel: diagramPanel }),
-    Forms.configure({ recordTypes, replacing }),
+    Forms.configure({ recordTypes, replacing, stylesheet }),
     RecordSections.configure({
       records,
       stylesheet,

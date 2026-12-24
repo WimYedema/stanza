@@ -1,4 +1,4 @@
-import type { Block, DocumentMeta, Text } from './document.js';
+import { inlineText, type Block, type DocumentMeta, type Table, type Text } from './document.js';
 import { slotText } from './slot-values.js';
 import { PAGE_SIZES } from './page-template.js';
 import {
@@ -302,3 +302,11 @@ export function coverRowHeightsPt(
     return undefined;
   });
 }
+
+/** The labels of a filled table of a cover, which its label column is as wide as (ADR 0182). */
+export const coverLabels = (table: Table): readonly string[] =>
+  table.rows.map(([label]) =>
+    (label?.blocks ?? [])
+      .map((block) => (block.type === 'paragraph' ? block.content.map(inlineText).join('') : ''))
+      .join(' '),
+  );
