@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Cell styles for the values of a choice"
 type: "adr"
+decided: "2026-12-24"
 items:
   - "B-99"
 number: "0181"
@@ -16,7 +17,7 @@ packages:
 refines:
   - "0108"
   - "0111"
-status: "Proposed"
+status: "Accepted"
 summary: "The stylesheet has `cell-styles`, a background and a character style; a choice field names one per value under `styles`, and each cell with that value is drawn in it, in tables, views and properties."
 topic: "Stylesheet and pages"
 ---

@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "The properties of a record drawn as a list"
 type: "adr"
+decided: "2026-12-24"
 items:
   - "B-361"
 number: "0180"
@@ -15,7 +16,7 @@ packages:
   - "vscode"
 refines:
   - "0118"
-status: "Proposed"
+status: "Accepted"
 summary: "A stylesheet with `record-fields` draws the properties under a heading as lines in a paragraph style of its own, each its label, a tab and its value; without it they stay a table."
 topic: "Stylesheet and pages"
 ---
