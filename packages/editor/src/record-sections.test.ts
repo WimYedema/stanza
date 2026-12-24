@@ -12,6 +12,7 @@ import {
   RECORD_NEW_LINE_CLASS,
   RECORD_OFFER_CLASS,
   type EditorRecords,
+  type RecordList,
 } from './record-sections.js';
 import { shownHints } from './hints.js';
 import { COMMANDS_STYLESHEET, COMMANDS_STYLESHEET_TEXT } from './styles.testing.js';
@@ -35,12 +36,14 @@ const ITEM: RecordType = {
   ],
 };
 
-const RECORDS: EditorRecords = {
+const LIST: RecordList = {
   rule: { type: 'backlog-item', level: 2, body: 'text', group: { level: 1, field: 'theme' } },
   recordType: ITEM,
   named: ['Notes'],
   keys: ['7', '12'],
 };
+
+const RECORDS: EditorRecords = { document: LIST };
 
 const FRONT = '---\nstanza-format: 1\n---\n\n';
 
@@ -372,15 +375,17 @@ describe('records in sections in the editor (ADR 0118)', () => {
 
   it('inserts a record with the next key in its heading, when the heading holds the key (ADR 0126)', () => {
     const keyed: EditorRecords = {
-      ...RECORDS,
-      recordType: {
-        ...ITEM,
-        fields: ITEM.fields.map((field) =>
-          field.name === 'number' ? { ...field, sequence: 'B-0' } : field,
-        ),
+      document: {
+        ...LIST,
+        recordType: {
+          ...ITEM,
+          fields: ITEM.fields.map((field) =>
+            field.name === 'number' ? { ...field, sequence: 'B-0' } : field,
+          ),
+        },
+        rule: { ...LIST.rule, heading: '{number}: {title}' },
+        keys: ['B-7'],
       },
-      rule: { ...RECORDS.rule, heading: '{number}: {title}' },
-      keys: ['B-7'],
     };
     const body = BODY.replace(
       '## First item\n\n<!-- stanza: #a000000003 -->\n- number: 3\n',
@@ -448,8 +453,10 @@ describe('keys in reference fields (ADR 0142)', () => {
   };
   const opened: { type: string; path: string; nodeId?: string }[] = [];
   const SCENARIOS: EditorRecords = {
-    rule: { type: 'scenario', level: 2, heading: '{id}: {title}' },
-    recordType: SCENARIO,
+    document: {
+      rule: { type: 'scenario', level: 2, heading: '{id}: {title}' },
+      recordType: SCENARIO,
+    },
     places: (type, key) =>
       type === 'boundary' && (key === 'TB1' || key === 'TB2')
         ? {

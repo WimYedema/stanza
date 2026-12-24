@@ -165,18 +165,20 @@ describe('typed numbers and keys (ADR 0135)', () => {
     expect(parsed.diagnostics).toEqual([]);
     const doc = getSchema(schemaExtensions()).nodeFromJSON(toEditorContent(parsed.document));
     const records: EditorRecords = {
-      rule: { type: 'item', level: 2, heading: '{number}: {title}' },
-      recordType: {
-        name: 'item',
-        label: 'Item',
-        key: 'number',
-        fields: [
-          { name: 'number', label: 'No.', type: { kind: 'text' }, required: true },
-          { name: 'title', label: 'Title', type: { kind: 'text' }, required: true },
-        ],
+      document: {
+        rule: { type: 'item', level: 2, heading: '{number}: {title}' },
+        recordType: {
+          name: 'item',
+          label: 'Item',
+          key: 'number',
+          fields: [
+            { name: 'number', label: 'No.', type: { kind: 'text' }, required: true },
+            { name: 'title', label: 'Title', type: { kind: 'text' }, required: true },
+          ],
+        },
+        named: [],
+        keys: ['B-7', 'B-8'],
       },
-      named: [],
-      keys: ['B-7', 'B-8'],
     };
     const rows = new Map([
       ['TB3', 'cccccccccc/TB3'],

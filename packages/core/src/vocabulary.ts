@@ -11,7 +11,7 @@ type BlockType = (Block | ListItemBlock)['type'];
 
 /** The attributes of each kind of block. Every block can have an `id`, a `style` and suppressions. */
 export const BLOCK_ATTRIBUTES = {
-  heading: ['id', 'style', 'suppress', 'level'],
+  heading: ['id', 'style', 'suppress', 'level', 'records'],
   paragraph: ['id', 'style', 'suppress'],
   figure: ['id', 'style', 'suppress', 'src', 'mermaid', 'alt', 'decorative', 'size'],
   list: ['id', 'style', 'suppress', 'kind'],

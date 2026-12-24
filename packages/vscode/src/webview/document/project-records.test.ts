@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { RecordType } from '@stanza/core';
 import type { DataSetView } from '../../shared/protocol.js';
-import { recordPlaces } from './project-records.js';
+import { ProjectRecords, recordPlaces } from './project-records.js';
 
 const set = (
   name: string,
@@ -39,5 +40,39 @@ describe('where the records are, for keys in reference fields (ADR 0142)', () =>
     expect(places('boundary', 'TB3')).toBeUndefined();
     expect(places('risk', 'TB1')).toBeUndefined();
     expect(places('boundary', 'TB9')).toBeUndefined();
+  });
+});
+
+describe('what finds the records of the document, for the editor', () => {
+  const ITEM: RecordType = {
+    name: 'item',
+    label: 'Item',
+    fields: [{ name: 'title', label: 'Title', type: { kind: 'text' }, required: true }],
+  };
+  const project = (type: string | undefined): ProjectRecords => {
+    const records = new ProjectRecords(() => undefined);
+    records.recordTypes = [ITEM];
+    records.dataSets = [set('needs', 'item', [{ key: 'A-1' }, { key: 'A-2' }])];
+    records.setViews([
+      { documentType: 'backlog', recordType: 'item', level: 2, named: [], keys: ['A-9'] },
+    ]);
+    records.setDocumentType(type);
+    return records;
+  };
+
+  it('is the type of the document, when it has records', () => {
+    const found = project('backlog').current();
+    expect(found.document).toMatchObject({ recordType: ITEM, keys: ['A-9'] });
+    expect(found.types).toBeUndefined();
+  });
+
+  it('is what its headings say in any other document (ADR 0176), with the keys of a set', () => {
+    for (const type of [undefined, 'report']) {
+      const found = project(type).current();
+      expect(found.document).toBeUndefined();
+      expect(found.types).toEqual([ITEM]);
+      expect(found.setKeys?.('needs')).toEqual(['A-1', 'A-2']);
+      expect(found.setKeys?.('other')).toEqual([]);
+    }
   });
 });

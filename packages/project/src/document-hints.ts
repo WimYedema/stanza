@@ -9,6 +9,7 @@ import {
   applyDefaults,
   findHints,
   findRecordHints,
+  recordAreas,
   findTitleHints,
   findTypedReferences,
   hasTitleMatter,
@@ -41,16 +42,23 @@ export interface ProjectHint {
 /** What the record hints of a document read: its type, and the records of its type. */
 function recordContext(document: Document, settings: ProjectSettings): RecordHintContext {
   const typed = document.meta.type !== undefined;
+  const { areas } = recordAreas(document, {
+    recordTypes: settings.recordTypes ?? [],
+    documentTypes: settings.documentTypes ?? [],
+  });
   const rule = settings.documentTypes?.find((type) => type.name === document.meta.type)?.records;
-  const type = settings.recordTypes?.find((each) => each.name === rule?.type);
-  if (rule === undefined || type === undefined) return { typed };
+  const lists =
+    rule === undefined
+      ? areas
+      : [{ name: rule.type, records: rule, first: 0, last: document.blocks.length }];
   return {
     typed,
-    records: {
-      level: rule.level,
-      recordType: type.name,
-      fields: new Set(type.fields.map((field) => field.name)),
-    },
+    records: lists.flatMap(({ name, records, first, last }) => {
+      const type = settings.recordTypes?.find((each) => each.name === name);
+      if (type === undefined) return [];
+      const fields = new Set(type.fields.map((field) => field.name));
+      return [{ level: records.level, recordType: name, fields, first, last }];
+    }),
   };
 }
 

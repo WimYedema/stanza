@@ -17,7 +17,14 @@ import {
   markClass,
   tableClass,
 } from '@stanza/css';
-import { RESERVED_TABLE_STYLE, isStyleName, resolveLink, type LinkSchemes } from '@stanza/core';
+import {
+  RESERVED_TABLE_STYLE,
+  isRecordName,
+  isStyleName,
+  resolveLink,
+  type HeadingRecords,
+  type LinkSchemes,
+} from '@stanza/core';
 import { Plugin } from '@tiptap/pm/state';
 
 /**
@@ -61,6 +68,49 @@ const style: Attributes[string] = {
   },
 };
 
+/**
+ * What a heading says of the headings below it: that they are records (ADR 0176), as a
+ * `HeadingRecords` of core. It belongs to the block, so it does not survive a split, and it travels
+ * in the HTML of the clipboard, so that a copied section keeps its records.
+ */
+export const RECORDS_ATTRIBUTE = 'data-stanza-records';
+
+const records: Attributes[string] = {
+  default: null,
+  rendered: true,
+  keepOnSplit: false,
+  parseHTML: (element) => recordsFromHtml(element.getAttribute(RECORDS_ATTRIBUTE)),
+  renderHTML: (attributes) => {
+    const value: unknown = attributes['records'];
+    return value === null ? {} : { [RECORDS_ATTRIBUTE]: JSON.stringify(value) };
+  },
+};
+
+/** The `records` of a heading as the clipboard holds them; null when it holds anything else. */
+export function recordsFromHtml(text: string | null): HeadingRecords | null {
+  if (text === null) return null;
+  try {
+    return readHeadingRecords(JSON.parse(text)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** A value read as the `records` of a heading; undefined when it is not one. */
+export function readHeadingRecords(value: unknown): HeadingRecords | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { type, set, body } = value as Readonly<Record<string, unknown>>;
+  const name = (each: unknown): each is string => typeof each === 'string' && isRecordName(each);
+  if (!name(type)) return undefined;
+  if (set !== undefined && !name(set)) return undefined;
+  if (body !== undefined && !name(body)) return undefined;
+  return {
+    type,
+    ...(set !== undefined ? { set } : {}),
+    ...(body !== undefined ? { body } : {}),
+  };
+}
+
 /** An attribute that is only data: it is never read from or written to HTML. */
 const plain = (defaultValue: unknown = null): Attributes[string] => ({
   default: defaultValue,
@@ -99,6 +149,7 @@ const Heading = Node.create({
     id,
     style,
     suppress,
+    records,
     level: {
       default: 1,
       rendered: false,

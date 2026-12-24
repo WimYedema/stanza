@@ -1,17 +1,17 @@
 import type { RecordType } from '@stanza/core';
-import type { EditorRecords } from '@stanza/editor';
+import type { RecordList } from '@stanza/editor';
 import type { RecordsView } from '../../shared/protocol.js';
 
 /**
- * The records in the sections of the document (ADR 0118), for the editor: the rule of the
- * document's type, with its record type, or undefined when the type has no records or the project
+ * The records of the document's type in its sections (ADR 0118), for the editor: the rule of the
+ * type, with its record type, or undefined when the type has no records or the project
  * does not have the record type.
  */
-export function editorRecords(
+export function typeRecords(
   views: readonly RecordsView[],
   recordTypes: readonly RecordType[],
   documentType: string | undefined,
-): EditorRecords | undefined {
+): RecordList | undefined {
   if (documentType === undefined) return undefined;
   const view = views.find((each) => each.documentType === documentType);
   const recordType = recordTypes.find((each) => each.name === view?.recordType);

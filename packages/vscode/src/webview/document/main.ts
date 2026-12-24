@@ -541,7 +541,12 @@ const toolbar = buildToolbar(element('toolbar'), {
     });
   },
   recordTypes: () => project.recordTypes,
-  records: () => project.current(),
+  records: () => {
+    const list = editor?.getRecordList();
+    return list === undefined
+      ? undefined
+      : { recordType: list.recordType, records: project.current() };
+  },
   // The lists a view can show (ADR 0111): those with a name, from the catalogue or of their own.
   projectLists: () =>
     (project.dataSets ?? [])
@@ -1228,7 +1233,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     ...(drawView !== undefined ? { drawView } : {}),
     ...(terms !== undefined ? { terms } : {}),
     recordTypes: project.recordTypes,
-    ...(records !== undefined ? { records } : {}),
+    records,
     rowKeys,
     onOpenRecord: (source) => {
       send({ type: 'open-record', ...source });

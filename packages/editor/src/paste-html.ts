@@ -11,7 +11,9 @@ import {
   BREAK_ATTRIBUTE,
   KIND_ATTRIBUTE,
   LINK_SOURCE_ATTRIBUTE,
+  RECORDS_ATTRIBUTE,
   STYLE_ATTRIBUTE,
+  recordsFromHtml,
   TEXT_ATTRIBUTE,
 } from './schema.js';
 
@@ -223,7 +225,13 @@ export function normalizePastedHtml(
       const known = tag === 'table' ? stylesheet.tableStyles : stylesheet.paragraphStyles;
       const styled = (tag === 'table' || PARAGRAPH_STYLED.has(tag)) && !inCell;
       const style = styled ? styleName(from, known) : null;
-      wrap(from, into, tag, style === null ? {} : { [STYLE_ATTRIBUTE]: style });
+      const records = /^h[1-6]$/.test(tag)
+        ? recordsFromHtml(from.getAttribute(RECORDS_ATTRIBUTE))
+        : null;
+      wrap(from, into, tag, {
+        ...(style === null ? {} : { [STYLE_ATTRIBUTE]: style }),
+        ...(records === null ? {} : { [RECORDS_ATTRIBUTE]: JSON.stringify(records) }),
+      });
       return;
     }
     // Anything else is only a wrapper. Bold and italic written as styles are marks.

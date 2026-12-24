@@ -13,12 +13,18 @@ import type { Hint } from './hints.js';
 export interface RecordHintContext {
   /** The document has a type: Create data set is not offered (ADR 0127). */
   readonly typed: boolean;
-  /** The records of its type: the level of their headings, their record type and its fields. */
-  readonly records?: {
-    readonly level: number;
-    readonly recordType: string;
-    readonly fields: ReadonlySet<string>;
-  };
+  /** The parts of the document whose sections are records: all of it, or some (ADR 0176). */
+  readonly records?: readonly RecordHintPart[];
+}
+
+/** Sections that are records: the level of their headings, their record type and its fields. */
+export interface RecordHintPart {
+  readonly level: number;
+  readonly recordType: string;
+  readonly fields: ReadonlySet<string>;
+  /** The index of its first block, and the index after its last. */
+  readonly first: number;
+  readonly last: number;
 }
 
 const textOf = (block: Block | undefined): string =>
@@ -39,18 +45,28 @@ const CREATE_WHY = {
     'Sections at this level each start with name: value lines, which read as properties. Set up as properties, their values are checked, the headings get IDs, and a table can list them.',
 } as const;
 
-/** Create records, once per level, on the first heading that was touched or whose list was. */
-function createHints(blocks: readonly Block[], only: (index: number) => boolean): Hint[] {
+/**
+ * Create records, once per level, on the first heading that was touched or whose list was. A heading
+ * in a part whose sections are records already is not looked at.
+ */
+function createHints(
+  blocks: readonly Block[],
+  parts: readonly RecordHintPart[],
+  only: (index: number) => boolean,
+): Hint[] {
+  const done = (index: number): boolean =>
+    parts.some((part) => index >= part.first && index < part.last);
   const listed = new Map<number, number>();
   blocks.forEach((block, index) => {
-    if (block.type === 'heading' && fieldList(blocks[index + 1]) !== undefined) {
+    if (block.type !== 'heading' || done(index)) return;
+    if (fieldList(blocks[index + 1]) !== undefined) {
       listed.set(block.level, (listed.get(block.level) ?? 0) + 1);
     }
   });
   const offered = new Set<number>();
   const hints: Hint[] = [];
   blocks.forEach((block, index) => {
-    if (block.type !== 'heading' || offered.has(block.level)) return;
+    if (block.type !== 'heading' || done(index) || offered.has(block.level)) return;
     const keyed = splitRecordHeading(textOf(block)) !== undefined;
     const lists = (listed.get(block.level) ?? 0) >= 2 && fieldList(blocks[index + 1]) !== undefined;
     const touched = only(index) || (lists && only(index + 1));
@@ -71,11 +87,12 @@ function createHints(blocks: readonly Block[], only: (index: number) => boolean)
 /** Add field, on the list of fields of a record that has lines naming no field of its type. */
 function addFieldHints(
   blocks: readonly Block[],
-  records: NonNullable<RecordHintContext['records']>,
+  records: RecordHintPart,
   only: (index: number) => boolean,
 ): Hint[] {
   const hints: Hint[] = [];
   blocks.forEach((block, index) => {
+    if (index < records.first || index >= records.last) return;
     const list = blocks[index + 1];
     if (block.type !== 'heading' || block.level !== records.level || list?.type !== 'list') return;
     if (!only(index + 1)) return;
@@ -105,6 +122,8 @@ export function findRecordHints(
   context: RecordHintContext,
   only: (index: number) => boolean = () => true,
 ): Hint[] {
-  if (context.records !== undefined) return addFieldHints(blocks, context.records, only);
-  return context.typed ? [] : createHints(blocks, only);
+  const parts = context.records ?? [];
+  const hints = parts.flatMap((part) => addFieldHints(blocks, part, only));
+  if (context.typed) return hints;
+  return [...hints, ...createHints(blocks, parts, only)].sort((a, b) => a.first - b.first);
 }

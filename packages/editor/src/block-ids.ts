@@ -18,6 +18,9 @@ export interface BlockIdsOptions extends IdSource {
 
 const ATTEMPTS = 20;
 
+/** What belongs to a block with its ID, and not to the rest of it after a split. */
+const OF_THE_ORIGINAL = ['suppress', 'records'] as const;
+
 interface Block {
   readonly node: EditorNode;
   readonly pos: number;
@@ -86,8 +89,17 @@ export const BlockIds = Extension.create<BlockIdsOptions>({
           }
           for (const group of byId.values()) {
             if (group.length < 2 || !group.some((block) => block.touched)) continue;
+            const [original] = group;
             for (const block of group.slice(1)) {
               tr.setNodeAttribute(block.pos, 'id', null);
+              // The rest of a block split in its middle, which has the attributes of the original.
+              if (original !== undefined && block.pos === original.pos + original.node.nodeSize) {
+                for (const name of OF_THE_ORIGINAL) {
+                  if ((block.node.attrs[name] ?? null) !== null) {
+                    tr.setNodeAttribute(block.pos, name, null);
+                  }
+                }
+              }
               cleared.add(block.pos);
             }
           }

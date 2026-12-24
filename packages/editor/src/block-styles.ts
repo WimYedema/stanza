@@ -14,7 +14,7 @@ import {
   type VariantMark,
 } from '@stanza/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
-import { isRecordHeading, type RecordHeadings } from './records-source.js';
+import { isRecordHeading, type EditorRecords } from './records-source.js';
 import { cellPlace, tableDepth } from './selection.js';
 import { CAPTION_NODE, RECORD_FIELD_NODE } from './schema.js';
 
@@ -44,7 +44,7 @@ export function textStyle(
   pos: number,
   node: EditorNode,
   stylesheet: Stylesheet,
-  records?: RecordHeadings,
+  records?: EditorRecords,
   own: StyleName | undefined = styleOf(node),
 ): StyleName | undefined {
   const $pos = doc.resolve(pos);
@@ -95,7 +95,7 @@ export function variantMarksOf(node: EditorNode): ReadonlySet<VariantMark> {
 export function violations(
   doc: EditorNode,
   stylesheet: Stylesheet,
-  records?: RecordHeadings,
+  records?: EditorRecords,
   from = 0,
   to = doc.content.size,
 ): ReadonlyMap<string, number> {
@@ -150,7 +150,7 @@ export function introducedViolations(
   before: EditorNode,
   after: EditorNode,
   stylesheet: Stylesheet,
-  records?: RecordHeadings,
+  records?: EditorRecords,
 ): readonly Violation[] {
   const start = before.content.findDiffStart(after.content);
   if (start === null) return [];

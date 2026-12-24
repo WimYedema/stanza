@@ -18,6 +18,7 @@ import { liftListItem, sinkListItem, wrapInList } from '@tiptap/pm/schema-list';
 import { NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import { afterBlockAndCaption } from '../captions.js';
 import { noteAt } from '../notes.js';
+import { headingRecords } from '../records-source.js';
 import { BREAK_REPEATED_MESSAGE } from '../breaks.js';
 import { cellPlace, inNote, selectedBlocks, tableDepth, type Located } from '../selection.js';
 import {
@@ -83,8 +84,10 @@ export function planHeading(state: EditorState, level: HeadingLevel): Plan {
   }
   const tr = state.tr;
   for (const { node, pos } of found.blocks) {
-    // Style names belong to a kind of block, so the new block has the default style.
-    tr.setNodeMarkup(pos, found.type, { id: idOf(node), level, style: null });
+    // Style names belong to a kind of block, so the new block has the default style. A heading that
+    // makes the headings below it records says so at its new level too (ADR 0176).
+    const records = headingRecords(node) ?? null;
+    tr.setNodeMarkup(pos, found.type, { id: idOf(node), level, style: null, records });
   }
   return done(tr);
 }

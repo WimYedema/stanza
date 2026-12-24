@@ -346,16 +346,18 @@ describe('the buttons', () => {
       ],
     };
     const records: EditorRecords = {
-      rule: { type: 'item', level: 2 },
-      recordType: item,
-      keys: ['4'],
+      document: {
+        rule: { type: 'item', level: 2 },
+        recordType: item,
+        keys: ['4'],
+      },
     };
     let typed = false;
     const built = buildToolbar(bar, {
       editor: () => editor,
       answered,
       ...hostCalls,
-      records: () => (typed ? records : undefined),
+      records: () => (typed ? { recordType: item, records } : undefined),
     });
     editor.setPosition({ block: 1, offset: 2 });
     built.refresh();

@@ -94,6 +94,7 @@ import {
   type EditorRecords,
   type RecordView,
 } from './record-sections.js';
+import { recordPartAt, type RecordList } from './records-source.js';
 import { FIGURE_CSS, FigureView, type DiagramPanel } from './figure-view.js';
 import { NUMBER_REF_CSS, NumberRefView } from './number-ref-view.js';
 import {
@@ -500,7 +501,7 @@ export interface StanzaEditorOptions {
   readonly showKeys?: boolean;
   /** The record types of the project, for its forms (ADR 0113). */
   readonly recordTypes?: readonly RecordType[];
-  /** The records in the sections of the document, when its type has them (ADR 0118). */
+  /** What finds the records in the sections of the document (ADR 0118, ADR 0176). */
   readonly records?: EditorRecords;
   /** Called to open the menu of a hint, from its button or with Ctrl+. (ADR 0132). */
   readonly onHintOpen?: (hint: EditorHint) => void;
@@ -539,11 +540,16 @@ export interface StanzaEditor {
   setShowKeys(shown: boolean): void;
   /** Whether Show keys is on. */
   keysShown(): boolean;
-  /** Draws the records in the sections again, for the document's type as it is now (ADR 0118). */
+  /** Draws the records in the sections again, as the project and the document's type are now. */
   setRecords(records: EditorRecords | undefined): void;
   /** The record in a section that holds the cursor, when the document's type has records. */
   getRecordAt(): RecordView | undefined;
-  /** The records in the sections of the document, when its type has them. */
+  /**
+   * The list of records that the cursor is in, where Insert record adds one: that of the document's
+   * type, or that of the section with the cursor (ADR 0176).
+   */
+  getRecordList(): RecordList | undefined;
+  /** The records in the sections of the document, in order. */
   getRecords(): readonly RecordView[];
   /** Read-only previews cannot run editing commands or change the document through input. */
   setEditable(editable: boolean): void;
@@ -1008,6 +1014,8 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       records === undefined
         ? undefined
         : recordViewAt(editor.state.doc, records, editor.state.selection.from),
+    getRecordList: () =>
+      recordPartAt(editor.state.doc, records, editor.state.selection.$from.index(0))?.of,
     getRecords: () => (records === undefined ? [] : recordViews(editor.state.doc, records)),
     acceptNoteSuggestion: (index) => acceptNoteSuggestion(editor.view, index),
     noteAt: () => noteAt(editor.state),
