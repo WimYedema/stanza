@@ -152,7 +152,13 @@ export function validateMetadata(
       ?.fields.map((field) => field.name) ?? [],
   );
   for (const name of Object.keys(meta.fields)) {
-    if (!declared.has(name) && !HARDCODED_FIELD_NAMES.includes(name) && !recordFields.has(name)) {
+    if (
+      !declared.has(name) &&
+      !HARDCODED_FIELD_NAMES.includes(name) &&
+      !recordFields.has(name) &&
+      // A document's own version, which a build shows in place of the one from Git (ADR 0153).
+      name !== 'version'
+    ) {
       report(
         'warning',
         'undeclared-field',

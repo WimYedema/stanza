@@ -139,6 +139,28 @@ async function writeFile(root: vscode.Uri, file: WrittenFile): Promise<string | 
 }
 
 /**
+ * Writes files again that were put back as they were before a change: those still as they were
+ * then, with no unsaved changes. The reason when one cannot be.
+ */
+export async function writeAgain(
+  root: vscode.Uri,
+  written: readonly WrittenFile[],
+): Promise<string | undefined> {
+  const now = await readProjectFiles(root);
+  for (const file of written) {
+    const text =
+      file.path === PROJECT_FILE
+        ? now.project
+        : [...now.types].find(([name]) => typeFilePath(name) === file.path)?.[1];
+    if (text === file.after) continue;
+    if (text !== file.before) return `${file.path} changed since; change it by hand.`;
+    const reason = await writeFile(root, file);
+    if (reason !== undefined) return reason;
+  }
+  return undefined;
+}
+
+/**
  * Puts back the project's files as they were before a change: those still as the change left them,
  * with no unsaved changes; a file it made is removed. The reason when one cannot be.
  */
@@ -149,7 +171,14 @@ export async function restoreProjectFiles(
   const kept: string[] = [];
   for (const file of written) {
     const uri = uriInProject(root, file.path);
-    const document = await vscode.workspace.openTextDocument(uri);
+    let document: vscode.TextDocument;
+    try {
+      document = await vscode.workspace.openTextDocument(uri);
+    } catch {
+      // A file that is gone already needs no taking back, when the change made it.
+      if (file.before !== undefined) kept.push(file.path);
+      continue;
+    }
     const now = normalized(document.getText());
     if (document.isDirty || now !== file.after) {
       kept.push(file.path);

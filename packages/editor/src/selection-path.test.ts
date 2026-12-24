@@ -69,9 +69,9 @@ describe('the selection path', () => {
     expect(chosen()).toBe('¶ body');
   });
 
-  it('leaves out the section of a heading when the cursor is on that heading', () => {
+  it('ends at the heading that the cursor is on, by its own name (B-476)', () => {
     editor.setPosition({ block: 1, offset: 2 });
-    expect(labels()).toEqual(['Harbour Pump Station Refit', '§ Design', '¶ heading-2']);
+    expect(labels()).toEqual(['Harbour Pump Station Refit', '§ Design', '§ Measurements']);
     // The heading's own level, which Create data set needs (B-379).
     expect(editor.getSelectionPath().find((level) => level.chosen)).toMatchObject({
       kind: 'block',
@@ -83,7 +83,7 @@ describe('the selection path', () => {
   it('leaves out the sections beside a heading when the cursor is on that heading', () => {
     editor.setDocument(parseDocument('# One\n\n## First\n\nText.\n\n## Second\n').document);
     editor.setPosition({ block: 3, offset: 0 });
-    expect(labels().slice(1)).toEqual(['§ One', '¶ heading-2']);
+    expect(labels().slice(1)).toEqual(['§ One', '§ Second']);
   });
 
   it('gives the heading of a record no number, as the document does (B-471)', () => {

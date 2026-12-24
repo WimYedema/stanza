@@ -400,7 +400,7 @@ function inspect(): void {
           basedOn: undefined,
         }
       : undefined;
-  const shownPages = pages.show(layoutEntry, latest);
+  const shownPages = pages.show(layoutEntry, latest, looks);
   empty.hidden = shownPanel || shownGap || shownTheme || shownPages;
   empty.textContent =
     view === 'layout'
@@ -466,8 +466,8 @@ function refuse(title: string, reasons: readonly Reason[]): void {
 }
 
 /**
- * The warnings of the stylesheet on the problems line, each a link to its style (B-383); the
- * inspector of a style shows its own at the property to set.
+ * The warnings of the stylesheet on the problems line, each a link to its style (B-383) or its
+ * page template (B-480); the inspector of either shows its own.
  */
 function showLooks(): void {
   problems.hidden = looks.length === 0;
@@ -486,6 +486,14 @@ function showLooks(): void {
         showView('styles');
         showPart('samples');
         samples.select(kind, name, true);
+      });
+    } else if (section === 'page-templates' && name !== undefined) {
+      link.addEventListener('click', () => {
+        // The title block, which a template without title matter can add, is in the body pages.
+        part = 'body';
+        pages.choose(name);
+        showView('layout');
+        if (latest !== undefined) drawParts(latest);
       });
     } else link.disabled = true;
     return link;

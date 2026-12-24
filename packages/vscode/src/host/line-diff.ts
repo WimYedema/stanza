@@ -56,7 +56,7 @@ export function lineEdit(before: string, changed: string): LineEdit | undefined 
   };
 }
 
-/** Applies an edit to a text, as VS Code does. For tests, and to check an edit before using it. */
+/** Applies an edit to a text, as VS Code does. */
 export function applyLineEdit(text: string, edit: LineEdit): string {
   const rows = text.split('\n');
   const offsetOf = (position: TextPosition): number => {

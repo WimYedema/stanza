@@ -190,6 +190,18 @@ describe('Enter in a table (ADR 0166)', () => {
     expect(text(made)).toBe(DATA);
   });
 
+  it('adds a row to its own table from an empty paragraph, whatever follows it (B-477)', () => {
+    for (const after of ['Text.\n', '> [!NOTE]\n> Text.\n', PLAIN.replace('01 -->', '09 -->')]) {
+      const made = open(`${DATA}\n${after}`);
+      inCell(made, 2, 2);
+      press('Enter');
+      press('Enter');
+      expect(cursorCell(made)).toEqual([3, 0]);
+      expect(text(made)).toBe(`${DATA.trimEnd()}\n|  |  |  |\n\n${after}`);
+      made.destroy();
+    }
+  });
+
   it('goes from the header row to the first body row', () => {
     const made = open(DATA);
     inCell(made, 0, 0);

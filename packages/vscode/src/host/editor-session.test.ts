@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import type { HostMessage } from '../shared/protocol.js';
+import { replaceText } from './declare-variant.js';
 import { ProjectDiagnostics } from './project-diagnostics.js';
 import {
   changeDocument,
@@ -9,6 +10,7 @@ import {
   fromWebview,
   reset,
   saveDocument,
+  tellDirty,
   world,
 } from './vscode-fake.testing.js';
 import {
@@ -87,6 +89,24 @@ describe('starting', () => {
     });
   });
 
+  it('keeps the folded sections of the Properties tab in the workspace state, for every document (B-481)', async () => {
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted()[0]).toMatchObject({ type: 'init' });
+    });
+    expect(posted()[0]).not.toHaveProperty('foldedSections');
+    fromWebview({ type: 'folded-sections', kinds: ['style', 'marks'] });
+    await settled(() => {
+      expect([...workspaceState.values()]).toContainEqual(['style', 'marks']);
+    });
+    expect(world.edits).toEqual([]);
+    open();
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted()[0]).toMatchObject({ type: 'init', foldedSections: ['style', 'marks'] });
+    });
+  });
+
   it('sends project link schemes initially and refreshes changed or removed settings without source edits', async () => {
     open(
       CANONICAL,
@@ -116,7 +136,7 @@ describe('starting', () => {
         fileName: '/w/p/stanza.yaml',
         getText: () => text,
       };
-      for (const listener of world.changeListeners) listener({ document });
+      for (const listener of world.changeListeners) listener({ document, contentChanges: [{}] });
       await settled(() => {
         expect(world.posted).toContainEqual({ type: 'link-schemes', schemes });
       });
@@ -526,7 +546,7 @@ describe('document properties', () => {
     await settled(() => {
       expect(replies().at(-1)?.ok).toBe(false);
     });
-    expect(world.posted).toContainEqual({ type: 'external-text', text });
+    expect(world.posted).toContainEqual({ type: 'external-text', text, mark: false });
     expect(world.edits).toHaveLength(1);
     expect(world.text).toBe(text);
   });
@@ -548,7 +568,7 @@ describe('document properties', () => {
       });
       expect(replies().at(-1)).toMatchObject({ ok: false, text: concurrent });
       expect(world.text).toBe(concurrent);
-      expect(world.posted).toContainEqual({ type: 'external-text', text: concurrent });
+      expect(world.posted).toContainEqual({ type: 'external-text', text: concurrent, mark: false });
     } finally {
       spy.mockRestore();
     }
@@ -569,7 +589,7 @@ describe('document properties', () => {
         fileName: '/w/p/stanza.yaml',
         getText: () => text,
       };
-      for (const listener of world.changeListeners) listener({ document });
+      for (const listener of world.changeListeners) listener({ document, contentChanges: [{}] });
     };
     changeProject(`${PROJECT}metadata-fields: {}\n`);
     await settled(() => {
@@ -655,7 +675,7 @@ describe('writing to the file', () => {
     await settled(() => {
       expect(posted()).toHaveLength(2);
     });
-    expect(posted()[1]).toEqual({ type: 'external-text', text: CANONICAL });
+    expect(posted()[1]).toEqual({ type: 'external-text', text: CANONICAL, mark: false });
   });
 });
 
@@ -683,6 +703,34 @@ describe('changes from outside', () => {
       expect(posted()).toHaveLength(4);
     });
     expect(posted()[3]).toEqual({ type: 'external-text', text: agent });
+  });
+
+  it('does not mark an undo that VS Code follows with word that the file is saved or not (B-488)', async () => {
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted()).toHaveLength(1);
+    });
+    const undone = CANONICAL.replace('Some text.', 'Undone.');
+    changeDocument(undone, 1);
+    tellDirty();
+    await settled(() => {
+      expect(posted()).toContainEqual({ type: 'external-text', text: undone, mark: false });
+    });
+    expect(posted()).not.toContainEqual({ type: 'external-text', text: undone });
+  });
+
+  it('does not mark an edit that Stanza makes itself, here or elsewhere (B-488)', async () => {
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted()).toHaveLength(1);
+    });
+    const formatted = CANONICAL.replace('Some text.', 'Formatted.');
+    const document = world.document as unknown as vscode.TextDocument;
+    expect(await replaceText(document, CANONICAL, formatted)).toBe(true);
+    await settled(() => {
+      expect(posted()).toHaveLength(2);
+    });
+    expect(posted()[1]).toEqual({ type: 'external-text', text: formatted, mark: false });
   });
 
   it('sends the new text when the document changes in another way', async () => {
@@ -923,7 +971,7 @@ data:
       fileName: '/w/p/stanza.yaml',
       getText: () => PROJECT,
     };
-    for (const listener of world.changeListeners) listener({ document });
+    for (const listener of world.changeListeners) listener({ document, contentChanges: [{}] });
     await settled(() => {
       expect(typeNames()).toEqual([]);
     });
@@ -950,5 +998,81 @@ data:
     await settled(() => {
       expect(titles()).toEqual(['Drought']);
     });
+  });
+});
+
+describe('undo of a table that became data (B-489)', () => {
+  const TABLE = `${FRONT}<!-- stanza: #tb00000001 -->\n| Name | Flow |\n| --- | --- |\n| P1 | 4 |\n`;
+  const TYPE = '/w/p/types/pump.yaml';
+  const make = {
+    type: 'make-table-data',
+    table: 'tb00000001',
+    name: 'pump',
+    label: 'Pump',
+    fields: [
+      { name: 'name', label: 'Name', type: { kind: 'text' }, required: true },
+      { name: 'flow', label: 'Flow', type: { kind: 'number' }, required: false },
+    ],
+    key: 'name',
+  };
+  /** Makes the table data, and gives the text it then has. */
+  const made = async (extra: Record<string, string> = {}): Promise<string> => {
+    open(TABLE, '\n', files(extra));
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted()).toHaveLength(1);
+    });
+    fromWebview(make);
+    await settled(() => {
+      expect(world.infos).toHaveLength(1);
+    });
+    expect(world.files.has(TYPE)).toBe(true);
+    expect(world.text).toContain('type="pump"');
+    return world.text;
+  };
+
+  it('takes back the file of its type with Ctrl+Z, and writes it again on a redo', async () => {
+    const typed = await made();
+    const type = world.files.get(TYPE);
+    changeDocument(TABLE, 1);
+    await settled(() => {
+      expect(world.files.has(TYPE)).toBe(false);
+    });
+    changeDocument(typed, 2);
+    await settled(() => {
+      expect(world.files.get(TYPE)).toBe(type);
+    });
+    expect(world.warnings).toEqual([]);
+  });
+
+  it('keeps the file for an edit after it, and when another document uses the type', async () => {
+    const typed = await made();
+    changeDocument(`${typed}\nMore.\n`);
+    changeDocument(typed, 1);
+    world.files.set(
+      '/w/p/documents/other.stanza.md',
+      `${FRONT}<!-- stanza: #tb00000002 type="pump" -->\n| Name | Flow |\n| --- | --- |\n| P2 | 5 |\n`,
+    );
+    changeDocument(TABLE, 1);
+    await settled(() => {
+      expect(posted().at(-1)).toMatchObject({ type: 'external-text', text: TABLE });
+    });
+    // The queue is empty once a later message is answered.
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted().at(-1)).toMatchObject({ type: 'init' });
+    });
+    expect(world.files.has(TYPE)).toBe(true);
+  });
+
+  it('says why when the file changed since', async () => {
+    await made();
+    const document = await vscode.workspace.openTextDocument(vscode.Uri.file(TYPE));
+    (document as unknown as { text: string }).text = 'label: Mine\n';
+    changeDocument(TABLE, 1);
+    await settled(() => {
+      expect(world.warnings.at(-1)).toContain('types/pump.yaml changed since');
+    });
+    expect(world.files.has(TYPE)).toBe(true);
   });
 });
