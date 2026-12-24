@@ -440,7 +440,7 @@ export function selectionPath(
   const nodes = nodeLevels(
     state,
     stylesheet,
-    () => (numbers ??= editorNumbers(state.doc, stylesheet)),
+    () => (numbers ??= editorNumbers(state.doc, stylesheet, recordsIn(state))),
   );
   const levels: PathLevel[] = [
     {
