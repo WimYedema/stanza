@@ -130,8 +130,11 @@ export {
 export {
   addSectionRecord,
   addTableRecord,
+  moveSectionRecord,
+  moveTableRecord,
   setSectionRecord,
   setTableRecord,
+  withMoved,
   type DocumentEdit,
   type NewValues,
   type SectionPlace,

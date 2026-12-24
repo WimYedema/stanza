@@ -2,6 +2,8 @@ import * as vscode from 'vscode';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import type { HeadingNode } from './headings.js';
 import { outlineOf, type OutlineDocument, type OutlineGroup, type OutlineItem } from './outline.js';
+import { moveInDocument } from './record-moves.js';
+import { sectionRecordsOf, type SectionRecord } from './record-rooms.js';
 import { uriInProject } from './project-files.js';
 import type { StanzaEditorProvider } from './provider.js';
 
@@ -34,7 +36,13 @@ type Node =
       readonly document: OutlineDocument;
       readonly alone: boolean;
     }
-  | { readonly kind: 'heading'; readonly uri: vscode.Uri; readonly heading: HeadingNode }
+  | {
+      readonly kind: 'heading';
+      readonly root: vscode.Uri;
+      readonly uri: vscode.Uri;
+      readonly path: string;
+      readonly heading: HeadingNode;
+    }
   | { readonly kind: 'none' };
 
 const folderName = (root: vscode.Uri): string => root.path.slice(root.path.lastIndexOf('/') + 1);
@@ -73,13 +81,17 @@ export class StanzaTree implements vscode.TreeDataProvider<Node>, vscode.Disposa
       case 'document':
         return node.document.headings.map((heading) => ({
           kind: 'heading',
+          root: node.root,
           uri: node.uri,
+          path: node.document.path,
           heading,
         }));
       case 'heading':
         return node.heading.children.map((heading) => ({
           kind: 'heading',
+          root: node.root,
           uri: node.uri,
+          path: node.path,
           heading,
         }));
       case 'none':
@@ -168,6 +180,72 @@ export class StanzaTree implements vscode.TreeDataProvider<Node>, vscode.Disposa
   }
 }
 
+const RECORD_DRAG = 'application/vnd.code.tree.stanza.outline';
+type DraggedHeading = Pick<Extract<Node, { kind: 'heading' }>, 'root' | 'path'> & {
+  readonly id: string;
+  readonly block: number;
+};
+
+/**
+ * Dragging the heading of a record in the tree (ADR 0185): it takes the place of the record it is
+ * dropped on, in its own group. Other headings stay: moving a chapter is a larger act.
+ */
+export class RecordDrag implements vscode.TreeDragAndDropController<Node> {
+  readonly dragMimeTypes = [RECORD_DRAG];
+  readonly dropMimeTypes = [RECORD_DRAG];
+  constructor(private readonly diagnostics: ProjectDiagnostics) {}
+
+  handleDrag(nodes: readonly Node[], data: vscode.DataTransfer): void {
+    const [node] = nodes;
+    if (nodes.length !== 1 || node?.kind !== 'heading' || node.heading.id === undefined) return;
+    const { root, path, heading } = node;
+    const dragged: DraggedHeading = { root, path, id: node.heading.id, block: heading.block };
+    data.set(RECORD_DRAG, new vscode.DataTransferItem(dragged));
+  }
+
+  async handleDrop(target: Node | undefined, data: vscode.DataTransfer): Promise<void> {
+    const dragged = data.get(RECORD_DRAG)?.value as DraggedHeading | undefined;
+    if (dragged === undefined || typeof dragged !== 'object') return;
+    const refused = await this.move(dragged, target);
+    if (refused !== undefined) await vscode.window.showWarningMessage(`Stanza: ${refused}`);
+  }
+
+  /** Moves the record, or gives why it stays. */
+  private async move(
+    dragged: DraggedHeading,
+    target: Node | undefined,
+  ): Promise<string | undefined> {
+    const { root, path } = dragged;
+    const project = await this.diagnostics.load(root);
+    const records = sectionRecordsOf(project);
+    const record = records.get(`${path}#${dragged.id}`);
+    if (record === undefined) {
+      return 'only the heading of a record of a data set can be moved here.';
+    }
+    const on =
+      target?.kind === 'heading' && target.heading.id !== undefined
+        ? records.get(`${target.path}#${target.heading.id}`)
+        : undefined;
+    if (target?.kind !== 'heading' || on === undefined || on.set !== record.set) {
+      return `drop ${record.key} on another record of its group to move it there.`;
+    }
+    if (on.key === record.key) return undefined;
+    if (on.room !== record.room) {
+      return `${on.key} is not in the group of ${record.key}, and a record moves only in its own.`;
+    }
+    // Dropped on one below it, it goes after that one, so that it takes its place.
+    const beside = [...records.values()].filter((each: SectionRecord) => each.room === record.room);
+    const at = beside.findIndex((each) => each.key === on.key);
+    const next = target.heading.block > dragged.block ? beside[at + 1] : on;
+    const moved = await moveInDocument(root, project, {
+      set: record.set,
+      record: { key: record.key },
+      ...(next !== undefined ? { before: { key: next.key } } : {}),
+    });
+    return 'refused' in moved ? moved.refused : undefined;
+  }
+}
+
 const isProjectFile = (fileName: string): boolean =>
   fileName.endsWith('.stanza.md') || fileName.endsWith('.yaml');
 
@@ -189,7 +267,10 @@ export function registerStanzaTree(
   );
   const parts: vscode.Disposable[] = [
     tree,
-    vscode.window.registerTreeDataProvider(OUTLINE_VIEW, tree),
+    vscode.window.createTreeView(OUTLINE_VIEW, {
+      treeDataProvider: tree,
+      dragAndDropController: new RecordDrag(diagnostics),
+    }),
     vscode.commands.registerCommand(OPEN_AT_COMMAND, (uri: vscode.Uri, block?: number) =>
       editors.open(uri, block),
     ),

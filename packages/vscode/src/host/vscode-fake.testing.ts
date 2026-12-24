@@ -123,6 +123,8 @@ export const world = {
   quickPickIndex: 0 as number | undefined,
   /** The tree data providers that were registered, by view ID. */
   treeProviders: new Map<string, unknown>(),
+  /** What drags and drops in the trees, by view ID. */
+  treeDrags: new Map<string, unknown>(),
   /** The warnings asked with buttons, and the button that is pressed on them. */
   warnings: [] as string[],
   warningChoice: undefined as string | undefined,
@@ -187,6 +189,7 @@ export function reset(
   world.quickPicks = [];
   world.quickPickIndex = 0;
   world.treeProviders = new Map();
+  world.treeDrags = new Map();
   world.warnings = [];
   world.warningChoice = undefined;
   world.outsideWorkspace = false;
@@ -257,6 +260,9 @@ export function createFakeVscode(): Record<string, unknown> {
       this.end = { line: c, character: d };
     }
   }
+  class DataTransferItem {
+    constructor(readonly value: unknown) {}
+  }
   class WorkspaceEdit {
     readonly replaced: { uri: FakeUri; range: Range; text: string }[] = [];
     replace(uri: FakeUri, range: Range, text: string): void {
@@ -313,6 +319,7 @@ export function createFakeVscode(): Record<string, unknown> {
   return {
     Uri: FakeUri,
     Range,
+    DataTransferItem,
     WorkspaceEdit,
     Diagnostic,
     CodeAction,
@@ -518,8 +525,12 @@ export function createFakeVscode(): Record<string, unknown> {
         return disposable(() => undefined);
       },
       registerCustomEditorProvider: () => disposable(() => undefined),
-      registerTreeDataProvider: (id: string, provider: unknown) => {
-        world.treeProviders.set(id, provider);
+      createTreeView: (
+        id: string,
+        options: { treeDataProvider: unknown; dragAndDropController?: unknown },
+      ) => {
+        world.treeProviders.set(id, options.treeDataProvider);
+        world.treeDrags.set(id, options.dragAndDropController);
         return disposable(() => undefined);
       },
       get tabGroups() {

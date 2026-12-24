@@ -112,6 +112,8 @@ const spies = {
   cancelNewSet: vi.fn(),
   addRecord: vi.fn(),
   removeRecord: vi.fn(),
+  moveRecord: vi.fn(),
+  stays: vi.fn(),
   keepRemoval: vi.fn(),
   cancelRemoval: vi.fn(),
 };
@@ -164,6 +166,83 @@ describe('setList', () => {
     expect(spies.selectSet).toHaveBeenCalledWith('actions');
     byText(root, '+ New data set').click();
     expect(spies.newSet).toHaveBeenCalled();
+  });
+});
+
+describe('moving records (ADR 0185)', () => {
+  const record = (place: number, room: string, path = 'backlog.stanza.md') => ({
+    place,
+    key: `B-${String(place)}`,
+    values: {},
+    source: { path },
+    room,
+    problems: 0,
+  });
+  const BACKLOG: DataSetView = {
+    ...ACTIONS,
+    name: 'backlog',
+    group: 'documents',
+    groupLabel: 'Theme',
+    records: [record(1, 'now'), record(2, 'now'), record(3, 'later'), record(4, 'x', 'b.md')],
+  };
+  const rows = (set: DataSetView): HTMLElement[] => {
+    root.replaceChildren(recordTable(set, 1, false, act));
+    return [...root.querySelectorAll<HTMLElement>('tbody tr')];
+  };
+  const press = (row: HTMLElement | undefined, key: string): void => {
+    row?.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true, bubbles: true }));
+  };
+
+  it('has a handle only where the order can be changed', () => {
+    rows(RISKS);
+    expect(root.querySelector('.record-grip')).toBeNull();
+    rows(BACKLOG);
+    expect(root.querySelectorAll('.record-grip')).toHaveLength(4);
+    expect(root.querySelector('tbody td')?.textContent).toBe('1');
+  });
+
+  it('moves a record with Alt+Up and Alt+Down within its group', () => {
+    const [first, second] = rows(BACKLOG);
+    press(second, 'ArrowUp');
+    expect(spies.moveRecord).toHaveBeenLastCalledWith('backlog', 2, 1);
+    press(first, 'ArrowDown');
+    // After the last of the group is its end.
+    expect(spies.moveRecord).toHaveBeenLastCalledWith('backlog', 1, undefined);
+  });
+
+  it('says why a record stays', () => {
+    const [first, second, third, fourth] = rows(BACKLOG);
+    press(second, 'ArrowDown');
+    expect(spies.stays).toHaveBeenLastCalledWith(
+      'Change its Theme to move it to another group.',
+      true,
+    );
+    press(third, 'ArrowDown');
+    expect(spies.stays).toHaveBeenLastCalledWith('A record stays in its own document.', true);
+    press(first, 'ArrowUp');
+    expect(spies.stays).toHaveBeenLastCalledWith('First record', false);
+    press(fourth, 'ArrowDown');
+    expect(spies.stays).toHaveBeenLastCalledWith('Last record', false);
+    expect(spies.moveRecord).not.toHaveBeenCalled();
+  });
+
+  it('moves a record to where it is dropped', () => {
+    const all = rows({ ...BACKLOG, records: [1, 2, 3].map((place) => record(place, 'now')) });
+    all.forEach((row, index) => {
+      row.getBoundingClientRect = () => new DOMRect(0, index * 20, 100, 20);
+    });
+    const drag = (target: Element | null | undefined, type: string, clientY = 0): void => {
+      target?.dispatchEvent(new MouseEvent(type, { clientY, bubbles: true, cancelable: true }));
+    };
+    drag(all[0]?.querySelector('.record-grip'), 'dragstart');
+    drag(all[1], 'dragover', 35);
+    expect(all[1]?.className).toBe('land-after');
+    drag(all[1], 'drop', 35);
+    expect(all[1]?.className).toBe('');
+    expect(spies.moveRecord).toHaveBeenLastCalledWith('backlog', 1, 3);
+    drag(all[2]?.querySelector('.record-grip'), 'dragstart');
+    drag(all[0], 'drop', 2);
+    expect(spies.moveRecord).toHaveBeenLastCalledWith('backlog', 3, 1);
   });
 });
 

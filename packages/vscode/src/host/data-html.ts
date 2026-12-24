@@ -81,6 +81,15 @@ ${CHROME_CSS}
   .records tbody tr:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
   .records tbody tr[aria-selected="true"] { background: var(--vscode-list-inactiveSelectionBackground, #37373d); }
   .records tr.has-problems td:first-child { box-shadow: inset 3px 0 var(--vscode-editorWarning-foreground, #cca700); }
+  /* The handle of a record (ADR 0185), as that of a row in the document editor. */
+  .records td.with-grip { position: relative; padding-left: 18px; }
+  .records .record-grip { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); width: 12px; text-align: center;
+    cursor: grab; opacity: 0; user-select: none; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .records .record-grip::before { content: '\\283F'; }
+  .records tr:hover .record-grip, .records tr[aria-selected="true"] .record-grip { opacity: 1; }
+  .records tr.land-before td { box-shadow: inset 0 2px var(--vscode-focusBorder, #007fd4); }
+  .records tr.land-after td { box-shadow: inset 0 -2px var(--vscode-focusBorder, #007fd4); }
+  .heard { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .records .all { margin: 8px 0; }
   .link { padding: 0; border: 0; background: none; color: var(--vscode-textLink-foreground, #3794ff); font: inherit;
     text-align: left; cursor: pointer; overflow-wrap: anywhere; }
@@ -168,6 +177,7 @@ ${CHROME_CSS}
   </aside>
 </div>
 <div id="refused" hidden></div>
+<div id="heard" class="heard" role="status"></div>
 <script type="module" nonce="${nonce}" src="${scriptUri}"></script>
 </body>
 </html>

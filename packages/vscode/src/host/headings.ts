@@ -18,6 +18,8 @@ export interface HeadingItem {
   /** `1.2` when the style numbers the heading and a stylesheet is known. */
   readonly number: string | undefined;
   readonly title: string;
+  /** The ID of the heading. */
+  readonly id?: string;
 }
 
 /** A heading with the headings below it: those after it that have a deeper level. */
@@ -42,7 +44,15 @@ export function headingsOf(
       : numberHeadings(withStyledRecordHeadings(document, settings ?? {}), stylesheet).labels;
   return document.blocks.flatMap((block, index) =>
     block.type === 'heading'
-      ? [{ block: index, level: block.level, number: labels[index], title: plain(block.content) }]
+      ? [
+          {
+            block: index,
+            level: block.level,
+            number: labels[index],
+            title: plain(block.content),
+            ...(block.id !== undefined ? { id: block.id } : {}),
+          },
+        ]
       : [],
   );
 }

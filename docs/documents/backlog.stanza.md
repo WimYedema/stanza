@@ -1549,6 +1549,7 @@ Two loose ends of figures found in review (PR #16): the editor gets the images o
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-24
 
 I would like to be able to re-order rows/columns in a table. In a table I imagine a drag handle on the left side on hover to re-order a row for example, or when selecting multiple rows. For columns I would like advice.
 
@@ -1558,7 +1559,7 @@ For non-table dataset, I'm not sure, perhaps re-ordering in the Data Editor only
 
 24-12-2026: Design: `design-moving-rows-and-columns`, agreed, and ADR 0185. The rest of Alt+Up and Alt+Down, on a paragraph or a list item, is no part of it.
 
-Built, first part: rows and columns in the document editor. Still to build: the records in the Data Editor and the outline.
+Built: a row of a table has a handle at its left edge, and Alt+Up and Alt+Down, which also move several selected rows; the column menu has Move left and Move right. In the Data Editor a record has the same handle and keys where the order of the set is that of its file, and stays in its table or its group. In the outline the heading of a record can be dragged onto another record of its group. `stanza records set` with another value for the group moves the record to the end of that group. The Data Editor shows a record in a section read only, so its form cannot change the group yet.
 
 <!-- stanza: #979vngjgh5 -->
 ### B-463: Sorting and slicing datasets

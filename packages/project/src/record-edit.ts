@@ -8,13 +8,14 @@ import {
 import {
   completeDataRecords,
   readDataFile,
+  withMoved,
   writeDataFile,
   type DataFileFormat,
 } from '@stanza/format';
 
 /**
  * Edits of the records of a data file that Stanza owns (ADR 0112, ADR 0114): values of one record, a
- * new record at the end with the next key, or one record less. The file is read whole and written
+ * new record at the end with the next key, one record less, or one moved. The file is read whole and written
  * back in its normal form, as `stanza format` writes it, so an edit never leaves it half written.
  * A file that cannot be read whole is refused. Nothing is saved here: the new text goes back to the
  * caller.
@@ -166,6 +167,27 @@ export function addToOwnedFile(
   const added = [...read.records, { values: withValues(new Map(), values) }];
   const { records } = completeDataRecords(added, file.type, generate);
   return { ok: true, text: writeDataFile(records, file), place: records.length };
+}
+
+/** The file with a record put before another, or at the end (ADR 0185). */
+export function moveOwnedRecord(
+  text: string,
+  file: OwnedFile,
+  record: { readonly key: string } | ShownRecord,
+  before?: { readonly key: string } | ShownRecord,
+): RecordEdit {
+  const read = readWhole(text, file);
+  if (!read.ok) return read;
+  const from = indexOf(read.records, file, record);
+  if (!from.ok) return from;
+  const next = before === undefined ? undefined : indexOf(read.records, file, before);
+  if (next?.ok === false) return next;
+  const to = next?.index ?? read.records.length;
+  return {
+    ok: true,
+    text: writeDataFile(withMoved(read.records, from.index, to), file),
+    place: to > from.index ? to : to + 1,
+  };
 }
 
 /** The file without the record. */
