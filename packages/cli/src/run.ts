@@ -25,6 +25,8 @@ export interface Io {
   readonly openStorage?: (root: string) => ProjectStorage;
   /** The source of new IDs; random unless a test replaces it. */
   readonly generateId?: () => string;
+  /** The text of the standard input; read from the process unless a test replaces it. */
+  readonly stdin?: () => Promise<string>;
   /** The bytes of a Word file; read from the filesystem unless a test replaces it. */
   readonly readBytes?: (path: string) => Promise<Uint8Array>;
   /** Where the documents of a project stand in Git; from `git` unless a test replaces it. */
@@ -71,6 +73,8 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         sort: { type: 'string' },
         fields: { type: 'string' },
         json: { type: 'boolean' },
+        into: { type: 'string' },
+        'text-file': { type: 'string', multiple: true },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
       },
@@ -109,9 +113,13 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     values.filter !== undefined ||
     values.sort !== undefined ||
     values.fields !== undefined ||
-    values.json === true
+    values.json === true ||
+    values.into !== undefined ||
+    values['text-file'] !== undefined
   ) {
-    return usage('--filter, --sort, --fields and --json apply to records only.');
+    return usage(
+      '--filter, --sort, --fields, --json, --into and --text-file apply to records only.',
+    );
   }
   const pushing = command === 'review' && positionals[1] === 'push';
   if (!pushing && (values.new === true || values.force === true)) {

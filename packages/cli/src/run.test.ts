@@ -621,14 +621,25 @@ describe('stanza usage', () => {
     [['build', '--date', '2026-13-45'], '--date must be'],
     [['build', '--date', '2026-03-04T10:00'], '--date must be'],
     [['build', '--date', '1979-12-31'], '--date must be'],
-    [['records'], 'records needs list or get'],
+    [['records'], 'records needs list, get, set or new'],
     [['records', 'get', 'risks'], 'records get needs a key'],
     [['records', 'list', 'risks', '.', 'more'], 'unexpected argument "more"'],
     [['records', 'list', 'risks', '--check'], 'records list takes --filter, --sort'],
     [['records', 'get', 'risks', 'R-001', '--sort', 'title'], 'records get takes --json only'],
     [['records', 'list', 'risks', '--filter', 'status'], '--filter is field=value'],
     [['records', 'list', 'risks', '--fields', 'title,title'], 'in fields more than once'],
-    [['validate', '--json'], '--filter, --sort, --fields and --json apply to records only'],
+    [['records', 'set', 'risks', 'status=open'], 'records set needs a set and a key'],
+    [['records', 'set', 'risks', 'R-001'], 'records set needs a value'],
+    [['records', 'set', 'risks', 'R-001', 'a=1', 'a=2'], 'a is given twice'],
+    [
+      ['records', 'set', 'risks', 'R-001', 'a=1', '--into', 'x'],
+      'records set takes --text-file only',
+    ],
+    [['records', 'new'], 'records new needs a set'],
+    [
+      ['validate', '--json'],
+      '--filter, --sort, --fields, --json, --into and --text-file apply to records only',
+    ],
     [['build', '--out', '../x'], '--out must be a relative path'],
     [['build', '--out', '/x'], '--out must be a relative path'],
     [['import'], 'import needs a Word file'],
@@ -1274,5 +1285,70 @@ describe('stanza records (B-466)', () => {
     const one = await stanza('records', 'get', 'risks', 'R-001', root);
     expect(one.code).toBe(1);
     expect(one.err).toContain('2 records of "risks" have the key "R-001"');
+  });
+
+  describe('set and new', () => {
+    const root = (): string => join(work, 'register');
+    const file = (): string => join(root(), 'data', 'risks.yaml');
+    const text = (): string => readFileSync(file(), 'utf8').replaceAll('\r\n', '\n');
+    beforeEach(() => {
+      cpSync(REGISTER, root(), {
+        recursive: true,
+        filter: (source) => basename(source) !== 'build',
+      });
+    });
+
+    it('changes one record and says where', async () => {
+      const before = text();
+      const result = await stanza('records', 'set', 'risks', 'R-002', root(), 'status=closed');
+      expect(result).toMatchObject({ code: 0, err: '' });
+      expect(result.out).toMatch(/^data\/risks\.yaml: R-002 changed\.\n/);
+      expect(text().split('\n')).toHaveLength(before.split('\n').length);
+      expect((await stanza('records', 'get', 'risks', 'R-002', root())).out).toContain(
+        'status: closed\n',
+      );
+      const again = await stanza('records', 'set', 'risks', 'R-002', root(), 'status=closed');
+      expect(again.out).toBe('data/risks.yaml: R-002 has these values already.\n');
+    });
+
+    it('writes nothing when a value does not fit, or there is no such record', async () => {
+      const before = text();
+      const unfit = await stanza('records', 'set', 'risks', 'R-002', root(), 'status=x', 'cost=1');
+      expect(unfit).toMatchObject({ code: 1, out: '' });
+      expect(unfit.err).toMatch(/^data\/risks\.yaml:\d+: error value-not-allowed: .*\nNothing was/);
+      const gone = await stanza('records', 'set', 'risks', 'R-009', root(), 'status=open');
+      expect(gone).toMatchObject({ code: 1, out: '' });
+      expect(gone.err).toMatch(/has no record R-009.*\nNothing was written\./);
+      expect(text()).toBe(before);
+    });
+
+    it('adds a record, its long text from a file or the standard input', async () => {
+      writeFileSync(join(work, 'why.md'), 'Lock the door.\n\n- At night\n');
+      const values = ['title=Theft = loss', 'likelihood=low', 'impact=high', 'status=open'];
+      const result = await stanza(
+        ...['records', 'new', 'risks', root(), ...values, '--text-file', 'why.md'],
+      );
+      expect(result).toMatchObject({ code: 0, err: '' });
+      expect(result.out).toMatch(/^data\/risks\.yaml: R-005 added\.\n/);
+      const added = await stanza('records', 'get', 'risks', 'R-005', root());
+      expect(added.out).toContain('title: Theft = loss\n');
+      expect(added.out).toContain('mitigation:\n\nLock the door.\n\n- At night\n');
+
+      const code = await run(
+        ['records', 'set', 'risks', 'R-005', root(), '--text-file', 'mitigation=-'],
+        {
+          cwd: work,
+          stdin: () => Promise.resolve('Two locks.\n'),
+          stdout: () => undefined,
+          stderr: () => undefined,
+        },
+      );
+      expect(code).toBe(0);
+      expect(text()).toContain('  mitigation: Two locks.\n');
+      const missing = await stanza(
+        ...['records', 'set', 'risks', 'R-005', root(), '--text-file', 'no.md'],
+      );
+      expect(missing).toMatchObject({ code: 2, err: 'stanza: no.md cannot be read.\n' });
+    });
   });
 });

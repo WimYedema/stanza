@@ -36,5 +36,8 @@ Built: `list` reads its options as a view, so it filters on a choice or yes-no f
 - items: B-466
 - contracts: project
 - depends-on: W-05, W-06
+- done: 2026-12-24
 
 `set` and `new` by the calls of W-01. A refused value changes nothing and gives the exit code of an error. After it `docs:check` passes on a changed backlog, without `npm run docs:fix`.
+
+Built: a copy of the docs of this repository was changed with it: `docs:check` passes afterwards, and each change is only the lines of the record. It takes about a second. This section and that of B-466 were marked done with it.
