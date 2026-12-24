@@ -34,10 +34,13 @@ Built: The Properties tab shows the record at the cursor with the set its sectio
 - size: S
 - items: B-414
 - depends-on: W-09
+- done: 2026-12-24
 
 By the UX designer: "+ Property" on a heading of plain prose, what the first property does to the headings next to it, what the line with Undo says, and Create data set on such a section. It covers a heading in a document that has a type, and headings with and without a key.
 
 Design: `design-properties-on-a-heading`, proposed on 2026-12-24. Done when the product owner has agreed to it.
+
+Built: The product owner agreed to the design on 2026-12-24, with its three choices: + New property in the First band, not directly under the title, and the type named after the heading above. Recorded in ADR 0177. One change since: a heading inside a section with properties shows those of that section, as it did, so it needs no line of its own.
 
 <!-- stanza: #y9zwtmkg2j -->
 ## W-19: + Property and Create data set on a section

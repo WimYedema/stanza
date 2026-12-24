@@ -191,6 +191,14 @@ function withPrefix(heading: Heading, prefix: string, remove: boolean): Heading 
   return { ...heading, content: left === '' ? rest : [{ ...first, text: left }, ...rest] };
 }
 
+/** A heading with an ID before its text (ADR 0126). */
+export const withHeadingKey = (heading: Heading, key: string): Heading =>
+  withPrefix(heading, key + HEADING_KEY_SEPARATOR, false) ?? heading;
+
+/** A heading without the ID before its text, or undefined when its text does not start with it. */
+export const withoutHeadingKey = (heading: Heading, key: string): Heading | undefined =>
+  withPrefix(heading, key + HEADING_KEY_SEPARATOR, true);
+
 /**
  * The document as `stanza format` writes its records (ADR 0118): each list of fields in the order
  * of the record type, without the fields that have no value. Lines that name no field, or are no

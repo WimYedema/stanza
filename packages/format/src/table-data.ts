@@ -66,7 +66,7 @@ export function nameOf(text: string): string {
 }
 
 /** A name not in `taken`: the name, else with -2, -3 and on. */
-function unique(name: string, taken: ReadonlySet<string>): string {
+export function unique(name: string, taken: ReadonlySet<string>): string {
   if (!taken.has(name)) return name;
   for (let count = 2; ; count += 1) {
     const candidate = `${name}-${String(count)}`;
