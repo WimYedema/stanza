@@ -34,6 +34,20 @@ export interface ProblemView {
 /** A value of a field as the inspector edits it: text, or the items of a list. */
 export type FieldValue = string | readonly string[];
 
+/**
+ * A record of an owned data file as the page shows it, for an edit of it. The file may have changed
+ * since, so its key names it (B-467); the place and the count serve a record whose key is missing
+ * or not its own.
+ */
+export interface ShownRecord {
+  /** Its key, when it has one. */
+  readonly key?: string;
+  /** Its place in the set, counted from 1. */
+  readonly place: number;
+  /** How many records the set had. */
+  readonly of: number;
+}
+
 /** A record that refers to another by its key. */
 export interface RecordReferral {
   readonly set: string;
@@ -389,14 +403,14 @@ export type DataWebviewMessage =
   | {
       readonly type: 'edit-record';
       readonly set: string;
-      readonly place: number;
+      readonly record: ShownRecord;
       readonly field: string;
       readonly value: FieldValue;
     }
   /** Adds a record with the next key at the end of an owned data file. */
   | { readonly type: 'add-record'; readonly set: string }
   /** Removes a record of an owned data file. */
-  | { readonly type: 'remove-record'; readonly set: string; readonly place: number }
+  | { readonly type: 'remove-record'; readonly set: string; readonly record: ShownRecord }
   /** What a change of the section at `index` does. */
   | {
       readonly type: 'preview-section';
@@ -561,6 +575,15 @@ function parseSectionChange(value: unknown): SectionChange | undefined {
   }
 }
 
+function parseShownRecord(raw: unknown): ShownRecord | undefined {
+  if (!isObject(raw)) return undefined;
+  const { key, place, of } = raw;
+  if (key !== undefined && typeof key !== 'string') return undefined;
+  if (typeof place !== 'number' || !Number.isInteger(place) || place < 1) return undefined;
+  if (typeof of !== 'number' || !Number.isInteger(of) || of < place) return undefined;
+  return { ...(key !== undefined ? { key } : {}), place, of };
+}
+
 /** A message of the webview, or undefined for anything that is not one. */
 export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | undefined {
   if (!isObject(raw)) return undefined;
@@ -618,13 +641,13 @@ export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | unde
     case 'edit-record': {
       const set = text(raw['set']);
       const field = text(raw['field']);
-      const place = raw['place'];
+      const record = parseShownRecord(raw['record']);
       const value = raw['value'];
       const parsed = typeof value === 'string' ? value : strings(value);
       if (set === undefined || field === undefined || parsed === undefined) return undefined;
-      return typeof place === 'number' && Number.isInteger(place) && place > 0
-        ? { type: 'edit-record', set, place, field, value: parsed }
-        : undefined;
+      return record === undefined
+        ? undefined
+        : { type: 'edit-record', set, record, field, value: parsed };
     }
     case 'add-record': {
       const set = text(raw['set']);
@@ -632,10 +655,10 @@ export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | unde
     }
     case 'remove-record': {
       const set = text(raw['set']);
-      const place = raw['place'];
-      return set !== undefined && typeof place === 'number' && Number.isInteger(place) && place > 0
-        ? { type: 'remove-record', set, place }
-        : undefined;
+      const record = parseShownRecord(raw['record']);
+      return set === undefined || record === undefined
+        ? undefined
+        : { type: 'remove-record', set, record };
     }
     case 'preview-section':
     case 'change-section': {

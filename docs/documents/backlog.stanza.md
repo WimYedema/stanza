@@ -263,6 +263,16 @@ Design: `design-properties-tab`. Every selection gets three bands: the way up on
 
 Built: in three parts. (a) `object-tab.ts` draws the way up on one line, the First band by the kind of selection (`firstKeys`), and More (n); each First-band heading folds its section, kept per person in the webview state; More opens for a refused mark and for a hint's action under it. "Problems here" replaces Checks; the Hint section is gone; Edit style is next to the style; Reference is one line, with the Bookmark under More. A selected figure or view without a caption has "+ Caption" under it, as a table has, and Caption is under More for all three (ADR 0170). (b) The top bar has `Aa ▾`, the Character style menu, after Link (ADR 0171), and the commands Stanza: Apply Style… and Stanza: Apply Character Style… (ADR 0168). (c) Stanza: Show Properties, on Alt+Enter while a Stanza editor is in front, opens the Properties tab with the focus on the first control of its First band; Escape there puts the focus back in the text.
 
+<!-- stanza: #z8f83b71se -->
+### B-467: The data editor can edit or remove another record than the one shown
+
+- size: S
+- done: 2026-12-23
+
+The page named a record of an owned data file by its place. When R-001 was removed and R-002 changed before the list was drawn again, the change went into R-003, with no message: about half a second in a project as large as `docs`. A removal that waited for Keep the change also passed to the next record when another program took a record out. Not found by the acceptance test, but while writing the contract principles; it was there in 0.6.0, and was reproduced on 2026-12-23.
+
+Built: an edit and a removal name the record by its key, with its place and the count of records for a record whose key is missing or not its own. The host finds it in the file as it is by then, and refuses with a message when it is gone or cannot be told apart. The selection and a removal that waits stay with their record when others come or go. The tests cover it; by hand it is a matter of being quick.
+
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Working in components
 

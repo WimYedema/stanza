@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { RecordType } from '@stanza/core';
 import { parseProject } from '@stanza/format';
+import type { ShownRecord } from '../shared/data-protocol.js';
 import {
   addRecord,
   editRecordValue,
@@ -23,6 +24,9 @@ const RISK = parseProject(example('stanza.yaml')).settings.recordTypes?.find(
 if (RISK === undefined) throw new Error('No type risk.');
 const FILE: OwnedFile = { path: 'data/risks.yaml', format: 'yaml', type: RISK };
 
+/** A risk of the example as the page shows it. */
+const risk = (place: number): ShownRecord => ({ key: `R-00${String(place)}`, place, of: 4 });
+
 const ok = (result: ReturnType<typeof editRecordValue>): string => {
   if (!result.ok) throw new Error(result.message);
   return result.text;
@@ -30,7 +34,7 @@ const ok = (result: ReturnType<typeof editRecordValue>): string => {
 
 describe('editRecordValue', () => {
   it('sets a value of one record and writes the file in its normal form', () => {
-    const text = ok(editRecordValue(RISKS, FILE, 2, 'status', 'mitigated'));
+    const text = ok(editRecordValue(RISKS, FILE, risk(2), 'status', 'mitigated'));
     const before = RISKS.split('\n');
     const after = text.split('\n');
     expect(after).toHaveLength(before.length);
@@ -41,29 +45,31 @@ describe('editRecordValue', () => {
   });
 
   it('writes a value in its canonical form, and removes an empty one', () => {
-    const number = ok(editRecordValue(RISKS, FILE, 1, 'cost', ' 30000 '));
+    const number = ok(editRecordValue(RISKS, FILE, risk(1), 'cost', ' 30000 '));
     expect(number).toContain('  cost: 30000\n');
-    const yes = ok(editRecordValue(RISKS, FILE, 2, 'insured', 'yes'));
+    const yes = ok(editRecordValue(RISKS, FILE, risk(2), 'insured', 'yes'));
     expect(yes.split('- number: R-003')[0]).toContain('  insured: true\n');
-    const removed = ok(editRecordValue(RISKS, FILE, 1, 'mitigation', ''));
+    const removed = ok(editRecordValue(RISKS, FILE, risk(1), 'mitigation', ''));
     expect(removed).not.toContain('Raise the threshold');
   });
 
   it('keeps a value that does not fit, for the checks to report', () => {
-    const text = ok(editRecordValue(RISKS, FILE, 1, 'status', 'wilted'));
+    const text = ok(editRecordValue(RISKS, FILE, risk(1), 'status', 'wilted'));
     expect(text).toContain('  status: wilted\n');
   });
 
   it('refuses a field the type does not have, a record that is not there, a broken file', () => {
     const refused = (result: ReturnType<typeof editRecordValue>): string =>
       result.ok ? '' : result.message;
-    expect(refused(editRecordValue(RISKS, FILE, 1, 'colour', 'red'))).toBe(
+    expect(refused(editRecordValue(RISKS, FILE, risk(1), 'colour', 'red'))).toBe(
       'risk has no field "colour".',
     );
-    expect(refused(editRecordValue(RISKS, FILE, 9, 'status', 'open'))).toBe(
-      'data/risks.yaml has no record 9.',
+    expect(refused(editRecordValue(RISKS, FILE, risk(9), 'status', 'open'))).toBe(
+      'data/risks.yaml has no record R-009 any more, so nothing was changed.',
     );
-    expect(refused(editRecordValue('- number: [a: {b: 1}]\n', FILE, 1, 'status', 'open'))).toMatch(
+    expect(
+      refused(editRecordValue('- number: [a: {b: 1}]\n', FILE, risk(1), 'status', 'open')),
+    ).toMatch(
       /^data\/risks\.yaml cannot be read whole, so it is not written: .* Fix it as text first\.$/,
     );
   });
@@ -83,14 +89,16 @@ describe('editRecordValue', () => {
       ],
     };
     const file: OwnedFile = { path: 'people.csv', format: 'csv', type };
-    const text = ok(editRecordValue('name,tags\nAnn,\n', file, 1, 'tags', ['a', ' ', 'b ']));
+    const text = ok(
+      editRecordValue('name,tags\nAnn,\n', file, { place: 1, of: 1 }, 'tags', ['a', ' ', 'b ']),
+    );
     expect(text).toBe('name,tags\nAnn,"a, b"\n');
   });
 });
 
 describe('removeRecord', () => {
   it('removes one record and keeps the others in their order', () => {
-    const result = removeRecord(RISKS, FILE, 2);
+    const result = removeRecord(RISKS, FILE, risk(2));
     if (!result.ok) throw new Error(result.message);
     expect(result.text).not.toContain('R-002');
     expect([...result.text.matchAll(/^- number: (.*)$/gm)].map((match) => match[1])).toEqual([
@@ -98,10 +106,46 @@ describe('removeRecord', () => {
       'R-003',
       'R-004',
     ]);
-    expect(removeRecord(RISKS, FILE, 5)).toEqual({
+    expect(removeRecord(RISKS, FILE, risk(5))).toEqual({
       ok: false,
-      message: 'data/risks.yaml has no record 5.',
+      message: 'data/risks.yaml has no record R-005 any more, so nothing was changed.',
     });
+  });
+});
+
+describe('a record that moved since the page showed it (B-467)', () => {
+  const numbers = (text: string): string[] =>
+    [...text.matchAll(/^- number: (.*)$/gm)].map((match) => match[1] ?? '');
+
+  it('is found by its key: the record edited or removed is the one that was shown', () => {
+    const without = ok(removeRecord(RISKS, FILE, risk(1)));
+    // The page still shows R-002 at place 2, where R-003 is by now.
+    const edited = ok(editRecordValue(without, FILE, risk(2), 'status', 'closed'));
+    expect(edited.split('- number: R-003')[0]).toContain('  status: closed\n');
+    expect(edited.split('- number: R-003')[1]).not.toContain('closed');
+    expect(numbers(ok(removeRecord(without, FILE, risk(2))))).toEqual(['R-003', 'R-004']);
+  });
+
+  it('is refused when it is gone', () => {
+    const without = ok(removeRecord(RISKS, FILE, risk(2)));
+    expect(removeRecord(without, FILE, risk(2))).toEqual({
+      ok: false,
+      message: 'data/risks.yaml has no record R-002 any more, so nothing was changed.',
+    });
+  });
+
+  it('is found by its place when its key names no one record, unless records came or went', () => {
+    const file: OwnedFile = { ...FILE, path: 'risks.yaml' };
+    const changed =
+      'The records of risks.yaml changed in the meantime, so nothing was changed. Try again.';
+    const twice = '- number: R-001\n  title: A\n- number: R-001\n  title: B\n';
+    const second = { key: 'R-001', place: 2, of: 2 };
+    expect(ok(removeRecord(twice, file, second))).toBe('- number: R-001\n  title: A\n');
+    const thrice = `${twice}- number: R-001\n  title: C\n`;
+    expect(removeRecord(thrice, file, second)).toEqual({ ok: false, message: changed });
+    const none = '- title: A\n- title: B\n';
+    expect(ok(removeRecord(none, file, { place: 2, of: 2 }))).toBe('- title: A\n');
+    expect(removeRecord(none, file, { place: 2, of: 3 })).toEqual({ ok: false, message: changed });
   });
 });
 
@@ -134,16 +178,16 @@ describe('recordChangeCount', () => {
 
   it('counts each record changed, added or removed once', () => {
     expect(recordChangeCount(RISKS, RISKS, FILE)).toBe(0);
-    const one = text(editRecordValue(RISKS, FILE, 2, 'status', 'closed'));
+    const one = text(editRecordValue(RISKS, FILE, risk(2), 'status', 'closed'));
     expect(recordChangeCount(RISKS, one, FILE)).toBe(1);
-    const same = text(editRecordValue(one, FILE, 2, 'cost', '1'));
+    const same = text(editRecordValue(one, FILE, risk(2), 'cost', '1'));
     expect(recordChangeCount(RISKS, same, FILE)).toBe(1);
-    const two = text(editRecordValue(same, FILE, 1, 'status', 'closed'));
+    const two = text(editRecordValue(same, FILE, risk(1), 'status', 'closed'));
     expect(recordChangeCount(RISKS, two, FILE)).toBe(2);
     const added = text(addRecord(RISKS, FILE, () => 'unused0000'));
     expect(recordChangeCount(RISKS, added, FILE)).toBe(1);
     // Records are compared by place: removing the last counts once.
-    expect(recordChangeCount(RISKS, text(removeRecord(RISKS, FILE, 4)), FILE)).toBe(1);
+    expect(recordChangeCount(RISKS, text(removeRecord(RISKS, FILE, risk(4))), FILE)).toBe(1);
   });
 
   it('counts a change of the layout alone, or a text that cannot be read, as one', () => {
