@@ -297,5 +297,6 @@ describe('a heading that says so (ADR 0176)', () => {
     view.pasteHTML(dom.innerHTML, new Event('paste') as unknown as ClipboardEvent);
     const written = text(api);
     expect(written.match(/records="requirement" set="needs"/g)).toHaveLength(2);
+    expect(written.match(/- priority: high\n- owner: Ann\n/g)).toHaveLength(2);
   });
 });

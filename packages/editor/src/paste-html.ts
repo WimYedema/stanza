@@ -11,10 +11,12 @@ import {
   BREAK_ATTRIBUTE,
   KIND_ATTRIBUTE,
   LINK_SOURCE_ATTRIBUTE,
+  PREFIX_ATTRIBUTE,
   RECORDS_ATTRIBUTE,
   STYLE_ATTRIBUTE,
   recordsFromHtml,
   TEXT_ATTRIBUTE,
+  VALUE_ATTRIBUTE,
 } from './schema.js';
 
 /**
@@ -23,6 +25,9 @@ import {
  * What the editor writes itself, the names of styles and the body of stanza blocks, travels in
  * data attributes and is kept when the stylesheet knows the name.
  */
+
+/** Where ProseMirror says, on the first element it copies, that it is a part of its parents. */
+const SLICE_ATTRIBUTE = 'data-pm-slice';
 
 /** Elements that are kept as they are, without attributes. */
 const KEPT = new Set([
@@ -207,6 +212,19 @@ export function normalizePastedHtml(
         style === null ? null : 'span',
         style === null ? {} : { [STYLE_ATTRIBUTE]: style },
       );
+      return;
+    }
+    if (tag === 'li' && from.hasAttribute(PREFIX_ATTRIBUTE)) {
+      // A line of a record's fields holds its name apart from its value (ADR 0137): it is pasted as
+      // the file writes it. A chosen line has its name in its text already, and a part of one value,
+      // copied alone, is only text (B-468).
+      const made = out.createElement('li');
+      const alone = from.hasAttribute(SLICE_ATTRIBUTE) && from.nextElementSibling === null;
+      if (!alone && !from.hasAttribute(VALUE_ATTRIBUTE)) {
+        made.append(from.getAttribute(PREFIX_ATTRIBUTE) ?? '');
+      }
+      into.appendChild(made);
+      copy(from, made);
       return;
     }
     if (KEPT.has(tag)) {
