@@ -14,7 +14,7 @@ import {
 } from '@stanza/core';
 import { serializeDocument } from '@stanza/format';
 import { DOCUMENT_SUFFIX } from './files.js';
-import { loadProject } from './load.js';
+import { loadProject, type LoadedProject } from './load.js';
 import { firstDocument, names, slugOf, type NewProjectOptions } from './new-project.js';
 import type { ProjectStorage } from './storage.js';
 import { applyDocumentListPlan, planDocumentAppend } from './document-list.js';
@@ -63,6 +63,64 @@ function typedDocument(
   return serializeDocument(document);
 }
 
+/** A new document of a type before it is written: its path, its text and the key it gets. */
+export type TypedDocumentPlan =
+  | {
+      readonly ok: true;
+      readonly path: string;
+      readonly text: string;
+      readonly key: string | undefined;
+    }
+  | { readonly ok: false; readonly types: readonly string[] };
+
+/**
+ * A new document as its type says (ADR 0109): the next number unless the values bring one, the
+ * values in its front matter, the sections it requires and its file name. Or the types there are,
+ * when it names none of them.
+ */
+export function planTypedDocument(
+  loaded: Pick<LoadedProject, 'settings' | 'documents'>,
+  made: {
+    readonly title: string;
+    readonly type: string;
+    readonly values: Readonly<Record<string, MetaValue>>;
+    readonly id: () => NodeId;
+  },
+): TypedDocumentPlan {
+  const types = loaded.settings?.documentTypes ?? [];
+  const type = types.find((each) => each.name === made.type);
+  if (type === undefined) return { ok: false, types: types.map((each) => each.name) };
+  const record = loaded.settings?.recordTypes?.find((each) => each.name === type.record);
+  const keyField = record?.key === undefined ? undefined : recordField(record, record.key);
+  const given = keyField === undefined ? undefined : made.values[keyField.name];
+  const key =
+    typeof given === 'string'
+      ? given
+      : nextDocumentKey(
+          record,
+          loaded.documents
+            .filter(({ document }) => document.meta.type === type.name)
+            .map(({ document }) => document),
+        );
+  const fields: Record<string, MetaValue> = {
+    ...made.values,
+    ...(key !== undefined && keyField !== undefined ? { [keyField.name]: key } : {}),
+  };
+  const values = new Map<string, RawValue>(Object.entries(fields));
+  return {
+    ok: true,
+    path: `${DOCUMENTS_DIR}/${newDocumentFileName(type, made.title, values)}`,
+    text: typedDocument(
+      made.title,
+      type.name,
+      fields,
+      type.sections.filter((section) => section.required),
+      made.id,
+    ),
+    key,
+  };
+}
+
 /**
  * Adds a document to a project, next to the first one (ADR 0044). With a type, the document is
  * made as the type says: its number, its sections and its file name (ADR 0109). It writes nothing
@@ -79,7 +137,8 @@ export async function addDocument(
   let path: string;
   let text: string;
   let key: string | undefined;
-  if (options.type === undefined) {
+  const { type } = options;
+  if (type === undefined) {
     path = `${DOCUMENTS_DIR}/${slugOf(title)}${DOCUMENT_SUFFIX}`;
     text = firstDocument(title, newId(), await titleShown(storage));
   } else {
@@ -87,29 +146,9 @@ export async function addDocument(
     if (loaded.settings === undefined || loaded.stylesheet === undefined) {
       return { ok: false, reason: 'project' };
     }
-    const types = loaded.settings.documentTypes ?? [];
-    const type = types.find((each) => each.name === options.type);
-    if (type === undefined) {
-      return { ok: false, reason: 'unknown-type', types: types.map((each) => each.name) };
-    }
-    const record = loaded.settings.recordTypes?.find((each) => each.name === type.record);
-    key = nextDocumentKey(
-      record,
-      loaded.documents
-        .filter(({ document }) => document.meta.type === type.name)
-        .map(({ document }) => document),
-    );
-    const keyField = record?.key === undefined ? undefined : recordField(record, record.key);
-    const fields: Record<string, MetaValue> =
-      key !== undefined && keyField !== undefined ? { [keyField.name]: key } : {};
-    path = `${DOCUMENTS_DIR}/${newDocumentFileName(type, title, new Map<string, RawValue>(Object.entries(fields)))}`;
-    text = typedDocument(
-      title,
-      type.name,
-      fields,
-      type.sections.filter((section) => section.required),
-      newId,
-    );
+    const planned = planTypedDocument(loaded, { title, type, values: {}, id: newId });
+    if (!planned.ok) return { ok: false, reason: 'unknown-type', types: planned.types };
+    ({ path, text, key } = planned);
   }
 
   const slash = path.lastIndexOf('/');

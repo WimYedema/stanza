@@ -41,10 +41,13 @@ Built: ADR 0175, with `changeRecord` and `addRecord`. The errors are found by re
 - items: B-466
 - contracts: project, format
 - depends-on: W-03, W-04
+- done: 2026-12-24
 
 The calls of W-01 for sections, for tables, also those the catalogue does not name (ADR 0151), and for documents that are records (ADR 0109): a field of those is in the front matter, and a new record is a document made as `stanza new document --type` makes it.
 
 A record is found in the document it is in. A key that more records have is refused.
+
+Built: the answer also holds the documents whose written views show the change, so that nothing is left for `stanza format`. A form, and a document with more than one table of the set, are refused. A new document gets its title from the value `title`. A link in a new rich text that leads nowhere is left for `stanza validate`.
 
 <!-- stanza: #9j0jsappc4 -->
 ## W-11: Sets of records under one section

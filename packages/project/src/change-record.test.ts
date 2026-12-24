@@ -10,6 +10,7 @@ import {
   type RecordAnswer,
 } from './index.js';
 import { memoryStorage } from './memory-storage.testing.js';
+import { MINIMAL_STYLESHEET } from './stylesheet.testing.js';
 
 // The risk register of the examples: the risks in a file Stanza owns, the owners in one it reads.
 const read = (path: string): string =>
@@ -198,5 +199,204 @@ describe('addRecord (ADR 0175)', () => {
       });
     expect(await add('R-001')).toMatchObject({ outcome: 'unfit' });
     expect(await add('R-020')).toMatchObject({ outcome: 'changed', key: 'R-020' });
+  });
+});
+
+describe('records in documents', () => {
+  const head = (type?: string, more = ''): string =>
+    `---\nstanza-format: 1\n${type === undefined ? '' : `type: "${type}"\n`}${more}---\n\n`;
+  const PROJECT = `stanza-format: 1
+title: 'P'
+stylesheet: 's.yaml'
+record-types:
+  item:
+    key: number
+    fields:
+      number: { type: text, sequence: 'B-0', required: true }
+      title: { type: text, required: true }
+      size: { type: choice, values: [S, M], required: true }
+      needs: { type: list, of: reference, to: item }
+      text: { type: rich-text }
+  part:
+    fields:
+      name: { type: text, required: true }
+      item: { type: reference, to: item }
+  decision:
+    key: number
+    fields:
+      number: { type: text, sequence: '0000', required: true }
+      status: { type: choice, values: [open, done], required: true }
+document-types:
+  open:
+    records: { type: item, level: 2, body: text, heading: '{number}: {title}' }
+  done:
+    records: { type: item, level: 2, body: text, heading: '{number}: {title}' }
+  decision:
+    record: decision
+    file-name: '{number}-{title}'
+    sections:
+      - { heading: 'Why' }
+data:
+  items: { sections: [open, done] }
+  decisions: { documents: decision }
+`;
+  const OPEN = `${head('open')}<!-- stanza: #aaaaaaaaaa -->\n## B-1: One\n\n- size: S\n\n<!-- stanza: #bbbbbbbbbb -->\n## B-2: Two\n\n- size: M\n- needs: B-1\n`;
+  const DONE = `${head('done')}<!-- stanza: #cccccccccc -->\n## B-7: Old\n\n- size: S\n`;
+  const NOTE = `${head()}<!-- stanza: #dddddddddd type="part" -->\n| Name | Item | key |\n| --- | --- | --- |\n| Lid | B-1 | eeeeeeeeee |\n\n\`\`\`stanza-view\ndata: items\nfields: [number, size]\n\`\`\`\n\n<!-- stanza: written -->\n| Number | Size |\n| --- | --- |\n| [B-7](done.stanza.md#cccccccccc) | S |\n| [B-1](open.stanza.md#aaaaaaaaaa) | S |\n| [B-2](open.stanza.md#bbbbbbbbbb) | M |\n`;
+  const DECISION = `${head('decision', 'number: "0004"\nstatus: "open"\n')}<!-- stanza: #ffffffffff -->\n# Four\n\n<!-- stanza: #gggggggggg -->\n## Why\n`;
+  const all = {
+    'stanza.yaml': PROJECT,
+    's.yaml': MINIMAL_STYLESHEET,
+    'documents/open.stanza.md': OPEN,
+    'documents/done.stanza.md': DONE,
+    'documents/note.stanza.md': NOTE,
+    'documents/0004-four.stanza.md': DECISION,
+  };
+  const change = async (
+    set: string,
+    key: string,
+    values: Record<string, string>,
+    texts: Record<string, string> = all,
+  ): Promise<RecordAnswer> => {
+    const memory = memoryStorage(texts);
+    return changeRecord(await loadProject(memory), memory, { set, record: { key }, values });
+  };
+  let ids = 0;
+  const add = async (
+    set: string,
+    values: Record<string, string>,
+    into?: string,
+    texts: Record<string, string> = all,
+  ): Promise<RecordAnswer> => {
+    const memory = memoryStorage(texts);
+    return addRecord(await loadProject(memory), memory, {
+      set,
+      values,
+      generate: () => `n${String((ids += 1)).padStart(9, '0')}`,
+      ...(into !== undefined ? { into } : {}),
+    });
+  };
+  const paths = (answer: RecordAnswer): string[] =>
+    answer.outcome === 'refused' ? [answer.message] : answer.files.map((file) => file.path);
+  const messageOf = (answer: RecordAnswer): string =>
+    answer.outcome === 'refused' ? answer.message : answer.outcome;
+
+  it('starts from a project without errors', async () => {
+    const loaded = await loadProject(memoryStorage(all));
+    expect(loaded.diagnostics.filter((each) => each.severity === 'error')).toEqual([]);
+    expect(loaded.diagnostics.filter((each) => each.code === 'view-out-of-date')).toEqual([]);
+  });
+
+  it('changes a section in the document it is in, and the written views that show it', async () => {
+    const answer = await change('items', 'B-7', { size: 'M' });
+    expect(answer).toMatchObject({
+      outcome: 'changed',
+      key: 'B-7',
+      path: 'documents/done.stanza.md',
+    });
+    expect(paths(answer)).toEqual(['documents/done.stanza.md', 'documents/note.stanza.md']);
+    if (answer.outcome !== 'changed') throw new Error();
+    expect(answer.files[0]?.text).toBe(DONE.replace('size: S', 'size: M'));
+    expect(answer.files[1]?.text).toBe(NOTE.replace('#cccccccccc) | S', '#cccccccccc) | M'));
+    // What it says is what the project then holds, with nothing left for `stanza format`.
+    const after = memoryStorage({
+      ...all,
+      ...Object.fromEntries(answer.files.map(({ path, text }) => [path, text])),
+    });
+    const codes = (await loadProject(after)).diagnostics.map((each) => each.code);
+    expect(codes).not.toContain('view-out-of-date');
+  });
+
+  it('finds what a change makes wrong in another record or another set', async () => {
+    const answer = await change('items', 'B-1', { number: 'B-3' });
+    if (answer.outcome !== 'unfit') throw new Error(answer.outcome);
+    expect(answer.key).toBe('B-3');
+    expect(answer.problems.map((each) => `${each.file} ${each.code}`).sort()).toEqual([
+      'documents/note.stanza.md unknown-reference',
+      'documents/open.stanza.md unknown-reference',
+    ]);
+  });
+
+  it('keeps the line ends of a file', async () => {
+    const answer = await change(
+      'items',
+      'B-7',
+      { size: 'M' },
+      {
+        ...all,
+        'documents/done.stanza.md': DONE.replaceAll('\n', '\r\n'),
+      },
+    );
+    expect(textOf(answer)).toBe(DONE.replace('size: S', 'size: M').replaceAll('\n', '\r\n'));
+  });
+
+  it('refuses a document that stanza format would change', async () => {
+    const answer = await change(
+      'items',
+      'B-1',
+      { size: 'M' },
+      {
+        ...all,
+        'documents/open.stanza.md': OPEN.replace('- needs: B-1', '* needs: B-1'),
+      },
+    );
+    expect(messageOf(answer)).toMatch(/not in its normal form.*run stanza format first/);
+  });
+
+  it('adds a section with the next key of the whole set, into the document that is named', async () => {
+    const values = { title: 'New', size: 'S', needs: 'B-1, B-2', text: 'Why *so*.' };
+    const answer = await add('items', values, 'documents/open.stanza.md');
+    expect(answer).toMatchObject({ outcome: 'changed', key: 'B-8', place: 4 });
+    expect(textOf(answer)).toMatch(
+      /\n\n<!-- stanza: #n\d{9} -->\n## B-8: New\n\n- size: S\n- needs: B-1, B-2\n\nWhy \*so\*\.\n$/,
+    );
+    expect(messageOf(await add('items', values))).toMatch(
+      /in more than one document.*documents\/done.stanza.md, documents\/open.stanza.md/,
+    );
+    expect(messageOf(await add('items', values, 'documents/note.stanza.md'))).toMatch(/is not in/);
+    expect((await add('items', { title: 'A' }, 'documents/open.stanza.md')).outcome).toBe('unfit');
+  });
+
+  it('changes and adds rows of a typed table that the catalogue does not name', async () => {
+    const answer = await change('part', 'eeeeeeeeee', { item: 'B-2' });
+    expect(answer.outcome).toBe('changed');
+    expect(textOf(answer)).toBe(NOTE.replace('| Lid | B-1 |', '| Lid | B-2 |'));
+    const added = await add('part', { name: 'Box' });
+    expect(added).toMatchObject({ outcome: 'changed', place: 2 });
+    expect(textOf(added)).toMatch(/\| Lid \| B-1 \| eeeeeeeeee \|\n\| Box \| {2}\| n\d{9} \|\n/);
+  });
+
+  it('changes the front matter of a document that is a record, and makes a new one', async () => {
+    const answer = await change('decisions', '0004', { status: 'done' });
+    expect(answer).toMatchObject({ outcome: 'changed', path: 'documents/0004-four.stanza.md' });
+    expect(textOf(answer)).toBe(DECISION.replace('status: "open"', 'status: "done"'));
+    expect((await change('decisions', '0004', { status: 'never' })).outcome).toBe('unfit');
+
+    const added = await add('decisions', { title: 'Five things', status: 'open' });
+    expect(added).toMatchObject({
+      outcome: 'changed',
+      key: '0005',
+      place: 2,
+      path: 'documents/0005-five-things.stanza.md',
+    });
+    expect(textOf(added)).toMatch(
+      /number: "0005"\nstatus: "open"\n---\n\n.*\n# Five things\n\n.*\n## Why\n$/,
+    );
+    expect(messageOf(await add('decisions', { status: 'open' }))).toMatch(/needs a title/);
+    expect(messageOf(await add('decisions', { title: 'A' }, 'documents/x.stanza.md'))).toMatch(
+      /does not go into a document/,
+    );
+  });
+
+  it('lists a new document in a project that lists its documents', async () => {
+    const listed = PROJECT.replace(
+      "stylesheet: 's.yaml'\n",
+      "stylesheet: 's.yaml'\ndocuments:\n  - documents/open.stanza.md\n",
+    );
+    const answer = await add('decisions', { title: 'Five', status: 'open' }, undefined, {
+      ...all,
+      'stanza.yaml': listed,
+    });
+    expect(paths(answer)).toEqual(['documents/0005-five.stanza.md', 'stanza.yaml']);
   });
 });

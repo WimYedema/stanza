@@ -62,7 +62,11 @@ type Edit =
 const editOf = (answer: RecordAnswer): Edit =>
   answer.outcome === 'refused'
     ? { ok: false, message: answer.message }
-    : { ok: true, text: answer.files[0]?.text, place: answer.place };
+    : {
+        ok: true,
+        text: answer.files.find((file) => file.path === answer.path)?.text,
+        place: answer.place,
+      };
 
 const sessions = new Map<string, DataSession>();
 const selections = new Map<string, DataSelection>();
