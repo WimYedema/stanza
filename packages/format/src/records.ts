@@ -180,22 +180,31 @@ export function referableRows(
       records: tableRecords(table, type),
       writesKeys: true,
     });
-    // A row with Stanza's own key, which is not shown, goes by its first column (ADR 0145).
+    // A row with Stanza's own key, which is not shown, goes by its first column with text (ADR
+    // 0145), or by its place, so that a reference never shows that key (B-484).
     const own = type.key === undefined;
-    const firstShown = matchColumns(table.header.map(cellText), type).find(
-      (column) => column.kind === 'field',
+    const shown = matchColumns(table.header.map(cellText), type).map(
+      (column) => column.kind !== 'key',
     );
-    const titleField =
-      own && firstShown?.kind === 'field'
-        ? firstShown.field
-        : type.fields.find((field) => field.name !== type.key && field.type.kind === 'text');
-    for (const record of set.records) {
+    const ownTitle = (row: number): string =>
+      table.rows[row]?.map(cellText).find((text, index) => shown[index] === true && text !== '') ??
+      `${type.label}, row ${String(row + 1)}`;
+    const titleField = own
+      ? undefined
+      : type.fields.find((field) => field.name !== type.key && field.type.kind === 'text');
+    for (const [index, record] of set.records.entries()) {
       if (record.key === undefined) continue;
       const title = titleField === undefined ? undefined : record.values.get(titleField.name);
       rows.push({
         table: table.id,
         key: record.key,
-        title: typeof title === 'string' ? title : typeof title === 'number' ? String(title) : '',
+        title: own
+          ? ownTitle(record.record.row ?? index)
+          : typeof title === 'string'
+            ? title
+            : typeof title === 'number'
+              ? String(title)
+              : '',
         type: type.name,
         label: type.label,
         ...(own ? { ownKey: true as const } : {}),

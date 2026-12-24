@@ -83,6 +83,8 @@ export type HostMessage =
       readonly dismissedHints?: readonly string[];
       /** Whether this person has Show keys on (ADR 0145). */
       readonly showKeys?: true;
+      /** The sections this person folded in the Properties tab, by kind (ADR 0167). */
+      readonly foldedSections?: readonly string[];
       /**
        * The kinds of hint that came since this person last opened the document with Stanza, and
        * the version now, which the Hints tab says once (ADR 0152).
@@ -234,6 +236,8 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       if (dismissedHints !== undefined && !isStringList(dismissedHints)) return undefined;
       const showKeys: unknown = value['showKeys'];
       if (showKeys !== undefined && showKeys !== true) return undefined;
+      const foldedSections: unknown = value['foldedSections'];
+      if (foldedSections !== undefined && !isStringList(foldedSections)) return undefined;
       const newHints: unknown = value['newHints'];
       const readNewHints =
         isRecord(newHints) &&
@@ -259,6 +263,7 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         ...(records !== undefined ? { records } : {}),
         ...(dismissedHints !== undefined ? { dismissedHints } : {}),
         ...(showKeys === true ? { showKeys } : {}),
+        ...(foldedSections !== undefined ? { foldedSections } : {}),
         ...(readNewHints !== undefined ? { newHints: readNewHints } : {}),
         ...(otherHeadings !== undefined ? { otherHeadings } : {}),
       };

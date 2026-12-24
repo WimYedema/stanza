@@ -1,6 +1,7 @@
 import {
   DEFAULT_PAGE_TEMPLATE_NAME,
   SLOT_TOKENS,
+  type Diagnostic,
   type PageSize,
   type PageTemplate,
   type Stylesheet,
@@ -10,6 +11,7 @@ import type { StylesWebviewMessage, Value } from '../../shared/styles-protocol.j
 import type { CoverPreview } from './cover-preview.js';
 import { createCoverEditor, refuseCover } from './cover.js';
 import { confirmBox } from './entries.js';
+import { checksBox, drawOwnChecks } from './own-checks.js';
 import { measures, parseMeasure } from './measure.js';
 import { createBandGridEditor, type BandGridEditor } from './grid.js';
 import { el, option, simpleRow as row, simpleSection as section } from '../shared/dom.js';
@@ -42,8 +44,11 @@ export interface PagePanelOptions {
 }
 
 export interface PagePanel {
-  /** Shows the panel of a part of the page layout, or hides it for anything else, and says whether it is shown. */
-  show(entry: Entry | undefined, stylesheet: Stylesheet): boolean;
+  /**
+   * Shows the panel of a part of the page layout, or hides it for anything else, and says whether
+   * it is shown. Of the checks of the stylesheet it shows those of the layout (ADR 0144).
+   */
+  show(entry: Entry | undefined, stylesheet: Stylesheet, checks?: readonly Diagnostic[]): boolean;
   /** The layout of the document the style editor was opened from, which it starts on. */
   setDocumentLayout(name: string, document: string): void;
   /** Chooses a layout to show, such as one a token is used in (ADR 0107). */
@@ -116,6 +121,8 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
   const layoutNote = el('p', 'hint');
   const layoutBox = el('div', 'layout-box');
   layoutBox.append(row('Layout', layout, layoutName), layoutNote);
+  let checks: readonly Diagnostic[] = [];
+  const ownChecks = checksBox();
   const coverNote = el('p', 'hint');
   const updates: ((template: PageTemplate, stylesheet: Stylesheet) => void)[] = [];
 
@@ -277,7 +284,7 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
     section('Margins', ...margins),
     ...bandSections,
   ];
-  root.append(status, layoutBox, coverNote, ...bodySections, covers.element);
+  root.append(status, layoutBox, ownChecks, coverNote, ...bodySections, covers.element);
 
   // While the cursor is in a field that sizes something, the preview shows what (ADR 0096).
   root.addEventListener('focusin', (event) => {
@@ -327,6 +334,7 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
     const template = currentTemplate();
     if (current === undefined || template === undefined) return;
     for (const apply of updates) apply(template, current.stylesheet);
+    drawOwnChecks(ownChecks, `page-templates.${current.name}`, checks);
     coverNote.hidden = current.part !== 'cover';
     coverNote.textContent = `The cover page is ${template.size}, as the body pages; its margins are its own, or those of the body pages.`;
     covers.update(current.name, template, current.stylesheet);
@@ -335,7 +343,8 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
   }
 
   return {
-    show(entry, stylesheet) {
+    show(entry, stylesheet, looks = []) {
+      checks = looks;
       if (entry?.kind !== 'page-part') {
         current = undefined;
         root.hidden = true;

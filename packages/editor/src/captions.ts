@@ -29,6 +29,8 @@ import { captionSide, isCaption } from './schema.js';
  */
 
 export const CAPTION_NUMBER_CLASS = 'stanza-caption-number';
+/** The class of the word that an empty caption shows after its number, until it has text. */
+export const CAPTION_PLACEHOLDER_CLASS = 'stanza-caption-placeholder';
 
 /** Where the captions of each kind are drawn. */
 export type CaptionPositions = Readonly<Record<CaptionKind, 'above' | 'below'>>;
@@ -195,13 +197,32 @@ export function editorNumberNames(
 function decorations(doc: EditorNode, stylesheet: Stylesheet): DecorationSet {
   const counts: Record<CaptionKind, number> = { figure: 0, table: 0 };
   const found: Decoration[] = [];
-  const owned = numberedCaptions(doc);
-  doc.forEach((_node, pos, index) => {
+  const owned = captionOwners(doc);
+  doc.forEach((node, pos, index) => {
     const kind = owned.get(index)?.kind;
     if (kind === undefined) return;
-    counts[kind] += 1;
+    // An empty caption shows the number it gets once it has text, and what to type (B-482); the
+    // captions after it keep theirs until then.
+    const empty = node.content.size === 0;
+    const count = counts[kind] + 1;
+    if (!empty) counts[kind] = count;
     const { label, separator } = captionStyle(stylesheet, kind);
-    const prefix = `${`${label} ${String(counts[kind])}`.trim()}${separator}`;
+    const prefix = `${`${label} ${String(count)}`.trim()}${separator}`;
+    if (empty) {
+      found.push(
+        Decoration.widget(
+          pos + 1,
+          (view) => {
+            const span = view.dom.ownerDocument.createElement('span');
+            span.className = CAPTION_PLACEHOLDER_CLASS;
+            span.contentEditable = 'false';
+            span.textContent = 'Caption';
+            return span;
+          },
+          { side: 1, key: 'caption-placeholder', ignoreSelection: true },
+        ),
+      );
+    }
     found.push(
       Decoration.widget(
         pos + 1,

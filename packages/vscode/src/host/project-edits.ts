@@ -27,6 +27,7 @@ import {
 } from '@stanza/format';
 import { storeDiagramPicture, typeFilePath } from '@stanza/project';
 import type { WebviewMessage } from '../shared/protocol.js';
+import type { FiledEdit, FollowedEdit } from './undone-files.js';
 import { reasonOf } from './errors.js';
 import {
   addFieldSteps,
@@ -196,6 +197,8 @@ export async function makeTableData(
   setup: TableDataSetup,
   /** Called after Undo, to read the project again. */
   undone: () => Promise<void>,
+  /** Called with the edit and the files written with it, so that they follow Ctrl+Z (B-489). */
+  filed: (edit: Omit<FiledEdit, 'root' | 'used'>) => FollowedEdit,
   /** Whether a type of the name is there that nothing uses, to be written again (B-441). */
   replacing = false,
 ): Promise<boolean> {
@@ -205,6 +208,7 @@ export async function makeTableData(
     // A type without a key field gets Stanza's own key in each row (ADR 0108).
     keys: setup.key === undefined,
     steps: tableDataSteps(setup),
+    filed,
     said: `set up the type ${setup.label} and its ${String(setup.fields.length)} columns in ${typeFilePath(setup.name)} and saved it; each row of the table is a ${setup.label}.`,
   });
 }
@@ -241,6 +245,8 @@ interface TableTyping {
   readonly steps?: readonly DataStep[];
   /** A type that nothing uses, which the change writes again (B-441). */
   readonly replacing?: string;
+  /** Called with the edit and the files written with it. */
+  readonly filed?: (edit: Omit<FiledEdit, 'root' | 'used'>) => FollowedEdit;
   readonly said: string;
 }
 
@@ -286,12 +292,15 @@ async function typeTable(
         : `${named(written.files)} changed, but the document changed meanwhile: add type="${type}" to the table by hand.`,
     );
   }
+  const followed =
+    written === undefined
+      ? undefined
+      : typing.filed?.({ before, after: typed, files: written.files });
   void vscode.window
     .showInformationMessage(`Stanza: ${typing.said}`, 'Undo')
     .then(async (chosen) => {
       if (chosen !== 'Undo') return;
-      const reason =
-        written === undefined ? undefined : await restoreProjectFiles(root, written.files);
+      const reason = await followed?.takeBack();
       const untyped = withTableType(edited.text(), table.id, { keyAdded: keys });
       if (untyped !== undefined) await edited.apply(untyped);
       await undone();

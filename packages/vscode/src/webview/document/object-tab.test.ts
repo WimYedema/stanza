@@ -7,7 +7,7 @@ import { createStanzaEditor, type PathLevel, type StanzaEditor } from '@stanza/e
 import type { RecordType } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
 import { describeAppearance } from './appearance.js';
-import { createObjectTab, referenceTo, type ObjectTab } from './object-tab.js';
+import { createObjectTab, describeLink, referenceTo, type ObjectTab } from './object-tab.js';
 
 const SHEET_TEXT = readFileSync(
   join(
@@ -568,6 +568,25 @@ describe('the Properties tab (ADR 0105)', () => {
     visible = false;
     at(1, 2);
     expect(root.children).toHaveLength(0);
+  });
+});
+
+describe('a link to a row of a table (B-484)', () => {
+  const field = (name: string, label: string) =>
+    ({ name, label, type: { kind: 'text' }, required: false }) as const;
+  const { document } = parseDocument(
+    `---\nstanza-format: 1\n---\n\n<!-- stanza: #aaaaaaaaa1 type="risk" -->\n| Title | key |\n| --- | --- |\n| Fire | k7m2q9x4zb |\n`,
+  );
+
+  it("names it by its title where the key is Stanza's own, and by its key where it is not", () => {
+    const own: RecordType = { name: 'risk', label: 'Risk', fields: [field('title', 'Title')] };
+    const link = '#aaaaaaaaa1/k7m2q9x4zb';
+    expect(describeLink(link, document, undefined, [own])).toBe(
+      'Fire, in a table in this document',
+    );
+    expect(describeLink('#aaaaaaaaa1/R-1', document, undefined, [])).toBe(
+      'The row R-1 of a table in this document',
+    );
   });
 });
 
