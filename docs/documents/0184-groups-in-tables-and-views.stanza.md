@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Groups in tables and views"
 type: "adr"
+decided: "2026-12-24"
 items:
   - "B-206"
   - "B-208"
@@ -20,7 +21,7 @@ refines:
   - "0048"
   - "0111"
   - "0120"
-status: "Proposed"
+status: "Accepted"
 summary: "A view may group its rows by any field, drawn with a row above each group or with merged cells; a table written by hand may have group rows and a footer row, marked in its annotation; the table style gives both their look."
 topic: "Format and domain"
 ---

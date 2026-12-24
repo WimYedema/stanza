@@ -6,7 +6,7 @@ title: "Design: moving rows and columns"
 <!-- stanza: #ck8thbjt5r -->
 # Design: moving rows and columns
 
-For backlog item B-462, proposed by the UX designer on 2026-12-24. It works out what the product owner agreed to on 2026-12-23. It builds on ADR 0145 (the column menu), ADR 0166 (Enter and buttons in a table), ADR 0114 (the Data Editor) and ADR 0175 (changing the records of any set). When it is agreed, an ADR records it, since moving a record is a new call of `project`.
+For backlog item B-462, proposed by the UX designer on 2026-12-24. The product owner agreed to it on the same day, with the three choices at its end, and ADR 0185 records it. It works out what was agreed on 2026-12-23. It builds on ADR 0145 (the column menu), ADR 0166 (Enter and buttons in a table), ADR 0114 (the Data Editor) and ADR 0175 (changing the records of any set).
 
 <!-- stanza: #537s2s46md -->
 ## Who and when
