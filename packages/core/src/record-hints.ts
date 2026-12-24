@@ -27,6 +27,19 @@ export interface RecordHintPart {
   readonly last: number;
 }
 
+/** Whether the block at an index is the heading of a record, in a part whose sections are records. */
+export function isRecordHeadingAt(
+  blocks: readonly Block[],
+  { records = [] }: RecordHintContext,
+  index: number,
+): boolean {
+  const block = blocks[index];
+  return (
+    block?.type === 'heading' &&
+    records.some((part) => part.level === block.level && index >= part.first && index < part.last)
+  );
+}
+
 const textOf = (block: Block | undefined): string =>
   block?.type === 'heading' || block?.type === 'paragraph'
     ? block.content.map(inlineText).join('').trim()

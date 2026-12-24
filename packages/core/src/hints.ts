@@ -3,6 +3,7 @@ import { numberHeadings } from './heading-numbering.js';
 import type { Stylesheet } from './stylesheet.js';
 import type { MetaPatch } from './title-hints.js';
 import type { TypedReferenceKind } from './typed-references.js';
+import { findTypedStructureHints, type TypedListItem } from './typed-structure-hints.js';
 
 /**
  * Hints (ADR 0132): a guess at what the author meant by something done by hand, with the one
@@ -22,7 +23,11 @@ export type HintKind =
   | 'typed-properties'
   | 'no-title-matter'
   // A table that reads as data (ADR 0145).
-  | 'table-data';
+  | 'table-data'
+  // Structure typed as plain text: a section number, a list, a caption.
+  | 'typed-heading-number'
+  | 'typed-list'
+  | 'typed-caption';
 
 /** The actions of the Properties tab that a hint can open (ADR 0134). */
 export type HintAction =
@@ -35,6 +40,12 @@ export type HintAction =
 export type HintConversion =
   | { readonly type: 'heading'; readonly level: HeadingLevel }
   | { readonly type: 'open'; readonly action: HintAction }
+  /** Takes the first characters of the block away: a number that is drawn already (B-333). */
+  | { readonly type: 'remove-start'; readonly length: number }
+  /** Each block becomes an item of one list, without its typed marker (B-351). */
+  | { readonly type: 'list'; readonly items: readonly TypedListItem[] }
+  /** The caption of the block before or after it, without the first characters (B-347). */
+  | { readonly type: 'caption'; readonly of: 'before' | 'after'; readonly prefix: number }
   /**
    * Typed title matter that becomes properties of the document (ADR 0143): `patch` sets them, and the
    * blocks of the hint go when `remove`.
@@ -130,13 +141,19 @@ function numberAt(
 /**
  * The hints of the blocks that `only` accepts, in the order of the document; all blocks when it
  * is left out. Blocks that are not looked at may be stand-ins, as long as the headings above a
- * block are there with their levels and styles.
+ * block are there with their levels and styles, and the figures and tables with their captions.
+ * `isRecord` says which headings are records.
  */
 export function findHints(
   blocks: readonly Block[],
   stylesheet: Stylesheet,
   only: (index: number) => boolean = () => true,
+  isRecord: (index: number) => boolean = () => false,
 ): Hint[] {
+  const typed = findTypedStructureHints(blocks, stylesheet, only, isRecord);
+  // A bold caption or item is not a title as well.
+  const taken = (index: number): boolean =>
+    typed.some((hint) => index >= hint.first && index <= hint.last);
   const hints: Hint[] = [];
   blocks.forEach((block, index) => {
     if (only(index) && readsAsData(block)) {
@@ -149,7 +166,7 @@ export function findHints(
         conversion: { type: 'open', action: 'set-column-types' },
       });
     }
-    if (!only(index) || boldLine(block) === undefined) return;
+    if (!only(index) || taken(index) || boldLine(block) === undefined) return;
     const level = levelAt(blocks, index);
     const number = numberAt(blocks, index, level, stylesheet);
     hints.push({
@@ -162,5 +179,5 @@ export function findHints(
       conversion: { type: 'heading', level },
     });
   });
-  return hints;
+  return [...hints, ...typed].sort((a, b) => a.first - b.first);
 }

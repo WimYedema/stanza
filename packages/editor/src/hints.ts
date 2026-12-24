@@ -1,11 +1,19 @@
 import { Extension } from '@tiptap/core';
-import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state';
+import {
+  Plugin,
+  PluginKey,
+  TextSelection,
+  type EditorState,
+  type Transaction,
+} from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import {
   findHints,
   findRecordHints,
   findTitleHints,
+  VIEW_STANZA_KIND,
+  isRecordHeadingAt,
   isStyleName,
   type Block,
   type HeadingLevel,
@@ -16,13 +24,15 @@ import {
   type RecordHintContext,
   type Stylesheet,
   type TitleHintContext,
+  type TypedListItem,
 } from '@stanza/core';
+import { captionOwners, captionPositions } from './captions.js';
 import { blockStarts, diffBlocks } from './change-marks.js';
 import { changedBlocks } from './changed-blocks.js';
 import { RECORDS_META, type EditorRecords } from './record-sections.js';
 import { recordParts } from './records-source.js';
 import { typedReferencesIn } from './typed-references.js';
-import { RECORD_FIELDS_NODE, recordLineText } from './schema.js';
+import { CAPTION_NODE, RECORD_FIELDS_NODE, recordLineText } from './schema.js';
 
 /**
  * Inline hints (ADR 0132): a button in the left margin of a block that offers one conversion, such
@@ -141,12 +151,16 @@ function fieldsListOf(node: EditorNode): Block {
 
 /**
  * The top-level blocks as a detector reads them: headings with their level, style and text, the
- * lists right after a heading, the paragraphs that are looked at with their text, and an empty
- * stand-in for any other block.
+ * lists right after a heading, the paragraphs that are looked at with their text, the figures and
+ * tables without their content, and an empty stand-in for any other block.
  */
 function blocksOf(doc: EditorNode, looked: ReadonlySet<number>): Block[] {
   const blocks: Block[] = [];
   let afterHeading = false;
+  // Whether a figure or a table has a caption, not which: a typed one is only for one without.
+  const owners = new Set([...captionOwners(doc).values()].map(({ owner }) => owner));
+  const captioned = (index: number): { readonly caption?: readonly Inline[] } =>
+    owners.has(index) ? { caption: [] } : {};
   doc.forEach((node, _pos, index) => {
     const style: unknown = node.attrs['style'];
     const named = typeof style === 'string' && isStyleName(style) ? { style } : {};
@@ -161,8 +175,12 @@ function blocksOf(doc: EditorNode, looked: ReadonlySet<number>): Block[] {
       blocks.push(fieldsListOf(node));
     } else if (node.type.name === 'paragraph' && looked.has(index)) {
       blocks.push({ type: 'paragraph', content: inlinesOf(node), ...named });
-    } else if (node.type.name === 'table' && looked.has(index)) {
-      blocks.push(tableShapeOf(node));
+    } else if (node.type.name === 'table') {
+      blocks.push({ ...tableShapeOf(node), ...captioned(index) });
+    } else if (node.type.name === 'figure') {
+      blocks.push({ type: 'figure', src: '', alt: '', ...captioned(index) });
+    } else if (node.type.name === 'stanzaBlock' && node.attrs['kind'] === VIEW_STANZA_KIND) {
+      blocks.push({ type: 'stanza', kind: VIEW_STANZA_KIND, text: '', ...captioned(index) });
     } else blocks.push({ type: 'paragraph', content: [] });
   });
   return blocks;
@@ -236,9 +254,10 @@ function detect(
     }
   }
   const blocks = blocksOf(doc, read);
+  const context = recordContext(doc, typed, records);
   const found = [
-    ...findHints(blocks, stylesheet, only),
-    ...findRecordHints(blocks, recordContext(doc, typed, records), only),
+    ...findHints(blocks, stylesheet, only, (index) => isRecordHeadingAt(blocks, context, index)),
+    ...findRecordHints(blocks, context, only),
     ...(title === undefined ? [] : findTitleHints(blocks, stylesheet, title, only)),
   ];
   found.sort((a, b) => a.first - b.first);
@@ -531,13 +550,90 @@ function referenceFor(
   );
 }
 
+/** Paragraphs with typed markers as one list, with a list in an item for each deeper indent. */
+function listFor(
+  state: EditorState,
+  { from, to }: EditorHint,
+  items: readonly TypedListItem[],
+): Transaction | undefined {
+  const { bulletList, orderedList, listItem } = state.schema.nodes;
+  if (bulletList === undefined || orderedList === undefined || listItem === undefined) {
+    return undefined;
+  }
+  const paragraphs: EditorNode[] = [];
+  state.doc.nodesBetween(from, to, (node) => {
+    const marker = items[paragraphs.length]?.marker ?? 0;
+    paragraphs.push(node.type.create(node.attrs, node.content.cut(marker), node.marks));
+    return false;
+  });
+  let next = 0;
+  /** The list that starts at the next item, with all that is deeper. */
+  const listAt = (depth: number): EditorNode => {
+    const kind = items[next]?.kind;
+    const made: EditorNode[] = [];
+    while (next < items.length && items[next]?.depth === depth) {
+      const content = paragraphs.slice(next, next + 1);
+      next += 1;
+      while ((items[next]?.depth ?? 0) > depth) content.push(listAt(depth + 1));
+      made.push(listItem.create(null, content));
+    }
+    return (kind === 'numbered' ? orderedList : bulletList).create(null, made);
+  };
+  const tr = state.tr.replaceWith(from, to, listAt(0));
+  return tr.setSelection(TextSelection.near(tr.doc.resolve(from + 1)));
+}
+
+/**
+ * A typed caption as the caption of the figure or table beside it, without its label and number,
+ * where the stylesheet draws captions of that kind (ADR 0102). Bold all through goes: the caption
+ * style says how a caption looks.
+ */
+function captionFor(
+  state: EditorState,
+  { from, to }: EditorHint,
+  { of, prefix }: Extract<HintConversion, { type: 'caption' }>,
+  stylesheet: Stylesheet,
+): Transaction | undefined {
+  const paragraph = state.doc.nodeAt(from);
+  const at = state.doc.resolve(from).index(0) + (of === 'after' ? 1 : -1);
+  const owner = state.doc.maybeChild(at);
+  if (paragraph === null || owner === null) return undefined;
+  const kind = owner.type.name === 'figure' ? 'figure' : 'table';
+  const side = captionPositions(stylesheet)[kind];
+  const type = state.schema.nodes[CAPTION_NODE[side]];
+  if (type === undefined) return undefined;
+  const strong = state.schema.marks['strong'];
+  const inlines: EditorNode[] = [];
+  paragraph.content.cut(prefix).forEach((node) => inlines.push(node));
+  const bold =
+    strong !== undefined && inlines.every((node) => strong.isInSet(node.marks) !== undefined);
+  const caption = type.create(
+    null,
+    bold ? inlines.map((node) => node.mark(strong.removeFromSet(node.marks))) : inlines,
+  );
+  // The two go in as one, since the schema lets no caption stand apart from its block (ADR 0137).
+  const start = of === 'after' ? from : from - owner.nodeSize;
+  const end = of === 'after' ? to + owner.nodeSize : to;
+  const tr = state.tr.replaceWith(
+    start,
+    end,
+    side === 'above' ? [caption, owner] : [owner, caption],
+  );
+  const inCaption = side === 'above' ? start + 1 : start + owner.nodeSize + 1;
+  return tr.setSelection(TextSelection.create(tr.doc, inCaption + caption.content.size));
+}
+
 /**
  * The transaction that uses a hint, or undefined when it is no longer shown or opens the
  * Properties tab instead (ADR 0134), which the host does. A bold line becomes a heading of the
  * level offered, in the default style, and its bold goes: the heading style says how a heading
  * looks.
  */
-export function useHint(state: EditorState, hint: EditorHint): Transaction | undefined {
+export function useHint(
+  state: EditorState,
+  hint: EditorHint,
+  stylesheet: Stylesheet,
+): Transaction | undefined {
   const same = (shown: EditorHint): boolean =>
     shown.key === hint.key && shown.span?.from === hint.span?.from;
   // A hint of the Hints tab need not be on the page (ADR 0152): it is checked against the hints
@@ -560,6 +656,13 @@ export function useHint(state: EditorState, hint: EditorHint): Transaction | und
       tr.replaceWith(0, state.doc.content.size, paragraph.create());
     else tr.delete(current.from, current.to);
     return tr;
+  }
+  if (current?.conversion.type === 'remove-start') {
+    return state.tr.delete(current.from + 1, current.from + 1 + current.conversion.length);
+  }
+  if (current?.conversion.type === 'list') return listFor(state, current, current.conversion.items);
+  if (current?.conversion.type === 'caption') {
+    return captionFor(state, current, current.conversion, stylesheet);
   }
   if (current?.conversion.type !== 'heading') return undefined;
   const heading = state.schema.nodes['heading'];

@@ -13,6 +13,7 @@ import {
   findTitleHints,
   findTypedReferences,
   hasTitleMatter,
+  isRecordHeadingAt,
   resolvePageTemplate,
   typedTarget,
   typedTargets,
@@ -96,9 +97,10 @@ export function documentHints(
   stylesheet: Stylesheet,
 ): readonly { readonly block: number; readonly kind: HintKind; readonly label: string }[] {
   const { blocks } = document;
+  const records = recordContext(document, settings);
   const found = [
-    ...findHints(blocks, stylesheet),
-    ...findRecordHints(blocks, recordContext(document, settings)),
+    ...findHints(blocks, stylesheet, undefined, (at) => isRecordHeadingAt(blocks, records, at)),
+    ...findRecordHints(blocks, records),
     ...findTitleHints(blocks, stylesheet, titleContext(document, settings, stylesheet)),
   ].map((hint) => ({ block: hint.first, kind: hint.kind, label: hint.label }));
   // Typed numbers that a reference can take the place of (ADR 0135), as the editor finds them.

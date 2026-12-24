@@ -599,6 +599,7 @@ Built: as ADR 0172 decides. `fill="- - by-hand"` in a table's annotation is read
 ### B-472: No space between paragraphs of the same style
 
 - size: S
+- release: 0.8.0
 
 A paragraph property that leaves out the space before and after a paragraph beside one of the same style, as "Don't add space between paragraphs of the same style" does in Word. The properties of a record drawn as lines (ADR 0180) then stand close together, with space after the last one; now the text after them stands as close as the lines do. It would also serve lists and addresses. An ADR first, as it is a new property. Found while building B-361.
 
@@ -685,8 +686,11 @@ Hint: the hint of item 330 offers a style with a `lead-in` variant (item 345) on
 - size: XS
 - depends-on: B-330, B-332
 - release: 0.8.0
+- done: 2026-12-24
 
 Hint: consecutive pasted paragraphs that start with the markers of item 332, or with a bullet character that Word writes as text, get the hint "Make list", one hint for the run. A run with markers at more than one indent becomes a nested list. ADR 0023 lists paragraphs with bullet characters as not covered. Split from item 332 on 2026-12-09.
+
+Built: two or more paragraphs in a row that start with list markers get one hint, "Make list". Numbers must count from 1. Indents make a list in a list where the paste keeps them, which plain text does and HTML does not.
 
 <!-- stanza: #efp8ve0ajx -->
 ### B-333: Typed section numbers in headings
@@ -694,8 +698,11 @@ Hint: consecutive pasted paragraphs that start with the markers of item 332, or 
 - size: S
 - depends-on: B-330
 - release: 0.8.0
+- done: 2026-12-24
 
 Typed section numbers in headings: a heading that starts with a number such as `2.3` or `2.3.1` followed by a space gets the hint "Remove number", where the stylesheet numbers headings of that level (ADR 0011). Otherwise the number would be printed twice. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+Built: a heading at a numbered level that starts with a typed number gets the hint "Remove number". A bare whole number, as in "3 ways to start", gets it only when it is the number the heading has. The key of a record is left alone.
 
 <!-- stanza: #fb39vx37ja -->
 ### B-240: The host is busy while a large project loads
@@ -733,8 +740,11 @@ Hint: paragraphs with several spaces or tabs between parts, in the same columns,
 - size: S
 - depends-on: B-330
 - release: 0.8.0
+- done: 2026-12-24
 
 Hint: a paragraph right above or below a figure or a table that starts with a label and a number, such as `Figure 3:` or `Table 2.`, gets the hint "Make caption" (ADR 0102). The conversion drops the typed label and number, since the caption numbers itself, and keeps the rest of the text. Authors type captions by hand, and then the lists of figures and tables (ADR 0103) and references to them miss them. Proposed 2026-12-09 after a look at research on how people use word processors.
+
+Built: a paragraph beside a figure, a table or a view without a caption, such as "Figure 3: The pump house", gets the hint "Make caption". The mark after the number tells it from a sentence such as "Figure 3 shows". The word is the label of the stylesheet, or the English one.
 
 <!-- stanza: #49hccgf1za -->
 ### B-348: Capitals as a style property

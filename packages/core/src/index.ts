@@ -638,3 +638,5 @@ export {
 export type { PlacedProperty } from './references.js';
 export { retargetReferences, type Retargeted, type Retargeting } from './retarget.js';
 export { hasCellStyles, labelledField, valueCellStyle, withValueStyles } from './cell-styles.js';
+export type { TypedListItem } from './typed-structure-hints.js';
+export { isRecordHeadingAt } from './record-hints.js';
