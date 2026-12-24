@@ -1,28 +1,55 @@
-import { checkRecordSet, type DataRecord, type RawValue, type RecordType } from '@stanza/core';
+import {
+  checkRecordSet,
+  type DataRecord,
+  type FieldValue,
+  type RawValue,
+  type RecordType,
+} from '@stanza/core';
 import {
   completeDataRecords,
   readDataFile,
   writeDataFile,
   type DataFileFormat,
 } from '@stanza/format';
-import type { FieldValue, ShownRecord } from '../shared/data-protocol.js';
 
 /**
  * Edits of the records of a data file that Stanza owns (ADR 0112, ADR 0114): a value of one field
  * of one record, or a new record at the end with the next key. The file is read whole and written
  * back in its normal form, as `stanza format` writes it, so an edit never leaves it half written.
- * A file that cannot be read whole is refused and left as it is. The edit is not saved: it waits,
- * as any other edit does, and is saved with `stanza.yaml`.
+ * A file that cannot be read whole is refused. Nothing is saved here: the new text goes back to the
+ * caller.
  */
 
+/** The new text of the file with the place of the record, counted from 1; or why it is refused. */
 export type RecordEdit =
   | { readonly ok: true; readonly text: string; readonly place: number }
   | { readonly ok: false; readonly message: string };
 
+/** A data file that Stanza owns, as the catalogue of the project has it. */
 export interface OwnedFile {
   readonly path: string;
   readonly format: DataFileFormat;
   readonly type: RecordType;
+}
+
+/**
+ * A record as the caller last read it. The file may have changed since, so its key names it
+ * (B-467); the place and the count serve a record whose key is missing or not its own.
+ */
+export interface ShownRecord {
+  /** Its key, when it has one. */
+  readonly key?: string;
+  /** Its place in the file, counted from 1. */
+  readonly place: number;
+  /** How many records the file had. */
+  readonly of: number;
+}
+
+/** A field of a record and the value it gets; an empty value removes the field from the record. */
+export interface RecordFieldChange {
+  readonly record: ShownRecord;
+  readonly field: string;
+  readonly value: FieldValue;
 }
 
 function readWhole(
@@ -44,7 +71,7 @@ function readWhole(
 }
 
 /**
- * The index of the record that the page shows, in the records as they are now: the one with its
+ * The index of the record that the caller means, in the records as they are now: the one with its
  * key, wherever it is. A key that is missing, or that more records have, names none, so then it is
  * the one at its place, as long as no record came or went.
  */
@@ -83,23 +110,22 @@ const isEmpty = (value: FieldValue): boolean =>
   typeof value === 'string' ? value.trim() === '' : value.every((item) => item.trim() === '');
 
 /**
- * The file with the field of the record that the page shows set to `value`; an empty value
- * removes it. The record's other values, its key of Stanza's own and names that are no field are
- * kept.
+ * The file with one field of one record changed. The record's other values, its key of Stanza's own
+ * and names that are no field are kept. A value that does not fit the field is written too, for the
+ * checks to report; a field that the type does not have is refused.
  */
-export function editRecordValue(
+export function setRecordField(
   text: string,
   file: OwnedFile,
-  shown: ShownRecord,
-  field: string,
-  value: FieldValue,
+  change: RecordFieldChange,
 ): RecordEdit {
+  const { record, field, value } = change;
   if (!file.type.fields.some((each) => each.name === field)) {
     return { ok: false, message: `${file.type.name} has no field "${field}".` };
   }
   const read = readWhole(text, file);
   if (!read.ok) return read;
-  const found = indexOf(read.records, file, shown);
+  const found = indexOf(read.records, file, record);
   if (!found.ok) return found;
   const values = new Map<string, RawValue>(read.records[found.index]?.values);
   if (isEmpty(value)) values.delete(field);
@@ -130,11 +156,11 @@ export function addRecord(text: string, file: OwnedFile, generate: () => string)
   return { ok: true, text: writeDataFile(records, file), place: records.length };
 }
 
-/** The file without the record that the page shows. */
-export function removeRecord(text: string, file: OwnedFile, shown: ShownRecord): RecordEdit {
+/** The file without the record. */
+export function removeRecord(text: string, file: OwnedFile, record: ShownRecord): RecordEdit {
   const read = readWhole(text, file);
   if (!read.ok) return read;
-  const found = indexOf(read.records, file, shown);
+  const found = indexOf(read.records, file, record);
   if (!found.ok) return found;
   const records = read.records.filter((_, index) => index !== found.index);
   return { ok: true, text: writeDataFile(records, file), place: found.index + 1 };

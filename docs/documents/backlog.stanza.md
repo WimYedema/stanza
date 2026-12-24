@@ -294,8 +294,11 @@ Built: the skills `.claude/skills/architect` and `.claude/skills/ux-designer`; t
 - size: L
 - depends-on: B-456
 - release: 0.8.0
+- done: 2026-12-24
 
 The architect's first work: name the components and the contract of each, in an ADR, and make each contract a check that fails when it is broken (lint rules on imports, typed entry points, contract tests, the message trace of the webview protocol). `vscode` holds 34,000 of the 86,000 lines and is split first: the host, each webview, and the protocol between them. A task should need only its component and the contracts it uses; the ADR says how that was tried on three or four items of 0.8.0.
+
+Built: ADR 0174 names the components, and `contract-principles` says what a good contract is. Lint rules hold what each part of the extension may import, and `npm run check` fails on a message that is never sent or handled. The edits of the records of a data file moved from the host to `project`, where B-466 can use them; `setRecordField` takes the record, the field and the value by name.
 
 <!-- stanza: #8z9j8zz9vp -->
 ### B-458: The tokens a task cost

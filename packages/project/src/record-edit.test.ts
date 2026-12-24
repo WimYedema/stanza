@@ -2,18 +2,18 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { RecordType } from '@stanza/core';
 import { parseProject } from '@stanza/format';
-import type { ShownRecord } from '../shared/data-protocol.js';
 import {
   addRecord,
-  editRecordValue,
   recordChangeCount,
   removeRecord,
+  setRecordField,
   type OwnedFile,
-} from './record-edit.js';
+  type ShownRecord,
+} from './index.js';
 
 const example = (path: string): string =>
   readFileSync(
-    new URL(`../../../../examples/risk-register/${path}`, import.meta.url),
+    new URL(`../../../examples/risk-register/${path}`, import.meta.url),
     'utf8',
   ).replaceAll('\r\n', '\n');
 
@@ -24,17 +24,19 @@ const RISK = parseProject(example('stanza.yaml')).settings.recordTypes?.find(
 if (RISK === undefined) throw new Error('No type risk.');
 const FILE: OwnedFile = { path: 'data/risks.yaml', format: 'yaml', type: RISK };
 
-/** A risk of the example as the page shows it. */
+/** A risk of the example as the caller last read it. */
 const risk = (place: number): ShownRecord => ({ key: `R-00${String(place)}`, place, of: 4 });
 
-const ok = (result: ReturnType<typeof editRecordValue>): string => {
+const ok = (result: ReturnType<typeof setRecordField>): string => {
   if (!result.ok) throw new Error(result.message);
   return result.text;
 };
 
-describe('editRecordValue', () => {
+describe('setRecordField', () => {
   it('sets a value of one record and writes the file in its normal form', () => {
-    const text = ok(editRecordValue(RISKS, FILE, risk(2), 'status', 'mitigated'));
+    const text = ok(
+      setRecordField(RISKS, FILE, { record: risk(2), field: 'status', value: 'mitigated' }),
+    );
     const before = RISKS.split('\n');
     const after = text.split('\n');
     expect(after).toHaveLength(before.length);
@@ -45,30 +47,44 @@ describe('editRecordValue', () => {
   });
 
   it('writes a value in its canonical form, and removes an empty one', () => {
-    const number = ok(editRecordValue(RISKS, FILE, risk(1), 'cost', ' 30000 '));
+    const number = ok(
+      setRecordField(RISKS, FILE, { record: risk(1), field: 'cost', value: ' 30000 ' }),
+    );
     expect(number).toContain('  cost: 30000\n');
-    const yes = ok(editRecordValue(RISKS, FILE, risk(2), 'insured', 'yes'));
+    const yes = ok(
+      setRecordField(RISKS, FILE, { record: risk(2), field: 'insured', value: 'yes' }),
+    );
     expect(yes.split('- number: R-003')[0]).toContain('  insured: true\n');
-    const removed = ok(editRecordValue(RISKS, FILE, risk(1), 'mitigation', ''));
+    const removed = ok(
+      setRecordField(RISKS, FILE, { record: risk(1), field: 'mitigation', value: '' }),
+    );
     expect(removed).not.toContain('Raise the threshold');
   });
 
   it('keeps a value that does not fit, for the checks to report', () => {
-    const text = ok(editRecordValue(RISKS, FILE, risk(1), 'status', 'wilted'));
+    const text = ok(
+      setRecordField(RISKS, FILE, { record: risk(1), field: 'status', value: 'wilted' }),
+    );
     expect(text).toContain('  status: wilted\n');
   });
 
   it('refuses a field the type does not have, a record that is not there, a broken file', () => {
-    const refused = (result: ReturnType<typeof editRecordValue>): string =>
+    const refused = (result: ReturnType<typeof setRecordField>): string =>
       result.ok ? '' : result.message;
-    expect(refused(editRecordValue(RISKS, FILE, risk(1), 'colour', 'red'))).toBe(
-      'risk has no field "colour".',
-    );
-    expect(refused(editRecordValue(RISKS, FILE, risk(9), 'status', 'open'))).toBe(
-      'data/risks.yaml has no record R-009 any more, so nothing was changed.',
-    );
     expect(
-      refused(editRecordValue('- number: [a: {b: 1}]\n', FILE, risk(1), 'status', 'open')),
+      refused(setRecordField(RISKS, FILE, { record: risk(1), field: 'colour', value: 'red' })),
+    ).toBe('risk has no field "colour".');
+    expect(
+      refused(setRecordField(RISKS, FILE, { record: risk(9), field: 'status', value: 'open' })),
+    ).toBe('data/risks.yaml has no record R-009 any more, so nothing was changed.');
+    expect(
+      refused(
+        setRecordField('- number: [a: {b: 1}]\n', FILE, {
+          record: risk(1),
+          field: 'status',
+          value: 'open',
+        }),
+      ),
     ).toMatch(
       /^data\/risks\.yaml cannot be read whole, so it is not written: .* Fix it as text first\.$/,
     );
@@ -90,7 +106,11 @@ describe('editRecordValue', () => {
     };
     const file: OwnedFile = { path: 'people.csv', format: 'csv', type };
     const text = ok(
-      editRecordValue('name,tags\nAnn,\n', file, { place: 1, of: 1 }, 'tags', ['a', ' ', 'b ']),
+      setRecordField('name,tags\nAnn,\n', file, {
+        record: { place: 1, of: 1 },
+        field: 'tags',
+        value: ['a', ' ', 'b '],
+      }),
     );
     expect(text).toBe('name,tags\nAnn,"a, b"\n');
   });
@@ -113,14 +133,16 @@ describe('removeRecord', () => {
   });
 });
 
-describe('a record that moved since the page showed it (B-467)', () => {
+describe('a record that moved since the caller read it (B-467)', () => {
   const numbers = (text: string): string[] =>
     [...text.matchAll(/^- number: (.*)$/gm)].map((match) => match[1] ?? '');
 
-  it('is found by its key: the record edited or removed is the one that was shown', () => {
+  it('is found by its key: the record edited or removed is the one that was meant', () => {
     const without = ok(removeRecord(RISKS, FILE, risk(1)));
-    // The page still shows R-002 at place 2, where R-003 is by now.
-    const edited = ok(editRecordValue(without, FILE, risk(2), 'status', 'closed'));
+    // The caller still has R-002 at place 2, where R-003 is by now.
+    const edited = ok(
+      setRecordField(without, FILE, { record: risk(2), field: 'status', value: 'closed' }),
+    );
     expect(edited.split('- number: R-003')[0]).toContain('  status: closed\n');
     expect(edited.split('- number: R-003')[1]).not.toContain('closed');
     expect(numbers(ok(removeRecord(without, FILE, risk(2))))).toEqual(['R-003', 'R-004']);
@@ -171,18 +193,22 @@ describe('addRecord', () => {
 });
 
 describe('recordChangeCount', () => {
-  const text = (result: ReturnType<typeof editRecordValue>): string => {
+  const text = (result: ReturnType<typeof setRecordField>): string => {
     if (!result.ok) throw new Error(result.message);
     return result.text;
   };
 
   it('counts each record changed, added or removed once', () => {
     expect(recordChangeCount(RISKS, RISKS, FILE)).toBe(0);
-    const one = text(editRecordValue(RISKS, FILE, risk(2), 'status', 'closed'));
+    const one = text(
+      setRecordField(RISKS, FILE, { record: risk(2), field: 'status', value: 'closed' }),
+    );
     expect(recordChangeCount(RISKS, one, FILE)).toBe(1);
-    const same = text(editRecordValue(one, FILE, risk(2), 'cost', '1'));
+    const same = text(setRecordField(one, FILE, { record: risk(2), field: 'cost', value: '1' }));
     expect(recordChangeCount(RISKS, same, FILE)).toBe(1);
-    const two = text(editRecordValue(same, FILE, risk(1), 'status', 'closed'));
+    const two = text(
+      setRecordField(same, FILE, { record: risk(1), field: 'status', value: 'closed' }),
+    );
     expect(recordChangeCount(RISKS, two, FILE)).toBe(2);
     const added = text(addRecord(RISKS, FILE, () => 'unused0000'));
     expect(recordChangeCount(RISKS, added, FILE)).toBe(1);
