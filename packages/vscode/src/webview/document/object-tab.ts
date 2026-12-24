@@ -15,6 +15,7 @@ import {
   type Table,
   propertyLabel,
   type PropertyName,
+  noteStyleName,
 } from '@stanza/core';
 import {
   termOfLink,
@@ -30,7 +31,7 @@ import {
 import { describeAppearance } from './appearance.js';
 import { el, option, redrawKeepingFocus } from '../shared/dom.js';
 import { styleGroups, styleValue } from './toolbar.js';
-import type { DataSetView } from '../../shared/protocol.js';
+import type { DataSetView, EditedStyleKind } from '../../shared/protocol.js';
 import {
   nameOf,
   readViewBlock,
@@ -87,11 +88,7 @@ export interface ObjectTabHost {
   /** Declares a mark in a style, as the fix of a refusal does (ADR 0026). */
   declareVariant(style: StyleName, mark: VariantMark): void;
   /** Opens the style editor at a style (ADR 0055), at the cell of a mark when one is given (ADR 0107). */
-  editStyle(
-    kind: 'paragraph-style' | 'table-style' | 'break-style',
-    name: StyleName,
-    mark?: VariantMark,
-  ): void;
+  editStyle(kind: EditedStyleKind, name: StyleName, mark?: VariantMark): void;
   /** Opens the data editor at a set or a record type (ADR 0114). */
   openData(target: { readonly set: string } | { readonly recordType: string }): void;
   /** Adds a field to a record type from a line of a record, and saves the project (ADR 0127). */
@@ -873,7 +870,18 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       const command = { type: 'set-note-kind', kind } as const;
       host.answered(command, editor.run(command));
     });
-    return section('Note', row('Kind', choice));
+    const line = el('div', 'inspector-style-line');
+    line.append(
+      row('Kind', choice),
+      button(
+        'Edit style',
+        () => {
+          host.editStyle('note-style', at.style ?? noteStyleName(at.kind));
+        },
+        'Open the style editor at the frame of this kind of note',
+      ),
+    );
+    return section('Note', line);
   }
 
   function documentOf(editor: StanzaEditor): Document | undefined {

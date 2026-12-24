@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import { afterEach, describe, expect, it } from 'vitest';
+import type { StyleName } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
 import { REFRESH_CLASSES, contextClassesKey } from './context-classes.js';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
@@ -78,6 +79,23 @@ function fresh(view: EditorView): string[] {
   view.dispatch(view.state.tr.setMeta(contextClassesKey, REFRESH_CLASSES));
   return classes(view);
 }
+
+describe('the paragraphs of a note (B-435)', () => {
+  it('take the paragraph style of its note style, as in the DOCX', () => {
+    const { editor, view } = open(
+      '---\nstanza-format: 1\ntitle: "T"\n---\n\n> [!WARNING]\n> Hot.\n\n> [!TIP]\n> Cool.\n',
+    );
+    const caption = 'caption' as StyleName;
+    editor.setStylesheet({
+      ...stylesheet,
+      noteStyles: new Map([['warning' as StyleName, { paragraphStyle: caption }]]),
+    });
+    expect(classes(view).map((each) => each.split(' ')[1])).toEqual([
+      'stanza-p-caption',
+      'stanza-p-body',
+    ]);
+  });
+});
 
 describe('the classes of the blocks after edits (item 242)', () => {
   it('are those of a full rebuild after typing, splitting, a new heading and a deleted block', () => {

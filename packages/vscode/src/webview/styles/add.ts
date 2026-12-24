@@ -1,4 +1,10 @@
-import { breakStyles, isStyleName, type StyleName, type Stylesheet } from '@stanza/core';
+import {
+  breakStyles,
+  isStyleName,
+  noteStyles,
+  type StyleName,
+  type Stylesheet,
+} from '@stanza/core';
 import type { StyleKind, StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { el, option } from '../shared/dom.js';
 
@@ -13,9 +19,10 @@ const WORD_OF: Record<StyleKind, string> = {
   'character-style': 'character',
   'table-style': 'table',
   'break-style': 'break',
+  'note-style': 'note',
 };
 
-/** The styles of a kind; the break styles with the built-in one, which a new one can be based on. */
+/** The styles of a kind; the break and note styles with the built-in one, which a new one can be based on. */
 export function stylesOf(stylesheet: Stylesheet, kind: StyleKind): ReadonlyMap<StyleName, unknown> {
   switch (kind) {
     case 'paragraph-style':
@@ -26,6 +33,8 @@ export function stylesOf(stylesheet: Stylesheet, kind: StyleKind): ReadonlyMap<S
       return stylesheet.tableStyles;
     case 'break-style':
       return breakStyles(stylesheet);
+    case 'note-style':
+      return noteStyles(stylesheet);
   }
 }
 

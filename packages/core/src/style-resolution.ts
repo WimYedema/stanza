@@ -1,5 +1,5 @@
-import type { Mark, NoteKind } from './document.js';
-import type { StyleName } from './style-name.js';
+import { NOTE_KINDS, type Mark, type NoteKind } from './document.js';
+import { isStyleName, type StyleName } from './style-name.js';
 import {
   BUILT_IN_BREAK_STYLE,
   BUILT_IN_NOTE_STYLE,
@@ -247,6 +247,27 @@ export function noteStyles(stylesheet: Stylesheet): ReadonlyMap<StyleName, NoteS
   const declared = stylesheet.noteStyles ?? new Map<StyleName, NoteStyle>();
   if (declared.has(DEFAULT_NOTE_STYLE)) return declared;
   return new Map([[DEFAULT_NOTE_STYLE, BUILT_IN_NOTE_STYLE], ...declared]);
+}
+
+/** The name of the style of a kind of note, which is that of the kind. */
+export const noteStyleName = (kind: NoteKind): StyleName => {
+  if (!isStyleName(kind)) throw new Error(`${kind} is no style name.`);
+  return kind;
+};
+
+/**
+ * The note styles as the style editor lists them (B-435): those of the stylesheet, and each kind it
+ * has no style for, as the style it is drawn with, `note`, under its own word.
+ */
+export function noteStylesOfKinds(stylesheet: Stylesheet): ReadonlyMap<StyleName, NoteStyle> {
+  const styles = new Map(noteStyles(stylesheet));
+  for (const kind of NOTE_KINDS) {
+    const name = noteStyleName(kind);
+    if (!styles.has(name)) {
+      styles.set(name, { label: noteKindLabel(kind), basedOn: DEFAULT_NOTE_STYLE });
+    }
+  }
+  return styles;
 }
 
 /** The word that heads a note of a kind when its style gives no label of its own. */

@@ -9,9 +9,11 @@ import {
   DEFAULT_BREAK_STYLE,
   FIGURE_STYLE,
   LIST_STYLES,
+  NOTE_KINDS,
   RECORD_HEADING_STYLE,
   RESERVED_TABLE_STYLE,
   defaultHeadingStyle,
+  resolveNoteStyle,
   resolveTableStyle,
   type HeadingLevel,
   type StyleName,
@@ -40,6 +42,8 @@ interface Context {
   readonly index: number;
   /** The paragraph style of the cells of the table this block is in. */
   readonly cellStyle: StyleName;
+  /** The paragraph style of the note this block is in (ADR 0157). */
+  readonly noteStyle: StyleName | undefined;
   /** The style of the list this block is in. */
   readonly listStyle: StyleName | undefined;
 }
@@ -83,8 +87,14 @@ function blockDecorations(
         // The first paragraph of a list item takes its look from the item.
         if (context.parent.type.name === 'listItem' && context.index === 0) break;
         if (context.parent.type.name === 'listItem' && styleOf(block) === undefined) break;
-        add(block, pos, styleOf(block) ?? BODY_STYLE, paragraphClass);
+        add(block, pos, styleOf(block) ?? context.noteStyle ?? BODY_STYLE, paragraphClass);
         break;
+      case 'note': {
+        const kind = NOTE_KINDS.find((each) => each === block.attrs['kind']) ?? 'note';
+        const { paragraphStyle } = resolveNoteStyle(stylesheet, kind, styleOf(block));
+        inner = { ...inner, noteStyle: paragraphStyle };
+        break;
+      }
       case 'codeBlock':
         add(block, pos, styleOf(block) ?? CODE_STYLE, paragraphClass);
         break;
@@ -128,7 +138,13 @@ function blockDecorations(
     });
   };
 
-  visit(node, start, { parent: doc, index, cellStyle: BODY_STYLE, listStyle: undefined });
+  visit(node, start, {
+    parent: doc,
+    index,
+    cellStyle: BODY_STYLE,
+    noteStyle: undefined,
+    listStyle: undefined,
+  });
   return found;
 }
 

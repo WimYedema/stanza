@@ -134,13 +134,15 @@ export type StylesWebviewMessage =
   /** Opens a document of the project at a top-level block. */
   | { readonly type: 'open-use'; readonly file: string; readonly block: number };
 
-export type StyleKind = 'paragraph-style' | 'character-style' | 'table-style' | 'break-style';
+export type StyleKind =
+  'paragraph-style' | 'character-style' | 'table-style' | 'break-style' | 'note-style';
 
 const STYLE_KINDS: readonly unknown[] = [
   'paragraph-style',
   'character-style',
   'table-style',
   'break-style',
+  'note-style',
 ];
 
 /** A level of a check in `stanza.yaml` (ADR 0110), as core has it. */

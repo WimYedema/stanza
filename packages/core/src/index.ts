@@ -422,6 +422,8 @@ export {
 export {
   breakStyles,
   noteStyles,
+  noteStyleName,
+  noteStylesOfKinds,
   noteKindLabel,
   inheritanceChain,
   markAllowed,

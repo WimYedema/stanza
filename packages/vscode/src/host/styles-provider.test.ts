@@ -720,6 +720,32 @@ describe('the Styles view (ADR 0107)', () => {
     });
   });
 
+  it('writes the style of a kind of note on its first change, based on note (B-435)', async () => {
+    await ready();
+    fromWebview({ type: 'set', path: ['note-styles', 'warning', 'padding'], value: 10 });
+    await settled(() => {
+      expect(world.text).toContain('note-styles:');
+    });
+    const styles = () => parseStylesheet(world.text).stylesheet.noteStyles;
+    expect(styles()?.get('warning' as never)).toEqual({
+      label: 'Warning',
+      basedOn: 'note',
+      paddingPt: 10,
+    });
+    // The style `note` is still the built-in one, until it is changed itself.
+    fromWebview({ type: 'set', path: ['note-styles', 'note', 'padding'], value: 8 });
+    await settled(() => {
+      expect(styles()?.get('note' as never)).toEqual({
+        border: { widthPt: 1, color: { kind: 'token', name: 'note' } },
+        background: { kind: 'token', name: 'note-surface' },
+        paddingPt: 8,
+        spaceAfterPt: 6,
+      });
+      const { colors } = parseStylesheet(world.text).stylesheet.tokens;
+      expect([colors.get('note'), colors.get('note-surface')]).toEqual(['#8C8C8C', '#F2F2F2']);
+    });
+  });
+
   it('writes the built-in break on its first change, so that it keeps its * * * (ADR 0117, 0139)', async () => {
     await ready();
     fromWebview({ type: 'set', path: ['break-styles', 'break', 'label'], value: 'Scene' });

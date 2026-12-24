@@ -11,6 +11,9 @@ import {
   TOC_STANZA_KIND,
   breakStyles,
   defaultHeadingStyle,
+  noteStylesOfKinds,
+  resolveNoteStyle,
+  noteStyleName,
   readTocOptions,
   resolveBreakStyle,
   resolveTableStyle,
@@ -51,6 +54,8 @@ export interface StyleUsage {
   readonly tableStyles: ReadonlyMap<StyleName, readonly StyleUse[]>;
   /** The break styles, with the built-in one when the file leaves it out (ADR 0117). */
   readonly breakStyles: ReadonlyMap<StyleName, readonly StyleUse[]>;
+  /** The note styles, with every kind of note, also one the file has no style for (ADR 0157). */
+  readonly noteStyles: ReadonlyMap<StyleName, readonly StyleUse[]>;
 }
 
 /** The uses of one family of styles. A use also counts for every base of the style, as inherited. */
@@ -93,6 +98,7 @@ export function styleUsage(
   const characters = new Uses(stylesheet.characterStyles);
   const tables = new Uses(stylesheet.tableStyles);
   const breaks = new Uses(breakStyles(stylesheet));
+  const notes = new Uses(noteStylesOfKinds(stylesheet));
 
   for (const { path: file, document } of documents) {
     const place = (path: string, id: NodeId | undefined) => ({
@@ -201,6 +207,27 @@ export function styleUsage(
           paragraphs.add(line, { kind: 'default', ...place(path, id) });
           break;
         }
+        case 'note': {
+          // Its paragraphs take the note style's paragraph style, and its label a character style.
+          notes.add(block.style ?? noteStyleName(block.kind), { kind, ...place(path, id) });
+          const { labelStyle, paragraphStyle } = resolveNoteStyle(
+            stylesheet,
+            block.kind,
+            block.style,
+          );
+          if (labelStyle !== undefined) {
+            characters.add(labelStyle, { kind: 'default', ...place(path, id) });
+          }
+          block.blocks.forEach((child, index) => {
+            const childPath = `${path}.blocks[${String(index)}]`;
+            if (child.type === 'paragraph' && child.style === undefined) {
+              const text = paragraphStyle ?? BODY_STYLE;
+              paragraphs.add(text, { kind: 'default', ...place(childPath, child.id) });
+              marks(child.content, childPath, child.id);
+            } else visit(child, childPath, false);
+          });
+          break;
+        }
         case 'stanza':
           if (block.kind === TOC_STANZA_KIND) {
             const { depth, of, terms } = readTocOptions(block.text).options;
@@ -235,5 +262,6 @@ export function styleUsage(
     characterStyles: characters.byStyle,
     tableStyles: tables.byStyle,
     breakStyles: breaks.byStyle,
+    noteStyles: notes.byStyle,
   };
 }

@@ -33,6 +33,15 @@ import {
   isZoomSetting,
 } from './document.js';
 
+/** The kinds of style that the document editor opens the style editor at. */
+export type EditedStyleKind = 'paragraph-style' | 'table-style' | 'break-style' | 'note-style';
+
+const isEditedStyleKind = (kind: unknown): kind is EditedStyleKind =>
+  kind === 'paragraph-style' ||
+  kind === 'table-style' ||
+  kind === 'break-style' ||
+  kind === 'note-style';
+
 export type WebviewMessage =
   | { readonly type: 'ready' }
   /** The document was painted read-only or editable for the first time; the host takes the time (ADR 0101). */
@@ -157,7 +166,7 @@ export type WebviewMessage =
   | {
       readonly type: 'edit-styles';
       readonly style?: {
-        readonly kind: 'paragraph-style' | 'table-style' | 'break-style';
+        readonly kind: EditedStyleKind;
         readonly name: string;
       };
       readonly mark?: VariantMark;
@@ -439,9 +448,7 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       if (style === undefined) return { type: 'edit-styles' };
       if (!isRecord(style)) return undefined;
       const { kind, name } = style;
-      if (kind !== 'paragraph-style' && kind !== 'table-style' && kind !== 'break-style') {
-        return undefined;
-      }
+      if (!isEditedStyleKind(kind)) return undefined;
       if (typeof name !== 'string' || name.length === 0 || name.length > MAX_NAME_LENGTH) {
         return undefined;
       }

@@ -15,6 +15,7 @@ import {
   RECORD_FIELDS_CLASS,
   characterClass,
   markClass,
+  noteClass,
   tableClass,
 } from '@stanza/css';
 import {
@@ -564,11 +565,17 @@ const NoteNode = Node.create({
   parseHTML: () => [{ tag: 'aside.stanza-note' }],
   renderHTML: ({ node, HTMLAttributes }) => {
     const kind = String(node.attrs['kind']);
+    const own: unknown = node.attrs['style'];
     return [
       'aside',
       {
         ...HTMLAttributes,
-        class: [HTMLAttributes['class'], 'stanza-note', `stanza-note-${kind}`]
+        class: [
+          HTMLAttributes['class'],
+          'stanza-note',
+          noteClass(kind),
+          typeof own === 'string' ? noteClass(own) : '',
+        ]
           .filter((each) => typeof each === 'string' && each !== '')
           .join(' '),
         'data-label': NOTE_LABELS[kind] ?? 'Note',
