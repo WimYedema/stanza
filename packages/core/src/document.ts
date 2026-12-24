@@ -51,10 +51,25 @@ interface BlockBase {
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
+/**
+ * What a heading says of the headings one level below it: that they are records (ADR 0176), of a
+ * record type, in a set.
+ */
+export interface HeadingRecords {
+  /** The name of their record type. */
+  readonly type: string;
+  /** The name of their set; the set of the type when it is left out. */
+  readonly set?: string;
+  /** The rich-text field that holds their text, for a type with more than one. */
+  readonly body?: string;
+}
+
 export interface Heading extends BlockBase {
   readonly type: 'heading';
   readonly level: HeadingLevel;
   readonly content: readonly Inline[];
+  /** Set when the headings one level below it are records (ADR 0176). */
+  readonly records?: HeadingRecords;
 }
 
 export interface Paragraph extends BlockBase {

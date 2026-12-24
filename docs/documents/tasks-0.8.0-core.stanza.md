@@ -18,6 +18,7 @@ The tasks of this component, made by the architect from the backlog items of the
 - size: M
 - items: B-413
 - contracts: core
+- done: 2026-12-24
 
 The ADR of B-413 and the model that follows from it. The product owner decides the ADR before the code starts. It settles:
 
@@ -27,6 +28,8 @@ The ADR of B-413 and the model that follows from it. The product owner decides t
 - what Create data set offers on a heading, there and in B-414.
 
 In `core`: the heading holds its record type, and `recordSections` finds the records under one heading as well as those of a whole document, so that `format`, the editor and the hints keep one definition.
+
+Built: ADR 0176, `records` on a heading, and `recordAreas`, which gives each part of a document whose headings are records, with what is wrong with the others. `recordSections` takes such a part as well as a document type, so its callers did not change. The set is named by the heading, not by a source in the catalogue as B-413 had it.
 
 <!-- stanza: #91q7eemfdw -->
 ## W-20: The hint finds sections that could have properties
