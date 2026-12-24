@@ -836,7 +836,6 @@ function buildTable(
     style: wordStyleId(styleName),
     tableLook: {
       firstRow: hasHeader,
-      // Said also when there is none: LibreOffice takes a look without it to have one.
       firstColumn: table.headerColumn === true && header !== undefined,
       noHBand: resolved?.bandedRows === undefined,
       noVBand: true,

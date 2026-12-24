@@ -553,7 +553,7 @@ Tables, merge repeated values: `merge-repeats` on a column merges adjacent equal
 
 23-12-2026: Agreed: it is the grouping of a view, in one ADR with B-206 and B-463.
 
-Built: a view groups its rows by a field with `group` (ADR 0184), drawn as merged cells in a first column with `as: cells`: `rowspan` in the editor and `vMerge` in the DOCX. The rows written in the file stay flat. The first column of a grid was also drawn as a label column in LibreOffice, since the table look did not say that it has none; it says so now.
+Built: a view groups its rows by a field with `group` (ADR 0184), drawn as merged cells in a first column with `as: cells`: `rowspan` in the editor and `vMerge` in the DOCX. The rows written in the file stay flat. The first column of a grid was also drawn as a label column in LibreOffice, which reads the look of a table from bits that the DOCX did not have; it has them now.
 
 <!-- stanza: #m3cnh7cqx9 -->
 ### B-169: Tables, merged cells
