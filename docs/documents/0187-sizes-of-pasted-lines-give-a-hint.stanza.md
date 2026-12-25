@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Sizes of pasted lines give a hint"
 type: "adr"
+decided: "2026-12-25"
 items:
   - "B-376"
 number: "0187"
@@ -12,7 +13,7 @@ packages:
 refines:
   - "0023"
   - "0132"
-status: "Proposed"
+status: "Accepted"
 summary: "A pasted line that is larger than the text around it gets the hint \"Make heading\", with a level from its size; the size itself still does not reach the document."
 topic: "Editor"
 ---
