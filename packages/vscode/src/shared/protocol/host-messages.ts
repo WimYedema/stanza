@@ -4,7 +4,7 @@
  */
 import { type Reason, isReason } from '../common-protocol.js';
 import { NODE_ID, isRecord, isStringList } from './checks.js';
-import { type DroppedImage, parseImages } from './images.js';
+import { type DroppedImage, parseDropped, parseImages } from './images.js';
 import {
   type ReviewRoundView,
   type ReviewThreadView,
@@ -137,7 +137,7 @@ export type HostMessage =
   | {
       readonly type: 'figure-images';
       readonly images: Readonly<Record<string, string>>;
-      /** The images that failed the check, left out; the others are shown. */
+      /** The images the host left out, or that failed the check (B-250); the others are shown. */
       readonly dropped?: readonly DroppedImage[];
     }
   | { readonly type: 'defaults'; readonly defaults: Defaults }
@@ -333,11 +333,13 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     case 'figure-images': {
       // Only figures have diagrams among them.
       const parsed = parseImages(value['images'], value['type'] === 'figure-images');
-      if (parsed === undefined) return undefined;
+      const left = parseDropped(value['dropped']);
+      if (parsed === undefined || left === undefined) return undefined;
+      const dropped = [...left, ...parsed.dropped];
       return {
         type: value['type'],
         images: parsed.images,
-        ...(parsed.dropped.length > 0 ? { dropped: parsed.dropped } : {}),
+        ...(dropped.length > 0 ? { dropped } : {}),
       };
     }
     case 'used-ids': {

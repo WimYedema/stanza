@@ -132,6 +132,22 @@ describe('a reference with computed text (ADR 0102)', () => {
   });
 });
 
+describe('a heading with a reference with computed text', () => {
+  it('is offered with the number that the page shows, and found by it (B-250)', () => {
+    const document = parse(
+      `---\nstanza-format: 2\n---\n\n<!-- stanza: #a1b2c3d4e5 -->\n# Parts of ![figure](stanza:number:k7m2q9x4zb)\n\n${FIGURE}\n\n<!-- stanza: #b1b2c3d4e5 -->\n# After ![number](stanza:number:a1b2c3d4e5)\n`,
+    );
+    const offered = suggestReferences(document, '', stylesheet);
+    expect(offered.map((each) => each.text)).toEqual([
+      'Parts of figure 1',
+      'Figure 1: The pump.',
+      'After 1',
+    ]);
+    const found = suggestReferences(document, 'parts of figure 1', stylesheet);
+    expect(found[0]).toMatchObject({ id: 'a1b2c3d4e5', match: 'title' });
+  });
+});
+
 describe('the lines of the blocks', () => {
   it('count a figure or table and its caption as one block, as the document does', () => {
     expect(blockStartLines(SOURCE)).toEqual([5, 11]);
