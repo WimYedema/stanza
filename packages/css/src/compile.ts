@@ -118,6 +118,10 @@ class Compiler {
     if (props.underline !== undefined) {
       into.set('text-decoration', props.underline ? 'underline' : 'none');
     }
+    if (props.capitals !== undefined) {
+      into.set('text-transform', props.capitals === 'all' ? 'uppercase' : 'none');
+      into.set('font-variant-caps', props.capitals === 'small' ? 'small-caps' : 'normal');
+    }
     const color = props.color === undefined ? undefined : this.color(props.color);
     if (color !== undefined) into.set('color', color);
     const highlight = props.highlight === undefined ? undefined : this.color(props.highlight);

@@ -376,6 +376,7 @@ export {
   coverEntries,
   coverImagePaths,
   type Alignment,
+  type Capitals,
   type BandedRows,
   type Border,
   type BreakStyle,

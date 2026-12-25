@@ -1,4 +1,4 @@
-import type { ParagraphProps, TextProps } from './stylesheet.js';
+import type { Capitals, ParagraphProps, TextProps } from './stylesheet.js';
 
 /**
  * The properties that a stylesheet file can set, in one list: the name in the file, the kind of
@@ -80,6 +80,9 @@ export interface ParagraphProperty extends StyleProperty {
 
 export const ALIGNMENT_VALUES: readonly string[] = ['left', 'center', 'right', 'justify'];
 
+/** `none` switches off the capitals of a base style (ADR 0186). */
+const CAPITALS_VALUES: readonly Capitals[] = ['all', 'small', 'none'];
+
 const pt = (range: NumberRange): PropertyType => ({ kind: 'number', unit: 'pt', range });
 const flag: PropertyType = { kind: 'boolean' };
 
@@ -113,6 +116,7 @@ export const TEXT_PROPERTIES: readonly TextProperty[] = [
   text('bold', 'bold', flag),
   text('italic', 'italic', flag),
   text('underline', 'underline', flag),
+  text('capitals', 'capitals', { kind: 'choice', values: CAPITALS_VALUES }),
   text('color', 'color', { kind: 'color' }),
   text('highlight', 'highlight', { kind: 'color' }),
 ];

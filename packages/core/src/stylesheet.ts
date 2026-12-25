@@ -11,12 +11,19 @@ export type FontValue =
   | { readonly kind: 'families'; readonly families: readonly string[] }
   | { readonly kind: 'token'; readonly name: string };
 
+/**
+ * How the letters of a text are drawn (ADR 0186): all as capitals, the small ones as small
+ * capitals, or as typed. The text itself keeps the letters that were typed.
+ */
+export type Capitals = 'all' | 'small' | 'none';
+
 export interface TextProps {
   readonly font?: FontValue;
   readonly sizePt?: number;
   readonly bold?: boolean;
   readonly italic?: boolean;
   readonly underline?: boolean;
+  readonly capitals?: Capitals;
   readonly color?: ColorValue;
   readonly highlight?: ColorValue;
 }

@@ -133,6 +133,14 @@ export class Looks {
       if (bold !== undefined) next.bold = bold;
       const italic = toggle(properties, 'i');
       if (italic !== undefined) next.italic = italic;
+      const all = toggle(properties, 'caps');
+      const small = toggle(properties, 'smallCaps');
+      // Word draws all capitals where both are on.
+      if (all === true) next.capitals = 'all';
+      else if (small === true)
+        next.capitals = next.capitals === 'all' && all === undefined ? 'all' : 'small';
+      else if (all === false && next.capitals === 'all') next.capitals = 'none';
+      else if (small === false && next.capitals === 'small') next.capitals = 'none';
       const color = this.color(childOf(properties, 'color'));
       if (color !== undefined) next.color = color;
       return next;

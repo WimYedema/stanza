@@ -84,6 +84,21 @@ function addPageBreaks(files: Files, pageBreaks: ReadonlyMap<string, boolean>): 
   files['word/styles.xml'] = strToU8(text);
 }
 
+/**
+ * All capitals and small capitals are two properties in Word, and the library writes only one of
+ * them. A style gets both, so that it also switches off the other one of the style it is based on
+ * (ADR 0186).
+ */
+function pairCapitals(files: Files): void {
+  const styles = files['word/styles.xml'];
+  if (styles === undefined) return;
+  files['word/styles.xml'] = strToU8(
+    strFromU8(styles)
+      .replace(/(?<!<w:caps[^>]*\/>)<w:smallCaps/g, '<w:caps w:val="0"/><w:smallCaps')
+      .replace(/<w:caps[^>]*\/>(?!<w:smallCaps)/g, '$&<w:smallCaps w:val="0"/>'),
+  );
+}
+
 /** The bits of `w:val` for each part of a table's look, as Word writes them. */
 const LOOK_BITS: readonly (readonly [string, number])[] = [
   ['firstRow', 0x0020],
@@ -243,6 +258,7 @@ export function finishPackage(bytes: Uint8Array, options: FinishOptions): Uint8A
   const { timestamp } = options;
   const files = unzipSync(bytes);
   addPageBreaks(files, options.pageBreaks);
+  pairCapitals(files);
   alignTocPageNumbers(files, options.textWidthTwips);
   addLookBits(files);
   if (options.protection === 'comments') addReviewProtection(files);

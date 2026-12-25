@@ -96,6 +96,7 @@ export function checkStylesheetLooks(stylesheet: Stylesheet): readonly Diagnosti
     (a.bold ?? false) === (b.bold ?? false) &&
     (a.italic ?? false) === (b.italic ?? false) &&
     (a.underline ?? false) === (b.underline ?? false) &&
+    (a.capitals ?? 'none') === (b.capitals ?? 'none') &&
     Math.abs((a.sizePt ?? FALLBACK_SIZE_PT) - (b.sizePt ?? FALLBACK_SIZE_PT)) < SIZE_STEP_PT;
 
   const page = pageStyles(stylesheet);

@@ -15,7 +15,7 @@ import { wordStyleId, wordStyleName } from './style-ids.js';
 /** What a run needs on top of its paragraph: at most a character style and explicit properties. */
 export type RunFormat = { readonly style?: string } & IRunStylePropertiesOptions;
 
-const TOGGLES = ['bold', 'italics'] as const;
+const TOGGLES = ['bold', 'italics', 'allCaps', 'smallCaps'] as const;
 
 const capitalized = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -56,10 +56,16 @@ function canonicalMarks(
   };
 }
 
+/** What a run has that its paragraph has not, with capitals of the paragraph it lacks as `false`. */
 function different(
-  full: IRunStylePropertiesOptions,
+  run: IRunStylePropertiesOptions,
   base: IRunStylePropertiesOptions,
 ): IRunStylePropertiesOptions {
+  const full: IRunStylePropertiesOptions = {
+    ...(base.allCaps === true ? { allCaps: false } : {}),
+    ...(base.smallCaps === true ? { smallCaps: false } : {}),
+    ...run,
+  };
   const keys = Object.keys(full) as (keyof IRunStylePropertiesOptions)[];
   return Object.fromEntries(
     keys
@@ -69,8 +75,8 @@ function different(
 }
 
 /**
- * Word combines a bold or italic that is on in the paragraph style with the same property in a
- * character style by an exclusive or, and a character style cannot switch such a property off.
+ * Word combines a bold, italic or capitals that is on in the paragraph style with the same property
+ * in a character style by an exclusive or, and a character style cannot switch such a property off.
  * This is the one place where the output carries explicit run properties.
  */
 export function splitToggles(

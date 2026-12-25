@@ -28,6 +28,12 @@ describe('runProps', () => {
     });
   });
 
+  it('writes capitals as one of the two properties of Word (ADR 0186)', () => {
+    expect(runProps(tokens, { capitals: 'all' })).toEqual({ allCaps: true });
+    expect(runProps(tokens, { capitals: 'small' })).toEqual({ smallCaps: true });
+    expect(runProps(tokens, { capitals: 'none' })).toEqual({ allCaps: false });
+  });
+
   it('uses the first family of a list and writes highlight as shading', () => {
     expect(
       runProps(tokens, {

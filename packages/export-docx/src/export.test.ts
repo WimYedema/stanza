@@ -62,6 +62,39 @@ afterEach(() => {
 });
 
 describe('exportDocx', () => {
+  describe('capitals (ADR 0186)', () => {
+    const sheet = parseStylesheet(
+      STYLESHEET_TEXT.replace('  body:\n', '  body:\n    capitals: all\n').replace(
+        /^character-styles:\n/m,
+        '  small: { based-on: body, capitals: small }\n  plain: { based-on: body, capitals: none }\ncharacter-styles:\n  typed: { capitals: none }\n  little: { capitals: small }\n',
+      ),
+    ).stylesheet;
+    const styleOf = (xml: string, id: string): string =>
+      new RegExp(`<w:style [^>]*w:styleId="${id}".*?</w:style>`, 's').exec(xml)?.[0] ?? '';
+
+    it('are written with both properties in a style, so that it switches off those of its base', async () => {
+      const { stylesXml } = await build('Text.\n', sheet);
+      expect(styleOf(stylesXml, 'Normal')).toMatch(/<w:caps\/><w:smallCaps w:val="0"\/>/);
+      expect(styleOf(stylesXml, 'Small')).toMatch(/<w:caps w:val="0"\/><w:smallCaps\/>/);
+      expect(styleOf(stylesXml, 'Plain')).toMatch(
+        /<w:caps w:val="(?:0|false)"\/><w:smallCaps w:val="0"\/>/,
+      );
+    });
+
+    it('of a paragraph are switched off in the run itself, which a character style cannot do', async () => {
+      const { documentXml, stylesXml } = await build(
+        'NASA and <span class="typed">typed</span> and <span class="little">little</span>.\n',
+        sheet,
+      );
+      expect(documentXml).toMatch(/<w:rPr><w:caps w:val="(?:0|false)"\/><\/w:rPr><w:t[^>]*>typed/);
+      expect(documentXml).toMatch(
+        /<w:rStyle w:val="NormalLittle"\/><w:caps w:val="(?:0|false)"\/><\/w:rPr><w:t[^>]*>little/,
+      );
+      expect(styleOf(stylesXml, 'NormalLittle')).toContain('<w:smallCaps/>');
+      expect(documentXml).toContain('NASA and ');
+    });
+  });
+
   it('exports resolved scheme destinations deterministically, leaving source links unchanged', async () => {
     const document = read(
       '- [ticket](jira://PROJ-123)\n\n<!-- stanza: #aaaaaaaaaa -->\n| H |\n| --- |\n| [item](jira://PROJ-456) |\n',
