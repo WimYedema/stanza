@@ -68,7 +68,12 @@ import { checkCommand, runCommand, type CommandResult, type EditorCommand } from
 import { columnPlace, type ColumnPlace } from './commands/tables.js';
 import { TableEnter, TABLE_OFFER_CLASS, type TableColumnRequest } from './table-enter.js';
 import { editorContext, type EditorContext } from './context.js';
-import { ContextClasses, REFRESH_CLASSES, contextClassesKey } from './context-classes.js';
+import {
+  ContextClasses,
+  NEW_PAGE_CSS,
+  REFRESH_CLASSES,
+  contextClassesKey,
+} from './context-classes.js';
 import { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
 import {
   CAPTION_NUMBER_CLASS,
@@ -824,6 +829,7 @@ function compile(stylesheet: Stylesheet): { css: string; diagnostics: readonly D
             FIGURE_CSS(SCOPE_CLASS),
             CAPTION_CSS,
             SELECTION_PATH_CSS(SCOPE_CLASS),
+            NEW_PAGE_CSS(SCOPE_CLASS),
             BREAK_CSS(SCOPE_CLASS),
             NUMBER_REF_CSS(SCOPE_CLASS),
             PROPERTY_REF_CSS(SCOPE_CLASS),

@@ -1,5 +1,5 @@
-import { captionOf, numberCaptions } from './captions.js';
-import { inlineText, type Document, type HeadingLevel, type Inline } from './document.js';
+import { captionOf, drawnText, numberCaptions, numberTargets } from './captions.js';
+import type { Document, HeadingLevel } from './document.js';
 import { numberHeadings } from './heading-numbering.js';
 import type { NodeId } from './ids.js';
 import { rowTarget } from './references.js';
@@ -20,7 +20,7 @@ export interface ReferenceSuggestion {
   /** The level of the heading, or of the heading the figure or table is under, plus one. */
   readonly level: HeadingLevel;
   /**
-   * The plain text of the heading, which is also what a reference to it says when nothing was
+   * The text of the heading as it is drawn, with the number that a reference in it shows, which is also what a reference to it says when nothing was
    * selected; for a figure or table, its number and caption: "Figure 2: The pump house".
    */
   readonly text: string;
@@ -32,8 +32,6 @@ export interface ReferenceSuggestion {
   /** Absent when nothing was looked for, or when nothing matched and all headings are given. */
   readonly match?: SuggestionMatch;
 }
-
-const plainText = (content: readonly Inline[]): string => content.map(inlineText).join('');
 
 /** Lower case, one space between words, and no punctuation around the whole. */
 const normalized = (text: string): string =>
@@ -83,7 +81,9 @@ export function suggestReferences(
 ): readonly ReferenceSuggestion[] {
   const wanted = normalized(query);
   const all: ReferenceSuggestion[] = [];
-  const numbers = numberCaptions(document, stylesheet).byIndex;
+  const captions = numberCaptions(document, stylesheet);
+  const numbers = captions.byIndex;
+  const targets = numbersHeadings(stylesheet) ? numberTargets(document, stylesheet) : captions.byId;
   const headingNumbers = numbersHeadings(stylesheet)
     ? numberHeadings(document, stylesheet).labels
     : [];
@@ -93,11 +93,11 @@ export function suggestReferences(
     const number = numbers[index];
     const headingNumber = headingNumbers[index];
     const captioned = captionOf(block);
-    const caption = captioned === undefined ? undefined : plainText(captioned).trim();
+    const caption = captioned === undefined ? undefined : drawnText(captioned, targets).trim();
     if (block.id === undefined || (block.type !== 'heading' && number === undefined)) continue;
     const text =
       block.type === 'heading'
-        ? plainText(block.content).trim()
+        ? drawnText(block.content, targets).trim()
         : `${number?.text ?? ''}: ${caption ?? ''}`;
     const match =
       wanted === ''

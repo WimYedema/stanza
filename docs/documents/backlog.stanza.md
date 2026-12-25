@@ -1011,8 +1011,13 @@ Built (ADR 0156): Ctrl and the wheel over the desk of the document editor, and a
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-24
 
 GitHub issue #46, 2026-12-09. Some page breaks need no page model: before a heading whose style has `page-break-before`, after a cover, and where a page template changes. Draw a line across the sheet there, with "New page" in the margin, so the author sees where a page starts for certain. Approximate guides every page height, with page numbers, are the open decision of B-173 (ADR 0058) and stay there; this item does not wait for it.
+
+Design: a solid line across the sheet, in the space above the block, with "New page" above it in the right margin; the left margin holds the tag of the selected block and its hints. It is solid because the break is certain, so that approximate guides (ADR 0058) can be dashed. It is part of the page's look, not of the text, and changes no file.
+
+Built: the line is above every heading, paragraph, code block and figure of the text whose style has `page-break-before`, its own or inherited, as in the DOCX. The first block has none, unless a title block stands before it. A style with less than 14 pt of space above gets that much in the editor, so that the line touches no text. The cover needs no line, as it is a sheet of its own, and a document has one page template, so none changes inside it. A list item whose style starts a new page has no line yet.
 
 <!-- stanza: #ntvwen8dhv -->
 ### B-420: Notes and warnings, design and ADR first
@@ -1681,8 +1686,11 @@ The page number of a heading, figure or table in the text, "see page 12", as `st
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-24
 
 Two loose ends of figures found in review (PR #16): the editor gets the images of a document as data URLs within one budget for the whole document, so a picked image that fits on its own can be left out on reload with "not shown" and no message; warn when an image is left out, or send images in parts. And the reference list shows a reference with computed text in a heading by its label, where the page and the table of contents show its number; use the drawn text there too.
+
+Built: the host names the images that do not fit in its message, and the editor says which they are, that the images of the document are too large together, and that the DOCX has them all. The reference list shows the text of a heading or caption as it is drawn, and finds it by that text.
 
 <!-- stanza: #t4bcqbp8xk -->
 ### B-462: Easily re-order rows/columns in a table
