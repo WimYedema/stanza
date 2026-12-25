@@ -19,6 +19,7 @@ import {
 import { FORM_STRUCTURE, cellText, formOf, matchFields } from '../forms.js';
 import { NO_BLOCK, type Plan, done, fromCommand, isRefusal, refuse } from './plan.js';
 import { insertBlock } from './blocks.js';
+import { columnBeside, movableRows, moveColumn, moveRows } from '../move-cells.js';
 import { groupRowCount, groupRowProblem, holdsRecordsNode, rowKindOf } from '../marked-rows.js';
 import { rangeWithCaption } from '../captions.js';
 import type { EditorCommand } from '../commands.js';
@@ -336,6 +337,54 @@ function planMarkedRow(
   }
 }
 
+/** The row at the cursor, or the selected rows, one up or down (ADR 0185). */
+function planMoveRow(state: EditorState, direction: 'up' | 'down'): Plan {
+  const { table, tableStart, top, bottom } = selectedRect(state);
+  const { first, end } = movableRows(table);
+  if (top < first) return refuse('header-row', 'The header row stays first.');
+  if (bottom > end) return refuse('not-applicable', 'The footer row stays last.');
+  if (direction === 'up' && top === first) return refuse('first-row', 'First row');
+  if (direction === 'down' && bottom === end) return refuse('last-row', 'Last row');
+  const tr = moveRows(
+    state,
+    tableStart - 1,
+    top,
+    bottom,
+    direction === 'up' ? top - 1 : bottom + 1,
+  );
+  return tr === undefined ? refuse('not-applicable', 'This cannot be done here.') : done(tr);
+}
+
+/** A column of the table with an ID one to the left or the right (ADR 0185). */
+export function planMoveColumn(
+  state: EditorState,
+  command: Extract<EditorCommand, { type: 'move-column' }>,
+): Plan {
+  let found: { node: EditorNode; pos: number } | undefined;
+  state.doc.descendants((node, pos) => {
+    if (found !== undefined) return false;
+    if (node.type.name === 'table' && node.attrs['id'] === command.table) found = { node, pos };
+    return found === undefined;
+  });
+  if (found === undefined) return refuse('not-applicable', 'The table is not in the document.');
+  const { node, pos } = found;
+  const { column, direction } = command;
+  if (node.attrs['form'] != null) {
+    return refuse('not-applicable', 'The columns of a form stay where they are.');
+  }
+  if (!Number.isInteger(column) || column < 0 || column >= (node.firstChild?.childCount ?? 0)) {
+    return refuse('invalid-argument', 'The table has no such column.');
+  }
+  const to = columnBeside(node, column, direction, command.recordTypes ?? []);
+  const tr = to === undefined ? undefined : moveColumn(state, pos, column, to);
+  return tr === undefined
+    ? refuse(
+        'not-applicable',
+        direction === 'left' ? 'It is the first column.' : 'It is the last column.',
+      )
+    : done(tr);
+}
+
 export function planTable(state: EditorState, command: EditorCommand): Plan {
   if (!isInTable(state)) return refuse('not-applicable', NOT_IN_TABLE);
   const rect = selectedRect(state);
@@ -349,6 +398,8 @@ export function planTable(state: EditorState, command: EditorCommand): Plan {
     );
   }
   switch (command.type) {
+    case 'move-row':
+      return planMoveRow(state, command.direction);
     case 'toggle-group-rows':
     case 'toggle-footer-row':
       return planMarkedRow(state, command.type);

@@ -1706,6 +1706,8 @@ For non-table dataset, I'm not sure, perhaps re-ordering in the Data Editor only
 
 24-12-2026: Design: `design-moving-rows-and-columns`, agreed, and ADR 0185. The rest of Alt+Up and Alt+Down, on a paragraph or a list item, is no part of it.
 
+Built, first part: rows and columns in the document editor. Still to build: the records in the Data Editor and the outline.
+
 <!-- stanza: #fpgzkzes2t -->
 ### B-487: A Markdown table pasted as text becomes a table
 

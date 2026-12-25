@@ -81,6 +81,7 @@ describe('the column menu', () => {
     const setUp = vi.fn();
     const align = vi.fn();
     const fill = vi.fn();
+    const move = vi.fn();
     const menu = createColumnMenu(root, {
       table: () => table,
       recordTypes: () => [PERSON],
@@ -89,6 +90,7 @@ describe('the column menu', () => {
       back: () => undefined,
       align,
       fill,
+      move,
     });
     const request: ColumnMenuRequest = {
       table: 'tb00000001',
@@ -97,23 +99,32 @@ describe('the column menu', () => {
       anchor,
       ownKeys: true,
       typed: table.recordType !== undefined,
+      canMove: { left: true, right: false },
     };
     menu.open(request);
     const item = (label: string): HTMLButtonElement | undefined =>
       [...root.querySelectorAll('button')].find((button) => button.textContent === label);
-    return { root, choose, setUp, align, fill, request, item };
+    return { root, choose, setUp, align, fill, move, request, item };
   }
 
   it('offers the alignment on a table of data, and Show keys no more (ADR 0154, B-447)', () => {
     const typed: Table = { ...TABLE, recordType: 'risk' };
     const menu = opened(typed);
     expect([...menu.root.querySelectorAll('button')].map((each) => each.textContent)).toEqual([
+      'Move left',
       'Align left',
       'Align center',
       'Align right',
       'Align as the style does ✓',
       'Space to fill in',
     ]);
+  });
+
+  it('moves the column, and has no Move right on the last one (ADR 0185)', () => {
+    const { item, move, request } = opened();
+    expect(item('Move right')).toBeUndefined();
+    item('Move left')?.click();
+    expect(move).toHaveBeenCalledWith(request, 'left');
   });
 
   it('makes a column space to fill in by hand, and marks it (ADR 0172)', () => {

@@ -205,6 +205,7 @@ function setReady(value: boolean): void {
 const {
   say,
   tell,
+  offer,
   answered: answeredAtCursor,
   declared,
 } = createNotices(notices, send, (command) => editor?.run(command), {
@@ -278,6 +279,17 @@ const columnMenu = createColumnMenu(element('column-menu'), {
       table: request.table,
       column: request.column,
       byHand,
+    } as const;
+    answered(command, editor.run(command));
+    editor.focus();
+  },
+  move: (request, direction) => {
+    if (editor === undefined) return;
+    const command = {
+      type: 'move-column',
+      table: request.table,
+      column: request.column,
+      direction,
     } as const;
     answered(command, editor.run(command));
     editor.focus();
@@ -1327,6 +1339,18 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       references.open({ replaces: '@' });
     },
     showKeys: message.showKeys === true,
+    onRowMove: (answer) => {
+      // Where a row is now is for a screen reader alone (ADR 0185).
+      element('heard').textContent = answer.kind === 'heard' ? answer.text : '';
+      if (answer.kind === 'told') tell(answer.text);
+      if (answer.kind === 'view') {
+        offer(answer.text, 'Show Sort', 'Show the sort of the view in the Properties tab', () => {
+          inspector.show('object');
+          problemsTab.refresh();
+          objectTab.focus('.inspector-view-sort :is(select, button)');
+        });
+      }
+    },
     onColumnMenu: (request) => {
       columnMenu.open(request);
     },
