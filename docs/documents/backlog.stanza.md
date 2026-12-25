@@ -1563,6 +1563,8 @@ PDF adapter (ADR first; Typst is the leading candidate).
 
 22-12-2026: high-level design and refinement in 0.8.
 
+25-12-2026: Proposed in ADR 0193.
+
 <!-- stanza: #r549v7bgnt -->
 ### B-160: Semantic change summary by stable ID
 
@@ -1690,6 +1692,8 @@ Charts from data, deferred by the product owner on 2026-11-25; focus on constrai
 
 22-12-2026: Refinement in 0.8
 
+25-12-2026: Proposed in ADR 0194.
+
 <!-- stanza: #fgtyp89k5m -->
 ### B-186: Check the name "Stanza" for trademarks
 
@@ -1736,6 +1740,8 @@ Built-in TODO support, after advanced tables and typed records (the theme "Data:
 Authoring comments, distinct from review comments: coding-style explanatory notes about the source, comparable in purpose to `//` comments, displayed beside their content in the left/right page margin or a side gutter. These are not Word review exchanges or conversation threads. ADR and dialect decision first: syntax that round-trips without content loss, document-level versus immutable-ID block anchors, margin-side presentation, visibility controls, deleted-target diagnostics and exclusion from normal publication output. Keep notes in the Git-tracked source; do not treat literal `//` text or arbitrary HTML as new syntax without that decision. Low priority, requested by the product owner.
 
 22-12-2026: refinement in 0.8
+
+25-12-2026: Proposed in ADR 0192.
 
 <!-- stanza: #65m2vetjs6 -->
 ### B-244: Report to VS Code that a file opened at startup goes to the text
@@ -1820,6 +1826,8 @@ Built: `group: release` in a view, or "Group by" in the Properties tab, slices i
 I would like to be able to "unlock" (and re-lock) a view from editing, such that I can make changes to the original dataset from a view. It should notify the user that the edit will causes changes in other locations (ideally with a count)
 
 23-12-2026: Field values only, to start with (product owner): no records added or deleted from a view. ADR first, including what Undo does across documents and what happens to a view whose rows are written into its file (ADR 0120).
+
+25-12-2026: Proposed in ADR 0191, with the design in `design-changing-data-from-a-view`.
 
 <!-- stanza: #xqz06y2fqk -->
 ### B-465: Sort and filter a data set by hand
