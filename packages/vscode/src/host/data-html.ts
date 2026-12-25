@@ -91,17 +91,6 @@ ${CHROME_CSS}
   .head-filter.on { opacity: 1; background: var(--vscode-inputOption-activeBackground, rgba(0, 127, 212, 0.4));
     color: var(--vscode-inputOption-activeForeground, #ffffff); }
   .records .arranged { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; }
-  .filter-panel { position: fixed; z-index: 5; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
-    min-width: 180px; max-width: min(320px, 90vw); max-height: calc(100vh - 8px); padding: 8px 10px; overflow-y: auto;
-    background: var(--vscode-editorWidget-background, #252526); color: var(--vscode-editorWidget-foreground, #cccccc);
-    border: 1px solid var(--vscode-editorWidget-border, #454545); border-radius: 4px; box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); }
-  .filter-panel[hidden] { display: none; }
-  .filter-title { margin: 0 0 2px; font-weight: 600; }
-  .filter-value { display: flex; align-items: center; gap: 6px; }
-  .filter-text { display: flex; flex-direction: column; gap: 2px; width: 100%; }
-  .filter-text input { box-sizing: border-box; width: 100%; height: 26px; padding: 0 6px; font: inherit;
-    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
-    border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 2px; }
   .records tbody tr { cursor: pointer; }
   .records tbody tr:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
   .records tbody tr[aria-selected="true"] { background: var(--vscode-list-inactiveSelectionBackground, #37373d); }

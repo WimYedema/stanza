@@ -1826,6 +1826,7 @@ I would like to be able to "unlock" (and re-lock) a view from editing, such that
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-25
 
 Controls to sort and filter in the Data Editor and on a view in the document editor: a click on a column heading sorts by it, Shift and a click adds a field to the sort, and a filter per column. In the Data Editor they change only what is shown; on a view, "Save to view" writes them to its `sort` and `filter` (ADR 0111). Split from B-463 on 2026-12-23. Design first (`ux-designer`).
 
@@ -1837,4 +1838,6 @@ Design: for the Data Editor, 2026-12-25. Who and when: someone looks for the ope
 - **Moving.** While records are sorted or filtered they have no handle, and the line says "Clear the sorting to move records." (B-462).
 - **The files.** Nothing is written. The sorting stays with the set until the editor closes. A new record clears the filters, which would hide it, and a message says so.
 
-Built, first part: the above. Next is the view in the document editor, which refines ADR 0111 and so starts with an ADR.
+Built, first part: the above.
+
+Built, second part: a click on a heading of a view in the document editor sorts it on the page, `▾` filters a choice or a checkbox, and a line under the table has Save to document and Reset (ADR 0195). Tried in Chrome with the example `risk-register`, not in VS Code.

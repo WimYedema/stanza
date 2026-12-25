@@ -64,6 +64,9 @@ import { createNotices } from './notices.js';
 import { createMetadataPanel } from './metadata.js';
 import { createTitleMatterFields, withProperty, type PropertyKey } from './title-matter.js';
 import { createColumnMenu } from './column-menu.js';
+import { viewByHand, type ViewByHandHost } from './view-by-hand.js';
+import { catalogued } from './views.js';
+import { createFilterPanel } from '../shared/column-heads.js';
 import { createFigurePrompt } from './figure-prompt.js';
 import { chooseDocumentAroundText } from './around-text.js';
 import { createDiagrams } from './diagrams.js';
@@ -295,6 +298,18 @@ const columnMenu = createColumnMenu(element('column-menu'), {
     editor.focus();
   },
 });
+
+/** Sorting and filtering the views on the page by hand (ADR 0195). */
+const handViews: ViewByHandHost = {
+  sets: () => catalogued(project.dataSets ?? []),
+  panel: createFilterPanel(),
+  heard: (text) => {
+    element('heard').textContent = text;
+  },
+  back: () => {
+    editor?.focus();
+  },
+};
 
 /** A top-level table of the document as the editor holds it, with the heading above it. */
 function tableOf(id: string): { table: Table; index: number; heading?: string } | undefined {
@@ -1374,6 +1389,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     recordTypes: project.recordTypes,
     records,
     rowKeys,
+    viewControls: (view) => viewByHand(view, handViews),
     onOpenRecord: (source) => {
       send({ type: 'open-record', ...source });
     },

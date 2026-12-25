@@ -167,6 +167,8 @@ import {
   drawnSource,
   VIEW_PROBLEM_CLASS,
   VIEW_RECORD_CLASS,
+  VIEW_SAVE_CLASS,
+  type ViewControls,
   type ViewDrawer,
 } from './stanza-block-view.js';
 import { termTitles, type EditorTerm } from './glossary.js';
@@ -578,6 +580,8 @@ export interface StanzaEditorOptions {
   readonly onCollapsedSections?: (ids: readonly string[]) => void;
   /** Draws the views of the document from the project's data (ADR 0111). */
   readonly drawView?: ViewDrawer;
+  /** Sorts and filters the views on the page by hand (ADR 0195); no controls without it. */
+  readonly viewControls?: ViewControls;
   /** The project's terms (ADR 0158), for the glossary and the hover of their uses. */
   readonly terms?: readonly EditorTerm[];
   /** What the references that show a property show (ADR 0178), as the project was last read. */
@@ -880,6 +884,7 @@ export function stanzaExtensions(
     readonly titles: () => LinkTitles;
   } = { terms: () => undefined, titles: () => () => undefined },
   properties: () => PropertyReader | undefined = () => undefined,
+  viewControls?: ViewControls,
 ): Extensions {
   return [
     ...schemaExtensions(schemes, glossary.titles),
@@ -895,6 +900,7 @@ export function stanzaExtensions(
       terms: glossary.terms,
       records,
       ...(openRecord !== undefined ? { openRecord } : {}),
+      ...(viewControls !== undefined ? { viewControls } : {}),
     }),
     FigureView.configure({ images: figureImages, panel: diagramPanel }),
     Forms.configure({ recordTypes, replacing, stylesheet }),
@@ -982,6 +988,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         },
         { terms: () => terms, titles: () => titles },
         () => properties,
+        options.viewControls,
       ),
       Sections.configure({
         changed: (ids) => {
@@ -1187,7 +1194,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       // The controls of forms and records are drawn once and kept while their value stays, so
       // they follow here, or one drawn while the project loaded stays disabled (B-381).
       const controls = editor.view.dom.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
-        `.${FORM_CONTROL_CLASS}, .${RECORD_OFFER_CLASS} button, .${TABLE_OFFER_CLASS} button`,
+        `.${FORM_CONTROL_CLASS}, .${RECORD_OFFER_CLASS} button, .${TABLE_OFFER_CLASS} button, .${VIEW_SAVE_CLASS}`,
       );
       for (const control of controls) {
         control.disabled = !value;

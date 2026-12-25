@@ -66,8 +66,11 @@ export {
 } from './review-threads.js';
 export {
   drawnSource,
+  VIEW_SAVE_CLASS,
   type DrawnView,
   type DrawnViewRow,
+  type ViewByHand,
+  type ViewControls,
   type ViewDrawer,
 } from './stanza-block-view.js';
 export { termOfLink, termTitles, type EditorTerm } from './glossary.js';
