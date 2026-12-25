@@ -1,7 +1,8 @@
 // The sample files of the Word spikes of the acceptance test of 0.7.0 (tests T-22 and T-23): notes
 // in two forms of frame (B-420, ADR 0157), and numbers with units aligned on their decimal mark
-// (B-431). And long tables with group rows and with merged cells (B-205). They are made with the `docx` library that the exporter uses, into a folder that is
-// given, outside the repository, and are opened in Word desktop, Word online and LibreOffice.
+// (B-431). Also long tables with group rows and with merged cells (B-205). They are made with the
+// `docx` library that the exporter uses, into a folder that is given, outside the repository, and
+// are opened in Word desktop, Word online and LibreOffice.
 //
 //   node scripts/spike-samples.mjs <folder>
 

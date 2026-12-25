@@ -341,4 +341,10 @@ Seen in LibreOffice 24.2:
 - **A group row does not repeat** on the next page of its group either.
 - **A last row that spans columns** is drawn as any other row.
 
-So group rows need one property, "keep with next", and merged cells suit groups that are short. Not yet seen: Word desktop and Word online, which decide about the "keep with next" of a table row for themselves, and a screen reader.
+Seen in Word by the product owner, 25-12-2026, in a document that Stanza built with the groups of ADR 0184, with 108 parts in five groups and 60 groups of one record:
+
+- **Word agrees with LibreOffice.** The header row repeats on every page, with group rows and with merged cells. No group row is the last row of a page. A merged cell that goes on to the next page looks right.
+- **The empty merged cell on the next pages is acceptable**, though a repeated name would be nicer. Word has no property for it, and a build cannot write the name again itself, since only Word knows where a page ends.
+- **Group rows and a total row in a table written by hand** look as they should.
+
+So group rows need one property, "keep with next", and merged cells suit groups that are short. Not noted: whether it was Word desktop or Word online. Not yet tried: a screen reader.
