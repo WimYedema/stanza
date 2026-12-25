@@ -13,6 +13,8 @@ import {
   breakClass,
   cellClass,
   characterClass,
+  FOOTER_ROW_CLASS,
+  GROUP_ROW_CLASS,
   noteClass,
   listItemClass,
   paragraphClass,
@@ -93,6 +95,8 @@ const TABLE_ROWS: readonly (readonly string[])[] = [
   ['South', '385 l/s', '515 l/s'],
   ['East', '290 l/s', '330 l/s'],
   ['West', '300 l/s', '345 l/s'],
+  // The footer row (ADR 0184).
+  ['Total', '1,385 l/s', '1,710 l/s'],
 ];
 
 export function createSamples(options: SamplesOptions): Samples {
@@ -205,8 +209,18 @@ export function createSamples(options: SamplesOptions): Samples {
     const body = el('tbody');
     TABLE_ROWS.forEach((cells, index) => {
       const row = el('tr');
+      if (index === 1) {
+        // A group row above the first rows (ADR 0184), to see its look and to choose it.
+        const group = el('td', GROUP_ROW_CLASS);
+        group.setAttribute('colspan', String(cells.length));
+        group.append(el('p', paragraphClass(cellStyle), 'Along the river'));
+        const above = el('tr');
+        above.append(group);
+        body.append(above);
+      }
       for (const text of cells) {
-        const cell = el(index === 0 ? 'th' : 'td');
+        const footer = index === TABLE_ROWS.length - 1 ? FOOTER_ROW_CLASS : undefined;
+        const cell = el(index === 0 ? 'th' : 'td', footer);
         cell.append(el('p', paragraphClass(cellStyle), text));
         row.append(cell);
       }

@@ -56,7 +56,7 @@ export function tableRows(sheet: Stylesheet, name: StyleName): Rows {
   if (resolved.labelWidth !== undefined) {
     rows.push(['Label column', valueText({ kind: 'label-width' }, resolved.labelWidth)]);
   }
-  const { border, headerRow } = resolved;
+  const { border, headerRow, groupRow, footerRow } = resolved;
   if (border?.outer !== undefined) rows.push(['Outer border', borderText(border.outer)]);
   if (border?.insideHorizontal !== undefined) {
     rows.push(['Inside horizontal', borderText(border.insideHorizontal)]);
@@ -69,6 +69,12 @@ export function tableRows(sheet: Stylesheet, name: StyleName): Rows {
   }
   if (headerRow?.repeat !== undefined) {
     rows.push(['Header repeats', headerRow.repeat ? 'yes' : 'no']);
+  }
+  if (groupRow?.background !== undefined) {
+    rows.push(['Group row background', colorText(groupRow.background)]);
+  }
+  if (footerRow?.background !== undefined) {
+    rows.push(['Footer row background', colorText(footerRow.background)]);
   }
   if (resolved.bandedRows?.odd !== undefined) {
     rows.push(['Odd rows', colorText(resolved.bandedRows.odd)]);

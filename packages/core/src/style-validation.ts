@@ -566,6 +566,14 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
       checkText(style.headerRow.text, `${path}.header-row`);
       checkColor(style.headerRow.background, `${path}.header-row.background`);
     }
+    for (const [key, look] of [
+      ['group-row', style.groupRow],
+      ['footer-row', style.footerRow],
+    ] as const) {
+      if (look === undefined) continue;
+      checkText(look.text, `${path}.${key}`);
+      checkColor(look.background, `${path}.${key}.background`);
+    }
     checkNotNegative(style.cellPaddingPt, `${path}.cell-padding`);
     checkNotNegative(style.spaceAfterPt, `${path}.space-after`);
     checkNotNegative(style.fillHeightPt, `${path}.fill-height`);

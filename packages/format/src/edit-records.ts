@@ -1,7 +1,7 @@
 /**
  * Changing the records in a document (ADR 0175): fields of a record in a section (ADR 0118) or in a
- * row of a typed table (ADR 0108), and a new one. Each gives the document with the change, and
- * leaves every other block as it is.
+ * row of a typed table (ADR 0108), a new one, and one moved among the others (ADR 0185). Each gives
+ * the document with the change, and leaves every other block as it is.
  */
 import {
   HEADING_KEY,
@@ -28,6 +28,7 @@ import {
   type ListItemBlock,
   type NodeId,
   type RecordArea,
+  type RecordSection,
   type RecordType,
   type Table,
   type TableCell,
@@ -121,11 +122,13 @@ function newHeading(
   return { ...heading, content: plain(prefixOf(after.key) + after.title) };
 }
 
-/** The parts of a section with the new values, or why it cannot hold them. */
+/**
+ * The parts of a section with the new values, or why it cannot hold them. The field of the group is
+ * left alone, since it is the heading above the section.
+ */
 function withSectionValues(
   place: SectionPlace,
   parts: SectionParts,
-  group: string | undefined,
   values: NewValues,
 ):
   | { readonly ok: true; readonly parts: SectionParts }
@@ -164,13 +167,7 @@ function withSectionValues(
         return no(`"${line}" is no key for a heading: letters, an optional hyphen and digits.`);
       }
       key = line;
-    } else if (name === rule?.group?.field) {
-      if (line !== group) {
-        return no(
-          `${name} is the heading that the record is under, and records are not moved yet.`,
-        );
-      }
-    } else {
+    } else if (name !== rule?.group?.field) {
       const at = fields.findIndex((each) => each.name === name);
       const item: ListItem = { blocks: [paragraph(`${name}: ${line}`)] };
       if (line === '') {
@@ -224,7 +221,55 @@ const replaceBlocks = (
   },
 });
 
-/** Sets fields of the record with a key: in its heading, its list of fields or its text. */
+/** The index after the last block of a section, with all that is under its heading. */
+const endOf = (section: { readonly index: number; readonly blocks: readonly Block[] }): number =>
+  section.index + 1 + section.blocks.length;
+
+/** Where a record goes in the group of a name: at its end; or why there is none. */
+function endOfGroup(
+  { document, area }: SectionPlace,
+  name: FieldValue | undefined,
+): { readonly ok: true; readonly at: number } | { readonly ok: false; readonly message: string } {
+  const rule = area.records?.group;
+  if (rule === undefined) return no('The records here have no groups.');
+  const all = documentSections(document);
+  const top = all.find((each) => area.under !== undefined && each.heading.id === area.under);
+  const headings = all.filter(
+    (each) =>
+      each.heading.level === rule.level &&
+      (top === undefined || (each.index > top.index && each.index < endOf(top))),
+  );
+  const group = lineOf(name ?? '');
+  const under = headings.find((each) => each.text === group);
+  if (group === undefined || group === '' || under === undefined) {
+    return no(
+      `${rule.field} says which heading the record goes under, and there is none "${group ?? ''}"; there are ${headings.map((each) => each.text).join(', ')}.`,
+    );
+  }
+  return { ok: true, at: endOf(under) };
+}
+
+/** The document with the blocks from `start` to before `end` replaced, and put before `at`. */
+function moveBlocks(
+  document: Document,
+  start: number,
+  end: number,
+  at: number,
+  blocks: readonly Block[],
+): DocumentEdit {
+  if (at >= start && at <= end) return replaceBlocks(document, start, end, blocks);
+  const all = document.blocks;
+  const moved =
+    at < start
+      ? [...all.slice(0, at), ...blocks, ...all.slice(at, start), ...all.slice(end)]
+      : [...all.slice(0, start), ...all.slice(end, at), ...blocks, ...all.slice(at)];
+  return { ok: true, document: { ...document, blocks: moved } };
+}
+
+/**
+ * Sets fields of the record with a key: in its heading, its list of fields or its text. A new value
+ * of the field of its group moves it, whole, to the end of that group (ADR 0185).
+ */
 export function setSectionRecord(
   place: SectionPlace,
   key: string,
@@ -239,12 +284,62 @@ export function setSectionRecord(
   const edited = withSectionValues(
     place,
     { heading: section.heading, fields: section.fields?.items ?? [], body: section.body },
-    section.group,
     values,
   );
   if (!edited.ok) return edited;
-  const end = section.index + 1 + section.blocks.length;
-  return replaceBlocks(document, section.index, end, blocksOf(edited.parts, section.fields));
+  const end = endOf(section);
+  const blocks = blocksOf(edited.parts, section.fields);
+  const field = area.records?.group?.field;
+  const group = field === undefined ? undefined : values[field];
+  if (group === undefined || lineOf(group) === (section.group ?? '')) {
+    return replaceBlocks(document, section.index, end, blocks);
+  }
+  const target = endOfGroup(place, group);
+  return target.ok ? moveBlocks(document, section.index, end, target.at, blocks) : target;
+}
+
+/** The index of the heading that a section is under: the nearest above it of a higher level. */
+function headingAbove(document: Document, section: RecordSection): number {
+  for (let index = section.index - 1; index >= 0; index -= 1) {
+    const block = document.blocks[index];
+    if (block?.type === 'heading' && block.level < section.heading.level) return index;
+  }
+  return -1;
+}
+
+/**
+ * Moves the record with a key to before another, or to the end of its group: the whole section, with
+ * all that is under its heading (ADR 0185). It stays in its group, and under its heading.
+ */
+export function moveSectionRecord(place: SectionPlace, key: string, before?: string): DocumentEdit {
+  const { document, area, recordType } = place;
+  const { records } = sectionRecords(document, area, recordType);
+  const sections = recordSections(document, area);
+  const find = (wanted: string) => {
+    const found = indexOfKey(records, recordType, wanted);
+    const section = found.ok ? sections[found.index] : undefined;
+    return found.ok ? (section ?? no(`There is no record ${wanted} here.`)) : found;
+  };
+  const section = find(key);
+  if ('ok' in section) return section;
+  const above = headingAbove(document, section);
+  const beside = sections.filter((each) => headingAbove(document, each) === above);
+  let at = endOf(beside.at(-1) ?? section);
+  if (before !== undefined) {
+    const next = find(before);
+    if ('ok' in next) return next;
+    if (!beside.includes(next)) {
+      const field = area.records?.group?.field;
+      return no(
+        field === undefined || next.group === section.group
+          ? `${before} is under another heading, and a record moves only under its own.`
+          : `${before} is in another group. Change the ${recordField(recordType, field)?.label ?? field} of ${key} to move it there.`,
+      );
+    }
+    at = next.index;
+  }
+  const end = endOf(section);
+  return moveBlocks(document, section.index, end, at, document.blocks.slice(section.index, end));
 }
 
 /**
@@ -266,26 +361,17 @@ export function addSectionRecord(place: SectionPlace, id: NodeId, values: NewVal
   if (last === undefined && area.under !== undefined)
     return no('The section is not here any more.');
 
-  let group: string | undefined;
-  let at = last === undefined ? document.blocks.length : last.index + 1 + last.blocks.length;
+  let at = last === undefined ? document.blocks.length : endOf(last);
   if (rule.group !== undefined) {
-    const { field, level } = rule.group;
-    const headings = documentSections(document).filter((each) => each.heading.level === level);
-    group = lineOf(values[field] ?? '');
-    const names = headings.map((each) => each.text);
-    const under = headings.find((each) => each.text === group);
-    if (group === undefined || group === '' || under === undefined) {
-      return no(
-        `${field} says which heading the record goes under, and there is none "${group ?? ''}"; there are ${names.join(', ')}.`,
-      );
-    }
-    at = under.index + 1 + under.blocks.length;
+    const target = endOfGroup(place, values[rule.group.field]);
+    if (!target.ok) return target;
+    at = target.at;
   }
   const heading: Heading = { type: 'heading', level: rule.level as HeadingLevel, id, content: [] };
   if (isEmptyValue(values[titleField(rule)])) {
     return no(`A new record needs a ${titleField(rule)}, which is its heading.`);
   }
-  const made = withSectionValues(place, { heading, fields: [], body: [] }, group, values);
+  const made = withSectionValues(place, { heading, fields: [], body: [] }, values);
   return made.ok ? replaceBlocks(document, at, at, blocksOf(made.parts)) : made;
 }
 
@@ -411,4 +497,33 @@ export function addTableRecord(place: TablePlace, id: NodeId, values: NewValues)
     ok: true,
     document: { ...document, blocks: mapTable(document.blocks, place.table, change) },
   };
+}
+
+/** Moves the row of the record with a key to before that of another, or to the end (ADR 0185). */
+export function moveTableRecord(place: TablePlace, key: string, before?: string): DocumentEdit {
+  const { document, recordType } = place;
+  const table = findTable(document.blocks, place.table);
+  if (table === undefined) return no('The table is not here any more.');
+  if (table.form !== undefined) return no('A form holds one record, so there is none to move.');
+  const records = tableRecords(table, recordType);
+  const found = indexOfKey(records, recordType, key);
+  if (!found.ok) return found;
+  const next = before === undefined ? undefined : indexOfKey(records, recordType, before);
+  if (next?.ok === false) return next;
+  const change = (each: Table): Table => ({
+    ...each,
+    rows: withMoved(each.rows, found.index, next?.index ?? each.rows.length),
+  });
+  return {
+    ok: true,
+    document: { ...document, blocks: mapTable(document.blocks, place.table, change) },
+  };
+}
+
+/** The items with the one at `from` put before the one at `to`, or last when that is their number. */
+export function withMoved<T>(items: readonly T[], from: number, to: number): readonly T[] {
+  const moved = items.slice(from, from + 1);
+  const rest = [...items.slice(0, from), ...items.slice(from + 1)];
+  const at = to > from ? to - 1 : to;
+  return [...rest.slice(0, at), ...moved, ...rest.slice(at)];
 }

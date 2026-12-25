@@ -70,6 +70,15 @@ export const FORM_LABEL_CLASS = 'stanza-form-label';
 /** The value cell of a form, drawn as a body cell, though the first one is in the header row. */
 export const FORM_VALUE_CLASS = 'stanza-form-value';
 
+/** The one cell of a group row, across the table (ADR 0184). */
+export const GROUP_ROW_CLASS = 'stanza-group-row';
+
+/** A cell of the footer row of a table (ADR 0184). */
+export const FOOTER_ROW_CLASS = 'stanza-footer-row';
+
+/** The first cell of a group that is merged with those of the rows under it (ADR 0184). */
+export const GROUP_CELL_CLASS = 'stanza-group-cell';
+
 /** An empty body cell of a column to fill in by hand (ADR 0172), as tall as the style's fill height. */
 export const FILL_CELL_CLASS = 'stanza-fill-cell';
 

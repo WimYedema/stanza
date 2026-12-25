@@ -150,4 +150,20 @@ describe('writing the body of a stanza-view block (ADR 0111)', () => {
     expect(writeViewBlock(view)).toBe('data: risks\nfilter: { insured: true }');
     expect(readViewBlock(writeViewBlock(view)).view).toEqual(view);
   });
+
+  it('writes a group by its field alone for rows, and keeps written: false (ADR 0184)', () => {
+    const view = {
+      data: 'risks',
+      layout: 'grid' as const,
+      filter: [],
+      group: { field: 'status', descending: true, as: 'rows' as const },
+      sort: [{ field: 'title', descending: false }],
+      written: false as const,
+    };
+    expect(writeViewBlock(view)).toBe('data: risks\ngroup: -status\nsort: [title]\nwritten: false');
+    expect(readViewBlock(writeViewBlock(view)).view).toEqual(view);
+    const cells = { ...view, group: { ...view.group, as: 'cells' as const } };
+    expect(writeViewBlock(cells)).toContain('group: { by: -status, as: cells }');
+    expect(readViewBlock(writeViewBlock(cells)).view).toEqual(cells);
+  });
 });

@@ -75,6 +75,7 @@ export type { TermList } from './commands/terms.js';
 export { DRAWN_CLASS, DRAWN_WASH } from './drawn.js';
 export { BREAK_REPEATED_MESSAGE, BREAK_REPEATED_NOTICE } from './breaks.js';
 export { HINT_ACTIVE_CLASS, HINT_CLASS, type EditorHint } from './hints.js';
+export { ROW_GRIP_CLASS, ROW_LANDING_CLASS, type RowMoveAnswer } from './move-rows.js';
 export { COLUMN_MENU_CLASS, type ColumnMenuRequest } from './column-menu.js';
 export { TABLE_OFFER_CLASS, type TableColumnRequest } from './table-enter.js';
 export type { ColumnPlace } from './commands/tables.js';

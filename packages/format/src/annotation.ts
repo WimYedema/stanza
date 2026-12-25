@@ -18,6 +18,10 @@ export interface Annotation {
   readonly align?: readonly ColumnAlign[];
   /** Which columns of a table are space to fill in by hand (ADR 0172). */
   readonly fill?: readonly ColumnFill[];
+  /** Rows of a table with text only in their first cell are group rows (ADR 0184). */
+  readonly groupRows?: true;
+  /** The last row of a table is its footer (ADR 0184). */
+  readonly footerRow?: true;
   /** The record type of a table's rows (ADR 0108). */
   readonly recordType?: string;
   /** The record type of the headings below a heading (ADR 0176). */
@@ -79,6 +83,8 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
   let alt: string | undefined;
   let suppress: readonly BlockSuppression[] | undefined;
   let written: true | undefined;
+  let groupRows: true | undefined;
+  let footerRow: true | undefined;
 
   for (const [token] of content.matchAll(TOKEN)) {
     if (token.startsWith('#')) {
@@ -172,6 +178,10 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
         report('warning', 'annotation-unknown-key', `Unknown annotation key "${pair[1]}".`);
       } else if (token === 'written') {
         written = true;
+      } else if (token === 'group-rows') {
+        groupRows = true;
+      } else if (token === 'footer-row') {
+        footerRow = true;
       } else {
         report('warning', 'annotation-unexpected-token', `Unexpected token "${token}".`);
       }
@@ -184,6 +194,8 @@ export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotat
     ...(widths !== undefined ? { widths } : {}),
     ...(align !== undefined ? { align } : {}),
     ...(fill !== undefined ? { fill } : {}),
+    ...(groupRows !== undefined ? { groupRows } : {}),
+    ...(footerRow !== undefined ? { footerRow } : {}),
     ...(recordType !== undefined ? { recordType } : {}),
     ...(records !== undefined ? { records } : {}),
     ...(set !== undefined ? { set } : {}),
@@ -220,6 +232,8 @@ export function formatAnnotation(annotation: Annotation): string | undefined {
     const words = annotation.fill.map((each) => (each === 'none' ? '-' : each));
     parts.push(`fill="${words.join(' ')}"`);
   }
+  if (annotation.groupRows !== undefined) parts.push('group-rows');
+  if (annotation.footerRow !== undefined) parts.push('footer-row');
   if (annotation.size !== undefined) parts.push(`size="${annotation.size}"`);
   if (annotation.decorative !== undefined) parts.push('decorative="true"');
   if (annotation.alt !== undefined) parts.push(`alt="${escapeValue(annotation.alt)}"`);

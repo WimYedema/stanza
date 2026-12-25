@@ -11,6 +11,7 @@ tokens:
     muted: '#777777'
     rule: '#CCCCCC'
     surface: '#F5F5F5'
+    wash: '#F6EEE9'
   fonts:
     body: ['Aptos', 'Calibri', 'Arial']
     mono: ['Consolas', 'Courier New']
@@ -116,6 +117,9 @@ table-styles:
     header-row:
       bold: true
       background: surface
+    group-row:
+      bold: true
+      background: wash
     cell-padding: 4
     space-after: 6
 

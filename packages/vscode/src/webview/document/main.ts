@@ -20,6 +20,7 @@ import {
 } from '@stanza/format';
 import {
   DEFAULT_PAGE_TEMPLATE_NAME,
+  TERM_FIELD,
   applyDefaults,
   diagramImageKey,
   nodeIdFromRandomBytes,
@@ -204,6 +205,7 @@ function setReady(value: boolean): void {
 const {
   say,
   tell,
+  offer,
   answered: answeredAtCursor,
   declared,
 } = createNotices(notices, send, (command) => editor?.run(command), {
@@ -277,6 +279,17 @@ const columnMenu = createColumnMenu(element('column-menu'), {
       table: request.table,
       column: request.column,
       byHand,
+    } as const;
+    answered(command, editor.run(command));
+    editor.focus();
+  },
+  move: (request, direction) => {
+    if (editor === undefined) return;
+    const command = {
+      type: 'move-column',
+      table: request.table,
+      column: request.column,
+      direction,
     } as const;
     answered(command, editor.run(command));
     editor.focus();
@@ -442,6 +455,16 @@ function defineTerm(): void {
     return;
   }
   const term = editor.getSelectedText().trim();
+  // A term that is there already becomes a reference at once, with no field (ADR 0159, B-479).
+  if (
+    set?.type.key === TERM_FIELD &&
+    set.records.some((record) => (record.key ?? record.values[TERM_FIELD]) === term)
+  ) {
+    termAsked = term;
+    outgoing.flush();
+    send({ type: 'add-term', term });
+    return;
+  }
   const key = set !== undefined && set.type.key === undefined ? { key: freshId() } : {};
   // A short definition, asked for in place; the author stays in the document (ADR 0163).
   termPrompt.open(term, (definition) => {
@@ -640,22 +663,20 @@ let kept: {
   view: ViewState;
   inspector: InspectorState;
   sections: readonly string[];
-  folded: readonly string[];
 } = {
   view: parseViewState(api.getState()),
   inspector: parseInspectorState(
     (api.getState() as { inspector?: unknown } | undefined)?.inspector,
   ),
   sections: parseSections((api.getState() as { sections?: unknown } | undefined)?.sections),
-  // The sections folded in the Properties tab, by kind (ADR 0167); strings, as the sections are.
-  folded: parseSections((api.getState() as { folded?: unknown } | undefined)?.folded),
 };
+/** The sections folded in the Properties tab, by kind, which the host keeps (ADR 0167, B-481). */
+let foldedKinds: readonly string[] = [];
 const keepState = (): void => {
   api.setState({
     ...kept.view,
     inspector: kept.inspector,
     sections: kept.sections,
-    folded: kept.folded,
   });
 };
 /** The inspector on the right (ADR 0105), with its Properties tab. */
@@ -813,10 +834,10 @@ const objectTab = createObjectTab(objectPanel, {
   },
   visible: () => inspector.visible('object'),
   documentPanel: () => metadataPanel,
-  folded: () => kept.folded,
+  folded: () => foldedKinds,
   fold: (folded) => {
-    kept = { ...kept, folded };
-    keepState();
+    foldedKinds = folded;
+    send({ type: 'folded-sections', kinds: folded });
   },
 });
 /** The Problems tab (ADR 0105, item 255). */
@@ -1244,6 +1265,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   timing.restart();
   step('until the document arrived');
   if (message.dataSets !== undefined) project.dataSets = message.dataSets;
+  foldedKinds = message.foldedSections ?? [];
   project.recordTypes = message.recordTypes ?? [];
   project.setViews(message.records ?? []);
   const sheet = parseStylesheet(message.stylesheetText);
@@ -1317,6 +1339,18 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       references.open({ replaces: '@' });
     },
     showKeys: message.showKeys === true,
+    onRowMove: (answer) => {
+      // Where a row is now is for a screen reader alone (ADR 0185).
+      element('heard').textContent = answer.kind === 'heard' ? answer.text : '';
+      if (answer.kind === 'told') tell(answer.text);
+      if (answer.kind === 'view') {
+        offer(answer.text, 'Show Sort', 'Show the sort of the view in the Properties tab', () => {
+          inspector.show('object');
+          problemsTab.refresh();
+          objectTab.focus('.inspector-view-sort :is(select, button)');
+        });
+      }
+    },
     onColumnMenu: (request) => {
       columnMenu.open(request);
     },

@@ -43,6 +43,13 @@ interface Listener<T> {
   (event: T): void;
 }
 
+/** A change of an open document; with no changes, VS Code tells that it is saved or not. */
+interface FakeChange {
+  readonly document: FakeDocument;
+  readonly reason?: number | undefined;
+  readonly contentChanges: readonly unknown[];
+}
+
 interface FakeDocument {
   readonly uri: FakeUri;
   readonly fileName: string;
@@ -83,7 +90,7 @@ export const world = {
   /** What the extension wants called when a panel is closed. */
   disposers: [] as (() => void)[],
   diagnostics: new Map<string, unknown[]>(),
-  changeListeners: [] as Listener<{ document: FakeDocument; reason?: number | undefined }>[],
+  changeListeners: [] as Listener<FakeChange>[],
   openListeners: [] as Listener<FakeDocument>[],
   closeListeners: [] as Listener<FakeDocument>[],
   fileWatchers: [] as {
@@ -123,6 +130,8 @@ export const world = {
   quickPickIndex: 0 as number | undefined,
   /** The tree data providers that were registered, by view ID. */
   treeProviders: new Map<string, unknown>(),
+  /** What drags and drops in the trees, by view ID. */
+  treeDrags: new Map<string, unknown>(),
   /** The warnings asked with buttons, and the button that is pressed on them. */
   warnings: [] as string[],
   warningChoice: undefined as string | undefined,
@@ -187,6 +196,7 @@ export function reset(
   world.quickPicks = [];
   world.quickPickIndex = 0;
   world.treeProviders = new Map();
+  world.treeDrags = new Map();
   world.warnings = [];
   world.warningChoice = undefined;
   world.outsideWorkspace = false;
@@ -216,9 +226,18 @@ export function changeDocument(text: string, reason?: number): void {
   fire(world.document, reason);
 }
 
+/** VS Code tells that the document is saved or not, which is an event without a change. */
+export function tellDirty(): void {
+  if (world.document === undefined) return;
+  for (const listener of world.changeListeners) {
+    listener({ document: world.document, contentChanges: [] });
+  }
+}
+
 function fire(document: FakeDocument | undefined = world.document, reason?: number): void {
   if (document === undefined) return;
-  for (const listener of world.changeListeners) listener({ document, reason });
+  for (const listener of world.changeListeners)
+    listener({ document, reason, contentChanges: [{}] });
 }
 
 /**
@@ -256,6 +275,9 @@ export function createFakeVscode(): Record<string, unknown> {
       this.start = { line: a, character: b };
       this.end = { line: c, character: d };
     }
+  }
+  class DataTransferItem {
+    constructor(readonly value: unknown) {}
   }
   class WorkspaceEdit {
     readonly replaced: { uri: FakeUri; range: Range; text: string }[] = [];
@@ -313,6 +335,7 @@ export function createFakeVscode(): Record<string, unknown> {
   return {
     Uri: FakeUri,
     Range,
+    DataTransferItem,
     WorkspaceEdit,
     Diagnostic,
     CodeAction,
@@ -446,9 +469,8 @@ export function createFakeVscode(): Record<string, unknown> {
       },
       onDidSaveTextDocument: (listener: Listener<FakeDocument>) =>
         listen(world.saveListeners, listener),
-      onDidChangeTextDocument: (
-        listener: Listener<{ document: FakeDocument; reason?: number | undefined }>,
-      ) => listen(world.changeListeners, listener),
+      onDidChangeTextDocument: (listener: Listener<FakeChange>) =>
+        listen(world.changeListeners, listener),
       onDidOpenTextDocument: (listener: Listener<FakeDocument>) =>
         listen(world.openListeners, listener),
       onDidCloseTextDocument: (listener: Listener<FakeDocument>) =>
@@ -518,8 +540,12 @@ export function createFakeVscode(): Record<string, unknown> {
         return disposable(() => undefined);
       },
       registerCustomEditorProvider: () => disposable(() => undefined),
-      registerTreeDataProvider: (id: string, provider: unknown) => {
-        world.treeProviders.set(id, provider);
+      createTreeView: (
+        id: string,
+        options: { treeDataProvider: unknown; dragAndDropController?: unknown },
+      ) => {
+        world.treeProviders.set(id, options.treeDataProvider);
+        world.treeDrags.set(id, options.dragAndDropController);
         return disposable(() => undefined);
       },
       get tabGroups() {

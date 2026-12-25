@@ -1,11 +1,11 @@
-import type { ViewDefinition, ViewFilter, ViewSort } from '@stanza/core';
+import { isGroupType, type ViewDefinition, type ViewFilter, type ViewSort } from '@stanza/core';
 import { readViewBlock, writeViewBlock } from '@stanza/format';
 import type { DataSetView, RecordFieldView } from '../../shared/protocol.js';
 import { el, option } from '../shared/dom.js';
 
 /**
  * A view in the inspector (ADR 0111): its set, its layout, the fields it shows and their order,
- * its filter and its sort, as a form with the fields and values of the record type to choose from.
+ * its filter, its groups and its sort, as a form with the fields and values of the record type to choose from.
  * Each change writes the view's YAML again, in its fixed form, as one step that can be undone.
  * What the form cannot say, such as a comment in the YAML, is not kept.
  */
@@ -50,7 +50,9 @@ function withoutKey(view: ViewDefinition): ViewDefinition {
     layout: view.layout,
     ...(view.fields !== undefined ? { fields: view.fields } : {}),
     filter: view.filter,
+    ...(view.group !== undefined && view.layout === 'grid' ? { group: view.group } : {}),
     sort: view.sort,
+    ...(view.written !== undefined ? { written: view.written } : {}),
   };
 }
 
@@ -58,6 +60,62 @@ function withoutKey(view: ViewDefinition): ViewDefinition {
 function filterValues(found: RecordFieldView): readonly string[] | undefined {
   if (found.type.kind === 'choice') return found.type.values;
   return found.type.kind === 'yes-no' ? ['yes', 'no'] : undefined;
+}
+
+/** The field a view groups its rows by, and how it shows the groups (ADR 0184). */
+function groupFields(
+  view: ViewDefinition,
+  set: DataSetView,
+  write: (text: string) => void,
+): HTMLElement[] {
+  const { group, ...ungrouped } = view;
+  const by = el('select');
+  by.append(option('', 'No groups'));
+  const fields = set.type.fields.filter((each) => isGroupType(each.type));
+  if (group !== undefined && !fields.some((each) => each.name === group.field)) {
+    by.append(option(group.field, `${group.field} (cannot be grouped by)`));
+  }
+  for (const each of fields) by.append(option(each.name, each.label));
+  by.value = group?.field ?? '';
+  const way = el('select');
+  way.append(option('up', 'ascending'), option('down', 'descending'));
+  way.value = group?.descending === true ? 'down' : 'up';
+  way.setAttribute('aria-label', 'Order of the groups');
+  const as = el('select');
+  as.append(option('rows', 'Rows'), option('cells', 'Merged cells'));
+  as.value = group?.as ?? 'rows';
+  const change = (): void => {
+    write(
+      writeViewBlock(
+        by.value === ''
+          ? ungrouped
+          : {
+              ...ungrouped,
+              group: {
+                field: by.value,
+                descending: way.value === 'down',
+                as: as.value === 'cells' ? 'cells' : 'rows',
+              },
+            },
+      ),
+    );
+  };
+  for (const each of [by, way, as]) each.addEventListener('change', change);
+  const line = el('div', 'inspector-view-field');
+  line.append(by);
+  if (group === undefined) return [field('Group by', line)];
+  line.append(way);
+  const shown = field('Show groups as', as);
+  if (group.as !== 'cells') return [field('Group by', line), shown];
+  return [
+    field('Group by', line),
+    shown,
+    el(
+      'p',
+      'muted',
+      'Merged cells suit short groups: in a group that goes on over a page, the next page does not show its name.',
+    ),
+  ];
 }
 
 /** The parts of the form for a view, or a note when its YAML cannot be read. */
@@ -89,7 +147,13 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
   setSelect.addEventListener('change', () => {
     // Another set has other fields: what named the old ones starts again.
     host.change(
-      writeViewBlock({ data: setSelect.value, layout: view.layout, filter: [], sort: [] }),
+      writeViewBlock({
+        data: setSelect.value,
+        layout: view.layout,
+        filter: [],
+        sort: [],
+        ...(view.written !== undefined ? { written: view.written } : {}),
+      }),
     );
   });
   parts.push(field('Table of', setSelect));
@@ -99,7 +163,10 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
   layout.value = view.layout;
   layout.addEventListener('change', () => {
     const next = layout.value === 'key-value' ? 'key-value' : 'grid';
-    host.change(writeViewBlock({ ...withoutKey(view), layout: next }));
+    const { group, ...rest } = withoutKey(view);
+    // One record has no groups (ADR 0184).
+    const kept = next === 'grid' && group !== undefined ? { group } : {};
+    host.change(writeViewBlock({ ...rest, ...kept, layout: next }));
   });
   parts.push(field('Layout', layout));
 
@@ -172,6 +239,8 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
     filters.append(group);
   }
   if (filters.childElementCount > 0) parts.push(field('Filter: show the rows with', filters));
+
+  if (view.layout === 'grid') parts.push(...groupFields(view, set, host.change));
 
   // The sort: fields in order, each either way round.
   const sorts = el('div', 'inspector-view-sort');

@@ -353,6 +353,63 @@ describe('what the host sends about the project', () => {
     receive({ type: 'external-text', text: typed('note') });
     expect(drawn()).toBe(false);
   });
+
+  it('asks for a definition of a new term, and links one that is in the list at once (B-479)', async () => {
+    const { sent, receive, paint } = await startWebview();
+    const type = {
+      name: 'term',
+      label: 'Term',
+      key: 'term',
+      fields: [
+        { name: 'term', label: 'Term', type: { kind: 'text' }, required: true },
+        { name: 'definition', label: 'Definition', type: { kind: 'rich-text' }, required: false },
+      ],
+    };
+    const terms = {
+      name: 'terms',
+      catalogued: true,
+      hasErrors: false,
+      terms: true,
+      type,
+      records: [
+        {
+          key: 'weir',
+          values: { term: 'weir', definition: 'A low dam.' },
+          source: { path: 'documents/terms.stanza.md', nodeId: 'ttttttttt1', row: 0 },
+        },
+      ],
+    };
+    const define = async (word: string): Promise<void> => {
+      const page = document.querySelector<HTMLElement>('.ProseMirror');
+      const text = [...(page?.querySelectorAll('p') ?? [])].find(
+        (each) => each.textContent === word,
+      )?.firstChild;
+      if (page === null || text === null || text === undefined) throw new Error('No text.');
+      page.focus();
+      document.getSelection()?.setBaseAndExtent(text, 0, text, word.length);
+      document.dispatchEvent(new Event('selectionchange'));
+      // The bar follows the selection a moment later.
+      const button = await vi.waitFor(() => {
+        paint();
+        const found = document.querySelector<HTMLButtonElement>('button[aria-label="Define term"]');
+        if (found === null || found.disabled) throw new Error('No Define term.');
+        return found;
+      });
+      button.click();
+    };
+    // jsdom measures nothing; the prompt opens at the selection.
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    receive(init(`${SOURCE}\nweir\n\npump\n`, { dataSets: [terms], recordTypes: [type] }));
+    paint();
+    const prompt = document.getElementById('term-prompt');
+    const added = (): WebviewMessage[] => sent.filter((message) => message.type === 'add-term');
+    await define('weir');
+    expect(added()).toEqual([{ type: 'add-term', term: 'weir' }]);
+    expect(prompt?.hidden).toBe(true);
+    await define('pump');
+    expect(prompt?.hidden).toBe(false);
+    expect(added()).toHaveLength(1);
+  });
 });
 
 describe('+ New property on a heading of prose (ADR 0177)', () => {

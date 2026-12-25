@@ -153,4 +153,35 @@ describe('referableRows (ADR 0121)', () => {
       },
     ]);
   });
+
+  it("names a row with Stanza's own key by its first text, or its place, never its key (B-484)", () => {
+    const note: RecordType = {
+      name: 'note',
+      label: 'Note',
+      fields: [
+        { name: 'title', label: 'Title', type: { kind: 'text' }, required: false },
+        { name: 'size', label: 'Size', type: { kind: 'number' }, required: false },
+      ],
+    };
+    const { document } = parseDocument(
+      [
+        '---',
+        'stanza-format: 1',
+        '---',
+        '',
+        '<!-- stanza: #nt7k2m9x4b type="note" -->',
+        '| Title | Size | key |',
+        '| --- | --- | --- |',
+        '| Fire | 1 | k7m2q9x4zb |',
+        '|  | 12 | k7m2q9x4zc |',
+        '|  |  | k7m2q9x4zd |',
+        '',
+      ].join('\n'),
+    );
+    expect(referableRows(document, [note]).map((row) => row.title)).toEqual([
+      'Fire',
+      '12',
+      'Note, row 3',
+    ]);
+  });
 });

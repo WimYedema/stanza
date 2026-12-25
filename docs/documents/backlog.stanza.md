@@ -19,7 +19,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Then what the acceptance test found, B-436 to B-455, all before the release (product owner, 2026-12-20), and B-461, a less crowded Properties tab (product owner, 2026-12-21). Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
+The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Then what the acceptance test found, B-436 to B-455, all before the release (product owner, 2026-12-20), and B-461, a less crowded Properties tab (product owner, 2026-12-21). What the second run found, B-476 to B-486 and B-489, and B-488 of GitHub issue #112, before the release too (product owner, 2026-12-24). Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
 
@@ -28,7 +28,7 @@ The content of release 0.8.0 is the items with `release: 0.8.0`, agreed with the
 <!-- stanza: #6g7nbwg1k8 -->
 ## Theme: Found by the acceptance test of 0.7.0
 
-What the acceptance test of 0.7.0 found, run by the product owner on 2026-12-20, who asked on the same day that all of it be fixed before the release. The bugs come first, then what works as written but was hard to find or use, then the test's own faults.
+What the acceptance test of 0.7.0 found, run by the product owner on 2026-12-20, who asked on the same day that all of it be fixed before the release. The second run, on 2026-12-24, found B-476 to B-486 and B-489, also to fix before the release. The bugs come first, then what works as written but was hard to find or use, then the test's own faults.
 
 <!-- stanza: #ebw8tym6e1 -->
 ### B-436: The version of a build counts the build output as a change
@@ -283,6 +283,146 @@ Copying a section with properties and pasting it, in the same document or anothe
 
 Built: a line of properties is pasted as the file writes it, `name: value`. A part of one value, copied alone, is still pasted as only that text. To check by hand: copy a whole item of a backlog and paste it at the end of the document.
 
+<!-- stanza: #w76k4j9cjm -->
+### B-476: The path bar in a heading that groups records names the document twice
+
+- size: XS
+- depends-on: B-471
+- done: 2026-12-24
+
+T-34, second run of the acceptance test: with the cursor in the heading of a theme of the backlog, a level 2 heading that groups records, the path bar read "Backlog › Backlog". Just after the heading it showed the theme, as it should. B-471 put right the path bar on an ordinary heading, not on a group heading. The path bar in a group heading ends at that heading.
+
+Built: with the cursor in a heading, the path bar ends at `§` and the name of that heading, with its number when it has one, in place of its style.
+
+<!-- stanza: #cfa3xx09ah -->
+### B-477: Enter in the last cell of a plain table does nothing when the cell has text
+
+- size: XS
+- depends-on: B-459
+- done: 2026-12-24
+
+T-28, second run: in a table without a type, Enter in the last cell after its text, then Enter again, does nothing, and the cursor stays where it is. ADR 0166 has the first Enter start a second paragraph in the cell and the second remove it and go down a row, from the last row by adding a row. It works in a table of data and in an empty cell.
+
+Built: the empty paragraph that the first Enter made is taken away, and the row is added to the table the cursor is in. With a note or a paragraph after the table the second Enter did nothing; with another table there, it added the row to that one.
+
+<!-- stanza: #8zg5s6vfx2 -->
+### B-478: No way past a note at the end of the document, or between a table and a note
+
+- size: S
+- depends-on: B-420, B-440
+- done: 2026-12-24
+
+T-32, second run: with a note as the last block of the document, neither Enter in an empty paragraph of the note nor the arrow keys move the cursor after it, so nothing can be typed there. Between a table and a note right after it the cursor cannot stand either. B-440 put a paragraph after a table that ends the document; a note needs the same, and a place for the cursor between two blocks that have no text of their own between them, as a table and a table have.
+
+Built: the cursor can stand before a note, after it, and between it and a table, as it can around a table, with the arrow keys or a click; typing or Enter there starts a paragraph. Enter in an empty paragraph at the end of a note leaves the note.
+
+<!-- stanza: #n9sgbjw9p4 -->
+### B-479: Define term on a term that is defined asks for a definition it then ignores
+
+- size: XS
+- depends-on: B-450
+- done: 2026-12-24
+
+T-25, second run: Define term on a second "cache" still opened the field for a definition. The definition typed there was ignored, the word became a reference to the first row, and no row was added. ADR 0159 has a term that is in the terms document already become a reference at once, with a notification that says so and no field.
+
+Built: a term that the list has becomes a reference at once, without the field.
+
+<!-- stanza: #j1nq9na1cn -->
+### B-480: No warning on a page template without title matter
+
+- size: XS
+- depends-on: B-429
+- done: 2026-12-24
+
+T-04, second run: after the title block and the cover were taken off the page template of a new project, the style editor showed no warning that documents on it show their title nowhere. Add title block worked. The check `no-title-matter` of ADR 0144 is to be shown on the template in the style editor, as other checks of the stylesheet are.
+
+Built: the check was on the problems line at the top, out of sight when the inspector is scrolled, and its link did nothing. The panel of a page template now shows its own checks under Layout, as that of a style does, and the link opens the template.
+
+<!-- stanza: #w0tjd7z91c -->
+### B-481: The Properties tab forgets a folded section, and Edit style stands out of line
+
+- size: XS
+- depends-on: B-461
+- done: 2026-12-24
+
+Two faults of the Properties tab of B-461. T-29, second run: a section folded with its heading, such as Style, stays folded in another block but opens again when the document is closed and opened, which ADR 0167 has kept per person. GitHub issue #161: the button Edit style is not in line with the list of styles beside it, and not as tall.
+
+Built: the folded sections are kept for the person in the workspace, for every document, and Edit style stands on the line of the style list, at its height.
+
+<!-- stanza: #r16tph6yqz -->
+### B-482: An empty caption shows nothing of what to type
+
+- size: XS
+- depends-on: B-461
+- done: 2026-12-24
+
+T-29, second run: + Caption adds an empty centred line with the cursor in it, and "Table 3" or "Figure 2" only shows once something is typed, so the author has to guess what the line is for. The empty caption shows its label and number at once, and a placeholder such as "Caption" after them, as the empty fields of the title block do.
+
+Built: an empty caption shows its label and number, and a grey "Caption" until text is typed. The captions after it keep their numbers until then, as an empty caption is not in the document.
+
+<!-- stanza: #b2hqrvr5fy -->
+### B-483: Text pasted from a plain text editor gets empty lines between its lines
+
+- size: XS
+- done: 2026-12-24
+
+T-08, second run: three lines of a Markdown table, copied from a plain text editor on Windows and pasted into the Stanza editor, stayed text, with an empty paragraph between each line. The empty paragraphs come from the Windows line ends of the copied text: plain text is pasted one paragraph per line, without the empty ones. That a pasted Markdown table stays text is not a fault but a feature not yet built, B-487, after this release.
+
+Found: the editor already makes one paragraph of each line, with either line end, and no empty ones; tried in Chrome with text of Windows and with the HTML that VS Code puts on the clipboard. The empty lines seen in the file are those that Markdown has between two paragraphs. A test holds it.
+
+<!-- stanza: #d8bhtkn036 -->
+### B-484: A reference to a table shows its ID
+
+- size: XS
+- depends-on: B-449
+- done: 2026-12-24
+
+T-13, second run: a reference to a table, chosen with `@`, showed Stanza's key instead of something an author can read. Which it was is still to be found: a table, whose reference is "Table" and its number (ADR 0102), or a row of the data table of T-06. Those rows have Stanza's own key, which is not shown, and the picker names such a row by its title, or by the key when the title is empty (ADR 0145), which matches what was seen. A reference never shows a key that the page does not show: a row with Stanza's own key and no title is named by its first cell that has text, or by its table and place.
+
+Built: it was a row with Stanza's own key. Such a row is named by its first cell that has text, or by its table and place, such as "Risk, row 3", in the `@` list, in the text of a new reference and in the Properties tab. A reference made before keeps the text it was given.
+
+<!-- stanza: #b3djte3xgr -->
+### B-485: The hint on "Version: 2" under a typed title does nothing
+
+- size: XS
+- depends-on: B-424
+- done: 2026-12-24
+
+T-03, second run: of the lines "Author: Ann Example" and "Version: 2" under the typed title, the hint to move the lines into the properties left "Version: 2" where it was, with no message. The front matter has a property `version`, which the build fills from Git (ADR 0153). Either the line becomes that property, or the hint says why it stays.
+
+Built: a typed "Version:" line becomes `version` in the front matter, the document's own version (ADR 0153), which no longer has to be declared in the project.
+
+<!-- stanza: #kn3hxr9gsa -->
+### B-486: The acceptance test of 0.7.0, faults of its second run
+
+- size: XS
+- done: 2026-12-24
+
+T-16 opens a copy of `risk-register`, which has no hints, so the Hints tab cannot show what is new in 0.7.0: Setup copies `imported-report` in its place, whose table has the hint of B-412. T-03 says to make a document "without a type", which reads as without title matter. T-08 pastes a Markdown table into the Stanza editor, which reads no Markdown (B-487): it pastes the lines into the file as text instead, and checks that the editor then draws the column aligned. T-30 and T-32 did not say how to add a character style and `fill-height`. The checks of B-467 to B-475, which went to release 0.7 during the test, have steps: T-34 and step 7 of T-11.
+
+Built: as above, and the tests that found B-476 to B-489 name them and expect the fix. All results are Not run again.
+
+<!-- stanza: #4wfqgh54nn -->
+### B-488: Undo and Stanza's own edits are shown as changes from outside
+
+- size: S
+- done: 2026-12-24
+
+GitHub issue #112, 2026-12-18; not found by the acceptance test. An undo, or an edit that Stanza makes itself, can show the banner of changes made outside the editor. The editor marks every new text from the host as changed from outside (ADR 0062), unless the host says it is undoing. Edits that Stanza makes through the host, such as a column type, a term, Apply all of the Hints tab, Format and Assign IDs, and the Undo of their notifications, come back as such a text, marked. Only text from another editor or tool is marked; what the author did or undid in Stanza is not.
+
+Built: the host tells its own edits from others while VS Code applies them, and looks only at events that change the text: VS Code sends one more after an undo, when the file becomes saved or unsaved, which marked the undo as from outside.
+
+<!-- stanza: #g4g7xkmyvd -->
+### B-489: Ctrl+Z after a table becomes data leaves its type in `types/`
+
+- size: S
+- depends-on: B-441
+- done: 2026-12-24
+
+T-06, second run: after a table became data from its column menu, Ctrl+Z took back the table but left the file of the new record type in `types/`, used by nothing. Undo in the notification takes back both (B-441). Ctrl+Z takes back the file too, as the notification does.
+
+Built: Ctrl+Z takes back the file, and Ctrl+Y writes it again; so too, in 0.8, when sections get properties (ADR 0177). The file stays when another table or document uses the type by then, or, with a message, when it changed since.
+
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Working in components
 
@@ -516,10 +656,13 @@ Spike, merged cells in Word: generate long tables with `gridSpan` and `vMerge` a
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-24
 
 Tables, group rows and footer row: a group row is a row whose only cell spans the whole width (requirements per category, a budget per phase), with its own style in the table style (background, text properties); a footer row style for totals. In a pipe table a group row is written as a row with the title in the first cell and the others empty, marked in the annotation, so that GitHub still shows a table. This covers most uses of item 169, which then stays for general merges and is reconsidered. ADR first: the dialect, `gridSpan` in DOCX, `colspan` in the CSS, the editor command. Item 205 first. Added after the table discussion of 2026-11-13.
 
 23-12-2026: One ADR with B-208 and B-463, grouping in tables and views: a view grouped by a field is drawn with group rows or with merged cells. The footer row is a style only, with no calculations yet (product owner).
+
+Built: `group-rows` and `footer-row` in the annotation of a table written by hand (ADR 0184), with their look in `group-row` and `footer-row` of the table style. The toolbar has "Group row" and "Footer row" for the row at the cursor. A group row is drawn as one cell, and with its cells while the cursor is in it, so that a row that is being typed can still get text in the others. A row added after the footer goes above it, and a table whose footer row is deleted has none. In the DOCX a group row goes across the table and stays with the next row, and the footer is the last row of the table style. The items that ADR 0184 covers are done; B-169 can be closed.
 
 <!-- stanza: #60p3hptpvm -->
 ### B-168: Tables, header rows and columns
@@ -545,12 +688,15 @@ Example of data from a script: a fixture project in which a script writes a CSV 
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-24
 
 Tables, merge repeated values: `merge-repeats` on a column merges adjacent equal values when rendering (`rowspan` in the CSS, `vMerge` in DOCX), while the file stays flat, one complete record per row, so that it diffs, sorts and reads as CSV. In the editor each row keeps its own value and only the rendering merges, so that one edit never changes several rows silently. An alternative rendering of the same property is a group row (item 206). A property of a view (item 280). Items 205 and 280 first.
 
 22-12-2026: This is a "group by" behavior I think. Align with [B-169](#m3cnh7cqx9).
 
 23-12-2026: Agreed: it is the grouping of a view, in one ADR with B-206 and B-463.
+
+Built: a view groups its rows by a field with `group` (ADR 0184), drawn as merged cells in a first column with `as: cells`: `rowspan` in the editor and `vMerge` in the DOCX. The rows written in the file stay flat. The first column of a grid was also drawn as a label column in LibreOffice, which reads the look of a table from bits that the DOCX did not have; it has them now.
 
 <!-- stanza: #m3cnh7cqx9 -->
 ### B-169: Tables, merged cells
@@ -764,6 +910,15 @@ Capitals as a style property: a text property `capitals`, `all` or `small`, on p
 
 23-12-2026: Better as an item of its own. Capitals are a matter of style; H₂O or m² is content, which must survive without a stylesheet. That makes it a mark of the dialect, and an ADR on its syntax, since Markdown has none: `<sup>`, or a form such as `^2^`.
 
+<!-- stanza: #f9nm24801e -->
+### B-491: A header row is never left alone at the end of a page
+
+- size: XS
+- release: 0.8.0
+- done: 2026-12-25
+
+When the header row of a table style does not repeat, the header of a table can be the last line of a page, with its first record on the next one. Seen in LibreOffice on 25-12-2026 with the sample for B-205. The paragraphs of a header row should be kept with the next row, as those of a group row are (ADR 0184). With `repeat: true` it did not happen.
+
 <!-- stanza: #72wfsnyq2t -->
 ### B-346: Word import: the habits in the report
 
@@ -865,8 +1020,13 @@ Built (ADR 0156): Ctrl and the wheel over the desk of the document editor, and a
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-24
 
 GitHub issue #46, 2026-12-09. Some page breaks need no page model: before a heading whose style has `page-break-before`, after a cover, and where a page template changes. Draw a line across the sheet there, with "New page" in the margin, so the author sees where a page starts for certain. Approximate guides every page height, with page numbers, are the open decision of B-173 (ADR 0058) and stay there; this item does not wait for it.
+
+Design: a solid line across the sheet, in the space above the block, with "New page" above it in the right margin; the left margin holds the tag of the selected block and its hints. It is solid because the break is certain, so that approximate guides (ADR 0058) can be dashed. It is part of the page's look, not of the text, and changes no file.
+
+Built: the line is above every heading, paragraph, code block and figure of the text whose style has `page-break-before`, its own or inherited, as in the DOCX. The first block has none, unless a title block stands before it. A style with less than 14 pt of space above gets that much in the editor, so that the line touches no text. The cover needs no line, as it is a sheet of its own, and a document has one page template, so none changes inside it. A list item whose style starts a new page has no line yet.
 
 <!-- stanza: #ntvwen8dhv -->
 ### B-420: Notes and warnings, design and ADR first
@@ -1535,14 +1695,18 @@ The page number of a heading, figure or table in the text, "see page 12", as `st
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-24
 
 Two loose ends of figures found in review (PR #16): the editor gets the images of a document as data URLs within one budget for the whole document, so a picked image that fits on its own can be left out on reload with "not shown" and no message; warn when an image is left out, or send images in parts. And the reference list shows a reference with computed text in a heading by its label, where the page and the table of contents show its number; use the drawn text there too.
+
+Built: the host names the images that do not fit in its message, and the editor says which they are, that the images of the document are too large together, and that the DOCX has them all. The reference list shows the text of a heading or caption as it is drawn, and finds it by that text.
 
 <!-- stanza: #t4bcqbp8xk -->
 ### B-462: Easily re-order rows/columns in a table
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-24
 
 I would like to be able to re-order rows/columns in a table. In a table I imagine a drag handle on the left side on hover to re-order a row for example, or when selecting multiple rows. For columns I would like advice.
 
@@ -1550,15 +1714,30 @@ For non-table dataset, I'm not sure, perhaps re-ordering in the Data Editor only
 
 23-12-2026: Agreed with the product owner. Rows: a drag handle on hover, which also moves several selected rows, and Alt+Up and Alt+Down as in VS Code. Columns: Move left and Move right in the column menu (ADR 0145); dragging a column heading maybe later. Records in sections: moved in the Data Editor and in the outline. Design first (`ux-designer`).
 
+24-12-2026: Design: `design-moving-rows-and-columns`, agreed, and ADR 0185. The rest of Alt+Up and Alt+Down, on a paragraph or a list item, is no part of it.
+
+Built: a row of a table has a handle at its left edge, and Alt+Up and Alt+Down, which also move several selected rows; the column menu has Move left and Move right. In the Data Editor a record has the same handle and keys where the order of the set is that of its file, and stays in its table or its group. In the outline the heading of a record can be dragged onto another record of its group. `stanza records set` with another value for the group moves the record to the end of that group. The Data Editor shows a record in a section read only, so its form cannot change the group yet.
+
+<!-- stanza: #fpgzkzes2t -->
+### B-487: A Markdown table pasted as text becomes a table
+
+- size: S
+- depends-on: B-204
+
+Found by T-08 in the second run of the acceptance test of 0.7.0: three lines of a pipe table, copied from a plain text editor and pasted into the Stanza editor, stay text. Pipe tables are read from the file (ADR 0154), but a paste into the editor never reads Markdown. Plain text that is a pipe table, a header row, a row of markers and rows, is pasted as a table, with the alignment of its markers. Other Markdown in plain text stays text. A new feature, not for release 0.7 (product owner, 2026-12-24).
+
 <!-- stanza: #979vngjgh5 -->
 ### B-463: Sorting and slicing datasets
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-24
 
 I would like to be able to sort and slice dataset, like this backlog. Currently it is sliced by theme, but it would be nice to be able to slice it to another field easily (like release). Also sorting on multiple fields would be nice such that I could sort by Done and Release, for example. I can imagine the effort for this is different for views and dataset definitions. These can be done in different backlog items.
 
 23-12-2026: Split, agreed with the product owner. Views filter, and sort on several fields, already (ADR 0111). This item is what is missing in a view: grouping by any field, such as `release`, in one ADR with B-206 and B-208. The controls to sort and filter by hand are B-465. The field `release` of a backlog item is a choice, so that a filter or a group on it is checked.
+
+Built: `group: release` in a view, or "Group by" in the Properties tab, slices it by any field with one value, with a row above each group or merged cells beside it (ADR 0184). The groups come in the order of the field, the rows in a group in that of `sort`, and the records without a value last, under the word `none` of the `values` of the stylesheet. The table style gives the row its look with `group-row`. A change in the Properties tab also keeps `written: false` of a view, which it used to drop.
 
 <!-- stanza: #xvvfdx98rm -->
 ### B-464: Editable views

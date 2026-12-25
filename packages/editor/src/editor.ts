@@ -1,7 +1,15 @@
 import { COLUMN_ALIGNMENT_META, ColumnAlignment } from './column-align.js';
 import { ColumnFill } from './column-fill.js';
+import { GROUP_REST_CLASS, MarkedRows } from './marked-rows.js';
 import { Notes, acceptNoteSuggestion, noteAt, type NoteAt, type NoteSuggestions } from './notes.js';
 import { ColumnMenu, type ColumnMenuRequest } from './column-menu.js';
+import {
+  MoveRows,
+  ROW_AT_CURSOR_CLASS,
+  ROW_GRIP_CLASS,
+  ROW_LANDING_CLASS,
+  type RowMoveAnswer,
+} from './move-rows.js';
 import { OWN_KEY_CLASS, OwnKeys, ROW_KEY_CLASS, keysShown, setShowKeys } from './own-keys.js';
 import { Editor, Extension, getMarkAttributes, type Extensions } from '@tiptap/core';
 import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state';
@@ -60,9 +68,20 @@ import { checkCommand, runCommand, type CommandResult, type EditorCommand } from
 import { columnPlace, type ColumnPlace } from './commands/tables.js';
 import { TableEnter, TABLE_OFFER_CLASS, type TableColumnRequest } from './table-enter.js';
 import { editorContext, type EditorContext } from './context.js';
-import { ContextClasses, REFRESH_CLASSES, contextClassesKey } from './context-classes.js';
+import {
+  ContextClasses,
+  NEW_PAGE_CSS,
+  REFRESH_CLASSES,
+  contextClassesKey,
+} from './context-classes.js';
 import { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
-import { CAPTION_NUMBER_CLASS, CaptionNumbers, captionPositions, editorIndex } from './captions.js';
+import {
+  CAPTION_NUMBER_CLASS,
+  CAPTION_PLACEHOLDER_CLASS,
+  CaptionNumbers,
+  captionPositions,
+  editorIndex,
+} from './captions.js';
 import {
   SELECTION_PATH_CSS,
   SelectionPath,
@@ -249,6 +268,11 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   background-color: color-mix(in srgb, currentColor 6%, transparent);
 }
 
+/* The cells of a group row that its first cell is drawn over (ADR 0184). */
+.${SCOPE_CLASS} td.${GROUP_REST_CLASS} {
+  display: none;
+}
+
 /* The labels of a form are drawn; the wash goes while the cursor is in the form, and the table
    style shows them as printed. The selector outweighs the header cells of the table style. */
 .${SCOPE_CLASS} .${FORM_CLASS}:not(.${FORM_ACTIVE_CLASS}) td.${FORM_LABEL_CLASS}.${DRAWN_CLASS},
@@ -300,6 +324,54 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   white-space: nowrap;
   user-select: none;
   pointer-events: none;
+}
+
+/* The handle of a row (ADR 0185): on its left edge, shown for the row under the pointer and the row
+   with the cursor. */
+.${SCOPE_CLASS} :is(td, th):has(> .${ROW_GRIP_CLASS}) {
+  position: relative;
+}
+
+.${SCOPE_CLASS} .${ROW_GRIP_CLASS} {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translate(-75%, -50%);
+  width: 12px;
+  height: 18px;
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px #b8b8b8;
+  color: #5a5a5a;
+  font: 12px/18px sans-serif;
+  text-align: center;
+  text-indent: 0;
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+  user-select: none;
+  z-index: 2;
+}
+
+.${SCOPE_CLASS} .${ROW_GRIP_CLASS}::before {
+  content: '\\283F';
+}
+
+.${SCOPE_CLASS} tr:hover > * > .${ROW_GRIP_CLASS},
+.${SCOPE_CLASS} .${ROW_AT_CURSOR_CLASS} > * > .${ROW_GRIP_CLASS} {
+  opacity: 1;
+}
+
+.${SCOPE_CLASS}.stanza-moving-row {
+  cursor: grabbing;
+}
+
+.${ROW_LANDING_CLASS} {
+  position: fixed;
+  height: 3px;
+  background: #0060df;
+  pointer-events: none;
+  z-index: 4;
 }
 
 .${SCOPE_CLASS} .${FORM_CONTROL_CLASS} {
@@ -405,8 +477,9 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   background-color: #e8f1ff;
 }
 
+/* Over the colour that the table style gives the cell, or a selected group row would not show. */
 .${SCOPE_CLASS} .selectedCell {
-  background-color: #C8DCFF;
+  background-color: #C8DCFF !important;
 }
 
 .${SCOPE_CLASS} .ProseMirror-gapcursor {
@@ -438,6 +511,13 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 
 /** The number of a caption is drawn, not typed (ADR 0102). */
 const CAPTION_CSS = `.${SCOPE_CLASS} .${CAPTION_NUMBER_CLASS} {
+  user-select: none;
+}
+
+/* What to type in an empty caption, in the look of the empty fields of the title block. */
+.${SCOPE_CLASS} .${CAPTION_PLACEHOLDER_CLASS} {
+  opacity: 0.45;
+  pointer-events: none;
   user-select: none;
 }
 `;
@@ -507,6 +587,8 @@ export interface StanzaEditorOptions {
    * false, the editor adds the column to the table alone.
    */
   readonly onAddTableColumn?: (request: TableColumnRequest) => boolean;
+  /** Told what came of moving a row by its keys or its handle, to say it (ADR 0185). */
+  readonly onRowMove?: (answer: RowMoveAnswer) => void;
   /**
    * Whether the keys of Stanza's own, which tables of data do not show, are drawn in the margin
    * beside their rows (ADR 0145); kept per person.
@@ -747,6 +829,7 @@ function compile(stylesheet: Stylesheet): { css: string; diagnostics: readonly D
             FIGURE_CSS(SCOPE_CLASS),
             CAPTION_CSS,
             SELECTION_PATH_CSS(SCOPE_CLASS),
+            NEW_PAGE_CSS(SCOPE_CLASS),
             BREAK_CSS(SCOPE_CLASS),
             NUMBER_REF_CSS(SCOPE_CLASS),
             PROPERTY_REF_CSS(SCOPE_CLASS),
@@ -908,8 +991,14 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         editable: () => editable,
         recordTypes: () => recordTypes,
       }),
+      MoveRows.configure({
+        editable: () => editable,
+        recordTypes: () => recordTypes,
+        answered: (answer) => options.onRowMove?.(answer),
+      }),
       ColumnAlignment.configure({ recordTypes: () => recordTypes }),
       ColumnFill,
+      MarkedRows,
       Notes.configure({ changed: options.onNoteSuggestions }),
       OwnKeys.configure({
         recordTypes: () => recordTypes,
@@ -1269,7 +1358,9 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
               editor.view.dispatch(tr);
             },
             // A row of a table of records gets its key (B-393).
-            command.type === 'add-row' ? { ...command, recordTypes } : command,
+            command.type === 'add-row' || command.type === 'move-column'
+              ? { ...command, recordTypes }
+              : command,
             stylesheet,
             linkSchemes,
           ),

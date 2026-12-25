@@ -54,7 +54,13 @@ import {
   planStyle,
 } from './commands/blocks.js';
 import { planInsertCaption, planInsertFigure, planSetFigure } from './commands/figures.js';
-import { planInsertForm, planInsertTable, planTable, planTurnIntoForm } from './commands/tables.js';
+import {
+  planInsertForm,
+  planInsertTable,
+  planMoveColumn,
+  planTable,
+  planTurnIntoForm,
+} from './commands/tables.js';
 export { isAllowedHref } from './commands/marks.js';
 export { selectedView } from './commands/blocks.js';
 export { selectedFigure } from './commands/figures.js';
@@ -197,6 +203,26 @@ export type EditorCommand =
   | { readonly type: 'delete-row' }
   | { readonly type: 'delete-column' }
   | { readonly type: 'delete-table' }
+  /** The row at the cursor, or the selected rows, one up or down (ADR 0185). */
+  | { readonly type: 'move-row'; readonly direction: 'up' | 'down' }
+  /**
+   * A column of the table with an ID one to the left or the right, from its menu (ADR 0185), past
+   * the column of Stanza's own key; the editor gives the record types.
+   */
+  | {
+      readonly type: 'move-column';
+      readonly table: string;
+      readonly column: number;
+      readonly direction: 'left' | 'right';
+      readonly recordTypes?: readonly RecordType[];
+    }
+  /**
+   * Makes the rows with text only in their first cell group rows (ADR 0184), from one of them, or
+   * plain rows again.
+   */
+  | { readonly type: 'toggle-group-rows' }
+  /** Makes the last row the footer of the table, with the cursor in it, or a plain row again. */
+  | { readonly type: 'toggle-footer-row' }
   /** A form of a record type, a row per field with its label (ADR 0113). */
   | { readonly type: 'insert-form'; readonly recordType: RecordType }
   /** The table at the cursor as a form, its labels the fields of the record type (ADR 0113). */
@@ -222,6 +248,9 @@ export type RefusalReason =
   | 'heading-level'
   | 'unknown-style'
   | 'header-row'
+  /** A row that is at the top or at the bottom of its table already (ADR 0185). */
+  | 'first-row'
+  | 'last-row'
   | 'invalid-argument'
   /** A break next to a break (ADR 0117): one separates two parts. */
   | 'break-repeated'
@@ -229,7 +258,11 @@ export type RefusalReason =
   | 'not-applicable';
 
 export type CommandResult =
-  | { readonly ok: true }
+  | {
+      readonly ok: true;
+      /** What the command did that is not plain to see, to say to the author. */
+      readonly note?: string;
+    }
   | {
       readonly ok: false;
       readonly reason: RefusalReason;
@@ -332,6 +365,8 @@ function plan(
       return planColumnAlign(state, command.table, command.column, command.align);
     case 'set-column-fill':
       return planColumnFill(state, command.table, command.column, command.byHand);
+    case 'move-column':
+      return planMoveColumn(state, command);
     case 'insert-caption':
       return planInsertCaption(state, stylesheet);
     case 'define-term':
@@ -412,5 +447,5 @@ export function runCommand(
   const planned = evaluate(state, command, stylesheet, schemes);
   if (isRefusal(planned)) return planned;
   for (const tr of planned.transactions) dispatch(tr);
-  return { ok: true };
+  return { ok: true, ...(planned.note !== undefined ? { note: planned.note } : {}) };
 }

@@ -1,6 +1,6 @@
 /**
  * Images in the messages of the document editor: data URLs of figures, covers and diagrams, and
- * those a webview left out (ADR 0102, ADR 0104).
+ * those left out (ADR 0102, ADR 0104).
  */
 import { isRecord } from './checks.js';
 import { MAX_TEXT_LENGTH } from './document.js';
@@ -17,17 +17,37 @@ const SVG_DATA_URL = /^data:image\/svg\+xml;base64,[A-Za-z0-9+/]*={0,2}$/;
  */
 const DIAGRAM_KEY = /^mermaid:[0-9a-hjkmnp-tv-z]{10}$/;
 
-/** An image the webview left out of a message, and why. */
+/** An image left out of a message, by the host or by the webview's check, and why. */
 export interface DroppedImage {
   readonly key: string;
   readonly reason: string;
 }
 
-/** What a webview says of the images it left out, for a notice and its console. */
-export const droppedImagesText = (dropped: readonly DroppedImage[]): string =>
-  `${dropped.length === 1 ? 'A picture was' : `${String(dropped.length)} pictures were`} not shown: ${dropped
-    .map(({ key, reason }) => `${key.length > 80 ? `${key.slice(0, 80)}…` : key} (${reason})`)
-    .join('; ')}.`;
+/** What a webview says of the images left out, for a notice and its console; each reason once. */
+export function droppedImagesText(dropped: readonly DroppedImage[]): string {
+  const byReason = new Map<string, string[]>();
+  for (const { key, reason } of dropped) {
+    const name = key.length > 80 ? `${key.slice(0, 80)}…` : key;
+    byReason.set(reason, [...(byReason.get(reason) ?? []), name]);
+  }
+  const what = dropped.length === 1 ? 'A picture was' : `${String(dropped.length)} pictures were`;
+  const list = [...byReason].map(([reason, names]) => `${names.join(', ')} (${reason})`);
+  return `${what} not shown: ${list.join('; ')}.`;
+}
+
+/** The images that the host left out of a message, as it names them; undefined when it is no list. */
+export function parseDropped(value: unknown): readonly DroppedImage[] | undefined {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) return undefined;
+  const dropped: DroppedImage[] = [];
+  for (const each of value as readonly unknown[]) {
+    if (!isRecord(each)) return undefined;
+    const { key, reason } = each;
+    if (typeof key !== 'string' || typeof reason !== 'string') return undefined;
+    dropped.push({ key, reason });
+  }
+  return dropped;
+}
 
 /** The images of a message that the webview takes, and those it left out. */
 export interface ParsedImages {

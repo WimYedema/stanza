@@ -37,6 +37,17 @@ export interface ViewFilter {
   readonly values: readonly (string | boolean)[];
 }
 
+/** How a view draws its groups: a row above each, or one merged cell beside its rows. */
+export type ViewGroupForm = 'rows' | 'cells';
+
+/** The field a view groups its rows by (ADR 0184). */
+export interface ViewGroup {
+  readonly field: string;
+  /** True for `-field`: the groups the other way round. */
+  readonly descending: boolean;
+  readonly as: ViewGroupForm;
+}
+
 /** A view, as its block defines it (ADR 0111). */
 export interface ViewDefinition {
   /** The name of a set of the catalogue. */
@@ -45,6 +56,8 @@ export interface ViewDefinition {
   /** The fields to show, in order; all the fields of the record type when left out. */
   readonly fields?: readonly string[];
   readonly filter: readonly ViewFilter[];
+  /** The field its rows are grouped by, in a grid (ADR 0184). */
+  readonly group?: ViewGroup;
   readonly sort: readonly ViewSort[];
   /** For a key-value view: the key of the one record to show. */
   readonly key?: string;
@@ -52,7 +65,16 @@ export interface ViewDefinition {
   readonly written?: false;
 }
 
-const VIEW_KEYS = ['data', 'layout', 'fields', 'filter', 'sort', 'key', 'written'] as const;
+const VIEW_KEYS = [
+  'data',
+  'layout',
+  'fields',
+  'filter',
+  'group',
+  'sort',
+  'key',
+  'written',
+] as const;
 
 const kind = (value: unknown): string =>
   value === null
@@ -62,6 +84,41 @@ const kind = (value: unknown): string =>
       : typeof value === 'object'
         ? 'a mapping'
         : `${typeof value} ${JSON.stringify(value)}`;
+
+/** A field name with `-` before it for the other way round, as `sort` and `group` write it. */
+const ordered = (name: string): ViewSort =>
+  name.startsWith('-')
+    ? { field: name.slice(1).trim(), descending: true }
+    : { field: name, descending: false };
+
+/** Reads `group`: the name of a field, or a mapping of `by` and `as` (ADR 0184). */
+function readGroup(
+  value: unknown,
+  invalid: (message: string, path?: string) => void,
+): ViewGroup | undefined {
+  if (value === undefined) return undefined;
+  const isMapping = typeof value === 'object' && value !== null && !Array.isArray(value);
+  const map = (isMapping ? value : { by: value }) as Readonly<Record<string, unknown>>;
+  for (const key of Object.keys(map)) {
+    if (key !== 'by' && key !== 'as') {
+      invalid(`Unknown property "${key}"; a group has by and as.`, `group.${key}`);
+    }
+  }
+  const by = typeof map['by'] === 'string' ? ordered(map['by'].trim()) : undefined;
+  if (by === undefined || by.field === '') {
+    invalid(
+      `"group" names the field to group by, as in group: status; found ${kind(map['by'])}.`,
+      'group',
+    );
+    return undefined;
+  }
+  let as: ViewGroupForm = 'rows';
+  if (map['as'] === 'rows' || map['as'] === 'cells') as = map['as'];
+  else if (map['as'] !== undefined) {
+    invalid(`"as" is rows or cells; found ${kind(map['as'])}.`, 'group.as');
+  }
+  return { ...by, as };
+}
 
 /**
  * Reads the body of a `stanza-view` block, as `format` parsed it from YAML. A property that is
@@ -132,11 +189,13 @@ export function readView(body: unknown): {
     }
   }
 
-  const sort: ViewSort[] = (names('sort') ?? []).map((name) =>
-    name.startsWith('-')
-      ? { field: name.slice(1).trim(), descending: true }
-      : { field: name, descending: false },
-  );
+  const sort: ViewSort[] = (names('sort') ?? []).map(ordered);
+
+  let group = readGroup(map['group'], invalid);
+  if (group !== undefined && layout === 'key-value') {
+    invalid('A key-value view shows one record, so it has no groups; leave out "group".', 'group');
+    group = undefined;
+  }
 
   const filter: ViewFilter[] = [];
   if (map.filter !== undefined) {
@@ -192,6 +251,7 @@ export function readView(body: unknown): {
       layout,
       ...(fields !== undefined ? { fields } : {}),
       filter,
+      ...(group !== undefined ? { group } : {}),
       sort,
       ...(key !== undefined ? { key } : {}),
       ...(written !== undefined ? { written } : {}),
@@ -212,6 +272,17 @@ export interface ViewContext {
 
 const isFilterType = (type: RecordFieldType): type is ValueType =>
   type.kind === 'choice' || type.kind === 'yes-no';
+
+/** Whether a view can group by a field of this type: one value, which is no rich text (ADR 0184). */
+export const isGroupType = (type: RecordFieldType): boolean =>
+  type.kind !== 'list' && type.kind !== 'rich-text';
+
+/** The names of the fields a view shows as columns: not the one it groups by, which is the group. */
+function shownFields(view: ViewDefinition, type: RecordType): readonly string[] {
+  const names =
+    view.fields ?? type.fields.filter((field) => field.builtIn !== true).map((f) => f.name);
+  return names.filter((name) => name !== view.group?.field);
+}
 
 /** A field a view can name: a field of the type, or `key`, the key of Stanza's own. */
 function hasField(type: RecordType, name: string): boolean {
@@ -260,6 +331,28 @@ export function checkView(view: ViewDefinition, context: ViewContext): readonly 
   view.sort.forEach((sort, index) => {
     if (!hasField(type, sort.field)) unknownField(sort.field, `sort[${String(index)}]`);
   });
+  if (view.group !== undefined) {
+    const { field: name } = view.group;
+    const field = recordField(type, name);
+    if (field === undefined) unknownField(name, 'group');
+    else if (!isGroupType(field.type)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'group-field-type',
+        message: `A view groups by a field with one value of plain text; "${name}" is ${
+          field.type.kind === 'list' ? 'a list' : field.type.kind
+        }.`,
+        path: 'group',
+      });
+    } else if (shownFields(view, type).length === 0) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'invalid-view',
+        message: `The view shows no field besides "${name}", which it groups by; add one to "fields".`,
+        path: 'fields',
+      });
+    }
+  }
   for (const filter of view.filter) {
     const path = `filter.${filter.field}`;
     const field = recordField(type, filter.field);
@@ -439,6 +532,15 @@ export interface ViewRow {
   readonly record?: CheckedRecord;
 }
 
+/** A group of the rows of a view: its value, and how many rows it has (ADR 0184). */
+export interface ViewTableGroup {
+  /** The value as a cell of its own, as in the merged cell and in the rows written in the file. */
+  readonly cell: ViewCell;
+  /** The text of the row above the group: the value, after the label of a yes-no field. */
+  readonly heading: string;
+  readonly rows: number;
+}
+
 /** The table a view draws (ADR 0111). */
 export interface ViewTable {
   readonly layout: ViewLayout;
@@ -448,6 +550,15 @@ export interface ViewTable {
    */
   readonly header: readonly string[];
   readonly rows: readonly ViewRow[];
+  /**
+   * The groups of a grid that has them, in the order of its rows (ADR 0184). The rows and the
+   * header do not have the field they are grouped by: whoever draws the table adds it.
+   */
+  readonly group?: {
+    readonly label: string;
+    readonly as: ViewGroupForm;
+    readonly groups: readonly ViewTableGroup[];
+  };
   /** The one record of a key-value view, when it found one. */
   readonly record?: CheckedRecord;
 }
@@ -465,51 +576,135 @@ interface Column {
 }
 
 function columns(view: ViewDefinition, type: RecordType, options: DrawOptions): Column[] {
+  return shownFields(view, type).flatMap((name) => columnsOf(name, type, options));
+}
+
+/** The column of a field, or none for a field the type does not have. */
+function columnsOf(name: string, type: RecordType, options: DrawOptions): Column[] {
   const formats = options.formats ?? DEFAULT_VALUE_FORMATS;
-  const names =
-    view.fields ?? type.fields.filter((field) => field.builtIn !== true).map((f) => f.name);
-  return names.flatMap((name): Column[] => {
-    const field: RecordField | undefined = recordField(type, name);
-    // The key of the row's own record names it.
-    const own = (record: CheckedRecord, text: string): ViewCell =>
-      record.key === undefined || text === ''
-        ? { text, rich: false }
-        : { text, rich: false, parts: [{ text, record: { type: type.name, key: record.key } }] };
-    if (field === undefined) {
-      if (name !== KEY_FIELD_NAME) return [];
-      return [{ label: 'Key', cell: (record) => own(record, record.key ?? '') }];
-    }
-    const rich =
-      field.type.kind === 'rich-text' ||
-      (field.type.kind === 'list' && field.type.of.kind === 'rich-text');
-    const { type: fieldType } = field;
-    const to =
-      fieldType.kind === 'reference'
-        ? fieldType.to
-        : fieldType.kind === 'list' && fieldType.of.kind === 'reference'
-          ? fieldType.of.to
-          : undefined;
-    return [
-      {
-        label: field.label,
-        cell: (record) => {
-          const value = record.values.get(field.name);
-          if (isEmpty(value)) return { text: '', rich };
-          const text = formatValue(fieldType, value, formats, options.reference);
-          if (field.name === type.key) return own(record, text);
-          const style = typeof value === 'string' ? valueCellStyle(field, value) : undefined;
-          if (to === undefined) return { text, rich, ...(style !== undefined ? { style } : {}) };
-          // A reference, or a list of them: each value names a record of the type it refers to.
-          const keys = typeof value === 'string' ? [value] : value;
-          const parts = keys.flatMap((key, index): ViewCellPart[] => [
-            ...(index > 0 ? [{ text: ', ' }] : []),
-            { text: options.reference?.(to, key) ?? key, record: { type: to, key } },
-          ]);
-          return { text, rich, parts };
-        },
+  const field: RecordField | undefined = recordField(type, name);
+  // The key of the row's own record names it.
+  const own = (record: CheckedRecord, text: string): ViewCell =>
+    record.key === undefined || text === ''
+      ? { text, rich: false }
+      : { text, rich: false, parts: [{ text, record: { type: type.name, key: record.key } }] };
+  if (field === undefined) {
+    if (name !== KEY_FIELD_NAME) return [];
+    return [{ label: 'Key', cell: (record) => own(record, record.key ?? '') }];
+  }
+  const rich =
+    field.type.kind === 'rich-text' ||
+    (field.type.kind === 'list' && field.type.of.kind === 'rich-text');
+  const { type: fieldType } = field;
+  const to =
+    fieldType.kind === 'reference'
+      ? fieldType.to
+      : fieldType.kind === 'list' && fieldType.of.kind === 'reference'
+        ? fieldType.of.to
+        : undefined;
+  return [
+    {
+      label: field.label,
+      cell: (record) => {
+        const value = record.values.get(field.name);
+        if (isEmpty(value)) return { text: '', rich };
+        const text = formatValue(fieldType, value, formats, options.reference);
+        if (field.name === type.key) return own(record, text);
+        const style = typeof value === 'string' ? valueCellStyle(field, value) : undefined;
+        if (to === undefined) return { text, rich, ...(style !== undefined ? { style } : {}) };
+        // A reference, or a list of them: each value names a record of the type it refers to.
+        const keys = typeof value === 'string' ? [value] : value;
+        const parts = keys.flatMap((key, index): ViewCellPart[] => [
+          ...(index > 0 ? [{ text: ', ' }] : []),
+          { text: options.reference?.(to, key) ?? key, record: { type: to, key } },
+        ]);
+        return { text, rich, parts };
       },
-    ];
-  });
+    },
+  ];
+}
+
+/**
+ * The records of a view in groups (ADR 0184): a group for each value, in the order that `sort`
+ * gives the field, its records in the order they have; the records without a value come last.
+ */
+function groupRecords(
+  group: ViewGroup,
+  field: RecordField,
+  records: readonly CheckedRecord[],
+): readonly (readonly CheckedRecord[])[] {
+  const groups = new Map<string, CheckedRecord[]>();
+  const valueOf = (record: CheckedRecord): string => {
+    const value = record.values.get(field.name);
+    return typeof value === 'string' ? value : '';
+  };
+  for (const record of records) {
+    const value = valueOf(record);
+    const own = groups.get(value);
+    if (own === undefined) groups.set(value, [record]);
+    else own.push(record);
+  }
+  return [...groups]
+    .sort(([a], [b]) => {
+      if (a === '' || b === '') return a === '' ? 1 : -1;
+      // Two texts that differ only in case are two groups, always in the same order.
+      const difference = compareValues(field.type, a, b) || compareCodePoints(a, b);
+      return group.descending ? -difference : difference;
+    })
+    .map(([, own]) => own);
+}
+
+/** The records of a view in its groups, or undefined for a view without them. */
+function groupsOf(
+  view: ViewDefinition,
+  type: RecordType,
+  records: readonly CheckedRecord[],
+): { readonly field: RecordField; readonly groups: ReturnType<typeof groupRecords> } | undefined {
+  const { group } = view;
+  const field = group === undefined ? undefined : recordField(type, group.field);
+  // A group that the view's check reports is passed over here.
+  if (group === undefined || field === undefined || !isGroupType(field.type)) return undefined;
+  return { field, groups: groupRecords(group, field, records) };
+}
+
+/** The records a view draws, in its order: filtered, sorted, and group by group (ADR 0184). */
+export function viewRecords(view: ViewDefinition, set: CheckedSet): readonly CheckedRecord[] {
+  const records = sortRecords(view, set.type, filterRecords(view, set));
+  return groupsOf(view, set.type, records)?.groups.flat() ?? records;
+}
+
+/** A grid with groups: its rows group by group, and the groups beside them. */
+function groupedGrid(
+  as: ViewGroupForm,
+  { field, groups }: NonNullable<ReturnType<typeof groupsOf>>,
+  shown: readonly Column[],
+  type: RecordType,
+  options: DrawOptions,
+): ViewTable {
+  const none = (options.formats ?? DEFAULT_VALUE_FORMATS).none;
+  const [column] = columnsOf(field.name, type, options);
+  return {
+    layout: 'grid',
+    header: shown.map((each) => each.label),
+    rows: groups.flat().map((record) => ({
+      cells: shown.map((each) => each.cell(record)),
+      record,
+    })),
+    group: {
+      label: field.label,
+      as,
+      groups: groups.map((own): ViewTableGroup => {
+        const value = own[0] === undefined ? undefined : column?.cell(own[0]);
+        const cell = value === undefined || value.text === '' ? { text: none, rich: false } : value;
+        return {
+          cell,
+          // "yes" alone does not say what is so.
+          heading: field.type.kind === 'yes-no' ? `${field.label}: ${cell.text}` : cell.text,
+          rows: own.length,
+        };
+      }),
+    },
+  };
 }
 
 /**
@@ -526,6 +721,11 @@ export function drawView(
   const shown = columns(view, set.type, options);
   const records = sortRecords(view, set.type, filterRecords(view, set));
   if (view.layout === 'grid') {
+    const grouped = groupsOf(view, set.type, records);
+    if (view.group !== undefined && grouped !== undefined && shown.length > 0) {
+      const table = groupedGrid(view.group.as, grouped, shown, set.type, options);
+      return { table, diagnostics: [] };
+    }
     return {
       table: {
         layout: 'grid',

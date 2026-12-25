@@ -3,7 +3,7 @@
   the extension, and copies the example projects technical-note, risk-register, classic-cover and
   imported-report and the docs project into a folder of their own, without their build output. It
   also makes an empty folder `new` for a new project, and the sample DOCX files of the Word spikes
-  in `spike`, and a copy of risk-register under a new name each run, which counts as last opened
+  in `spike`, and a copy of imported-report under a new name each run, which counts as last opened
   with 0.6.0. Each run empties that folder and fills it again, so a test run can always start over.
   Nothing in the repository changes.
 #>
@@ -53,9 +53,10 @@ New-Item -ItemType Directory (Join-Path $Folder 'new') | Out-Null
 
 # A project that looks last opened with 0.6.0, for T-16 of the acceptance test of 0.7.0. The
 # version that last said a document's new hints is kept in VS Code's state of the workspace, and a
-# document with none counts as opened by 0.6.0. A folder with a new name each run has none.
-$old = "old-risk-register-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-Copy-Item examples\risk-register (Join-Path $Folder $old) -Recurse
+# document with none counts as opened by 0.6.0. A folder with a new name each run has none. The table
+# of its document has a hint that is new in 0.7.0 (B-412).
+$old = "old-imported-report-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+Copy-Item examples\imported-report (Join-Path $Folder $old) -Recurse
 
 # No DOCX from before, so a build that writes nothing cannot look current; no reviews.
 $copies = 'technical-note', 'risk-register', 'classic-cover', 'imported-report', 'docs', $old

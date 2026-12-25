@@ -114,7 +114,7 @@ describe('the samples of the Styles view (ADR 0107)', () => {
       sample('character-style:status').querySelector('span.stanza-c-status')?.textContent,
     ).toBe('status');
     const table = sample('table-style:table-grid').querySelector('table.stanza-t-table-grid');
-    expect(table?.querySelectorAll('tr')).toHaveLength(5);
+    expect(table?.querySelectorAll('tr')).toHaveLength(7);
     expect(table?.querySelector('th > p.stanza-p-table-text')?.textContent).toBe('Pump');
     expect(sample('paragraph-style:note').querySelector('.sample-body')?.classList).toContain(
       'stanza-document',
@@ -218,7 +218,9 @@ describe('the parts of a table style in its sample (ADR 0107)', () => {
     expect([...(bar?.querySelectorAll('button') ?? [])].map((b) => b.textContent)).toEqual([
       'Table',
       'Header row',
+      'Group row',
       'Banded rows',
+      'Footer row',
       'Borders',
       'Cell text',
     ]);
@@ -234,12 +236,14 @@ describe('the parts of a table style in its sample (ADR 0107)', () => {
     expect(samples.selectedPart()).toBe('table');
   });
 
-  it('selects the header row or the banded rows by the cell clicked', () => {
+  it('selects the header row, the group row or the banded rows by the cell clicked', () => {
     sample('table-style:table-grid').querySelector<HTMLElement>('th p')?.click();
     expect(samples.selected()?.name).toBe('table-grid');
     expect(samples.selectedPart()).toBe('header-row');
     expect(sample('table-style:table-grid').dataset['part']).toBe('header-row');
-    sample('table-style:table-grid').querySelector<HTMLElement>('td')?.click();
+    sample('table-style:table-grid').querySelector<HTMLElement>('td[colspan]')?.click();
+    expect(samples.selectedPart()).toBe('group-row');
+    sample('table-style:table-grid').querySelector<HTMLElement>('td:not([colspan])')?.click();
     expect(samples.selectedPart()).toBe('banded-rows');
   });
 

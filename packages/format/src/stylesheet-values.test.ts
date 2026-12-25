@@ -15,15 +15,16 @@ describe('the values of the stylesheet (ADR 0111)', () => {
     expect(parseStylesheet(base).stylesheet.values).toBeUndefined();
   });
 
-  it('reads the marks of numbers, the pattern of dates and the words for yes and no', () => {
+  it('reads the marks of numbers, the pattern of dates and the words for yes, no and no value', () => {
     const parsed = withValues(
-      "  number: { decimal: ',', group: '.' }\n  date: 'D-M-YYYY'\n  yes-no: [ja, nee]\n",
+      "  number: { decimal: ',', group: '.' }\n  date: 'D-M-YYYY'\n  yes-no: [ja, nee]\n  none: Geen\n",
     );
     expect(parsed.diagnostics).toEqual([]);
     expect(parsed.stylesheet.values).toEqual({
       number: { decimal: ',', group: '.' },
       date: 'D-M-YYYY',
       yesNo: ['ja', 'nee'],
+      none: 'Geen',
     });
   });
 
@@ -34,6 +35,7 @@ describe('the values of the stylesheet (ADR 0111)', () => {
       number: { decimal: '.', group: ' ' },
       date: 'YYYY-MM-DD',
       yesNo: ['yes', 'no'],
+      none: 'None',
     });
     expect(withValues("  number: { decimal: ',', group: }\n").stylesheet.values?.number).toEqual({
       decimal: ',',
@@ -52,6 +54,11 @@ describe('the values of the stylesheet (ADR 0111)', () => {
     expect(problems("  number: { point: ',' }\n")).toEqual([
       ['unknown-property', 'values.number.point'],
     ]);
+  });
+
+  it('reports an empty word for no value, with the default in its place (ADR 0184)', () => {
+    expect(problems("  none: ' '\n")).toEqual([['invalid-value', 'values.none']]);
+    expect(withValues("  none: ''\n").stylesheet.values?.none).toBe('None');
   });
 
   it('reports a date pattern that is not one, with the default in its place', () => {

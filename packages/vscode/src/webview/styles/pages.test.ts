@@ -106,6 +106,25 @@ describe('the page panel', () => {
     expect(root.querySelector('.layout-box')?.textContent).not.toContain('memo.stanza.md');
   });
 
+  it('shows the checks of the layout in hand, and not those of another (B-480)', () => {
+    const checks = [
+      {
+        severity: 'warning',
+        code: 'no-title-matter',
+        message: 'Shows no title.',
+        path: 'page-templates.plain',
+      },
+    ] as const;
+    panel.show(entry('page-part', 'body'), stylesheet, checks);
+    const box = root.querySelector<HTMLElement>('.style-checks');
+    expect(box?.hidden).toBe(true);
+    const layout = root.querySelector<HTMLSelectElement>('.layout-box select');
+    if (layout === null) throw new Error('No layout.');
+    change(layout, 'plain');
+    expect(box?.hidden).toBe(false);
+    expect(box?.textContent).toContain('Shows no title.');
+  });
+
   it('shows the size, the margins and the slots of the template', () => {
     expect(selectOf('Page', 'Size').value).toBe('A4');
     expect(inputOf('Margins', 'Top').value).toBe('54');

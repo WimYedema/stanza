@@ -80,6 +80,10 @@ async function built(document: string, stylesheetValues = '') {
   const tables = [...xml.matchAll(/<w:tbl>.*?<\/w:tbl>/gs)].map(([table]) => ({
     look: /<w:tblLook [^>]*\/>/.exec(table)?.[0] ?? '',
     style: /<w:tblStyle w:val="([^"]*)"/.exec(table)?.[1],
+    groupRows: [...table.matchAll(/<w:tr[ >].*?<\/w:tr>/gs)]
+      .map(([row]) => row)
+      .filter((row) => row.includes('<w:gridSpan')),
+    merges: [...table.matchAll(/<w:vMerge w:val="([a-z]+)"\/>/g)].map(([, value]) => value),
     rows: [...table.matchAll(/<w:tr[ >].*?<\/w:tr>/gs)].map(([row]) =>
       [...row.matchAll(/<w:tc>.*?<\/w:tc>/gs)].map(([cell]) =>
         [...cell.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((t) => t[1]).join(''),
@@ -112,6 +116,8 @@ describe('views in the build (ADR 0111)', () => {
       {
         look: expect.stringContaining('w:firstRow="true"') as string,
         style: 'TableGrid',
+        groupRows: [],
+        merges: [],
         rows: [
           ['Risk', 'Cost'],
           ['Flood', '1.200,5'],
@@ -119,6 +125,47 @@ describe('views in the build (ADR 0111)', () => {
         ],
       },
     ]);
+  });
+
+  it('draws groups as rows across the table, kept with the row after them (ADR 0184)', async () => {
+    const { tables, styles } = await built(
+      report(
+        view('v4k8p2m7qa', 'data: risks\nfields: [name, cost]\ngroup: -likelihood\nsort: [name]\n'),
+      ),
+    );
+    expect(tables[0]?.rows).toEqual([
+      ['Risk', 'Cost'],
+      ['high'],
+      ['Drought', '50'],
+      ['Fire', '300'],
+      ['low'],
+      ['Flood', '1200.5'],
+    ]);
+    const [group] = tables[0]?.groupRows ?? [];
+    expect(group).toContain('<w:gridSpan w:val="2"/>');
+    expect(group).toContain('<w:pStyle w:val="TableGroupRow"/>');
+    const style = /<w:style [^>]*w:styleId="TableGroupRow".*?<\/w:style>/s.exec(styles)?.[0];
+    expect(style).toContain('<w:keepNext/>');
+    expect(style).toContain('<w:b/>');
+  });
+
+  it('draws groups as merged cells in a first column (ADR 0184)', async () => {
+    const { tables, styles } = await built(
+      report(
+        view(
+          'v4k8p2m7qa',
+          'data: risks\nfields: [name]\ngroup: { by: -likelihood, as: cells }\nsort: [name]\n',
+        ),
+      ),
+    );
+    expect(tables[0]?.rows).toEqual([
+      ['Likelihood', 'Risk'],
+      ['high', 'Drought'],
+      ['', 'Fire'],
+      ['low', 'Flood'],
+    ]);
+    expect(tables[0]?.merges).toEqual(['restart', 'continue', 'restart']);
+    expect(styles).not.toContain('GroupRow');
   });
 
   it('numbers a captioned view with the tables of the document', async () => {
@@ -253,6 +300,21 @@ describe('views written into the file (ADR 0120)', () => {
     const again = await formatProject(project(written ?? ''), { check: true });
     expect(again.files.find((f) => f.path === 'documents/report.stanza.md')?.status).toBe(
       'unchanged',
+    );
+  });
+
+  it('have the group in their first column, in each row (ADR 0184)', async () => {
+    const block = view('a1b2c3d4e5', 'data: risks\nfields: [cost]\ngroup: -likelihood\n');
+    const storage = project(report(block));
+    await formatProject(storage, { check: false });
+    expect(storage.texts.get('documents/report.stanza.md')).toContain(
+      [
+        '| Likelihood | Cost |',
+        '| --- | --- |',
+        '| high | 300 |',
+        '| high | 50 |',
+        '| low | 1200.5 |',
+      ].join('\n'),
     );
   });
 

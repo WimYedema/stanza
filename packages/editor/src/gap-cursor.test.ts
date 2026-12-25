@@ -115,3 +115,23 @@ describe('the gap cursor', () => {
     expect(current.state.selection.$from.parent.type.name).toBe('paragraph');
   });
 });
+
+describe('the gap cursor beside a note (B-478)', () => {
+  const note = {
+    type: 'note',
+    attrs: { kind: 'note' },
+    content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Mind the step.' }] }],
+  };
+
+  it('can stand before a note, after it, and between it and a table', () => {
+    const current = open(note, table);
+    const { doc } = current.state;
+    for (const pos of [0, doc.child(0).nodeSize, doc.content.size]) {
+      current.view.dispatch(
+        current.state.tr.setSelection(new GapCursorSelection(current.state.doc.resolve(pos))),
+      );
+      expect(current.state.selection).toBeInstanceOf(GapCursorSelection);
+      expect(current.state.selection.from).toBe(pos);
+    }
+  });
+});

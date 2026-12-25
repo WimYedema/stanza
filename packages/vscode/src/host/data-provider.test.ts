@@ -110,4 +110,101 @@ describe('records in the data editor', () => {
       expect(posted('edit-refused').at(-1)?.message).toMatch(/has no record R-001 any more/);
     });
   });
+
+  it('moves a record to before another, and to the end (ADR 0185)', async () => {
+    fromWebview({ type: 'move-record', set: 'risks', record: risk(4), before: risk(1) });
+    await vi.waitFor(() => {
+      expect(statuses()).toEqual(['R-004 open', 'R-001 open', 'R-002 open', 'R-003 mitigated']);
+    });
+    fromWebview({ type: 'move-record', set: 'risks', record: risk(1) });
+    await vi.waitFor(() => {
+      expect(statuses().at(-1)).toBe('R-001 open');
+    });
+    expect(posted('edit-refused')).toEqual([]);
+  });
+});
+
+describe('moving the records of a document (ADR 0185)', () => {
+  const PATH = '/w/p/documents/backlog.stanza.md';
+  const FRONT = '---\nstanza-format: 1\ntype: "backlog"\n---\n\n';
+  const ONE = '<!-- stanza: #aaaaaaaaaa -->\n## B-1: One\n\nText.\n';
+  const TWO = '<!-- stanza: #bbbbbbbbbb -->\n## B-2: Two\n';
+  const BACKLOG = `${FRONT}${ONE}\n${TWO}`;
+  const TYPES = `stanza-format: 1
+title: 'P'
+stylesheet: 'styles/register.yaml'
+record-types:
+  item:
+    key: number
+    fields:
+      number: { type: text, required: true }
+      title: { type: text, required: true }
+document-types:
+  backlog:
+    records: { type: item, level: 2, heading: '{number}: {title}' }
+data:
+  items: { sections: [backlog] }
+`;
+  const keys = (): (string | undefined)[] =>
+    (model().sets.find((set) => set.name === 'items')?.records ?? []).map((record) => record.key);
+  const move = (): void => {
+    fromWebview({
+      type: 'move-record',
+      set: 'items',
+      record: { key: 'B-2', place: 2, of: 2 },
+      before: { key: 'B-1', place: 1, of: 2 },
+    });
+  };
+
+  beforeEach(async () => {
+    reset(
+      {
+        '/w/p/stanza.yaml': TYPES,
+        '/w/p/styles/register.yaml': read('styles/register.yaml'),
+        [PATH]: BACKLOG,
+      },
+      '/w/p/stanza.yaml',
+      TYPES,
+    );
+    new DataEditorProvider(
+      { extensionUri: { path: '/ext' } } as unknown as vscode.ExtensionContext,
+      { appendLine: () => undefined } as unknown as vscode.OutputChannel,
+      () => Promise.resolve(),
+    ).resolveCustomTextEditor(
+      world.document as unknown as vscode.TextDocument,
+      fakePanel() as unknown as vscode.WebviewPanel,
+    );
+    fromWebview({ type: 'ready' });
+    await vi.waitFor(() => {
+      expect(keys()).toEqual(['B-1', 'B-2']);
+    });
+  });
+
+  it('moves the section, which waits to be saved with the project file', async () => {
+    move();
+    await vi.waitFor(() => {
+      expect(keys()).toEqual(['B-2', 'B-1']);
+    });
+    expect(world.open.get(PATH)?.text).toBe(`${FRONT}${TWO}\n${ONE}`);
+    expect(world.saved).toEqual([]);
+    await vi.waitFor(() => {
+      expect(posted('changes').at(-1)?.count).toBe(1);
+    });
+  });
+
+  it('leaves a document with changes of the author that are not saved', async () => {
+    const api = await import('vscode');
+    const uri = { path: PATH, toString: () => `file://${PATH}` } as unknown as vscode.Uri;
+    await api.workspace.openTextDocument(uri);
+    const open = world.open.get(PATH);
+    if (open === undefined) throw new Error('The document is not open.');
+    open.isDirty = true;
+    move();
+    await vi.waitFor(() => {
+      expect(posted('edit-refused').at(-1)?.message).toBe(
+        'documents/backlog.stanza.md has changes that are not saved. Save or undo them first.',
+      );
+    });
+    expect(open.text).toBe(BACKLOG);
+  });
 });

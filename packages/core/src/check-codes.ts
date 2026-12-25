@@ -65,6 +65,7 @@ const CODES = {
   'widths-mismatch': reading('warning'),
   'align-not-table': reading('warning'),
   'fill-not-table': reading('warning'),
+  'marked-rows-not-table': reading('warning'),
   'note-content': reading('warning'),
   'align-mismatch': reading('warning'),
   'fill-mismatch': reading('warning'),
@@ -187,6 +188,7 @@ const CODES = {
   'table-widths-mismatch': check(),
   'table-align-mismatch': check(),
   'table-fill-mismatch': check(),
+  'marked-rows-of-data': check('warning'),
   'toc-empty': check('warning'),
   'toc-not-top-level': check(),
   'missing-toc-style': check(),
@@ -273,6 +275,7 @@ const CODES = {
   'unknown-set': check(),
   'unknown-view-field': check(),
   'filter-field-type': check(),
+  'group-field-type': check(),
   'key-value-records': check(),
   'view-of-invalid-set': check('warning'),
 } satisfies Record<string, CodeEntry>;

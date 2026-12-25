@@ -85,6 +85,8 @@ let selectedSet: string | undefined;
 let selectedRow: number | undefined;
 /** The record whose removal waits to be kept. */
 let removingRow: { set: string; place: number } | undefined;
+/** A record was moved, so its new place is said once the model has it (ADR 0185). */
+let moving = false;
 let selectedRecordType: string | undefined;
 let selectedDocumentType: string | undefined;
 let addingSet = false;
@@ -165,6 +167,15 @@ const topBar = createTopBar<DataViewId>(element('toolbar'), {
   },
 });
 
+/** Shows a message over the page for a while. */
+function tell(text: string): void {
+  bar.hidden = false;
+  bar.textContent = text;
+  setTimeout(() => {
+    bar.hidden = true;
+  }, 8000);
+}
+
 function showView(view: DataViewId): void {
   keep({ view });
   topBar.setView(view);
@@ -243,6 +254,21 @@ const setsActions: SetsActions = {
   removeRecord: (set, place) => {
     removingRow = { set, place };
     draw();
+  },
+  moveRecord: (set, place, before) => {
+    const record = shownRecord(set, place);
+    const next = before === undefined ? undefined : shownRecord(set, before);
+    if (record === undefined || (before !== undefined && next === undefined)) return;
+    selectedSet = set;
+    selectedRow = place;
+    addingSet = false;
+    moving = true;
+    send({ type: 'move-record', set, record, ...(next !== undefined ? { before: next } : {}) });
+    draw();
+  },
+  stays: (text, shown) => {
+    if (shown) tell(text);
+    else element('heard').textContent = text;
   },
   keepRemoval: () => {
     if (removingRow === undefined) return;
@@ -452,7 +478,10 @@ function drawSets(current: DataModel): void {
       ? el('p', 'muted', 'Select a set to see its records.')
       : recordTable(set, selectedRow, showingAll.has(set.name), setsActions),
   );
+  // A record moved with Alt+↑ or Alt+↓ keeps the focus, so it can be moved again (ADR 0185).
+  const inRecords = document.activeElement?.closest('tr[data-place]') != null;
   centre.replaceChildren(withList(view, 'Sets'));
+  if (inRecords) centre.querySelector<HTMLElement>('tr[aria-selected="true"]')?.focus();
   const record =
     set === undefined || selectedRow === undefined
       ? undefined
@@ -560,6 +589,11 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
         removingRow = place === undefined ? undefined : { ...removingRow, place };
       }
       model = message.model;
+      if (moving) {
+        moving = false;
+        const count = model.sets.find((each) => each.name === selectedSet)?.records.length ?? 0;
+        element('heard').textContent = `Record ${String(selectedRow ?? 0)} of ${String(count)}`;
+      }
       studio.hidden = false;
       refused.hidden = true;
       topBar.setGaps(model.problemCount.shown + model.problemCount.accepted);
@@ -623,11 +657,8 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
       }
       return;
     case 'edit-refused':
-      bar.hidden = false;
-      bar.textContent = message.message;
-      setTimeout(() => {
-        bar.hidden = true;
-      }, 8000);
+      moving = false;
+      tell(message.message);
       return;
   }
 });

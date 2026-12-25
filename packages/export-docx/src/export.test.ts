@@ -468,6 +468,8 @@ describe('exportDocx tables', () => {
     const { documentXml } = await build(TABLE);
     expect(documentXml).toContain('<w:tblStyle w:val="Table"/>');
     expect(documentXml).toMatch(/<w:tblLook [^>]*w:firstRow="true"/);
+    // The same look as bits, which is all that LibreOffice reads.
+    expect(documentXml).toMatch(/<w:tblLook [^>]*w:val="0620"/);
     expect(documentXml.match(/<w:tr>/g)).toHaveLength(3);
     expect(documentXml.match(/<w:tblHeader\/>/g)).toHaveLength(1);
     expect(documentXml.match(/<w:cantSplit\/>/g)).toHaveLength(3);
@@ -493,6 +495,9 @@ describe('exportDocx tables', () => {
     ).stylesheet;
     const { documentXml } = await build(TABLE, sheet);
     expect(documentXml).not.toContain('<w:tblHeader');
+    // It is kept with the first row, so that it does not end a page alone (B-491).
+    expect(documentXml.match(/<w:keepNext\/>/g)).toHaveLength(2);
+    expect((await build(TABLE)).documentXml).not.toContain('<w:keepNext/>');
   });
 
   it('writes the table style from the resolved stylesheet', async () => {
@@ -548,6 +553,22 @@ describe('exportDocx tables', () => {
       expect(styleXml(stylesXml, 'TableGrid')).toContain('w:type="band1Horz"');
       expect(styleXml(stylesXml, 'TableGrid')).toContain('<w:tblStyleRowBandSize w:val="1"/>');
     });
+  });
+
+  it('writes group rows across the table and the footer in the look of the last row (ADR 0184)', async () => {
+    const { stylesXml, documentXml } = await build(
+      '<!-- stanza: group-rows footer-row -->\n| A | B |\n| --- | --- |\n| Design **now** |  |\n| b | 1 |\n| Total | 1 |\n',
+    );
+    expect(documentXml).toMatch(/<w:tblLook [^>]*w:lastRow="true"/);
+    expect(documentXml).toContain('<w:gridSpan w:val="2"/>');
+    expect(documentXml.match(/<w:pStyle w:val="TableGroupRow"\/>/g)).toHaveLength(1);
+    expect(styleXml(stylesXml, 'TableGroupRow')).toContain('<w:keepNext/>');
+    expect(styleXml(stylesXml, 'Table')).toContain(
+      '<w:tblStylePr w:type="lastRow"><w:rPr><w:b/><w:bCs/></w:rPr></w:tblStylePr>',
+    );
+    const plain = await build('| A |\n| --- |\n| b |\n');
+    expect(plain.documentXml).toMatch(/<w:tblLook [^>]*w:lastRow="false"/);
+    expect(plain.stylesXml).not.toContain('GroupRow');
   });
 
   it('writes inherited properties into the derived table style and keeps it independent', async () => {

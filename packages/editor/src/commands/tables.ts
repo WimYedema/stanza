@@ -14,10 +14,13 @@ import {
   deleteTable,
   isInTable,
   selectedRect,
+  type TableRect,
 } from '@tiptap/pm/tables';
 import { FORM_STRUCTURE, cellText, formOf, matchFields } from '../forms.js';
 import { NO_BLOCK, type Plan, done, fromCommand, isRefusal, refuse } from './plan.js';
 import { insertBlock } from './blocks.js';
+import { columnBeside, movableRows, moveColumn, moveRows } from '../move-cells.js';
+import { groupRowCount, groupRowProblem, holdsRecordsNode, rowKindOf } from '../marked-rows.js';
 import { rangeWithCaption } from '../captions.js';
 import type { EditorCommand } from '../commands.js';
 
@@ -261,6 +264,127 @@ export function columnPlace(state: EditorState): ColumnPlace | undefined {
   };
 }
 
+/** A table that loses its footer row has none, rather than the row above it (ADR 0184). */
+function withoutFooter(plan: Plan, { table, bottom, tableStart }: TableRect): Plan {
+  if (isRefusal(plan) || rowKindOf(table, bottom - 1) !== 'footer') return plan;
+  const [tr] = plan.transactions;
+  tr?.setNodeAttribute(tableStart - 1, 'footerRow', null);
+  return plan;
+}
+
+/**
+ * Group rows and the footer row, on or off from the row at the cursor (ADR 0184). A mark is one of
+ * the table: every row with text only in its first cell is a group row, so the note says how many
+ * there are.
+ */
+function planMarkedRow(
+  state: EditorState,
+  command: 'toggle-group-rows' | 'toggle-footer-row',
+): Plan {
+  const { table, top, bottom, tableStart } = selectedRect(state);
+  const what = command === 'toggle-group-rows' ? 'group rows' : 'footer row';
+  if (holdsRecordsNode(table)) {
+    return refuse(
+      'not-applicable',
+      `Each row of this table is a record, so it has no ${what}. Show the records in a view to group them.`,
+    );
+  }
+  if (top === 0 && firstRowIsHeader(table)) {
+    return refuse('header-row', 'Put the cursor in a row below the header row.');
+  }
+  if (bottom - top !== 1) return refuse('not-applicable', 'Put the cursor in one row.');
+  const set = (name: 'groupRows' | 'footerRow', on: boolean, note?: string): Plan => ({
+    transactions: [state.tr.setNodeAttribute(tableStart - 1, name, on ? true : null)],
+    ...(note !== undefined ? { note } : {}),
+  });
+  const kind = rowKindOf(table, top);
+  if (command === 'toggle-footer-row') {
+    if (kind === 'footer') return set('footerRow', false);
+    return top === table.childCount - 1
+      ? set('footerRow', true)
+      : refuse('not-applicable', 'The footer is the last row. Put the cursor there.');
+  }
+  if (kind === 'footer') return refuse('not-applicable', 'The footer row is not a group row.');
+  const count = groupRowCount(table);
+  const rows = (is: string, are: string): string =>
+    count === 1 ? `1 row ${is}` : `${String(count)} rows ${are}`;
+  if (kind === 'group') {
+    return set(
+      'groupRows',
+      false,
+      count > 1 ? `${rows('is', 'are')} no longer group rows.` : undefined,
+    );
+  }
+  if (table.child(top).childCount < 2) {
+    return refuse('not-applicable', 'A table with group rows has two columns or more.');
+  }
+  switch (groupRowProblem(table.child(top))) {
+    case 'other-text':
+      return refuse(
+        'not-applicable',
+        'A group row has text in its first cell only. Empty the other cells first.',
+      );
+    case 'no-name':
+      return refuse('not-applicable', 'Write the name of the group in the first cell.');
+    case undefined:
+      return set(
+        'groupRows',
+        true,
+        count > 1
+          ? `${rows('is', 'are')} group rows now: each row with text only in its first cell. Undo takes it back.`
+          : undefined,
+      );
+  }
+}
+
+/** The row at the cursor, or the selected rows, one up or down (ADR 0185). */
+function planMoveRow(state: EditorState, direction: 'up' | 'down'): Plan {
+  const { table, tableStart, top, bottom } = selectedRect(state);
+  const { first, end } = movableRows(table);
+  if (top < first) return refuse('header-row', 'The header row stays first.');
+  if (bottom > end) return refuse('not-applicable', 'The footer row stays last.');
+  if (direction === 'up' && top === first) return refuse('first-row', 'First row');
+  if (direction === 'down' && bottom === end) return refuse('last-row', 'Last row');
+  const tr = moveRows(
+    state,
+    tableStart - 1,
+    top,
+    bottom,
+    direction === 'up' ? top - 1 : bottom + 1,
+  );
+  return tr === undefined ? refuse('not-applicable', 'This cannot be done here.') : done(tr);
+}
+
+/** A column of the table with an ID one to the left or the right (ADR 0185). */
+export function planMoveColumn(
+  state: EditorState,
+  command: Extract<EditorCommand, { type: 'move-column' }>,
+): Plan {
+  let found: { node: EditorNode; pos: number } | undefined;
+  state.doc.descendants((node, pos) => {
+    if (found !== undefined) return false;
+    if (node.type.name === 'table' && node.attrs['id'] === command.table) found = { node, pos };
+    return found === undefined;
+  });
+  if (found === undefined) return refuse('not-applicable', 'The table is not in the document.');
+  const { node, pos } = found;
+  const { column, direction } = command;
+  if (node.attrs['form'] != null) {
+    return refuse('not-applicable', 'The columns of a form stay where they are.');
+  }
+  if (!Number.isInteger(column) || column < 0 || column >= (node.firstChild?.childCount ?? 0)) {
+    return refuse('invalid-argument', 'The table has no such column.');
+  }
+  const to = columnBeside(node, column, direction, command.recordTypes ?? []);
+  const tr = to === undefined ? undefined : moveColumn(state, pos, column, to);
+  return tr === undefined
+    ? refuse(
+        'not-applicable',
+        direction === 'left' ? 'It is the first column.' : 'It is the last column.',
+      )
+    : done(tr);
+}
+
 export function planTable(state: EditorState, command: EditorCommand): Plan {
   if (!isInTable(state)) return refuse('not-applicable', NOT_IN_TABLE);
   const rect = selectedRect(state);
@@ -274,17 +398,21 @@ export function planTable(state: EditorState, command: EditorCommand): Plan {
     );
   }
   switch (command.type) {
+    case 'move-row':
+      return planMoveRow(state, command.direction);
+    case 'toggle-group-rows':
+    case 'toggle-footer-row':
+      return planMarkedRow(state, command.type);
     case 'add-row': {
       if (command.where === 'before' && onHeader) {
         return refuse('header-row', 'A row cannot be added above the header row.');
       }
-      const plan = fromCommand(
-        state,
-        command.where === 'before' ? addRowBefore : addRowAfter,
-        fail,
-      );
+      // A row after the footer row goes above it, so that the footer stays the last (ADR 0184).
+      const before =
+        command.where === 'before' || rowKindOf(rect.table, rect.bottom - 1) === 'footer';
+      const plan = fromCommand(state, before ? addRowBefore : addRowAfter, fail);
       if (isRefusal(plan)) return plan;
-      const row = command.where === 'before' ? rect.top : rect.bottom;
+      const row = before ? rect.top : rect.bottom;
       const tableAt = rect.tableStart - 1;
       for (const tr of plan.transactions) {
         writeNextKey(tr, tableAt, row, command.recordTypes ?? []);
@@ -300,7 +428,10 @@ export function planTable(state: EditorState, command: EditorCommand): Plan {
       );
     case 'delete-row':
       if (onHeader) return refuse('header-row', 'The header row of a table cannot be deleted.');
-      return fromCommand(state, deleteRow, 'The last row cannot be deleted. Delete the table.');
+      return withoutFooter(
+        fromCommand(state, deleteRow, 'The last row cannot be deleted. Delete the table.'),
+        rect,
+      );
     case 'delete-column':
       return fromCommand(
         state,

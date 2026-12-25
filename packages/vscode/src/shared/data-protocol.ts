@@ -70,6 +70,11 @@ export interface RecordRowView {
   /** For a record of an owned data file: the records of the project that refer to its key. */
   readonly referredBy?: readonly RecordReferral[];
   readonly source?: SourcePlace;
+  /**
+   * What the record stays in when it moves (ADR 0185): its data file, its table, or its group in
+   * its document; undefined in a set whose order cannot be changed.
+   */
+  readonly room?: string;
   /** The count of its problems that are shown. */
   readonly problems: number;
 }
@@ -112,6 +117,8 @@ export interface DataSetView {
   readonly access?: 'owned' | 'read-only';
   /** For an owned file whose key field has a sequence: the key a new record gets. */
   readonly nextKey?: string;
+  /** The label of the field that says which group a record is in, when its sections have groups. */
+  readonly groupLabel?: string;
   readonly fields: readonly FieldColumn[];
   readonly records: readonly RecordRowView[];
   readonly problems: readonly ProblemView[];
@@ -428,6 +435,13 @@ export type DataWebviewMessage =
   | { readonly type: 'add-record'; readonly set: string }
   /** Removes a record of an owned data file. */
   | { readonly type: 'remove-record'; readonly set: string; readonly record: ShownRecord }
+  /** Moves a record to before another, or to the end of its file, table or group (ADR 0185). */
+  | {
+      readonly type: 'move-record';
+      readonly set: string;
+      readonly record: ShownRecord;
+      readonly before?: ShownRecord;
+    }
   /** What a change of the section at `index` does. */
   | {
       readonly type: 'preview-section';
@@ -688,6 +702,14 @@ export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | unde
       return set === undefined || record === undefined
         ? undefined
         : { type: 'remove-record', set, record };
+    }
+    case 'move-record': {
+      const set = text(raw['set']);
+      const record = parseShownRecord(raw['record']);
+      const before = raw['before'] === undefined ? undefined : parseShownRecord(raw['before']);
+      if (set === undefined || record === undefined) return undefined;
+      if (raw['before'] !== undefined && before === undefined) return undefined;
+      return { type: 'move-record', set, record, ...(before !== undefined ? { before } : {}) };
     }
     case 'preview-section':
     case 'change-section': {

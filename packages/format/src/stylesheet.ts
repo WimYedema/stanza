@@ -324,6 +324,22 @@ function readTableStyle(map: Data, path: string, report: Report): TableStyle {
     }
   }
 
+  for (const [key, prop] of [
+    ['group-row', 'groupRow'],
+    ['footer-row', 'footerRow'],
+  ] as const) {
+    if (map[key] === undefined) continue;
+    const here = join(path, key);
+    const row = asMap(map[key], here, report);
+    if (row === undefined) continue;
+    checkKeys(row, propertyKeys(key), here, report);
+    const background = readColor(row, 'background', here, report);
+    style[prop] = {
+      text: readText(row, here, report),
+      ...(background !== undefined ? { background } : {}),
+    };
+  }
+
   if (map['banded-rows'] !== undefined) {
     const here = join(path, 'banded-rows');
     const bands = asMap(map['banded-rows'], here, report);

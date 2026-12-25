@@ -1,5 +1,6 @@
 /**
- * Changing the records of a set (ADR 0175): one field or more of one record, or a new record, for
+ * Changing the records of a set (ADR 0175): one field or more of one record, a new record, or a
+ * record moved among the others (ADR 0185), for
  * the command line and the data editor alike. Nothing is written: the answer holds the new text of
  * each file, and what the values do wrong is a case of its own, so that a caller cannot miss it.
  */
@@ -18,6 +19,8 @@ import {
 import {
   addSectionRecord,
   addTableRecord,
+  moveSectionRecord,
+  moveTableRecord,
   dataFileFormat,
   parseDocument,
   serializeDocument,
@@ -36,6 +39,7 @@ import { planTypedDocument } from './new-document.js';
 import { areasOf } from './record-areas.js';
 import {
   addToOwnedFile,
+  moveOwnedRecord,
   setRecordFields,
   type OwnedFile,
   type RecordEdit,
@@ -78,6 +82,14 @@ export interface NewRecord {
    * needed only when the set is in more than one.
    */
   readonly into?: string;
+}
+
+export interface RecordMove {
+  /** The set, by the name that `data` of a view gives it. */
+  readonly set: string;
+  readonly record: RecordName;
+  /** The record it goes before; none for the end of the file, the table or its group. */
+  readonly before?: RecordName;
 }
 
 /** A file of the project and the text it gets. */
@@ -437,6 +449,38 @@ function withFrontMatter(document: Document, values: RecordValues): DocumentEdit
 const areaOf = (project: LoadedProject, document: Document, under?: NodeId) =>
   areasOf(document, project.settings ?? {}).find(({ area }) => area.under === under)?.area;
 
+/** A record found by its key in the documents of its set as they are now. */
+interface FoundRecord {
+  readonly fresh: Fresh;
+  readonly place: number;
+  readonly at: Place;
+}
+
+async function findInDocuments(
+  project: LoadedProject,
+  storage: ProjectStorage,
+  loaded: LoadedDataSet,
+  key: string,
+): Promise<FoundRecord | string> {
+  const fresh = await freshSet(project, storage, loaded);
+  if (typeof fresh === 'string') return fresh;
+  const { set } = fresh.set;
+  const found = set.records.filter((record) => record.key === key);
+  const [record] = found;
+  if (record === undefined) return `The set "${set.name}" has no record ${key}.`;
+  if (found.length > 1) {
+    return `${String(found.length)} records of "${set.name}" have the key ${key}.`;
+  }
+  const at = placeOf(fresh.set.source, record.place);
+  return at === undefined ? notOurs(fresh.set) : { fresh, place: record.place, at };
+}
+
+/** The place of the record with a key in a set, or the one it had when the key is not its own. */
+const placeOfKey = (set: LoadedDataSet, key: string, before: number): number => {
+  const found = set.set.records.filter((record) => record.key === key);
+  return found.length === 1 ? (found[0]?.place ?? before) : before;
+};
+
 async function changeInDocument(
   project: LoadedProject,
   storage: ProjectStorage,
@@ -444,18 +488,10 @@ async function changeInDocument(
   key: string,
   values: RecordValues,
 ): Promise<RecordAnswer> {
-  const fresh = await freshSet(project, storage, loaded);
-  if (typeof fresh === 'string') return refused(fresh);
+  const found = await findInDocuments(project, storage, loaded, key);
+  if (typeof found === 'string') return refused(found);
+  const { fresh, at } = found;
   const { set } = fresh.set;
-  const found = set.records.filter((record) => record.key === key);
-  const [record] = found;
-  if (record === undefined) return refused(`The set "${set.name}" has no record ${key}.`);
-  if (found.length > 1) {
-    return refused(`${String(found.length)} records of "${set.name}" have the key ${key}.`);
-  }
-  const at = placeOf(fresh.set.source, record.place);
-  if (at === undefined) return refused(notOurs(fresh.set));
-
   const recordType = set.type;
   const edited = await editDocument(project, storage, at.path, (document) => {
     const { table } = at;
@@ -473,7 +509,52 @@ async function changeInDocument(
     documents: withDocument(fresh.documents, at.path, edited.document),
     path: at.path,
     files: edited.file === undefined ? [] : [edited.file],
-    place: () => record.place,
+    // A change of its group moves the record (ADR 0185), and its key can be new.
+    place: (after) => {
+      const next = recordType.key === undefined ? undefined : values[recordType.key];
+      return placeOfKey(after, typeof next === 'string' ? next.trim() : key, found.place);
+    },
+  });
+}
+
+async function moveInDocument(
+  project: LoadedProject,
+  storage: ProjectStorage,
+  loaded: LoadedDataSet,
+  key: string,
+  before: string | undefined,
+): Promise<RecordAnswer> {
+  const found = await findInDocuments(project, storage, loaded, key);
+  if (typeof found === 'string') return refused(found);
+  const { fresh, at } = found;
+  const { set, source } = fresh.set;
+  if (before !== undefined) {
+    const next = set.records.find((record) => record.key === before);
+    const there = next === undefined ? undefined : placeOf(source, next.place);
+    if (there === undefined) return refused(`The set "${set.name}" has no record ${before}.`);
+    if (there.path !== at.path || there.table !== at.table || there.under !== at.under) {
+      return refused(
+        `${before} is in another ${there.path !== at.path ? 'document' : at.table === undefined ? 'section' : 'table'}, and a record moves only in its own.`,
+      );
+    }
+  }
+  const recordType = set.type;
+  const edited = await editDocument(project, storage, at.path, (document) => {
+    const { table } = at;
+    if (table !== undefined) return moveTableRecord({ document, table, recordType }, key, before);
+    const area = areaOf(project, document, at.under);
+    return area === undefined
+      ? { ok: false, message: 'its sections are no records any more.' }
+      : moveSectionRecord({ document, area, recordType }, key, before);
+  });
+  if (typeof edited === 'string') return refused(edited);
+  return answer(project, storage, {
+    set: set.name,
+    before: fresh.data,
+    documents: withDocument(fresh.documents, at.path, edited.document),
+    path: at.path,
+    files: edited.file === undefined ? [] : [edited.file],
+    place: (after) => placeOfKey(after, key, found.place),
   });
 }
 
@@ -613,7 +694,7 @@ async function addDocumentRecord(
 }
 
 // ---------------------------------------------------------------------------------------------
-// The two calls
+// The calls
 
 /** The first of the names that is no field of the type, said as a message. */
 function unknownField(set: LoadedDataSet, values: RecordValues): string | undefined {
@@ -696,4 +777,33 @@ export async function addRecord(
   return source.kind === 'documents'
     ? addDocumentRecord(project, storage, set, source.type, added, values)
     : addToDocument(project, storage, set, added, values);
+}
+
+/**
+ * Moves a record to before another, or to the end (ADR 0185): of its data file, of its table, or of
+ * its group in the sections of its document. Only the order of the lines of that file changes. The
+ * documents of a set of documents have no order of their own, so there it is refused.
+ */
+export async function moveRecord(
+  project: LoadedProject,
+  storage: ProjectStorage,
+  move: RecordMove,
+): Promise<RecordAnswer> {
+  const set = findSet(project, move.set);
+  if (typeof set === 'string') return refused(set);
+  const { record, before } = move;
+  const file = ownedFile(project, set);
+  if (file !== undefined) {
+    return editOwned(project, storage, file, set.name, (text) =>
+      moveOwnedRecord(text, file, record, before),
+    );
+  }
+  if (set.source.kind === 'file' || set.source.kind === 'git') return refused(notOurs(set));
+  if (set.source.kind === 'documents') {
+    return refused(`The records of "${set.name}" are documents, which have no order of their own.`);
+  }
+  if (record.key === undefined || (before !== undefined && before.key === undefined)) {
+    return refused('A record in a document is named by its key.');
+  }
+  return moveInDocument(project, storage, set, record.key, before?.key);
 }

@@ -11,6 +11,8 @@ export interface Notices {
    * reader, which goes on the next key or click (ADR 0117). Without a note it is said on the line.
    */
   readonly tell: (text: string) => void;
+  /** Says something at the cursor as `tell` does, with a button for what can be done about it. */
+  readonly offer: (text: string, label: string, title: string, act: () => void) => void;
   /** Shows what a command answered. A refusal that a variant would remove offers to declare it. */
   readonly answered: (command: EditorCommand, result: CommandResult) => void;
   /** The host has answered `declare-variant`. On success the refused command is tried again. */
@@ -76,11 +78,17 @@ export function createNotices(
   }
 
   /** Opens the note with a line of text and one thing to do, beside Dismiss; or the text alone. */
-  function openNote(message: string, label?: string, title?: string, act?: () => void): void {
+  function openNote(
+    message: string,
+    label?: string,
+    title?: string,
+    act?: () => void,
+    about = 'Mark not offered',
+  ): void {
     if (note === undefined) return;
     const text = document.createElement('p');
     text.textContent = message;
-    note.root.setAttribute('aria-label', act === undefined ? 'Note' : 'Mark not offered');
+    note.root.setAttribute('aria-label', act === undefined ? 'Note' : about);
     if (act === undefined || label === undefined) {
       note.root.replaceChildren(text);
       place(note);
@@ -154,11 +162,28 @@ export function createNotices(
     );
   }
 
+  const tell = (text: string): void => {
+    if (note === undefined) {
+      say(text);
+      return;
+    }
+    closeNote(false);
+    say('');
+    openNote(text);
+  };
+
+  const offer: Notices['offer'] = (text, label, title, act) => {
+    closeNote(false);
+    say(note === undefined ? text : '');
+    openNote(text, label, title, act, 'Note');
+  };
+
   const answered = (command: EditorCommand, result: CommandResult): void => {
     retry = undefined;
     closeNote(false);
     if (result.ok) {
       say('');
+      if (result.note !== undefined) tell(result.note);
       return;
     }
     const { fix, leftOff } = result;
@@ -206,15 +231,8 @@ export function createNotices(
 
   return {
     say,
-    tell(text) {
-      if (note === undefined) {
-        say(text);
-        return;
-      }
-      closeNote(false);
-      say('');
-      openNote(text);
-    },
+    tell,
+    offer,
     answered,
     declared(ok, message) {
       const command = retry;

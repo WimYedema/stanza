@@ -4,6 +4,7 @@ import {
   resolveParagraphStyle,
   type ParagraphProps,
   resolveTableStyle,
+  rowLook,
   type NoteKind,
   type Border,
   type ColorValue,
@@ -121,12 +122,21 @@ function tableStyleXml(name: StyleName, stylesheet: Stylesheet): string {
             : `<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${background}"/></w:tcPr>`
         }</w:tblStylePr>`;
   const firstRow = headerLook('firstRow') + headerLook('firstCol');
+  // The footer row (ADR 0184); only a table whose look has a last row shows it.
+  const footer = rowLook(style, 'footerRow');
+  const footerFill =
+    footer.background === undefined ? undefined : colorHex(stylesheet.tokens, footer.background);
+  const lastRow = `<w:tblStylePr w:type="lastRow">${runPropertiesXml(footer.text, stylesheet)}${
+    footerFill === undefined
+      ? ''
+      : `<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${footerFill}"/></w:tcPr>`
+  }</w:tblStylePr>`;
 
   // Resolved values are written without `basedOn`, since Word's merging of inherited borders is unclear.
   return (
     `<w:style w:type="table" w:customStyle="1" w:styleId="${wordStyleId(name)}">` +
     `<w:name w:val="${escape(wordStyleName(name, stylesheet.tableStyles.get(name)?.label))}"/><w:basedOn w:val="TableNormal"/>` +
-    `<w:uiPriority w:val="59"/>${tblPr}${bands}${firstRow}</w:style>`
+    `<w:uiPriority w:val="59"/>${tblPr}${bands}${firstRow}${lastRow}</w:style>`
   );
 }
 

@@ -6,6 +6,7 @@ import {
   addRecord,
   changeRecord,
   loadProject,
+  moveRecord,
   PROJECT_FILE,
   recordChangeCount,
   removeRecord,
@@ -15,6 +16,7 @@ import {
   type ProjectStorage,
   type RecordAnswer,
   type RecordEdit,
+  type RecordMove,
 } from '@stanza/project';
 import {
   parseDataWebviewMessage,
@@ -28,6 +30,7 @@ import {
 } from '../shared/data-protocol.js';
 import { buildDataHtml } from './data-html.js';
 import { dataChangeCount, dataModel, placedViews, recordSets } from './data-model.js';
+import { moveInDocument } from './record-moves.js';
 import { fieldEffect, fieldSteps } from './field-change.js';
 import { lineEdit } from './line-diff.js';
 import { sectionEffect, sectionSteps } from './section-change.js';
@@ -513,6 +516,12 @@ class DataSession {
           );
         }
         return;
+      case 'move-record':
+        if (this.accepted) {
+          const { set, record, before } = message;
+          await this.moveRecord({ set, record, ...(before !== undefined ? { before } : {}) });
+        }
+        return;
       case 'add-section':
         if (this.accepted) {
           const type = this.documentType(message.documentType);
@@ -538,6 +547,32 @@ class DataSession {
       case undefined:
         return;
     }
+  }
+
+  /**
+   * Moves a record among the others (ADR 0185): in an owned data file, or in the document that it is
+   * a section or a row of. That document waits to be saved too, as a data file does.
+   */
+  private async moveRecord(move: RecordMove): Promise<void> {
+    const loaded = this.project?.data.find((each) => each.name === move.set);
+    if (loaded?.source.kind === 'file') {
+      await this.editOwnedFile(move.set, async (project, storage) =>
+        editOf(await moveRecord(project, storage, move)),
+      );
+      return;
+    }
+    const root = await findRoot(this.document.uri);
+    if (root === undefined || this.project === undefined) return;
+    const moved = await moveInDocument(root, this.project, move, (path, uri, dirty) => {
+      // The changes of an author in the document editor are not saved with the project file.
+      if (dirty && !this.changedFiles.has(uri.toString())) {
+        return `${path} has changes that are not saved. Save or undo them first.`;
+      }
+      // Known before the edit is applied, since VS Code tells of the change while applying it.
+      this.changedFiles.set(uri.toString(), { path });
+      return undefined;
+    });
+    if ('refused' in moved) await this.post({ type: 'edit-refused', message: moved.refused });
   }
 
   /** The data file of a set that Stanza owns (ADR 0112), or why there is none to write. */

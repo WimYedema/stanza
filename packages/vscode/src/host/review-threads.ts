@@ -14,6 +14,8 @@ import {
   type ReviewThread,
 } from '@stanza/project';
 import type { HostMessage, ReviewThreadView, ThreadPlaceView } from '../shared/protocol.js';
+import { applyLineEdit } from './line-diff.js';
+import { applyOwnEdit } from './own-edits.js';
 import { uriInProject } from './project-files.js';
 import { normalized } from './review.js';
 
@@ -195,7 +197,12 @@ export class ReviewThreads {
       new vscode.Range(change.line, change.start, change.line, change.end),
       change.text,
     );
-    if (!(await vscode.workspace.applyEdit(edit))) {
+    const changed = applyLineEdit(text, {
+      start: { line: change.line, character: change.start },
+      end: { line: change.line, character: change.end },
+      text: change.text,
+    });
+    if (!(await applyOwnEdit(uri, edit, changed))) {
       await vscode.window.showErrorMessage(`Stanza: ${sent.review} could not be changed.`);
       return;
     }

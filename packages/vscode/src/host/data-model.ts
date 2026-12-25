@@ -28,6 +28,7 @@ import {
   type RecordType,
 } from '@stanza/core';
 import { parseProject, readViewBlock } from '@stanza/format';
+import { recordRooms } from './record-rooms.js';
 import {
   sectionPaths,
   PROJECT_FILE,
@@ -447,7 +448,9 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
         perRecord.set(problem.place, (perRecord.get(problem.place) ?? 0) + 1);
       }
     }
-    const records: RecordRowView[] = loaded.set.records.map((record) => {
+    const rooms = recordRooms(project, loaded);
+    const records: RecordRowView[] = loaded.set.records.map((record, at) => {
+      const room = rooms?.of[at];
       const source = recordSource(loaded, record.place);
       return {
         place: record.place,
@@ -456,6 +459,7 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
           [...record.values].map(([name, value]) => [name, valueText(value)]),
         ),
         ...(source !== undefined ? { source } : {}),
+        ...(room !== undefined ? { room } : {}),
         problems: perRecord.get(record.place) ?? 0,
         ...(owned
           ? {
@@ -482,6 +486,7 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
       ...(loaded.set.type.key !== undefined ? { key: loaded.set.type.key } : {}),
       ...(access !== undefined ? { access } : {}),
       ...(nextKey !== undefined ? { nextKey } : {}),
+      ...(rooms?.group !== undefined ? { groupLabel: rooms.group } : {}),
       fields: loaded.set.type.fields.map(fieldColumn),
       records,
       problems: shown,
@@ -538,6 +543,7 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
             .filter(
               (each) =>
                 each.view.filter.some((filter) => filter.field === field.name) ||
+                each.view.group?.field === field.name ||
                 each.view.sort.some((sort) => sort.field === field.name),
             )
             .map(viewUse),

@@ -4,6 +4,7 @@ import {
   markState,
   parseReferenceLink,
   resolveBreakStyle,
+  rowTarget,
   suggestReferences,
   type Document,
   type Diagnostic,
@@ -36,6 +37,7 @@ import {
   nameOf,
   readViewBlock,
   recordTypeOfHeaders,
+  referableRows,
   setNameOf,
   type TableDataPlan,
   type SectionDataOffer,
@@ -142,7 +144,7 @@ export interface ObjectTabHost {
   documentPanel(): HTMLElement;
   /** The sections of the First band that this person folded, by kind (ADR 0167). */
   folded?(): readonly string[];
-  /** Keeps which sections are folded, in the state of the webview, never in the project. */
+  /** Keeps which sections are folded, for this person, never in the project. */
   fold?(folded: readonly string[]): void;
 }
 
@@ -307,6 +309,7 @@ export function describeLink(
   href: string,
   document: Document | undefined,
   stylesheet: Stylesheet | undefined,
+  recordTypes: readonly RecordType[] = [],
 ): string {
   const reference = parseReferenceLink(href);
   if (reference !== undefined) {
@@ -322,7 +325,17 @@ export function describeLink(
     }
     if (target === undefined || target === '') return 'This document';
     const slash = target.indexOf('/');
-    if (slash >= 0) return `The row ${target.slice(slash + 1)} of a table in this document`;
+    if (slash >= 0) {
+      // Stanza's own key of a row is not shown: its title or its place names it (B-484).
+      const row =
+        document === undefined
+          ? undefined
+          : referableRows(document, recordTypes).find(
+              (each) => rowTarget(each.table, each.key) === target,
+            );
+      if (row?.ownKey === true) return `${row.title}, in a table in this document`;
+      return `The row ${target.slice(slash + 1)} of a table in this document`;
+    }
     const found =
       document === undefined
         ? undefined
@@ -670,7 +683,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const term = termOfLink(host.terms?.(), href);
     const said =
       term === undefined
-        ? [el('p', undefined, describeLink(href, documentOf(editor), sheet))]
+        ? [el('p', undefined, describeLink(href, documentOf(editor), sheet, host.recordTypes()))]
         : [
             el('p', undefined, `The term ${term.term}, defined in the list of terms:`),
             ...(term.lines.length === 0
@@ -1412,7 +1425,9 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const reference = editor.getReferenceAt();
     const href = editor.getLinkHref();
     const linkTarget =
-      href === undefined ? undefined : describeLink(href, documentOf(editor), host.stylesheet());
+      href === undefined
+        ? undefined
+        : describeLink(href, documentOf(editor), host.stylesheet(), host.recordTypes());
     const key = JSON.stringify([
       href,
       linkTarget,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Document, NodeId } from '@stanza/core';
-import { parseHostMessage } from '../shared/protocol.js';
-import { figureImageUrls, imageDataUrls } from './cover-images.js';
+import { droppedImagesText, parseHostMessage } from '../shared/protocol.js';
+import { IMAGES_TOO_LARGE, figureImageUrls, imageDataUrls } from './cover-images.js';
 
 describe('imageDataUrls', () => {
   it('makes a data URL of each image, by path in order, with the type of its format', () => {
@@ -46,7 +46,7 @@ describe('figureImageUrls', () => {
   };
 
   it('gives the image of each figure of the document by its src, once', () => {
-    const urls = figureImageUrls(
+    const { urls } = figureImageUrls(
       document,
       'docs/report.stanza.md',
       new Map([['assets/pump.png', png]]),
@@ -55,11 +55,24 @@ describe('figureImageUrls', () => {
     expect(urls).toEqual({ '../assets/pump.png': 'data:image/png;base64,iVA=' });
   });
 
-  it('leaves out what does not fit in the budget, and is empty without a document', () => {
+  it('names what does not fit in the budget once, and is empty without a document (B-250)', () => {
     const images = new Map([['assets/pump.png', png]]);
-    expect(figureImageUrls(document, 'docs/report.stanza.md', images, 10)).toEqual({});
-    expect(figureImageUrls(undefined, 'docs/report.stanza.md', images, 1000)).toEqual({});
+    const { urls, dropped } = figureImageUrls(document, 'docs/report.stanza.md', images, 10);
+    expect(urls).toEqual({});
+    expect(dropped).toEqual([{ key: '../assets/pump.png', reason: IMAGES_TOO_LARGE }]);
+    // The webview takes them as the host names them, and says each reason once.
+    const message = { type: 'figure-images', images: urls, dropped };
+    expect(parseHostMessage(message)).toEqual(message);
+    expect(parseHostMessage({ ...message, dropped: [{ key: 1 }] })).toBeUndefined();
+    expect(droppedImagesText([...dropped, { key: 'b.png', reason: IMAGES_TOO_LARGE }])).toBe(
+      `2 pictures were not shown: ../assets/pump.png, b.png (${IMAGES_TOO_LARGE}).`,
+    );
+    expect(figureImageUrls(undefined, 'docs/report.stanza.md', images, 1000)).toEqual({
+      urls: {},
+      dropped: [],
+    });
   });
+
   it('gives the stored SVG of a diagram by its key, which the webview takes (ADR 0104)', () => {
     const withDiagram: Document = {
       meta: { fields: {} },
@@ -74,7 +87,7 @@ describe('figureImageUrls', () => {
       ],
     };
     const svg = new TextEncoder().encode('<svg viewBox="0 0 10 5"></svg>');
-    const urls = figureImageUrls(
+    const { urls } = figureImageUrls(
       withDiagram,
       'docs/report.stanza.md',
       new Map([['assets/pump.png', png]]),

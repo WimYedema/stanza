@@ -94,6 +94,12 @@ export interface HeaderRow {
   readonly repeat?: boolean;
 }
 
+/** The look of a group row or a footer row (ADR 0184): bold with no background when left out. */
+export interface RowLook {
+  readonly text: TextProps;
+  readonly background?: ColorValue;
+}
+
 /** The background of the odd and the even body rows. The header row is not counted. */
 export interface BandedRows {
   readonly odd?: ColorValue;
@@ -115,6 +121,10 @@ export interface TableStyle {
   readonly cellStyle?: StyleName;
   readonly border?: TableBorders;
   readonly headerRow?: HeaderRow;
+  /** The row above a group of rows. */
+  readonly groupRow?: RowLook;
+  /** The last row of a table that has a footer. */
+  readonly footerRow?: RowLook;
   readonly bandedRows?: BandedRows;
   readonly cellPaddingPt?: number;
   /** The space under the table, or under its caption below it (ADR 0149). */

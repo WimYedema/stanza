@@ -53,6 +53,24 @@ describe('the notices', () => {
     expect(button()).toBeNull();
   });
 
+  it('offer a button beside what they say at the cursor (ADR 0185)', () => {
+    const root = document.createElement('div');
+    const note = document.createElement('div');
+    const act = vi.fn();
+    const notices = createNotices(
+      root,
+      () => undefined,
+      () => undefined,
+      { root: note, at: () => undefined, styleLabel: (style) => style, focusText: () => undefined },
+    );
+    notices.offer('This table follows its data.', 'Show Sort', 'Show the sort', act);
+    expect(note.getAttribute('aria-label')).toBe('Note');
+    expect(note.textContent).toContain('This table follows its data.');
+    note.querySelector('button')?.click();
+    expect(act).toHaveBeenCalledOnce();
+    expect(note.hidden).toBe(true);
+  });
+
   it('clear the line when a command is done', () => {
     const { root, notices } = setup();
     notices.answered(command, refusal);

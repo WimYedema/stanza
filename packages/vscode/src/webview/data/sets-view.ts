@@ -14,7 +14,8 @@ import { el, option } from '../shared/dom.js';
  * records of the one selected beside them, read only, and in the inspector the set or the record
  * selected. The data editor writes no document: a problem's way out opens where the record is. A
  * record of a data file that Stanza owns (ADR 0112) is the exception: the inspector edits it, and
- * "+ New record" adds one.
+ * "+ New record" adds one. A record can be moved wherever the order of the set is that of its file
+ * (ADR 0185).
  */
 
 export const GROUPS: readonly { readonly id: SetGroup; readonly title: string }[] = [
@@ -43,6 +44,12 @@ export interface SetsActions {
    * type is, until it is kept or cancelled.
    */
   readonly removeRecord: (set: string, place: number) => void;
+  /**
+   * Moves a record to before the one at a place, or to the end of what it stays in (ADR 0185).
+   */
+  readonly moveRecord: (set: string, place: number, before: number | undefined) => void;
+  /** Why a record does not move: shown, or for a screen reader alone. */
+  readonly stays: (text: string, shown: boolean) => void;
   readonly keepRemoval: () => void;
   readonly cancelRemoval: () => void;
 }
@@ -140,6 +147,103 @@ export function setList(
   return list;
 }
 
+/** Whether two records stay in the same file, table or group, so that one can go beside the other. */
+const together = (one: RecordRowView | undefined, other: RecordRowView | undefined): boolean =>
+  one?.room !== undefined && one.room === other?.room;
+
+/** Why a record does not go where another is. */
+function apart(set: DataSetView, record: RecordRowView, other: RecordRowView): string {
+  if (record.source?.path !== other.source?.path) return 'A record stays in its own document.';
+  return set.groupLabel === undefined
+    ? `A record stays in its own ${set.group === 'tables' ? 'table' : 'section'}.`
+    : `Change its ${set.groupLabel} to move it to another group.`;
+}
+
+/** Moves the record at an index of the set one up or down, or says why it stays. */
+function step(set: DataSetView, index: number, by: -1 | 1, actions: SetsActions): void {
+  const { records } = set;
+  const [record, other] = [records[index], records[index + by]];
+  if (record === undefined) return;
+  if (other === undefined) {
+    actions.stays(by < 0 ? 'First record' : 'Last record', false);
+  } else if (!together(record, other)) actions.stays(apart(set, record, other), true);
+  else moveBeside(set, record, index + by, by > 0, actions);
+}
+
+/** Moves a record to before or after the one at an index, which stays in the same as it does. */
+function moveBeside(
+  set: DataSetView,
+  record: RecordRowView,
+  index: number,
+  after: boolean,
+  actions: SetsActions,
+): void {
+  const next = set.records[after ? index + 1 : index];
+  if (next === record) return;
+  actions.moveRecord(set.name, record.place, together(record, next) ? next?.place : undefined);
+}
+
+/**
+ * The handle of a record, to drag it to another place: the rows it is over show where it lands.
+ * `dragged` holds the record while it is dragged.
+ */
+function withHandle(
+  row: HTMLTableRowElement,
+  cell: HTMLTableCellElement,
+  set: DataSetView,
+  index: number,
+  dragged: { record?: RecordRowView | undefined },
+  actions: SetsActions,
+): void {
+  const record = set.records[index];
+  if (record === undefined) return;
+  const grip = el('span', 'record-grip');
+  grip.title = 'Drag to move the record (Alt+Up, Alt+Down)';
+  grip.setAttribute('aria-hidden', 'true');
+  grip.draggable = true;
+  cell.classList.add('with-grip');
+  cell.append(grip);
+  const clear = (): void => {
+    row.classList.remove('land-before', 'land-after');
+  };
+  const lower = (event: DragEvent): boolean => {
+    const box = row.getBoundingClientRect();
+    return event.clientY > (box.top + box.bottom) / 2;
+  };
+  grip.addEventListener('dragstart', (event) => {
+    dragged.record = record;
+    event.dataTransfer?.setData('text/plain', record.key ?? String(record.place));
+    event.dataTransfer?.setDragImage(row, 0, 0);
+  });
+  grip.addEventListener('dragend', () => {
+    dragged.record = undefined;
+  });
+  row.addEventListener('dragover', (event) => {
+    if (dragged.record === undefined) return;
+    // Taken everywhere, so that a drop where the record cannot go can say why.
+    event.preventDefault();
+    clear();
+    if (together(dragged.record, record)) {
+      row.classList.add(lower(event) ? 'land-after' : 'land-before');
+    }
+  });
+  row.addEventListener('dragleave', clear);
+  row.addEventListener('drop', (event) => {
+    const moved = dragged.record;
+    if (moved === undefined) return;
+    event.preventDefault();
+    clear();
+    if (moved === record) return;
+    if (together(moved, record)) moveBeside(set, moved, index, lower(event), actions);
+    else actions.stays(apart(set, moved, record), true);
+  });
+  row.addEventListener('keydown', (event) => {
+    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    event.preventDefault();
+    step(set, index, event.key === 'ArrowUp' ? -1 : 1, actions);
+  });
+}
+
 /** The records of a set as a read-only table, the rows with problems marked. */
 export function recordTable(
   set: DataSetView,
@@ -175,7 +279,8 @@ export function recordTable(
   thead.append(head);
   const body = el('tbody');
   const rows = all ? set.records : set.records.slice(0, FIRST_ROWS);
-  for (const record of rows) {
+  const dragged: { record?: RecordRowView } = {};
+  for (const [index, record] of rows.entries()) {
     const row = el('tr');
     row.dataset['place'] = String(record.place);
     row.tabIndex = 0;
@@ -184,8 +289,10 @@ export function recordTable(
       row.classList.add('has-problems');
       row.title = plural(record.problems, 'problem');
     }
+    const number = el('td', undefined, String(record.place));
+    if (record.room !== undefined) withHandle(row, number, set, index, dragged, actions);
     row.append(
-      el('td', undefined, String(record.place)),
+      number,
       ...set.fields.map((field) => {
         const value = record.values[field.name] ?? '';
         const source = record.source;

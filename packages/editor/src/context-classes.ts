@@ -14,6 +14,7 @@ import {
   RESERVED_TABLE_STYLE,
   defaultHeadingStyle,
   resolveNoteStyle,
+  resolveParagraphStyle,
   resolveTableStyle,
   type HeadingLevel,
   type StyleName,
@@ -36,6 +37,26 @@ const stylesKey = new PluginKey<State>('stanza-context-classes');
 
 /** Recomputes the classes, for example after the stylesheet has changed. */
 export const REFRESH_CLASSES = 'refresh';
+
+/** A block that starts a new page, as its paragraph style says (B-419). */
+export const NEW_PAGE_CLASS = 'stanza-new-page';
+/** Such a block with too little space above it for the line, which then gets a little more. */
+export const NEW_PAGE_TIGHT_CLASS = 'stanza-new-page-tight';
+/** The space above a block that the line of a new page needs. */
+const NEW_PAGE_SPACE_PT = 14;
+
+/**
+ * The line of a new page (B-419), across the sheet above the block, with "New page" in the right
+ * margin: the left one holds the tag of the selected block and its hints. It is solid, as this
+ * break is certain; the first block starts the first page and has none.
+ */
+export const NEW_PAGE_CSS = (scope: string): string =>
+  [
+    `.${scope} .${NEW_PAGE_CLASS} { position: relative; }`,
+    `.${scope} .${NEW_PAGE_TIGHT_CLASS}:not(:first-child) { margin-top: ${String(NEW_PAGE_SPACE_PT)}pt; }`,
+    `.${scope} .${NEW_PAGE_CLASS}::before { content: 'New page'; position: absolute; bottom: calc(100% + 6pt); left: calc(0px - var(--stanza-margin-left, 0px) - var(--stanza-new-page-left, 0pt)); right: calc(0px - var(--stanza-margin-right, 0px)); padding-right: 32px; border-bottom: 1px solid #767676; color: #666666; font: 500 11px/1.4 var(--vscode-font-family, system-ui, sans-serif); letter-spacing: normal; text-align: right; text-indent: 0; text-transform: none; white-space: nowrap; pointer-events: none; user-select: none; }`,
+    `.${scope} .${NEW_PAGE_CLASS}:first-child::before { display: none; }`,
+  ].join('\n');
 
 interface Context {
   readonly parent: EditorNode;
@@ -65,6 +86,17 @@ function blockDecorations(
     build: (n: StyleName) => string,
   ) => {
     found.push(Decoration.node(pos, pos + block.nodeSize, { class: build(name) }));
+    if (block !== node || build !== paragraphClass) return;
+    const paragraph = resolveParagraphStyle(stylesheet, name)?.paragraph;
+    if (paragraph?.pageBreakBefore !== true) return;
+    const tight = (paragraph.spaceBeforePt ?? 0) < NEW_PAGE_SPACE_PT;
+    const left = String(paragraph.indentLeftPt ?? 0);
+    found.push(
+      Decoration.node(pos, pos + block.nodeSize, {
+        class: tight ? `${NEW_PAGE_CLASS} ${NEW_PAGE_TIGHT_CLASS}` : NEW_PAGE_CLASS,
+        style: `--stanza-new-page-left: ${left}pt`,
+      }),
+    );
   };
 
   const visit = (block: EditorNode, pos: number, context: Context): void => {

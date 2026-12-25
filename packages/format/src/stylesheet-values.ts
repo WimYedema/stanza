@@ -99,8 +99,17 @@ function readYesNo(map: Data, path: string, report: Report): ValueFormats['yesNo
   return [yes, no];
 }
 
+/** The word for no value; one that is empty or no text has the default. */
+function readNone(map: Data, path: string, report: Report): string {
+  const word = readString(map, 'none', path, report)?.trim();
+  if (word !== '') return word ?? DEFAULT_VALUE_FORMATS.none;
+  report('invalid-value', 'The word for no value cannot be empty.', join(path, 'none'));
+  return DEFAULT_VALUE_FORMATS.none;
+}
+
 /**
- * The `values` of a stylesheet (ADR 0111): how a view writes numbers, dates and yes-no values.
+ * The `values` of a stylesheet (ADR 0111): how a view writes numbers, dates and yes-no values,
+ * and the word for no value (ADR 0184).
  * What is left out, or wrong, has its default.
  */
 export function readValueFormats(data: Data, report: Report): ValueFormats | undefined {
@@ -108,10 +117,11 @@ export function readValueFormats(data: Data, report: Report): ValueFormats | und
   if (data[path] === undefined) return undefined;
   const map = data[path] === null ? {} : asMap(data[path], path, report);
   if (map === undefined) return undefined;
-  checkKeys(map, ['number', 'date', 'yes-no'], path, report);
+  checkKeys(map, ['number', 'date', 'yes-no', 'none'], path, report);
   return {
     number: readNumberFormat(map, path, report),
     date: readDateFormat(map, path, report),
     yesNo: readYesNo(map, path, report),
+    none: readNone(map, path, report),
   };
 }
