@@ -66,7 +66,7 @@ const RISKS: DataSetView = {
   key: 'number',
   access: 'owned',
   nextKey: 'R-002',
-  fields: RISK.fields.map(({ name, label }) => ({ name, label })),
+  fields: RISK.fields.map(({ name, label, type }) => ({ name, label, type })),
   records: [RECORD],
   problems: [],
   views: [],
@@ -82,7 +82,7 @@ const OWNERS_READ: DataSetView = {
   typeFrom: 'catalogue',
   key: 'name',
   access: 'read-only',
-  fields: [{ name: 'name', label: 'Name' }],
+  fields: [{ name: 'name', label: 'Name', type: { kind: 'text' } }],
   records: [
     { place: 1, key: 'Ann', values: {}, problems: 0 },
     { place: 2, key: 'Ben', values: {}, problems: 0 },
@@ -117,6 +117,10 @@ const spies = {
   stays: vi.fn(),
   keepRemoval: vi.fn(),
   cancelRemoval: vi.fn(),
+  sortBy: vi.fn(),
+  openFilter: vi.fn(),
+  clearSorting: vi.fn(),
+  clearFilters: vi.fn(),
 };
 const act: SetsActions = spies;
 const edit = vi.fn();

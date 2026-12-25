@@ -10,15 +10,18 @@ import {
   type SectionEffectView,
   type ShownRecord,
 } from '../../shared/data-protocol.js';
+import { AS_WRITTEN, arranged, filterOptions, type Arrangement } from './arrangement.js';
 import { foldList } from './list-fold.js';
 import { recordForm } from './record-form.js';
 import { fieldInspector, sameDraft, type FieldActions } from './field-inspector.js';
 import { sameSectionDraft, sectionInspector, type SectionActions } from './section-inspector.js';
+import { createFilterPanel, nextSort } from '../shared/column-heads.js';
 import { el } from '../shared/dom.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
 import { showRefused } from '../shared/views.js';
 import { createTopBar } from '../shared/top-bar.js';
 import {
+  arrangementText,
   newSetForm,
   recordInspector,
   recordTable,
@@ -101,6 +104,9 @@ let sectionDraft: { documentType: string; index: number; change: SectionChange }
 let sectionEffect: SectionEffectView | undefined;
 let sectionRequest = 0;
 const showingAll = new Set<string>();
+/** How the records of each set are sorted and filtered by hand, for as long as the page is open. */
+const arrangements = new Map<string, Arrangement>();
+const filterPanel = createFilterPanel();
 
 // The inspector and the list beside what is selected each fold from their own header, to give
 // the records the width of the editor; whether they are folded is kept (ADR 0116).
@@ -203,6 +209,16 @@ function placeIn(next: DataModel, set: string, place: number): number | undefine
   return records.length === shown.of && records[place - 1]?.key === shown.key ? place : undefined;
 }
 
+/** Sorts or filters the records shown of a set, draws them, and says what is shown (B-465). */
+function arrange(name: string, change: Partial<Arrangement>): void {
+  const next = { ...(arrangements.get(name) ?? AS_WRITTEN), ...change };
+  arrangements.set(name, next);
+  draw();
+  const set = model?.sets.find((each) => each.name === name);
+  if (set === undefined) return;
+  element('heard').textContent = arrangementText(set, next, arranged(set, next).length);
+}
+
 const setsActions: SetsActions = {
   selectSet: (name) => {
     showView('sets');
@@ -282,6 +298,37 @@ const setsActions: SetsActions = {
   cancelRemoval: () => {
     removingRow = undefined;
     draw();
+  },
+  sortBy: (set, field, add) => {
+    const now = arrangements.get(set) ?? AS_WRITTEN;
+    arrange(set, { sort: nextSort(now.sort, field, add) });
+  },
+  openFilter: (name, field, anchor) => {
+    const set = model?.sets.find((each) => each.name === name);
+    const column = set?.fields.find((each) => each.name === field);
+    if (set === undefined || column === undefined) return;
+    const options = filterOptions(set, column);
+    filterPanel.open({
+      anchor,
+      label: column.label,
+      ...(options !== undefined ? { options } : {}),
+      now: arrangements.get(name)?.filters.get(field),
+      change: (choice) => {
+        const filters = new Map(arrangements.get(name)?.filters);
+        if (choice === undefined) filters.delete(field);
+        else filters.set(field, choice);
+        arrange(name, { filters });
+      },
+      back: () => {
+        focusControl(centre, `filter:${field}`);
+      },
+    });
+  },
+  clearSorting: (set) => {
+    arrange(set, { sort: [] });
+  },
+  clearFilters: (set) => {
+    arrange(set, { filters: new Map() });
   },
 };
 
@@ -468,6 +515,13 @@ function drawDocumentTypes(current: DataModel): void {
   }
 }
 
+/** Puts the focus on the control with this name, or on the first that `otherwise` finds. */
+function focusControl(within: HTMLElement, name: string, otherwise?: string): void {
+  const found = within.querySelector<HTMLElement>(`[data-control="${CSS.escape(name)}"]`);
+  const other = otherwise === undefined ? null : within.querySelector<HTMLElement>(otherwise);
+  (found ?? other)?.focus();
+}
+
 function drawSets(current: DataModel): void {
   const sets = visibleSets(current, find, onlyProblems);
   const set = sets.find((each) => each.name === selectedSet);
@@ -476,12 +530,27 @@ function drawSets(current: DataModel): void {
     setList(sets, set?.name, setsActions),
     set === undefined
       ? el('p', 'muted', 'Select a set to see its records.')
-      : recordTable(set, selectedRow, showingAll.has(set.name), setsActions),
+      : recordTable(
+          set,
+          selectedRow,
+          showingAll.has(set.name),
+          setsActions,
+          arrangements.get(set.name),
+        ),
   );
   // A record moved with Alt+↑ or Alt+↓ keeps the focus, so it can be moved again (ADR 0185).
   const inRecords = document.activeElement?.closest('tr[data-place]') != null;
+  // So does a heading that sorts; one that cleared the sorting or the filters is gone after it.
+  const active = document.activeElement as HTMLElement | null;
+  const control = centre.contains(active) ? active?.dataset['control'] : undefined;
+  // A wide table stays where it was scrolled to, so that the column just sorted is still in view.
+  const before = centre.querySelector<HTMLElement>('.record-scroll');
+  const scrolled = before?.dataset['records'] === set?.name ? (before?.scrollLeft ?? 0) : 0;
   centre.replaceChildren(withList(view, 'Sets'));
+  const records = centre.querySelector<HTMLElement>('.record-scroll');
+  if (records !== null) records.scrollLeft = scrolled;
   if (inRecords) centre.querySelector<HTMLElement>('tr[aria-selected="true"]')?.focus();
+  if (control !== undefined) focusControl(centre, control, '.head-sort');
   const record =
     set === undefined || selectedRow === undefined
       ? undefined
@@ -646,6 +715,11 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
       selectedSet = message.set;
       selectedRow = message.place;
       addingSet = false;
+      // A filter would hide the new record, which is still empty.
+      if ((arrangements.get(message.set)?.filters.size ?? 0) > 0) {
+        setsActions.clearFilters(message.set);
+        tell('The filters are cleared, to show the new record.');
+      }
       // A new record is filled in the inspector.
       inspector.show('inspect');
       draw();

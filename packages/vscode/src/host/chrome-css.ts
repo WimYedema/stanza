@@ -21,19 +21,19 @@ export const CHROME_CSS = `
    * The buttons of the inspector, the bars and the notes, in the theme's colours. Through :where the
    * rule weighs no more than an element, so a button with a look of its own, such as a link, keeps it.
    */
-  :where(#inspector, .message-bar, .desk-bar, .variant-note) button {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel) button {
     padding: 2px 10px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px;
     background: var(--vscode-button-secondaryBackground, #313131); color: var(--vscode-button-secondaryForeground, #cccccc);
     font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note) button:hover:not(:disabled) {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel) button:hover:not(:disabled) {
     background: var(--vscode-button-secondaryHoverBackground, #3c3c3c); }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note) button:focus-visible {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel) button:focus-visible {
     outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note) button:disabled {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel) button:disabled {
     color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); cursor: default; }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note) button.primary {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel) button.primary {
     background: var(--vscode-button-background, #0078d4); color: var(--vscode-button-foreground, #ffffff); }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note) button.primary:hover:not(:disabled) {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel) button.primary:hover:not(:disabled) {
     background: var(--vscode-button-hoverBackground, #026ec1); }
   /*
    * A bar of messages under the top bar, one look in both editors: what the editor says, in the
