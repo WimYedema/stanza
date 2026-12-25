@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Block, HeadingLevel, Mark } from './document.js';
-import { BOLD_LINE_MAX, findHints } from './hints.js';
+import { BOLD_LINE_MAX, LARGER_LINE_MAX, findHints } from './hints.js';
 import { n, plainStyle, sheet } from './stylesheet.testing.js';
 import type { ParagraphStyle } from './stylesheet.js';
 
@@ -88,6 +88,37 @@ describe('findHints: a bold line becomes a heading (item 331)', () => {
   it('looks only at the blocks it is asked about', () => {
     const blocks = [bold('One'), bold('Two')];
     expect(findHints(blocks, stylesheet, (index) => index === 1).map((h) => h.first)).toEqual([1]);
+  });
+});
+
+describe('findHints: a pasted line in a larger size becomes a heading (ADR 0187)', () => {
+  const at = (level?: 1 | 2) => () => (level === undefined ? {} : { level });
+  const find = (blocks: Block[], larger: Parameters<typeof findHints>[4]) =>
+    findHints(blocks, stylesheet, undefined, undefined, larger);
+
+  it('offers the level of its size, also for a long line that is not bold', () => {
+    const [hint] = find([heading(1), plain('A title '.repeat(15).trim())], (index) =>
+      index === 1 ? { level: 1 } : undefined,
+    );
+    expect(hint).toMatchObject({
+      kind: 'larger-line-heading',
+      first: 1,
+      conversion: { type: 'heading', level: 1 },
+    });
+    expect(hint?.why).toMatch(/^A line larger than the text around it reads as a title/);
+  });
+
+  it('is offered in place of the hint for a bold line, one below the heading above with no level', () => {
+    const hints = find([heading(1), bold('Title')], (index) => (index === 1 ? {} : undefined));
+    expect(hints.map((hint) => [hint.kind, hint.conversion])).toEqual([
+      ['larger-line-heading', { type: 'heading', level: 2 }],
+    ]);
+  });
+
+  it('offers nothing for a larger sentence, a very long line or a paragraph with a style', () => {
+    expect(find([plain('A first paragraph in larger letters.')], at(1))).toEqual([]);
+    expect(find([plain('x'.repeat(LARGER_LINE_MAX + 1))], at(1))).toEqual([]);
+    expect(find([{ ...bold('Warning'), style: n('note') }], at(1))).toEqual([]);
   });
 });
 

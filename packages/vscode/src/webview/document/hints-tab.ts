@@ -51,7 +51,11 @@ export const HINT_GROUPS: readonly {
   readonly label: string;
   readonly kinds: readonly HintKind[];
 }[] = [
-  { label: 'Headings', kinds: ['bold-line-heading'] },
+  {
+    label: 'Headings',
+    kinds: ['bold-line-heading', 'larger-line-heading', 'typed-heading-number'],
+  },
+  { label: 'Lists and captions typed as text', kinds: ['typed-list', 'typed-caption'] },
   { label: 'Title and properties', kinds: ['typed-title', 'typed-properties', 'no-title-matter'] },
   { label: 'Tables that could have column types', kinds: ['table-data'] },
   { label: 'Sections that could have properties', kinds: ['create-records', 'add-field'] },

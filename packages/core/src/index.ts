@@ -225,6 +225,7 @@ export {
 export { maxHeadingLevel } from './heading-levels.js';
 export {
   BOLD_LINE_MAX,
+  LARGER_LINE_MAX,
   findHints,
   type Hint,
   type HintAction,
