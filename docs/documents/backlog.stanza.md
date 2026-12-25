@@ -849,8 +849,13 @@ Built (ADR 0189): the variant `lead-in`, in the editor and as a character style 
 - size: S
 - depends-on: B-330, B-345
 - release: 0.8.0
+- done: 2026-12-25
 
 Hint: the hint of item 330 offers a style with a `lead-in` variant (item 345) once for a list in which most items start with a strong run that ends in a period or a colon, and once for a paragraph that is entirely strong with an indented paragraph below it. It names the styles of the stylesheet that declare the variant, and offers nothing when there are none. Split from item 345 on 2026-12-09, since the variant does not need the hints.
+
+Design: one hint for a block, "Use the style Terms", with the reason; it names the other styles that declare a lead-in. It is in the Hints tab as Bold lead-ins, with Apply all.
+
+Built: for a list without a style of its own, of two items or more, when more than half start with bold that a period or a colon ends, or that is a line with its text below. A colon right after the bold counts too, as in `**Pumps**: two`. For a paragraph all in bold, when the paragraph below has a style with an indent; that hint takes the place of the one for a heading. A style is offered only when it takes the other marks of the text.
 
 <!-- stanza: #4nmqwd3ma2 -->
 ### B-351: Hint: pasted paragraphs with list markers

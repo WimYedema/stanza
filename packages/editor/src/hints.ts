@@ -22,6 +22,7 @@ import {
   type Inline,
   type Mark,
   type RecordHintContext,
+  type StyleName,
   type Stylesheet,
   type TitleHintContext,
   type TypedListItem,
@@ -123,23 +124,33 @@ function inlinesOf(node: EditorNode): Inline[] {
   return inlines;
 }
 
+/** The style a block names itself, as a property of the block a detector reads. */
+function namedStyle(node: EditorNode): { readonly style?: StyleName } {
+  const style: unknown = node.attrs['style'];
+  return typeof style === 'string' && isStyleName(style) ? { style } : {};
+}
+
 /**
  * A list right after a heading as the record hints read it (ADR 0134): each item its paragraphs
- * with their text, and an empty stand-in for any other block in it.
+ * with their text, and an empty stand-in for any other block in it. The hint of a lead-in reads the
+ * lists that are looked at as well (B-349).
  */
-function listOf(node: EditorNode): Block {
+function listOf(node: EditorNode, style: { readonly style?: StyleName }): Block {
   const items: { blocks: Block[] }[] = [];
   node.forEach((item) => {
     const blocks: Block[] = [];
     item.forEach((child) => {
-      blocks.push({
-        type: 'paragraph',
-        content: child.type.name === 'paragraph' ? inlinesOf(child) : [],
-      });
+      const isText = child.type.name === 'paragraph';
+      blocks.push(
+        isText
+          ? { type: 'paragraph', content: inlinesOf(child), ...namedStyle(child) }
+          : { type: 'code', text: '' },
+      );
     });
     items.push({ blocks });
   });
-  return { type: 'list', kind: 'bulleted', items } as Block;
+  const kind = node.type.name === 'orderedList' ? 'numbered' : 'bulleted';
+  return { type: 'list', kind, items, ...style } as Block;
 }
 
 const isList = (node: EditorNode): boolean =>
@@ -172,15 +183,14 @@ function blocksOf(doc: EditorNode, looked: ReadonlySet<number>): Block[] {
   const captioned = (index: number): { readonly caption?: readonly Inline[] } =>
     owners.has(index) ? { caption: [] } : {};
   doc.forEach((node, _pos, index) => {
-    const style: unknown = node.attrs['style'];
-    const named = typeof style === 'string' && isStyleName(style) ? { style } : {};
+    const named = namedStyle(node);
     const underHeading = afterHeading;
     afterHeading = node.type.name === 'heading';
     if (node.type.name === 'heading') {
       const level = Number(node.attrs['level']) as HeadingLevel;
       blocks.push({ type: 'heading', level, content: inlinesOf(node), ...named });
-    } else if (underHeading && isList(node)) {
-      blocks.push(listOf(node));
+    } else if (isList(node) && (underHeading || looked.has(index))) {
+      blocks.push(listOf(node, named));
     } else if (underHeading && node.type.name === RECORD_FIELDS_NODE) {
       blocks.push(fieldsListOf(node));
     } else if (node.type.name === 'paragraph' && looked.has(index)) {
@@ -191,6 +201,9 @@ function blocksOf(doc: EditorNode, looked: ReadonlySet<number>): Block[] {
       blocks.push({ type: 'figure', src: '', alt: '', ...captioned(index) });
     } else if (node.type.name === 'stanzaBlock' && node.attrs['kind'] === VIEW_STANZA_KIND) {
       blocks.push({ type: 'stanza', kind: VIEW_STANZA_KIND, text: '', ...captioned(index) });
+    } else if (node.type.name === 'paragraph') {
+      // The style of a paragraph below a lead-in says whether it is indented.
+      blocks.push({ type: 'paragraph', content: [], ...named });
     } else blocks.push({ type: 'paragraph', content: [] });
   });
   return blocks;
@@ -685,6 +698,9 @@ export function useHint(
   if (current?.conversion.type === 'list') return listFor(state, current, current.conversion.items);
   if (current?.conversion.type === 'caption') {
     return captionFor(state, current, current.conversion, stylesheet);
+  }
+  if (current?.conversion.type === 'style') {
+    return state.tr.setNodeAttribute(current.from, 'style', current.conversion.style);
   }
   if (current?.conversion.type !== 'heading') return undefined;
   const heading = state.schema.nodes['heading'];

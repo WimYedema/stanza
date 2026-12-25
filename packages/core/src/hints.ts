@@ -1,5 +1,7 @@
 import { inlineText, type Block, type HeadingLevel } from './document.js';
 import { numberHeadings } from './heading-numbering.js';
+import { findLeadInHints } from './lead-in-hints.js';
+import type { StyleName } from './style-name.js';
 import type { Stylesheet } from './stylesheet.js';
 import type { MetaPatch } from './title-hints.js';
 import type { TypedReferenceKind } from './typed-references.js';
@@ -29,7 +31,9 @@ export type HintKind =
   | 'typed-list'
   | 'typed-caption'
   // A pasted line that was larger than the text around it (ADR 0187).
-  | 'larger-line-heading';
+  | 'larger-line-heading'
+  // Bold words before a text, in a stylesheet with a style for them (ADR 0189).
+  | 'lead-in';
 
 /** The actions of the Properties tab that a hint can open (ADR 0134). */
 export type HintAction =
@@ -42,6 +46,8 @@ export type HintAction =
 export type HintConversion =
   | { readonly type: 'heading'; readonly level: HeadingLevel }
   | { readonly type: 'open'; readonly action: HintAction }
+  /** Gives the block a paragraph style (B-349). */
+  | { readonly type: 'style'; readonly style: StyleName }
   /** Takes the first characters of the block away: a number that is drawn already (B-333). */
   | { readonly type: 'remove-start'; readonly length: number }
   /** Each block becomes an item of one list, without its typed marker (B-351). */
@@ -164,8 +170,16 @@ export function findHints(
   isRecord: (index: number) => boolean = () => false,
   largerAt: (index: number) => { readonly level?: HeadingLevel } | undefined = () => undefined,
 ): Hint[] {
-  const typed = findTypedStructureHints(blocks, stylesheet, only, isRecord);
-  // A bold caption or item is not a title as well.
+  const structure = findTypedStructureHints(blocks, stylesheet, only, isRecord);
+  const typed = [
+    ...structure,
+    ...findLeadInHints(
+      blocks,
+      stylesheet,
+      (index) => only(index) && !structure.some((h) => index >= h.first && index <= h.last),
+    ),
+  ];
+  // A bold caption, item or lead-in is not a title as well.
   const taken = (index: number): boolean =>
     typed.some((hint) => index >= hint.first && index <= hint.last);
   const hints: Hint[] = [];
