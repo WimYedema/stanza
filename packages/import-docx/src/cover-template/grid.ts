@@ -126,6 +126,7 @@ export class GridBuilder {
       ...(look.sizePt !== undefined ? { sizePt: look.sizePt } : {}),
       ...(look.bold === true ? { bold: true } : {}),
       ...(look.italic === true ? { italic: true } : {}),
+      ...(look.capitals === 'all' || look.capitals === 'small' ? { capitals: look.capitals } : {}),
       ...(look.color !== undefined ? { color: this.colorToken(look.color) } : {}),
       ...(look.alignment !== undefined && look.alignment !== 'left'
         ? { alignment: look.alignment }

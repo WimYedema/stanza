@@ -1,4 +1,4 @@
-import { type Alignment, type LineSpacing } from '@stanza/core';
+import { type Alignment, type Capitals, type LineSpacing } from '@stanza/core';
 import { childOf, elementsOf, type XmlElement } from '../xml.js';
 
 /**
@@ -39,6 +39,7 @@ export interface Look {
   sizePt?: number;
   bold?: boolean;
   italic?: boolean;
+  capitals?: Capitals;
   color?: string;
   alignment?: Alignment;
   spaceBeforePt?: number;

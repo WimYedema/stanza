@@ -141,6 +141,7 @@ describe('importCoverTemplate (ADR 0094)', () => {
     expect(byName.get('test-doctitle')).toMatchObject({
       sizePt: 18,
       bold: true,
+      capitals: 'all',
       alignment: 'center',
       color: 'test-color-1',
     });

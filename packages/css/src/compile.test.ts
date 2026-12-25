@@ -462,6 +462,23 @@ describe('compileStylesheetToCss', () => {
 });
 
 describe('the properties of a record as lines (ADR 0180)', () => {
+  it('draw capitals without changing the text (ADR 0186)', () => {
+    const of = (value: string): string[] =>
+      rule(
+        css(sheet('', `  body: {}\n  line: { capitals: ${value} }\n`)),
+        '.stanza-document .stanza-p-line',
+      );
+    expect(of('all')).toEqual(
+      expect.arrayContaining(['text-transform: uppercase;', 'font-variant-caps: normal;']),
+    );
+    expect(of('small')).toEqual(
+      expect.arrayContaining(['text-transform: none;', 'font-variant-caps: small-caps;']),
+    );
+    expect(of('none')).toEqual(
+      expect.arrayContaining(['text-transform: none;', 'font-variant-caps: normal;']),
+    );
+  });
+
   it('stand close together in a style that says so, and keep the space around them (ADR 0183)', () => {
     const of = (line: string): string => css(sheet('', `  body: {}\n  line: { ${line} }\n`));
     const text = of('space-before: 3, space-after: 8, space-between-same: false');

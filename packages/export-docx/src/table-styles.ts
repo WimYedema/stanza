@@ -47,6 +47,9 @@ function runPropertiesXml(text: TextProps, stylesheet: Stylesheet): string {
     flag('bCs', text.bold),
     flag('i', text.italic),
     flag('iCs', text.italic),
+    text.capitals === undefined
+      ? ''
+      : flag('caps', text.capitals === 'all') + flag('smallCaps', text.capitals === 'small'),
     color === undefined ? '' : `<w:color w:val="${color}"/>`,
     text.sizePt === undefined ? '' : `<w:sz w:val="${String(Math.round(text.sizePt * 2))}"/>`,
     text.sizePt === undefined ? '' : `<w:szCs w:val="${String(Math.round(text.sizePt * 2))}"/>`,

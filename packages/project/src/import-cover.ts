@@ -51,6 +51,7 @@ function paragraphStyleLines(style: ImportedParagraphStyle): string[] {
     ...(style.sizePt !== undefined ? [`size: ${String(style.sizePt)}`] : []),
     ...(style.bold === true ? ['bold: true'] : []),
     ...(style.italic === true ? ['italic: true'] : []),
+    ...(style.capitals !== undefined ? [`capitals: ${style.capitals}`] : []),
     ...(style.color !== undefined ? [`color: ${style.color}`] : []),
     ...(style.alignment !== undefined ? [`alignment: ${style.alignment}`] : []),
     ...(style.spaceBeforePt !== undefined ? [`space-before: ${String(style.spaceBeforePt)}`] : []),

@@ -41,6 +41,9 @@ export function runProps(tokens: Tokens, props: TextProps): IRunStylePropertiesO
   if (props.underline !== undefined) {
     out.underline = { type: props.underline ? UnderlineType.SINGLE : UnderlineType.NONE };
   }
+  // The library writes only one of the two; `pairCapitals` in `package.ts` adds the other to styles.
+  if (props.capitals === 'small') out.smallCaps = true;
+  else if (props.capitals !== undefined) out.allCaps = props.capitals === 'all';
   const color = props.color === undefined ? undefined : colorHex(tokens, props.color);
   if (color !== undefined) out.color = color;
   // Word's own highlight has sixteen colors, so highlight is written as shading.

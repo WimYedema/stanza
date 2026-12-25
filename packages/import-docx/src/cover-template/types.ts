@@ -1,5 +1,6 @@
 import {
   type Alignment,
+  type Capitals,
   type CoverGrid,
   type HeaderFooter,
   type LineSpacing,
@@ -19,6 +20,7 @@ export interface ImportedParagraphStyle {
   readonly sizePt?: number;
   readonly bold?: boolean;
   readonly italic?: boolean;
+  readonly capitals?: Capitals;
   readonly color?: string;
   readonly alignment?: Alignment;
   readonly spaceBeforePt?: number;

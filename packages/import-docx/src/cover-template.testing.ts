@@ -109,7 +109,7 @@ export async function reportTemplate(logo: Uint8Array = smallPng()): Promise<Uin
           id: 'doctitle',
           name: 'document title',
           basedOn: 'base',
-          run: { bold: true, size: 36, color: 'AA3300' },
+          run: { bold: true, allCaps: true, size: 36, color: 'AA3300' },
           paragraph: { alignment: AlignmentType.CENTER },
         },
         {

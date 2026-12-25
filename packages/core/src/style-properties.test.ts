@@ -34,7 +34,7 @@ describe('the list of style properties', () => {
   });
 
   it('gives the keys that a stylesheet file can have in each place', () => {
-    const text = ['font', 'size', 'bold', 'italic', 'underline', 'color', 'highlight'];
+    const text = ['font', 'size', 'bold', 'italic', 'underline', 'capitals', 'color', 'highlight'];
     const paragraph = [
       'space-before',
       'space-after',
@@ -90,6 +90,7 @@ describe('the list of style properties', () => {
       bold: true,
       italic: true,
       underline: true,
+      capitals: 'all',
       color: { kind: 'token', name: 'x' },
       highlight: { kind: 'token', name: 'x' },
     };

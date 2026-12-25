@@ -904,12 +904,15 @@ Built: a paragraph beside a figure, a table or a view without a caption, such as
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-25
 
 Capitals as a style property: a text property `capitals`, `all` or `small`, on paragraph and character styles and variants, drawn as `text-transform: uppercase` or `font-variant: small-caps` in CSS and as `w:caps` or `w:smallCaps` in DOCX. Authors type headings and labels in capitals, which no style can take back, since the case of each word is lost. With the property, the hint of item 330 tells the author who types a heading in capitals that its style can do it, where the style does; the author retypes it, since Stanza cannot tell an acronym from a word. Proposed 2026-12-09 after a look at research on how people use word processors.
 
 22-12-2026: also include subscript and superscript?
 
 23-12-2026: Better as an item of its own. Capitals are a matter of style; H₂O or m² is content, which must survive without a stylesheet. That makes it a mark of the dialect, and an ADR on its syntax, since Markdown has none: `<sup>`, or a form such as `^2^`.
+
+Built as ADR 0186: `capitals: all`, `small` or `none`, also in the import of a cover from Word. No hint: there is no conversion it could offer.
 
 <!-- stanza: #f9nm24801e -->
 ### B-491: A header row is never left alone at the end of a page
