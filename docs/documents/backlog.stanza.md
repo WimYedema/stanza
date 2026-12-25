@@ -650,6 +650,7 @@ Review dates: a `review-by` date in the front matter and a diagnostic when it ha
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-25
 
 Spike, merged cells in Word: generate long tables with `gridSpan` and `vMerge` and check in Word what happens across page breaks, with a repeated header row and with rows kept whole (ADR 0012), and with a group row. Write the findings up in `spike-findings`, as was done for the TOC. Informs items 206 and 208.
 
