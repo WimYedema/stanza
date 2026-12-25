@@ -150,7 +150,7 @@ function showThreads(): void {
   reviewTab.place();
 }
 /** The records and data of the project, as the host last sent them (ADRs 0111, 0113, 0118). */
-const project = new ProjectRecords(() => editor?.getStylesheet());
+const project = new ProjectRecords(() => shownStylesheet);
 /** The text of the document on its way to the host, after a pause in typing. */
 const outgoing = new OutgoingText((text) => {
   send({ type: 'change', text });
@@ -1283,6 +1283,8 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   }
   project.setDocumentType(parsed.document.meta.type);
   const records = project.current();
+  // The views are drawn while the editor is made, with the formats of values of this stylesheet.
+  shownStylesheet = sheet.stylesheet;
   const drawView = project.drawViews();
   const terms = project.terms();
   diagramSource.close(false);
@@ -1306,7 +1308,6 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   editing.hidden = false;
   step('properties');
   rowKeys = rowKeysOf(parsed.document, project.recordTypes);
-  shownStylesheet = sheet.stylesheet;
   sendStyles(sheet.stylesheet);
   projectDefaults = message.defaults;
   editor = createStanzaEditor({
@@ -1529,10 +1530,14 @@ function stylesheetChanged(message: Extract<HostMessage, { type: 'stylesheet' }>
     say(`The stylesheet has errors: ${errors.map((d) => d.message).join(' ')}`);
     return;
   }
+  // The views are drawn again with its formats of values as the editor takes it.
+  const before = shownStylesheet;
+  shownStylesheet = sheet.stylesheet;
   const problems = editor?.setStylesheet(sheet.stylesheet) ?? [];
   say(problems.map((d) => d.message).join(' '));
-  if (editor !== undefined && problems.every((d) => d.severity !== 'error')) {
-    shownStylesheet = sheet.stylesheet;
+  if (editor === undefined || problems.some((d) => d.severity === 'error')) {
+    shownStylesheet = before;
+  } else {
     refreshProperties();
     sendStyles(sheet.stylesheet);
     pages.update({ stylesheet: sheet.stylesheet });

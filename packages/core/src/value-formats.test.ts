@@ -13,6 +13,7 @@ const DUTCH: ValueFormats = {
   date: 'D-M-YYYY',
   yesNo: ['ja', 'nee'],
   none: 'Geen',
+  unit: 'header',
 };
 
 describe('the formats of values (ADR 0111)', () => {

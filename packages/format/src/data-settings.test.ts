@@ -57,6 +57,27 @@ describe('record-types in stanza.yaml (ADR 0108)', () => {
     expect(adr?.fields[0]?.sequence).toBe('0000');
   });
 
+  it('reads the unit and the decimals of a number (ADR 0188)', () => {
+    const read = (options: string) =>
+      parseProject(`${base}record-types:\n  part:\n    fields:\n      mass: { ${options} }\n`);
+    const good = read("type: number, unit: '%', decimals: 1");
+    expect(good.diagnostics).toEqual([]);
+    expect(good.settings.recordTypes?.[0]?.fields[0]?.type).toEqual({
+      kind: 'number',
+      unit: '%',
+      decimals: 1,
+    });
+    const codes = (options: string) => read(options).diagnostics.map((d) => [d.code, d.path]);
+    const at = 'record-types.part.fields.mass';
+    expect(codes('type: number, decimals: two')).toEqual([['invalid-type', `${at}.decimals`]]);
+    expect(codes('type: number, decimals: 1.5')).toEqual([
+      ['invalid-record-type', `${at}.decimals`],
+    ]);
+    expect(codes("type: number, unit: '3 kg'")).toEqual([['invalid-record-type', `${at}.unit`]]);
+    expect(codes('type: text, unit: kg')).toEqual([['unknown-property', `${at}.unit`]]);
+    expect(codes('type: list, of: number, unit: kg')).toEqual([['unknown-property', `${at}.unit`]]);
+  });
+
   it('reports what is written wrongly and keeps the rest', () => {
     expect(
       codes(`record-types:

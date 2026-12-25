@@ -173,6 +173,8 @@ describe('recordTypesView', () => {
 describe('typeText and newFieldName', () => {
   it('says a type shortly, and finds a free name', () => {
     expect(typeText({ kind: 'date', month: true })).toBe('date (month)');
+    expect(typeText({ kind: 'number' })).toBe('number');
+    expect(typeText({ kind: 'number', unit: 'kg', decimals: 1 })).toBe('number (kg, 1 decimal)');
     expect(typeText({ kind: 'list', of: { kind: 'choice', values: ['a', 'b'] } })).toBe(
       'list of choice: a, b',
     );
@@ -230,6 +232,26 @@ describe('fieldInspector', () => {
     required.checked = false;
     required.dispatchEvent(new Event('change'));
     expect(lastDraft()).toEqual({ ...draftOf(STATUS), required: false });
+  });
+
+  it('sets the unit and the decimals of a number (ADR 0188)', () => {
+    const type = { kind: 'number', unit: 'kg' } as const;
+    const mass: FieldView = { ...STATUS, name: 'mass', label: 'Mass', type };
+    root.append(fieldInspector(RISK, mass, undefined, undefined, TYPES, CELLS, fieldAct));
+    const set = (name: string, value: string): unknown => {
+      input(name).value = value;
+      input(name).dispatchEvent(new Event('change'));
+      return (lastDraft() as { readonly type: unknown }).type;
+    };
+    expect(input('Unit').value).toBe('kg');
+    expect(set('Unit', ' m³ ')).toEqual({ kind: 'number', unit: 'm³' });
+    expect(set('Unit', '')).toEqual({ kind: 'number' });
+    expect(set('Decimals', '2')).toEqual({ kind: 'number', unit: 'kg', decimals: 2 });
+    expect(set('Decimals', 'two')).toEqual({ kind: 'number', unit: 'kg' });
+    // A list of numbers has neither.
+    select('Type').value = 'list';
+    select('Type').dispatchEvent(new Event('change'));
+    expect(lastDraft()).toMatchObject({ type: { kind: 'list', of: { kind: 'number' } } });
   });
 
   it('says where the document types with records take the value from (B-364)', () => {

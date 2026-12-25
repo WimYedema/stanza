@@ -149,6 +149,7 @@ export async function buildProject(
             withColumnAlignments(
               drawDocumentViews(glossary.document, views, stylesheet.values),
               settings.recordTypes ?? [],
+              stylesheet.values,
             ),
             settings.recordTypes ?? [],
           ),

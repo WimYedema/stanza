@@ -117,6 +117,14 @@ describe('fieldDeclaration', () => {
         sequence: 'X-0',
       }),
     ).toEqual({ type: 'date', month: true });
+    expect(
+      fieldDeclaration({
+        name: 'mass',
+        label: 'Mass',
+        type: { kind: 'number', unit: 'kg', decimals: 0 },
+        required: false,
+      }),
+    ).toEqual({ type: 'number', unit: 'kg', decimals: 0 });
   });
 });
 

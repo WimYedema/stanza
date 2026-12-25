@@ -193,6 +193,21 @@ describe('recordForm', () => {
     expect(fieldProblem(field('cost', { kind: 'number' }), '12')).toBeUndefined();
   });
 
+  it('shows the unit of a number, and takes it off a value typed with it (ADR 0188)', () => {
+    const mass = field('mass', { kind: 'number', unit: 'kg' });
+    root.append(recordForm(MODEL, { ...RISK, fields: [mass] }, RECORD, edit));
+    const input = control('mass');
+    expect(input.closest('label')?.querySelector('span')?.textContent).toBe('Mass (kg)');
+    for (const typed of ['12.5 kg', '12.5 g']) {
+      input.value = typed;
+      input.dispatchEvent(new Event('change'));
+    }
+    expect(edit.mock.calls).toEqual([
+      ['mass', '12.5'],
+      ['mass', '12.5 g'],
+    ]);
+  });
+
   it('sends a list as its items: checked choices, or text split at commas', () => {
     root.append(recordForm(MODEL, RISK, RECORD, edit));
     expect(control('areas:roof').parentElement?.textContent).toBe('roof (not allowed)');

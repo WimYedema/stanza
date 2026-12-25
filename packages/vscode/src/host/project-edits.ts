@@ -165,12 +165,20 @@ export async function createDataSet(
   return true;
 }
 
+type TypedField = Pick<RecordType['fields'][number], 'name' | 'label' | 'type'>;
+
 /** The document with a table's type and set given, or taken off with the key column it was given. */
 function withTableType(
   text: string,
   id: string,
   change:
-    | { readonly type: string; readonly keys: boolean; readonly set?: string }
+    | {
+        readonly type: string;
+        readonly keys: boolean;
+        readonly set?: string;
+        /** The fields of the type, whose units go out of the values (ADR 0188). */
+        readonly fields: readonly TypedField[];
+      }
     | { readonly keyAdded: boolean },
 ): string | undefined {
   const { document } = parseDocument(text);
@@ -183,6 +191,7 @@ function withTableType(
       table,
       change.type,
       change.keys ? (): string => nodeIdFromRandomBytes(randomBytes(10)) : undefined,
+      change.fields,
     );
     changed = change.set === undefined ? typed : { ...typed, set: change.set };
   } else {
@@ -212,6 +221,7 @@ export async function makeTableData(
 ): Promise<boolean> {
   return typeTable(root, edited, table, undone, {
     type: setup.name,
+    fields: setup.fields,
     ...(replacing ? { replacing: setup.name } : {}),
     // A type without a key field gets Stanza's own key in each row (ADR 0108).
     keys: setup.key === undefined,
@@ -236,6 +246,7 @@ export async function useTableType(
   const { recordType, set } = use;
   return typeTable(root, edited, table, undone, {
     type: recordType.name,
+    fields: recordType.fields,
     keys: recordType.key === undefined,
     ...(set !== undefined ? { set } : {}),
     said: `each row of the table is a ${recordType.label}, in the set ${set ?? recordType.name}.`,
@@ -245,6 +256,7 @@ export async function useTableType(
 /** What `typeTable` writes: the type and set, the edit of the project, and what it says it did. */
 interface TableTyping {
   readonly type: string;
+  readonly fields: readonly TypedField[];
   /** Whether each row gets a key of Stanza's own, as a type without a key field needs. */
   readonly keys: boolean;
   /** The set of the table's rows, when it is not the one named after the type. */
@@ -280,10 +292,11 @@ async function typeTable(
   if (current.recordType !== undefined || current.form !== undefined) {
     return refuse('The table is data already.');
   }
-  const { type, keys } = typing;
+  const { type, keys, fields } = typing;
   const typed = withTableType(before, table.id, {
     type,
     keys,
+    fields,
     ...(typing.set !== undefined ? { set: typing.set } : {}),
   });
   if (typed === undefined) return refuse('The table is not in the document any more.');
@@ -309,7 +322,11 @@ async function typeTable(
     .then(async (chosen) => {
       if (chosen !== 'Undo') return;
       const reason = await followed?.takeBack();
-      const untyped = withTableType(edited.text(), table.id, { keyAdded: keys });
+      // The text as it was has the units that went out of the values.
+      const untyped =
+        edited.text() === typed
+          ? before
+          : withTableType(edited.text(), table.id, { keyAdded: keys });
       if (untyped !== undefined) await edited.apply(untyped);
       await undone();
       if (reason !== undefined) await vscode.window.showWarningMessage(`Stanza: ${reason}`);

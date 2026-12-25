@@ -213,7 +213,11 @@ function takes(type: RecordType['fields'][number]['type']): string {
     case 'rich-text':
       return 'text with paragraphs';
     case 'number':
-      return many ? 'multiple numbers' : 'a number';
+      return many
+        ? 'multiple numbers'
+        : value.unit === undefined
+          ? 'a number'
+          : `a number in ${value.unit}`;
     case 'text':
       return many ? 'multiple values' : 'text';
   }

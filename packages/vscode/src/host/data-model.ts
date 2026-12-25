@@ -1,4 +1,5 @@
 import {
+  labelWithUnit,
   RECORD_TITLE_FIELD,
   VIEW_STANZA_KIND,
   applyChecks,
@@ -352,7 +353,10 @@ function recordReferrals(
   return found;
 }
 
-const fieldColumn = (field: RecordField) => ({ name: field.name, label: field.label });
+const fieldColumn = (field: RecordField) => ({
+  name: field.name,
+  label: labelWithUnit(field.label, field.type),
+});
 
 function typeFrom(loaded: LoadedDataSet, settings: ProjectSettings): DataSetView['typeFrom'] {
   if (loaded.source.kind === 'documents' || loaded.source.kind === 'sections') {

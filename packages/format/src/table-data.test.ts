@@ -35,6 +35,13 @@ describe('guessColumnType', () => {
     expect(guessColumnType(column('yes', 'no', 'yes'))).toEqual({ kind: 'yes-no' });
   });
 
+  it('takes the unit that every value has when it is asked for (ADR 0188)', () => {
+    const cells = column('12.5 kg', '3 kg', '', '3 kg', '3 kg');
+    expect(guessColumnType(cells, { units: true })).toEqual({ kind: 'number', unit: 'kg' });
+    expect(guessColumnType(column('12.5 kg', '3 g'), { units: true })).toEqual({ kind: 'text' });
+    expect(guessColumnType(column('12.5 kg', '3 kg'))).toEqual({ kind: 'text' });
+  });
+
   it('guesses a choice with four rows or more, at most half as many values, and at most twelve', () => {
     expect(guessColumnType(column('open', 'closed', 'open', 'open'))).toEqual({
       kind: 'choice',
@@ -141,6 +148,27 @@ describe('withTableData and withoutTableData', () => {
 
   it('gives a type with a key field only the type', () => {
     expect(withTableData(plain, 'risks')).toEqual({ ...plain, recordType: 'risks' });
+  });
+
+  it('takes the unit of a field out of its values (ADR 0188)', () => {
+    const table: Table = {
+      type: 'table',
+      header: [cell('Part'), cell('Mass')],
+      rows: [
+        [cell('A 3 kg'), cell('12.5 kg')],
+        [cell('B'), cell('3 g')],
+      ],
+    };
+    const fields = [
+      { name: 'part', label: 'Part', type: { kind: 'text' } },
+      { name: 'mass', label: 'Mass', type: { kind: 'number', unit: 'kg' } },
+    ] as const;
+    expect(
+      withTableData(table, 'parts', undefined, fields).rows.map((row) => row.map(text)),
+    ).toEqual([
+      ['A 3 kg', '12.5'],
+      ['B', '3 g'],
+    ]);
   });
 
   it("gives each row of a type without a key field a key of Stanza's own, at the end", () => {

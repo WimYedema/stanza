@@ -1,4 +1,6 @@
 import { valueCellStyle } from './cell-styles.js';
+import type { ColumnAlign } from './document.js';
+import { afterNumbers, labelWithUnit, unitAfter, type NumberType } from './number-columns.js';
 import type { StyleName } from './style-name.js';
 import type { CheckedRecord, CheckedSet } from './data-sets.js';
 import type { Diagnostic } from './diagnostic.js';
@@ -509,6 +511,11 @@ export function sortRecords(
 export interface ViewCell {
   /** The value as the view writes it; rich text is its Markdown. */
   readonly text: string;
+  /**
+   * The text as it is drawn, when that differs: a number with the padding that puts the decimal
+   * marks of its column in line (ADR 0188). Written views have the text.
+   */
+  readonly drawn?: string;
   /** True for a value of a `rich-text` field, whose text is Markdown. */
   readonly rich: boolean;
   /** The cell style of a value of a choice that has one (ADR 0181). */
@@ -549,6 +556,11 @@ export interface ViewTable {
    * first column, a header column.
    */
   readonly header: readonly string[];
+  /**
+   * The alignment of each column of a grid, when some have one: right for a number field. As the
+   * header, it does not have the field the rows are grouped by.
+   */
+  readonly align?: readonly ColumnAlign[];
   readonly rows: readonly ViewRow[];
   /**
    * The groups of a grid that has them, in the order of its rows (ADR 0184). The rows and the
@@ -573,14 +585,25 @@ export interface DrawOptions {
 interface Column {
   readonly label: string;
   readonly cell: (record: CheckedRecord) => ViewCell;
+  /** The type of a column of numbers in a grid. */
+  readonly number?: { readonly field: string; readonly type: NumberType };
 }
 
+/** Whether a value stands in a column, whose header can have its unit, or alone. */
+type ValuePlace = 'column' | 'alone';
+
 function columns(view: ViewDefinition, type: RecordType, options: DrawOptions): Column[] {
-  return shownFields(view, type).flatMap((name) => columnsOf(name, type, options));
+  const place = view.layout === 'grid' ? 'column' : 'alone';
+  return shownFields(view, type).flatMap((name) => columnsOf(name, type, options, place));
 }
 
 /** The column of a field, or none for a field the type does not have. */
-function columnsOf(name: string, type: RecordType, options: DrawOptions): Column[] {
+function columnsOf(
+  name: string,
+  type: RecordType,
+  options: DrawOptions,
+  place: ValuePlace,
+): Column[] {
   const formats = options.formats ?? DEFAULT_VALUE_FORMATS;
   const field: RecordField | undefined = recordField(type, name);
   // The key of the row's own record names it.
@@ -596,6 +619,10 @@ function columnsOf(name: string, type: RecordType, options: DrawOptions): Column
     field.type.kind === 'rich-text' ||
     (field.type.kind === 'list' && field.type.of.kind === 'rich-text');
   const { type: fieldType } = field;
+  // In a column the header has the unit, unless the stylesheet puts it after each value.
+  const inHeader = place === 'column' && formats.unit === 'header';
+  const shownType =
+    inHeader && fieldType.kind === 'number' ? withoutUnitType(fieldType) : fieldType;
   const to =
     fieldType.kind === 'reference'
       ? fieldType.to
@@ -604,11 +631,14 @@ function columnsOf(name: string, type: RecordType, options: DrawOptions): Column
         : undefined;
   return [
     {
-      label: field.label,
+      label: inHeader ? labelWithUnit(field.label, fieldType) : field.label,
+      ...(place === 'column' && fieldType.kind === 'number'
+        ? { number: { field: field.name, type: fieldType } }
+        : {}),
       cell: (record) => {
         const value = record.values.get(field.name);
         if (isEmpty(value)) return { text: '', rich };
-        const text = formatValue(fieldType, value, formats, options.reference);
+        const text = formatValue(shownType, value, formats, options.reference);
         if (field.name === type.key) return own(record, text);
         const style = typeof value === 'string' ? valueCellStyle(field, value) : undefined;
         if (to === undefined) return { text, rich, ...(style !== undefined ? { style } : {}) };
@@ -623,6 +653,47 @@ function columnsOf(name: string, type: RecordType, options: DrawOptions): Column
     },
   ];
 }
+
+/** A number type without its unit, which the header of the column has. */
+const withoutUnitType = ({ decimals }: NumberType): NumberType => ({
+  kind: 'number',
+  ...(decimals !== undefined ? { decimals } : {}),
+});
+
+/** The rows of a grid, with the decimal marks of each column of numbers in line (ADR 0188). */
+function gridRows(
+  shown: readonly Column[],
+  records: readonly CheckedRecord[],
+): readonly (ViewRow & { readonly record: CheckedRecord })[] {
+  const after = shown.map(({ number }) => {
+    if (number === undefined) return undefined;
+    const values = records.map((record) => {
+      const value = record.values.get(number.field);
+      return typeof value === 'string' ? value : '';
+    });
+    return afterNumbers(values, number.type, { padded: true, unit: false });
+  });
+  return records.map((record, index) => ({
+    cells: shown.map((column, at) => {
+      const cell = column.cell(record);
+      const padding = after[at]?.[index]?.padding ?? '';
+      if (padding === '') return cell;
+      // The padding goes between the number and its unit, when the unit is there.
+      const unit = cell.text.endsWith(unitAfter(column.number?.type.unit))
+        ? unitAfter(column.number?.type.unit)
+        : '';
+      const number = cell.text.slice(0, cell.text.length - unit.length);
+      return { ...cell, drawn: number + padding + unit };
+    }),
+    record,
+  }));
+}
+
+/** The alignment of the columns of a grid, for one with numbers: those are right (ADR 0154). */
+const gridAlign = (shown: readonly Column[]): { readonly align?: readonly ColumnAlign[] } =>
+  shown.some((column) => column.number !== undefined)
+    ? { align: shown.map((column) => (column.number === undefined ? 'default' : 'right')) }
+    : {};
 
 /**
  * The records of a view in groups (ADR 0184): a group for each value, in the order that `sort`
@@ -682,14 +753,12 @@ function groupedGrid(
   options: DrawOptions,
 ): ViewTable {
   const none = (options.formats ?? DEFAULT_VALUE_FORMATS).none;
-  const [column] = columnsOf(field.name, type, options);
+  const [column] = columnsOf(field.name, type, options, 'alone');
   return {
     layout: 'grid',
     header: shown.map((each) => each.label),
-    rows: groups.flat().map((record) => ({
-      cells: shown.map((each) => each.cell(record)),
-      record,
-    })),
+    ...gridAlign(shown),
+    rows: gridRows(shown, groups.flat()),
     group: {
       label: field.label,
       as,
@@ -730,10 +799,8 @@ export function drawView(
       table: {
         layout: 'grid',
         header: shown.map((column) => column.label),
-        rows: records.map((record) => ({
-          cells: shown.map((column) => column.cell(record)),
-          record,
-        })),
+        ...gridAlign(shown),
+        rows: gridRows(shown, records),
       },
       diagnostics: [],
     };

@@ -44,7 +44,7 @@ const VALUE_KINDS: readonly string[] = [
 const OPTIONS: Readonly<Partial<Record<string, readonly string[]>>> = {
   text: ['sequence'],
   'rich-text': [],
-  number: [],
+  number: ['unit', 'decimals'],
   choice: ['values', 'styles'],
   date: ['month'],
   'yes-no': [],
@@ -87,6 +87,24 @@ function readValueStyles(
     return name === undefined ? [] : [[value, name]];
   });
   return read.length === 0 ? undefined : Object.fromEntries(read);
+}
+
+/** A number field with its unit and its decimals (ADR 0188). */
+function readNumberType(map: Data, path: string, report: Report): RecordFieldType {
+  const unit = readString(map, 'unit', path, report)?.trim();
+  const decimals = map['decimals'];
+  if (decimals !== undefined && typeof decimals !== 'number') {
+    report(
+      'invalid-type',
+      `Expected a number of decimals, found ${describe(decimals)}.`,
+      join(path, 'decimals'),
+    );
+  }
+  return {
+    kind: 'number',
+    ...(unit !== undefined ? { unit } : {}),
+    ...(typeof decimals === 'number' ? { decimals } : {}),
+  };
 }
 
 /** A value type from its kind and the options in `map`, or undefined when it cannot be read. */
@@ -145,7 +163,7 @@ function readListType(map: Data, path: string, report: Report): RecordFieldType 
     if (inner['type'] === undefined) report('missing-property', 'Expected a "type".', at);
     return undefined;
   }
-  checkKeys(inner, ['type', ...(OPTIONS[kind] ?? [])], at, report);
+  checkKeys(inner, ['type', ...(kind === 'number' ? [] : (OPTIONS[kind] ?? []))], at, report);
   const value = readValueType(kind, inner, join(at, 'type'), report);
   return value === undefined ? undefined : { kind: 'list', of: value };
 }
@@ -161,7 +179,9 @@ function readField(name: string, map: Data, path: string, report: Report): Recor
   const type =
     kind === 'list'
       ? readListType(map, path, report)
-      : readValueType(kind, map, join(path, 'type'), report);
+      : kind === 'number'
+        ? readNumberType(map, path, report)
+        : readValueType(kind, map, join(path, 'type'), report);
   const label = readString(map, 'label', path, report);
   const required = readBoolean(map, 'required', path, report);
   const sequence = kind === 'text' ? readString(map, 'sequence', path, report) : undefined;

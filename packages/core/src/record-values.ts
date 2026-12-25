@@ -1,3 +1,4 @@
+import { splitUnit } from './number-columns.js';
 import type { RecordFieldType, ValueType } from './record-types.js';
 
 /**
@@ -82,6 +83,14 @@ function readSingle(type: ValueType, raw: RawValue): ReadValue {
             ? raw.trim()
             : undefined;
       if (text === undefined || !NUMBER.test(text)) {
+        const split = text === undefined ? undefined : splitUnit(text);
+        if (split !== undefined && type.unit !== undefined) {
+          return mismatch(
+            split.unit === type.unit
+              ? `is written without its unit: ${split.number}, not ${describe(raw)}.`
+              : `is a number in ${type.unit}, not in ${split.unit}: ${describe(raw)} is not converted.`,
+          );
+        }
         return mismatch(`${describe(raw)} is not a number in digits with a point for decimals.`);
       }
       return value(text);

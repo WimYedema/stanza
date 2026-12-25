@@ -133,6 +133,7 @@ import {
   type NumberSuggestions,
 } from './number-suggestions.js';
 import { DRAWN_CLASS, DRAWN_WASH } from './drawn.js';
+import { AFTER_NUMBER_CLASS, NUMBER_FIELDS_META, NumberFields } from './number-fields.js';
 import { GapCursor } from './gap-cursor.js';
 import { StanzaKeys } from './keys.js';
 import { BREAK_CSS, Breaks } from './breaks.js';
@@ -234,6 +235,12 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 
 .${SCOPE_CLASS} span.${DRAWN_CLASS} {
   border-radius: 2px;
+  cursor: default;
+}
+
+/* The decimals, padding and unit after a number (ADR 0188) stay on its line. */
+.${SCOPE_CLASS} .${AFTER_NUMBER_CLASS} {
+  white-space: pre;
   cursor: default;
 }
 
@@ -997,6 +1004,12 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         answered: (answer) => options.onRowMove?.(answer),
       }),
       ColumnAlignment.configure({ recordTypes: () => recordTypes }),
+      NumberFields.configure({
+        recordTypes: () => recordTypes,
+        records: () => records,
+        stylesheet: () => stylesheet,
+        replacing: () => replacing,
+      }),
       ColumnFill,
       MarkedRows,
       Notes.configure({ changed: options.onNoteSuggestions }),
@@ -1234,7 +1247,8 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       editor.view.dispatch(
         editor.state.tr
           .setMeta(contextClassesKey, REFRESH_CLASSES)
-          .setMeta(annotationsKey, REFRESH_ANNOTATIONS),
+          .setMeta(annotationsKey, REFRESH_ANNOTATIONS)
+          .setMeta(NUMBER_FIELDS_META, true),
       );
       return compiled.diagnostics;
     },

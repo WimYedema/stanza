@@ -107,9 +107,23 @@ function readNone(map: Data, path: string, report: Report): string {
   return DEFAULT_VALUE_FORMATS.none;
 }
 
+/** Where a column shows the unit of its numbers (ADR 0188). */
+function readUnitPlace(map: Data, path: string, report: Report): ValueFormats['unit'] {
+  const place = readString(map, 'unit', path, report);
+  if (place === undefined || place === 'header' || place === 'value') {
+    return place ?? DEFAULT_VALUE_FORMATS.unit;
+  }
+  report(
+    'invalid-value',
+    `The unit of a column is in its "header" or after each "value", not "${place}".`,
+    join(path, 'unit'),
+  );
+  return DEFAULT_VALUE_FORMATS.unit;
+}
+
 /**
  * The `values` of a stylesheet (ADR 0111): how a view writes numbers, dates and yes-no values,
- * and the word for no value (ADR 0184).
+ * the word for no value (ADR 0184), and where a column has the unit of its numbers (ADR 0188).
  * What is left out, or wrong, has its default.
  */
 export function readValueFormats(data: Data, report: Report): ValueFormats | undefined {
@@ -117,11 +131,12 @@ export function readValueFormats(data: Data, report: Report): ValueFormats | und
   if (data[path] === undefined) return undefined;
   const map = data[path] === null ? {} : asMap(data[path], path, report);
   if (map === undefined) return undefined;
-  checkKeys(map, ['number', 'date', 'yes-no', 'none'], path, report);
+  checkKeys(map, ['number', 'date', 'yes-no', 'none', 'unit'], path, report);
   return {
     number: readNumberFormat(map, path, report),
     date: readDateFormat(map, path, report),
     yesNo: readYesNo(map, path, report),
     none: readNone(map, path, report),
+    unit: readUnitPlace(map, path, report),
   };
 }

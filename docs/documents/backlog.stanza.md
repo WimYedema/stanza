@@ -610,6 +610,7 @@ Built (ADR 0154): `align="…"` in the annotation of a table, a word per column 
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-25
 
 Something Word makes hard: numbers in a column aligned on their decimal mark, with their unit after them, without a decimal tab set by hand in each column. Proposed with the product owner on 2026-12-16, as a spike for release 0.7.0, before an ADR. The idea: a number field gets a `unit` and a number of `decimals` (the column menu of ADR 0145 guesses them); the file holds the plain number (`12.5`), as a reference field holds its key (ADR 0142); the editor and the build draw the unit, the stylesheet's decimal mark and digit groups (ADR 0111), and right-align the value, padded to the column's longest fraction with figure spaces (U+2007) and, for a whole number, a punctuation space (U+2008), so that with figures of one width the decimal marks and the units line up with no measuring. Check, and write up in `spike-findings`:
 
@@ -621,6 +622,12 @@ Something Word makes hard: numbers in a column aligned on their decimal mark, wi
 Informs B-204, which aligns columns, and an ADR for numbers with units. A unit other than the column's is reported, not converted.
 
 25-12-2026: ADR 0188 accepted. The questions about Word and LibreOffice were answered on 18-12-2026, in `spike-findings`. The cursor at drawn padding in the editor, and a screen reader, are left for the item that builds it.
+
+Design: the column menu of a data table offers "Number in kg" when two or more cells end in the same word, and takes the unit out of the cells; Undo puts it back. The inspector of a number field has Unit and Decimals. The unit is drawn in the header, or after each value when the stylesheet says `values: { unit: value }`. A form and a record section write it after the field's label or value in the same way.
+
+Built (ADR 0188): the file holds the plain number, and the editor, views, forms and the build draw the decimal mark, zeros, unit and padding. A unit typed after a number is taken off when the cursor leaves the cell, when it is the field's own; another unit is reported.
+
+What the spike left open, tried in Chrome on 25-12-2026: the cursor stops only in the number and never in the drawn zeros, unit or padding; a click on the unit puts it at the end of the number. In the accessibility tree a cell reads "12.57 kg", without the padding. It was not tried with a screen reader itself. In a font whose digits differ in width, such as Inter, the decimal marks are a few pixels off.
 
 <!-- stanza: #3hbmffex1r -->
 ### B-236: Label column width of cover tables

@@ -18,6 +18,7 @@ import {
   readTocOptions,
   tocStyleName,
   type Block,
+  type ColumnAlign,
   type HeadingLevel,
   type Stylesheet,
   RECORD_HEADING_STYLE,
@@ -34,6 +35,7 @@ import {
 } from '@stanza/css';
 import { styleOf } from './block-styles.js';
 import { captionText, editorNumbers, numberedCaptions } from './captions.js';
+import { alignClasses } from './column-align.js';
 import { DRAWN_CLASS } from './drawn.js';
 import { drawGlossary, type EditorTerm } from './glossary.js';
 import { STANZA_BLOCK_CLASS } from './schema.js';
@@ -85,6 +87,8 @@ export interface DrawnView {
   readonly layout: 'grid' | 'key-value';
   /** The labels of a grid's header row; a key-value table has its labels in its first column. */
   readonly header: readonly string[];
+  /** The alignment of each column of a grid, when some have one. */
+  readonly align?: readonly ColumnAlign[];
   readonly rows: readonly DrawnViewRow[];
   /** The groups of a grid that has them; its header and rows leave out the field. */
   readonly group?: DrawnViewGroups;
@@ -245,7 +249,10 @@ function drawView(
     typeof declared === 'string' && isStyleName(declared) ? declared : RESERVED_TABLE_STYLE;
   const cellStyle = resolveTableStyle(stylesheet, style)?.cellStyle ?? BODY_STYLE;
   const table = owner.createElement('table');
-  table.className = tableClass(style);
+  // The first column of merged cells is not among those of the view.
+  const beside = drawn.group?.as === 'cells' ? (['default'] as const) : [];
+  const aligned = alignClasses([...beside, ...(drawn.align ?? [])]);
+  table.className = `${tableClass(style)} ${aligned}`.trim();
   const cell = (tag: 'th' | 'td', lines: readonly string[], look?: string): HTMLElement => {
     const made = owner.createElement(tag);
     if (look !== undefined) made.className = cellClass(look);

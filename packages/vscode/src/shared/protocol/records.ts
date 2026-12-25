@@ -10,7 +10,8 @@ export type FieldGuess = (typeof FIELD_GUESSES)[number];
 
 /** A type of a single value of a field (`ValueType` of core, ADR 0108). */
 export type ValueTypeView =
-  | { readonly kind: 'text' | 'rich-text' | 'number' | 'yes-no' }
+  | { readonly kind: 'text' | 'rich-text' | 'yes-no' }
+  | { readonly kind: 'number'; readonly unit?: string; readonly decimals?: number }
   | { readonly kind: 'choice'; readonly values: readonly string[] }
   | { readonly kind: 'date'; readonly month: boolean }
   | { readonly kind: 'reference'; readonly to: string };
@@ -110,9 +111,10 @@ const isValueType = (value: unknown): boolean => {
   switch (value['kind']) {
     case 'text':
     case 'rich-text':
-    case 'number':
     case 'yes-no':
       return true;
+    case 'number':
+      return optional(value['unit'], 'string') && optional(value['decimals'], 'number');
     case 'choice':
       return isStringList(value['values']);
     case 'date':

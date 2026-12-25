@@ -1,3 +1,4 @@
+import { unitAfter, zerosAfter, type UnitPlace } from './number-columns.js';
 import type { RecordFieldType, ValueType } from './record-types.js';
 import type { FieldValue } from './record-values.js';
 
@@ -18,6 +19,8 @@ export interface ValueFormats {
   readonly yesNo: readonly [string, string];
   /** The word over the records without a value, in a view with groups (ADR 0184). */
   readonly none: string;
+  /** Where a column shows the unit of its numbers (ADR 0188). */
+  readonly unit: UnitPlace;
 }
 
 export const DEFAULT_VALUE_FORMATS: ValueFormats = {
@@ -25,6 +28,7 @@ export const DEFAULT_VALUE_FORMATS: ValueFormats = {
   date: 'YYYY-MM-DD',
   yesNo: ['yes', 'no'],
   none: 'None',
+  unit: 'header',
 };
 
 export type DatePart =
@@ -110,7 +114,7 @@ function formatSingle(
 ): string {
   switch (type.kind) {
     case 'number':
-      return formatNumber(value, formats.number);
+      return formatNumber(value + zerosAfter(value, type), formats.number) + unitAfter(type.unit);
     case 'date':
       return formatDate(value, formats.date);
     case 'yes-no':
@@ -125,8 +129,8 @@ function formatSingle(
 }
 
 /**
- * A value of a field as a view writes it (ADR 0111): a number with the marks of the stylesheet, a
- * date in its pattern, yes and no in its words, a reference as the title or key of its record,
+ * A value of a field as a view writes it (ADR 0111): a number with the marks of the stylesheet and
+ * its unit (ADR 0188), a date in its pattern, yes and no in its words, a reference as the title or key of its record,
  * and a list as its values joined by `, `. Rich text stays Markdown, for the caller to read.
  */
 export function formatValue(
