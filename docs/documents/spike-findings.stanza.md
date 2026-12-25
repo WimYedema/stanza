@@ -325,3 +325,24 @@ The numbers of T-23 in Word desktop, Word online and LibreOffice, looked at by t
 - **With the unit after it, that form still lines up in Word online**, the fifth variant of `scripts/spike-samples.mjs`: the decimal marks within 2 pixels in Calibri and on the same pixel in Aptos and Arial, and the units end together. Word online's Editor underlines some of the padded values in blue, as a check of spacing; it changes nothing in the file and does not print.
 
 So a value is written as its digits, its padding, a zero-width no-break space, and then the unit if it has one, in every row: the one form that lines up in Word desktop, Word online and LibreOffice. Not yet seen: the form with the unit in Word desktop and LibreOffice, which line up every form with figure spaces, and a screen reader.
+
+<!-- stanza: #f9mk010srd -->
+## Parts of a document
+
+Backlog item 127, 2026-12-25. A look at what people expect of a preface, a main text and appendices, from a style guide, the documentation of other tools and questions on the forums of Word. It is a small sample, read on the web, with no interviews.
+
+**What a report has.** The [guide of NREL](https://www.nrel.gov/comm-standards/editorial/front-matter-and-back-matter), an American research laboratory, has front matter (title page, foreword, preface, summary, table of contents, lists of figures), the body, and back matter (glossary, references, appendices). [Its pages](https://www.nrel.gov/comm-standards/editorial/pagination) are i, ii, iii in the front matter and start again at 1 in the body. The pages of appendices run on, or are A-1, A-2, B-1.
+
+**What other tools do.**
+
+- [LaTeX](https://tug.org/pipermail/latexrefman-commits/2018q2/000640.html) has a command where each part starts. The front matter has Roman page numbers and chapters without numbers, the main matter starts again at 1, the back matter has no chapter numbers, and after `\appendix` the chapters are Appendix A and B.
+- [Asciidoctor](https://docs.asciidoctor.org/asciidoc/latest/sections/appendix/) has the style `appendix` on each section. The word before the letter can be changed or left out, and the sections inside are A.1 and A.2.
+- [Quarto](https://quarto.org/docs/books/book-structure.html) lists the files of a book that are appendices, and numbers them with letters. A preface is a chapter with the class `unnumbered`.
+
+**What goes wrong in Word.**
+
+- [The headings of an appendix](https://learn.microsoft.com/en-us/answers/questions/4938302/appendix-heading-numbering): people use the heading levels 6 and 7 for A and A.1, since one list of levels has one scheme, and then set up the table of contents for them.
+- [The captions in an appendix](https://learn.microsoft.com/en-us/answers/questions/5284009/how-to-number-captions-in-the-appendix) take the number of the last chapter. The accepted answer is a heading style of its own, with fields typed by hand and kept as a building block.
+- [Page numbers per section](https://techcommunity.microsoft.com/discussions/word/page-numbering-a-document-in-word/3471128): people cannot see where a section starts, nor which headers are linked to the section before.
+
+So people think in parts with a name, which decide the numbers of all that is in them. In Word they build a part from sections, lists and fields, and have to keep those in step. ADR 0190 names the parts in the stylesheet and starts one with a break.
