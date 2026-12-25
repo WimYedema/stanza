@@ -191,14 +191,17 @@ export {
   withTerm,
   type TermAdded,
 } from './terms-document.js';
+export { areasOf, type TypedArea } from './record-areas.js';
 export { recordTypeUses, type RecordTypeUse } from './type-uses.js';
 export {
   addRecord,
   changeRecord,
+  moveRecord,
   type ChangedFile,
   type NewRecord,
   type RecordAnswer,
   type RecordChange,
+  type RecordMove,
   type RecordName,
   type RecordValues,
 } from './change-record.js';

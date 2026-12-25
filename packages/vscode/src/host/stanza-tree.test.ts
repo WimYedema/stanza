@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as vscode from 'vscode';
-import { OPEN_AT_COMMAND, OUTLINE_VIEW, StanzaTree, registerStanzaTree } from './stanza-tree.js';
+import {
+  OPEN_AT_COMMAND,
+  OUTLINE_VIEW,
+  StanzaTree,
+  registerStanzaTree,
+  type RecordDrag,
+} from './stanza-tree.js';
 import type { StanzaEditorProvider } from './provider.js';
 import { ProjectDiagnostics } from './project-diagnostics.js';
 import { reset, world } from './vscode-fake.testing.js';
@@ -194,5 +200,93 @@ describe('the Stanza tree', () => {
     }
     vi.advanceTimersByTime(400);
     expect(changed).not.toHaveBeenCalled();
+  });
+});
+
+describe('dragging the heading of a record (ADR 0185)', () => {
+  const BACKLOG = `---
+stanza-format: 1
+title: "Backlog"
+type: "backlog"
+---
+
+<!-- stanza: #aaaaaaaaaa -->
+## Now
+
+<!-- stanza: #bbbbbbbbbb -->
+### B-1: One
+
+<!-- stanza: #cccccccccc -->
+### B-2: Two
+
+<!-- stanza: #dddddddddd -->
+### B-3: Three
+
+<!-- stanza: #eeeeeeeeee -->
+## Later
+
+<!-- stanza: #ffffffffff -->
+### B-4: Four
+`;
+  const PATH = '/w/p/documents/backlog.stanza.md';
+  const TYPES = `record-types:
+  item:
+    key: number
+    fields:
+      number: { type: text, required: true }
+      title: { type: text, required: true }
+      theme: { type: text }
+document-types:
+  backlog:
+    records:
+      type: item
+      level: 3
+      group: { level: 2, field: theme }
+      heading: '{number}: {title}'
+data:
+  items: { sections: [backlog] }
+`;
+
+  /** Drags the heading with a key to another, and gives the keys as the document then has them. */
+  async function drag(from: string, to: string): Promise<string[]> {
+    const tree = show(files({ '/w/p/stanza.yaml': PROJECT + TYPES, [PATH]: BACKLOG }));
+    const document = only(await tree.getChildren(only(await tree.getChildren())));
+    const groups = await tree.getChildren(document);
+    const records = (await Promise.all(groups.map((group) => tree.getChildren(group)))).flat();
+    const find = (text: string): Node => {
+      const found = [...groups, ...records].find(
+        (node) => node.kind === 'heading' && node.heading.title.includes(text),
+      );
+      if (found === undefined) throw new Error(`No heading ${text}.`);
+      return found;
+    };
+    const items = new Map<string, vscode.DataTransferItem>();
+    const data = {
+      get: (type: string) => items.get(type),
+      set: (type: string, item: vscode.DataTransferItem) => items.set(type, item),
+    } as unknown as vscode.DataTransfer;
+    const controller = world.treeDrags.get(OUTLINE_VIEW) as RecordDrag;
+    controller.handleDrag([find(from)], data);
+    await controller.handleDrop(find(to), data);
+    const text = world.open.get(PATH)?.text ?? BACKLOG;
+    return (text.match(/B-\d/g) ?? []).map(String);
+  }
+
+  it('puts the record in the place of the one it is dropped on, and saves the document', async () => {
+    expect(await drag('B-3', 'B-1')).toEqual(['B-3', 'B-1', 'B-2', 'B-4']);
+    expect(world.saved).toEqual([PATH]);
+    expect(await drag('B-1', 'B-2')).toEqual(['B-2', 'B-1', 'B-3', 'B-4']);
+    expect(await drag('B-1', 'B-3')).toEqual(['B-2', 'B-3', 'B-1', 'B-4']);
+    expect(world.warnings).toEqual([]);
+  });
+
+  it('keeps a record in its group, and other headings where they are', async () => {
+    const same = ['B-1', 'B-2', 'B-3', 'B-4'];
+    expect(await drag('B-1', 'B-4')).toEqual(same);
+    expect(world.warnings.at(-1)).toMatch(/B-4 is not in the group of B-1/);
+    expect(await drag('B-1', 'Later')).toEqual(same);
+    expect(world.warnings.at(-1)).toMatch(/drop B-1 on another record of its group/);
+    expect(await drag('Now', 'Later')).toEqual(same);
+    expect(world.warnings.at(-1)).toMatch(/only the heading of a record/);
   });
 });

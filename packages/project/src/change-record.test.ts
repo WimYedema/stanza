@@ -5,6 +5,7 @@ import {
   addRecord,
   changeRecord,
   loadProject,
+  moveRecord,
   type LoadedProject,
   type ProjectStorage,
   type RecordAnswer,
@@ -202,6 +203,34 @@ describe('addRecord (ADR 0175)', () => {
   });
 });
 
+describe('moveRecord (ADR 0185)', () => {
+  const keys = (answer: RecordAnswer): string[] =>
+    [...textOf(answer).matchAll(/^- number: (.*)$/gm)].map((match) => match[1] ?? '');
+
+  it('puts a record of a data file before another, or at the end', async () => {
+    const up = await moveRecord(project, storage, {
+      set: 'risks',
+      record: { key: 'R-004' },
+      before: { key: 'R-002' },
+    });
+    expect(up).toMatchObject({ outcome: 'changed', key: 'R-004', place: 2 });
+    expect(keys(up)).toEqual(['R-001', 'R-004', 'R-002', 'R-003']);
+    expect(textOf(up).split('\n').sort()).toEqual(RISKS.split('\n').sort());
+    const down = await moveRecord(project, storage, { set: 'risks', record: { key: 'R-001' } });
+    expect(down).toMatchObject({ outcome: 'changed', key: 'R-001', place: 4 });
+    expect(keys(down)).toEqual(['R-002', 'R-003', 'R-004', 'R-001']);
+  });
+
+  it('gives no file when the record is there already, and refuses a file that is not ours', async () => {
+    expect(
+      await moveRecord(project, storage, { set: 'risks', record: { key: 'R-004' } }),
+    ).toMatchObject({ outcome: 'changed', files: [] });
+    expect(
+      await moveRecord(project, storage, { set: 'owners', record: { key: 'Ann Example' } }),
+    ).toMatchObject({ message: expect.stringMatching(/does not own/) as string });
+  });
+});
+
 describe('records in documents', () => {
   const head = (type?: string, more = ''): string =>
     `---\nstanza-format: 1\n${type === undefined ? '' : `type: "${type}"\n`}${more}---\n\n`;
@@ -305,6 +334,24 @@ data:
     });
     const codes = (await loadProject(after)).diagnostics.map((each) => each.code);
     expect(codes).not.toContain('view-out-of-date');
+  });
+
+  it('moves a section within its document, and the rows of the written views follow', async () => {
+    const memory = memoryStorage(all);
+    const loaded = await loadProject(memory);
+    const move = (key: string, before?: string, set = 'items'): Promise<RecordAnswer> =>
+      moveRecord(loaded, memory, {
+        set,
+        record: { key },
+        ...(before !== undefined ? { before: { key: before } } : {}),
+      });
+    const answer = await move('B-2', 'B-1');
+    expect(answer).toMatchObject({ outcome: 'changed', key: 'B-2', place: 2 });
+    expect(paths(answer)).toEqual(['documents/open.stanza.md', 'documents/note.stanza.md']);
+    expect(textOf(answer).match(/^## B-\d/gm)).toEqual(['## B-2', '## B-1']);
+    expect(messageOf(await move('B-1', 'B-7'))).toMatch(/B-7 is in another document/);
+    expect(messageOf(await move('B-1', 'B-9'))).toMatch(/no record B-9/);
+    expect(messageOf(await move('0004', undefined, 'decisions'))).toMatch(/no order of their own/);
   });
 
   it('finds what a change makes wrong in another record or another set', async () => {

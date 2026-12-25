@@ -4,6 +4,8 @@ import type { NodeId } from '@stanza/core';
 import {
   addSectionRecord,
   addTableRecord,
+  moveSectionRecord,
+  moveTableRecord,
   parseDocument,
   parseProject,
   serializeDocument,
@@ -148,7 +150,8 @@ describe('setSectionRecord', () => {
     expect(refusal('B-7', {})).toBe('There is no record B-7 here.');
     expect(refusal('B-1', { title: ' ' })).toMatch(/is not empty/);
     expect(refusal('B-1', { number: '12' })).toMatch(/"12" is no key for a heading/);
-    expect(refusal('B-1', { theme: 'Later' })).toMatch(/not moved yet/);
+    expect(refusal('B-1', { theme: 'Never' })).toMatch(/none "Never"; there are Now, Later/);
+    expect(refusal('B-1', { theme: '' })).toMatch(/none ""/);
     expect(refusal('B-1', { theme: 'Now' })).toBe('no refusal');
     expect(refusal('B-1', { size: 'S\nM' })).toMatch(/one line/);
     expect(refusal('B-1', { needs: ['B-1, B-2'] })).toMatch(/no comma/);
@@ -171,6 +174,47 @@ describe('setSectionRecord', () => {
     expect(lines).toHaveLength(text.split('\n').length);
     expect(differs).toHaveLength(1);
     expect(differs[0]).toMatch(/^- size: /);
+  });
+});
+
+describe('moving records (ADR 0185)', () => {
+  /** The headings of a document, in order. */
+  const order = (edit: DocumentEdit): string[] =>
+    [...textOf(edit).matchAll(/^#+ (.*)$/gm)].map((match) => (match[1] ?? '').split(':')[0] ?? '');
+  const more = sections(
+    BACKLOG.replace(
+      '## Later\n\nNothing yet.\n',
+      '## Later\n\n<!-- stanza: #eeeeeeeeee -->\n### B-3: Third\n\n#### Detail\n\nMore.\n',
+    ),
+    'backlog',
+  );
+
+  it('moves the whole section of a record before another, and to the end of its group', () => {
+    expect(order(moveSectionRecord(backlog, 'B-2', 'B-1'))).toEqual(['Now', 'B-2', 'B-1', 'Later']);
+    const down = moveSectionRecord(backlog, 'B-1');
+    expect(order(down)).toEqual(['Now', 'B-2', 'B-1', 'Later']);
+    // Only the order of the lines changes: the ID, the fields and the text go along.
+    expect(textOf(down).split('\n').sort()).toEqual(BACKLOG.split('\n').sort());
+    expect(textOf(down)).toContain(
+      '<!-- stanza: #bbbbbbbbbb -->\n### B-1: First with *stress*\n\n- size: S\n- note: no field\n\nThe text.\n',
+    );
+    expect(textOf(moveSectionRecord(backlog, 'B-1', 'B-2'))).toBe(BACKLOG);
+    expect(textOf(moveSectionRecord(backlog, 'B-2'))).toBe(BACKLOG);
+  });
+
+  it('keeps a record in its group, and says how it goes to another', () => {
+    expect(messageOf(moveSectionRecord(more, 'B-1', 'B-3'))).toBe(
+      'B-3 is in another group. Change the Theme of B-1 to move it there.',
+    );
+    expect(messageOf(moveSectionRecord(more, 'B-1', 'B-9'))).toMatch(/no record B-9/);
+  });
+
+  it('moves a record to the end of the group that its field is given', () => {
+    const later = setSectionRecord(more, 'B-1', { theme: 'Later', size: 'M' });
+    expect(order(later)).toEqual(['Now', 'B-2', 'Later', 'B-3', 'Detail', 'B-1']);
+    expect(textOf(later)).toContain('### B-1: First with *stress*\n\n- size: M\n');
+    const now = setSectionRecord(more, 'B-3', { theme: 'Now' });
+    expect(order(now)).toEqual(['Now', 'B-1', 'B-2', 'B-3', 'Detail', 'Later']);
   });
 });
 
@@ -236,6 +280,15 @@ describe('rows of typed tables', () => {
     );
     const notes = table('| One | aaaaaaaaaa |\n', 'note', 'Title | key');
     expect(textOf(addTableRecord(notes, ID, { title: 'Two' }))).toContain(`| Two | ${ID} |\n`);
+  });
+
+  it('moves a row before another, and to the end (ADR 0185)', () => {
+    const three = table('| B-1 | One |  |  |\n| B-2 | Two |  |  |\n| B-3 | Three |  |  |\n');
+    const keys = (edit: DocumentEdit): string[] => textOf(edit).match(/B-\d/g) ?? [];
+    expect(keys(moveTableRecord(three, 'B-3', 'B-1'))).toEqual(['B-3', 'B-1', 'B-2']);
+    expect(keys(moveTableRecord(three, 'B-1', 'B-3'))).toEqual(['B-2', 'B-1', 'B-3']);
+    expect(keys(moveTableRecord(three, 'B-1'))).toEqual(['B-2', 'B-3', 'B-1']);
+    expect(messageOf(moveTableRecord(three, 'B-1', 'B-9'))).toMatch(/no record B-9/);
   });
 
   it('refuses a field without a column, a key that is not there, and rows without keys', () => {
