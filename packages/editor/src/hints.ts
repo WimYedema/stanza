@@ -496,10 +496,10 @@ export function documentHints(state: EditorState): readonly DocumentHint[] {
     hintsKey.getState(state)?.larger ?? new Map(),
   );
   return all.map((hint) => {
-    const text =
-      hint.span === undefined
-        ? (state.doc.nodeAt(hint.from)?.textContent ?? '')
-        : state.doc.textBetween(hint.span.from, hint.span.to, ' ');
+    const block = { from: hint.from, to: hint.from + (state.doc.nodeAt(hint.from)?.nodeSize ?? 0) };
+    // A space between the items of a list.
+    const { from, to } = hint.span ?? block;
+    const text = state.doc.textBetween(from, to, ' ');
     return { hint, dismissed: dismissed.has(hint.key), excerpt: excerptOf(text) };
   });
 }
