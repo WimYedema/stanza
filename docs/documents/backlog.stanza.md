@@ -915,13 +915,6 @@ Capitals as a style property: a text property `capitals`, `all` or `small`, on p
 
 23-12-2026: Better as an item of its own. Capitals are a matter of style; H₂O or m² is content, which must survive without a stylesheet. That makes it a mark of the dialect, and an ADR on its syntax, since Markdown has none: `<sup>`, or a form such as `^2^`.
 
-<!-- stanza: #8ktdm2mk7n -->
-### B-490: Subscript and superscript
-
-- size: M
-
-H₂O, m² and x¹ are content, not style: they must survive without a stylesheet, so they are marks of the dialect and need an ADR on their syntax, since Markdown has none: `<sup>`, or a form such as `^2^`. Split from B-348, where the product owner asked for them on 22-12-2026. Proposed on 25-12-2026.
-
 <!-- stanza: #f9nm24801e -->
 ### B-491: A header row is never left alone at the end of a page
 
@@ -930,6 +923,13 @@ H₂O, m² and x¹ are content, not style: they must survive without a styleshee
 - done: 2026-12-25
 
 When the header row of a table style does not repeat, the header of a table can be the last line of a page, with its first record on the next one. Seen in LibreOffice on 25-12-2026 with the sample for B-205. The paragraphs of a header row should be kept with the next row, as those of a group row are (ADR 0184). With `repeat: true` it did not happen.
+
+<!-- stanza: #8ktdm2mk7n -->
+### B-490: Subscript and superscript
+
+- size: M
+
+H₂O, m² and x¹ are content, not style: they must survive without a stylesheet, so they are marks of the dialect and need an ADR on their syntax, since Markdown has none: `<sup>`, or a form such as `^2^`. Split from B-348, where the product owner asked for them on 22-12-2026. Proposed on 25-12-2026.
 
 <!-- stanza: #72wfsnyq2t -->
 ### B-346: Word import: the habits in the report
