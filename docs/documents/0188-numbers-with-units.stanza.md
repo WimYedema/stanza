@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Numbers with units"
 type: "adr"
+decided: "2026-12-25"
 items:
   - "B-431"
 number: "0188"
@@ -17,7 +18,7 @@ refines:
   - "0111"
   - "0145"
   - "0154"
-status: "Proposed"
+status: "Accepted"
 summary: "A number field may have a `unit` and a number of `decimals`; the data holds the plain number, and a column is drawn with its decimal marks in line and its unit in the header or after each value."
 topic: "Format and domain"
 ---

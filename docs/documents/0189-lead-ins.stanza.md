@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Lead-ins"
 type: "adr"
+decided: "2026-12-25"
 items:
   - "B-345"
 number: "0189"
@@ -15,7 +16,7 @@ packages:
 refines:
   - "0006"
   - "0026"
-status: "Proposed"
+status: "Accepted"
 summary: "A paragraph style may declare a variant `lead-in`, which gives the bold text at the start of a block a look of its own; the file holds plain bold."
 topic: "Stylesheet and pages"
 ---

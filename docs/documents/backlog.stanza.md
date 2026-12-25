@@ -620,7 +620,7 @@ Something Word makes hard: numbers in a column aligned on their decimal mark, wi
 
 Informs B-204, which aligns columns, and an ADR for numbers with units. A unit other than the column's is reported, not converted.
 
-25-12-2026: ADR 0188 proposed. The questions about Word and LibreOffice were answered on 18-12-2026, in `spike-findings`. The cursor at drawn padding in the editor, and a screen reader, are left for the item that builds it.
+25-12-2026: ADR 0188 accepted. The questions about Word and LibreOffice were answered on 18-12-2026, in `spike-findings`. The cursor at drawn padding in the editor, and a screen reader, are left for the item that builds it.
 
 <!-- stanza: #3hbmffex1r -->
 ### B-236: Label column width of cover tables
@@ -826,7 +826,7 @@ Hint: on paste, a bold paragraph in a larger size than the text around it is the
 
 Lead-in variant: a style may declare a `lead-in` variant next to `strong` and `emphasis` (ADR 0026). It says how the leading strong run of a block looks in that style. Authors write a bold short description followed by a longer text, as in a list item `* **A short description.** An explanation`, or as a first paragraph that is entirely strong with the description indented below it. Only a style that declares the variant treats leading bold as a lead-in, so plain bold in `body` stays strong. The author chooses it per block: the style of a list in its annotation, a paragraph style such as `run-in` for a paragraph, or a cell style. The file keeps plain Markdown, and without the annotation the text reads as bold. The cost is one variant per style, not one style per combination. Only `strong` can be a lead-in, it is always the leading run of the block, and there are no variants of variants. The ADR decides the schema change, how the editor treats the strong mark in such a style (ADR 0023), and the DOCX export, since Word character styles do not depend on context and the exporter would write one per style that declares a lead-in. An optional diagnostic reports an item with no lead-in. The hint that offers it is item 349. Proposed 2026-12-09 with the product owner, after a look at research on how people use word processors.
 
-25-12-2026: ADR 0189 proposed.
+25-12-2026: ADR 0189 accepted.
 
 <!-- stanza: #5z2ng1cfmz -->
 ### B-349: Hint: a list with bold lead-ins
@@ -1082,6 +1082,7 @@ Built (ADR 0073): the host sends the headings of the other documents of the proj
 
 - size: L
 - release: 0.8.0
+- done: 2026-12-25
 
 A document can have two or more parts, each with styles of its own: the body, then appendices. Proposed by the product owner on 2026-12-13, in place of a number scheme for appendix headings. A heading of a part style, such as `appendices`, starts a part. A part has its own page layout, with a cover page of its own if it wants one, such as a page that says "Appendices", and its headings are numbered in a scheme of their own that starts again in the part, `A`, `A.1` or `Appendix A`. The table of contents shows the part as a level of its own, and Word gets a section of its own for it. The content holds no numbers: the scheme is a decision of the stylesheet, as `numbered` is (ADR 0011). Builds on the page layouts and covers of ADRs 0019 and 0100. ADR first.
 
@@ -1089,12 +1090,38 @@ A document can have two or more parts, each with styles of its own: the body, th
 
 23-12-2026: A part break fits: break styles exist already. In 0.8: the research and an ADR, then items for the parts, for a later release.
 
-25-12-2026: Researched in `spike-findings`, "Parts of a document", with ADR 0190 proposed. Proposed split, once it is accepted, for a later release:
+25-12-2026: Researched in `spike-findings`, "Parts of a document", and decided in ADR 0190. Split into B-492 to B-495, for a later release.
 
-- Parts in the stylesheet, the part break in the file, and the numbers of headings, captions and references per part (M).
-- A section per part in the DOCX, with its page numbers and page template (M).
-- The part break in the editor: the Break menu, the line with its name, the path (S).
-- The parts in the style editor (S).
+<!-- stanza: #cha1eqs75g -->
+### B-492: Parts in the stylesheet and the file, with their numbers
+
+- size: M
+
+The first of the items of ADR 0190: `parts` in the stylesheet, a part break in the file, and the numbers of headings, captions and references per part. A part that comes twice, and a name that is a part and a break style, are reported. Split from B-127.
+
+<!-- stanza: #1xzjxjtgzz -->
+### B-493: Each part a section in the DOCX
+
+- size: M
+- depends-on: B-492
+
+Each part of a document (ADR 0190) is a section in Word, with its own page numbers, `continue`, `restart` or `roman`, and its own page template. Split from B-127.
+
+<!-- stanza: #76kxrda51p -->
+### B-494: The part break in the editor
+
+- size: S
+- depends-on: B-492
+
+The Break menu lists the parts of the stylesheet (ADR 0190), a part break is a line across the sheet with the name of the part, and the path at the top starts with the part. Split from B-127.
+
+<!-- stanza: #d92yztxjqv -->
+### B-495: The parts in the style editor
+
+- size: S
+- depends-on: B-492
+
+The style editor shows and changes the parts of the stylesheet (ADR 0190). Split from B-127.
 
 <!-- stanza: #wee98s9hfb -->
 ### B-408: A reference shows a property of its target, design and ADR first

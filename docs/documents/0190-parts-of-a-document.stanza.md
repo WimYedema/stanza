@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Parts of a document"
 type: "adr"
+decided: "2026-12-25"
 items:
   - "B-127"
 number: "0190"
@@ -16,7 +17,7 @@ refines:
   - "0011"
   - "0016"
   - "0117"
-status: "Proposed"
+status: "Accepted"
 summary: "The stylesheet names the parts of a document, such as preface, main text and appendices, each with its own heading numbers, page numbers and page template; a break with the name of a part starts it."
 topic: "Stylesheet and pages"
 ---
