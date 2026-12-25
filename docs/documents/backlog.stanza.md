@@ -913,6 +913,15 @@ Capitals as a style property: a text property `capitals`, `all` or `small`, on p
 
 Built as ADR 0186: `capitals: all`, `small` or `none`, also in the import of a cover from Word. No hint: there is no conversion it could offer.
 
+<!-- stanza: #f9nm24801e -->
+### B-491: A header row is never left alone at the end of a page
+
+- size: XS
+- release: 0.8.0
+- done: 2026-12-25
+
+When the header row of a table style does not repeat, the header of a table can be the last line of a page, with its first record on the next one. Seen in LibreOffice on 25-12-2026 with the sample for B-205. The paragraphs of a header row should be kept with the next row, as those of a group row are (ADR 0184). With `repeat: true` it did not happen.
+
 <!-- stanza: #72wfsnyq2t -->
 ### B-346: Word import: the habits in the report
 
