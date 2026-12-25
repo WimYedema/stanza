@@ -88,6 +88,7 @@ export function valueText(type: PropertyType, value: unknown): string {
 const TITLES: Readonly<Record<string, string>> = {
   'label-width': 'Label column',
   'space-between-same': 'Space between paragraphs of this style',
+  'lead-in': 'Lead-in',
 };
 
 /** The name of a property for people: `space-before` is "Space before". */

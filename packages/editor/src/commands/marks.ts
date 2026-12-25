@@ -5,7 +5,6 @@ import {
   isNodeId,
   parseRowTarget,
   parseReferenceLink,
-  markAllowed,
   resolveLink,
   type LinkSchemes,
   type StyleName,
@@ -14,10 +13,10 @@ import {
 import { getMarkRange } from '@tiptap/core';
 import { toggleMark } from '@tiptap/pm/commands';
 import { TextSelection, type EditorState } from '@tiptap/pm/state';
-import { textStyle } from '../block-styles.js';
+import { markAllowedAt, textStyle } from '../block-styles.js';
 import { recordsIn } from '../records-source.js';
 import { markActive, selectedBlocks } from '../selection.js';
-import { NO_BLOCK, type Plan, done, fromCommand, refuse, refuseMark } from './plan.js';
+import { NO_BLOCK, type Plan, done, fromCommand, markRefusal, refuse, refuseMark } from './plan.js';
 
 /** Web pages, mail, project references and configured scheme links. */
 export function isAllowedHref(href: string, schemes: LinkSchemes = {}): boolean {
@@ -49,12 +48,17 @@ export function planToggleMark(
       return refuse('mark-not-allowed', 'Code blocks take no marks.');
     }
     // At a cursor the mark is only remembered for typing, so no change shows the problem later.
-    const style = textStyle(state.doc, first.pos, first.node, stylesheet, recordsIn(state));
-    if (selection.empty && style !== undefined && !markAllowed(stylesheet, style, mark)) {
+    const records = recordsIn(state);
+    const style = textStyle(state.doc, first.pos, first.node, stylesheet, records);
+    if (
+      selection.empty &&
+      style !== undefined &&
+      !markAllowedAt(state.doc, first.pos, first.node, mark, selection.from, stylesheet, records)
+    ) {
       return refuseMark(
         stylesheet,
         'mark-not-allowed',
-        `The style "${style}" does not allow ${mark}.`,
+        markRefusal(stylesheet, style, mark),
         style,
         mark,
       );

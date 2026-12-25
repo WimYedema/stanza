@@ -22,5 +22,6 @@ This example has no cover. Above this paragraph the template writes a title bloc
 <!-- stanza: #5qh28w7fcr -->
 # Risks
 
-- The migration of old projects takes longer than planned.
-- Two reviewers are away in January.
+<!-- stanza: .list-terms -->
+- **Migration.** Moving the old projects takes longer than planned.
+- **Reviews.** Two reviewers are away in January.

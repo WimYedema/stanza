@@ -29,6 +29,7 @@ import {
   refuse,
   refuseMark,
   withoutPlugins,
+  markRefusal,
 } from './commands/plan.js';
 import {
   planCharacterStyle,
@@ -274,6 +275,8 @@ export type CommandResult =
        * then: undoing that decision is for the style editor.
        */
       readonly leftOff?: LeftOff;
+      /** The style takes strong text at the start of a block only, as its lead-in (ADR 0189). */
+      readonly startOnly?: true;
     };
 
 /** A mark that a style leaves off on purpose: `from` is where the `false` is written. */
@@ -406,7 +409,7 @@ function evaluate(
     ? refuseMark(
         stylesheet,
         'mark-not-allowed',
-        `The style "${first.style}" does not allow ${marks(first.style)}.`,
+        markRefusal(stylesheet, first.style, marks(first.style)),
         first.style,
         first.mark,
       )

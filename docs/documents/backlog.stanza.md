@@ -833,10 +833,15 @@ Built as ADR 0187: the sizes are read before the paste is cleaned and kept in me
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-25
 
 Lead-in variant: a style may declare a `lead-in` variant next to `strong` and `emphasis` (ADR 0026). It says how the leading strong run of a block looks in that style. Authors write a bold short description followed by a longer text, as in a list item `* **A short description.** An explanation`, or as a first paragraph that is entirely strong with the description indented below it. Only a style that declares the variant treats leading bold as a lead-in, so plain bold in `body` stays strong. The author chooses it per block: the style of a list in its annotation, a paragraph style such as `run-in` for a paragraph, or a cell style. The file keeps plain Markdown, and without the annotation the text reads as bold. The cost is one variant per style, not one style per combination. Only `strong` can be a lead-in, it is always the leading run of the block, and there are no variants of variants. The ADR decides the schema change, how the editor treats the strong mark in such a style (ADR 0023), and the DOCX export, since Word character styles do not depend on context and the exporter would write one per style that declares a lead-in. An optional diagnostic reports an item with no lead-in. The hint that offers it is item 349. Proposed 2026-12-09 with the product owner, after a look at research on how people use word processors.
 
 25-12-2026: ADR 0189 accepted.
+
+Design: Lead-in is the last row of the marks of a style in the style editor, off with Turn on; its properties open when it is turned on, and the sample of the style starts with "Lead-in." In the document editor bold keeps its button and key. The Properties tab calls it Lead-in at the start of a block, and says "Strong: only at the start, as the lead-in" further on in a style without strong; the refusal says the same.
+
+Built (ADR 0189): the variant `lead-in`, in the editor and as a character style such as "List Terms Lead In" in the DOCX. The memo in `examples/plain-memo` has a list with it.
 
 <!-- stanza: #5z2ng1cfmz -->
 ### B-349: Hint: a list with bold lead-ins

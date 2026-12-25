@@ -2,7 +2,8 @@ import { checksBox, drawOwnChecks } from './own-checks.js';
 import {
   PARAGRAPH_PROPERTIES,
   TEXT_PROPERTIES,
-  VARIANT_MARKS,
+  LEAD_IN,
+  VARIANT_NAMES,
   isReservedStyle,
   propertiesAt,
   propertyState,
@@ -741,7 +742,7 @@ export function createPanel({
     markRows = [];
     marks.replaceChildren();
     if (current?.kind !== 'paragraph-style') return;
-    for (const mark of VARIANT_MARKS) {
+    for (const mark of VARIANT_NAMES) {
       const at = stylePath('variants', mark);
       const commit = change(at);
       const line = el('div', 'mark-row');
@@ -787,7 +788,7 @@ export function createPanel({
         return made;
       };
       const declare = button('Declare', `Offer ${mark} in this style, with its usual look`, () => {
-        commit(DEFAULT_VARIANTS[mark]);
+        commit(mark === LEAD_IN ? { bold: true } : DEFAULT_VARIANTS[mark]);
       });
       const changeHere = button(
         'Change here',
@@ -797,6 +798,24 @@ export function createPanel({
           details.open = true;
         },
       );
+      const turnOn = button(
+        'Turn on',
+        'Give the bold text at the start of a block of this style a look of its own',
+        () => {
+          commit({ bold: true });
+          details.open = true;
+        },
+      );
+      const turnOff = button('Turn off', 'Show the bold text at the start as other bold', () => {
+        const inherits =
+          current !== undefined &&
+          propertyState(
+            current.stylesheet.paragraphStyles,
+            current.name,
+            (style) => style.variants[LEAD_IN],
+          ).inherited?.value;
+        commit(inherits === null || inherits === undefined ? null : false);
+      });
       const leaveOff = button('Leave off', `Do not offer ${mark} in this style, on purpose`, () => {
         commit(false);
       });
@@ -816,7 +835,22 @@ export function createPanel({
         const inherited = state.inherited;
         let text: string;
         let offered: HTMLElement[];
-        if (own !== undefined && own !== null) {
+        if (mark === LEAD_IN) {
+          // Off until it is turned on, so that no style has a gap here (ADR 0189).
+          const there = own === undefined ? inherited?.value : own;
+          text =
+            there === undefined || there === null
+              ? 'off'
+              : own === undefined
+                ? `as in ${String(inherited?.from)}`
+                : variantText(there);
+          offered =
+            there === undefined || there === null
+              ? [turnOn]
+              : own === undefined
+                ? [changeHere, turnOff]
+                : [turnOff];
+        } else if (own !== undefined && own !== null) {
           text = `declared here: ${variantText(own)}`;
           offered = [leaveOff, reset];
         } else if (own === null) {
@@ -833,7 +867,10 @@ export function createPanel({
           offered = [declare, leaveOff];
         }
         stateText.textContent = text;
-        line.classList.toggle('undeclared', own === undefined && inherited === undefined);
+        line.classList.toggle(
+          'undeclared',
+          mark !== LEAD_IN && own === undefined && inherited === undefined,
+        );
         line.classList.toggle(
           'left-off',
           own === null ||

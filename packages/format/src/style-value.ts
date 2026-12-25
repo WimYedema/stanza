@@ -1,7 +1,7 @@
 import {
   PARAGRAPH_PROPERTIES,
   TEXT_PROPERTIES,
-  VARIANT_MARKS,
+  VARIANT_NAMES,
   type ColorValue,
   type FontValue,
   type LineSpacing,
@@ -27,7 +27,7 @@ export function paragraphStyleValue(style: ParagraphStyle): { readonly [key: str
     if (own !== undefined) value[property.key] = propertyValue(own);
   }
   const variants: Record<string, YamlValue> = {};
-  for (const mark of VARIANT_MARKS) {
+  for (const mark of VARIANT_NAMES) {
     const declared = style.variants[mark];
     if (declared === undefined) continue;
     variants[mark] = declared === null ? false : textValue(declared);

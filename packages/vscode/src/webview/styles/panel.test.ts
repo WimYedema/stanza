@@ -211,7 +211,7 @@ describe('showing a character style', () => {
   it('is built again for a paragraph style of the same name', () => {
     panel.show(entry('heading-1'), stylesheet);
     expect(root.querySelector<HTMLElement>('.marks')?.closest('section')?.hidden).toBe(false);
-    expect(root.querySelectorAll('.mark-row')).toHaveLength(4);
+    expect(root.querySelectorAll('.mark-row')).toHaveLength(5);
   });
 });
 
@@ -984,6 +984,50 @@ paragraph-styles:
     expect(actionsOf('code')).toEqual(['Declare']);
   });
 
+  it('shows a lead-in below the marks, off until it is turned on (ADR 0189)', () => {
+    const marks = [...root.querySelectorAll<HTMLElement>('.mark-row')];
+    expect(marks.at(-1)?.querySelector('.title')?.textContent).toBe('Lead-in');
+    expect(stateOf('lead-in')).toBe('off');
+    expect(markRow('lead-in').classList.contains('undeclared')).toBe(false);
+    expect(actionsOf('lead-in')).toEqual(['Turn on']);
+    click('lead-in', 'Turn on');
+    expect(send).toHaveBeenLastCalledWith({
+      type: 'set',
+      path: path('lead-in'),
+      value: { bold: true },
+    });
+  });
+
+  it('turns a lead-in off here, or leaves off that of a base', () => {
+    const sheet = parseStylesheet(`stanza-format: 1
+paragraph-styles:
+  body: { variants: { lead-in: { bold: true } } }
+  note: { based-on: body }
+`).stylesheet;
+    const show = (name: string, basedOn: string | undefined): void => {
+      panel.show(
+        { family: 'paragraphs', kind: 'paragraph-style', name, label: undefined, basedOn },
+        sheet,
+      );
+    };
+    show('body', undefined);
+    expect(stateOf('lead-in')).toBe('bold');
+    click('lead-in', 'Turn off');
+    expect(send).toHaveBeenLastCalledWith({
+      type: 'unset',
+      path: ['paragraph-styles', 'body', 'variants', 'lead-in'],
+    });
+    show('note', 'body');
+    expect(stateOf('lead-in')).toBe('as in body');
+    expect(actionsOf('lead-in')).toEqual(['Change here', 'Turn off']);
+    click('lead-in', 'Turn off');
+    expect(send).toHaveBeenLastCalledWith({
+      type: 'set',
+      path: ['paragraph-styles', 'note', 'variants', 'lead-in'],
+      value: false,
+    });
+  });
+
   it('declares a mark with its usual variant, leaves it off, takes it off and changes it here', () => {
     click('code', 'Declare');
     expect(send).toHaveBeenLastCalledWith({
@@ -1007,7 +1051,7 @@ paragraph-styles:
   it('shows the properties of a declared variant and hides those of the others', () => {
     const variants = [...root.querySelectorAll<HTMLElement>('.variant')];
     // strong is off, emphasis is declared, code and link are not
-    expect(variants.map((node) => node.hidden)).toEqual([true, false, true, true]);
+    expect(variants.map((node) => node.hidden)).toEqual([true, false, true, true, true]);
   });
 
   it('sets a property of a variant', () => {

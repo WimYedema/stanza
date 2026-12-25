@@ -58,7 +58,15 @@ export type VariantMark = 'strong' | 'emphasis' | 'code' | 'link';
 
 export const VARIANT_MARKS: readonly VariantMark[] = ['strong', 'emphasis', 'code', 'link'];
 
-/** Extra text properties for a mark, or null to switch off a variant inherited from a base. */
+/** The variant for the strong text at the start of a block (ADR 0189), which is not a mark. */
+export const LEAD_IN = 'lead-in';
+
+/** What a paragraph style can declare in `variants`: a look for each mark, and for a lead-in. */
+export type VariantName = VariantMark | typeof LEAD_IN;
+
+export const VARIANT_NAMES: readonly VariantName[] = [...VARIANT_MARKS, LEAD_IN];
+
+/** Extra text properties for a mark or a lead-in, or null to switch off a variant inherited from a base. */
 export type VariantDeclaration = TextProps | null;
 
 /** Codes of checks that a style suppresses, each with its reason (ADR 0130). */
@@ -72,7 +80,7 @@ export interface ParagraphStyle {
   readonly suppress?: StyleSuppressions;
   readonly text: TextProps;
   readonly paragraph: ParagraphProps;
-  readonly variants: Readonly<Partial<Record<VariantMark, VariantDeclaration>>>;
+  readonly variants: Readonly<Partial<Record<VariantName, VariantDeclaration>>>;
 }
 
 export interface CharacterStyle {

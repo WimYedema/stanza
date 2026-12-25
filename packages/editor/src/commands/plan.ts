@@ -7,6 +7,7 @@ import {
   type DeclareVariantFix,
   type StyleName,
   type Stylesheet,
+  hasLeadIn,
   type VariantMark,
 } from '@stanza/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
@@ -45,11 +46,22 @@ export function refuseMark(
   mark: VariantMark,
 ): Refusal {
   const state = markState(stylesheet, style, mark);
+  const startOnly =
+    reason === 'mark-not-allowed' && mark === 'strong' && hasLeadIn(stylesheet, style)
+      ? ({ startOnly: true } as const)
+      : {};
   if (state.state === 'left-off') {
-    return { ok: false, reason, message, leftOff: { style, mark, from: state.from } };
+    return { ok: false, reason, message, leftOff: { style, mark, from: state.from }, ...startOnly };
   }
-  return refuse(reason, message, { kind: 'declare-variant', style, mark });
+  return { ...refuse(reason, message, { kind: 'declare-variant', style, mark }), ...startOnly };
 }
+
+/** Why a style does not take a mark where it was asked for. */
+export const markRefusal = (stylesheet: Stylesheet, style: StyleName, marks: string): string =>
+  marks === 'strong' && hasLeadIn(stylesheet, style)
+    ? `The style "${style}" allows bold only at the start of a block, as its lead-in.`
+    : `The style "${style}" does not allow ${marks}.`;
+
 export const done = (...transactions: Transaction[]): Plan => ({ transactions });
 export const isRefusal = (plan: Plan): plan is Refusal => 'ok' in plan;
 

@@ -24,7 +24,7 @@ import {
   PAGINATION_TOKENS,
   RESERVED_PARAGRAPH_STYLES,
   RESERVED_TABLE_STYLE,
-  VARIANT_MARKS,
+  VARIANT_NAMES,
   type Border,
   type ColorValue,
   type CoverEntry,
@@ -290,7 +290,7 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
     const path = `paragraph-styles.${name}`;
     checkText(style.text, path);
     checkParagraph(style.paragraph, path);
-    for (const mark of VARIANT_MARKS) {
+    for (const mark of VARIANT_NAMES) {
       const variant = style.variants[mark];
       if (variant !== undefined && variant !== null) checkText(variant, `${path}.variants.${mark}`);
     }

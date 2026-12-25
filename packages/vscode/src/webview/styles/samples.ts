@@ -1,5 +1,6 @@
 import {
   NOTE_KINDS,
+  hasLeadIn,
   RESERVED_TABLE_STYLE,
   resolveNoteStyle,
   resolveTableStyle,
@@ -16,7 +17,9 @@ import {
   FOOTER_ROW_CLASS,
   GROUP_ROW_CLASS,
   noteClass,
+  LEAD_IN_CLASS,
   listItemClass,
+  markClass,
   paragraphClass,
   tableClass,
 } from '@stanza/css';
@@ -130,11 +133,20 @@ export function createSamples(options: SamplesOptions): Samples {
     return near ?? sample.label ?? sample.name;
   }
 
+  /** The text of a paragraph style, after a lead-in when the style has them (ADR 0189). */
+  function paragraphText(sample: Sample): (HTMLElement | string)[] {
+    const text = textOf(sample);
+    if (stylesheet === undefined || !hasLeadIn(stylesheet, sample.name)) return [text];
+    return [el('strong', `${markClass('strong')} ${LEAD_IN_CLASS}`, 'Lead-in.'), ` ${text}`];
+  }
+
   function paragraphBody(sample: Sample): HTMLElement {
     const name = sample.name;
     if (sample.group === 'lists') {
       const list = el(name === 'list-numbered' ? 'ol' : 'ul', LIST_CLASS);
-      list.append(el('li', listItemClass(name), textOf(sample)));
+      const item = el('li', listItemClass(name));
+      item.append(...paragraphText(sample));
+      list.append(item);
       return list;
     }
     if (name === 'figure') {
@@ -142,7 +154,9 @@ export function createSamples(options: SamplesOptions): Samples {
       figure.append(el('span', 'picture', 'Picture'));
       return figure;
     }
-    return el(name === 'code' ? 'pre' : 'p', paragraphClass(name), textOf(sample));
+    const paragraph = el(name === 'code' ? 'pre' : 'p', paragraphClass(name));
+    paragraph.append(...paragraphText(sample));
+    return paragraph;
   }
 
   function characterBody(sample: Sample): HTMLElement {

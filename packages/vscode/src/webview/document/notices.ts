@@ -187,12 +187,17 @@ export function createNotices(
       return;
     }
     const { fix, leftOff } = result;
+    // Bold in a style that takes it as a lead-in only (ADR 0189).
+    const start = (style: string): string =>
+      `Strong is only for the start of a block in ${style}, as its lead-in, so nothing was changed.`;
     if (leftOff !== undefined && note !== undefined) {
       // A decision of the stylesheet: it is changed in the style editor, not from here (ADR 0107).
       say('');
       const mark = MARK_NAMES[leftOff.mark] ?? leftOff.mark;
       openNote(
-        `${mark} is left off in ${note.styleLabel(leftOff.from)} on purpose, so nothing was changed.`,
+        result.startOnly === true
+          ? start(note.styleLabel(leftOff.style))
+          : `${mark} is left off in ${note.styleLabel(leftOff.from)} on purpose, so nothing was changed.`,
         'Edit style',
         `Open the marks of ${leftOff.style} in the style editor`,
         () => {
@@ -209,7 +214,9 @@ export function createNotices(
       // In place of the line, for this refusal.
       say('');
       openNote(
-        `${MARK_NAMES[fix.mark] ?? fix.mark} is not offered in ${note.styleLabel(fix.style)}, so nothing was changed.`,
+        result.startOnly === true
+          ? start(note.styleLabel(fix.style))
+          : `${MARK_NAMES[fix.mark] ?? fix.mark} is not offered in ${note.styleLabel(fix.style)}, so nothing was changed.`,
         'Declare variant',
         `Declare ${fix.mark} in the style ${fix.style}, so that it is offered there (ADR 0026)`,
         () => {

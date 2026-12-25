@@ -13,6 +13,7 @@ import {
   DEFAULT_FILL_HEIGHT_PT,
   rowLook,
   validateStylesheet,
+  LEAD_IN,
   VARIANT_MARKS,
   type ColorValue,
   type Diagnostic,
@@ -38,6 +39,7 @@ import {
   breakClass,
   characterClass,
   listItemClass,
+  LEAD_IN_CLASS,
   markClass,
   noteClass,
   LABEL_WIDTH_VARIABLE,
@@ -65,6 +67,9 @@ export interface CssResult {
 
 /** Declarations in the order they were first set; setting a name again changes its value. */
 type Declarations = Map<string, string>;
+
+/** The strong text of a lead-in, which the class is on or in (ADR 0189). */
+const LEAD_IN_TEXT = `.${LEAD_IN_CLASS}, :has(.${LEAD_IN_CLASS})`;
 
 const CLASS_NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 
@@ -264,7 +269,19 @@ class Compiler {
       const declarations: Declarations = new Map();
       this.text(variant, declarations);
       if (declarations.size === 0) continue;
-      const within = (cls: string): string => `.${cls} .${markClass(mark)}`;
+      const plain = mark === 'strong' && style.variants[LEAD_IN] !== undefined;
+      const within = (cls: string): string =>
+        `.${cls} .${markClass(mark)}${plain ? `:not(${LEAD_IN_TEXT})` : ''}`;
+      rules.push(
+        this.rule([within(paragraphClass(name)), within(listItemClass(name))], declarations),
+      );
+    }
+    const leadIn = style.variants[LEAD_IN];
+    if (leadIn !== undefined) {
+      // In place of the look of strong (ADR 0189), and of the bold that a browser gives it.
+      const declarations: Declarations = new Map([['font-weight', 'inherit']]);
+      this.text(leadIn, declarations);
+      const within = (cls: string): string => `.${cls} .${markClass('strong')}:is(${LEAD_IN_TEXT})`;
       rules.push(
         this.rule([within(paragraphClass(name)), within(listItemClass(name))], declarations),
       );

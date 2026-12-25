@@ -8,6 +8,7 @@ import {
   type StyleName,
   type Stylesheet,
   type VariantMark,
+  LEAD_IN,
 } from '@stanza/core';
 import { droppedImagesText, type Reason } from '../../shared/common-protocol.js';
 import {
@@ -221,7 +222,8 @@ const theme = createThemePanel({
       case 'paragraph-style':
       case 'character-style':
         showView('styles');
-        if (place.mark !== undefined) {
+        // The grid has the marks; a lead-in is only in the inspector of its style (ADR 0189).
+        if (place.mark !== undefined && place.mark !== LEAD_IN) {
           showPart('marks');
           grid.select(place.style, place.mark);
           return;

@@ -242,6 +242,24 @@ describe('the Properties tab (ADR 0105)', () => {
     expect(host.declareVariant).toHaveBeenCalledWith('heading-1', 'strong');
   });
 
+  it('names bold at the start of a block as the lead-in, in a style that has them (ADR 0189)', () => {
+    editor.setStylesheet(
+      parseStylesheet(
+        SHEET_TEXT.replace(
+          '      strong: false\n',
+          '      strong: false\n      lead-in: { bold: true }\n',
+        ),
+      ).stylesheet,
+    );
+    at(0, 0);
+    const marks = [...root.querySelectorAll('.inspector-marks li')].map((li) => li.textContent);
+    expect(marks).toContain('Lead-inoffered');
+    at(0, 3);
+    expect(root.querySelector('.inspector-marks .left-off')?.textContent).toContain(
+      'Strong: only at the start, as the lead-in',
+    );
+  });
+
   it('shows the reference of a heading on one line, and what refers to it under More', () => {
     at(0, 1);
     expect(first()).toContain('Reference');

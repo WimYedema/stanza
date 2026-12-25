@@ -86,6 +86,12 @@ paragraph-styles:
   list-numbered:
     based-on: list-bulleted
 
+  # Bold at the start of an item is its lead-in, in the color of the memo (ADR 0189).
+  list-terms:
+    based-on: list-bulleted
+    variants:
+      lead-in: { bold: true, color: accent }
+
   table-cell:
     based-on: body
     space-after: 0

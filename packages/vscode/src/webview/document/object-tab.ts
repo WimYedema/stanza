@@ -181,6 +181,10 @@ const MARK_NAMES: Readonly<Record<VariantMark, string>> = {
   code: 'Code',
   link: 'Link',
 };
+/** The name of a mark at the selection: bold at the start is the lead-in, where there is one. */
+const markName = (context: EditorContext, mark: VariantMark): string =>
+  mark === 'strong' && context.leadIn === 'here' ? 'Lead-in' : MARK_NAMES[mark];
+
 const MARK_KEYS: Readonly<Partial<Record<VariantMark, string>>> = {
   strong: 'Ctrl+B',
   emphasis: 'Ctrl+I',
@@ -462,9 +466,13 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       const state = context.marks[mark];
       const item = el('li');
       const key = MARK_KEYS[mark];
+      const startOnly =
+        mark === 'strong' && context.leadIn === 'after'
+          ? 'Strong: only at the start, as the lead-in'
+          : undefined;
       if (state.allowed) {
         item.append(
-          el('span', 'term', MARK_NAMES[mark]),
+          el('span', 'term', markName(context, mark)),
           el(
             'span',
             state.active ? 'value on' : 'value',
@@ -475,7 +483,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         // A decision of the stylesheet, changed in the style editor (ADR 0107).
         item.className = 'left-off';
         item.append(
-          el('span', 'term', `${MARK_NAMES[mark]}: left off on purpose`),
+          el('span', 'term', startOnly ?? `${MARK_NAMES[mark]}: left off on purpose`),
           button(
             'Edit style…',
             () => {
@@ -487,7 +495,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       } else {
         item.className = 'not-offered';
         item.append(
-          el('span', 'term', `${MARK_NAMES[mark]}: not offered`),
+          el('span', 'term', startOnly ?? `${MARK_NAMES[mark]}: not offered`),
           button(
             'Declare variant…',
             () => {
@@ -523,7 +531,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       const key = MARK_KEYS[mark];
       const item = el('li');
       item.append(
-        el('span', 'term', MARK_NAMES[mark]),
+        el('span', 'term', markName(context, mark)),
         el('span', 'value on', `on${key === undefined ? '' : ` · ${key}`}`),
       );
       list.append(item);

@@ -3,7 +3,6 @@ import {
   VARIANT_MARKS,
   breakStyles,
   isStyleName,
-  markAllowed,
   type FigureSize,
   type HeadingLevel,
   type StyleName,
@@ -13,7 +12,7 @@ import {
 import type { Mark } from '@tiptap/pm/model';
 import { NodeSelection, type EditorState } from '@tiptap/pm/state';
 import { rowKindOf } from './marked-rows.js';
-import { styleOf, textStyle } from './block-styles.js';
+import { leadInEnd, markAllowedAt, styleOf, textStyle } from './block-styles.js';
 import { recordsIn } from './records-source.js';
 import { selectedFigure } from './commands.js';
 import { cellPlace, inNote, markActive, selectedBlocks, tableDepth } from './selection.js';
@@ -68,6 +67,11 @@ export interface EditorContext {
   /** The paragraph style that decides which marks the block takes, or undefined if it takes none. */
   readonly textStyle: StyleName | undefined;
   readonly marks: Readonly<Record<VariantMark, MarkState>>;
+  /**
+   * Where the selection is in a block whose style has lead-ins (ADR 0189): at its start or in the
+   * lead-in, where bold is the lead-in, or after it. Undefined in a style without them.
+   */
+  readonly leadIn: 'here' | 'after' | undefined;
   /** The character styles at the selection. */
   readonly characterStyles: readonly StyleName[];
   /** What the stylesheet declares, to choose from: table styles for a cell, else paragraph styles. */
@@ -171,14 +175,17 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
           active: type !== undefined && markActive(state, type),
           allowed:
             blocks.length > 0 &&
-            blocks.every(({ node, pos }) => {
-              const own = textStyle(state.doc, pos, node, stylesheet, records);
-              return own !== undefined && markAllowed(stylesheet, own, mark);
-            }),
+            blocks.every(({ node, pos }) =>
+              markAllowedAt(state.doc, pos, node, mark, state.selection.from, stylesheet, records),
+            ),
         },
       ];
     }),
   ) as Record<VariantMark, MarkState>;
+  const leadEnd =
+    first === undefined
+      ? undefined
+      : leadInEnd(state.doc, first.pos, first.node, stylesheet, records);
   const level: unknown = block === 'heading' ? first?.node.attrs['level'] : undefined;
   const figure = selectedFigure(state)?.node.attrs;
   const { selection } = state;
@@ -216,6 +223,12 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
         ? undefined
         : textStyle(state.doc, first.pos, first.node, stylesheet, records),
     marks,
+    leadIn:
+      first === undefined || leadEnd === undefined
+        ? undefined
+        : state.selection.from <= leadEnd
+          ? 'here'
+          : 'after',
     characterStyles: activeCharacterStyles(state),
     available: {
       paragraph: [...stylesheet.paragraphStyles.keys()],
