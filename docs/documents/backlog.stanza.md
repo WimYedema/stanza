@@ -1828,3 +1828,13 @@ I would like to be able to "unlock" (and re-lock) a view from editing, such that
 - release: 0.8.0
 
 Controls to sort and filter in the Data Editor and on a view in the document editor: a click on a column heading sorts by it, Shift and a click adds a field to the sort, and a filter per column. In the Data Editor they change only what is shown; on a view, "Save to view" writes them to its `sort` and `filter` (ADR 0111). Split from B-463 on 2026-12-23. Design first (`ux-designer`).
+
+Design: for the Data Editor, 2026-12-25. Who and when: someone looks for the open risks, or for the records without an owner, in a set of hundreds.
+
+- **Sorting.** The heading of a column is a button. A click sorts by it, a second click turns the order round, a third gives the order of the set back. Shift with a click or Enter does the same for one more field, after the others. An arrow stands in the heading, `↑` or `↓`, with its place when there are more. The order is that of a view (ADR 0111): a choice by its values, a record without a value last.
+- **Filtering.** `▾` in the heading opens the filter of the column. A choice or a checkbox lists its values, each with its count, and "No value" when a record has none; ticking one shows the records with it. Any other field has "Contains". Each change shows at once. Escape or Enter closes the filter, and the focus goes back to its button.
+- **What is on.** A line above the records says it: "12 of 48 records, sorted by Status, then Title (descending).", with Clear sorting and Clear filters. A screen reader hears the same. When no record passes, the headings stay, so that a filter can be changed.
+- **Moving.** While records are sorted or filtered they have no handle, and the line says "Clear the sorting to move records." (B-462).
+- **The files.** Nothing is written. The sorting stays with the set until the editor closes. A new record clears the filters, which would hide it, and a message says so.
+
+Built, first part: the above. Next is the view in the document editor, which refines ADR 0111 and so starts with an ADR.

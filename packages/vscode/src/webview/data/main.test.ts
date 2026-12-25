@@ -13,7 +13,13 @@ const MODEL: DataModel = {
       type: 'risk',
       typeFrom: 'catalogue',
       access: 'owned',
-      fields: [{ name: 'status', label: 'Status' }],
+      fields: [
+        {
+          name: 'status',
+          label: 'Status',
+          type: { kind: 'choice', values: ['open', 'closed'] },
+        },
+      ],
       records: [{ place: 1, values: {}, written: { status: 'open' }, problems: 0 }],
       problems: [],
       views: [],
@@ -222,5 +228,55 @@ describe('the page of the data editor', () => {
     button('#side', 'Remove record').click();
     host({ type: 'model', model: risks('R-002') });
     expect(document.querySelector('#side')?.textContent).not.toContain('is removed');
+
+    // Sorting and filtering by hand changes only what is shown, and keeps the focus (B-465).
+    const before = sent.length;
+    const statuses: DataModel = {
+      ...MODEL,
+      sets: MODEL.sets.map((set) => ({
+        ...set,
+        records: ['closed', 'open', ''].map((status, index) => ({
+          place: index + 1,
+          values: status === '' ? {} : { status },
+          problems: 0,
+        })),
+      })),
+    };
+    host({ type: 'model', model: statuses });
+    const places = (): (string | undefined)[] =>
+      [...document.querySelectorAll<HTMLElement>('#centre tr[data-place]')].map(
+        (row) => row.dataset['place'],
+      );
+    const control = (name: string): HTMLElement | null =>
+      document.querySelector<HTMLElement>(`#centre [data-control="${name}"]`);
+    control('sort:status')?.focus();
+    control('sort:status')?.click();
+    expect(places()).toEqual(['2', '1', '3']);
+    expect(document.activeElement).toBe(control('sort:status'));
+    expect(document.getElementById('heard')?.textContent).toBe('3 records, sorted by Status.');
+    control('filter:status')?.click();
+    const panel = document.querySelector<HTMLElement>('.filter-panel');
+    expect([...(panel?.querySelectorAll('label') ?? [])].map((each) => each.textContent)).toEqual([
+      'open (1)',
+      'closed (1)',
+      'No value (1)',
+    ]);
+    panel?.querySelectorAll('input')[1]?.click();
+    expect(places()).toEqual(['1']);
+    expect(panel?.hidden).toBe(false);
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+    panel?.querySelector('input')?.dispatchEvent(escape);
+    expect(panel?.hidden).toBe(true);
+    expect(document.activeElement).toBe(control('filter:status'));
+    // The arrangement stays when the data changes, and a new record is not hidden by a filter.
+    host({ type: 'model', model: statuses });
+    expect(places()).toEqual(['1']);
+    host({ type: 'record-added', set: 'risks', place: 3 });
+    expect(places()).toEqual(['2', '1', '3']);
+    control('clear-sorting')?.focus();
+    control('clear-sorting')?.click();
+    expect(places()).toEqual(['1', '2', '3']);
+    expect(document.activeElement).toBe(control('sort:status'));
+    expect(sent).toHaveLength(before);
   });
 });
