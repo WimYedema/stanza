@@ -58,6 +58,7 @@ import {
   type TableCell as TableCellBlock,
   labelColumn,
   labelShare,
+  leadInRuns,
 } from '@stanza/core';
 import {
   AlignmentType,
@@ -159,8 +160,11 @@ function inlineChildren(
   style: StyleName,
   context: BuildContext,
   runContext?: RunContext,
+  takesLeadIn = true,
 ): ParagraphChild[] {
   const children: ParagraphChild[] = [];
+  // The strong text at the start is the lead-in, in a style that has them (ADR 0189).
+  const leadIn = takesLeadIn ? leadInRuns(content) : 0;
   let index = 0;
   while (index < content.length) {
     const atom = content[index];
@@ -180,7 +184,7 @@ function inlineChildren(
           children: [
             new TextRun({
               children: textChildren(number),
-              ...context.runs.format(style, marks, runContext),
+              ...context.runs.format(style, marks, runContext, index < leadIn),
             }),
           ],
         }),
@@ -195,10 +199,10 @@ function inlineChildren(
     let end = index + 1;
     while (link !== undefined && linkOf(content[end])?.href === link.href) end += 1;
     const runs = content.slice(index, end).map(
-      (inline) =>
+      (inline, offset) =>
         new TextRun({
           children: textChildren(inlineText(inline)),
-          ...context.runs.format(style, inline.marks, runContext),
+          ...context.runs.format(style, inline.marks, runContext, index + offset < leadIn),
         }),
     );
     if (link === undefined) children.push(...runs);
@@ -604,7 +608,9 @@ function buildList(
 /** A further paragraph of a list item, indented under the item's text without a marker. */
 function continuation(block: ParagraphBlock, item: ItemPosition, context: BuildContext): Paragraph {
   const style = block.style ?? item.listStyle;
-  return inItem(style, idsOf(block), inlineChildren(block.content, style, context), item, context);
+  // Only the first paragraph of an item has a lead-in (ADR 0189).
+  const children = inlineChildren(block.content, style, context, undefined, false);
+  return inItem(style, idsOf(block), children, item, context);
 }
 
 /** `weight / total` as a percentage with two decimals, the form Word reads for relative widths. */

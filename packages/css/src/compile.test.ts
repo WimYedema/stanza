@@ -233,6 +233,25 @@ describe('compileStylesheetToCss', () => {
     expect(text).not.toContain('.stanza-p-sans .stanza-m-link');
   });
 
+  it('draws a lead-in in its own look, in place of that of strong (ADR 0189)', () => {
+    const text = css(
+      sheet(
+        '',
+        '  body:\n    variants:\n      strong: { bold: true, underline: true }\n  terms:\n    based-on: body\n    variants:\n      lead-in: { italic: true }\n',
+      ),
+    );
+    const of = (style: string, rest: string): string =>
+      ['p', 'li']
+        .map((kind) => `.stanza-document .stanza-${kind}-${style} .stanza-m-strong${rest}`)
+        .join(',\n');
+    const inside = '(.stanza-lead-in, :has(.stanza-lead-in))';
+    expect(rule(text, of('terms', `:not${inside}`))).toContain('font-weight: 700;');
+    const leadIn = rule(text, of('terms', `:is${inside}`));
+    expect(leadIn).toContain('font-weight: inherit;');
+    expect(leadIn.join()).not.toContain('underline');
+    expect(rule(text, of('body', ''))).toContain('font-weight: 700;');
+  });
+
   it('writes a character style with its bases applied', () => {
     const out = css(
       sheet(

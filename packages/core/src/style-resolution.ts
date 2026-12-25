@@ -5,7 +5,8 @@ import {
   BUILT_IN_NOTE_STYLE,
   DEFAULT_BREAK_STYLE,
   DEFAULT_NOTE_STYLE,
-  VARIANT_MARKS,
+  LEAD_IN,
+  VARIANT_NAMES,
   type BreakStyle,
   type CellStyle,
   type ColorValue,
@@ -19,6 +20,7 @@ import {
   type TableStyle,
   type TextProps,
   type VariantMark,
+  type VariantName,
 } from './stylesheet.js';
 
 export type InheritanceChain<T> =
@@ -105,8 +107,8 @@ export interface ResolvedParagraphStyle {
   readonly name: StyleName;
   readonly text: TextProps;
   readonly paragraph: ParagraphProps;
-  /** The marks this style allows, with their extra properties. */
-  readonly variants: Readonly<Partial<Record<VariantMark, TextProps>>>;
+  /** The marks this style allows and its lead-in (ADR 0189), with their extra properties. */
+  readonly variants: Readonly<Partial<Record<VariantName, TextProps>>>;
 }
 
 /** A paragraph style with its bases applied, or undefined for an unknown name or a cycle. */
@@ -116,9 +118,9 @@ export function resolveParagraphStyle(
 ): ResolvedParagraphStyle | undefined {
   const result = inheritanceChain(stylesheet.paragraphStyles, name);
   if (!result.ok) return undefined;
-  const variants = new Map<VariantMark, TextProps>();
+  const variants = new Map<VariantName, TextProps>();
   for (const style of result.chain) {
-    for (const mark of VARIANT_MARKS) {
+    for (const mark of VARIANT_NAMES) {
       const declared = style.variants[mark];
       if (declared === undefined) continue;
       if (declared === null) variants.delete(mark);
@@ -372,19 +374,23 @@ export function markAllowed(stylesheet: Stylesheet, style: StyleName, mark: Vari
 /**
  * The text properties of a run: the paragraph style's, then `base` if given (properties that a
  * container such as a table header row adds to the paragraph style), then the variant of each
- * mark, then each character style. Marks that the paragraph style does not allow add nothing.
+ * mark, then each character style. Marks that the paragraph style does not allow add nothing. In
+ * a lead-in the variant `lead-in`, where there is one, stands in for `strong` (ADR 0189).
  */
 export function resolveTextProps(
   stylesheet: Stylesheet,
   paragraphStyle: StyleName,
   marks: readonly Mark[],
   base: TextProps = {},
+  inLeadIn = false,
 ): TextProps | undefined {
   const paragraph = resolveParagraphStyle(stylesheet, paragraphStyle);
   if (paragraph === undefined) return undefined;
   let props = { ...paragraph.text, ...base };
   for (const mark of marks) {
-    if (isVariantMark(mark.type)) props = { ...props, ...paragraph.variants[mark.type] };
+    if (!isVariantMark(mark.type)) continue;
+    const leadIn = inLeadIn && mark.type === 'strong' ? paragraph.variants[LEAD_IN] : undefined;
+    props = { ...props, ...(leadIn ?? paragraph.variants[mark.type]) };
   }
   for (const mark of marks) {
     if (mark.type === 'style') {

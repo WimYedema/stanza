@@ -97,5 +97,8 @@ export const CAPTION_ATTRIBUTE = 'data-stanza-caption';
 /** The label of a field in a list of fields, drawn as the header cell of its row. */
 export const RECORD_LABEL_CLASS = 'stanza-record-label';
 
+/** The strong text at the start of a block in a style with lead-ins (ADR 0189). */
+export const LEAD_IN_CLASS = 'stanza-lead-in';
+
 /** A run with a mark. Marks are nested in the canonical mark order. */
 export const markClass = (mark: VariantMark): string => `stanza-m-${mark}`;

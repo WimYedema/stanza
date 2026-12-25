@@ -1,13 +1,13 @@
 import type { StyleName } from './style-name.js';
 import { PARAGRAPH_PROPERTIES, TEXT_PROPERTIES } from './style-properties.js';
 import {
-  VARIANT_MARKS,
+  VARIANT_NAMES,
   type ColorValue,
   type Cover,
   type FontValue,
   type Stylesheet,
   type TextProps,
-  type VariantMark,
+  type VariantName,
 } from './stylesheet.js';
 
 /**
@@ -28,7 +28,7 @@ export type TokenPlace =
       readonly kind: 'paragraph-style' | 'character-style';
       readonly style: StyleName;
       /** A variant of a paragraph style that uses the token. */
-      readonly mark?: VariantMark;
+      readonly mark?: VariantName;
     }
   | { readonly kind: 'table-style'; readonly style: StyleName; readonly part: TableTokenPart }
   /** The rule a break style draws (ADR 0117). */
@@ -77,7 +77,7 @@ export function tokenUses(stylesheet: Stylesheet): readonly TokenUse[] {
       const value = (style.paragraph as Readonly<Record<string, unknown>>)[prop];
       if (type.kind === 'color') color(value as ColorValue | undefined, place, key);
     }
-    for (const mark of VARIANT_MARKS) {
+    for (const mark of VARIANT_NAMES) {
       const variant = style.variants[mark];
       if (variant !== undefined && variant !== null) {
         text(variant, { kind: 'paragraph-style', style: name, mark });

@@ -7,6 +7,7 @@ import {
   VARIANT_MARKS,
   defaultHeadingStyle,
   isStyleName,
+  hasLeadIn,
   markAllowed,
   resolveTableStyle,
   type StyleName,
@@ -88,6 +89,63 @@ export function variantMarksOf(node: EditorNode): ReadonlySet<VariantMark> {
   return found;
 }
 
+const isStrong = (node: EditorNode): boolean =>
+  node.marks.some((mark) => mark.type.name === 'strong');
+
+/**
+ * Where the lead-in of a block ends (ADR 0189): after the strong text at its start, which is the
+ * start of the block when it has none. Undefined when the style has no lead-ins, and for a further
+ * paragraph of a list item, which has none.
+ */
+export function leadInEnd(
+  doc: EditorNode,
+  pos: number,
+  node: EditorNode,
+  stylesheet: Stylesheet,
+  records?: EditorRecords,
+): number | undefined {
+  const $pos = doc.resolve(pos);
+  if ($pos.parent.type.name === 'listItem' && $pos.index() > 0) return undefined;
+  const style = textStyle(doc, pos, node, stylesheet, records);
+  if (style === undefined || !hasLeadIn(stylesheet, style)) return undefined;
+  let end = pos + 1;
+  for (const child of node.children) {
+    if (!isStrong(child)) break;
+    end += child.nodeSize;
+  }
+  return end;
+}
+
+/**
+ * Whether a block may carry a mark from a position in it: its style offers the mark, or it is
+ * strong text that is the lead-in or goes on from it.
+ */
+export function markAllowedAt(
+  doc: EditorNode,
+  pos: number,
+  node: EditorNode,
+  mark: VariantMark,
+  from: number,
+  stylesheet: Stylesheet,
+  records?: EditorRecords,
+): boolean {
+  const style = textStyle(doc, pos, node, stylesheet, records);
+  if (style === undefined) return false;
+  if (markAllowed(stylesheet, style, mark)) return true;
+  if (mark !== 'strong') return false;
+  const end = leadInEnd(doc, pos, node, stylesheet, records);
+  return end !== undefined && from <= end;
+}
+
+/** Whether a block has strong text after its lead-in, which ends at `end`. */
+function strongAfter(node: EditorNode, pos: number, end: number): boolean {
+  let found = false;
+  node.forEach((child, offset) => {
+    if (pos + 1 + offset >= end && isStrong(child)) found = true;
+  });
+  return found;
+}
+
 /**
  * How many blocks carry a mark that their style does not allow, by style and mark: in the whole
  * document, or in the top-level blocks from `from` to `to`, which must be their bounds.
@@ -112,7 +170,12 @@ export function violations(
         ok = markAllowed(stylesheet, style, mark);
         allowed.set(key, ok);
       }
-      if (!ok) counts.set(key, (counts.get(key) ?? 0) + 1);
+      if (ok) continue;
+      if (mark === 'strong') {
+        const end = leadInEnd(doc, pos, node, stylesheet, records);
+        if (end !== undefined && !strongAfter(node, pos, end)) continue;
+      }
+      counts.set(key, (counts.get(key) ?? 0) + 1);
     }
     return false;
   });

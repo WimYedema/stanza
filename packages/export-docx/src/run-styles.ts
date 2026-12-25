@@ -1,4 +1,5 @@
 import {
+  LEAD_IN,
   VARIANT_MARKS,
   resolveParagraphStyle,
   resolveTextProps,
@@ -29,11 +30,13 @@ const titleCase = (name: string): string => name.split('-').map(capitalized).joi
 
 /**
  * Variant marks in the canonical order, then character styles by name; links lose their target. A
- * character style is shown by its label, when it has one.
+ * character style is shown by its label, when it has one. In a lead-in (ADR 0189) strong is named
+ * as the lead-in.
  */
 function canonicalMarks(
   marks: readonly Mark[],
   labelOf: (name: StyleName) => string | undefined,
+  inLeadIn: boolean,
 ): Canonical {
   const variants = VARIANT_MARKS.filter((kind) => marks.some((mark) => mark.type === kind));
   const styles = [
@@ -45,12 +48,13 @@ function canonicalMarks(
     ),
     ...styles.map((name): Mark => ({ type: 'style', name })),
   ];
-  const names: readonly string[] = [...variants, ...styles];
+  const variantNames = variants.map((kind) => (kind === 'strong' && inLeadIn ? LEAD_IN : kind));
+  const names: readonly string[] = [...variantNames, ...styles];
   return {
     marks: canonical,
     segments: names.map((name) => name.split('-').map(capitalized).join('')),
     displayNames: [
-      ...variants.map(titleCase),
+      ...variantNames.map(titleCase),
       ...styles.map((name) => labelOf(name) ?? titleCase(name)),
     ],
   };
@@ -118,14 +122,28 @@ export class RunStyles {
     private readonly diagnostics: Diagnostic[],
   ) {}
 
-  format(paragraphStyle: StyleName, marks: readonly Mark[], context?: RunContext): RunFormat {
+  /** `inLeadIn` for a run of the strong text at the start of a block, which may be a lead-in. */
+  format(
+    paragraphStyle: StyleName,
+    marks: readonly Mark[],
+    context?: RunContext,
+    inLeadIn = false,
+  ): RunFormat {
+    const paragraph = resolveParagraphStyle(this.stylesheet, paragraphStyle);
+    const leadIn = inLeadIn && paragraph?.variants[LEAD_IN] !== undefined;
     const canonical = canonicalMarks(
       marks,
       (name) => this.stylesheet.characterStyles.get(name)?.label,
+      leadIn,
     );
     if (canonical.marks.length === 0) return {};
-    const paragraph = resolveParagraphStyle(this.stylesheet, paragraphStyle);
-    const full = resolveTextProps(this.stylesheet, paragraphStyle, canonical.marks, context?.base);
+    const full = resolveTextProps(
+      this.stylesheet,
+      paragraphStyle,
+      canonical.marks,
+      context?.base,
+      leadIn,
+    );
     if (paragraph === undefined || full === undefined) return {};
 
     const tokens = this.stylesheet.tokens;
@@ -134,7 +152,8 @@ export class RunStyles {
     if (Object.keys(style).length === 0) return direct;
 
     const id = wordStyleId(paragraphStyle) + (context?.id ?? '') + canonical.segments.join('');
-    const key = `${paragraphStyle}|${context?.id ?? ''}|${canonical.segments.join('|')}`;
+    // A character style named `lead-in` has the words of a lead-in, and is not the same look.
+    const key = `${paragraphStyle}|${context?.id ?? ''}|${leadIn ? 'lead-in' : ''}|${canonical.segments.join('|')}`;
     const existing = this.generated.get(id);
     if (existing === undefined) {
       if (this.declaredIds.has(id)) this.collision(id, paragraphStyle);

@@ -309,3 +309,18 @@ describe('the parts of a table style in its sample (ADR 0107)', () => {
     ).not.toBeNull();
   });
 });
+
+describe('the sample of a style with lead-ins (ADR 0189)', () => {
+  it('starts with a lead-in', () => {
+    const { stylesheet: sheet } = parseStylesheet(`stanza-format: 1
+paragraph-styles:
+  body: {}
+  list-bulleted: { based-on: body, variants: { lead-in: { bold: true } } }
+`);
+    samples.show(sheet);
+    expect(
+      sample('paragraph-style:list-bulleted').querySelector('.stanza-lead-in')?.textContent,
+    ).toBe('Lead-in.');
+    expect(sample('paragraph-style:body').querySelector('.stanza-lead-in')).toBeNull();
+  });
+});

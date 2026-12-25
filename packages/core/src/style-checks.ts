@@ -9,6 +9,7 @@ import {
   styleLineage,
 } from './style-resolution.js';
 import type { StyleName } from './style-name.js';
+import { LEAD_IN } from './stylesheet.js';
 import type {
   ColorValue,
   CoverEntry,
@@ -168,7 +169,7 @@ export function checkStylesheetLooks(stylesheet: Stylesheet): readonly Diagnosti
         `${path}.page-break-before`,
       );
     }
-    for (const mark of ['strong', 'emphasis'] as const) {
+    for (const mark of ['strong', 'emphasis', LEAD_IN] as const) {
       const variant = style.variants[mark];
       if (variant !== undefined && !page.has(name) && lookAlike(text, { ...text, ...variant })) {
         warn(

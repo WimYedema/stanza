@@ -15,6 +15,7 @@ export {
   breakClass,
   characterClass,
   listItemClass,
+  LEAD_IN_CLASS,
   markClass,
   noteClass,
   LABEL_WIDTH_VARIABLE,

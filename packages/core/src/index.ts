@@ -373,7 +373,9 @@ export {
   GLOSSARY_TABLE_STYLE,
   glossaryTableStyle,
   SLOT_TOKENS,
+  LEAD_IN,
   VARIANT_MARKS,
+  VARIANT_NAMES,
   coverEntries,
   coverImagePaths,
   type Alignment,
@@ -425,6 +427,7 @@ export {
   type Tokens,
   type VariantDeclaration,
   type VariantMark,
+  type VariantName,
 } from './stylesheet.js';
 export {
   breakStyles,
@@ -667,3 +670,4 @@ export type { TypedListItem } from './typed-structure-hints.js';
 export { isRecordHeadingAt } from './record-hints.js';
 export { LABEL_SHARE, labelColumn, labelShare, type LabelColumn } from './label-column.js';
 export { coverLabels } from './cover.js';
+export { hasLeadIn, leadInRuns } from './lead-in.js';

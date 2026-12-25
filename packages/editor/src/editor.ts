@@ -1,3 +1,4 @@
+import { LEAD_INS_META, LeadIns } from './lead-ins.js';
 import { COLUMN_ALIGNMENT_META, ColumnAlignment } from './column-align.js';
 import { ColumnFill } from './column-fill.js';
 import { GROUP_REST_CLASS, MarkedRows } from './marked-rows.js';
@@ -1010,6 +1011,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         stylesheet: () => stylesheet,
         replacing: () => replacing,
       }),
+      LeadIns.configure({ stylesheet: () => stylesheet, records: () => records }),
       ColumnFill,
       MarkedRows,
       Notes.configure({ changed: options.onNoteSuggestions }),
@@ -1047,7 +1049,8 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
   });
 
   // The lists of the records become fields (ADR 0137); that is no edit, so it is not undone.
-  if (records !== undefined) editor.view.dispatch(editor.state.tr.setMeta(RECORDS_META, true));
+  if (records !== undefined)
+    editor.view.dispatch(editor.state.tr.setMeta(RECORDS_META, true).setMeta(LEAD_INS_META, true));
 
   /** Places the review threads in the current text and highlights the ranges found (ADR 0086). */
   let placed: readonly PlacedThread[] = [];
@@ -1150,7 +1153,9 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     },
     setRecords(value) {
       records = value;
-      editor.view.dispatch(editor.state.tr.setMeta(RECORDS_META, true));
+      editor.view.dispatch(
+        editor.state.tr.setMeta(RECORDS_META, true).setMeta(LEAD_INS_META, true),
+      );
     },
     getRecordAt: () =>
       records === undefined
@@ -1248,7 +1253,8 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         editor.state.tr
           .setMeta(contextClassesKey, REFRESH_CLASSES)
           .setMeta(annotationsKey, REFRESH_ANNOTATIONS)
-          .setMeta(NUMBER_FIELDS_META, true),
+          .setMeta(NUMBER_FIELDS_META, true)
+          .setMeta(LEAD_INS_META, true),
       );
       return compiled.diagnostics;
     },

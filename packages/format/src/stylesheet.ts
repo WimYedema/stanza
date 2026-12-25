@@ -10,7 +10,7 @@ import {
   suppressStyleChecks,
   propertyKeys,
   validateStylesheet,
-  VARIANT_MARKS,
+  VARIANT_NAMES,
   type BandedRows,
   type Border,
   type BreakStyle,
@@ -43,7 +43,7 @@ import {
   type TableStyle,
   type TextProps,
   type VariantDeclaration,
-  type VariantMark,
+  type VariantName,
 } from '@stanza/core';
 import {
   KEBAB_CASE,
@@ -208,14 +208,14 @@ function readVariants(
   map: Data,
   path: string,
   report: Report,
-): Readonly<Partial<Record<VariantMark, VariantDeclaration>>> {
-  const variants: Partial<Record<VariantMark, VariantDeclaration>> = {};
+): Readonly<Partial<Record<VariantName, VariantDeclaration>>> {
+  const variants: Partial<Record<VariantName, VariantDeclaration>> = {};
   if (map['variants'] === undefined) return variants;
   const here = join(path, 'variants');
   const declared = asMap(map['variants'], here, report);
   if (declared === undefined) return variants;
-  checkKeys(declared, VARIANT_MARKS, here, report);
-  for (const mark of VARIANT_MARKS) {
+  checkKeys(declared, VARIANT_NAMES, here, report);
+  for (const mark of VARIANT_NAMES) {
     const value = declared[mark];
     if (value === undefined) continue;
     if (value === false) {

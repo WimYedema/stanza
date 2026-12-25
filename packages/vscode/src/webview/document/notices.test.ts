@@ -175,6 +175,15 @@ describe('the note at the selection (item 256)', () => {
     ]);
   });
 
+  it('says that bold is only for the start in a style with lead-ins (ADR 0189)', () => {
+    const { root, notices, named } = withNote();
+    notices.answered(command, { ...refusal, startOnly: true });
+    expect(root.querySelector('p')?.textContent).toBe(
+      'Strong is only for the start of a block in Plain text, as its lead-in, so nothing was changed.',
+    );
+    expect(named('Declare variant')).toBeDefined();
+  });
+
   it('declares the variant and tries the command again when it is declared', () => {
     const { root, sent, run, notices, named, focusText } = withNote();
     notices.answered(command, refusal);

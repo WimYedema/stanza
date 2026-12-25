@@ -8,7 +8,7 @@ import {
   type StyleName,
   type Stylesheet,
 } from '@stanza/core';
-import { textStyle } from './block-styles.js';
+import { leadInEnd, textStyle } from './block-styles.js';
 import { recordsIn } from './records-source.js';
 import type { Notice } from './notice.js';
 import { normalizePastedHtml } from './paste-html.js';
@@ -94,8 +94,14 @@ export const StanzaPaste = Extension.create<StanzaPasteOptions>({
                 for (const mark of VARIANT_MARKS) {
                   const type = state.schema.marks[mark];
                   if (type === undefined || markAllowed(sheet, style, mark)) continue;
-                  if (!state.doc.rangeHasMark(start, end, type)) continue;
-                  tr.removeMark(start, end, type);
+                  // Bold at the start of the block is its lead-in, where the style has them.
+                  const leadIn =
+                    mark === 'strong'
+                      ? leadInEnd(state.doc, pos, node, sheet, recordsIn(state))
+                      : undefined;
+                  const after = Math.max(start, leadIn ?? start);
+                  if (after >= end || !state.doc.rangeHasMark(after, end, type)) continue;
+                  tr.removeMark(after, end, type);
                   dropped.set(style, (dropped.get(style) ?? new Set()).add(mark));
                 }
                 return false;

@@ -11,6 +11,7 @@ import { CAPTION_STYLE, collectCaptionEntries, numberTargets, captionOf } from '
 import { FIGURE_STYLE, figureSrcPath, hasFigureExtension } from './figure.js';
 import { diagramSourceProblems } from './diagram.js';
 import { isDiagram } from './document.js';
+import { leadInRuns } from './lead-in.js';
 import { markState } from './mark-states.js';
 import type {
   Block,
@@ -37,7 +38,7 @@ import {
   resolveTableStyle,
   type ResolvedParagraphStyle,
 } from './style-resolution.js';
-import { RESERVED_TABLE_STYLE, type Stylesheet } from './stylesheet.js';
+import { LEAD_IN, RESERVED_TABLE_STYLE, type Stylesheet } from './stylesheet.js';
 import { holdsRecords } from './table-rows.js';
 import { TOC_STANZA_KIND, readTocOptions, tocStyleName } from './toc.js';
 import {
@@ -58,6 +59,8 @@ export const KNOWN_STANZA_KINDS: readonly string[] = [TOC_STANZA_KIND, VIEW_STAN
 interface Context {
   /** The paragraph style that paragraphs directly inside a list item use. */
   readonly listStyle?: StyleName;
+  /** After the first block of an item, where a paragraph has no lead-in (ADR 0189). */
+  readonly further?: boolean;
 }
 
 /**
@@ -159,10 +162,18 @@ export function validateDocument(
     }
   };
 
-  const checkInlines = (content: readonly Inline[], style: StyleName, path: string): void => {
+  const checkInlines = (
+    content: readonly Inline[],
+    style: StyleName,
+    path: string,
+    takesLeadIn = true,
+  ): void => {
     const resolvedStyle = paragraphStyle(style);
+    // The strong text at the start of the block is its lead-in (ADR 0189).
+    const leadIn =
+      takesLeadIn && resolvedStyle?.variants[LEAD_IN] !== undefined ? leadInRuns(content) : 0;
     const reported = new Set<string>();
-    for (const run of content) {
+    for (const [index, run] of content.entries()) {
       // A computed reference is a link of its own (ADR 0102).
       if (run.type !== 'text' && run.marks.some((m) => m.type === 'link' || m.type === 'code')) {
         report(
@@ -189,6 +200,7 @@ export function validateDocument(
         } else if (
           resolvedStyle !== undefined &&
           resolvedStyle.variants[mark.type] === undefined &&
+          !(mark.type === 'strong' && index < leadIn) &&
           !reported.has(mark.type)
         ) {
           reported.add(mark.type);
@@ -208,7 +220,9 @@ export function validateDocument(
             report(
               'error',
               'mark-not-allowed',
-              `"${mark.type}" is not offered by the style "${style}".`,
+              mark.type === 'strong' && resolvedStyle.variants[LEAD_IN] !== undefined
+                ? `"strong" is offered only at the start of a block by the style "${style}".`
+                : `"${mark.type}" is not offered by the style "${style}".`,
               path,
               undefined,
               { kind: 'declare-variant', style, mark: mark.type },
@@ -312,6 +326,7 @@ export function validateDocument(
     style: StyleName,
     path: string,
     holder: 'cell' | 'note' = 'cell',
+    takesLeadIn = true,
   ): void => {
     const where = holder === 'note' ? 'note' : 'table cell';
     if (block.type !== 'paragraph' && block.type !== 'list') {
@@ -334,7 +349,7 @@ export function validateDocument(
       );
     }
     if (block.type === 'paragraph') {
-      checkInlines(block.content, style, `${path}.content`);
+      checkInlines(block.content, style, `${path}.content`, takesLeadIn);
       return;
     }
     block.items.forEach((item, itemIndex) => {
@@ -344,6 +359,7 @@ export function validateDocument(
           LIST_STYLES[block.kind],
           `${path}.items[${String(itemIndex)}].blocks[${String(index)}]`,
           holder,
+          index === 0,
         );
       });
     });
@@ -530,7 +546,12 @@ export function validateDocument(
             block.id,
           );
         }
-        checkInlines(block.content, style ?? context.listStyle ?? BODY, `${path}.content`);
+        checkInlines(
+          block.content,
+          style ?? context.listStyle ?? BODY,
+          `${path}.content`,
+          context.further !== true,
+        );
         // A paragraph that takes its style from the list was checked with the list.
         if (style !== undefined || context.listStyle === undefined) {
           checkNotNumbered(style ?? BODY, path, block.id);
@@ -621,6 +642,7 @@ export function validateDocument(
       item.blocks.forEach((child: ListItemBlock, index) => {
         checkBlock(child, `${path}.items[${String(itemIndex)}].blocks[${String(index)}]`, {
           listStyle,
+          further: index > 0,
         });
       });
     });
