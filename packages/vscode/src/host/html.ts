@@ -201,6 +201,9 @@ ${CHROME_CSS}
     color: var(--vscode-textLink-foreground, #3794ff); cursor: pointer; overflow-wrap: anywhere; }
   #inspector .inspector-level-link:hover { text-decoration: underline; }
   #cover, #title-block, #header, #footer { cursor: pointer; }
+  /* After a title block the first block of the text can start a new page too (B-419). */
+  #title-block:not([hidden]) + #editor .stanza-new-page:first-child::before { display: block; }
+  #title-block:not([hidden]) + #editor .stanza-new-page-tight:first-child { margin-top: 14pt; }
   /* Title matter written on the page (ADR 0143): a field takes the look of its entry. */
   .title-field { cursor: text; outline: none; border-radius: 2px; min-width: 1ch; display: inline-block;
     box-shadow: inset 0 -1px 0 color-mix(in srgb, currentColor 25%, transparent); }

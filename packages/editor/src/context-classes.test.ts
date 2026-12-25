@@ -97,6 +97,38 @@ describe('the paragraphs of a note (B-435)', () => {
   });
 });
 
+describe('the line of a new page (B-419)', () => {
+  const heading = stylesheet.paragraphStyles.get('heading-1' as StyleName);
+  if (heading === undefined) throw new Error('No heading style.');
+  const breaking = (paragraph: object) => ({
+    ...stylesheet,
+    paragraphStyles: new Map([
+      ...stylesheet.paragraphStyles,
+      ['heading-1' as StyleName, { ...heading, paragraph: { ...heading.paragraph, ...paragraph } }],
+    ]),
+  });
+  const lines = (view: EditorView) =>
+    [...view.dom.querySelectorAll('.stanza-new-page')].map((each) =>
+      each.textContent.replace(/^▾?[\d.]+/, ''),
+    );
+
+  it('is above each block whose style starts a new page, and follows the stylesheet', () => {
+    const { editor, view } = open(
+      '---\nstanza-format: 1\ntitle: "T"\n---\n\n# One\n\nText.\n\n# Two\n\nThree\n',
+    );
+    expect(lines(view)).toEqual([]);
+    editor.setStylesheet(breaking({ pageBreakBefore: true, spaceBeforePt: 24 }));
+    expect(lines(view)).toEqual(['One', 'Two']);
+    expect(view.dom.querySelector('.stanza-new-page-tight')).toBeNull();
+    editor.setStylesheet(breaking({ pageBreakBefore: true, spaceBeforePt: 0 }));
+    expect(view.dom.querySelectorAll('.stanza-new-page-tight').length).toBe(2);
+    editor.setPosition({ block: 3, offset: 0 });
+    expect(editor.run({ type: 'set-heading', level: 1 })).toMatchObject({ ok: true });
+    expect(lines(view)).toEqual(['One', 'Two', 'Three']);
+    expect(classes(view)).toEqual(fresh(view));
+  });
+});
+
 describe('the classes of the blocks after edits (item 242)', () => {
   it('are those of a full rebuild after typing, splitting, a new heading and a deleted block', () => {
     const { editor, view } = open(SOURCE);
