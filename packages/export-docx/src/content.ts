@@ -71,6 +71,7 @@ import {
   TableLayoutType,
   TableOfContents,
   TableRow,
+  VerticalMergeType,
   HeightRule,
   TextRun,
   WidthType,
@@ -83,6 +84,7 @@ import { MAX_LIST_LEVEL, type ListNumbering } from './list-numbering.js';
 import type { PageGeometry } from './page.js';
 import type { RunContext, RunStyles } from './run-styles.js';
 import { wordStyleId, wordStyleName } from './style-ids.js';
+import type { GroupRowFormat, GroupRowStyles } from './group-rows.js';
 import { noteFrameStyleId } from './table-styles.js';
 import { buildToc } from './toc.js';
 
@@ -98,6 +100,7 @@ export interface BuildContext {
   readonly diagramPicture: (id: NodeId) => DiagramPicture | undefined;
   readonly runs: RunStyles;
   readonly lists: ListNumbering;
+  readonly groupRows: GroupRowStyles;
   /** The number of each top-level block, as `numberHeadings` gives them. */
   readonly headingLabels: readonly (string | undefined)[];
   /** The numbers of the captioned figures and tables (ADR 0102). */
@@ -614,6 +617,14 @@ const CELL_ALIGNMENTS = {
   right: AlignmentType.RIGHT,
 } as const;
 
+/** What the groups of a table do to a cell (ADR 0184): a group row, or a part of a merged cell. */
+interface CellGroup {
+  /** The number of columns that the cell of a group row goes across. */
+  readonly across?: number;
+  readonly format?: GroupRowFormat;
+  readonly merge?: 'start' | 'continue';
+}
+
 function tableCell(
   cell: TableCellBlock,
   style: StyleName,
@@ -623,6 +634,7 @@ function tableCell(
   path: string,
   runContext?: RunContext,
   align: ColumnAlign = 'default',
+  { across, format, merge }: CellGroup = {},
 ): TableCell {
   // The alignment of the column (ADR 0154) is the paragraphs' own; their lists keep their style's.
   const aligned = align === 'default' ? {} : { alignment: CELL_ALIGNMENTS[align] };
@@ -631,8 +643,9 @@ function tableCell(
     cell.style === undefined ? undefined : resolveCellStyle(context.stylesheet, cell.style);
   const fill =
     look?.background === undefined
-      ? undefined
+      ? format?.fill
       : colorHex(context.stylesheet.tokens, look.background);
+  const paragraphStyle = format?.paragraph ?? wordStyleId(style);
   const inLook = (content: readonly Inline[]): readonly Inline[] => {
     const name = look?.textStyle;
     return name === undefined
@@ -652,15 +665,15 @@ function tableCell(
     }
     const children = inNamedBookmarks(
       index === 0 ? bookmarks : [],
-      inlineChildren(inLook(block.content), style, context, runContext),
+      inlineChildren(inLook(block.content), style, context, format?.runs ?? runContext),
     );
-    return [new Paragraph({ style: wordStyleId(style), ...aligned, children })];
+    return [new Paragraph({ style: paragraphStyle, ...aligned, children })];
   });
   // Word needs a paragraph in every cell.
   if (paragraphs.length === 0) {
     paragraphs.push(
       new Paragraph({
-        style: wordStyleId(style),
+        style: paragraphStyle,
         ...aligned,
         children: inNamedBookmarks(bookmarks, []),
       }),
@@ -670,6 +683,12 @@ function tableCell(
     ...(width !== undefined ? { width: { size: width, type: WidthType.PERCENTAGE } } : {}),
     ...(fill !== undefined
       ? { shading: { type: ShadingType.CLEAR, color: 'auto', fill: fill.replace(/^#/, '') } }
+      : {}),
+    ...(across !== undefined ? { columnSpan: across } : {}),
+    ...(merge !== undefined
+      ? {
+          verticalMerge: merge === 'start' ? VerticalMergeType.RESTART : VerticalMergeType.CONTINUE,
+        }
       : {}),
     children: paragraphs,
   });
@@ -767,30 +786,57 @@ function buildTable(
   const fillHeight = Math.round((resolved?.fillHeightPt ?? DEFAULT_FILL_HEIGHT_PT) * 20);
   const toFill = (row: readonly TableCellBlock[]): boolean =>
     table.form === undefined && row.some((cell, column) => isSpaceToFill(table, cell, column));
-  const rows = table.rows.map(
-    (row, rowIndex) =>
-      new TableRow({
-        cantSplit: true,
-        ...(toFill(row) ? { height: { value: fillHeight, rule: HeightRule.ATLEAST } } : {}),
-        children: row.map((cell, column) =>
+  const { groups } = table;
+  const starts = new Set(groups?.starts);
+  const groupFormat =
+    groups?.as === 'rows' ? context.groupRows.format(styleName, cellStyle) : undefined;
+  const groupRow = (row: readonly TableCellBlock[], rowIndex: number): TableRow =>
+    new TableRow({
+      cantSplit: true,
+      children: row
+        .slice(0, 1)
+        .map((cell) =>
           tableCell(
             cell,
             cellStyle,
-            column === 0 ? rowBookmarks(rowIndex) : [],
-            width(column),
+            rowBookmarks(rowIndex),
+            undefined,
             context,
-            `${path}.rows[${String(rowIndex)}][${String(column)}]`,
-            column === 0 && table.headerColumn === true ? runContext : undefined,
-            table.align?.[column],
+            `${path}.rows[${String(rowIndex)}][0]`,
+            undefined,
+            'default',
+            { across: row.length, ...(groupFormat !== undefined ? { format: groupFormat } : {}) },
           ),
         ),
-      }),
+    });
+  const rows = table.rows.map((row, rowIndex) =>
+    groups?.as === 'rows' && starts.has(rowIndex)
+      ? groupRow(row, rowIndex)
+      : new TableRow({
+          cantSplit: true,
+          ...(toFill(row) ? { height: { value: fillHeight, rule: HeightRule.ATLEAST } } : {}),
+          children: row.map((cell, column) =>
+            tableCell(
+              cell,
+              cellStyle,
+              column === 0 ? rowBookmarks(rowIndex) : [],
+              width(column),
+              context,
+              `${path}.rows[${String(rowIndex)}][${String(column)}]`,
+              column === 0 && table.headerColumn === true ? runContext : undefined,
+              table.align?.[column],
+              groups?.as === 'cells' && column === 0
+                ? { merge: starts.has(rowIndex) ? 'start' : 'continue' }
+                : {},
+            ),
+          ),
+        }),
   );
   const built = new Table({
     style: wordStyleId(styleName),
     tableLook: {
       firstRow: hasHeader,
-      ...(table.headerColumn === true ? { firstColumn: header !== undefined } : {}),
+      firstColumn: table.headerColumn === true && header !== undefined,
       noHBand: resolved?.bandedRows === undefined,
       noVBand: true,
     },

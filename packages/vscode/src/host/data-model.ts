@@ -538,6 +538,7 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
             .filter(
               (each) =>
                 each.view.filter.some((filter) => filter.field === field.name) ||
+                each.view.group?.field === field.name ||
                 each.view.sort.some((sort) => sort.field === field.name),
             )
             .map(viewUse),

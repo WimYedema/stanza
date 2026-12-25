@@ -15,22 +15,23 @@ The data is kept in three places (ADRs 0108, 0112):
 <!-- stanza: #0481nj4f62 -->
 # Open risks
 
-The open risks, the highest impact first:
+The open risks in groups by their impact, the highest first:
 
 <!-- stanza: #vw4k8p2m7q -->
 ```stanza-view
 data: risks
-fields: [number, title, owner, likelihood, impact, review]
+fields: [number, title, owner, likelihood, review]
 filter: { status: open }
-sort: [-impact, -likelihood, number]
+group: -impact
+sort: [-likelihood, number]
 ```
 
 <!-- stanza: written -->
-| No. | Risk | Owner | Likelihood | Impact | Next review |
+| Impact | No. | Risk | Owner | Likelihood | Next review |
 | --- | --- | --- | --- | --- | --- |
-| R-001 | The basement floods in heavy rain | Ann Example | medium | high | 1/3/2027 |
-| R-002 | The main server fails | Ben Sample | low | high | 15/1/2027 |
-| R-004 | Two of the three accountants leave in the same quarter | Cleo Demo | medium | medium | 1/2/2027 |
+| high | R-001 | The basement floods in heavy rain | Ann Example | medium | 1/3/2027 |
+| high | R-002 | The main server fails | Ben Sample | low | 15/1/2027 |
+| medium | R-004 | Two of the three accountants leave in the same quarter | Cleo Demo | medium | 1/2/2027 |
 
 <!-- stanza: .caption -->
 The open risks

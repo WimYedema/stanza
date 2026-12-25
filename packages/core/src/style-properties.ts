@@ -20,6 +20,8 @@ export type PropertyPlace =
   /** The text properties of a mark in `variants`. */
   | 'variant'
   | 'header-row'
+  /** The row above a group of rows (ADR 0184). */
+  | 'group-row'
   /** The `odd` and `even` backgrounds of the `banded-rows` of a table style. */
   | 'banded-rows'
   /** The three sides of the `border` of a table style. */
@@ -51,6 +53,7 @@ export type PropertyType =
   | { readonly kind: 'borders' }
   | { readonly kind: 'border' }
   | { readonly kind: 'header-row' }
+  | { readonly kind: 'group-row' }
   | { readonly kind: 'banded-rows' }
   /** Codes of checks, each with the reason it is suppressed (ADR 0130). */
   | { readonly kind: 'suppress' };
@@ -82,6 +85,7 @@ const TEXT_PLACES: readonly PropertyPlace[] = [
   'character-style',
   'variant',
   'header-row',
+  'group-row',
 ];
 
 const text = (key: string, prop: keyof TextProps, type: PropertyType): TextProperty => ({
@@ -97,7 +101,8 @@ const paragraph = (
   type: PropertyType,
 ): ParagraphProperty => ({ key, prop, type, places: ['paragraph-style'] });
 
-/** The text properties, which a paragraph style, a character style, a variant and a header row share. */
+/** The text properties, which a paragraph style, a character style, a variant and the header and
+ * group rows of a table share. */
 export const TEXT_PROPERTIES: readonly TextProperty[] = [
   text('font', 'font', { kind: 'font' }),
   text('size', 'sizePt', pt('positive')),
@@ -180,6 +185,8 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   },
   { key: 'border', type: { kind: 'borders' }, places: ['table-style'] },
   { key: 'header-row', type: { kind: 'header-row' }, places: ['table-style'] },
+  // The row above a group of rows (ADR 0184).
+  { key: 'group-row', type: { kind: 'group-row' }, places: ['table-style'] },
   { key: 'banded-rows', type: { kind: 'banded-rows' }, places: ['table-style'] },
   { key: 'cell-padding', type: pt('non-negative'), places: ['table-style'] },
   // The least height of a row with space to fill in by hand (ADR 0172).
@@ -201,7 +208,7 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   { key: 'text', type: { kind: 'text' }, places: ['break-style'] },
   { key: 'rule', type: { kind: 'border' }, places: ['break-style'] },
   { key: 'text', type: { kind: 'style-name', of: 'character' }, places: ['cell-style'] },
-  { key: 'background', type: { kind: 'color' }, places: ['header-row', 'cell-style'] },
+  { key: 'background', type: { kind: 'color' }, places: ['header-row', 'group-row', 'cell-style'] },
   { key: 'repeat', type: flag, places: ['header-row'] },
   { key: 'odd', type: { kind: 'color' }, places: ['banded-rows'] },
   { key: 'even', type: { kind: 'color' }, places: ['banded-rows'] },

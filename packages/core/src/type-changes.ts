@@ -16,7 +16,7 @@ import {
 import type { NodeId } from './ids.js';
 import type { RecordType } from './record-types.js';
 import { isEmptyValue, type RawValue } from './record-values.js';
-import { checkView, filterRecords, sortRecords, type ViewDefinition } from './views.js';
+import { checkView, viewRecords, type ViewDefinition } from './views.js';
 
 /**
  * What a change of a type does (ADR 0114), before it is kept: the records and documents that would
@@ -165,7 +165,7 @@ function recordEffect(
 
 /** The places of the records a view shows, in its order. */
 function shown(view: ViewDefinition, set: CheckedSet): readonly number[] {
-  return sortRecords(view, set.type, filterRecords(view, set)).map((record) => record.place);
+  return viewRecords(view, set).map((record) => record.place);
 }
 
 function viewEffect(placed: PlacedView, before: Checked, after: Checked): ViewEffect | undefined {

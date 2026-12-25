@@ -1,3 +1,4 @@
+import { GROUP_ROW_CLASS } from '@stanza/css';
 /**
  * The parts of a table style in the Styles view (ADR 0107): the table, the header row, the banded
  * rows and the borders, each selected on the sample table or from the buttons under it, and the
@@ -5,12 +6,13 @@
  * part chosen, under the title it has here.
  */
 
-export type TablePart = 'table' | 'header-row' | 'banded-rows' | 'borders';
+export type TablePart = 'table' | 'header-row' | 'group-row' | 'banded-rows' | 'borders';
 
 /** The parts in the order of the buttons, each with its title, which is also its group of properties. */
 export const TABLE_PARTS: readonly (readonly [TablePart, string])[] = [
   ['table', 'Table'],
   ['header-row', 'Header row'],
+  ['group-row', 'Group row'],
   ['banded-rows', 'Banded rows'],
   ['borders', 'Borders'],
 ];
@@ -23,7 +25,7 @@ const EDGE = 4;
 
 /**
  * The part of a sample table at a click: near the edge of a cell, or on the table between cells,
- * the borders; in a header cell the header row; in a body cell the banded rows; anywhere else the
+ * the borders; in a header cell the header row; in the cell of a group row that row; in a body cell the banded rows; anywhere else the
  * table.
  */
 export function partAt(target: EventTarget | null, x: number, y: number): TablePart {
@@ -38,5 +40,6 @@ export function partAt(target: EventTarget | null, x: number, y: number): TableP
   ) {
     return 'borders';
   }
+  if (cell.classList.contains(GROUP_ROW_CLASS)) return 'group-row';
   return cell.tagName === 'TH' ? 'header-row' : 'banded-rows';
 }

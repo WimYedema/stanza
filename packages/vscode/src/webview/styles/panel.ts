@@ -287,6 +287,14 @@ export function specsOf(kind: StyleKind, family: Family): readonly Spec[] {
       (s) => s.headerRow?.repeat,
     ),
     ...textSpecs('Header row', ['header-row'], (s: Table) => s.headerRow?.text),
+    // The row above a group of rows (ADR 0184).
+    table(
+      'Group row',
+      ['group-row', 'background'],
+      typeAt('group-row', 'background'),
+      (s) => s.groupRow?.background,
+    ),
+    ...textSpecs('Group row', ['group-row'], (s: Table) => s.groupRow?.text),
     table(
       'Banded rows',
       ['banded-rows', 'odd'],
@@ -640,7 +648,7 @@ export function createPanel({
           });
         link.replaceChildren(
           el('b', undefined, title),
-          `: ${words.length === 0 ? 'nothing set' : words.join(', ')}`,
+          `: ${words.length > 0 ? words.join(', ') : id === 'group-row' ? 'bold' : 'nothing set'}`,
         );
       });
     }

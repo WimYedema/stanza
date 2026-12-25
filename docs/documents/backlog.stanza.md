@@ -685,12 +685,15 @@ Example of data from a script: a fixture project in which a script writes a CSV 
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-24
 
 Tables, merge repeated values: `merge-repeats` on a column merges adjacent equal values when rendering (`rowspan` in the CSS, `vMerge` in DOCX), while the file stays flat, one complete record per row, so that it diffs, sorts and reads as CSV. In the editor each row keeps its own value and only the rendering merges, so that one edit never changes several rows silently. An alternative rendering of the same property is a group row (item 206). A property of a view (item 280). Items 205 and 280 first.
 
 22-12-2026: This is a "group by" behavior I think. Align with [B-169](#m3cnh7cqx9).
 
 23-12-2026: Agreed: it is the grouping of a view, in one ADR with B-206 and B-463.
+
+Built: a view groups its rows by a field with `group` (ADR 0184), drawn as merged cells in a first column with `as: cells`: `rowspan` in the editor and `vMerge` in the DOCX. The rows written in the file stay flat. The first column of a grid was also drawn as a label column in LibreOffice, which reads the look of a table from bits that the DOCX did not have; it has them now.
 
 <!-- stanza: #m3cnh7cqx9 -->
 ### B-169: Tables, merged cells
@@ -1713,10 +1716,13 @@ Found by T-08 in the second run of the acceptance test of 0.7.0: three lines of 
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-24
 
 I would like to be able to sort and slice dataset, like this backlog. Currently it is sliced by theme, but it would be nice to be able to slice it to another field easily (like release). Also sorting on multiple fields would be nice such that I could sort by Done and Release, for example. I can imagine the effort for this is different for views and dataset definitions. These can be done in different backlog items.
 
 23-12-2026: Split, agreed with the product owner. Views filter, and sort on several fields, already (ADR 0111). This item is what is missing in a view: grouping by any field, such as `release`, in one ADR with B-206 and B-208. The controls to sort and filter by hand are B-465. The field `release` of a backlog item is a choice, so that a filter or a group on it is checked.
+
+Built: `group: release` in a view, or "Group by" in the Properties tab, slices it by any field with one value, with a row above each group or merged cells beside it (ADR 0184). The groups come in the order of the field, the rows in a group in that of `sort`, and the records without a value last, under the word `none` of the `values` of the stylesheet. The table style gives the row its look with `group-row`. A change in the Properties tab also keeps `written: false` of a view, which it used to drop.
 
 <!-- stanza: #xvvfdx98rm -->
 ### B-464: Editable views

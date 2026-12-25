@@ -46,6 +46,7 @@ export type {
   Note,
   NoteKind,
   TableCell,
+  TableGroups,
   Text,
 } from './document.js';
 export { NOTE_KINDS, inlineText, isDiagram } from './document.js';
@@ -402,6 +403,7 @@ export {
   type CoverRowHeight,
   type FontValue,
   type HeaderRow,
+  type GroupRow,
   type HeaderFooter,
   type LineSpacing,
   type PageMargins,
@@ -437,6 +439,7 @@ export {
   resolveCharacterStyle,
   resolveParagraphStyle,
   resolveTableStyle,
+  groupRowLook,
   resolveTextProps,
   styleLineage,
   type InheritanceChain,
@@ -613,10 +616,15 @@ export {
   type ViewContext,
   type ViewDefinition,
   type ViewFilter,
+  type ViewGroup,
+  type ViewGroupForm,
   type ViewLayout,
   type ViewRow,
   type ViewSort,
   type ViewTable,
+  type ViewTableGroup,
+  isGroupType,
+  viewRecords,
 } from './views.js';
 export { DRAFT, gitVersion, type GitBuildState } from './build-info.js';
 export { alignColumns, columnAlignments } from './column-align.js';

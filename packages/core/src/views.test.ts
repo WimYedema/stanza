@@ -11,6 +11,7 @@ import {
   readView,
   referenceTexts,
   viewDataFromPlain,
+  viewRecords,
   type ViewDefinition,
 } from './views.js';
 
@@ -359,5 +360,92 @@ describe('sets of data as plain values, for the editor (ADR 0111)', () => {
     expect(codes(checkView(view({ data: 'risks' }), broken))).toEqual([
       'view-of-invalid-set @data',
     ]);
+  });
+});
+
+describe('the groups of a view (ADR 0184)', () => {
+  const grouped = (body: Record<string, unknown>) =>
+    drawView(view({ data: 'risks', fields: ['title'], ...body }), RISKS).table;
+  const headings = (body: Record<string, unknown>) =>
+    grouped(body).group?.groups.map((group) => `${group.heading} ${String(group.rows)}`);
+  const titles = (body: Record<string, unknown>) =>
+    grouped(body).rows.map((row) => row.cells[0]?.text);
+
+  it('reads the short form as rows, and by and as', () => {
+    expect(view({ data: 'risks', group: 'status' }).group).toEqual({
+      field: 'status',
+      descending: false,
+      as: 'rows',
+    });
+    expect(view({ data: 'risks', group: { by: '-status', as: 'cells' } }).group).toEqual({
+      field: 'status',
+      descending: true,
+      as: 'cells',
+    });
+  });
+
+  it('reports what is no group, and a group of a key-value view', () => {
+    const read = (group: unknown, more = {}) =>
+      codes(readView({ data: 'risks', group, ...more }).diagnostics);
+    expect(read(['status'])).toEqual(['invalid-view @group']);
+    expect(read({ as: 'rows' })).toEqual(['invalid-view @group']);
+    expect(read('-')).toEqual(['invalid-view @group']);
+    expect(read({ by: 'status', as: 'columns' })).toEqual(['invalid-view @group.as']);
+    expect(read({ by: 'status', sort: 'cost' })).toEqual(['invalid-view @group.sort']);
+    expect(read('status', { layout: 'key-value' })).toEqual(['invalid-view @group']);
+  });
+
+  it('checks that the field exists, has one plain value, and is not the only one shown', () => {
+    const context = { sets: new Map([['risks', RISKS]]) };
+    const check = (body: Record<string, unknown>) =>
+      codes(checkView(view({ data: 'risks', ...body }), context));
+    expect(check({ group: 'status' })).toEqual([]);
+    expect(check({ group: 'colour' })).toEqual(['unknown-view-field @group']);
+    expect(check({ group: 'mitigation' })).toEqual(['group-field-type @group']);
+    expect(check({ group: 'status', fields: ['status'] })).toEqual(['invalid-view @fields']);
+  });
+
+  it('has the groups in the order of the field, the rows in the order of the sort', () => {
+    const body = { group: 'likelihood', sort: ['title'] };
+    expect(headings(body)).toEqual(['low 1', 'medium 1', 'high 2', 'None 1']);
+    expect(titles(body)).toEqual(['flood', 'Apathy', 'Fire', '\u00e9clair', 'Drought']);
+  });
+
+  it('turns the groups round, with those without a value still last', () => {
+    expect(headings({ group: '-likelihood' })).toEqual(['high 2', 'medium 1', 'low 1', 'None 1']);
+    expect(headings({ group: 'cost' })).toEqual(['50 1', '300 1', '1200.5 1', 'None 2']);
+  });
+
+  it('names the field of a yes-no value, and writes values as the stylesheet says', () => {
+    const { group } = drawView(view({ data: 'risks', group: 'insured' }), RISKS, {
+      formats: { ...DEFAULT_VALUE_FORMATS, yesNo: ['ja', 'nee'], none: 'Onbekend' },
+    }).table;
+    expect(group?.groups.map(({ heading, cell }) => [heading, cell.text])).toEqual([
+      ['Insured: ja', 'ja'],
+      ['Insured: Onbekend', 'Onbekend'],
+    ]);
+  });
+
+  it('does not show the field a second time, and keeps texts that differ in case apart', () => {
+    const table = grouped({ fields: ['title', 'status', 'cost'], group: 'status' });
+    expect(table.header).toEqual(['Risk', 'Cost']);
+    expect(table.group?.label).toBe('Status');
+    const both = set('risks', RISK, [
+      { title: 'a', status: 'open', cost: '1' },
+      { title: 'A', status: 'open' },
+      { title: 'a', status: 'accepted' },
+    ]);
+    const { group } = drawView(view({ data: 'risks', group: 'title' }), both).table;
+    expect(group?.groups.map(({ heading, rows }) => [heading, rows])).toEqual([
+      ['A', 1],
+      ['a', 2],
+    ]);
+  });
+
+  it('gives the records in the order they are drawn', () => {
+    const definition = view({ data: 'risks', group: 'status', sort: ['title'] });
+    expect(viewRecords(definition, RISKS)).toEqual(
+      drawView(definition, RISKS).table.rows.map((row) => row.record),
+    );
   });
 });

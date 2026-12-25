@@ -468,6 +468,8 @@ describe('exportDocx tables', () => {
     const { documentXml } = await build(TABLE);
     expect(documentXml).toContain('<w:tblStyle w:val="Table"/>');
     expect(documentXml).toMatch(/<w:tblLook [^>]*w:firstRow="true"/);
+    // The same look as bits, which is all that LibreOffice reads.
+    expect(documentXml).toMatch(/<w:tblLook [^>]*w:val="0620"/);
     expect(documentXml.match(/<w:tr>/g)).toHaveLength(3);
     expect(documentXml.match(/<w:tblHeader\/>/g)).toHaveLength(1);
     expect(documentXml.match(/<w:cantSplit\/>/g)).toHaveLength(3);

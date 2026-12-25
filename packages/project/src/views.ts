@@ -21,10 +21,13 @@ import {
   type StanzaBlock,
   type Table,
   type TableCell,
+  type TableGroups,
   type ValueFormats,
   type ViewCell,
   type ViewDefinition,
+  type ViewRow,
   type ViewTable,
+  type ViewTableGroup,
 } from '@stanza/core';
 import { parseCellMarkdown, readViewBlock, serializeDocument } from '@stanza/format';
 import { sectionPaths, type LoadedDataSet } from './data.js';
@@ -176,14 +179,58 @@ function cellOf(cell: ViewCell): TableCell {
   return cell.style === undefined ? drawn : { ...drawn, style: cell.style };
 }
 
+const textCell = (text: string): TableCell => plainCell([{ type: 'text', text, marks: [] }]);
+
+/** The header row of a grid, with the field it is grouped by as the first column when it has one. */
+const headerOf = (table: ViewTable, withGroup: boolean): TableCell[] =>
+  [...(withGroup && table.group !== undefined ? [table.group.label] : []), ...table.header].map(
+    textCell,
+  );
+
+/** The rows of each group of a view, or undefined for one without groups (ADR 0184). */
+function rowsByGroup(
+  table: ViewTable,
+): readonly { readonly group: ViewTableGroup; readonly rows: readonly ViewRow[] }[] | undefined {
+  let from = 0;
+  return table.group?.groups.map((group) => {
+    const rows = table.rows.slice(from, from + group.rows);
+    from += group.rows;
+    return { group, rows };
+  });
+}
+
+/** The rows of a view with groups as they are drawn, with where the groups are (ADR 0184). */
+function drawnGroups(
+  table: ViewTable,
+): { readonly rows: Table['rows']; readonly groups: TableGroups } | undefined {
+  const byGroup = rowsByGroup(table);
+  if (table.group === undefined || byGroup === undefined) return undefined;
+  const { as } = table.group;
+  const starts: number[] = [];
+  const drawn: TableCell[][] = [];
+  const empty: TableCell = { blocks: [] };
+  for (const { group, rows } of byGroup) {
+    starts.push(drawn.length);
+    if (as === 'rows')
+      drawn.push([textCell(group.heading), ...table.header.slice(1).map(() => empty)]);
+    for (const [index, row] of rows.entries()) {
+      const beside = as === 'cells' ? [index === 0 ? cellOf(group.cell) : empty] : [];
+      drawn.push([...beside, ...row.cells.map(cellOf)]);
+    }
+  }
+  return { rows: drawn, groups: { as, starts } };
+}
+
 /** The table a view draws, as a table of the document with the view's ID, style and caption. */
 function tableOf(block: StanzaBlock, table: ViewTable): Table {
+  const grouped = drawnGroups(table);
   return {
     type: 'table',
     ...(block.id !== undefined ? { id: block.id } : {}),
     ...(block.style !== undefined ? { style: block.style } : {}),
-    header: table.header.map((label) => plainCell([{ type: 'text', text: label, marks: [] }])),
-    rows: table.rows.map((row) => row.cells.map(cellOf)),
+    header: headerOf(table, table.group?.as === 'cells'),
+    rows: grouped?.rows ?? table.rows.map((row) => row.cells.map(cellOf)),
+    ...(grouped !== undefined ? { groups: grouped.groups } : {}),
     ...(block.caption !== undefined ? { caption: block.caption } : {}),
     ...(table.layout === 'key-value' ? { headerColumn: true as const } : {}),
   };
@@ -246,17 +293,23 @@ function writtenCell(cell: ViewCell, path: string, data: ViewData): TableCell {
 
 /**
  * The table a view writes under itself in the document at a path. A key-value table has its first
- * row in the header row, as a form does (ADR 0113), since a pipe table has one.
+ * row in the header row, as a form does (ADR 0113), since a pipe table has one. A grid with groups
+ * has the group as its first column, in each row, so that the rows stay flat data (ADR 0184).
  */
 function writtenTable(table: ViewTable, path: string, data: ViewData): Table {
-  const rows = table.rows.map((row) => row.cells.map((cell) => writtenCell(cell, path, data)));
+  const cellsOf = (row: ViewRow): TableCell[] =>
+    row.cells.map((cell) => writtenCell(cell, path, data));
+  const rows =
+    rowsByGroup(table)?.flatMap(({ group, rows: own }) =>
+      own.map((row) => [writtenCell(group.cell, path, data), ...cellsOf(row)]),
+    ) ?? table.rows.map(cellsOf);
   if (table.layout === 'key-value') {
     const [first = [], ...rest] = rows;
     return { type: 'table', header: first, rows: rest, headerColumn: true };
   }
   return {
     type: 'table',
-    header: table.header.map((label) => plainCell([{ type: 'text', text: label, marks: [] }])),
+    header: headerOf(table, true),
     rows,
   };
 }

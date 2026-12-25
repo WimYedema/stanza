@@ -34,6 +34,7 @@ import { finishPackage } from './package.js';
 import { RunStyles } from './run-styles.js';
 import { finishedStamp, stampProperties } from './stamp.js';
 import { wordStyleId } from './style-ids.js';
+import { GroupRowStyles } from './group-rows.js';
 import { checkStyleIds, declaredStyles, pageBreakStyles, usedBreakStyles } from './styles.js';
 import { tableStylesXml } from './table-styles.js';
 
@@ -201,6 +202,7 @@ export async function exportDocx(
     },
     diagramPicture: (id) => options.diagrams?.get(id),
     runs: new RunStyles(stylesheet, ids, diagnostics),
+    groupRows: new GroupRowStyles(stylesheet, ids, diagnostics),
     lists: new ListNumbering(stylesheet, ids, diagnostics),
     headingLabels: numberHeadings(document, stylesheet).labels,
     captions: numberCaptions(document, stylesheet),
@@ -245,7 +247,11 @@ export async function exportDocx(
       ),
     ),
     styles: {
-      paragraphStyles: [...declared.paragraphStyles, ...context.lists.styles()],
+      paragraphStyles: [
+        ...declared.paragraphStyles,
+        ...context.lists.styles(),
+        ...context.groupRows.styles(),
+      ],
       characterStyles: [...declared.characterStyles, ...context.runs.styles()],
     },
     ...(context.lists.config().length > 0 ? { numbering: { config: context.lists.config() } } : {}),

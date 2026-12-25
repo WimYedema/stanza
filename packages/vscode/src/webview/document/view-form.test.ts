@@ -161,4 +161,34 @@ describe('a view in the inspector (ADR 0111)', () => {
     expect(root.textContent).toContain('Choose what the table shows');
     expect(form('data: [risks').root.textContent).toContain('cannot be read');
   });
+
+  it('groups the rows by a field, and says when merged cells suit (ADR 0184)', () => {
+    const plain = form('data: risks\nwritten: false');
+    const by = labelled(plain.root, 'Group by').querySelector('select');
+    expect([...(by?.options ?? [])].map((each) => each.text)).toEqual([
+      'No groups',
+      'Title',
+      'Status',
+      'Insured',
+      'Cost',
+      'Document',
+    ]);
+    choose(by, 'status');
+    expect(plain.written).toEqual(['data: risks\ngroup: status\nwritten: false']);
+
+    const { root, written } = form('data: risks\ngroup: status');
+    expect(root.textContent).not.toContain('Merged cells suit short groups');
+    choose(labelled(root, 'Show groups as').querySelector('select'), 'cells');
+    choose(labelled(root, 'Group by').querySelectorAll('select')[1], 'down');
+    choose(labelled(root, 'Group by').querySelector('select'), '');
+    choose(labelled(root, 'Layout').querySelector('select'), 'key-value');
+    expect(written).toEqual([
+      'data: risks\ngroup: { by: status, as: cells }',
+      'data: risks\ngroup: { by: -status, as: cells }',
+      'data: risks',
+      'data: risks\nlayout: key-value',
+    ]);
+    const cells = form('data: risks\ngroup: { by: status, as: cells }');
+    expect(cells.root.textContent).toContain('Merged cells suit short groups');
+  });
 });

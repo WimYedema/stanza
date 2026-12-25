@@ -84,6 +84,38 @@ function addPageBreaks(files: Files, pageBreaks: ReadonlyMap<string, boolean>): 
   files['word/styles.xml'] = strToU8(text);
 }
 
+/** The bits of `w:val` for each part of a table's look, as Word writes them. */
+const LOOK_BITS: readonly (readonly [string, number])[] = [
+  ['firstRow', 0x0020],
+  ['lastRow', 0x0040],
+  ['firstColumn', 0x0080],
+  ['lastColumn', 0x0100],
+  ['noHBand', 0x0200],
+  ['noVBand', 0x0400],
+];
+
+/**
+ * The library writes the look of a table as an attribute per part and leaves out `w:val`, the same
+ * as bits. LibreOffice reads the bits only, and without them takes a table to have a header column,
+ * so they are added.
+ */
+function addLookBits(files: Files): void {
+  for (const [name, part] of Object.entries(files)) {
+    if (!/^word\/(?:document|header\d+|footer\d+)\.xml$/.test(name)) continue;
+    const text = strFromU8(part);
+    if (!text.includes('<w:tblLook ')) continue;
+    files[name] = strToU8(
+      text.replace(/<w:tblLook ([^>]*)\/>/g, (_whole, parts: string) => {
+        const bits = LOOK_BITS.reduce(
+          (sum, [key, bit]) => (parts.includes(`w:${key}="true"`) ? sum + bit : sum),
+          0,
+        );
+        return `<w:tblLook ${parts} w:val="${bits.toString(16).toUpperCase().padStart(4, '0')}"/>`;
+      }),
+    );
+  }
+}
+
 /** How Word marks a picture as decorative, so that it needs no alternative text. */
 const DECORATIVE =
   '<a:extLst xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
@@ -212,6 +244,7 @@ export function finishPackage(bytes: Uint8Array, options: FinishOptions): Uint8A
   const files = unzipSync(bytes);
   addPageBreaks(files, options.pageBreaks);
   alignTocPageNumbers(files, options.textWidthTwips);
+  addLookBits(files);
   if (options.protection === 'comments') addReviewProtection(files);
   if (options.source !== undefined) addSourcePart(files, options.source);
   if (options.coverRows === true) shrinkCoverEnd(files);

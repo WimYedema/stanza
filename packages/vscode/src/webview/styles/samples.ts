@@ -13,6 +13,7 @@ import {
   breakClass,
   cellClass,
   characterClass,
+  GROUP_ROW_CLASS,
   noteClass,
   listItemClass,
   paragraphClass,
@@ -205,6 +206,15 @@ export function createSamples(options: SamplesOptions): Samples {
     const body = el('tbody');
     TABLE_ROWS.forEach((cells, index) => {
       const row = el('tr');
+      if (index === 1) {
+        // A group row above the first rows (ADR 0184), to see its look and to choose it.
+        const group = el('td', GROUP_ROW_CLASS);
+        group.setAttribute('colspan', String(cells.length));
+        group.append(el('p', paragraphClass(cellStyle), 'Along the river'));
+        const above = el('tr');
+        above.append(group);
+        body.append(above);
+      }
       for (const text of cells) {
         const cell = el(index === 0 ? 'th' : 'td');
         cell.append(el('p', paragraphClass(cellStyle), text));

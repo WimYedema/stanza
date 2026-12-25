@@ -133,11 +133,23 @@ export interface Table extends BlockBase {
    * a drawn table has it; a table in a file never does.
    */
   readonly headerColumn?: true;
+  /** The groups of its rows (ADR 0184). Only the table that a view draws has them. */
+  readonly groups?: TableGroups;
   /**
    * The labels that its label column is as wide as (ADR 0182), when they are more than its own, as
    * for the properties of a record. Only a drawn table has it.
    */
   readonly labels?: readonly string[];
+}
+
+/**
+ * How the rows of a drawn table are grouped (ADR 0184), by the places of its rows. As `rows`, each
+ * place is a group row: its first cell goes across the table. As `cells`, a group starts at each
+ * place, and its first cell is merged with those of the rows after it.
+ */
+export interface TableGroups {
+  readonly as: 'rows' | 'cells';
+  readonly starts: readonly number[];
 }
 
 /** What a table cell may hold (ADR 0048). Validation keeps list items to the same two kinds. */

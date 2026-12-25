@@ -51,8 +51,8 @@ const flowList = (items: readonly string[]): string => `[${items.join(', ')}]`;
 
 /**
  * The body of a `stanza-view` block for a view (ADR 0111), in a fixed order and in flow style, as
- * the inspector writes it: `data`, `layout` when it is not a grid, `fields`, `filter`, `sort` and
- * `key`. It reads back as the same view.
+ * the inspector writes it: `data`, `layout` when it is not a grid, `fields`, `filter`, `group`,
+ * `sort`, `key` and `written` when it is false. It reads back as the same view.
  */
 export function writeViewBlock(view: ViewDefinition): string {
   const lines = [`data: ${scalar(view.data)}`];
@@ -65,11 +65,17 @@ export function writeViewBlock(view: ViewDefinition): string {
     });
     lines.push(`filter: { ${entries.join(', ')} }`);
   }
+  if (view.group !== undefined) {
+    const { field, descending, as } = view.group;
+    const by = descending ? `-${field}` : scalar(field);
+    lines.push(as === 'rows' ? `group: ${by}` : `group: { by: ${by}, as: ${as} }`);
+  }
   if (view.sort.length > 0) {
     lines.push(
       `sort: ${flowList(view.sort.map(({ field, descending }) => (descending ? `-${field}` : scalar(field))))}`,
     );
   }
   if (view.key !== undefined) lines.push(`key: '${view.key.replaceAll("'", "''")}'`);
+  if (view.written === false) lines.push('written: false');
   return lines.join('\n');
 }

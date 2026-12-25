@@ -566,6 +566,10 @@ export function validateStylesheet(stylesheet: Stylesheet): readonly Diagnostic[
       checkText(style.headerRow.text, `${path}.header-row`);
       checkColor(style.headerRow.background, `${path}.header-row.background`);
     }
+    if (style.groupRow !== undefined) {
+      checkText(style.groupRow.text, `${path}.group-row`);
+      checkColor(style.groupRow.background, `${path}.group-row.background`);
+    }
     checkNotNegative(style.cellPaddingPt, `${path}.cell-padding`);
     checkNotNegative(style.spaceAfterPt, `${path}.space-after`);
     checkNotNegative(style.fillHeightPt, `${path}.fill-height`);

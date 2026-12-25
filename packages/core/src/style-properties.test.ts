@@ -17,6 +17,7 @@ const PLACES: readonly PropertyPlace[] = [
   'table-style',
   'variant',
   'header-row',
+  'group-row',
   'banded-rows',
   'borders',
   'border',
@@ -65,12 +66,14 @@ describe('the list of style properties', () => {
       'cell-style',
       'border',
       'header-row',
+      'group-row',
       'banded-rows',
       'cell-padding',
       'fill-height',
       'label-width',
     ]);
     expect(propertyKeys('header-row')).toEqual([...text, 'background', 'repeat']);
+    expect(propertyKeys('group-row')).toEqual([...text, 'background']);
     expect(propertyKeys('banded-rows')).toEqual(['odd', 'even']);
     expect(propertyKeys('borders')).toEqual(['outer', 'inside-horizontal', 'inside-vertical']);
     expect(propertyKeys('border')).toEqual(['width', 'color']);
