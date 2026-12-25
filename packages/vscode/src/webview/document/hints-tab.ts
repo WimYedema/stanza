@@ -56,6 +56,7 @@ export const HINT_GROUPS: readonly {
     kinds: ['bold-line-heading', 'larger-line-heading', 'typed-heading-number'],
   },
   { label: 'Lists and captions typed as text', kinds: ['typed-list', 'typed-caption'] },
+  { label: 'Bold lead-ins', kinds: ['lead-in'] },
   { label: 'Title and properties', kinds: ['typed-title', 'typed-properties', 'no-title-matter'] },
   { label: 'Tables that could have column types', kinds: ['table-data'] },
   { label: 'Sections that could have properties', kinds: ['create-records', 'add-field'] },

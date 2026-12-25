@@ -121,3 +121,16 @@ describe('bold in a style with a lead-in and no strong', () => {
     }
   });
 });
+
+describe('the hint of a list with lead-ins (B-349)', () => {
+  it('is offered for the list, and gives it the style', () => {
+    const current = open('Text.\n\n- **Pumps.** Two.\n- **Valves.** Steel.');
+    const [found, ...others] = current.documentHints();
+    expect(others).toEqual([]);
+    expect(found?.excerpt).toBe('Pumps. Two. Valves. Steel.');
+    expect(found?.hint).toMatchObject({ kind: 'lead-in', label: 'Use the style "terms"' });
+    if (found !== undefined) current.useHint(found.hint);
+    expect(leadIns()).toEqual(['Pumps.', 'Valves.']);
+    expect(current.documentHints()).toEqual([]);
+  });
+});
