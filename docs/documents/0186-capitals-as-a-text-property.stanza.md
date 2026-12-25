@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Capitals as a text property"
 type: "adr"
+decided: "2026-12-25"
 items:
   - "B-348"
 number: "0186"
@@ -14,7 +15,7 @@ packages:
 refines:
   - "0006"
   - "0033"
-status: "Proposed"
+status: "Accepted"
 summary: "A text property `capitals`, `all`, `small` or `none`, draws a style in capitals; the document keeps the letters as typed."
 topic: "Stylesheet and pages"
 ---
