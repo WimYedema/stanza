@@ -712,12 +712,15 @@ Built: a view groups its rows by a field with `group` (ADR 0184), drawn as merge
 ### B-169: Tables, merged cells
 
 - size: M
+- done: 2026-12-25
 
 Tables, merged cells: `colspan` and `rowspan`, probably as a marker on the cell in the `stanza-table` body. ADR first.
 
 22-12-2026: superseded by other backlog items, like [B-208](#pk8y07q79n).
 
 23-12-2026: Proposed: close it as superseded by B-206 and B-208, which leaves merges in tables written by hand out on purpose.
+
+Closed on 25-12-2026: B-206 gives group rows and a footer row, and B-208 merges repeated values (ADR 0184). Merges in tables written by hand stay out, as that ADR says.
 
 <!-- stanza: #b6dnk1gnmg -->
 ### B-361: Record fields drawn as a list
