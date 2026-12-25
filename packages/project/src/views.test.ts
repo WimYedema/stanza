@@ -24,6 +24,11 @@ data:
   risks: { source: 'documents/risks.stanza.md#rk7c2m9x4a' }
 `;
 
+const UNITS = SETTINGS.replace(
+  'cost: { type: number }',
+  'cost: { type: number, unit: EUR, decimals: 2 }',
+);
+
 const RISKS = `---
 stanza-format: 1
 title: "Risks"
@@ -43,7 +48,7 @@ const view = (id: string, body: string, annotation = '') =>
 const report = (...blocks: string[]) =>
   `---\nstanza-format: 1\ntitle: "Report"\n---\n\n${blocks.join('\n\n')}\n`;
 
-function project(document: string, stylesheetValues = '', risks = RISKS) {
+function project(document: string, stylesheetValues = '', risks = RISKS, settings = SETTINGS) {
   const kept = Object.fromEntries(
     Object.entries(exampleProject()).filter(
       ([path]) => !path.endsWith('.stanza.md') && path !== 'stanza.yaml',
@@ -55,7 +60,7 @@ function project(document: string, stylesheetValues = '', risks = RISKS) {
     ...(typeof stylesheet === 'string' && stylesheetValues !== ''
       ? { 'styles/default.yaml': `${stylesheet}\n${stylesheetValues}` }
       : {}),
-    'stanza.yaml': SETTINGS,
+    'stanza.yaml': settings,
     'documents/risks.stanza.md': risks,
     'documents/report.stanza.md': document,
   });
@@ -68,8 +73,8 @@ const problems = async (document: string) =>
     .map((d) => `${d.file}: ${d.severity} ${d.code}${d.path !== undefined ? ` @${d.path}` : ''}`);
 
 /** The text of the document part of the built report, cell by cell, with the table look. */
-async function built(document: string, stylesheetValues = '') {
-  const storage = project(document, stylesheetValues);
+async function built(document: string, stylesheetValues = '', settings = SETTINGS) {
+  const storage = project(document, stylesheetValues, RISKS, settings);
   const result = await buildProject(storage, {
     outDir: 'build',
     timestamp: new Date('2026-03-04T05:06:07Z'),
@@ -120,8 +125,9 @@ describe('views in the build (ADR 0111)', () => {
         merges: [],
         rows: [
           ['Risk', 'Cost'],
-          ['Flood', '1.200,5'],
-          ['Drought', '50'],
+          ['Flood', '1.200,5\uFEFF'],
+          // A whole number is padded to the decimals of the column (ADR 0188).
+          ['Drought', '50\u2008\u2007\uFEFF'],
         ],
       },
     ]);
@@ -136,10 +142,10 @@ describe('views in the build (ADR 0111)', () => {
     expect(tables[0]?.rows).toEqual([
       ['Risk', 'Cost'],
       ['high'],
-      ['Drought', '50'],
-      ['Fire', '300'],
+      ['Drought', '50\u2008\u2007\uFEFF'],
+      ['Fire', '300\u2008\u2007\uFEFF'],
       ['low'],
-      ['Flood', '1200.5'],
+      ['Flood', '1200.5\uFEFF'],
     ]);
     const [group] = tables[0]?.groupRows ?? [];
     expect(group).toContain('<w:gridSpan w:val="2"/>');
@@ -147,6 +153,31 @@ describe('views in the build (ADR 0111)', () => {
     const style = /<w:style [^>]*w:styleId="TableGroupRow".*?<\/w:style>/s.exec(styles)?.[0];
     expect(style).toContain('<w:keepNext/>');
     expect(style).toContain('<w:b/>');
+  });
+
+  it('has the unit of a column in its header, or after each value (ADR 0188)', async () => {
+    const grid = view('v4k8p2m7qa', 'data: risks\nfields: [name, cost]\nsort: [name]\n');
+    const one = view(
+      'v4k8p2m7qb',
+      'data: risks\nlayout: key-value\nfields: [cost]\nfilter: { status: mitigated }\n',
+    );
+    const inHeader = await built(report(grid, one), '', UNITS);
+    expect(inHeader.tables.map((table) => table.rows)).toEqual([
+      [
+        ['Risk', 'Cost (EUR)'],
+        ['Drought', '50.00'],
+        ['Fire', '300.00'],
+        ['Flood', '1200.50'],
+      ],
+      [['Cost', '300.00\u00A0EUR']],
+    ]);
+    const after = await built(report(grid), 'values: { unit: value }', UNITS);
+    expect(after.tables[0]?.rows).toEqual([
+      ['Risk', 'Cost'],
+      ['Drought', '50.00\u00A0EUR'],
+      ['Fire', '300.00\u00A0EUR'],
+      ['Flood', '1200.50\u00A0EUR'],
+    ]);
   });
 
   it('draws groups as merged cells in a first column (ADR 0184)', async () => {
@@ -301,6 +332,23 @@ describe('views written into the file (ADR 0120)', () => {
     expect(again.files.find((f) => f.path === 'documents/report.stanza.md')?.status).toBe(
       'unchanged',
     );
+  });
+
+  it('have the unit where the view has it, and no padding (ADR 0188)', async () => {
+    const block = view('a1b2c3d4e5', 'data: risks\nfields: [name, cost]\nsort: [name]\n');
+    const settings = SETTINGS.replace('{ type: number }', '{ type: number, unit: EUR }');
+    const written = async (values: string): Promise<string> => {
+      const storage = project(report(block), values, RISKS, settings);
+      await formatProject(storage, { check: false });
+      return storage.texts.get('documents/report.stanza.md') ?? '';
+    };
+    const inHeader = await written('');
+    expect(inHeader).toContain('| Risk | Cost (EUR) |');
+    expect(inHeader).toContain('Drought) | 50 |');
+    const after = await written('values: { unit: value }');
+    expect(after).toContain('| Risk | Cost |');
+    expect(after).toContain('Drought) | 50\u00A0EUR |');
+    expect(inHeader + after).not.toMatch(/[\u2007\u2008\uFEFF]/);
   });
 
   it('have the group in their first column, in each row (ADR 0184)', async () => {

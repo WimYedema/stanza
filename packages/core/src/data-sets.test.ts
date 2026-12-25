@@ -150,6 +150,19 @@ describe('validateCatalogue', () => {
 });
 
 describe('checkRecordSet', () => {
+  it('warns of a number with more decimals than its field has, and keeps it (ADR 0188)', () => {
+    const PART: RecordType = {
+      name: 'part',
+      label: 'Part',
+      fields: [
+        { name: 'mass', label: 'Mass', type: { kind: 'number', decimals: 1 }, required: false },
+      ],
+    };
+    const parts = set('parts', PART, [rec({ mass: '1.25' }), rec({ mass: '1' })], false);
+    expect(codes(parts)).toEqual([['warning', 'too-many-decimals', 'parts.1.mass']]);
+    expect(checkRecordSet(parts).set.records[0]?.values.get('mass')).toBe('1.25');
+  });
+
   it('gives the values in canonical form and the keys', () => {
     const result = checkRecordSet(
       set('risks', risk, [rec({ title: ' Flood ', likelihood: 'low' }, { key: 'r7k2' })]),

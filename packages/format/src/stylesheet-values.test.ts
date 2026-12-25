@@ -25,6 +25,7 @@ describe('the values of the stylesheet (ADR 0111)', () => {
       date: 'D-M-YYYY',
       yesNo: ['ja', 'nee'],
       none: 'Geen',
+      unit: 'header',
     });
   });
 
@@ -36,6 +37,7 @@ describe('the values of the stylesheet (ADR 0111)', () => {
       date: 'YYYY-MM-DD',
       yesNo: ['yes', 'no'],
       none: 'None',
+      unit: 'header',
     });
     expect(withValues("  number: { decimal: ',', group: }\n").stylesheet.values?.number).toEqual({
       decimal: ',',
@@ -54,6 +56,12 @@ describe('the values of the stylesheet (ADR 0111)', () => {
     expect(problems("  number: { point: ',' }\n")).toEqual([
       ['unknown-property', 'values.number.point'],
     ]);
+  });
+
+  it('reads where the unit of a column goes, and reports any other place (ADR 0188)', () => {
+    expect(withValues('  unit: value\n').stylesheet.values?.unit).toBe('value');
+    expect(problems('  unit: footer\n')).toEqual([['invalid-value', 'values.unit']]);
+    expect(withValues('  unit: footer\n').stylesheet.values?.unit).toBe('header');
   });
 
   it('reports an empty word for no value, with the default in its place (ADR 0184)', () => {

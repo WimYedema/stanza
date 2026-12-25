@@ -449,3 +449,57 @@ describe('the groups of a view (ADR 0184)', () => {
     );
   });
 });
+
+describe('numbers with units in a view (ADR 0188)', () => {
+  const PART: RecordType = {
+    name: 'part',
+    label: 'Part',
+    fields: [
+      { name: 'name', label: 'Name', type: { kind: 'text' }, required: true },
+      { name: 'mass', label: 'Mass', type: { kind: 'number', unit: 'kg' }, required: false },
+    ],
+  };
+  const PARTS = set('parts', PART, [
+    { name: 'A', mass: '12.5' },
+    { name: 'B', mass: '3' },
+    { name: 'C' },
+  ]);
+  const drawn = (body: unknown, unit: 'header' | 'value' = 'header') =>
+    drawView(view(body), PARTS, { formats: { ...DEFAULT_VALUE_FORMATS, unit } }).table;
+
+  it('puts the unit in the header, and the decimal marks in line', () => {
+    const table = drawn({ data: 'parts' });
+    expect(table.header).toEqual(['Name', 'Mass (kg)']);
+    expect(table.align).toEqual(['default', 'right']);
+    expect(table.rows.map((row) => row.cells[1])).toEqual([
+      { text: '12.5', drawn: '12.5\uFEFF', rich: false },
+      { text: '3', drawn: '3\u2008\u2007\uFEFF', rich: false },
+      { text: '', rich: false },
+    ]);
+  });
+
+  it('puts the unit after each value, behind the padding', () => {
+    const table = drawn({ data: 'parts' }, 'value');
+    expect(table.header).toEqual(['Name', 'Mass']);
+    expect(table.rows[1]?.cells[1]).toEqual({
+      text: '3\u00A0kg',
+      drawn: '3\u2008\u2007\uFEFF\u00A0kg',
+      rich: false,
+    });
+  });
+
+  it('has the unit after the value where there is no column', () => {
+    const table = drawn({ data: 'parts', layout: 'key-value', key: '1' });
+    expect(table.align).toBeUndefined();
+    expect(table.rows.map((row) => row.cells.map((cell) => cell.drawn ?? cell.text))).toEqual([
+      ['Name', 'A'],
+      ['Mass', '12.5\u00A0kg'],
+    ]);
+    const grouped = drawn({ data: 'parts', fields: ['name'], group: 'mass' });
+    expect(grouped.group?.groups.map((group) => group.heading)).toEqual([
+      '3\u00A0kg',
+      '12.5\u00A0kg',
+      'None',
+    ]);
+  });
+});

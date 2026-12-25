@@ -1,5 +1,6 @@
 import type { Diagnostic } from './diagnostic.js';
 import { nodeIdFromRandomBytes } from './ids.js';
+import { isUnit, MAX_DECIMALS } from './number-columns.js';
 import type { FieldDeclaration } from './project.js';
 import { isStyleName } from './style-name.js';
 
@@ -7,7 +8,13 @@ import { isStyleName } from './style-name.js';
 export type ValueType =
   | { readonly kind: 'text' }
   | { readonly kind: 'rich-text' }
-  | { readonly kind: 'number' }
+  | {
+      readonly kind: 'number';
+      /** The unit its values are in, such as `kg`, which the data does not repeat (ADR 0188). */
+      readonly unit?: string;
+      /** The digits after the decimal mark (ADR 0188). */
+      readonly decimals?: number;
+    }
   | { readonly kind: 'choice'; readonly values: readonly string[] }
   | { readonly kind: 'date'; readonly month: boolean }
   | { readonly kind: 'yes-no' }
@@ -189,6 +196,27 @@ export function validateRecordTypes(types: readonly RecordType[]): readonly Diag
         const unique = new Set(value.values);
         if (unique.size !== value.values.length) {
           report(fieldAt, `The choice "${field.name}" has a value more than once.`);
+        }
+      }
+      if (value.kind === 'number') {
+        if (field.type.kind === 'list' && (value.unit ?? value.decimals) !== undefined) {
+          report(fieldAt, `A list of numbers has no unit and no decimals.`);
+        }
+        if (value.unit !== undefined && !isUnit(value.unit)) {
+          report(
+            `${fieldAt}.unit`,
+            `The unit "${value.unit}" must be a line of text that does not start with a digit, a sign or a decimal mark.`,
+          );
+        }
+        const { decimals } = value;
+        if (
+          decimals !== undefined &&
+          (!Number.isInteger(decimals) || decimals < 0 || decimals > MAX_DECIMALS)
+        ) {
+          report(
+            `${fieldAt}.decimals`,
+            `The decimals are a whole number from 0 to ${String(MAX_DECIMALS)}.`,
+          );
         }
       }
       if (field.styles !== undefined) {

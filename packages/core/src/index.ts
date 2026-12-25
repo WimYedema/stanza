@@ -630,6 +630,19 @@ export {
 } from './views.js';
 export { DRAFT, gitVersion, type GitBuildState } from './build-info.js';
 export { alignColumns, columnAlignments } from './column-align.js';
+export {
+  afterNumbers,
+  guessUnit,
+  isUnit,
+  labelWithUnit,
+  MAX_DECIMALS,
+  unitInHeader,
+  withDrawnNumbers,
+  withoutUnit,
+  type AfterNumber,
+  type NumberType,
+  type UnitPlace,
+} from './number-columns.js';
 export { holdsRecords, tableRowKinds, type TableRowKind } from './table-rows.js';
 export { cellIsBlank, fillsByHand, isSpaceToFill } from './column-fill.js';
 export { HINT_SINCE, isLaterVersion, newHintKinds } from './hint-versions.js';

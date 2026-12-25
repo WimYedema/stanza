@@ -68,6 +68,17 @@ export function visibleDocumentTypes(model: DataModel, find: string): readonly D
   );
 }
 
+/** A number with its unit and its decimals (ADR 0188): "number (kg, 2 decimals)". */
+function numberText({ unit, decimals }: Extract<ValueType, { kind: 'number' }>): string {
+  const more = [
+    ...(unit !== undefined ? [unit] : []),
+    ...(decimals !== undefined
+      ? [`${String(decimals)} ${decimals === 1 ? 'decimal' : 'decimals'}`]
+      : []),
+  ];
+  return more.length === 0 ? 'number' : `number (${more.join(', ')})`;
+}
+
 const valueText = (type: ValueType): string =>
   type.kind === 'choice'
     ? `choice: ${type.values.join(', ')}`
@@ -75,7 +86,9 @@ const valueText = (type: ValueType): string =>
       ? `reference to ${type.to}`
       : type.kind === 'date' && type.month
         ? 'date (month)'
-        : type.kind;
+        : type.kind === 'number'
+          ? numberText(type)
+          : type.kind;
 
 /** The type of a field said shortly, with the values of a choice. */
 export const typeText = (type: RecordFieldType): string =>

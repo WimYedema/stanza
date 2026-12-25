@@ -247,6 +247,8 @@ const CODES = {
   'unknown-record-type': check(),
   'unknown-field': check('warning'),
   'value-not-allowed': check(),
+  // A number with more decimals than its field has (ADR 0188).
+  'too-many-decimals': check('warning'),
   'missing-key': check(),
   'duplicate-key': check(),
   'unknown-reference': check(),

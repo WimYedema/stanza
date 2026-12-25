@@ -55,7 +55,7 @@ key: 'R-001'
 | Owner | Ann Example |
 | Likelihood | medium |
 | Impact | high |
-| Cost (EUR) | 25,000 |
+| Cost | 25,000 EUR |
 | Insured | Yes |
 | Next review | 1/3/2027 |
 | Mitigation | Raise the threshold of the basement door and keep sandbags on site. |
@@ -82,7 +82,7 @@ sort: [number]
 <!-- stanza: #rnfm58tge4 -->
 # Owners
 
-The budgets come from the CSV file, written there as `12000,50`; the view writes them as the stylesheet says.
+The budgets come from the CSV file, written there as `12000,50`; the view writes them as the stylesheet says, with the unit and the two decimals that `stanza.yaml` gives the field.
 
 <!-- stanza: #vw5m7r3t8h -->
 ```stanza-view
@@ -94,7 +94,7 @@ sort: [name]
 | Name | Team | Budget (EUR) |
 | --- | --- | --- |
 | Ann Example | Facilities | 12,000.50 |
-| Ben Sample | IT | 8,000 |
+| Ben Sample | IT | 8,000.00 |
 | Cleo Demo | Finance |  |
 
 <!-- stanza: #s8mph444c1 -->

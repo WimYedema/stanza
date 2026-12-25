@@ -112,14 +112,15 @@ export const ColumnAlignment = Extension.create<ColumnAlignmentOptions>({
 });
 
 /**
- * The rules of the page's style sheet for the classes of `alignClasses`: the cells of a column,
+ * The rules of the page's style sheet for the classes of `alignClasses`: the cells of a column, but
+ * not the cell of a group row, which is over them all (ADR 0184),
  * and the paragraphs in them, which would otherwise take the alignment of their style.
  */
 export function columnAlignCss(): string {
   const rules: string[] = [];
   for (let column = 1; column <= MAX_ALIGNED_COLUMNS; column++) {
     for (const align of ['left', 'center', 'right'] as const) {
-      const cells = `table.${ALIGN_CLASS}-${String(column)}-${align} > tbody > tr > :nth-child(${String(column)})`;
+      const cells = `table.${ALIGN_CLASS}-${String(column)}-${align} > tbody > tr > :nth-child(${String(column)}):not([colspan])`;
       rules.push(`${cells}, ${cells} p { text-align: ${align}; }`);
     }
   }

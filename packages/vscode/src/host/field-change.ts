@@ -37,6 +37,11 @@ function valueOptions(type: ValueType): Record<string, DataValue> {
       return type.month ? { month: true } : {};
     case 'reference':
       return { to: type.to };
+    case 'number':
+      return {
+        ...(type.unit !== undefined ? { unit: type.unit } : {}),
+        ...(type.decimals !== undefined ? { decimals: type.decimals } : {}),
+      };
     default:
       return {};
   }

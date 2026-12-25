@@ -9,6 +9,7 @@ import {
   type RecordField,
   type RecordType,
 } from './record-types.js';
+import { fractionOf } from './number-columns.js';
 import { isEmptyValue, readFieldValue, type FieldValue, type RawValue } from './record-values.js';
 
 // ---------------------------------------------------------------------------------------------
@@ -360,6 +361,16 @@ export function checkRecordSet(set: RecordSet): {
       const read = readFieldValue(field.type, raw as RawValue);
       if (read.ok) {
         values.set(field.name, read.value);
+        const { type: of } = field;
+        const digits = typeof read.value === 'string' ? fractionOf(read.value)?.length : undefined;
+        if (of.kind === 'number' && of.decimals !== undefined && (digits ?? 0) > of.decimals) {
+          report(
+            'warning',
+            'too-many-decimals',
+            `${label}: ${fieldName(field)} "${String(read.value)}" has more than ${String(of.decimals)} decimals. It is shown whole, not rounded.`,
+            at(set.name, record, place, field.name),
+          );
+        }
       } else {
         report(
           'error',

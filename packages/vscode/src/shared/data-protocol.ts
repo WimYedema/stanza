@@ -130,7 +130,7 @@ export interface DataSetView {
 export type ValueType =
   | { readonly kind: 'text' }
   | { readonly kind: 'rich-text' }
-  | { readonly kind: 'number' }
+  | { readonly kind: 'number'; readonly unit?: string; readonly decimals?: number }
   | { readonly kind: 'choice'; readonly values: readonly string[] }
   | { readonly kind: 'date'; readonly month: boolean }
   | { readonly kind: 'yes-no' }
@@ -503,9 +503,17 @@ function parseValueType(value: unknown): ValueType | undefined {
   switch (value['kind']) {
     case 'text':
     case 'rich-text':
-    case 'number':
     case 'yes-no':
       return { kind: value['kind'] };
+    case 'number': {
+      const unit = text(value['unit']);
+      const { decimals } = value;
+      return {
+        kind: 'number',
+        ...(unit !== undefined ? { unit } : {}),
+        ...(typeof decimals === 'number' ? { decimals } : {}),
+      };
+    }
     case 'choice': {
       const values = strings(value['values']);
       return values === undefined ? undefined : { kind: 'choice', values };

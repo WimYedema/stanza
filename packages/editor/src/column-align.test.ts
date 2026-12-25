@@ -91,7 +91,7 @@ describe('column alignment in the editor (ADR 0154)', () => {
       'stanza-align-2-right stanza-align-3-center',
     );
     expect(columnAlignCss()).toContain(
-      'table.stanza-align-2-right > tbody > tr > :nth-child(2) p { text-align: right; }',
+      'table.stanza-align-2-right > tbody > tr > :nth-child(2):not([colspan]) p { text-align: right; }',
     );
   });
 });

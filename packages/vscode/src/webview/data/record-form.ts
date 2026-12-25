@@ -1,4 +1,4 @@
-import { isEmptyValue, readFieldValue } from '@stanza/core';
+import { isEmptyValue, readFieldValue, unitInHeader, withoutUnit } from '@stanza/core';
 import type {
   DataModel,
   FieldValue,
@@ -131,7 +131,10 @@ function control(
     case 'date':
       return textInput(field.name, current, type.month ? 'YYYY-MM' : 'YYYY-MM-DD', set);
     case 'number': {
-      const input = textInput(field.name, current, '0', set);
+      // A value typed with its unit is kept without it (ADR 0188).
+      const input = textInput(field.name, current, '0', (text) => {
+        set(withoutUnit(text, type) ?? text);
+      });
       input.inputMode = 'decimal';
       return input;
     }
@@ -182,6 +185,9 @@ export function recordForm(
     const problem = fieldProblem(field, value);
     const label = el('label', problem === undefined ? undefined : `form-${problem.kind}`);
     const term = el('span', undefined, field.label);
+    if (unitInHeader(field.type) !== '') {
+      term.append(el('span', 'muted', unitInHeader(field.type)));
+    }
     if (field.required) term.append(el('span', 'muted', ' (required)'));
     if (field.name === type.key) term.append(el('span', 'muted', ' (key)'));
     const input = control(model, field, value, edit);

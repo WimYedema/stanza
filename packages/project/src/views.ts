@@ -175,7 +175,9 @@ export function checkDocumentViews(
 
 function cellOf(cell: ViewCell): TableCell {
   if (cell.rich) return { blocks: parseCellMarkdown(cell.text) };
-  const drawn = plainCell(cell.text === '' ? [] : [{ type: 'text', text: cell.text, marks: [] }]);
+  const drawn = plainCell(
+    cell.text === '' ? [] : [{ type: 'text', text: cell.drawn ?? cell.text, marks: [] }],
+  );
   return cell.style === undefined ? drawn : { ...drawn, style: cell.style };
 }
 
@@ -229,6 +231,9 @@ function tableOf(block: StanzaBlock, table: ViewTable): Table {
     ...(block.id !== undefined ? { id: block.id } : {}),
     ...(block.style !== undefined ? { style: block.style } : {}),
     header: headerOf(table, table.group?.as === 'cells'),
+    ...(table.align !== undefined
+      ? { align: [...(table.group?.as === 'cells' ? ['default' as const] : []), ...table.align] }
+      : {}),
     rows: grouped?.rows ?? table.rows.map((row) => row.cells.map(cellOf)),
     ...(grouped !== undefined ? { groups: grouped.groups } : {}),
     ...(block.caption !== undefined ? { caption: block.caption } : {}),

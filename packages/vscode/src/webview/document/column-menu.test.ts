@@ -40,6 +40,11 @@ describe('columnTypeItems', () => {
       'Multiple values',
       'Link to Person',
     ]);
+    // The unit that every value has (ADR 0188).
+    expect(columnTypeItems(['12.5 kg', '3 kg'], [])[2]).toEqual({
+      label: 'Number in kg',
+      type: { kind: 'number', unit: 'kg' },
+    });
     // A column with no values has no choice to offer.
     expect(columnTypeItems(['', ''], []).some((item) => item.label.startsWith('Choice'))).toBe(
       false,

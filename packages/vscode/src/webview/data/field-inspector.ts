@@ -1,4 +1,4 @@
-import { defaultLabel } from '@stanza/core';
+import { defaultLabel, MAX_DECIMALS } from '@stanza/core';
 import {
   RECORD_FIELD_KINDS,
   type CellStyleView,
@@ -84,8 +84,9 @@ function valueTypeOf(value: string, before: ValueType): ValueType {
       return { kind: 'choice', values: before.kind === 'choice' ? before.values : [] };
     case 'date':
       return { kind: 'date', month: before.kind === 'date' && before.month };
-    case 'rich-text':
     case 'number':
+      return before.kind === 'number' ? before : { kind: 'number' };
+    case 'rich-text':
     case 'yes-no':
       return { kind: value };
     default:
@@ -95,7 +96,10 @@ function valueTypeOf(value: string, before: ValueType): ValueType {
 
 function fieldTypeOf(value: string, before: RecordFieldType): RecordFieldType {
   const single = before.kind === 'list' ? before.of : before;
-  if (value === 'list') return { kind: 'list', of: single };
+  // A list of numbers has no unit (ADR 0188).
+  if (value === 'list') {
+    return { kind: 'list', of: single.kind === 'number' ? { kind: 'number' } : single };
+  }
   return valueTypeOf(value, single);
 }
 
@@ -317,6 +321,33 @@ function typeDetails(
     parts.push(
       checkbox('A month, not a day', single.month, (month) => {
         change({ ...draft, type: withSingle({ kind: 'date', month }) });
+      }),
+    );
+  }
+  if (draft.type.kind === 'number') {
+    const { unit, decimals } = draft.type;
+    const setNumber = (next: { readonly unit?: string; readonly decimals?: number }): void => {
+      change({ ...draft, type: { kind: 'number', ...next } });
+    };
+    parts.push(
+      input('Unit', unit ?? '', 'none, or such as kg', (text) => {
+        const next = text.trim();
+        setNumber({
+          ...(next !== '' ? { unit: next } : {}),
+          ...(decimals !== undefined ? { decimals } : {}),
+        });
+      }),
+      input('Decimals', decimals === undefined ? '' : String(decimals), 'as written', (text) => {
+        const next = text.trim();
+        setNumber({
+          ...(unit !== undefined ? { unit } : {}),
+          // What is no number of decimals stays out, and the box shows it as it was.
+          ...(/^\d+$/.test(next)
+            ? { decimals: Math.min(Number(next), MAX_DECIMALS) }
+            : next !== '' && decimals !== undefined
+              ? { decimals }
+              : {}),
+        });
       }),
     );
   }

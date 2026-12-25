@@ -1,3 +1,4 @@
+import { guessUnit } from '@stanza/core';
 import type { ColumnAlign, RecordFieldType, RecordType, Table } from '@stanza/core';
 import type { ColumnMenuRequest } from '@stanza/editor';
 import { cellText, type ColumnChoice } from '@stanza/format';
@@ -81,9 +82,14 @@ export function columnTypeItems(
   const distinct = [
     ...new Set(values.map((value) => value.trim()).filter((value) => value !== '')),
   ];
+  const unit = guessUnit(values.filter((value) => value.trim() !== ''));
   return [
     { label: 'Text', type: { kind: 'text' } },
     { label: 'Number', type: { kind: 'number' } },
+    // The unit that every value has after its number (ADR 0188).
+    ...(unit === undefined
+      ? []
+      : [{ label: `Number in ${unit}`, type: { kind: 'number', unit } as const }]),
     { label: 'Date', type: { kind: 'date', month: false } },
     { label: 'Month', type: { kind: 'date', month: true } },
     { label: 'Checkbox', type: { kind: 'yes-no' } },

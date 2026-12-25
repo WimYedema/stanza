@@ -8,7 +8,8 @@ defaults:
 
 # Records (ADR 0108) and where they are kept (ADR 0112): the risks in a YAML file that Stanza owns
 # and numbers, the owners in a CSV export of another tool that Stanza only reads, and the actions
-# in a table of the register itself. The register shows them in views (ADR 0111).
+# in a table of the register itself. The amounts are plain numbers in the data, with their unit here
+# (ADR 0188). The register shows them in views (ADR 0111).
 record-types:
   risk:
     key: number
@@ -18,7 +19,7 @@ record-types:
       owner: { type: reference, to: owner }
       likelihood: { type: choice, values: [low, medium, high], required: true }
       impact: { type: choice, values: [low, medium, high], required: true }
-      cost: { label: 'Cost (EUR)', type: number }
+      cost: { type: number, unit: EUR }
       review: { label: 'Next review', type: date }
       insured: { type: yes-no }
       status: { type: choice, values: [open, mitigated, closed], required: true }
@@ -28,7 +29,7 @@ record-types:
     fields:
       name: { type: text, required: true }
       team: { type: text }
-      budget: { label: 'Budget (EUR)', type: number }
+      budget: { type: number, unit: EUR, decimals: 2 }
 
 data:
   risks: { source: 'data/risks.yaml', type: risk, owned: true }

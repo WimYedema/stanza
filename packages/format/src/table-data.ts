@@ -2,11 +2,15 @@ import {
   HEADING_KEY,
   KEY_FIELD_NAME,
   guessFieldType,
+  guessUnit,
   guessedFieldType,
   inlineText,
   isRecordName,
+  labelledField,
   plainCell,
+  withoutUnit,
   type Inline,
+  type RecordField,
   type RecordFieldType,
   type RecordType,
   type Table,
@@ -79,15 +83,21 @@ const isRich = (cell: TableCell): boolean =>
   cell.blocks.length > 1 || cell.blocks.some((block) => block.type !== 'paragraph');
 
 /**
- * The type of a column from all its values: one kind that every value has; a choice when few
+ * The type of a column from all its values: one kind that every value has; with `units`, a number
+ * with the unit that every value has after it (ADR 0188); a choice when few
  * values repeat in many rows; a list when every value has a comma; text with paragraphs when a cell
  * has more than a line; else text.
  */
-export function guessColumnType(cells: readonly TableCell[]): RecordFieldType {
+export function guessColumnType(
+  cells: readonly TableCell[],
+  { units = false }: { readonly units?: boolean } = {},
+): RecordFieldType {
   if (cells.some(isRich)) return { kind: 'rich-text' };
   const values = cells.map(cellText).map((value) => value.trim());
   const filled = values.filter((value) => value !== '');
   if (filled.length === 0) return { kind: 'text' };
+  const unit = units ? guessUnit(filled) : undefined;
+  if (unit !== undefined) return { kind: 'number', unit };
   const guesses = new Set(filled.map(guessFieldType));
   const [only] = guesses;
   if (guesses.size === 1 && only !== undefined && only !== 'text' && only !== 'list') {
@@ -133,7 +143,11 @@ export function planTableData(
     names.add(field);
     const chosen = choice?.column === column ? choice : undefined;
     const type =
-      chosen?.type ?? guessColumnType(table.rows.map((row) => row[column] ?? { blocks: [] }));
+      chosen?.type ??
+      guessColumnType(
+        table.rows.map((row) => row[column] ?? { blocks: [] }),
+        { units: true },
+      );
     return { name: field, label: shown, type, required: chosen?.required === true };
   });
   // The first column is the key when every row has a value of the form of a key, all different.
@@ -184,14 +198,46 @@ export const isPlanName = (name: string): boolean => isRecordName(name);
 const keyCell = (text: string): TableCell =>
   plainCell(text === '' ? [] : [{ type: 'text', text, marks: [] }]);
 
+/** The table with the plain number in each cell that has the unit of its field after it. */
+function withoutUnits(
+  table: Table,
+  fields: readonly Pick<RecordField, 'name' | 'label' | 'type'>[],
+): Table {
+  const type: RecordType = {
+    name: '',
+    label: '',
+    fields: fields.map((field) => ({ ...field, required: false })),
+  };
+  const columns = table.header.map((cell) => labelledField(type, cellText(cell))?.type);
+  if (!columns.some((column) => column?.kind === 'number' && column.unit !== undefined)) {
+    return table;
+  }
+  return {
+    ...table,
+    rows: table.rows.map((row) =>
+      row.map((cell, at) => {
+        const column = columns[at];
+        const number = column === undefined ? undefined : withoutUnit(cellText(cell), column);
+        return number === undefined ? cell : keyCell(number);
+      }),
+    ),
+  };
+}
+
 /**
  * The table as data of the type `name` (ADR 0145). With `generateKey`, which a type without a key
  * field needs, each row gets a key of Stanza's own in a column `key` at the end, as `stanza format`
  * writes it (ADR 0108, ADR 0145), so that the rows are records at once and not errors until a
- * format. The editor and the DOCX do not show that column.
+ * format. The editor and the DOCX do not show that column. A value written with the unit of its
+ * field loses it (ADR 0188).
  */
-export function withTableData(table: Table, name: string, generateKey?: () => string): Table {
-  const typed: Table = { ...table, recordType: name };
+export function withTableData(
+  table: Table,
+  name: string,
+  generateKey?: () => string,
+  fields: readonly Pick<RecordField, 'name' | 'label' | 'type'>[] = [],
+): Table {
+  const typed: Table = { ...withoutUnits(table, fields), recordType: name };
   if (generateKey === undefined) return typed;
   const { filled } = fillKeys(
     table.rows.map(() => ''),
@@ -201,7 +247,7 @@ export function withTableData(table: Table, name: string, generateKey?: () => st
   return {
     ...typed,
     header: [...table.header, keyCell(KEY_FIELD_NAME)],
-    rows: table.rows.map((row, index) => [...row, keyCell(filled[index] ?? '')]),
+    rows: typed.rows.map((row, index) => [...row, keyCell(filled[index] ?? '')]),
     ...(table.widths !== undefined ? { widths: [...table.widths, Math.min(...table.widths)] } : {}),
   };
 }

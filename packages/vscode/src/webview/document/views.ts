@@ -20,7 +20,7 @@ import type { DataSetView } from '../../shared/protocol.js';
 
 /** The lines of a cell: rich text as its paragraphs, and a list item on a line of its own. */
 export function cellLines(cell: ViewCell): string[] {
-  if (!cell.rich) return cell.text === '' ? [] : [cell.text];
+  if (!cell.rich) return cell.text === '' ? [] : [cell.drawn ?? cell.text];
   const lines = (blocks: readonly (CellBlock | ListItemBlock)[], prefix: string): string[] =>
     blocks.flatMap((block) =>
       block.type === 'paragraph'
@@ -66,6 +66,7 @@ export function viewDrawer(
       data: view.data,
       layout: table.layout,
       header: table.header,
+      ...(table.align !== undefined ? { align: table.align } : {}),
       rows: table.rows.map((row) => {
         const from = row.record === undefined ? undefined : data.sourceOf(row.record);
         return {
