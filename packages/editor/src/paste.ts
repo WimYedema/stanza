@@ -1,7 +1,8 @@
 import { Extension, getChangedRanges } from '@tiptap/core';
-import { Plugin, PluginKey, type Transaction } from '@tiptap/pm/state';
+import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state';
 import {
   VARIANT_MARKS,
+  type HeadingLevel,
   markAllowed,
   type LinkSchemes,
   type StyleName,
@@ -11,6 +12,8 @@ import { textStyle } from './block-styles.js';
 import { recordsIn } from './records-source.js';
 import type { Notice } from './notice.js';
 import { normalizePastedHtml } from './paste-html.js';
+import { tellLargerLines, type LargerTexts } from './hints.js';
+import { largerLines, type LargerLines } from './larger-lines.js';
 import { cellPlace } from './selection.js';
 
 export interface StanzaPasteOptions {
@@ -18,6 +21,24 @@ export interface StanzaPasteOptions {
   /** The stylesheet in force, read whenever something is pasted. */
   readonly stylesheet: () => Stylesheet;
   readonly notice: (notice: Notice) => void;
+}
+
+/**
+ * The levels of the larger lines: the largest is one below the heading above the place of the
+ * paste, and each smaller size one below that. A paste with headings of its own says them itself.
+ */
+function levelsOf({ ranks, headings }: LargerLines, before: EditorState): LargerTexts {
+  let above = 0;
+  const at = before.selection.$from.index(0);
+  before.doc.forEach((node, _pos, index) => {
+    if (index < at && node.type.name === 'heading') above = Number(node.attrs['level']);
+  });
+  return new Map(
+    [...ranks].map(([text, rank]) => [
+      text,
+      headings ? {} : { level: Math.min(above + rank, 6) as HeadingLevel },
+    ]),
+  );
 }
 
 /**
@@ -36,20 +57,19 @@ export const StanzaPaste = Extension.create<StanzaPasteOptions>({
   }),
   addProseMirrorPlugins() {
     const { stylesheet, notice, schemes } = this.options;
+    /** The larger lines of the HTML that is being pasted, until its transaction. */
+    let larger: LargerLines | undefined;
     return [
       new Plugin({
         key: new PluginKey('stanza-paste'),
         props: {
-          transformPastedHTML: (html, view) =>
-            normalizePastedHtml(
-              html,
-              stylesheet(),
-              cellPlace(view.state.selection.$from) !== undefined,
-              schemes(),
-              notice,
-            ),
+          transformPastedHTML: (html, view) => {
+            const intoCell = cellPlace(view.state.selection.$from) !== undefined;
+            larger = intoCell ? undefined : largerLines(html);
+            return normalizePastedHtml(html, stylesheet(), intoCell, schemes(), notice);
+          },
         },
-        appendTransaction(transactions, _before, state) {
+        appendTransaction(transactions, before, state) {
           const sheet = stylesheet();
           const tr = state.tr;
           const dropped = new Map<StyleName, Set<string>>();
@@ -87,6 +107,13 @@ export const StanzaPaste = Extension.create<StanzaPasteOptions>({
               code: 'paste-marks-dropped',
               message: `The style "${style}" does not allow ${[...marks].join(', ')}. They were removed from the pasted text.`,
             });
+          }
+          if (transactions.some((each) => each.getMeta('uiEvent') === 'paste')) {
+            const found = larger;
+            larger = undefined;
+            if (found !== undefined && found.ranks.size > 0) {
+              return tellLargerLines(tr, levelsOf(found, before));
+            }
           }
           return tr.docChanged ? tr : null;
         },

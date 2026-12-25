@@ -27,7 +27,9 @@ export type HintKind =
   // Structure typed as plain text: a section number, a list, a caption.
   | 'typed-heading-number'
   | 'typed-list'
-  | 'typed-caption';
+  | 'typed-caption'
+  // A pasted line that was larger than the text around it (ADR 0187).
+  | 'larger-line-heading';
 
 /** The actions of the Properties tab that a hint can open (ADR 0134). */
 export type HintAction =
@@ -96,6 +98,16 @@ function boldLine(block: Block): string | undefined {
   return text;
 }
 
+/** A larger line may be longer than a bold one, up to about two lines on the page. */
+export const LARGER_LINE_MAX = 200;
+
+/** Whether a paragraph that was larger than its text where it came from reads as a title. */
+function largerLine(block: Block): boolean {
+  if (block.type !== 'paragraph' || block.style !== undefined) return false;
+  const text = block.content.map(inlineText).join('').trim();
+  return text !== '' && text.length <= LARGER_LINE_MAX && !/\n|[.;,]$/.test(text);
+}
+
 /** A table reads as data with this many rows or more, under a header row (ADR 0145). */
 export const DATA_TABLE_ROWS = 3;
 
@@ -142,13 +154,15 @@ function numberAt(
  * The hints of the blocks that `only` accepts, in the order of the document; all blocks when it
  * is left out. Blocks that are not looked at may be stand-ins, as long as the headings above a
  * block are there with their levels and styles, and the figures and tables with their captions.
- * `isRecord` says which headings are records.
+ * `isRecord` says which headings are records, and `largerAt` which paragraphs were larger than the
+ * text around them where they were copied, with the level their size gives (ADR 0187).
  */
 export function findHints(
   blocks: readonly Block[],
   stylesheet: Stylesheet,
   only: (index: number) => boolean = () => true,
   isRecord: (index: number) => boolean = () => false,
+  largerAt: (index: number) => { readonly level?: HeadingLevel } | undefined = () => undefined,
 ): Hint[] {
   const typed = findTypedStructureHints(blocks, stylesheet, only, isRecord);
   // A bold caption or item is not a title as well.
@@ -166,16 +180,18 @@ export function findHints(
         conversion: { type: 'open', action: 'set-column-types' },
       });
     }
-    if (!only(index) || taken(index) || boldLine(block) === undefined) return;
-    const level = levelAt(blocks, index);
+    if (!only(index) || taken(index)) return;
+    const larger = largerLine(block) ? largerAt(index) : undefined;
+    if (larger === undefined && boldLine(block) === undefined) return;
+    const level = larger?.level ?? levelAt(blocks, index);
     const number = numberAt(blocks, index, level, stylesheet);
     hints.push({
-      kind: 'bold-line-heading',
+      kind: larger === undefined ? 'bold-line-heading' : 'larger-line-heading',
       first: index,
       last: index,
       label:
         number === undefined ? `Make heading (level ${String(level)})` : `Make heading ${number}`,
-      why: 'A short line in bold reads as a title. As a heading it is in the outline and the table of contents, and it looks like the other headings.',
+      why: `${larger === undefined ? 'A short line in bold' : 'A line larger than the text around it'} reads as a title. As a heading it is in the outline and the table of contents, and it looks like the other headings.`,
       conversion: { type: 'heading', level },
     });
   });

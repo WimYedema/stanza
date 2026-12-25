@@ -18,6 +18,7 @@ export const HINT_SINCE: Readonly<Record<HintKind, string>> = {
   'typed-heading-number': '0.8.0',
   'typed-list': '0.8.0',
   'typed-caption': '0.8.0',
+  'larger-line-heading': '0.8.0',
 };
 
 /** The numbers of a version, `0.7.0` as 0, 7 and 0; what follows a `-` is left out. */

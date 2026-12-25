@@ -333,6 +333,67 @@ describe('the hints of the whole document (ADR 0152)', () => {
   });
 });
 
+describe('a pasted line in a larger size (ADR 0187)', () => {
+  const word = (size: string, text: string, tag = 'span') =>
+    `<p class=MsoNormal><${tag}><span style='font-size:${size}'>${text}<o:p></o:p></span></${tag}></p>`;
+  const WORD = `<html><head><style><!-- p.MsoNormal, li.MsoNormal {margin:0; font-size:11.0pt;} --></style></head><body>`;
+  const text =
+    '<p class=MsoNormal>Text that is a good deal longer than the titles above it are.</p>';
+  function paste(current: Editor, html: string): void {
+    current.commands.setTextSelection(current.state.doc.content.size - 1);
+    current.view.pasteHTML(html, new Event('paste') as unknown as ClipboardEvent);
+  }
+  const shown = (current: Editor) =>
+    shownHints(current.state).map(({ kind, label }) => `${kind}: ${label}`);
+
+  it('gets a hint with the level of its size, and nothing of the size is in the document', () => {
+    const current = open(heading(1, 'Report'), { type: 'paragraph' });
+    paste(
+      current,
+      `${WORD}${word('16.0pt', 'Pumps')}${text}${word('13.0pt', 'Old pumps', 'b')}${text}${word('16.0pt', 'Valves')}${text}</body></html>`,
+    );
+    expect(shown(current)).toEqual([
+      'larger-line-heading: Make heading 1.1',
+      'larger-line-heading: Make heading 1.0.1',
+      'larger-line-heading: Make heading 1.1',
+    ]);
+    expect(JSON.stringify(current.state.doc.toJSON())).not.toContain('size');
+    // The next line of that size keeps its level when the first is a heading.
+    const [first] = shownHints(current.state);
+    if (first === undefined) throw new Error('No hint.');
+    const tr = useHint(current.state, first, stylesheet);
+    if (tr === undefined) throw new Error('The hint was not used.');
+    current.view.dispatch(tr);
+    expect(shown(current)).toEqual([
+      'larger-line-heading: Make heading 1.1.1',
+      'larger-line-heading: Make heading 1.2',
+    ]);
+    expect(documentHints(current.state)).toHaveLength(2);
+  });
+
+  it('reads sizes in pixels on spans, as a page or Google Docs gives them', () => {
+    const current = open({ type: 'paragraph' });
+    const line = (size: number, content: string) =>
+      `<p><span style="font-size: ${String(size)}px;">${content}</span></p>`;
+    paste(current, line(24, 'Water damage') + line(16, 'The basement floods in heavy rain.'));
+    expect(shown(current)).toEqual(['larger-line-heading: Make heading 1']);
+  });
+
+  it('gets none when the paste says nothing of its size or of the text around it', () => {
+    for (const html of [
+      word('16.0pt', 'Alone'),
+      `<p>Title</p>${text}`,
+      `<p style="font-size: 1.5em">Title</p>${text}`,
+      `<ul><li style="font-size:20pt">Item</li></ul>${WORD}${text}`,
+    ]) {
+      const current = open({ type: 'paragraph' });
+      paste(current, html);
+      expect(shown(current)).toEqual([]);
+      current.destroy();
+    }
+  });
+});
+
 describe('structure typed as plain text (B-333, B-347, B-351)', () => {
   /** Pastes lines of text into the last paragraph, and uses the one hint that shows. */
   function pasteAndUse(current: Editor, pasted: string): string {

@@ -813,8 +813,11 @@ Built (ADR 0143): in a document whose page template has no title matter and does
 - size: S
 - depends-on: B-331
 - release: 0.8.0
+- done: 2026-12-25
 
 Hint: on paste, a bold paragraph in a larger size than the text around it is the strongest cue of a heading, but the cleaner of ADR 0023 drops sizes before the detector of B-331 sees the paragraph. Decide whether the cleaner marks such a paragraph before it drops the size, so that the hint can offer a heading for it even when it is long or not bold, and whether the size tells the level. Split from B-331 on 2026-12-10.
+
+Built as ADR 0187: the sizes are read before the paste is cleaned and kept in memory only, and the size tells the level.
 
 <!-- stanza: #phacs1ce0b -->
 ### B-345: Lead-in variant: a bold short description before a longer text, design and ADR first

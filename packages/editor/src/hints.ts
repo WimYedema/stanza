@@ -30,6 +30,7 @@ import { captionOwners, captionPositions } from './captions.js';
 import { blockStarts, diffBlocks } from './change-marks.js';
 import { changedBlocks } from './changed-blocks.js';
 import { RECORDS_META, type EditorRecords } from './record-sections.js';
+import { lineText } from './larger-lines.js';
 import { recordParts } from './records-source.js';
 import { typedReferencesIn } from './typed-references.js';
 import { CAPTION_NODE, RECORD_FIELDS_NODE, recordLineText } from './schema.js';
@@ -65,10 +66,17 @@ export interface EditorHint {
   readonly key: string;
 }
 
+/**
+ * The lines pasted in this session that were larger than the text around them, by their text, with
+ * the level their size gives (ADR 0187). A paragraph has no ID when it is pasted, so its text it is.
+ */
+export type LargerTexts = ReadonlyMap<string, { readonly level?: HeadingLevel }>;
+
 interface State {
   /** The start positions of the top-level blocks that were touched in this session. */
   readonly touched: readonly number[];
   readonly dismissed: ReadonlySet<string>;
+  readonly larger: LargerTexts;
   readonly hints: readonly EditorHint[];
   readonly decorations: DecorationSet;
 }
@@ -78,6 +86,8 @@ interface Meta {
   readonly dismissed?: readonly string[];
   /** One more dismissed key. */
   readonly dismiss?: string;
+  /** Larger lines that were pasted, with those there are. */
+  readonly larger?: LargerTexts;
   /** The keys of rows have changed: look again. */
   readonly refresh?: true;
 }
@@ -240,6 +250,7 @@ function detect(
   records: EditorRecords | undefined,
   rowKeys: ReadonlyMap<string, string>,
   title: TitleHintContext | undefined,
+  larger: LargerTexts,
 ): EditorHint[] {
   if (touched.length === 0) return [];
   const starts = blockStarts(doc);
@@ -256,7 +267,13 @@ function detect(
   const blocks = blocksOf(doc, read);
   const context = recordContext(doc, typed, records);
   const found = [
-    ...findHints(blocks, stylesheet, only, (index) => isRecordHeadingAt(blocks, context, index)),
+    ...findHints(
+      blocks,
+      stylesheet,
+      only,
+      (index) => isRecordHeadingAt(blocks, context, index),
+      (index) => larger.get(lineText(doc.child(index).textContent)),
+    ),
     ...findRecordHints(blocks, context, only),
     ...(title === undefined ? [] : findTitleHints(blocks, stylesheet, title, only)),
   ];
@@ -463,6 +480,7 @@ export function documentHints(state: EditorState): readonly DocumentHint[] {
     records,
     rowKeys,
     title,
+    hintsKey.getState(state)?.larger ?? new Map(),
   );
   return all.map((hint) => {
     const text =
@@ -508,6 +526,10 @@ export function keptDismissals(doc: EditorNode, keys: readonly string[]): string
     return at > 0 && present.has(key.slice(at + 1));
   });
 }
+
+/** Says on a transaction which larger lines were pasted. */
+export const tellLargerLines = (tr: Transaction, larger: LargerTexts): Transaction =>
+  tr.setMeta(hintsKey, { larger } satisfies Meta);
 
 /** A transaction that looks for hints again, as after the keys of the rows have changed. */
 export const refreshHints = (state: EditorState): Transaction =>
@@ -743,6 +765,7 @@ export const Hints = Extension.create<HintsOptions>({
           init: (_config, state) => ({
             touched: [],
             dismissed: new Set(),
+            larger: new Map(),
             hints: [],
             decorations: DecorationSet.create(state.doc, []),
           }),
@@ -751,6 +774,10 @@ export const Hints = Extension.create<HintsOptions>({
             let { touched, dismissed } = previous;
             if (meta?.dismissed !== undefined) dismissed = new Set(meta.dismissed);
             if (meta?.dismiss !== undefined) dismissed = new Set([...dismissed, meta.dismiss]);
+            const larger =
+              meta?.larger === undefined
+                ? previous.larger
+                : new Map([...previous.larger, ...meta.larger]);
             if (tr.docChanged) {
               touched = replacing()
                 ? touchedAfterReplace(oldState.doc, state.doc, touched)
@@ -774,15 +801,17 @@ export const Hints = Extension.create<HintsOptions>({
                     records(),
                     rowKeys(),
                     titleMatter(),
+                    larger,
                   )
                 : previous.hints;
             if (hints.length === 0 && previous.hints.length === 0) {
-              return { touched, dismissed, hints, decorations: previous.decorations };
+              return { touched, dismissed, larger, hints, decorations: previous.decorations };
             }
             if (hints === previous.hints && !tr.selectionSet) return { ...previous, touched };
             return {
               touched,
               dismissed,
+              larger,
               hints,
               decorations: draw(state.doc, hints, state.selection.head, opener),
             };
