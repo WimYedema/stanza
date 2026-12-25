@@ -369,3 +369,24 @@ Seen in Word by the product owner, 25-12-2026, in a document that Stanza built w
 - **Group rows and a total row in a table written by hand** look as they should.
 
 So group rows need one property, "keep with next", and merged cells suit groups that are short. Not noted: whether it was Word desktop or Word online. Not yet tried: a screen reader.
+
+<!-- stanza: #9617wmyx9q -->
+## PDF with Typst
+
+Backlog item 159, 2026-12-25. A small report was compiled with `typst-ts-web-compiler` 0.7.0, which holds Typst 0.14.2 as WebAssembly, in Node, with the font files given to it: a table of contents, a heading, a table of 60 rows, a header, a footer with "Page 1 of 2", and an SVG.
+
+- **The same input gives the same bytes,** in two runs some seconds apart, with the date set in the source. The ID of the file is made from its content.
+- **The header row of the table repeats** on the next page, and the page numbers in the table of contents and the footer are right without a second step.
+- **The fonts are embedded,** also in the SVG, and the PDF is tagged by default.
+- **Time and size:** about 0.3 seconds for loading two compilers and building twice. The module is 28 MB, 10.8 MB compressed with gzip.
+
+Not tried: covers, cell styles, notes, exact line heights, a font that is missing, a long document, and the PDF in a screen reader.
+
+<!-- stanza: #dgfn2cj8z9 -->
+## A chart in Word without a drawn fallback
+
+Backlog item 185, 2026-12-25. A DOCX with an SVG of two bars, a line and a word, and beside it a PNG of one pixel, so that it shows which of the two is used.
+
+- **LibreOffice 24.2 draws the SVG,** sharp and with its text.
+
+Not yet seen in Word desktop, Word online or Word for Mac.
