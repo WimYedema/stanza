@@ -325,3 +325,26 @@ The numbers of T-23 in Word desktop, Word online and LibreOffice, looked at by t
 - **With the unit after it, that form still lines up in Word online**, the fifth variant of `scripts/spike-samples.mjs`: the decimal marks within 2 pixels in Calibri and on the same pixel in Aptos and Arial, and the units end together. Word online's Editor underlines some of the padded values in blue, as a check of spacing; it changes nothing in the file and does not print.
 
 So a value is written as its digits, its padding, a zero-width no-break space, and then the unit if it has one, in every row: the one form that lines up in Word desktop, Word online and LibreOffice. Not yet seen: the form with the unit in Word desktop and LibreOffice, which line up every form with figure spaces, and a screen reader.
+
+<!-- stanza: #57a2gam1w3 -->
+## Long tables with groups in Word
+
+Backlog item 205, 2026-12-24. Five files with long tables, four of them of 106 records in five groups, one of them longer than a page, written with the `docx` library by `scripts/spike-samples.mjs`: a group row across the table above each group, or the group in one merged cell beside its rows, each with and without "keep with next". The fifth has groups of one record, so that a group row falls on the last line of a page. All have a repeated header row, rows kept whole (ADR 0012) and a last row for a total.
+
+Seen in LibreOffice 24.2:
+
+- **The header row repeats** on every page in every form, also where a merged cell crosses the page.
+- **A merged cell crosses a page without harm.** Its border is drawn on both pages and no row is lost or split. Rows are kept whole one by one; a merged cell does not make its rows one block.
+- **The name of the group is only on its first page.** On the next pages the merged cell is empty, so a group of three pages has two pages that do not say which group they show. No property of a merged cell repeats its text.
+- **"Keep with next" on the rows of a merged group** moves a group that fits on a page to the next page whole. That leaves up to half a page empty here. A group longer than a page starts on a new page and breaks as before.
+- **A group row can be left alone at the bottom of a page.** "Keep with next" on its paragraph prevents it: the group row then goes to the next page with its first record.
+- **A group row does not repeat** on the next page of its group either.
+- **A last row that spans columns** is drawn as any other row.
+
+Seen in Word by the product owner, 25-12-2026, in a document that Stanza built with the groups of ADR 0184, with 108 parts in five groups and 60 groups of one record:
+
+- **Word agrees with LibreOffice.** The header row repeats on every page, with group rows and with merged cells. No group row is the last row of a page. A merged cell that goes on to the next page looks right.
+- **The empty merged cell on the next pages is acceptable**, though a repeated name would be nicer. Word has no property for it, and a build cannot write the name again itself, since only Word knows where a page ends.
+- **Group rows and a total row in a table written by hand** look as they should.
+
+So group rows need one property, "keep with next", and merged cells suit groups that are short. Not noted: whether it was Word desktop or Word online. Not yet tried: a screen reader.
