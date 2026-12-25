@@ -619,8 +619,10 @@ const CELL_ALIGNMENTS = {
   right: AlignmentType.RIGHT,
 } as const;
 
-/** What the groups of a table do to a cell (ADR 0184): a group row, or a part of a merged cell. */
-interface CellGroup {
+/** What the row or the group of a cell does to it (ADR 0184): a group row, or a part of a merged cell. */
+interface CellPlace {
+  /** Whether the row is kept on the page of the next one. */
+  readonly keepNext?: boolean;
   /** The number of columns that the cell of a group row goes across. */
   readonly across?: number;
   readonly format?: GroupRowFormat;
@@ -636,10 +638,13 @@ function tableCell(
   path: string,
   runContext?: RunContext,
   align: ColumnAlign = 'default',
-  { across, format, merge }: CellGroup = {},
+  { across, format, merge, keepNext }: CellPlace = {},
 ): TableCell {
   // The alignment of the column (ADR 0154) is the paragraphs' own; their lists keep their style's.
-  const aligned = align === 'default' ? {} : { alignment: CELL_ALIGNMENTS[align] };
+  const aligned = {
+    ...(align === 'default' ? {} : { alignment: CELL_ALIGNMENTS[align] }),
+    ...(keepNext === true ? { keepNext } : {}),
+  };
   // The look of the value (ADR 0181): Word has no styles for cells, so its color is the cell's own.
   const look =
     cell.style === undefined ? undefined : resolveCellStyle(context.stylesheet, cell.style);
@@ -770,6 +775,8 @@ function buildTable(
         `${path}.header[${String(column)}]`,
         runContext,
         table.align?.[column],
+        // A header that repeats is never alone on a page; another is kept with its first row (B-491).
+        { keepNext: header?.repeat !== true && table.rows.length > 0 },
       ),
     ),
   });

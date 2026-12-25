@@ -495,6 +495,9 @@ describe('exportDocx tables', () => {
     ).stylesheet;
     const { documentXml } = await build(TABLE, sheet);
     expect(documentXml).not.toContain('<w:tblHeader');
+    // It is kept with the first row, so that it does not end a page alone (B-491).
+    expect(documentXml.match(/<w:keepNext\/>/g)).toHaveLength(2);
+    expect((await build(TABLE)).documentXml).not.toContain('<w:keepNext/>');
   });
 
   it('writes the table style from the resolved stylesheet', async () => {
