@@ -1680,8 +1680,11 @@ The page number of a heading, figure or table in the text, "see page 12", as `st
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-24
 
 Two loose ends of figures found in review (PR #16): the editor gets the images of a document as data URLs within one budget for the whole document, so a picked image that fits on its own can be left out on reload with "not shown" and no message; warn when an image is left out, or send images in parts. And the reference list shows a reference with computed text in a heading by its label, where the page and the table of contents show its number; use the drawn text there too.
+
+Built: the host names the images that do not fit in its message, and the editor says which they are, that the images of the document are too large together, and that the DOCX has them all. The reference list shows the text of a heading or caption as it is drawn, and finds it by that text.
 
 <!-- stanza: #t4bcqbp8xk -->
 ### B-462: Easily re-order rows/columns in a table
