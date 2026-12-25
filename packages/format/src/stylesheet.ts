@@ -324,17 +324,20 @@ function readTableStyle(map: Data, path: string, report: Report): TableStyle {
     }
   }
 
-  if (map['group-row'] !== undefined) {
-    const here = join(path, 'group-row');
-    const row = asMap(map['group-row'], here, report);
-    if (row !== undefined) {
-      checkKeys(row, propertyKeys('group-row'), here, report);
-      const background = readColor(row, 'background', here, report);
-      style.groupRow = {
-        text: readText(row, here, report),
-        ...(background !== undefined ? { background } : {}),
-      };
-    }
+  for (const [key, prop] of [
+    ['group-row', 'groupRow'],
+    ['footer-row', 'footerRow'],
+  ] as const) {
+    if (map[key] === undefined) continue;
+    const here = join(path, key);
+    const row = asMap(map[key], here, report);
+    if (row === undefined) continue;
+    checkKeys(row, propertyKeys(key), here, report);
+    const background = readColor(row, 'background', here, report);
+    style[prop] = {
+      text: readText(row, here, report),
+      ...(background !== undefined ? { background } : {}),
+    };
   }
 
   if (map['banded-rows'] !== undefined) {

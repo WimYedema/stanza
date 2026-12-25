@@ -23,6 +23,7 @@ import { planInsertCaption, selectedFigure } from './commands/figures.js';
 import { selectedView } from './commands/blocks.js';
 import { isRefusal } from './commands/plan.js';
 import { planTable } from './commands/tables.js';
+import { rowKindOf } from './marked-rows.js';
 import { numberSuggestionsAt } from './number-suggestions.js';
 import { ownKeyColumnOf } from './own-keys.js';
 import { RECORD_OFFER_CLASS } from './record-sections.js';
@@ -186,10 +187,13 @@ export function holdsTextAlone(
 const bodyRows = (table: EditorNode): number =>
   table.childCount - (firstRowIsHeader(table) ? 1 : 0);
 
-/** Whether an empty row at `index` may be taken away: not the header, the only body row or a form's. */
+/** Whether an empty row at `index` may be taken away: not the header, the footer, the only body row or a
+ * form's. */
 function removable(table: EditorNode, index: number): boolean {
   if (table.attrs['form'] != null) return false;
   if (index === 0 && firstRowIsHeader(table)) return false;
+  // Without it, the row above would be the footer (ADR 0184).
+  if (rowKindOf(table, index) === 'footer') return false;
   return bodyRows(table) > 1;
 }
 

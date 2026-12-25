@@ -9,7 +9,7 @@ import {
   type BreakStyle,
   type CellStyle,
   type ColorValue,
-  type GroupRow,
+  type RowLook,
   type HeaderRow,
   type NoteStyle,
   type BandedRows,
@@ -158,7 +158,7 @@ function mergeBorders(layers: readonly (TableBorders | undefined)[]): TableBorde
   return defined.length === 0 ? undefined : merge(defined, {});
 }
 
-/** The header row or the group row of a table style, property by property. */
+/** The header, group or footer row of a table style, property by property. */
 function mergeRows(layers: readonly (HeaderRow | undefined)[]): HeaderRow | undefined {
   const defined = layers.filter((layer) => layer !== undefined);
   if (defined.length === 0) return undefined;
@@ -183,6 +183,7 @@ export function resolveTableStyle(
   const border = mergeBorders(result.chain.map((style) => style.border));
   const headerRow = mergeRows(result.chain.map((style) => style.headerRow));
   const groupRow = mergeRows(result.chain.map((style) => style.groupRow));
+  const footerRow = mergeRows(result.chain.map((style) => style.footerRow));
   const banded = result.chain
     .map((style) => style.bandedRows)
     .filter((layer): layer is BandedRows => layer !== undefined);
@@ -203,6 +204,7 @@ export function resolveTableStyle(
     ...(border !== undefined ? { border } : {}),
     ...(headerRow !== undefined ? { headerRow } : {}),
     ...(groupRow !== undefined ? { groupRow } : {}),
+    ...(footerRow !== undefined ? { footerRow } : {}),
     ...(bandedRows !== undefined ? { bandedRows } : {}),
     ...(cellPaddingPt !== undefined ? { cellPaddingPt } : {}),
     ...(spaceAfterPt !== undefined ? { spaceAfterPt } : {}),
@@ -211,10 +213,13 @@ export function resolveTableStyle(
   };
 }
 
-/** The look of the group rows of a table style (ADR 0184): bold unless the style says otherwise. */
-export const groupRowLook = (style: Pick<TableStyle, 'groupRow'> | undefined): GroupRow => ({
-  ...style?.groupRow,
-  text: { bold: true, ...style?.groupRow?.text },
+/** The look of a marked row of a table style (ADR 0184): bold unless the style says otherwise. */
+export const rowLook = (
+  style: Pick<TableStyle, 'groupRow' | 'footerRow'> | undefined,
+  row: 'groupRow' | 'footerRow',
+): RowLook => ({
+  ...style?.[row],
+  text: { bold: true, ...style?.[row]?.text },
 });
 
 /**

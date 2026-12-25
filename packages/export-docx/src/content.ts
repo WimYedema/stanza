@@ -26,6 +26,8 @@ import {
   resolveCellStyle,
   resolveNoteStyle,
   resolveTableStyle,
+  rowLook,
+  tableRowKinds,
   isSpaceToFill,
   DEFAULT_FILL_HEIGHT_PT,
   type Block,
@@ -788,8 +790,17 @@ function buildTable(
     table.form === undefined && row.some((cell, column) => isSpaceToFill(table, cell, column));
   const { groups } = table;
   const starts = new Set(groups?.starts);
-  const groupFormat =
-    groups?.as === 'rows' ? context.groupRows.format(styleName, cellStyle) : undefined;
+  const kinds = tableRowKinds(table);
+  const groupFormat = kinds.includes('group')
+    ? context.groupRows.format(styleName, cellStyle)
+    : undefined;
+  const hasFooter = kinds.includes('footer');
+  // The look of the footer row is in the table style; marks in it are worked out against it.
+  const footerContext: RunContext = {
+    id: `${wordStyleId(styleName)}Footer`,
+    name: `${wordStyleName(styleName, context.stylesheet.tableStyles.get(styleName)?.label)} Footer`,
+    base: rowLook(resolved, 'footerRow').text,
+  };
   const groupRow = (row: readonly TableCellBlock[], rowIndex: number): TableRow =>
     new TableRow({
       cantSplit: true,
@@ -810,7 +821,7 @@ function buildTable(
         ),
     });
   const rows = table.rows.map((row, rowIndex) =>
-    groups?.as === 'rows' && starts.has(rowIndex)
+    kinds[rowIndex] === 'group'
       ? groupRow(row, rowIndex)
       : new TableRow({
           cantSplit: true,
@@ -823,7 +834,11 @@ function buildTable(
               width(column),
               context,
               `${path}.rows[${String(rowIndex)}][${String(column)}]`,
-              column === 0 && table.headerColumn === true ? runContext : undefined,
+              kinds[rowIndex] === 'footer'
+                ? footerContext
+                : column === 0 && table.headerColumn === true
+                  ? runContext
+                  : undefined,
               table.align?.[column],
               groups?.as === 'cells' && column === 0
                 ? { merge: starts.has(rowIndex) ? 'start' : 'continue' }
@@ -836,6 +851,7 @@ function buildTable(
     style: wordStyleId(styleName),
     tableLook: {
       firstRow: hasHeader,
+      lastRow: hasFooter,
       firstColumn: table.headerColumn === true && header !== undefined,
       noHBand: resolved?.bandedRows === undefined,
       noVBand: true,

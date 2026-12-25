@@ -233,7 +233,14 @@ describe('showing a table style', () => {
 
   it('has the groups of a table style, and no marks', () => {
     const groups = [...new Set(specsOf('table-style', 'tables').map((spec) => spec.group))];
-    expect(groups).toEqual(['Table', 'Borders', 'Header row', 'Group row', 'Banded rows']);
+    expect(groups).toEqual([
+      'Table',
+      'Borders',
+      'Header row',
+      'Group row',
+      'Footer row',
+      'Banded rows',
+    ]);
     expect(root.querySelectorAll('.mark-row')).toHaveLength(0);
   });
 
@@ -481,8 +488,9 @@ describe('a part of a table style (ADR 0107)', () => {
     panel.show(entry('table-grid'), stylesheet, { part: 'header-row' });
     expect(links()).toEqual([
       'Table: cell style body, cell padding 4 pt',
-      expect.stringMatching(/^Group row: /),
+      'Group row: bold',
       'Banded rows: odd pale',
+      'Footer row: bold',
       'Borders: outer 0.75 pt brand, inside horizontal 0.5 pt rule, inside vertical 0.5 pt brand',
       'Cell text: the style body',
     ]);

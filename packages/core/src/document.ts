@@ -112,6 +112,10 @@ export interface Table extends BlockBase {
    * Absent means none is.
    */
   readonly fill?: readonly ColumnFill[];
+  /** Each row with text only in its first cell is a group row, `group-rows` (ADR 0184). */
+  readonly groupRows?: true;
+  /** The last row is a footer, such as a total, `footer-row` in its annotation (ADR 0184). */
+  readonly footerRow?: true;
   /** The record type of its rows, `type="…"` in its annotation (ADR 0108). */
   readonly recordType?: string;
   /**

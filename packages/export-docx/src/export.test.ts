@@ -552,6 +552,22 @@ describe('exportDocx tables', () => {
     });
   });
 
+  it('writes group rows across the table and the footer in the look of the last row (ADR 0184)', async () => {
+    const { stylesXml, documentXml } = await build(
+      '<!-- stanza: group-rows footer-row -->\n| A | B |\n| --- | --- |\n| Design **now** |  |\n| b | 1 |\n| Total | 1 |\n',
+    );
+    expect(documentXml).toMatch(/<w:tblLook [^>]*w:lastRow="true"/);
+    expect(documentXml).toContain('<w:gridSpan w:val="2"/>');
+    expect(documentXml.match(/<w:pStyle w:val="TableGroupRow"\/>/g)).toHaveLength(1);
+    expect(styleXml(stylesXml, 'TableGroupRow')).toContain('<w:keepNext/>');
+    expect(styleXml(stylesXml, 'Table')).toContain(
+      '<w:tblStylePr w:type="lastRow"><w:rPr><w:b/><w:bCs/></w:rPr></w:tblStylePr>',
+    );
+    const plain = await build('| A |\n| --- |\n| b |\n');
+    expect(plain.documentXml).toMatch(/<w:tblLook [^>]*w:lastRow="false"/);
+    expect(plain.stylesXml).not.toContain('GroupRow');
+  });
+
   it('writes inherited properties into the derived table style and keeps it independent', async () => {
     const { stylesXml, documentXml } = await build(
       '<!-- stanza: .table-grid -->\n| A |\n| --- |\n| b |\n',
