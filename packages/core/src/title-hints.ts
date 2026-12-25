@@ -38,13 +38,17 @@ export interface MetaPatch {
   readonly fields?: Readonly<Record<string, string | readonly string[]>>;
 }
 
-/** The labels of the built-in properties, and the words authors type for them. */
+/**
+ * The labels of the built-in properties, and the words authors type for them. A typed version is the
+ * document's own, which a build shows in place of the one from Git (ADR 0153, B-485).
+ */
 export const BUILT_IN_TITLE_PROPERTIES: ReadonlyMap<string, TitleProperty> = new Map([
   ['title', { key: 'title', list: false }],
   ['author', { key: 'authors', list: true }],
   ['authors', { key: 'authors', list: true }],
   ['by', { key: 'authors', list: true }],
   ['classification', { key: 'classification', list: false }],
+  ['version', { key: 'field:version', list: false }],
 ]);
 
 /** A typed title is a line, not a paragraph. */

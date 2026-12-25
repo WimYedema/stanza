@@ -28,6 +28,8 @@ import {
   type WebviewMessage,
   type ZoomRequestView,
 } from '../shared/protocol.js';
+import { FollowedEdit, type FiledEdit } from './undone-files.js';
+import { applyOwnEdit, isOwnEdit } from './own-edits.js';
 import { buildHtml } from './html.js';
 import { recordsViews } from './records-views.js';
 import { declareVariantInProject, parseFix, type StylesheetSaves } from './declare-variant.js';
@@ -46,6 +48,7 @@ import { changeRecordForm, recordFormView } from './record-form.js';
 import { normalized, reviewText, type Review } from './review.js';
 import { ReviewRoundView } from './review-round-view.js';
 import { dismissedHints, hintsSeen, keepDismissedHints, keepHintsSeen } from './hint-dismissals.js';
+import { foldedSections, keepFoldedSections } from './folded-sections.js';
 import { keepKeysShown, keysShown } from './show-keys.js';
 import { ReviewThreads } from './review-threads.js';
 import { SentValues } from './sent-values.js';
@@ -98,8 +101,10 @@ export class EditorSession {
   private shown: Shown = 'nothing';
   /** A block to scroll to once the editor is shown. */
   private revealing: Place | undefined;
-  /** The last change of the document was an undo or a redo. */
-  private undoing = false;
+  /** Whether another editor or a tool changed the document since its text was last sent. */
+  private changedOutside = false;
+  /** The edits of this document that project files were written with, to follow Undo (B-489). */
+  private readonly filed: FollowedEdit[] = [];
   private root: vscode.Uri | undefined;
   private watched: string | undefined;
   /**
@@ -172,10 +177,19 @@ export class EditorSession {
       }),
       vscode.workspace.onDidChangeTextDocument((event) => {
         if (event.document.uri.toString() === this.document.uri.toString()) {
-          this.undoing =
+          // What the person undoes or redoes, or Stanza writes, is not news to them (ADR 0062).
+          // An event without changes tells that the file is saved or not, as one follows an undo.
+          const undone =
             event.reason === vscode.TextDocumentChangeReason.Undo ||
             event.reason === vscode.TextDocumentChangeReason.Redo;
+          if (event.contentChanges.length > 0 && !undone && !isOwnEdit(event.document)) {
+            this.changedOutside = true;
+          }
           this.enqueue(() => this.onDocumentChanged());
+          if (undone && this.filed.length > 0) {
+            const text = this.text();
+            this.enqueue(() => this.followUndo(text));
+          }
         }
         if (isProjectFile(event.document.fileName)) this.scheduleRefresh();
       }),
@@ -334,6 +348,9 @@ export class EditorSession {
         return;
       case 'show-keys':
         await keepKeysShown(this.context.workspaceState, message.shown);
+        return;
+      case 'folded-sections':
+        await keepFoldedSections(this.context.workspaceState, message.kinds);
         return;
       case 'zoom-shown':
         this.zoomShown = { zoom: message.zoom, percent: message.percent };
@@ -516,7 +533,7 @@ export class EditorSession {
     );
     // The change that comes back from VS Code for this edit is the editor's own, and is not sent on.
     this.fromWebview = fromEditor ? text : undefined;
-    if (!(await vscode.workspace.applyEdit(workspaceEdit))) {
+    if (!(await applyOwnEdit(this.document.uri, workspaceEdit, text))) {
       this.fromWebview = undefined;
       this.log.appendLine('The edit of the document was not applied.');
       await this.onDocumentChanged();
@@ -601,13 +618,25 @@ export class EditorSession {
     };
     const { table, name, label, fields, key } = message;
     const setup = { name, label, fields, ...(key !== undefined ? { key } : {}) };
-    // A type of the name that nothing uses, as Ctrl+Z after a table became data leaves it, is
-    // written again rather than refused (B-441).
+    // A type of the name that nothing uses, as an undo in another session leaves it, is written
+    // again rather than refused (B-441).
     const loaded = await this.diagnostics.load(root);
     const replacing =
       (loaded.settings?.recordTypes ?? []).some((type) => type.name === name) &&
       recordTypeUses(loaded, name).length === 0;
-    if (!(await makeTableData(root, edited, { id: table }, setup, reread, replacing))) return;
+    if (
+      !(await makeTableData(
+        root,
+        edited,
+        { id: table },
+        setup,
+        reread,
+        this.filing(root, name, table),
+        replacing,
+      ))
+    ) {
+      return;
+    }
     await reread();
   }
 
@@ -663,8 +692,46 @@ export class EditorSession {
           : {}),
       };
     }
-    if (!(await makeSectionData(root, edited, under, typing, reread))) return;
+    const type = typing.kind === 'new' ? typing.name : typing.recordType.name;
+    const filed = this.filing(root, type);
+    if (!(await makeSectionData(root, edited, under, typing, reread, filed))) return;
     await reread();
+  }
+
+  /**
+   * Keeps an edit that made the type `name`, and the files written with it, to follow Undo
+   * (B-489). The files stay when something but the edited table, if it is one, uses the type.
+   */
+  private filing(root: vscode.Uri, name: string, table = '') {
+    return (edit: Omit<FiledEdit, 'root' | 'used'>): FollowedEdit => {
+      const followed = new FollowedEdit({
+        ...edit,
+        root,
+        used: async () => {
+          const project = await this.diagnostics.load(root);
+          const path = this.where()?.own ?? '';
+          const { document } = parseDocument(this.text());
+          return otherUsesOfType(project, name, { path, document, table }) > 0;
+        },
+      });
+      this.filed.push(followed);
+      return followed;
+    };
+  }
+
+  /** After an undo or a redo: the project files written with the edit follow it (B-489). */
+  private async followUndo(text: string): Promise<void> {
+    const root = this.root;
+    if (root === undefined) return;
+    for (const edit of this.filed) {
+      const followed = await edit.follow(text);
+      if (followed === undefined) continue;
+      await this.diagnostics.refresh(root);
+      await this.refresh();
+      if (followed.reason !== undefined) {
+        void vscode.window.showWarningMessage(`Stanza: ${followed.reason}`);
+      }
+    }
   }
 
   /**
@@ -770,6 +837,8 @@ export class EditorSession {
 
   private async onDocumentChanged(): Promise<void> {
     const text = this.text();
+    const mark = this.changedOutside;
+    this.changedOutside = false;
     if (text === this.fromWebview) return;
     this.fromWebview = undefined;
     const review = reviewText(text);
@@ -778,11 +847,10 @@ export class EditorSession {
       return;
     }
     if (this.shown === 'editor') {
-      // What the person undoes or redoes is not news to them (ADR 0062).
       await this.post({
         type: 'external-text',
         text: review.text,
-        ...(this.undoing ? { mark: false } : {}),
+        ...(mark ? {} : { mark: false }),
       });
       await this.round.post(undefined, false);
     } else await this.sendInit();
@@ -890,8 +958,9 @@ export class EditorSession {
     sent.remember('records', records);
     sent.remember('dataSets', dataSets);
     sent.forget('images');
-    sent.remember('figureImages', {});
+    sent.remember('figureImages', { urls: {}, dropped: [] });
     const dismissed = dismissedHints(this.context.workspaceState, this.document.uri);
+    const folded = foldedSections(this.context.workspaceState);
     // The kinds of hint new since this person last opened the document (ADR 0152).
     const version = this.version();
     const newKinds = newHintKinds(
@@ -915,6 +984,7 @@ export class EditorSession {
       ...(dismissed.length > 0 ? { dismissedHints: dismissed } : {}),
       ...(others.length > 0 ? { otherHeadings: others } : {}),
       ...(keysShown(this.context.workspaceState) ? { showKeys: true } : {}),
+      ...(folded.length > 0 ? { foldedSections: folded } : {}),
       ...(newKinds.length > 0 ? { newHints: { version, kinds: [...newKinds] } } : {}),
     });
     await this.postImages(configuration.images);
@@ -1023,14 +1093,18 @@ export class EditorSession {
   /** Sends the images of the figures of this document when they differ from those sent last. */
   private async postFigureImages(loaded: LoadedProject, own: string): Promise<void> {
     const document = loaded.documents.find((entry) => entry.path === own)?.document;
-    const urls = figureImageUrls(
+    const { urls, dropped } = figureImageUrls(
       document,
       own,
       loaded.figureImages,
       MAX_TEXT_LENGTH,
       loaded.diagramPictures,
     );
-    await this.postChanged('figureImages', urls, { type: 'figure-images', images: urls });
+    await this.postChanged(
+      'figureImages',
+      { urls, dropped },
+      { type: 'figure-images', images: urls, ...(dropped.length > 0 ? { dropped } : {}) },
+    );
   }
 
   /** The headings of the other documents, for the list of references, when they changed (B-125). */

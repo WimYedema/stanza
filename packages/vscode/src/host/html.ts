@@ -192,12 +192,18 @@ ${CHROME_CSS}
   #inspector button.inspector-more { margin-top: 8px; color: var(--vscode-textLink-foreground, #3794ff); }
   #inspector button.inspector-fold:focus-visible, #inspector button.inspector-more:focus-visible {
     outline: 1px solid var(--vscode-focusBorder, #007fd4); }
-  #inspector .inspector-style-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  #inspector .inspector-style-line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; margin: 4px 0 8px; }
+  /* Edit style stands beside the list, not beside its label and list, and as tall (B-481). */
+  #inspector .inspector-style-line .inspector-field { margin: 0; }
+  #inspector .inspector-style-line select, #inspector .inspector-style-line button { box-sizing: border-box; height: 24px; }
   #inspector .inspector-document-link:hover { text-decoration: underline; }
   #inspector .inspector-level-link { display: inline; margin: 0; padding: 0; border: 0; background: transparent;
     color: var(--vscode-textLink-foreground, #3794ff); cursor: pointer; overflow-wrap: anywhere; }
   #inspector .inspector-level-link:hover { text-decoration: underline; }
   #cover, #title-block, #header, #footer { cursor: pointer; }
+  /* After a title block the first block of the text can start a new page too (B-419). */
+  #title-block:not([hidden]) + #editor .stanza-new-page:first-child::before { display: block; }
+  #title-block:not([hidden]) + #editor .stanza-new-page-tight:first-child { margin-top: 14pt; }
   /* Title matter written on the page (ADR 0143): a field takes the look of its entry. */
   .title-field { cursor: text; outline: none; border-radius: 2px; min-width: 1ch; display: inline-block;
     box-shadow: inset 0 -1px 0 color-mix(in srgb, currentColor 25%, transparent); }

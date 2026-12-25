@@ -127,6 +127,8 @@ export function sheetCss(template: PageTemplate): string {
   min-height: ${pt(heightPt)};
   padding: ${pt(topPt)} ${pt(rightPt)} ${pt(bottomPt)} ${pt(leftPt)};
   ${TEXT_WIDTH_VARIABLE}: ${pt(widthPt - leftPt - rightPt)};
+  --stanza-margin-left: ${pt(leftPt)};
+  --stanza-margin-right: ${pt(rightPt)};
 }
 #desk.paper .band { left: ${pt(leftPt)}; right: ${pt(rightPt)}; }
 #desk.paper #header { top: ${band(topPt, template.header?.distancePt)}; }

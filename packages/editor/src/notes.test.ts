@@ -117,6 +117,26 @@ describe('notes in the editor (ADR 0157)', () => {
     expect(written()).not.toContain('[!');
   });
 
+  it('is left with Enter in its empty last paragraph, as a list is (B-478)', () => {
+    openTyping('> [!NOTE]\n> Mind the step.\n');
+    const v = view();
+    v.dispatch(v.state.tr.setSelection(TextSelection.atEnd(v.state.doc)));
+    press('Enter');
+    expect(v.state.doc.childCount).toBe(1);
+    press('Enter');
+    expect(v.state.doc.children.map((node) => node.type.name)).toEqual(['note', 'paragraph']);
+    v.dispatch(v.state.tr.insertText('After.'));
+    expect(written()).toBe('> [!NOTE]\n> Mind the step.\n\nAfter.\n');
+  });
+
+  it('becomes a paragraph with Enter when it holds nothing', () => {
+    openTyping('> [!NOTE]\n> x\n');
+    const v = view();
+    v.dispatch(v.state.tr.delete(2, 3));
+    press('Enter');
+    expect(v.state.doc.children.map((node) => node.type.name)).toEqual(['paragraph']);
+  });
+
   it('inserts a note, and changes the kind of the note the cursor is in', () => {
     const current = open('Text.\n');
     expect(current.run({ type: 'insert-note', kind: 'tip' })).toEqual({ ok: true });

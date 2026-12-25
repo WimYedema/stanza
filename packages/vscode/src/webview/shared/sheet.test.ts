@@ -39,6 +39,8 @@ describe('sheetCss', () => {
     expect(css).toContain('min-height: 792pt;');
     expect(css).toContain('padding: 54pt 90pt 54pt 90pt;');
     expect(css).toContain('#desk.paper .band { left: 90pt; right: 90pt; }');
+    // What the line of a new page crosses (B-419).
+    expect(css).toContain('--stanza-margin-left: 90pt;');
     // The distance to the edge of Word, kept inside a small margin.
     expect(css).toContain('#desk.paper #header { top: 27pt; }');
   });

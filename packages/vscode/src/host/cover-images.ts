@@ -8,6 +8,7 @@ import {
   type ImageAsset,
   type NodeId,
 } from '@stanza/core';
+import type { DroppedImage } from '../shared/protocol.js';
 
 /**
  * The images of the covers and title blocks as data URLs, by path, for the sheet of the editor
@@ -24,10 +25,21 @@ export function imageDataUrls(
   return urls;
 }
 
+/** Why an image of a document does not reach the editor, and that the build still has it. */
+export const IMAGES_TOO_LARGE =
+  'the images of this document are too large together for the editor; the DOCX has them all';
+
+/** The images that fit in a message to the editor, and those left out of it. */
+export interface FigureImageUrls {
+  readonly urls: Readonly<Record<string, string>>;
+  readonly dropped: readonly DroppedImage[];
+}
+
 /**
  * The images of the figures of a document as data URLs, by the `src` of each figure (ADR 0102),
  * and the stored pictures of its diagrams by `diagramImageKey` (ADR 0104). Images that would make
- * the message larger than `budget` characters are left out, and their figures show their alt text.
+ * the message larger than `budget` characters are left out, and their figures show their alt text;
+ * `dropped` names them, so that the editor can say so (B-250).
  */
 export function figureImageUrls(
   document: Document | undefined,
@@ -35,8 +47,9 @@ export function figureImageUrls(
   images: ReadonlyMap<string, ImageAsset>,
   budget: number,
   diagrams: ReadonlyMap<NodeId, DiagramPicture> = new Map(),
-): Readonly<Record<string, string>> {
+): FigureImageUrls {
   const urls: Record<string, string> = {};
+  const dropped = new Map<string, DroppedImage>();
   let used = 0;
   for (const block of document?.blocks ?? []) {
     if (block.type !== 'figure') continue;
@@ -55,9 +68,14 @@ export function figureImageUrls(
       key = block.src;
       url = `data:image/${image.format};base64,${Buffer.from(image.bytes).toString('base64')}`;
     }
-    if (urls[key] !== undefined || used + url.length > budget) continue;
+    if (urls[key] !== undefined) continue;
+    if (used + url.length > budget) {
+      const name = isDiagram(block) ? `the diagram "${block.alt}"` : key;
+      dropped.set(key, { key: name, reason: IMAGES_TOO_LARGE });
+      continue;
+    }
     used += url.length;
     urls[key] = url;
   }
-  return urls;
+  return { urls, dropped: [...dropped.values()] };
 }

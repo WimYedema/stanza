@@ -320,6 +320,16 @@ describe('pasting into the editor', () => {
     expect(notices).toEqual([]);
   });
 
+  it('makes a paragraph of each line of plain text, and none between them (B-483)', () => {
+    const lines = ['| Name | Date |', '| --- | ---: |', '| Ann | 2026-01-02 |'];
+    for (const end of ['\n', '\r\n']) {
+      const current = open(paragraph(''));
+      current.view.pasteText(lines.join(end));
+      expect(blocks(current).map((node) => node.textContent)).toEqual(lines);
+      current.destroy();
+    }
+  });
+
   it('keeps a pasted stanza block with its body', () => {
     const current = open(paragraph(''));
     current.view.pasteHTML('<div data-stanza-kind="toc" data-stanza-text="depth: 2">toc</div>');

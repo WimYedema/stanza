@@ -61,9 +61,20 @@ import { checkCommand, runCommand, type CommandResult, type EditorCommand } from
 import { columnPlace, type ColumnPlace } from './commands/tables.js';
 import { TableEnter, TABLE_OFFER_CLASS, type TableColumnRequest } from './table-enter.js';
 import { editorContext, type EditorContext } from './context.js';
-import { ContextClasses, REFRESH_CLASSES, contextClassesKey } from './context-classes.js';
+import {
+  ContextClasses,
+  NEW_PAGE_CSS,
+  REFRESH_CLASSES,
+  contextClassesKey,
+} from './context-classes.js';
 import { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
-import { CAPTION_NUMBER_CLASS, CaptionNumbers, captionPositions, editorIndex } from './captions.js';
+import {
+  CAPTION_NUMBER_CLASS,
+  CAPTION_PLACEHOLDER_CLASS,
+  CaptionNumbers,
+  captionPositions,
+  editorIndex,
+} from './captions.js';
 import {
   SELECTION_PATH_CSS,
   SelectionPath,
@@ -446,6 +457,13 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 const CAPTION_CSS = `.${SCOPE_CLASS} .${CAPTION_NUMBER_CLASS} {
   user-select: none;
 }
+
+/* What to type in an empty caption, in the look of the empty fields of the title block. */
+.${SCOPE_CLASS} .${CAPTION_PLACEHOLDER_CLASS} {
+  opacity: 0.45;
+  pointer-events: none;
+  user-select: none;
+}
 `;
 
 export interface StanzaEditorOptions {
@@ -753,6 +771,7 @@ function compile(stylesheet: Stylesheet): { css: string; diagnostics: readonly D
             FIGURE_CSS(SCOPE_CLASS),
             CAPTION_CSS,
             SELECTION_PATH_CSS(SCOPE_CLASS),
+            NEW_PAGE_CSS(SCOPE_CLASS),
             BREAK_CSS(SCOPE_CLASS),
             NUMBER_REF_CSS(SCOPE_CLASS),
             PROPERTY_REF_CSS(SCOPE_CLASS),
