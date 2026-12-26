@@ -680,10 +680,25 @@ describe('table cells with paragraphs and lists', () => {
     const doc = inCell(paragraph('Body'), numbered('Item'));
     const plain = editorContext(select(doc, 'Body'), stylesheet);
     expect([plain.block, plain.inTable, plain.list]).toEqual(['table-cell', true, undefined]);
+    expect(plain.inOneTable).toBe(true);
     expect(plain.style).toBe('table');
     const listed = editorContext(select(doc, 'Item'), stylesheet);
     expect([listed.block, listed.inTable, listed.list]).toEqual(['paragraph', true, 'numbered']);
+    expect(listed.inOneTable).toBe(true);
     expect(editorContext(select(build(paragraph('x')), 'x'), stylesheet).inTable).toBe(false);
+    // A selection that leaves the table is not within one (ADR 0200).
+    const both = EditorState.create({
+      schema,
+      doc,
+      selection: TextSelection.create(doc, posOf(doc, 'Body'), doc.content.size - 1),
+    });
+    expect(editorContext(both, stylesheet).inOneTable).toBe(true);
+    const more = build(...(doc.content.toJSON() as object[]), paragraph('After'));
+    const beyond = TextSelection.create(more, posOf(more, 'Body'), posOf(more, 'After', 2));
+    expect(
+      editorContext(EditorState.create({ schema, doc: more, selection: beyond }), stylesheet)
+        .inOneTable,
+    ).toBe(false);
   });
 
   it('does not make a heading or a code block in a cell', () => {

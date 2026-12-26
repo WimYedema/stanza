@@ -11,7 +11,14 @@ import {
 } from '@stanza/editor';
 import type { RecordType, StyleName } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
-import { buildToolbar, describeContext, type ProjectList, type Toolbar } from './toolbar.js';
+import {
+  buildToolbar,
+  describeContext,
+  parseTextParts,
+  type BarPart,
+  type ProjectList,
+  type Toolbar,
+} from './toolbar.js';
 
 const STYLES_TEXT = readFileSync(
   join(
@@ -212,6 +219,7 @@ describe('the buttons', () => {
     expect(names).toEqual([
       'block',
       'marks',
+      'switch',
       'lists',
       'insert',
       'insert-menu',
@@ -741,7 +749,7 @@ describe('the labels of styles', () => {
       );
 
       other.setPosition({ block: 3, offset: 0 });
-      expect(shown(styles)).toContainEqual(['table-grid', 'Grid with lines']);
+      expect(shown(styles)).toContainEqual(['table-grid', 'Table: Grid with lines']);
     } finally {
       other.destroy();
     }
@@ -779,5 +787,156 @@ describe('the Character style menu (ADR 0167)', () => {
     );
     shown.refresh();
     expect(button('Character style').hidden).toBe(true);
+  });
+});
+
+describe('the part of the bar for a table (ADR 0200)', () => {
+  const TABLE = { block: 3, offset: 0 };
+  const TEXT_BLOCK = { block: 1, offset: 2 };
+  const group = (name: string): HTMLElement => {
+    const found = toolbar.querySelector<HTMLElement>(`[data-group="${name}"]`);
+    if (found === null) throw new Error(`No group ${name}.`);
+    return found;
+  };
+  const go = (place: { block: number; offset: number }): void => {
+    editor.setPosition(place);
+    shown.refresh();
+  };
+  const shownGroups = (): string[] =>
+    ['switch', 'lists', 'insert', 'table', 'app'].filter((name) => !group(name).hidden);
+  const [text, part] = [0, 1].map((at) => (): HTMLButtonElement => {
+    const found = group('switch').querySelectorAll('button')[at];
+    if (found === undefined) throw new Error('No switch.');
+    return found;
+  }) as [() => HTMLButtonElement, () => HTMLButtonElement];
+
+  it('takes the middle of the bar, and the ends stay', () => {
+    go(TEXT_BLOCK);
+    expect(shownGroups()).toEqual(['lists', 'insert', 'app']);
+    go(TABLE);
+    expect(shownGroups()).toEqual(['switch', 'table', 'app']);
+    expect([...group('table').querySelectorAll('button')].map((each) => each.textContent)).toEqual([
+      '+ Row below',
+      '+ Column after',
+      'Group row',
+      'Footer row',
+      '\u2212 Row',
+      '\u2212 Column',
+      '\u2212 Table',
+    ]);
+  });
+
+  it('has a switch that names both, says which is shown, and leaves the cursor', () => {
+    go(TABLE);
+    expect(group('switch').getAttribute('aria-label')).toBe('Buttons for');
+    expect([text(), part()].map((each) => [each.textContent, each.ariaPressed])).toEqual([
+      ['Text', 'false'],
+      ['Table', 'true'],
+    ]);
+    const before = editor.getPosition();
+    text().click();
+    expect(shownGroups()).toEqual(['switch', 'lists', 'insert', 'app']);
+    expect([text().ariaPressed, part().ariaPressed]).toEqual(['true', 'false']);
+    expect(editor.getPosition()).toEqual(before);
+    part().click();
+    expect(shownGroups()).toEqual(['switch', 'table', 'app']);
+  });
+
+  it('remembers the choice for the next table, and for the next session', () => {
+    go(TABLE);
+    text().click();
+    go(TEXT_BLOCK);
+    go(TABLE);
+    expect(shownGroups()).toContain('lists');
+
+    const bar = document.createElement('div');
+    document.body.append(bar);
+    let kept: readonly BarPart[] = ['table'];
+    const built = buildToolbar(bar, {
+      editor: () => editor,
+      answered,
+      ...hostCalls,
+      textParts: () => kept,
+      keepTextParts: (parts) => {
+        kept = parts;
+      },
+    });
+    built.refresh();
+    expect(bar.querySelector<HTMLElement>('[data-group="table"]')?.hidden).toBe(true);
+    bar.querySelectorAll<HTMLButtonElement>('[data-group="switch"] button')[1]?.click();
+    expect(kept).toEqual([]);
+    expect(parseTextParts(['table', 'other', 3])).toEqual(['table']);
+    expect(parseTextParts(undefined)).toEqual([]);
+  });
+
+  it('stays for a list in a cell, and is not there for a form, which can be deleted from More', () => {
+    editor.setDocument(
+      parseDocument(
+        '---\nstanza-format: 1\n---\n\n<!-- stanza: #tb00000004 form="note" -->\n| Name | Fire |\n| --- | --- |\n| Size | 3 |\n',
+      ).document,
+    );
+    go({ block: 0, offset: 0 });
+    expect(editor.getContext().inTable).toBe(true);
+    expect(shownGroups()).toEqual(['lists', 'insert', 'app']);
+    entry(menuOf(toolbar, 'More actions'), 'Delete table').click();
+    expect(answered).toHaveBeenCalledWith({ type: 'delete-table' }, { ok: true });
+  });
+
+  it('folds its buttons one by one after those of the document, adding and deleting a row last', () => {
+    go(TABLE);
+    const layOut = (width: number): void => {
+      Object.defineProperty(toolbar, 'clientWidth', { configurable: true, get: () => width });
+      Object.defineProperty(toolbar, 'scrollWidth', {
+        configurable: true,
+        get: () =>
+          [...toolbar.querySelectorAll('button, select')].filter(
+            (control) => control.closest('[hidden]') === null,
+          ).length * 60,
+      });
+      shown.fit();
+    };
+    const buttons = (): (string | null)[] =>
+      [...group('table').querySelectorAll('button')]
+        .filter((each) => !each.hidden)
+        .map((each) => each.textContent);
+    // 1 + 5 + 2 + 7 + 3 + 1 controls: 19.
+    layOut(16 * 60);
+    expect(shownGroups()).toEqual(['switch', 'table']);
+    expect(buttons()).toHaveLength(7);
+    layOut(14 * 60);
+    expect(buttons()).toEqual([
+      '+ Row below',
+      '+ Column after',
+      'Group row',
+      '\u2212 Row',
+      '\u2212 Column',
+    ]);
+    expect(toolbar.classList.contains('tight')).toBe(false);
+    const more = menuOf(toolbar, 'More actions').map(labelOf);
+    expect(more).toEqual(expect.arrayContaining(['Footer row', 'Delete table']));
+    expect(more).not.toContain('Delete row');
+    layOut(11 * 60);
+    expect(buttons()).toEqual(['+ Row below', '\u2212 Row']);
+    layOut(60);
+    expect(shownGroups()).toEqual(['switch']);
+    expect(toolbar.classList.contains('tight')).toBe(true);
+    expect(menuOf(toolbar, 'More actions').map(labelOf)).toContain('Add row below');
+    layOut(2000);
+    expect(buttons()).toHaveLength(7);
+  });
+
+  it('has a block list that names the style of the table, or what is selected', () => {
+    go(TABLE);
+    expect(lists().styles.selectedOptions[0]?.textContent).toBe('Table: default');
+    editor.setDocument(
+      parseDocument(
+        '---\nstanza-format: 1\n---\n\n<!-- stanza: #fg00000001 -->\n![A pump](p.png)\n\n<!-- stanza: #vw00000001 -->\n```stanza-view\ndata: risks\n```\n',
+      ).document,
+    );
+    for (const [block, name] of ['Figure', 'Table of risks'].entries()) {
+      go({ block, offset: 0 });
+      expect(lists().styles.disabled).toBe(true);
+      expect(lists().styles.selectedOptions[0]?.textContent).toBe(name);
+    }
   });
 });
