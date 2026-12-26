@@ -264,6 +264,22 @@ In any document, such as the first document of `new`.
 
 Expected: the five kinds of note are offered, Note first. Enter makes the paragraph a note in a frame, and one Ctrl+Z takes it back. "> 100 users" stays text. The file has `> [!WARNING]`, which reads as a note on GitHub. With the cursor in a note, the Properties tab and the toolbar offer only what applies to it: no Style section and no Paragraph menu whose choices do nothing. At step 7 the heading says Referred to by 1, and once it is deleted the Problems tab reports the broken reference in the note. At step 8 the cursor stops between the table and the note and after the note, and a word typed there starts a paragraph; the second Enter leaves the note for a new paragraph after it.
 
+<!-- stanza: #ezma88efnz -->
+### T-35: Write before, after and between blocks
+
+- items: B-497
+- where: VS Code
+- result: Not run
+
+In the folder `new`, in a new document. Take away what is in it, so that it starts with the table of step 1.
+
+1. With Table ▾, Empty table, add a table, and a caption with + Caption. Put the cursor at the start of the caption and press Up. Type a word.
+1. Press Ctrl+Z until the word is gone. Put the cursor at the start of the caption and press Enter.
+1. At the end of the document, make a code block with three backticks and Enter. Type a word in it and press Down. Type a word.
+1. Make a list right after a table, with no paragraph between them. From the first item press Up, and type a word.
+
+Expected: at steps 1, 3 and 4 a short blinking line shows where the cursor is, and the word becomes a paragraph there: before the caption, after the code block, and between the table and the list. At step 2 an empty paragraph comes before the caption, which keeps its text and the cursor. Nothing ever comes between the caption and its table.
+
 <!-- stanza: #ft96wrcqp2 -->
 ### T-12: A typed web address becomes a link
 
