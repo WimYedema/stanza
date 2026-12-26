@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Sorting and filtering a view by hand"
 type: "adr"
+decided: "2026-12-26"
 items:
   - "B-465"
 number: "0195"
@@ -10,7 +11,7 @@ packages:
   - "vscode"
 refines:
   - "0111"
-status: "Proposed"
+status: "Accepted"
 summary: "A click on a heading of a view sorts it on the page only, until Save to document writes the order and the filter to the view."
 topic: "Editor"
 ---
