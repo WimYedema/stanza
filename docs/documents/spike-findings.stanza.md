@@ -383,10 +383,20 @@ Backlog item 159, 2026-12-25. A small report was compiled with `typst-ts-web-com
 Not tried: covers, cell styles, notes, exact line heights, a font that is missing, a long document, and the PDF in a screen reader.
 
 <!-- stanza: #dgfn2cj8z9 -->
-## A chart in Word without a drawn fallback
+## A chart in Word
 
 Backlog item 185, 2026-12-25. A DOCX with an SVG of two bars, a line and a word, and beside it a PNG of one pixel, so that it shows which of the two is used.
 
 - **LibreOffice 24.2 draws the SVG,** sharp and with its text.
 
-Not yet seen in Word desktop, Word online or Word for Mac.
+The same in a second file, with a grey picture with a message as the PNG, seen by the product owner on 2026-12-26:
+
+- **Word desktop draws the SVG,** and its text looks good.
+- **Word online shows the PNG** and not the SVG, so its reader saw only the message. What stands beside the SVG has to be the chart itself. The diagrams of ADR 0104 have a real PNG already.
+
+Then two pictures were drawn from the shapes of the chart by a script of about 40 lines, with no browser:
+
+- **A PNG,** with the letters filled from the outlines in a font file. It takes 0.2 seconds at three times the size, and two runs give the same bytes.
+- **An EMF,** with the text as text.
+
+LibreOffice 24.2 shows both well when the SVG is taken out. Neither has been seen in Word yet, and nothing in Word for Mac.

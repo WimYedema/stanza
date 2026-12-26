@@ -13,6 +13,7 @@ packages:
   - "editor"
   - "vscode"
 refines:
+  - "0002"
   - "0102"
   - "0111"
 status: "Proposed"
@@ -23,7 +24,7 @@ topic: "Format and domain"
 <!-- stanza: #hd3n7c5a0e -->
 # Charts from data
 
-B-185. Refines ADR 0111, since a chart is another way to show a set, and ADR 0102, since it is a figure. What was tried is in `spike-findings`, "A chart in Word without a drawn fallback".
+B-185. Refines ADR 0111, since a chart is another way to show a set, ADR 0102, since it is a figure, and ADR 0002, for the licence of a font. What was tried is in `spike-findings`, "A chart in Word".
 
 <!-- stanza: #whyvazs318 -->
 ## Context
@@ -57,7 +58,7 @@ y: [planned, actual]
 
 **Stanza draws the SVG itself,** in `core`, as a pure function with rounded coordinates, so the same data gives the same bytes. It uses rectangles, lines, circles and text. The width of text is estimated, as for covers (ADR 0099). Bars lie on their side when their labels do not fit below them.
 
-**In the DOCX** the SVG is the picture. The PNG that Word needs beside it is one fixed picture that says a newer Word is needed. ADR 0104 draws a real one.
+**In the DOCX** the SVG is the picture, with a PNG of the same chart beside it, as a diagram has (ADR 0104). Word desktop shows the SVG, and Word online shows the PNG. Stanza draws the PNG too, from the same shapes, at three times the size. No browser is needed. Its text is in one font that ships with Stanza, so that every machine gives the same bytes. In Word online the text of a chart can therefore be in another font than the document.
 
 **In the editor** the chart is drawn on the page and changes with its data. The Properties tab has its set, kind, fields and filter, as for a view.
 
@@ -65,13 +66,16 @@ y: [planned, actual]
 ## Consequences
 
 - A chart is current at every build. GitHub shows its YAML.
-- A Word that cannot draw SVG shows the fixed picture. It has to be seen in Word desktop and Word online before this is built.
+- Stanza gets a small drawer of pixels of its own, a reader of font files and a font. Free fonts mostly have the SIL Open Font License, which ADR 0002 does not name. This ADR allows it, for fonts only.
+- Characters that the font does not have are missing in the PNG. A check says so.
 - Every kind of chart is code of our own, so the list stays short.
 
 <!-- stanza: #6ec1tq134w -->
 ## Alternatives considered
 
 - **A chart library, such as Vega-Lite.** Many kinds of chart, but a large dependency with a language of its own, and it needs the size of text from a browser or a canvas.
-- **A real PNG beside the SVG.** The usual library for it, resvg, has the MPL licence in its npm version, which ADR 0002 does not allow, and it needs the font files.
+- **One fixed PNG that asks for a newer Word.** The first idea here. Readers in Word online would see only that, as the product owner found on 2026-12-26.
+- **A library that makes the PNG from the SVG.** The usual one, resvg, has the MPL licence in its npm version, which ADR 0002 does not allow, and it needs a font too.
+- **An EMF beside the SVG,** the older drawing format of Windows. It is sharp at every size and needs no font or drawer of pixels. It replaces the PNG if Word online shows it well, which is still to be seen.
 - **A chart of Word itself.** The reader could edit it, but Word would lay it out in its own way, unlike the editor and the PDF.
 - **Sums and averages.** Useful, but then a chart shows numbers that are nowhere in the data. A script can write them as data (B-181).
