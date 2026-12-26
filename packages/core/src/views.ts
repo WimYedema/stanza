@@ -592,9 +592,16 @@ interface Column {
 /** Whether a value stands in a column, whose header can have its unit, or alone. */
 type ValuePlace = 'column' | 'alone';
 
+/**
+ * The fields of the columns of a view, in order: those it shows and its type has, without the one
+ * it groups by. The header row of `drawView` has a label for each.
+ */
+export const viewColumns = (view: ViewDefinition, type: RecordType): readonly string[] =>
+  shownFields(view, type).filter((name) => hasField(type, name));
+
 function columns(view: ViewDefinition, type: RecordType, options: DrawOptions): Column[] {
   const place = view.layout === 'grid' ? 'column' : 'alone';
-  return shownFields(view, type).flatMap((name) => columnsOf(name, type, options, place));
+  return viewColumns(view, type).flatMap((name) => columnsOf(name, type, options, place));
 }
 
 /** The column of a field, or none for a field the type does not have. */

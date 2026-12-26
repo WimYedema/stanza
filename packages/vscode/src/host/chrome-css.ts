@@ -21,20 +21,32 @@ export const CHROME_CSS = `
    * The buttons of the inspector, the bars and the notes, in the theme's colours. Through :where the
    * rule weighs no more than an element, so a button with a look of its own, such as a link, keeps it.
    */
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel) button {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand) button {
     padding: 2px 10px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px;
     background: var(--vscode-button-secondaryBackground, #313131); color: var(--vscode-button-secondaryForeground, #cccccc);
     font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel) button:hover:not(:disabled) {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand) button:hover:not(:disabled) {
     background: var(--vscode-button-secondaryHoverBackground, #3c3c3c); }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel) button:focus-visible {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand) button:focus-visible {
     outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel) button:disabled {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand) button:disabled {
     color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); cursor: default; }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel) button.primary {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand) button.primary {
     background: var(--vscode-button-background, #0078d4); color: var(--vscode-button-foreground, #ffffff); }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel) button.primary:hover:not(:disabled) {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand) button.primary:hover:not(:disabled) {
     background: var(--vscode-button-hoverBackground, #026ec1); }
+  /* The filter of a column, at its heading: in the Data Editor, and of a view on the page (B-465). */
+  .filter-panel { position: fixed; font: 13px var(--vscode-font-family, sans-serif); z-index: 5; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+    min-width: 180px; max-width: min(320px, 90vw); max-height: calc(100vh - 8px); padding: 8px 10px; overflow-y: auto;
+    background: var(--vscode-editorWidget-background, #252526); color: var(--vscode-editorWidget-foreground, #cccccc);
+    border: 1px solid var(--vscode-editorWidget-border, #454545); border-radius: 4px; box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); }
+  .filter-panel[hidden] { display: none; }
+  .filter-title { margin: 0 0 2px; font-weight: 600; }
+  .filter-value { display: flex; align-items: center; gap: 6px; }
+  .filter-text { display: flex; flex-direction: column; gap: 2px; width: 100%; }
+  .filter-text input { box-sizing: border-box; width: 100%; height: 26px; padding: 0 6px; font: inherit;
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 2px; }
   /*
    * A bar of messages under the top bar, one look in both editors: what the editor says, in the
    * theme's colours; a warning, such as errors in the stylesheet, in the theme's warning colours; a

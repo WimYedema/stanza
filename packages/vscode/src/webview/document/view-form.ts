@@ -57,9 +57,23 @@ function withoutKey(view: ViewDefinition): ViewDefinition {
 }
 
 /** The values a filter can choose from: those of a choice, or yes and no. */
-function filterValues(found: RecordFieldView): readonly string[] | undefined {
+export function filterValues(found: RecordFieldView): readonly string[] | undefined {
   if (found.type.kind === 'choice') return found.type.values;
   return found.type.kind === 'yes-no' ? ['yes', 'no'] : undefined;
+}
+
+/** The values a filter keeps; one of yes and no may be written with YAML's true and false. */
+export const chosenValues = (filter: ViewFilter): readonly string[] =>
+  filter.values.map((value) => (value === true ? 'yes' : value === false ? 'no' : value));
+
+/** The filter of a view with these values for a field, in place of those it had; none is no filter. */
+export function withFilter(
+  view: ViewDefinition,
+  field: string,
+  values: readonly string[],
+): readonly ViewFilter[] {
+  const others = view.filter.filter((filter) => filter.field !== field);
+  return values.length === 0 ? others : [...others, { field, values }];
 }
 
 /** The field a view groups its rows by, and how it shows the groups (ADR 0184). */
@@ -215,11 +229,7 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
     const values = filterValues(each);
     if (values === undefined) continue;
     const current = view.filter.find((filter) => filter.field === each.name);
-    // A yes-no filter may be written with YAML's true and false.
-    const chosen = new Set(
-      current?.values.map((value) => (value === true ? 'yes' : value === false ? 'no' : value)) ??
-        [],
-    );
+    const chosen = new Set(current === undefined ? [] : chosenValues(current));
     const group = el('fieldset', 'inspector-view-values');
     group.append(el('legend', undefined, each.label));
     for (const value of values) {
@@ -229,10 +239,7 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
           if (on) next.add(value);
           else next.delete(value);
           const kept = values.filter((v) => next.has(v));
-          const others = view.filter.filter((filter) => filter.field !== each.name);
-          const filter: ViewFilter[] =
-            kept.length === 0 ? others : [...others, { field: each.name, values: kept }];
-          change({ filter });
+          change({ filter: withFilter(view, each.name, kept) });
         }),
       );
     }
