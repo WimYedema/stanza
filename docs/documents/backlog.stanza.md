@@ -1692,7 +1692,7 @@ Charts from data, deferred by the product owner on 2026-11-25; focus on constrai
 
 22-12-2026: Refinement in 0.8
 
-26-12-2026: Proposed in ADR 0194, with an existing package, as the product owner asked.
+26-12-2026: Decided in ADR 0194, accepted by the product owner: charts are drawn with Apache ECharts.
 
 <!-- stanza: #fgtyp89k5m -->
 ### B-186: Check the name "Stanza" for trademarks

@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Charts from data"
 type: "adr"
+decided: "2026-12-26"
 items:
   - "B-185"
 number: "0194"
@@ -15,7 +16,7 @@ refines:
   - "0102"
   - "0104"
   - "0111"
-status: "Proposed"
+status: "Accepted"
 summary: "A `stanza-chart` block draws a bar, line or scatter chart from a set of data, as a figure; Apache ECharts draws it without a browser, as SVG with an EMF beside it for Word online."
 topic: "Format and domain"
 ---
