@@ -423,6 +423,19 @@ T-06, second run: after a table became data from its column menu, Ctrl+Z took ba
 
 Built: Ctrl+Z takes back the file, and Ctrl+Y writes it again; so too, in 0.8, when sections get properties (ADR 0177). The file stays when another table or document uses the type by then, or, with a message, when it changed since.
 
+<!-- stanza: #kpf2zpj1kv -->
+### B-497: No way to write before a captioned table, a list or a code block at the start
+
+- size: S
+- depends-on: B-440, B-478
+- done: 2026-12-26
+
+Found by the product owner on 2026-12-26, after the second run: in a document that starts with a table with a caption, the cursor cannot go before the caption, so nothing can be written there. The same held before a list and a code block at the start of the document, after a code block at its end, and between a table and any of these. B-440 and B-478 put it right for one kind of block each. An author can write before, after and between blocks of every kind, and one test holds that for the kinds to come.
+
+Design: who and when: an author who adds an introduction above a table, or goes on after a code block. Where: in the page, at the place itself, with the keys that move the cursor everywhere else (principles 5 and 15); no new control and no new words. The place is drawn as the short line that tables have already, and typing or Enter there makes a paragraph. Enter at the start of a caption above its block makes a paragraph before it, as at the start of a heading; it moved the text of the caption to below the block. The file changes only when a paragraph is made (principle 17). ADR 0198.
+
+Built: the cursor can stand beside every block of the schema but a paragraph and a heading, where Enter makes a paragraph. The test tries the start, the end and each pair of blocks, and fails for a kind of block without a sample.
+
 <!-- stanza: #d08cs4pqwe -->
 ## Theme: Working in components
 

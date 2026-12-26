@@ -1,17 +1,39 @@
 import { Extension } from '@tiptap/core';
 import { GapCursor as GapSelection, gapCursor } from '@tiptap/pm/gapcursor';
+import type { NodeType, Schema } from '@tiptap/pm/model';
 import { Plugin, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
+import { CAPTION_NODE } from './schema.js';
+
+/** The blocks where Enter at either end makes a paragraph, so that they need no place beside them. */
+const ENTER_MAKES_PARAGRAPH: readonly string[] = ['paragraph', 'heading'];
 
 /**
- * Lets the cursor stand before or after a block that text cannot be put in, such as a table at the
- * start or end of the document. Typing or Enter there makes a paragraph (B-440): ProseMirror's own
- * gap cursor would make the first block that holds text, which after a table is its caption. A note
- * counts as such a block, so that the cursor can go past a note at the start or end of the document
- * and between a table and a note (B-478).
+ * Whether the cursor can stand beside a node of this type (ADR 0198): beside every block but those
+ * where Enter makes a paragraph, so that a new kind of block has its places without being named
+ * here. A caption above its block is the start of that block; one below ends on Enter.
+ */
+const hasPlaceBeside = (type: NodeType): boolean =>
+  type.name === CAPTION_NODE.above ||
+  (type.isInGroup('block') && !ENTER_MAKES_PARAGRAPH.includes(type.name));
+
+/** Tells ProseMirror's gap cursor which nodes it can stand beside. */
+function placesBesideBlocks(schema: Schema): void {
+  for (const type of Object.values(schema.nodes)) {
+    if (hasPlaceBeside(type)) type.spec['createGapCursor'] = true;
+  }
+}
+
+/**
+ * Lets the cursor stand before, after and between blocks where there is no paragraph to put it in,
+ * such as before a captioned table at the start of the document (ADR 0198). Typing or Enter there
+ * makes a paragraph (B-440): ProseMirror's own gap cursor would make the first block that holds
+ * text, which after a table is its caption.
  */
 export const GapCursor = Extension.create({
   name: 'stanzaGapCursor',
-  extendNodeSchema: (extension) => (extension.name === 'note' ? { createGapCursor: true } : {}),
+  onBeforeCreate() {
+    placesBesideBlocks(this.editor.schema);
+  },
   addProseMirrorPlugins: () => [
     new Plugin({
       props: {
