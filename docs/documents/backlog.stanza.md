@@ -1030,6 +1030,7 @@ Built: as ADR 0196 decides. `createProjectAround` in `project` makes a project w
 ### B-502: One Link button, which also defines a term
 
 - size: M
+- release: 0.8.0
 
 Define term is hard to find: it is only in the top bar, and disabled until text is selected. Asked by the product owner on 2026-12-26, who wants a more powerful Link button. ADR 0201 decides it: Link opens the list of Reference with web addresses in it, a last line that defines the selected text as a term, and Remove link in a link; the Reference and Define term buttons go. Define term also comes in the Command Palette and the context menu. Test it with one word, several lines, a term that exists, an address that is not allowed, nothing selected, a cursor in each kind of link, and a style that does not offer links. A screen reader reads the last line as one of the list.
 

@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "One Link button"
 type: "adr"
+decided: "2026-12-26"
 items:
   - "B-502"
 number: "0201"
@@ -13,7 +14,7 @@ refines:
   - "0075"
   - "0105"
   - "0158"
-status: "Proposed"
+status: "Accepted"
 summary: "Link makes every kind of link from one list: to a web address, a heading, figure, table, row or term, or to a new term it defines; the Reference and Define term buttons go."
 topic: "Editor"
 ---
