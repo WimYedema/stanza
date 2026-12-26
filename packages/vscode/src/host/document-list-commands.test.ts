@@ -14,7 +14,7 @@ import { NEW_DOCUMENT_COMMAND, registerNewDocument } from './new-document-comman
 import { StanzaTree } from './stanza-tree.js';
 import { ProjectDiagnostics } from './project-diagnostics.js';
 import { registerDeclareVariant } from './quick-fix.js';
-import { FakeUri, reset, world } from './vscode-fake.testing.js';
+import { fakeMemento, FakeUri, reset, world } from './vscode-fake.testing.js';
 
 vi.mock('vscode', async () => {
   const fake = await import('./vscode-fake.testing.js');
@@ -157,7 +157,7 @@ describe('document-list commands', () => {
   it('updates the live project buffer when New Document creates a file', async () => {
     diagnostics.dispose();
     setup(`documents: [${A}, ${B}]\n`);
-    subscriptions.push(registerNewDocument());
+    subscriptions.push(registerNewDocument(fakeMemento()));
     world.inputValue = 'Notes';
     await run(NEW_DOCUMENT_COMMAND);
     expect(world.files.get(`${ROOT}/documents/notes.stanza.md`)).toContain('# Notes');
@@ -181,7 +181,7 @@ describe('document-list commands', () => {
           };
         }),
     );
-    subscriptions.push(registerNewDocument());
+    subscriptions.push(registerNewDocument(fakeMemento()));
     world.inputValue = 'Notes';
     await run(NEW_DOCUMENT_COMMAND);
     expect(world.commands).toContain('vscode.openWith');

@@ -1,31 +1,31 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { createProject } from '@stanza/project';
-import { uriInProject, storageOf } from './project-files.js';
+import { folderName, storageOf } from './project-files.js';
+import {
+  existingFilesMessage,
+  pickFolder,
+  refuseOldProject,
+  tellAgentInstructions,
+} from './project-place.js';
+import { openNewDocument } from './open-new-document.js';
 import { reasonOf } from './errors.js';
 
 export const NEW_PROJECT_COMMAND = 'stanza.newProject';
 
-/** "Stanza: New Project" writes a project into a folder that is picked, and opens its first document (ADR 0042). */
-export function registerNewProject(): vscode.Disposable {
+/**
+ * "Stanza: New Project" writes a project into a folder that is picked (ADR 0042), and opens its
+ * first document with the style editor in front of it (ADR 0196).
+ */
+export function registerNewProject(state: vscode.Memento): vscode.Disposable {
   return vscode.commands.registerCommand(NEW_PROJECT_COMMAND, async () => {
-    const picked = await vscode.window.showOpenDialog({
-      canSelectFolders: true,
-      canSelectFiles: false,
-      canSelectMany: false,
-      openLabel: 'Create the project here',
-      title: 'Choose a folder for the new project',
-      ...(vscode.workspace.workspaceFolders?.[0] !== undefined
-        ? { defaultUri: vscode.workspace.workspaceFolders[0].uri }
-        : {}),
-    });
-    const folder = picked?.[0];
-    if (folder === undefined) return;
+    const folder = await pickFolder();
+    if (folder === undefined || (await refuseOldProject(folder))) return;
 
     const title = await vscode.window.showInputBox({
       title: 'Stanza: New Project',
       prompt: 'The title of the project, which is also the title of its first document',
-      value: folder.path.split('/').filter(Boolean).pop() ?? '',
+      value: folderName(folder),
       validateInput: (value) => (value.trim() === '' ? 'A title is needed.' : undefined),
     });
     if (title === undefined) return;
@@ -45,30 +45,12 @@ export function registerNewProject(): vscode.Disposable {
     if (!result.ok) {
       void vscode.window.showErrorMessage(
         result.reason === 'exists'
-          ? `Stanza: nothing was written, because the folder has ${result.existing.join(', ')} already.`
+          ? existingFilesMessage(result.existing)
           : 'Stanza: a title is needed.',
       );
       return;
     }
-    if (result.agentInstructions === 'exists') {
-      void vscode.window.showInformationMessage(
-        'Stanza: the folder has an AGENTS.md already, so the instructions for agents were not written.',
-      );
-    }
-
-    if (vscode.workspace.getWorkspaceFolder(folder) !== undefined) {
-      await vscode.commands.executeCommand(
-        'vscode.openWith',
-        uriInProject(folder, result.document),
-        'stanza.editor',
-      );
-      return;
-    }
-    // Without a workspace folder the project of a document is not found, so the folder is opened.
-    const choice = await vscode.window.showInformationMessage(
-      `Stanza: the project is written. Open its folder, then the file ${result.document}.`,
-      'Open folder',
-    );
-    if (choice === 'Open folder') await vscode.commands.executeCommand('vscode.openFolder', folder);
+    tellAgentInstructions(result.agentInstructions);
+    await openNewDocument(state, { folder, document: result.document, styles: true });
   });
 }

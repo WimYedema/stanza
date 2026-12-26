@@ -65,9 +65,12 @@ export { DEFAULT_STYLESHEET } from './default-stylesheet.js';
 export { addDocument, type NewDocumentOptions, type NewDocumentResult } from './new-document.js';
 export {
   createProject,
+  createProjectAround,
   slugOf,
+  type CreateProjectOptions,
   type NewProjectOptions,
   type NewProjectResult,
+  type ProjectAroundResult,
 } from './new-project.js';
 export { DOCUMENT_SUFFIX, PROJECT_FILE } from './files.js';
 export {

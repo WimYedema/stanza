@@ -39,9 +39,15 @@ export function activeFile(): vscode.Uri | undefined {
     : undefined;
 }
 
+const projectFilesOfWorkspace = (): Thenable<vscode.Uri[]> =>
+  vscode.workspace.findFiles('**/stanza.yaml', '**/node_modules/**', 20);
+
 /** The project file to start from when no file is in front: the only one, or the one that is picked. */
 export async function pickedProjectFile(): Promise<vscode.Uri | undefined> {
-  const found = await vscode.workspace.findFiles('**/stanza.yaml', '**/node_modules/**', 20);
+  return pickOf(await projectFilesOfWorkspace());
+}
+
+async function pickOf(found: readonly vscode.Uri[]): Promise<vscode.Uri | undefined> {
   if (found.length <= 1) return found[0];
   const picked = await vscode.window.showQuickPick(
     found.map((uri) => ({ label: vscode.workspace.asRelativePath(uri), uri })),
@@ -50,14 +56,29 @@ export async function pickedProjectFile(): Promise<vscode.Uri | undefined> {
   return picked?.uri;
 }
 
-/** The project of the file in front, or the one that is picked when that file is in none. */
-export async function projectRoot(): Promise<vscode.Uri | undefined> {
+/**
+ * The project of the file in front, or the one that is picked when that file is in none: its root,
+ * `none` when the workspace has no project, or `cancelled` when none of them is picked.
+ */
+export async function chosenProject(): Promise<vscode.Uri | 'none' | 'cancelled'> {
   const from = activeFile();
   const near = from === undefined ? undefined : await findRoot(from);
   if (near !== undefined) return near;
-  const picked = await pickedProjectFile();
-  return picked === undefined ? undefined : findRoot(picked);
+  const found = await projectFilesOfWorkspace();
+  if (found.length === 0) return 'none';
+  const picked = await pickOf(found);
+  return picked === undefined ? 'cancelled' : ((await findRoot(picked)) ?? 'none');
 }
+
+/** The root of the chosen project, or undefined when there is none or none is picked. */
+export async function projectRoot(): Promise<vscode.Uri | undefined> {
+  const chosen = await chosenProject();
+  return typeof chosen === 'string' ? undefined : chosen;
+}
+
+/** The name of a folder, as an author sees it. */
+export const folderName = (folder: vscode.Uri): string =>
+  folder.path.split('/').filter(Boolean).pop() ?? '';
 
 /** The URI of a path in a project. */
 export const uriInProject = (root: vscode.Uri, path: string): vscode.Uri =>

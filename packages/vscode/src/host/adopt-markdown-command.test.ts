@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as vscode from 'vscode';
 import { ADOPT_MARKDOWN_COMMAND, registerAdoptMarkdown } from './adopt-markdown-command.js';
-import { reset, world } from './vscode-fake.testing.js';
+import { fakeMemento, reset, world } from './vscode-fake.testing.js';
 
 vi.mock('vscode', async () => {
   const fake = await import('./vscode-fake.testing.js');
@@ -41,7 +41,7 @@ const log = {
 } as unknown as vscode.OutputChannel;
 
 async function run(): Promise<void> {
-  registerAdoptMarkdown(log);
+  registerAdoptMarkdown(log, fakeMemento());
   const handler = world.commandHandlers.get(ADOPT_MARKDOWN_COMMAND);
   if (handler === undefined) throw new Error('The command is not registered.');
   await (handler as () => Promise<void>)();
@@ -101,10 +101,15 @@ describe('Stanza: Adopt Markdown File', () => {
     expect(world.files.has(NEW_DOCUMENT)).toBe(false);
   });
 
-  it('says so when there is no project', async () => {
+  it('makes a project with the file as its first document when there is none (ADR 0196)', async () => {
     reset({}, DOCUMENT, '');
+    world.binary.set(MARKDOWN_FILE, new TextEncoder().encode(MARKDOWN));
+    world.dialogFolder = MARKDOWN_FILE;
     await run();
-    expect(world.errors).toEqual([expect.stringContaining('there is no project here')]);
+    expect(world.files.get('/w/p/stanza.yaml')).toContain("title: 'p'");
+    expect(world.files.get(NEW_DOCUMENT)).toContain('# Scope');
+    expect(world.commands).toEqual(['vscode.openWith']);
+    expect(world.errors).toEqual([]);
   });
 
   it('says so when the file cannot be written', async () => {

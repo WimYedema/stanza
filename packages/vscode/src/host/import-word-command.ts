@@ -9,7 +9,10 @@ export const IMPORT_WORD_COMMAND = 'stanza.importWord';
  * "Stanza: Import Word Document" adds the content of a DOCX to a project as a new document and
  * opens it. What could not be carried over is written to the Stanza output (ADR 0047).
  */
-export function registerImportWord(log: vscode.OutputChannel): vscode.Disposable {
+export function registerImportWord(
+  log: vscode.OutputChannel,
+  state: vscode.Memento,
+): vscode.Disposable {
   return registerBringIn(
     {
       command: IMPORT_WORD_COMMAND,
@@ -22,5 +25,6 @@ export function registerImportWord(log: vscode.OutputChannel): vscode.Disposable
         importWordDocument(storage, bytes, { name, randomBytes: () => randomBytes(10) }),
     },
     log,
+    state,
   );
 }

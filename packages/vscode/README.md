@@ -8,11 +8,11 @@ Everything runs locally. No account or network connection is needed, and nothing
 
 ## Getting started
 
-1. Open a folder as a workspace.
-2. Run **Stanza: New Project** from the Command Palette, pick a folder and give a title. This writes `stanza.yaml`, a default stylesheet in `styles/default.yaml` and a first document in `documents/`, and opens the document.
+1. Open a folder.
+2. Run **Stanza: New Document** from the Command Palette and give a title. In a folder without a project this makes one first: it writes `stanza.yaml`, a default stylesheet in `styles/default.yaml` and your document in `documents/`, and opens the document.
 3. Edit. Save to write the DOCX into `build/`, or use **Export DOCX** in the editor's top bar, or **Open in Word** in the editor title bar.
 
-Already have content? Use **Stanza: Import Word Document** for a `.docx`, or **Stanza: Adopt Markdown File** for an existing Markdown file.
+Already have content? Use **Stanza: Import Word Document** for a `.docx`, or **Stanza: Adopt Markdown File** for an existing Markdown file. They make a project too when there is none. To set up a project and its look before you write, run **Stanza: New Project**, which opens the stylesheet; **Back to document** leads to the first document.
 
 `*.stanza.md` files open in the Stanza editor by default. The page is drawn as a sheet with the cover, header and footer of its page template. Its zoom is in the status bar: click it for the steps or **Fit width**, which follows the width of the editor.
 

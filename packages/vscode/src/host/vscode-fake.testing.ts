@@ -65,6 +65,24 @@ interface FakeFile extends FakeDocument {
   save(): Promise<boolean>;
 }
 
+/** What the extension keeps between sessions. */
+export function fakeMemento(): {
+  keys(): string[];
+  get<T>(key: string, fallback?: T): T | undefined;
+  update(key: string, value: unknown): Promise<void>;
+} {
+  const values = new Map<string, unknown>();
+  return {
+    keys: () => [...values.keys()],
+    get: <T>(key: string, fallback?: T) => (values.has(key) ? (values.get(key) as T) : fallback),
+    update: (key, value) => {
+      if (value === undefined) values.delete(key);
+      else values.set(key, value);
+      return Promise.resolve();
+    },
+  };
+}
+
 /** The state of the pretend VS Code. */
 export const world = {
   /** Files by absolute path. */
@@ -75,6 +93,8 @@ export const world = {
   saveListeners: [] as Listener<FakeDocument>[],
   /** The workspace folder that the document is in. */
   workspace: '/w/p',
+  /** The folders that are open in the window. */
+  workspaceFolders: ['/w/p'] as string[],
   document: undefined as FakeDocument | undefined,
   /** The text of the open document with `\n`, and its line ending. */
   text: '',
@@ -200,6 +220,7 @@ export function reset(
   world.warnings = [];
   world.warningChoice = undefined;
   world.outsideWorkspace = false;
+  world.workspaceFolders = ['/w/p'];
   world.remoteName = undefined;
   world.binary = new Map();
   world.opened = [];
@@ -432,6 +453,12 @@ export function createFakeVscode(): Record<string, unknown> {
       getConfiguration: () => ({
         get: (name: string, fallback: unknown) => world.settings[name] ?? fallback,
       }),
+      get workspaceFolders() {
+        return world.workspaceFolders.map((path) => ({
+          uri: new FakeUri(path),
+          name: posix.basename(path),
+        }));
+      },
       getWorkspaceFolder: () =>
         world.outsideWorkspace ? undefined : { uri: new FakeUri(world.workspace) },
       findFiles: (pattern: string) => {

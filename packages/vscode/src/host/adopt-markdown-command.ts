@@ -9,7 +9,10 @@ export const ADOPT_MARKDOWN_COMMAND = 'stanza.adoptMarkdown';
  * "Stanza: Adopt Markdown File" adds an ordinary Markdown file to a project as a new document and
  * opens it. What the dialect cannot hold is written to the Stanza output (ADR 0060).
  */
-export function registerAdoptMarkdown(log: vscode.OutputChannel): vscode.Disposable {
+export function registerAdoptMarkdown(
+  log: vscode.OutputChannel,
+  state: vscode.Memento,
+): vscode.Disposable {
   return registerBringIn(
     {
       command: ADOPT_MARKDOWN_COMMAND,
@@ -25,5 +28,6 @@ export function registerAdoptMarkdown(log: vscode.OutputChannel): vscode.Disposa
         }),
     },
     log,
+    state,
   );
 }
