@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
-import { addDocument, loadProjectConfiguration } from '@stanza/project';
-import { projectRoot, uriInProject } from './project-files.js';
+import { addDocument, createProject, loadProjectConfiguration } from '@stanza/project';
+import { chosenProject, folderName, storageOf } from './project-files.js';
+import { existingFilesMessage, placeForProject, tellAgentInstructions } from './project-place.js';
+import { openNewDocument } from './open-new-document.js';
 import { documentListStorage } from './document-list-commands.js';
 import { reasonOf } from './errors.js';
 
@@ -35,23 +37,58 @@ async function pickType(root: vscode.Uri): Promise<string | null | undefined> {
   return picked.label === NO_TYPE ? null : picked.label;
 }
 
-/** "Stanza: New Document" adds a document to a project and opens it (ADRs 0044, 0109). */
-export function registerNewDocument(): vscode.Disposable {
+const askTitle = (note = ''): Thenable<string | undefined> =>
+  vscode.window.showInputBox({
+    title: 'Stanza: New Document',
+    prompt: `The title of the document, from which its file name is made.${note}`,
+    validateInput: (value) => (value.trim() === '' ? 'A title is needed.' : undefined),
+  });
+
+/** Makes a project in a folder that has none, with the new document as its first (ADR 0196). */
+async function firstOfProject(folder: vscode.Uri, state: vscode.Memento): Promise<void> {
+  const name = folderName(folder);
+  const title = await askTitle(` There is no project in ${name} yet, so one is made there.`);
+  if (title === undefined) return;
+  let result;
+  try {
+    result = await createProject(storageOf(folder), {
+      title,
+      projectTitle: name,
+      randomBytes: () => randomBytes(10),
+    });
+  } catch (error) {
+    void vscode.window.showErrorMessage(
+      `Stanza: the project could not be written. ${reasonOf(error)}`,
+    );
+    return;
+  }
+  if (!result.ok) {
+    void vscode.window.showErrorMessage(
+      result.reason === 'exists'
+        ? existingFilesMessage(result.existing)
+        : 'Stanza: a title is needed.',
+    );
+    return;
+  }
+  tellAgentInstructions(result.agentInstructions);
+  await openNewDocument(state, { folder, document: result.document });
+}
+
+/**
+ * "Stanza: New Document" adds a document to a project and opens it (ADRs 0044, 0109). Without a
+ * project it makes one (ADR 0196).
+ */
+export function registerNewDocument(state: vscode.Memento): vscode.Disposable {
   return vscode.commands.registerCommand(NEW_DOCUMENT_COMMAND, async () => {
-    const root = await projectRoot();
-    if (root === undefined) {
-      void vscode.window.showErrorMessage(
-        'Stanza: there is no project here. Open a folder that has a stanza.yaml file.',
-      );
-      return;
-    }
+    const chosen = await chosenProject();
+    if (chosen === 'cancelled') return;
+    const place = chosen === 'none' ? await placeForProject() : { root: chosen, isNew: false };
+    if (place === undefined) return;
+    if (place.isNew) return firstOfProject(place.root, state);
+    const { root } = place;
     const type = await pickType(root);
     if (type === undefined) return;
-    const title = await vscode.window.showInputBox({
-      title: 'Stanza: New Document',
-      prompt: 'The title of the document, from which its file name is made',
-      validateInput: (value) => (value.trim() === '' ? 'A title is needed.' : undefined),
-    });
+    const title = await askTitle();
     if (title === undefined) return;
 
     let result;
@@ -79,10 +116,6 @@ export function registerNewDocument(): vscode.Disposable {
       );
       return;
     }
-    await vscode.commands.executeCommand(
-      'vscode.openWith',
-      uriInProject(root, result.document),
-      'stanza.editor',
-    );
+    await openNewDocument(state, { folder: root, document: result.document });
   });
 }

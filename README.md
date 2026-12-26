@@ -44,7 +44,7 @@ code --install-extension packages/vscode/stanza.vsix --force
 
 This builds everything and writes `packages/vscode/stanza.vsix` (ignored by Git). `*.stanza.md` files then open in the Stanza editor, and "Open With" on a project's stylesheet offers Stanza Styles. Reload the window after installing a new version.
 
-To start a project, run "Stanza: New Project" from the Command Palette, pick a folder and give a title. It writes `stanza.yaml`, a default stylesheet in `styles/default.yaml` and a first document in `documents/`, and opens the document. The folder should be open as a workspace folder, so that the editor finds the project.
+To start writing, open a folder, run "Stanza: New Document" from the Command Palette and give a title. In a folder without a project it makes one: `stanza.yaml`, a default stylesheet in `styles/default.yaml` and the document in `documents/`. To set up a project and its look first, run "Stanza: New Project", pick a folder and give a title; it writes the same files and opens the stylesheet in front of the first document.
 
 ## Command line
 

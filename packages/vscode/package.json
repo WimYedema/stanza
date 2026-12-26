@@ -30,6 +30,9 @@
     "vscode": "^1.90.0"
   },
   "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "workspaceContains:stanza.yaml"
+  ],
   "categories": [
     "Other"
   ],

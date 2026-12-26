@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
-import { describeImport, type ProjectStorage } from '@stanza/project';
-import { projectRoot, uriInProject } from './project-files.js';
+import { createProjectAround, describeImport, type ProjectStorage } from '@stanza/project';
+import { chosenProject, folderName, storageOf } from './project-files.js';
+import { existingFilesMessage, placeForProject, tellAgentInstructions } from './project-place.js';
+import { openNewDocument } from './open-new-document.js';
 import { documentListStorage } from './document-list-commands.js';
 import { reasonOf } from './errors.js';
 
@@ -41,17 +43,17 @@ export interface BringIn {
 
 /**
  * Registers a command that asks for a file, writes it into the project as a new document, opens it
- * in the Stanza editor, and writes the report to the Stanza output (ADR 0047, 0060).
+ * in the Stanza editor, and writes the report to the Stanza output (ADR 0047, 0060). Without a
+ * project it makes one, with the file as its first document (ADR 0196).
  */
-export function registerBringIn(spec: BringIn, log: vscode.OutputChannel): vscode.Disposable {
+export function registerBringIn(
+  spec: BringIn,
+  log: vscode.OutputChannel,
+  state: vscode.Memento,
+): vscode.Disposable {
   return vscode.commands.registerCommand(spec.command, async () => {
-    const root = await projectRoot();
-    if (root === undefined) {
-      void vscode.window.showErrorMessage(
-        'Stanza: there is no project here. Open a folder that has a stanza.yaml file.',
-      );
-      return;
-    }
+    const chosen = await chosenProject();
+    if (chosen === 'cancelled') return;
     const picked = await vscode.window.showOpenDialog({
       canSelectFiles: true,
       canSelectFolders: false,
@@ -62,11 +64,26 @@ export function registerBringIn(spec: BringIn, log: vscode.OutputChannel): vscod
     });
     const file = picked?.[0];
     if (file === undefined) return;
+    const place = chosen === 'none' ? await placeForProject() : { root: chosen, isNew: false };
+    if (place === undefined) return;
+    const { root } = place;
 
     let result;
     try {
       const bytes = await vscode.workspace.fs.readFile(file);
-      result = await spec.bring(await documentListStorage(root), bytes, nameOf(file));
+      if (place.isNew) {
+        const made = await createProjectAround(storageOf(root), folderName(root), (storage) =>
+          spec.bring(storage, bytes, nameOf(file)),
+        );
+        if (!made.ok && made.reason === 'exists') {
+          void vscode.window.showErrorMessage(existingFilesMessage(made.existing));
+          return;
+        }
+        if (made.ok) tellAgentInstructions(made.agentInstructions);
+        result = made.brought;
+      } else {
+        result = await spec.bring(await documentListStorage(root), bytes, nameOf(file));
+      }
     } catch (error) {
       void vscode.window.showErrorMessage(`Stanza: the ${spec.noun} failed. ${reasonOf(error)}`);
       return;
@@ -79,11 +96,7 @@ export function registerBringIn(spec: BringIn, log: vscode.OutputChannel): vscod
     log.appendLine(`${spec.verb}ed ${fileOf(file)} as ${result.document}.`);
     for (const line of describeImport(result.report)) log.appendLine(`  ${line}`);
     for (const d of result.diagnostics) log.appendLine(`  ${d.severity}: ${d.code}: ${d.message}`);
-    await vscode.commands.executeCommand(
-      'vscode.openWith',
-      uriInProject(root, result.document),
-      'stanza.editor',
-    );
+    await openNewDocument(state, { folder: root, document: result.document });
     const notes = result.report.diagnostics.length;
     const choice = await vscode.window.showInformationMessage(
       `Stanza: ${spec.past} ${result.document}. The report has ${String(notes)} ${notes === 1 ? 'entry' : 'entries'}.`,

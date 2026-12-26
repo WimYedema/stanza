@@ -3,13 +3,19 @@ import { serializeDocument } from '@stanza/format';
 import { addAgentInstructions } from './agent-instructions.js';
 import { DEFAULT_STYLESHEET } from './default-stylesheet.js';
 import { DOCUMENT_SUFFIX, PROJECT_FILE } from './files.js';
+import { stagedStorage } from './staged-storage.js';
 import type { ProjectStorage } from './storage.js';
 
 export interface NewProjectOptions {
-  /** The title of the project, which is also the title of its first document. */
+  /** The title of the first document, and of the project unless that has a title of its own. */
   readonly title: string;
   /** The ID of the first heading. The host supplies the random bytes, since `core` has none. */
   readonly randomBytes: () => Uint8Array;
+}
+
+export interface CreateProjectOptions extends NewProjectOptions {
+  /** The title of the project, when it is not that of its first document (ADR 0196). */
+  readonly projectTitle?: string;
 }
 
 export type NewProjectResult =
@@ -63,6 +69,38 @@ export async function names(
 /** Git's list of what it leaves out, written with a new project. */
 const GITIGNORE = '.gitignore';
 
+const normalizedTitle = (title: string): string => title.trim().replace(/\s+/g, ' ');
+
+/** The project file and the default stylesheet of a new project, by path. */
+const projectFiles = (title: string): readonly [string, string][] => [
+  [
+    PROJECT_FILE,
+    `stanza-format: 1\ntitle: ${yamlSingleQuoted(title)}\nstylesheet: ${yamlSingleQuoted(STYLESHEET_PATH)}\n`,
+  ],
+  [STYLESHEET_PATH, DEFAULT_STYLESHEET],
+];
+
+/** Which of the files are there already. */
+async function existingOf(
+  storage: ProjectStorage,
+  files: readonly (readonly [string, string])[],
+): Promise<readonly string[]> {
+  const existing: string[] = [];
+  for (const [path] of files) {
+    const slash = path.lastIndexOf('/');
+    const directory = slash < 0 ? '' : path.slice(0, slash);
+    if ((await names(storage, directory)).includes(path.slice(slash + 1))) existing.push(path);
+  }
+  return existing;
+}
+
+/** Writes what a project has besides its own files: `.gitignore` and `AGENTS.md`, if not there. */
+async function writeCompanions(storage: ProjectStorage): Promise<'written' | 'exists'> {
+  if (!(await names(storage, '')).includes(GITIGNORE))
+    await storage.writeText(GITIGNORE, 'build/\n');
+  return (await addAgentInstructions(storage)).ok ? 'written' : 'exists';
+}
+
 /**
  * Writes a new project into a folder (ADR 0042): the project file, a default stylesheet and a first
  * document. It writes nothing when any of those files exists already. The instructions for agents
@@ -72,38 +110,58 @@ const GITIGNORE = '.gitignore';
  */
 export async function createProject(
   storage: ProjectStorage,
-  options: NewProjectOptions,
+  options: CreateProjectOptions,
 ): Promise<NewProjectResult> {
-  const title = options.title.trim().replace(/\s+/g, ' ');
+  const title = normalizedTitle(options.title);
   if (title === '') return { ok: false, reason: 'empty-title' };
 
   const document = `documents/${slugOf(title)}${DOCUMENT_SUFFIX}`;
   const files: readonly [string, string][] = [
-    [
-      PROJECT_FILE,
-      `stanza-format: 1\ntitle: ${yamlSingleQuoted(title)}\nstylesheet: ${yamlSingleQuoted(STYLESHEET_PATH)}\n`,
-    ],
-    [STYLESHEET_PATH, DEFAULT_STYLESHEET],
+    ...projectFiles(normalizedTitle(options.projectTitle ?? '') || title),
     // The default stylesheet has a title block, so the title is not a heading too (ADR 0144).
     [document, firstDocument(title, nodeIdFromRandomBytes(options.randomBytes()), true)],
   ];
 
-  const existing: string[] = [];
-  for (const [path] of files) {
-    const slash = path.lastIndexOf('/');
-    const directory = slash < 0 ? '' : path.slice(0, slash);
-    if ((await names(storage, directory)).includes(path.slice(slash + 1))) existing.push(path);
-  }
+  const existing = await existingOf(storage, files);
   if (existing.length > 0) return { ok: false, reason: 'exists', existing };
 
   for (const [path, text] of files) await storage.writeText(path, text);
-  if (!(await names(storage, '')).includes(GITIGNORE))
-    await storage.writeText(GITIGNORE, 'build/\n');
-  const instructions = await addAgentInstructions(storage);
+  const agentInstructions = await writeCompanions(storage);
   return {
     ok: true,
     files: files.map(([path]) => path),
     document,
-    agentInstructions: instructions.ok ? 'written' : 'exists',
+    agentInstructions,
   };
+}
+
+export type ProjectAroundResult<Brought> =
+  | {
+      readonly ok: true;
+      readonly brought: Brought;
+      readonly agentInstructions: 'written' | 'exists';
+    }
+  | { readonly ok: false; readonly reason: 'exists'; readonly existing: readonly string[] }
+  /** The first document could not be made; `brought` says why. */
+  | { readonly ok: false; readonly reason: 'refused'; readonly brought: Brought };
+
+/**
+ * Makes a new project whose first document is brought in from outside (ADR 0196). `bring` gets the
+ * storage as if the project were there; nothing is written unless it succeeds.
+ */
+export async function createProjectAround<Brought extends { readonly ok: boolean }>(
+  storage: ProjectStorage,
+  title: string,
+  bring: (storage: ProjectStorage) => Promise<Brought>,
+): Promise<ProjectAroundResult<Brought>> {
+  const files = projectFiles(normalizedTitle(title));
+  const existing = await existingOf(storage, files);
+  if (existing.length > 0) return { ok: false, reason: 'exists', existing };
+
+  const staged = stagedStorage(storage);
+  for (const [path, text] of files) await staged.storage.writeText(path, text);
+  const brought = await bring(staged.storage);
+  if (!brought.ok) return { ok: false, reason: 'refused', brought };
+  await staged.write();
+  return { ok: true, brought, agentInstructions: await writeCompanions(storage) };
 }

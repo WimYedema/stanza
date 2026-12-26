@@ -2,10 +2,11 @@ import { strFromU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { COVER_PRESETS, TITLE_BLOCK, checkDocumentText, parseStylesheet } from '@stanza/format';
 import { buildProject } from './build.js';
+import { adoptMarkdownDocument } from './adopt-markdown.js';
 import { loadProject } from './load.js';
 import { memoryStorage } from './memory-storage.testing.js';
 import { AGENT_INSTRUCTIONS } from './agent-instructions.js';
-import { createProject, slugOf } from './new-project.js';
+import { createProject, createProjectAround, slugOf } from './new-project.js';
 
 /** YAML lines indented by a number of spaces. */
 const indent = (text: string, spaces: number): string =>
@@ -149,5 +150,40 @@ describe('createProject', () => {
     expect(result).toMatchObject({ ok: true, agentInstructions: 'exists' });
     expect(storage.texts.has('AGENTS.md')).toBe(false);
     expect(files['stanza.yaml']).toBeDefined();
+  });
+});
+
+describe('a project around a first document (ADR 0196)', () => {
+  it('can have a title of its own', async () => {
+    const storage = memoryStorage({});
+    await createProject(storage, { title: 'Notes', projectTitle: 'reports', randomBytes });
+    expect(storage.texts.get('stanza.yaml')).toContain("title: 'reports'");
+    expect(storage.texts.get('documents/notes.stanza.md')).toContain('title: "Notes"');
+  });
+
+  it('writes the project with the document that is brought in, and loads', async () => {
+    const storage = memoryStorage({ 'notes.txt': 'kept' });
+    const result = await createProjectAround(storage, 'reports', (staged) =>
+      adoptMarkdownDocument(staged, 'Some text.\n', { name: 'Notes', randomBytes }),
+    );
+    expect(result).toMatchObject({ ok: true, agentInstructions: 'written' });
+    const loaded = await loadProject(memoryStorage(Object.fromEntries(storage.texts)));
+    expect(loaded.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(loaded.documents.map((d) => d.path)).toEqual(['documents/notes.stanza.md']);
+  });
+
+  it('writes nothing when the document is refused or a file is in the way', async () => {
+    const refused = memoryStorage({});
+    const bring = () => Promise.resolve({ ok: false });
+    expect(await createProjectAround(refused, 'reports', bring)).toMatchObject({
+      reason: 'refused',
+    });
+    expect(refused.texts.size).toBe(0);
+    const taken = memoryStorage({ 'stanza.yaml': '' });
+    expect(await createProjectAround(taken, 'reports', bring)).toEqual({
+      ok: false,
+      reason: 'exists',
+      existing: ['stanza.yaml'],
+    });
   });
 });

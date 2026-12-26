@@ -4,7 +4,7 @@ import type { HeadingNode } from './headings.js';
 import { outlineOf, type OutlineDocument, type OutlineGroup, type OutlineItem } from './outline.js';
 import { moveInDocument } from './record-moves.js';
 import { sectionRecordsOf, type SectionRecord } from './record-rooms.js';
-import { uriInProject } from './project-files.js';
+import { folderName, uriInProject } from './project-files.js';
 import type { StanzaEditorProvider } from './provider.js';
 
 export const OUTLINE_VIEW = 'stanza.outline';
@@ -44,8 +44,6 @@ type Node =
       readonly heading: HeadingNode;
     }
   | { readonly kind: 'none' };
-
-const folderName = (root: vscode.Uri): string => root.path.slice(root.path.lastIndexOf('/') + 1);
 
 /** The node of an entry of the outline: a document, or a group with its entries below it. */
 function nodeOf(root: vscode.Uri, item: OutlineItem, alone: boolean, trail: string): Node {

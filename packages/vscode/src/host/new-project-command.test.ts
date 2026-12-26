@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as vscode from 'vscode';
 import { NEW_PROJECT_COMMAND, registerNewProject } from './new-project-command.js';
-import { reset, world } from './vscode-fake.testing.js';
+import { openWaitingDocument } from './open-new-document.js';
+import { fakeMemento, reset, world } from './vscode-fake.testing.js';
 
 vi.mock('vscode', async () => {
   const fake = await import('./vscode-fake.testing.js');
@@ -8,9 +10,10 @@ vi.mock('vscode', async () => {
 });
 
 const FOLDER = '/w/p';
+let state: vscode.Memento;
 
 async function run(): Promise<void> {
-  registerNewProject();
+  registerNewProject(state);
   const handler = world.commandHandlers.get(NEW_PROJECT_COMMAND);
   if (handler === undefined) throw new Error('The command is not registered.');
   await (handler as () => Promise<void>)();
@@ -18,12 +21,13 @@ async function run(): Promise<void> {
 
 beforeEach(() => {
   reset({}, `${FOLDER}/none.stanza.md`, '');
+  state = fakeMemento();
   world.dialogFolder = FOLDER;
   world.inputValue = 'My Report';
 });
 
 describe('Stanza: New Project', () => {
-  it('writes the project into the folder and opens the first document in the Stanza editor', async () => {
+  it('writes the project into the folder and opens the style editor in front of the first document', async () => {
     await run();
     expect([...world.files.keys()].sort()).toEqual([
       `${FOLDER}/.gitignore`,
@@ -33,7 +37,11 @@ describe('Stanza: New Project', () => {
       `${FOLDER}/styles/default.yaml`,
     ]);
     expect(world.files.get(`${FOLDER}/stanza.yaml`)).toContain("title: 'My Report'");
-    expect(world.commands).toEqual(['vscode.openWith']);
+    expect(world.commands).toEqual(['vscode.openWith', 'stanza.editStyles']);
+    // Back to document leads to the first document (ADR 0107).
+    expect(world.commandArgs[1]).toEqual([
+      { from: `file://${FOLDER}/documents/my-report.stanza.md` },
+    ]);
     const [uri, viewType] = world.commandArgs[0] ?? [];
     expect((uri as { path: string }).path).toBe(`${FOLDER}/documents/my-report.stanza.md`);
     expect(viewType).toBe('stanza.editor');
@@ -83,19 +91,34 @@ describe('Stanza: New Project', () => {
     expect(world.errors[0]).toContain('EBUSY');
   });
 
-  it('offers to open the folder when it is not in the workspace, and opens it on request', async () => {
-    world.outsideWorkspace = true;
-    world.infoChoice = 'Open folder';
+  it('leaves a project from before the rename alone', async () => {
+    world.files.set(`${FOLDER}/phrase.yaml`, '');
     await run();
-    expect(world.infos[0]).toContain('documents/my-report.stanza.md');
-    expect(world.commands).toEqual(['vscode.openFolder']);
+    expect(world.files.size).toBe(1);
+    expect(world.errors).toEqual([expect.stringContaining('stanza migrate')]);
   });
 
-  it('leaves the folder closed when the offer is not taken', async () => {
+  it('opens a folder that is not in the window, where the document and the styles then open', async () => {
     world.outsideWorkspace = true;
+    world.workspaceFolders = [];
     await run();
-    expect(world.infos).toHaveLength(1);
-    expect(world.commands).toEqual([]);
-    expect(world.files.size).toBe(5);
+    expect(world.commands).toEqual(['vscode.openFolder']);
+    expect(world.commandArgs[0]?.[1]).toEqual({ forceNewWindow: false });
+
+    world.outsideWorkspace = false;
+    world.workspaceFolders = [FOLDER];
+    await openWaitingDocument(state);
+    expect(world.commands.slice(1)).toEqual(['vscode.openWith', 'stanza.editStyles']);
+    await openWaitingDocument(state);
+    expect(world.commands).toHaveLength(3);
+  });
+
+  it('opens the folder in a window of its own when this one has a folder, and waits for it', async () => {
+    world.outsideWorkspace = true;
+    world.workspaceFolders = ['/w/other'];
+    await run();
+    expect(world.commandArgs[0]?.[1]).toEqual({ forceNewWindow: true });
+    await openWaitingDocument(state);
+    expect(world.commands).toEqual(['vscode.openFolder']);
   });
 });

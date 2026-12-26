@@ -2,7 +2,7 @@ import { strToU8, zipSync } from 'fflate';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as vscode from 'vscode';
 import { IMPORT_WORD_COMMAND, registerImportWord } from './import-word-command.js';
-import { reset, world } from './vscode-fake.testing.js';
+import { fakeMemento, reset, world } from './vscode-fake.testing.js';
 
 vi.mock('vscode', async () => {
   const fake = await import('./vscode-fake.testing.js');
@@ -46,7 +46,7 @@ const log = {
 } as unknown as vscode.OutputChannel;
 
 async function run(): Promise<void> {
-  registerImportWord(log);
+  registerImportWord(log, fakeMemento());
   const handler = world.commandHandlers.get(IMPORT_WORD_COMMAND);
   if (handler === undefined) throw new Error('The command is not registered.');
   await (handler as () => Promise<void>)();
@@ -108,10 +108,37 @@ describe('Stanza: Import Word Document', () => {
     expect(world.files.has(NEW_DOCUMENT)).toBe(false);
   });
 
-  it('says so when there is no project', async () => {
+  it('makes a project with the file as its first document when there is none (ADR 0196)', async () => {
     reset({}, DOCUMENT, '');
+    world.binary.set(WORD_FILE, zipSync({ 'word/document.xml': strToU8(WORD) }));
+    world.dialogFolder = WORD_FILE;
     await run();
-    expect(world.errors).toEqual([expect.stringContaining('there is no project here')]);
+    expect([...world.files.keys()].sort()).toEqual([
+      '/w/p/.gitignore',
+      '/w/p/AGENTS.md',
+      NEW_DOCUMENT,
+      '/w/p/stanza.yaml',
+      '/w/p/styles/default.yaml',
+    ]);
+    expect(world.commands).toEqual(['vscode.openWith']);
+  });
+
+  it('makes no project for a file that cannot be imported', async () => {
+    reset({}, DOCUMENT, '');
+    world.binary.set(WORD_FILE, Uint8Array.from([0xd0, 0xcf, 0x11, 0xe0, 0, 0]));
+    world.dialogFolder = WORD_FILE;
+    await run();
+    expect(world.errors[0]).toContain('nothing was imported');
+    expect(world.files.size).toBe(0);
+  });
+
+  it('writes nothing over a stylesheet that is in the way', async () => {
+    reset({ '/w/p/styles/default.yaml': 'mine' }, DOCUMENT, '');
+    world.binary.set(WORD_FILE, zipSync({ 'word/document.xml': strToU8(WORD) }));
+    world.dialogFolder = WORD_FILE;
+    await run();
+    expect(world.errors).toEqual([expect.stringContaining('styles/default.yaml already')]);
+    expect(world.files.size).toBe(1);
   });
 
   it('says so when the file cannot be written', async () => {

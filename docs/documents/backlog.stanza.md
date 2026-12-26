@@ -1013,8 +1013,11 @@ Built (ADR 0155): the panel already shows what a style sets and what it inherits
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-26
 
-Asked by the product owner on 2026-12-26. New Document stops when there is no project, and New Project opens a page to write on although it is about setting up. New Document, Import Word Document and Adopt Markdown File make a project when there is none, and New Project opens the style editor in front of the first document. Decided in ADR 0196 with the product owner on 2026-12-26, which holds the design. Also change Getting started in the README of the extension and in the one of the repository, and the test T-01, which follow New Project today.
+Asked by the product owner on 2026-12-26. New Document stops when there is no project, and New Project opens a page to write on although it is about setting up. New Document, Import Word Document and Adopt Markdown File make a project when there is none, and New Project opens the style editor in front of the first document. Decided in ADR 0196 with the product owner on 2026-12-26, which holds the design. Also change Getting started in the README of the extension and in the one of the repository, which follow New Project today.
+
+Built: as ADR 0196 decides. `createProjectAround` in `project` makes a project with a document that is brought in, and writes nothing unless that succeeds. A folder that is picked and turns out to have a project gets the document added to it. A folder that is not in the window opens in this window when it is empty, else in a new one; the document waits for it in the state of the extension, which now also starts when the opened folder has a `stanza.yaml`.
 
 <!-- stanza: #by1xr9wmrm -->
 ### B-270: "Referred to by" across the project in the Properties tab
