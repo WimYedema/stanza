@@ -249,7 +249,8 @@ export const captionNumbersKey = new PluginKey<DecorationSet>('stanza-caption-nu
 /**
  * Enter in a caption ends it: what follows the cursor goes to a new paragraph of body text after
  * the block and its caption, where the cursor goes. A caption is one paragraph, and splitting it
- * would leave a second caption that belongs to nothing.
+ * would leave a second caption that belongs to nothing. At the start of a caption above its block
+ * there is nothing to end: Enter makes a paragraph before it, as at the start of a heading (ADR 0198).
  */
 function enterInCaption(
   state: EditorState,
@@ -264,6 +265,11 @@ function enterInCaption(
   }
   const paragraph = state.schema.nodes['paragraph'];
   if (paragraph === undefined) return false;
+  const atStart = state.selection.empty && $from.parentOffset === 0;
+  if (atStart && $from.parent.content.size > 0 && captionSide($from.parent) === 'above') {
+    dispatch(state.tr.insert($from.before(), paragraph.create()).scrollIntoView());
+    return true;
+  }
   const end = $from.end();
   const rest = state.doc.slice($to.pos, end).content;
   const after = afterBlockAndCaption(state.doc, $from.index(0));
