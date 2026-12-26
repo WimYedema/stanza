@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Start writing, or set up a project"
 type: "adr"
+decided: "2026-12-26"
 items:
   - "B-496"
 number: "0196"
@@ -13,7 +14,7 @@ refines:
   - "0044"
   - "0047"
   - "0060"
-status: "Proposed"
+status: "Accepted"
 summary: "New Document makes a project when there is none, and New Project opens the stylesheet in front of the first document."
 topic: "Project and CLI"
 ---
