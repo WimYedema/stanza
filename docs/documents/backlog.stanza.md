@@ -462,6 +462,16 @@ Asked by the product owner on 2026-12-26. New Document stops when there is no pr
 
 Built: as ADR 0196 decides. `createProjectAround` in `project` makes a project with a document that is brought in, and writes nothing unless that succeeds. A folder that is picked and turns out to have a project gets the document added to it. A folder that is not in the window opens in this window when it is empty, else in a new one; the document waits for it in the state of the extension, which now also starts when the opened folder has a `stanza.yaml`.
 
+<!-- stanza: #8p64dywppy -->
+### B-498: The buttons of a table, a view and a figure move nothing
+
+- size: S
+- release: 0.8.0
+
+The buttons under a table, a selected view and a selected figure (ADRs 0166, 0170) push the text after them down by 22 px and let it go back when the cursor leaves, so a click further down can land a row or a line too low. Asked by the product owner on 2026-12-26, who agreed to the places below on the same day. ADR 0199 decides it.
+
+Design: + Row is a round + in the left margin on the bottom edge of the table, + Column the same + outside the right edge beside the header row, and + Caption stands above the top right corner, beside Unlock in a view. All are over the page and take no space. The titles, the tab order and when the buttons show stay as they are. Test that no block changes its place when the cursor goes into and out of each of the three kinds, that a click below them lands on what was pressed, and that + Row is clear of the grip of the row and of the shown keys. Look at a table in a list item, a table of one row, and a window of 740 px.
+
 <!-- stanza: #by1xr9wmrm -->
 ### B-270: "Referred to by" across the project in the Properties tab
 
