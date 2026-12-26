@@ -580,6 +580,8 @@ export interface DrawOptions {
   readonly formats?: ValueFormats;
   /** The text of a reference; its key when this gives none. */
   readonly reference?: ReferenceText;
+  /** The records of a table that is unlocked, whose rows stay where they are (ADR 0191). */
+  readonly held?: readonly ShownRecordName[];
 }
 
 interface Column {
@@ -751,6 +753,41 @@ export function viewRecords(view: ViewDefinition, set: CheckedSet): readonly Che
   return groupsOf(view, set.type, records)?.groups.flat() ?? records;
 }
 
+/**
+ * A record as a table showed it, to find it again in data that was read later: by its key, or by
+ * its place in the set, counted from 1, when it has none or shares it.
+ */
+export interface ShownRecordName {
+  readonly key?: string;
+  readonly place: number;
+}
+
+/**
+ * The records of a table whose rows stay where they are (ADR 0191): those it showed that are still
+ * there, in the order they had, whatever the filter and the sort of the view say of their values
+ * now, and after them the ones that the view has gained since.
+ */
+export function heldRecords(
+  view: ViewDefinition,
+  set: CheckedSet,
+  held: readonly ShownRecordName[],
+): readonly CheckedRecord[] {
+  const byKey = new Map<string, CheckedRecord | 'more'>();
+  for (const record of set.records) {
+    if (record.key === undefined) continue;
+    byKey.set(record.key, byKey.has(record.key) ? 'more' : record);
+  }
+  const found = new Set<CheckedRecord>();
+  for (const { key, place } of held) {
+    const named = key === undefined ? 'more' : byKey.get(key);
+    const at = set.records[place - 1];
+    const record = named !== 'more' ? named : at?.key === key ? at : undefined;
+    if (record !== undefined) found.add(record);
+  }
+  if (view.layout === 'grid') for (const record of viewRecords(view, set)) found.add(record);
+  return [...found];
+}
+
 /** A grid with groups: its rows group by group, and the groups beside them. */
 function groupedGrid(
   as: ViewGroupForm,
@@ -795,7 +832,11 @@ export function drawView(
   options: DrawOptions = {},
 ): { readonly table: ViewTable; readonly diagnostics: readonly Diagnostic[] } {
   const shown = columns(view, set.type, options);
-  const records = sortRecords(view, set.type, filterRecords(view, set));
+  const { held } = options;
+  const records =
+    held === undefined
+      ? sortRecords(view, set.type, filterRecords(view, set))
+      : heldRecords(view, set, held);
   if (view.layout === 'grid') {
     const grouped = groupsOf(view, set.type, records);
     if (view.group !== undefined && grouped !== undefined && shown.length > 0) {
@@ -814,7 +855,9 @@ export function drawView(
   }
 
   const found =
-    view.key === undefined ? records : records.filter((record) => record.key === view.key);
+    view.key === undefined || held !== undefined
+      ? records
+      : records.filter((record) => record.key === view.key);
   const record = found.length === 1 ? found[0] : undefined;
   const diagnostics: Diagnostic[] = [];
   if (record === undefined) {
@@ -903,6 +946,8 @@ export interface PlainDataSet {
   readonly terms?: true;
   /** True when its records have errors of their own (ADR 0108). */
   readonly hasErrors: boolean;
+  /** Set when Stanza does not write the records: they are in this file of another tool, or in Git. */
+  readonly foreign?: { readonly file?: string };
   readonly type: RecordType;
   readonly records: readonly PlainRecord[];
 }
@@ -915,6 +960,7 @@ export function plainDataSet(
     readonly tables?: true;
     readonly terms?: true;
     readonly hasErrors: boolean;
+    readonly foreign?: { readonly file?: string };
     readonly source: (record: CheckedRecord) => RecordSource | undefined;
   },
 ): PlainDataSet {
@@ -924,6 +970,7 @@ export function plainDataSet(
     ...(options.tables === true ? { tables: true } : {}),
     ...(options.terms === true ? { terms: true } : {}),
     hasErrors: options.hasErrors,
+    ...(options.foreign !== undefined ? { foreign: options.foreign } : {}),
     type: set.type,
     records: set.records.map((record) => {
       const source = options.source(record);

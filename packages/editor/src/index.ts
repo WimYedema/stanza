@@ -66,10 +66,14 @@ export {
 } from './review-threads.js';
 export {
   drawnSource,
+  VIEW_LOCK_CLASS,
   VIEW_SAVE_CLASS,
+  VIEW_UNLOCKED_CLASS,
   type DrawnView,
   type DrawnViewRow,
   type ViewByHand,
+  type DrawnRowElement,
+  type ViewSurroundings,
   type ViewControls,
   type ViewDrawer,
 } from './stanza-block-view.js';

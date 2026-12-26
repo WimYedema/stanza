@@ -9,9 +9,11 @@ import {
   FIELD_GUESSES,
   type FieldGuess,
   type RecordFormRequest,
+  type RecordValueChange,
   type RecordSourceView,
   parseRecordFormRequest,
   parseRecordSource,
+  parseRecordValueChange,
 } from './records.js';
 import {
   type ActionCounts,
@@ -71,6 +73,13 @@ export type WebviewMessage =
   | { readonly type: 'follow-reference'; readonly target: string }
   /** Opens where a record that a view shows is (ADR 0111). */
   | ({ readonly type: 'open-record' } & RecordSourceView)
+  /** A value changed in an unlocked view (ADR 0191), answered with `record-value-changed`. */
+  | { readonly type: 'change-record-value'; readonly change: RecordValueChange }
+  /**
+   * Where else the data of a view that is unlocked shows (ADR 0191), besides the view with this
+   * ID; answered with `data-places`.
+   */
+  | { readonly type: 'find-data-places'; readonly set: string; readonly view?: string }
   /** Opens the data editor at a set or a record type (ADR 0114), with Back to document. */
   | { readonly type: 'open-data-editor'; readonly set?: string; readonly recordType?: string }
   /** Adds a field to a record type from a line of a record, at its place (ADR 0127). */
@@ -337,6 +346,16 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       return recordType !== undefined
         ? { type: 'open-data-editor', recordType }
         : { type: 'open-data-editor' };
+    }
+    case 'change-record-value': {
+      const change = parseRecordValueChange(value['change']);
+      return change === undefined ? undefined : { type: 'change-record-value', change };
+    }
+    case 'find-data-places': {
+      const { set, view } = value;
+      if (typeof set !== 'string' || set.length > MAX_NAME_LENGTH * 10) return undefined;
+      if (view !== undefined && (typeof view !== 'string' || !NODE_ID.test(view))) return undefined;
+      return { type: 'find-data-places', set, ...(view !== undefined ? { view } : {}) };
     }
     case 'add-record-field': {
       const { recordType, name, guess, at } = value;

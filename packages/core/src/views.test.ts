@@ -11,6 +11,7 @@ import {
   readView,
   referenceTexts,
   viewDataFromPlain,
+  heldRecords,
   viewRecords,
   type ViewDefinition,
 } from './views.js';
@@ -501,5 +502,42 @@ describe('numbers with units in a view (ADR 0188)', () => {
       '12.5\u00A0kg',
       'None',
     ]);
+  });
+});
+
+describe('the rows of an unlocked view (ADR 0191)', () => {
+  const definition = view({ data: 'risks', fields: ['title'], filter: { status: 'open' } });
+  const named = (at: number): { key?: string; place: number } => {
+    const key = RISKS.records[at - 1]?.key;
+    return { ...(key !== undefined ? { key } : {}), place: at };
+  };
+
+  it('stay in the order they had, whatever the filter says, and new ones come after them', () => {
+    const drawn = viewRecords(definition, RISKS);
+    const other = RISKS.records.find((each) => !drawn.includes(each));
+    const last = drawn.at(-1);
+    if (other === undefined || last === undefined) throw new Error('Too few records.');
+    const held = [named(last.place), named(other.place)];
+    const records = heldRecords(definition, RISKS, held);
+    expect(records.slice(0, 2)).toEqual([last, other]);
+    expect(records).toHaveLength(drawn.length + 1);
+    expect(drawView(definition, RISKS, { held }).table.rows.map((row) => row.record)).toEqual(
+      records,
+    );
+  });
+
+  it('are gone when their record is', () => {
+    const held = [
+      { key: 'gone', place: 1 },
+      { key: 'gone', place: 99 },
+    ];
+    expect(heldRecords(definition, RISKS, held)).toEqual(viewRecords(definition, RISKS));
+  });
+
+  it('keep the one record of a key-value view', () => {
+    const one = view({ data: 'risks', layout: 'key-value', filter: { status: 'nothing' } });
+    const { table, diagnostics } = drawView(one, RISKS, { held: [named(1)] });
+    expect(table.record).toBe(RISKS.records[0]);
+    expect(diagnostics).toEqual([]);
   });
 });

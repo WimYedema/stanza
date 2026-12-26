@@ -21,19 +21,19 @@ export const CHROME_CSS = `
    * The buttons of the inspector, the bars and the notes, in the theme's colours. Through :where the
    * rule weighs no more than an element, so a button with a look of its own, such as a link, keeps it.
    */
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand) button {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button {
     padding: 2px 10px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px;
     background: var(--vscode-button-secondaryBackground, #313131); color: var(--vscode-button-secondaryForeground, #cccccc);
     font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand) button:hover:not(:disabled) {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--vscode-button-secondaryHoverBackground, #3c3c3c); }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand) button:focus-visible {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button:focus-visible {
     outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand) button:disabled {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button:is(:disabled, [aria-disabled="true"]) {
     color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); cursor: default; }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand) button.primary {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button.primary {
     background: var(--vscode-button-background, #0078d4); color: var(--vscode-button-foreground, #ffffff); }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand) button.primary:hover:not(:disabled) {
+  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button.primary:hover:not(:disabled) {
     background: var(--vscode-button-hoverBackground, #026ec1); }
   /* The filter of a column, at its heading: in the Data Editor, and of a view on the page (B-465). */
   .filter-panel { position: fixed; font: 13px var(--vscode-font-family, sans-serif); z-index: 5; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
@@ -90,12 +90,12 @@ export const CHROME_CSS = `
   #toolbar button { box-sizing: border-box; height: 26px; min-width: 26px; padding: 0 7px; border-radius: 4px;
     border: 1px solid var(--vscode-contrastBorder, transparent); background: transparent; color: inherit;
     font: inherit; white-space: nowrap; cursor: pointer; }
-  #toolbar button:hover:not(:disabled) { background: var(--vscode-toolbar-hoverBackground, rgba(90, 93, 94, 0.31)); }
-  #toolbar button:hover:not(:disabled), #toolbar select:hover {
+  #toolbar button:hover:not(:disabled, [aria-disabled="true"]) { background: var(--vscode-toolbar-hoverBackground, rgba(90, 93, 94, 0.31)); }
+  #toolbar button:hover:not(:disabled, [aria-disabled="true"]), #toolbar select:hover {
     outline: 1px dashed var(--vscode-contrastActiveBorder, transparent); outline-offset: -1px; }
   #toolbar button:focus-visible, #toolbar select:focus-visible {
     outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
-  #toolbar button:disabled { color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); cursor: default; }
+  #toolbar button:is(:disabled, [aria-disabled="true"]) { color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); cursor: default; }
   #toolbar button[aria-pressed="true"], #toolbar button[aria-expanded="true"] {
     background: var(--vscode-inputOption-activeBackground, rgba(0, 127, 212, 0.4));
     border-color: var(--vscode-inputOption-activeBorder, #007acc);

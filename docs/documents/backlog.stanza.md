@@ -1822,12 +1822,15 @@ Built: `group: release` in a view, or "Group by" in the Properties tab, slices i
 
 - size: L
 - release: 0.8.0
+- done: 2026-12-26
 
 I would like to be able to "unlock" (and re-lock) a view from editing, such that I can make changes to the original dataset from a view. It should notify the user that the edit will causes changes in other locations (ideally with a count)
 
 23-12-2026: Field values only, to start with (product owner): no records added or deleted from a view. ADR first, including what Undo does across documents and what happens to a view whose rows are written into its file (ADR 0120).
 
 26-12-2026: Decided in ADR 0191, accepted by the product owner, with the design in `design-changing-data-from-a-view`.
+
+Built: Unlock at the top right corner of a view, in the Properties tab and as a command; cells that open with the control of their field and write to the source of the record; the marks, the messages, Undo and Redo of the design. A set has one source, so the line for a table of which only some rows can be changed has no case yet. Text typed on a selected view no longer goes into a paragraph before it (ADR 0138), but says how to unlock. Tried in Chrome with the example `risk-register`, not in VS Code.
 
 <!-- stanza: #xqz06y2fqk -->
 ### B-465: Sort and filter a data set by hand

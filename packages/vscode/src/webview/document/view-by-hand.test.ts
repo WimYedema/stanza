@@ -67,8 +67,8 @@ function open(...yaml: string[]): void {
     stylesheet,
     document: parseDocument(source).document,
     drawView: viewDrawer([RISKS], () => undefined),
-    viewControls: (view) =>
-      viewByHand(view, {
+    viewControls: (view) => {
+      const line = viewByHand(view, {
         sets: () => catalogued([RISKS]),
         panel,
         heard: (text) => {
@@ -77,7 +77,9 @@ function open(...yaml: string[]): void {
         back: () => {
           editor?.focus();
         },
-      }),
+      });
+      return line === undefined ? {} : { below: [line] };
+    },
   });
 }
 

@@ -165,9 +165,11 @@ import {
   StanzaBlockView,
   STANZA_BLOCK_EMPTY_CLASS,
   drawnSource,
+  VIEW_LOCK_CLASS,
   VIEW_PROBLEM_CLASS,
   VIEW_RECORD_CLASS,
   VIEW_SAVE_CLASS,
+  ViewTyping,
   type ViewControls,
   type ViewDrawer,
 } from './stanza-block-view.js';
@@ -582,6 +584,8 @@ export interface StanzaEditorOptions {
   readonly drawView?: ViewDrawer;
   /** Sorts and filters the views on the page by hand (ADR 0195); no controls without it. */
   readonly viewControls?: ViewControls;
+  /** Text was typed on a selected view, which changes nothing in the document (ADR 0191). */
+  readonly onViewTyping?: (id: string) => void;
   /** The project's terms (ADR 0158), for the glossary and the hover of their uses. */
   readonly terms?: readonly EditorTerm[];
   /** What the references that show a property show (ADR 0178), as the project was last read. */
@@ -691,12 +695,12 @@ export interface StanzaEditor {
   /**
    * Replaces the content, for example after the file changed on disk. Does not call `onChange`. With
    * `cursor: 'at-change'` the cursor goes to where the content changed, as after an undo or a redo,
-   * and stays where it was when nothing changed. With `markChanges` the blocks that are new or
+   * and stays where it was when nothing changed; with `cursor: 'stay'` it stays. With `markChanges` the blocks that are new or
    * different are marked (ADR 0062); marks that are there already stay on the blocks that stay.
    */
   setDocument(
     document: Document,
-    options?: { readonly cursor?: 'at-change'; readonly markChanges?: boolean },
+    options?: { readonly cursor?: 'at-change' | 'stay'; readonly markChanges?: boolean },
   ): DocumentChange;
   /** The numbers of the top-level blocks that are marked as changed from outside, in order. */
   changedBlocks(): readonly number[];
@@ -885,6 +889,7 @@ export function stanzaExtensions(
   } = { terms: () => undefined, titles: () => () => undefined },
   properties: () => PropertyReader | undefined = () => undefined,
   viewControls?: ViewControls,
+  viewTyping?: (id: string) => void,
 ): Extensions {
   return [
     ...schemaExtensions(schemes, glossary.titles),
@@ -902,6 +907,7 @@ export function stanzaExtensions(
       ...(openRecord !== undefined ? { openRecord } : {}),
       ...(viewControls !== undefined ? { viewControls } : {}),
     }),
+    ViewTyping.configure({ typed: viewTyping }),
     FigureView.configure({ images: figureImages, panel: diagramPanel }),
     Forms.configure({ recordTypes, replacing, stylesheet }),
     RecordSections.configure({
@@ -989,6 +995,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         { terms: () => terms, titles: () => titles },
         () => properties,
         options.viewControls,
+        options.onViewTyping,
       ),
       Sections.configure({
         changed: (ids) => {
@@ -1194,7 +1201,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       // The controls of forms and records are drawn once and kept while their value stays, so
       // they follow here, or one drawn while the project loaded stays disabled (B-381).
       const controls = editor.view.dom.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
-        `.${FORM_CONTROL_CLASS}, .${RECORD_OFFER_CLASS} button, .${TABLE_OFFER_CLASS} button, .${VIEW_SAVE_CLASS}`,
+        `.${FORM_CONTROL_CLASS}, .${RECORD_OFFER_CLASS} button, .${TABLE_OFFER_CLASS} button, .${VIEW_SAVE_CLASS}, .${VIEW_LOCK_CLASS}:not([aria-disabled])`,
       );
       for (const control of controls) {
         control.disabled = !value;
@@ -1219,6 +1226,10 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       }
       const change = markDifferences(before, oldMarked, options?.markChanges === true);
       if (threads.length > 0) placeThreads();
+      if (options?.cursor === 'stay') {
+        const { state } = editor;
+        editor.view.dispatch(state.tr.setSelection(moveTo(state, position).selection));
+      }
       if (options?.cursor !== 'at-change') return change;
       const end = changeEnd(before, editor.state.doc);
       editor.view.dispatch(

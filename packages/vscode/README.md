@@ -46,6 +46,7 @@ To see the data of a project (its data sets, their records and problems, the rec
 | Stanza: Go to Line                 | `Ctrl+G`               |
 | Stanza: Make Reference             | `Ctrl+Shift+K`         |
 | Stanza: Open in Word               | editor title bar       |
+| Stanza: Unlock or Lock Table       | on the table           |
 
 Format and Assign IDs change the document in front as `stanza format` and `stanza format --assign-ids` do, as one edit that Undo takes back. Build Project writes one DOCX per document into `build/`, as `stanza build` does, and Validate Project checks the project as `stanza validate` does; both show what they find in the Problems panel.
 

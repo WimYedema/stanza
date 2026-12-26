@@ -6,7 +6,8 @@ import type {
   FieldView,
   RecordTypeView,
 } from '../../shared/data-protocol.js';
-import { fieldProblem, keysOf, recordForm } from './record-form.js';
+import { fieldProblem } from '../shared/field-control.js';
+import { keysOf, recordForm } from './record-form.js';
 import { recordInspector, recordTable, type SetsActions } from './sets-view.js';
 
 const field = (name: string, type: FieldView['type'], required = false): FieldView => ({
@@ -218,7 +219,7 @@ describe('recordForm', () => {
     control('areas:office').click();
     expect(edit).toHaveBeenLastCalledWith('areas', ['site', 'roof', 'office']);
     control('areas:site').click();
-    expect(edit).toHaveBeenLastCalledWith('areas', ['roof']);
+    expect(edit).toHaveBeenLastCalledWith('areas', ['roof', 'office']);
     change('tags', ' x, ,y ');
     expect(edit).toHaveBeenLastCalledWith('tags', ['x', 'y']);
   });

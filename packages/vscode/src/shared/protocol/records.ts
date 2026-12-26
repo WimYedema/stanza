@@ -2,7 +2,14 @@
  * Records and data in the messages of the document editor: record types, sets of data and records
  * in sections (ADRs 0108 to 0113, 0118, 0127).
  */
-import { MAX_NAME_LENGTH, NODE_ID, isRecord, isStringList } from './checks.js';
+import {
+  MAX_NAME_LENGTH,
+  NODE_ID,
+  isPositive,
+  isRecord,
+  isString,
+  isStringList,
+} from './checks.js';
 
 /** The types Add field offers (`FIELD_GUESSES` of core, ADR 0127). */
 export const FIELD_GUESSES = ['text', 'number', 'date', 'month', 'yes-no', 'list'] as const;
@@ -55,6 +62,8 @@ export interface DataSetView {
   /** Set on the project's list of terms, the set that `terms` names (ADR 0158). */
   readonly terms?: true;
   readonly hasErrors: boolean;
+  /** Set when Stanza does not write the records: they are in this file of another tool, or in Git. */
+  readonly foreign?: { readonly file?: string };
   readonly type: RecordTypeView;
   readonly records: readonly {
     readonly key?: string;
@@ -178,13 +187,14 @@ export const parseRecords = (value: unknown): RecordsView[] | undefined =>
 
 export function isDataSetView(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  const { name, catalogued, tables, terms, hasErrors, type, records } = value;
+  const { name, catalogued, tables, terms, hasErrors, foreign, type, records } = value;
   return (
     typeof name === 'string' &&
     typeof catalogued === 'boolean' &&
     (tables === undefined || tables === true) &&
     (terms === undefined || terms === true) &&
     typeof hasErrors === 'boolean' &&
+    (foreign === undefined || (isRecord(foreign) && optional(foreign['file'], 'string'))) &&
     isRecordTypeView(type) &&
     Array.isArray(records) &&
     records.every(
@@ -198,6 +208,98 @@ export function isDataSetView(value: unknown): boolean {
     )
   );
 }
+
+/** A value of a field, or the values of a list. */
+export type RecordValueView = string | readonly string[];
+
+/** A value of a record changed in an unlocked view (ADR 0191). */
+export interface RecordValueChange {
+  /** What the answer names it by. */
+  readonly request: number;
+  readonly set: string;
+  /** The record as the view showed it: its key, its place in the set, and how many there were. */
+  readonly record: { readonly key?: string; readonly place: number; readonly of: number };
+  readonly field: string;
+  readonly value: RecordValueView;
+  /** The value that the view showed: when the record has another one by now, nothing is written. */
+  readonly seen: RecordValueView;
+  /** Set to undo a change, which gives back what was there also when that does not fit its field. */
+  readonly undo?: true;
+}
+
+/** What came of such a change. */
+export type RecordValueOutcome =
+  | {
+      readonly outcome: 'changed';
+      /** The file of the record, and whether that is the document in front. */
+      readonly path: string;
+      readonly own: boolean;
+      /** Whether the file is saved: not when it had other changes, nor the document in front. */
+      readonly saved: boolean;
+      /** The value as it was written before. */
+      readonly was: RecordValueView;
+    }
+  /** Nothing was written; `stale` when the record had another value than the view showed. */
+  | { readonly outcome: 'refused'; readonly message: string; readonly stale?: true };
+
+/** A place that shows a set of data: a view, or a reference that shows a property of a record. */
+export interface DataPlaceView {
+  readonly kind: 'view' | 'reference';
+  readonly path: string;
+  readonly nodeId?: string;
+  /** The caption of the view, or the heading above it. */
+  readonly name?: string;
+}
+
+const isValue = (value: unknown): value is RecordValueView =>
+  isString(value) || isStringList(value);
+
+const isText = (value: unknown): value is string =>
+  isString(value) && value.length > 0 && value.length <= MAX_NAME_LENGTH * 10;
+
+/** A change of a value, or undefined when the value is not one. */
+export function parseRecordValueChange(value: unknown): RecordValueChange | undefined {
+  if (!isRecord(value) || !isRecord(value['record'])) return undefined;
+  const { request, set, field, value: next, seen, undo } = value;
+  const { key, place, of } = value['record'];
+  if (!isPositive(request) || !isText(set) || !isText(field)) return undefined;
+  if (key !== undefined && !isString(key)) return undefined;
+  if (!isPositive(place) || !isPositive(of) || of < place) return undefined;
+  if (!isValue(next) || !isValue(seen) || (undo !== undefined && undo !== true)) return undefined;
+  return {
+    request,
+    set,
+    record: { ...(key !== undefined ? { key } : {}), place, of },
+    field,
+    value: next,
+    seen,
+    ...(undo === true ? { undo } : {}),
+  };
+}
+
+export function parseRecordValueOutcome(value: unknown): RecordValueOutcome | undefined {
+  if (!isRecord(value)) return undefined;
+  const { outcome, path, own, saved, was, message, stale } = value;
+  if (outcome === 'refused') {
+    return isString(message) && (stale === undefined || stale === true)
+      ? { outcome, message, ...(stale === true ? { stale } : {}) }
+      : undefined;
+  }
+  return outcome === 'changed' &&
+    isString(path) &&
+    typeof own === 'boolean' &&
+    typeof saved === 'boolean' &&
+    isValue(was)
+    ? { outcome, path, own, saved, was }
+    : undefined;
+}
+
+export const isDataPlaceView = (value: unknown): value is DataPlaceView =>
+  isRecord(value) &&
+  (value['kind'] === 'view' || value['kind'] === 'reference') &&
+  isString(value['path']) &&
+  optional(value['nodeId'], 'string') &&
+  optional(value['name'], 'string');
 
 /** What becomes what (ADR 0179): a table of data, or the sections under a heading. */
 export interface RecordFormRequest {

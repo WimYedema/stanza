@@ -209,6 +209,10 @@
         "title": "Stanza: Show Properties"
       },
       {
+        "command": "stanza.toggleTableLock",
+        "title": "Stanza: Unlock or Lock Table"
+      },
+      {
         "command": "stanza.applyStyle",
         "title": "Stanza: Apply Style…"
       },

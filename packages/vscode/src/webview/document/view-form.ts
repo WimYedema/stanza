@@ -15,6 +15,16 @@ export interface ViewFormHost {
   readonly sets: ReadonlyMap<string, DataSetView>;
   /** Writes the view's YAML again. */
   readonly change: (text: string) => void;
+  /** Unlocks the view to change the data it shows, or locks it (ADR 0191). */
+  readonly lock?:
+    | {
+        readonly unlocked: boolean;
+        readonly title: string;
+        /** Set while it cannot be unlocked; the title says why. */
+        readonly off: boolean;
+        readonly toggle: () => void;
+      }
+    | undefined;
 }
 
 function field(term: string, control: HTMLElement): HTMLElement {
@@ -151,6 +161,14 @@ export function viewForm(text: string, host: ViewFormHost): HTMLElement[] {
     host.change(writeViewBlock({ ...view, ...next }));
   };
   const parts: HTMLElement[] = [];
+  const { lock } = host;
+  if (lock !== undefined) {
+    const line = el('div', 'inspector-actions');
+    const toggle = button(lock.unlocked ? 'Lock' : 'Unlock', lock.title, lock.toggle);
+    if (lock.off) toggle.setAttribute('aria-disabled', 'true');
+    line.append(toggle);
+    parts.push(line);
+  }
 
   const setSelect = el('select');
   const names = [...host.sets.keys()];

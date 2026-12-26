@@ -65,6 +65,7 @@ import { createMetadataPanel } from './metadata.js';
 import { createTitleMatterFields, withProperty, type PropertyKey } from './title-matter.js';
 import { createColumnMenu } from './column-menu.js';
 import { viewByHand, type ViewByHandHost } from './view-by-hand.js';
+import { UnlockedViews } from './unlocked-views.js';
 import { catalogued } from './views.js';
 import { createFilterPanel } from '../shared/column-heads.js';
 import { createFigurePrompt } from './figure-prompt.js';
@@ -310,6 +311,38 @@ const handViews: ViewByHandHost = {
     editor?.focus();
   },
 };
+
+/** The views that are unlocked, whose cells change the data they show (ADR 0191). */
+const unlocked = new UnlockedViews({
+  sets: () => catalogued(project.dataSets ?? []),
+  allSets: () => project.dataSets ?? [],
+  // Its block is in this document: a table or a heading.
+  isOwn: ({ nodeId }) => nodeId !== undefined && editor?.positionOf(nodeId) !== undefined,
+  editable: () => ready && !metadataPending && editor !== undefined,
+  send: (message) => {
+    // What was typed in the document goes first, since the host may write in it.
+    outgoing.flush();
+    send(message);
+  },
+  heard: (text) => {
+    element('heard').textContent = text;
+  },
+  say: (text) => {
+    say(text);
+  },
+  offer: (text, label, title, act) => {
+    offer(text, label, title, act);
+  },
+  back: () => {
+    editor?.focus();
+  },
+  changed: () => {
+    objectTab.refresh();
+  },
+});
+/** What draws the views of the document, with the rows of the unlocked ones in their places. */
+const viewsDrawn = (): ReturnType<typeof project.drawViews> =>
+  project.drawViews((id, text) => unlocked.heldRows(id, text));
 
 /** A top-level table of the document as the editor holds it, with the heading above it. */
 function tableOf(id: string): { table: Table; index: number; heading?: string } | undefined {
@@ -721,6 +754,7 @@ const refreshRecords = (): void => {
 const objectTab = createObjectTab(objectPanel, {
   editor: () => editor,
   dataSets: () => project.dataSets ?? [],
+  viewLock: (id) => unlocked.lockOf(id),
   recordTypes: () => project.recordTypes,
   terms: () => project.terms(),
   stylesheet: () => editor?.getStylesheet(),
@@ -1300,7 +1334,8 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   const records = project.current();
   // The views are drawn while the editor is made, with the formats of values of this stylesheet.
   shownStylesheet = sheet.stylesheet;
-  const drawView = project.drawViews();
+  unlocked.clear();
+  const drawView = viewsDrawn();
   const terms = project.terms();
   diagramSource.close(false);
   figureImages.clearPreviews();
@@ -1389,7 +1424,17 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     recordTypes: project.recordTypes,
     records,
     rowKeys,
-    viewControls: (view) => viewByHand(view, handViews),
+    viewControls: (view) => {
+      const byHand = viewByHand(view, handViews);
+      const { above, below = [] } = unlocked.controls(view);
+      return {
+        ...(above !== undefined ? { above } : {}),
+        below: byHand === undefined ? below : [...below, byHand],
+      };
+    },
+    onViewTyping: (id) => {
+      unlocked.typedOn(id);
+    },
     onOpenRecord: (source) => {
       send({ type: 'open-record', ...source });
     },
@@ -1464,7 +1509,8 @@ function externalText(message: Extract<HostMessage, { type: 'external-text' }>):
   // The text that came in is newer than anything that was waiting to be sent.
   outgoing.cancel();
   const change = editor.setDocument(parsed.document, {
-    cursor: 'at-change',
+    // A change made in an unlocked view leaves the author there (ADR 0191).
+    cursor: unlocked.hasFocus() ? 'stay' : 'at-change',
     markChanges: message.mark !== false,
   });
   removedFromOutside += change.removed;
@@ -1597,7 +1643,7 @@ function handle(message: HostMessage): void {
   switch (message.type) {
     case 'data-sets':
       project.dataSets = message.sets;
-      editor?.setViewDrawer(project.drawViews());
+      editor?.setViewDrawer(viewsDrawn());
       editor?.setTerms(project.terms());
       // The keys in reference fields link to the records as they now are (ADR 0142).
       editor?.setRecords(project.current());
@@ -1631,7 +1677,7 @@ function handle(message: HostMessage): void {
       otherDocuments = asOtherHeadings(message.otherHeadings);
       if (message.dataSets !== undefined) {
         project.dataSets = message.dataSets;
-        editor?.setViewDrawer(project.drawViews());
+        editor?.setViewDrawer(viewsDrawn());
         editor?.setTerms(project.terms());
         editor?.setRecords(project.current());
       }
@@ -1719,6 +1765,17 @@ function handle(message: HostMessage): void {
       recordFormPlan = message.plan;
       objectTab.refresh();
       return;
+    case 'record-value-changed':
+      unlocked.answered(message.request, message.result);
+      return;
+    case 'data-places':
+      unlocked.found(message);
+      return;
+    case 'toggle-view-lock': {
+      const level = editor?.getSelectionPath().find((each) => each.kind === 'view');
+      if (!unlocked.toggle(level?.id)) say('Select a table that is drawn from data to unlock it.');
+      return;
+    }
     case 'term-added':
       termAdded(message.term, message.href);
       return;

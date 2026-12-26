@@ -48,6 +48,7 @@ function hereOnly(sorted: boolean, filtered: boolean): string {
 
 /** Puts the controls in the headings of a view, and gives the line under it when it needs one. */
 export function viewByHand(on: ViewByHand, host: ViewByHandHost): HTMLElement | undefined {
+  if (on.drawn.layout !== 'grid' || on.drawn.header.length === 0) return undefined;
   const { view } = readViewBlock(on.shown);
   const saved = readViewBlock(on.saved).view;
   const set = view === undefined ? undefined : host.sets().get(view.data);

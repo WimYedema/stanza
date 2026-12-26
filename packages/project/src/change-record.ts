@@ -15,6 +15,7 @@ import {
   type Document,
   type FieldValue,
   type NodeId,
+  type RawValue,
 } from '@stanza/core';
 import {
   addSectionRecord,
@@ -65,6 +66,11 @@ export interface RecordChange {
   readonly record: RecordName;
   /** The key field may be among them; references to the old key are not changed with it. */
   readonly values: RecordValues;
+  /**
+   * The values that the caller last saw, in their canonical form, an empty text for none: when the
+   * record has others by now, the change is refused with `stale`.
+   */
+  readonly seen?: RecordValues;
 }
 
 export interface NewRecord {
@@ -105,6 +111,8 @@ interface Written {
   readonly path: string;
   /** The place of the record in the set, counted from 1. */
   readonly place: number;
+  /** For a change of values: those that the fields had, as they were written. */
+  readonly was?: RecordValues;
   /**
    * The files that change, by their path in the project; none when the values were there already.
    * Besides the file at `path` these are the documents whose written views show the change, and the
@@ -126,9 +134,28 @@ interface Written {
 export type RecordAnswer =
   | ({ readonly outcome: 'changed' } & Written)
   | ({ readonly outcome: 'unfit'; readonly problems: readonly ProjectDiagnostic[] } & Written)
-  | { readonly outcome: 'refused'; readonly message: string };
+  | {
+      readonly outcome: 'refused';
+      readonly message: string;
+      /** A value is not the one that the caller saw. */
+      readonly stale?: true;
+    };
 
 const refused = (message: string): RecordAnswer => ({ outcome: 'refused', message });
+
+const sameValue = (a: FieldValue | undefined, b: FieldValue | undefined): boolean =>
+  JSON.stringify([a ?? []].flat().filter((item) => item !== '')) ===
+  JSON.stringify([b ?? []].flat().filter((item) => item !== ''));
+
+/** A value as a file has it, as the text that a change takes. */
+const writtenValue = (raw: RawValue | undefined): FieldValue =>
+  Array.isArray(raw)
+    ? (raw as readonly RawValue[]).map((item) => String(item ?? ''))
+    : typeof raw === 'boolean'
+      ? raw
+        ? 'yes'
+        : 'no'
+      : String((raw as string | number | null | undefined) ?? '');
 
 /** The set of a name, or why there is none. */
 function findSet(project: LoadedProject, name: string): LoadedDataSet | string {
@@ -205,6 +232,8 @@ interface Proposal {
   readonly files: readonly ChangedFile[];
   /** The place of the record in the set after the change. */
   readonly place: (set: LoadedDataSet) => number;
+  /** For a change of values: the change, and the place of the record before it. */
+  readonly change?: { readonly asked: RecordChange; readonly place: number };
 }
 
 /** The answer for a change: the sets are read with it, to see what it makes wrong. */
@@ -215,7 +244,20 @@ async function answer(
 ): Promise<RecordAnswer> {
   const { settings } = project;
   if (settings === undefined) return refused('The project file cannot be read.');
-  const { path, files } = proposal;
+  const { path, files, change } = proposal;
+  const record =
+    change === undefined
+      ? undefined
+      : proposal.before.sets.find((each) => each.name === proposal.set)?.set.records[
+          change.place - 1
+        ];
+  const { values = {}, seen = {} } = change?.asked ?? {};
+  if (Object.entries(seen).some(([name, value]) => !sameValue(record?.values.get(name), value))) {
+    return { outcome: 'refused', message: 'The record was changed in the meantime.', stale: true };
+  }
+  const was = Object.fromEntries(
+    Object.keys(values).map((name) => [name, writtenValue(record?.record.values.get(name))]),
+  );
   const changed = withFiles(storage, files);
   const after = await loadData(changed, settings, proposal.documents);
   const set = after.sets.find((each) => each.name === proposal.set);
@@ -226,6 +268,7 @@ async function answer(
     ...(key !== undefined ? { key } : {}),
     path,
     place,
+    ...(change !== undefined ? { was } : {}),
     files: files.length === 0 ? files : await withViews(project, changed, proposal, after),
   };
   const problems = newErrors(proposal.before.diagnostics, after.diagnostics);
@@ -268,6 +311,7 @@ async function editOwned(
   file: OwnedFile,
   set: string,
   edit: (text: string) => RecordEdit,
+  asked?: RecordChange,
 ): Promise<RecordAnswer> {
   const { settings, documents } = project;
   if (settings === undefined) return refused('The project file cannot be read.');
@@ -286,6 +330,8 @@ async function editOwned(
     path: file.path,
     files: edited.text === text ? [] : [{ path: file.path, text: edited.text }],
     place: () => edited.place,
+    // Values change where the record is, so its place is the one it had.
+    ...(asked !== undefined ? { change: { asked, place: edited.place } } : {}),
   });
 }
 
@@ -486,8 +532,9 @@ async function changeInDocument(
   storage: ProjectStorage,
   loaded: LoadedDataSet,
   key: string,
-  values: RecordValues,
+  asked: RecordChange,
 ): Promise<RecordAnswer> {
+  const { values } = asked;
   const found = await findInDocuments(project, storage, loaded, key);
   if (typeof found === 'string') return refused(found);
   const { fresh, at } = found;
@@ -509,6 +556,7 @@ async function changeInDocument(
     documents: withDocument(fresh.documents, at.path, edited.document),
     path: at.path,
     files: edited.file === undefined ? [] : [edited.file],
+    change: { asked, place: found.place },
     // A change of its group moves the record (ADR 0185), and its key can be new.
     place: (after) => {
       const next = recordType.key === undefined ? undefined : values[recordType.key];
@@ -735,13 +783,18 @@ export async function changeRecord(
   const { record } = change;
   const file = ownedFile(project, set);
   if (file !== undefined) {
-    return editOwned(project, storage, file, set.name, (text) =>
-      setRecordFields(text, file, record, values),
+    return editOwned(
+      project,
+      storage,
+      file,
+      set.name,
+      (text) => setRecordFields(text, file, record, values),
+      { ...change, values },
     );
   }
   if (set.source.kind === 'file' || set.source.kind === 'git') return refused(notOurs(set));
   if (record.key === undefined) return refused('A record in a document is named by its key.');
-  return changeInDocument(project, storage, set, record.key, values);
+  return changeInDocument(project, storage, set, record.key, { ...change, values });
 }
 
 /**

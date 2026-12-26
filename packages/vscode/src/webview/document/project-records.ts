@@ -18,7 +18,7 @@ import {
 import type { EditorRecords, EditorTerm, RecordPlace } from '@stanza/editor';
 import type { DataSetView, RecordsView } from '../../shared/protocol.js';
 import { typeRecords } from './records.js';
-import { cellLines, viewDrawer } from './views.js';
+import { cellLines, viewDrawer, type HeldRows } from './views.js';
 
 export class ProjectRecords {
   /** The project's sets of data, as the host last sent them; undefined until the project is read. */
@@ -114,8 +114,12 @@ export class ProjectRecords {
   private madeTerms: readonly EditorTerm[] = [];
 
   /** What draws the views of the document, once the sets of data are known. */
-  drawViews(): ReturnType<typeof viewDrawer> | undefined {
-    return this.dataSets === undefined ? undefined : viewDrawer(this.dataSets, this.stylesheet);
+  drawViews(
+    heldRows?: (id: string, text: string) => HeldRows | undefined,
+  ): ReturnType<typeof viewDrawer> | undefined {
+    return this.dataSets === undefined
+      ? undefined
+      : viewDrawer(this.dataSets, this.stylesheet, heldRows);
   }
 }
 
