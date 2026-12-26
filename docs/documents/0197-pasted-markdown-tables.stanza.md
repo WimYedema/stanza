@@ -4,7 +4,7 @@ title: "Pasted Markdown tables"
 type: "adr"
 items:
   - "B-487"
-number: "0196"
+number: "0197"
 packages:
   - "editor"
 refines:
