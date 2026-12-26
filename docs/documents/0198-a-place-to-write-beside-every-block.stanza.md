@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "A place to write beside every block"
 type: "adr"
+decided: "2026-12-26"
 items:
   - "B-497"
 number: "0198"
@@ -9,7 +10,7 @@ packages:
   - "editor"
 refines:
   - "0137"
-status: "Proposed"
+status: "Accepted"
 summary: "The cursor can stand before, after and between blocks of every kind, and typing or Enter there makes a paragraph; a new kind of block has this without being named, and one test over the schema holds it."
 topic: "Editor"
 ---
@@ -17,7 +18,7 @@ topic: "Editor"
 <!-- stanza: #3m71hps0qr -->
 # A place to write beside every block
 
-Backlog item B-497. Refines ADR 0137, whose schema holds a caption next to its block. The product owner asked for it on 2026-12-26, after the acceptance test of 0.7.0 found the same fault for a third kind of block.
+Backlog item B-497. Refines ADR 0137, whose schema holds a caption next to its block. The product owner asked for it on 2026-12-26, after the acceptance test of 0.7.0 found the same fault for a third kind of block, and accepted it on the same day.
 
 <!-- stanza: #r90qfwtjy7 -->
 ## Context
