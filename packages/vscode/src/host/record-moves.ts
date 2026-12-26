@@ -9,10 +9,9 @@ import {
   type RecordAnswer,
   type RecordMove,
 } from '@stanza/project';
-import { lineEdit } from './line-diff.js';
-import { applyOwnEdit } from './own-edits.js';
 import { storageOf, uriInProject } from './project-files.js';
 import { normalized } from './review.js';
+import { writeInFile } from './write-in-file.js';
 
 /**
  * Moves a record in the document it is in, as one edit through VS Code, so that it can be undone
@@ -48,28 +47,6 @@ export async function moveInDocument(
   // Only the document of the record: a written view of it is brought up to date by Format.
   const changed = answer.files.find((file) => file.path === path);
   if (changed === undefined) return { path, place };
-  const uri = uriInProject(root, path);
-  let document: vscode.TextDocument;
-  try {
-    document = await vscode.workspace.openTextDocument(uri);
-  } catch {
-    return { refused: `${path} cannot be opened.` };
-  }
-  const dirty = document.isDirty;
-  const stop = keep?.(path, uri, dirty);
-  if (stop !== undefined) return { refused: stop };
-  const after = normalized(changed.text);
-  const edit = lineEdit(normalized(document.getText()), after);
-  if (edit === undefined) return { path, place };
-  const workspaceEdit = new vscode.WorkspaceEdit();
-  workspaceEdit.replace(
-    uri,
-    new vscode.Range(edit.start.line, edit.start.character, edit.end.line, edit.end.character),
-    edit.text,
-  );
-  if (!(await applyOwnEdit(uri, workspaceEdit, after))) {
-    return { refused: `The edit of ${path} was not applied.` };
-  }
-  if (keep === undefined && !dirty) await document.save();
-  return { path, place };
+  const written = await writeInFile(root, path, changed.text, keep);
+  return 'refused' in written ? written : { path, place };
 }

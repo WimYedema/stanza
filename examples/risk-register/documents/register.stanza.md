@@ -4,7 +4,7 @@ title: "Risk register"
 subtitle: "Head office, first quarter of 2027"
 ---
 
-This register is drawn from data. Its tables are views (ADR 0111): each names a set of records, the fields to show, which records to keep and their order. They are drawn when the document is shown or built, so they are as current as the data. In the editor a view is read-only; the records are changed where they are kept.
+This register is drawn from data. Its tables are views (ADR 0111): each names a set of records, the fields to show, which records to keep and their order. They are drawn when the document is shown or built, so they are as current as the data. In the editor a view is locked: unlock it to change the records from it (ADR 0191), or change them where they are kept.
 
 The data is kept in three places (ADRs 0108, 0112):
 

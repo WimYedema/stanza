@@ -424,6 +424,14 @@ export function drawDocumentViews(
   return { ...document, blocks: drawBlocks(document.blocks, data, formats) };
 }
 
+/** Where the records of a set are when Stanza does not write them. */
+function foreignOf({ source, owned }: LoadedDataSet): {
+  readonly foreign?: { readonly file?: string };
+} {
+  if (source.kind === 'git') return { foreign: {} };
+  return source.kind === 'file' && owned !== true ? { foreign: { file: source.path } } : {};
+}
+
 /**
  * The sets of a project as plain data, for an editor that draws views (ADR 0111), with the set
  * that `terms` names marked as the list of terms (ADR 0158), and with where each
@@ -443,6 +451,7 @@ export function plainDataSets(
         ? { terms: true as const }
         : {}),
       hasErrors: loaded.hasErrors,
+      ...foreignOf(loaded),
       source: (record) => sourceOf(loaded, record),
     }),
   );

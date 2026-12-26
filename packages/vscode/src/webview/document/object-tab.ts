@@ -43,7 +43,7 @@ import {
   type SectionDataOffer,
   type SectionDataPlan,
 } from '@stanza/format';
-import { viewForm } from './view-form.js';
+import { viewForm, type ViewFormHost } from './view-form.js';
 import {
   createDataSetSection,
   documentDataSection,
@@ -80,6 +80,8 @@ export interface ObjectTabHost {
   editor(): StanzaEditor | undefined;
   /** The project's sets of data, for the form of a view (ADR 0111). */
   dataSets(): readonly DataSetView[];
+  /** Whether the view of a block is unlocked, and what changes that (ADR 0191). */
+  viewLock?(id: string): ViewFormHost['lock'];
   /** The record types of the project, for a form (ADR 0113). */
   recordTypes(): readonly RecordType[];
   /** The terms of the project, so that a use of one shows its definition (ADR 0158). */
@@ -791,7 +793,9 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
   function viewSection(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
     const pos = level.pos;
     if (level.kind !== 'view' || level.view === undefined || pos === undefined) return undefined;
+    const lock = level.id === undefined ? undefined : host.viewLock?.(level.id);
     const parts = viewForm(level.view.text, {
+      ...(lock !== undefined ? { lock } : {}),
       sets: catalogued(host.dataSets()),
       change: (text) => {
         editor.selectAt(pos);

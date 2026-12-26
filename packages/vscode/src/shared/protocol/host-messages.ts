@@ -3,7 +3,7 @@
  * the webview runs on what it receives.
  */
 import { type Reason, isReason } from '../common-protocol.js';
-import { NODE_ID, isRecord, isStringList } from './checks.js';
+import { NODE_ID, isPositive, isRecord, isStringList } from './checks.js';
 import { type DroppedImage, parseDropped, parseImages } from './images.js';
 import {
   type ReviewRoundView,
@@ -12,12 +12,16 @@ import {
   parseReviewThread,
 } from './review.js';
 import {
+  type DataPlaceView,
   type DataSetView,
   type RecordFormView,
   type RecordTypeView,
+  type RecordValueOutcome,
   type RecordsView,
+  isDataPlaceView,
   isDataSetView,
   parseRecordFormView,
+  parseRecordValueOutcome,
   parseRecordTypes,
   parseRecords,
 } from './records.js';
@@ -172,6 +176,21 @@ export type HostMessage =
    * becomes a reference to it.
    */
   | { readonly type: 'term-added'; readonly term: string; readonly href: string }
+  /** What came of `change-record-value`; the data that the views draw came before it (ADR 0191). */
+  | {
+      readonly type: 'record-value-changed';
+      readonly request: number;
+      readonly result: RecordValueOutcome;
+    }
+  /** Where else a set of data shows: the answer to `find-data-places` (ADR 0191). */
+  | {
+      readonly type: 'data-places';
+      readonly set: string;
+      readonly view?: string;
+      readonly places: readonly DataPlaceView[];
+    }
+  /** Unlock or lock the view at the cursor, as Stanza: Unlock or Lock Table asks (ADR 0191). */
+  | { readonly type: 'toggle-view-lock' }
   /** What would change, or what is in the way: the answer to `plan-record-form` (ADR 0179). */
   | { readonly type: 'record-form-plan'; readonly plan: RecordFormView }
   /** The project's sets of data, read and checked, for the views (ADR 0111); again when they change. */
@@ -417,6 +436,24 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         ? { type: 'term-added', term, href }
         : undefined;
     }
+    case 'record-value-changed': {
+      const request = value['request'];
+      const result = parseRecordValueOutcome(value['result']);
+      return isPositive(request) && result !== undefined
+        ? { type: 'record-value-changed', request, result }
+        : undefined;
+    }
+    case 'data-places': {
+      const { set, view, places } = value;
+      if (typeof set !== 'string' || (view !== undefined && typeof view !== 'string')) {
+        return undefined;
+      }
+      return Array.isArray(places) && places.every(isDataPlaceView)
+        ? { type: 'data-places', set, ...(view !== undefined ? { view } : {}), places }
+        : undefined;
+    }
+    case 'toggle-view-lock':
+      return { type: 'toggle-view-lock' };
     case 'record-form-plan': {
       const plan = parseRecordFormView(value['plan']);
       return plan === undefined ? undefined : { type: 'record-form-plan', plan };

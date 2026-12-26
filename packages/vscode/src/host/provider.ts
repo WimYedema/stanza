@@ -56,6 +56,11 @@ export class StanzaEditorProvider
     return this.active?.showProperties() ?? false;
   }
 
+  /** Asks the document editor in front to unlock or lock its view; whether there was one. */
+  toggleViewLockInActive(): boolean {
+    return this.active?.toggleViewLock() ?? false;
+  }
+
   stylesShown(): StylesShownView | undefined {
     return this.active?.stylesShown;
   }

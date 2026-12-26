@@ -98,6 +98,8 @@ export interface LoadedDataSet {
    * of documents are each in their own document, which `source.paths` gives in order.
    */
   readonly file: string;
+  /** Set for a data file that Stanza owns and writes (ADR 0112). */
+  readonly owned?: true;
   readonly set: CheckedSet;
   /** True when its records have errors of their own (ADR 0108), so a view of it may be wrong. */
   readonly hasErrors: boolean;
@@ -316,7 +318,9 @@ export async function loadData(
     const found = located(name, source, file, checked.diagnostics);
     diagnostics.push(...found.map((problem) => problem.diagnostic));
     problems.set(name, [...reading.map((diagnostic) => ({ diagnostic })), ...found]);
-    sets.push({ name, catalogued, source, file, set: checked.set });
+    // Only the records of a file that Stanza owns get keys written.
+    const owned = source.kind === 'file' && writesKeys ? { owned: true as const } : {};
+    sets.push({ name, catalogued, source, file, ...owned, set: checked.set });
   };
   const unknownType = (file: string, name: string, where: Partial<Diagnostic>): void => {
     diagnostics.push({

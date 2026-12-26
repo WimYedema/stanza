@@ -893,6 +893,53 @@ describe('the data of views (ADR 0111)', () => {
     ).toBeUndefined();
   });
 
+  it('takes a value changed in an unlocked view (ADR 0191)', () => {
+    const change = {
+      request: 1,
+      set: 'risks',
+      record: { key: 'R-1', place: 1, of: 3 },
+      field: 'status',
+      value: 'open',
+      seen: '',
+    };
+    const message = { type: 'change-record-value', change };
+    expect(parseWebviewMessage(message)).toEqual(message);
+    const list = { ...message, change: { ...change, value: ['a'], seen: [], undo: true } };
+    expect(parseWebviewMessage(list)).toEqual(list);
+    for (const wrong of [
+      { request: 0 },
+      { set: '' },
+      { record: { key: 'R-1', place: 0, of: 3 } },
+      { value: 3 },
+      { seen: undefined },
+    ]) {
+      expect(parseWebviewMessage({ ...message, change: { ...change, ...wrong } })).toBeUndefined();
+    }
+    const find = { type: 'find-data-places', set: 'risks', view: 'rk7c2m9x4a' };
+    expect(parseWebviewMessage(find)).toEqual(find);
+    expect(parseWebviewMessage({ ...find, view: 'data: risks' })).toBeUndefined();
+  });
+
+  it('takes what came of such a change, and where the data shows', () => {
+    const changed = {
+      type: 'record-value-changed',
+      request: 1,
+      result: { outcome: 'changed', path: 'a.yaml', own: false, saved: true, was: 'open' },
+    };
+    expect(parseHostMessage(changed)).toEqual(changed);
+    const refused = { ...changed, result: { outcome: 'refused', message: 'No.', stale: true } };
+    expect(parseHostMessage(refused)).toEqual(refused);
+    expect(parseHostMessage({ ...changed, result: { outcome: 'changed' } })).toBeUndefined();
+    const places = {
+      type: 'data-places',
+      set: 'risks',
+      places: [{ kind: 'view', path: 'a.stanza.md', nodeId: 'rk7c2m9x4a', name: 'Open' }],
+    };
+    expect(parseHostMessage(places)).toEqual(places);
+    expect(parseHostMessage({ ...places, places: [{ kind: 'other', path: 'a' }] })).toBeUndefined();
+    expect(parseHostMessage({ type: 'toggle-view-lock' })).toEqual({ type: 'toggle-view-lock' });
+  });
+
   it('opens a record only inside the project', () => {
     const block = { type: 'open-record', path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a' };
     expect(parseWebviewMessage(block)).toEqual(block);

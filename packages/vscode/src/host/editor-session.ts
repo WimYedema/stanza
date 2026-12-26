@@ -22,6 +22,8 @@ import {
   type FigurePurpose,
   type HostMessage,
   type RecordFormRequest,
+  type RecordValueChange,
+  type RecordValueOutcome,
   type SectionActionView,
   type StyleFamilyView,
   type StylesShownView,
@@ -69,6 +71,7 @@ import {
 } from './project-edits.js';
 import { addTerm, undoTerm, withoutLinks } from './term-edits.js';
 import { otherUsesOfType } from './table-column.js';
+import { changeViewValue, dataPlaces } from './view-changes.js';
 import { inlineDiagnostics, metadataFields, otherHeadings, usedIds } from './project-views.js';
 import { vscodeGitBuildState } from './git-revisions.js';
 
@@ -249,6 +252,13 @@ export class EditorSession {
     return true;
   }
 
+  /** Asks the webview to unlock or lock the view at its cursor (ADR 0191). */
+  toggleViewLock(): boolean {
+    if (this.shown !== 'editor') return false;
+    this.enqueue(() => this.post({ type: 'toggle-view-lock' }));
+    return true;
+  }
+
   /** Asks the webview to apply a style by name to its selection (ADR 0168). */
   applyStyle(family: StyleFamilyView, style: string): void {
     this.enqueue(() => this.post({ type: 'apply-style', family, style }));
@@ -373,6 +383,23 @@ export class EditorSession {
       case 'open-record':
         await this.openRecord(message);
         return;
+      case 'change-record-value':
+        await this.changeRecordValue(message.change);
+        return;
+      case 'find-data-places': {
+        const where = this.where();
+        if (where === undefined) return;
+        const { set, view } = message;
+        const project = await this.diagnostics.load(where.root);
+        const places = dataPlaces(project, set, where.own, view);
+        await this.post({
+          type: 'data-places',
+          set,
+          ...(view !== undefined ? { view } : {}),
+          places,
+        });
+        return;
+      }
       case 'add-record-field':
         await this.addRecordField(message);
         return;
@@ -504,6 +531,35 @@ export class EditorSession {
     } catch {
       await vscode.window.showErrorMessage(`Stanza: could not open "${source.path}".`);
     }
+  }
+
+  /**
+   * Writes a value changed in an unlocked view where its record is (ADR 0191). The page gets the new
+   * data before the answer, so that the cell goes from what was typed to what is there.
+   */
+  private async changeRecordValue(change: RecordValueChange): Promise<void> {
+    const where = this.where();
+    if (where === undefined) return;
+    const { root, own } = where;
+    let result: RecordValueOutcome;
+    try {
+      const project = await this.diagnostics.load(root);
+      result = await changeViewValue(root, project, own, change);
+      if (result.outcome === 'changed' && result.own) {
+        await this.onDocumentChanged();
+        // The webview has this text now, so the event of the edit does not send it again.
+        this.fromWebview = this.text();
+      }
+      if (result.outcome === 'changed' || result.stale === true) {
+        await this.diagnostics.refresh(root);
+        await this.refresh();
+      }
+    } catch (error) {
+      const message = `The value was not changed: ${reasonOf(error)}`;
+      this.log.appendLine(message);
+      result = { outcome: 'refused', message };
+    }
+    await this.post({ type: 'record-value-changed', request: change.request, result });
   }
 
   /** Turns a table of data into sections, or sections into a table (ADR 0179). */

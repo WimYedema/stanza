@@ -449,6 +449,8 @@ export function createFakeVscode(): Record<string, unknown> {
       openTextDocument: (uri: FakeUri) => {
         const known = world.open.get(uri.path);
         if (known !== undefined) return Promise.resolve(known);
+        // The document in front is open already.
+        if (uri.path === world.document?.uri.path) return Promise.resolve(world.document);
         const text = world.files.get(uri.path);
         if (text === undefined) return Promise.reject(new Error(`No ${uri.path}`));
         const file: FakeFile = {

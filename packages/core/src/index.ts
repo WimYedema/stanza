@@ -631,6 +631,8 @@ export {
   type ViewTableGroup,
   isGroupType,
   viewRecords,
+  heldRecords,
+  type ShownRecordName,
 } from './views.js';
 export { DRAFT, gitVersion, type GitBuildState } from './build-info.js';
 export { alignColumns, columnAlignments } from './column-align.js';

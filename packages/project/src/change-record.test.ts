@@ -68,9 +68,29 @@ describe('changeRecord (ADR 0175)', () => {
       key: 'R-001',
       path: 'data/risks.yaml',
       place: 1,
+      was: { status: 'open' },
       files: [],
     });
     expect(memory.texts.size + memory.written.size).toBe(0);
+  });
+
+  it('gives the values there were, and refuses when they are not those that were seen', async () => {
+    const change = (seen: string): Promise<RecordAnswer> =>
+      changeRecord(project, storage, {
+        set: 'risks',
+        record: { key: 'R-002' },
+        values: { insured: 'yes', review: '' },
+        seen: { insured: seen },
+      });
+    expect(await change('no')).toMatchObject({
+      outcome: 'changed',
+      was: { insured: 'no', review: '2027-01-15' },
+    });
+    expect(await change('yes')).toEqual({
+      outcome: 'refused',
+      message: 'The record was changed in the meantime.',
+      stale: true,
+    });
   });
 
   it('says what a value does wrong, with the text that it would give', async () => {

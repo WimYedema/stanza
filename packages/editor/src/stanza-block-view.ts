@@ -11,6 +11,7 @@ import {
   isStyleName,
   resolveTableStyle,
   type RecordSource,
+  type ShownRecordName,
   captionStyle,
   type CaptionKind,
   collectTocEntries,
@@ -54,6 +55,10 @@ export const VIEW_RECORD_CLASS = 'stanza-view-record';
 export const VIEW_PROBLEM_CLASS = 'stanza-view-problem';
 /** The button that writes what a view shows by hand; off while the document cannot be edited. */
 export const VIEW_SAVE_CLASS = 'stanza-view-save';
+/** The button that unlocks a view, or locks it; off while the document cannot be edited. */
+export const VIEW_LOCK_CLASS = 'stanza-view-lock';
+/** On a view that is unlocked (ADR 0191): its cells take the keys and the clicks, not the editor. */
+export const VIEW_UNLOCKED_CLASS = 'stanza-view-unlocked';
 
 /** A row of the table a view draws: its cells, each as the lines of its text, and its record. */
 export interface DrawnViewRow {
@@ -62,6 +67,10 @@ export interface DrawnViewRow {
   readonly styles?: readonly (string | undefined)[];
   /** Where its record is, in a grid. */
   readonly source?: RecordSource;
+  /** Which record of the set it shows, in a grid. */
+  readonly record?: ShownRecordName;
+  /** What locking an unlocked view will do to the row, which stays in its place till then. */
+  readonly drift?: 'leaves' | 'moves';
 }
 
 /** The groups of a drawn view (ADR 0184), in the order of its rows. */
@@ -96,15 +105,38 @@ export interface DrawnView {
   readonly group?: DrawnViewGroups;
   /** Where the one record of a key-value view is. */
   readonly source?: RecordSource;
+  /** Which record of the set a key-value view shows. */
+  readonly record?: ShownRecordName;
   /** What is wrong with the view or its data, said under the table. */
   readonly problems: readonly string[];
 }
 
-/** Reads, checks and draws the view with this YAML; the host of the editor gives it. */
-export type ViewDrawer = (text: string) => DrawnView;
+/**
+ * Reads, checks and draws the view with this YAML; the host of the editor gives it. The block is
+ * named as in `ViewByHand`, for a host that keeps the rows of an unlocked view in their places.
+ */
+export type ViewDrawer = (text: string, id?: string) => DrawnView;
 
-/** What a view shows, for the controls that sort and filter it by hand (ADR 0195). */
+/** A row of the table a view drew, with its cells in the order of the columns of the view. */
+export interface DrawnRowElement {
+  readonly row: HTMLTableRowElement;
+  readonly cells: readonly HTMLTableCellElement[];
+}
+
+/**
+ * What a view shows, for the controls that sort and filter it by hand (ADR 0195), and that change
+ * the data it shows (ADR 0191).
+ */
 export interface ViewByHand {
+  /** What names the block for as long as the document is open: its ID, or its YAML without one. */
+  readonly id: string;
+  /** The block on the page. */
+  readonly root: HTMLElement;
+  readonly drawn: DrawnView;
+  /** The rows of the table as drawn, in the order of `drawn.rows`. */
+  readonly rows: readonly DrawnRowElement[];
+  /** The rows or merged cells that name the groups, in their order. */
+  readonly groups: readonly HTMLTableCellElement[];
   /** The table as drawn, whose header cells take the controls. */
   readonly table: HTMLTableElement;
   /** The YAML of the view in the document. */
@@ -115,15 +147,25 @@ export interface ViewByHand {
   readonly show: (text: string) => void;
   /** Writes what is shown into the document, as one step that can be undone. */
   readonly save: () => void;
+  /** Draws the view again as it is, and leaves the selection. */
+  readonly redraw: () => void;
+  /** Selects the view, so that the inspector shows it. */
+  readonly select: () => void;
   /** Whether the document can be edited now, so that it can be saved. */
   readonly editable: boolean;
 }
 
+/** What stands above and under the table of a view, besides what the controls did to its cells. */
+export interface ViewSurroundings {
+  readonly above?: HTMLElement;
+  readonly below?: readonly HTMLElement[];
+}
+
 /**
- * Puts the controls in the header cells of a grid, and gives the line to show under it, if any;
- * the host of the editor gives it, since it reads the YAML and knows the fields.
+ * Puts the controls in the cells of a view, and gives what to show around it; the host of the
+ * editor gives it, since it reads the YAML and knows the fields.
  */
-export type ViewControls = (view: ViewByHand) => HTMLElement | undefined;
+export type ViewControls = (view: ViewByHand) => ViewSurroundings;
 
 const HEADING_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6];
 
@@ -248,8 +290,8 @@ function linkTo(
 /**
  * A view (ADR 0111): the table it draws, read-only, with the table style of the block, and a note
  * when no record matches or something is wrong. A row of a grid, or the table of a key-value view,
- * opens the source of its record. A grid that is not empty of columns takes the controls to sort and
- * filter it by hand (ADR 0195).
+ * opens the source of its record. A view that is not empty of columns takes the controls of the host
+ * (ADR 0195, ADR 0191).
  */
 function drawView(
   root: HTMLElement,
@@ -261,7 +303,7 @@ function drawView(
 ): void {
   const owner = root.ownerDocument;
   const text = hand.shown(node);
-  const drawn = drawer?.(text);
+  const drawn = drawer?.(text, hand.id(node));
   root.replaceChildren();
   if (drawn === undefined) {
     const waiting = owner.createElement('div');
@@ -279,7 +321,11 @@ function drawView(
   const beside = drawn.group?.as === 'cells' ? (['default'] as const) : [];
   const aligned = alignClasses([...beside, ...(drawn.align ?? [])]);
   table.className = `${tableClass(style)} ${aligned}`.trim();
-  const cell = (tag: 'th' | 'td', lines: readonly string[], look?: string): HTMLElement => {
+  const cell = (
+    tag: 'th' | 'td',
+    lines: readonly string[],
+    look?: string,
+  ): HTMLTableCellElement => {
     const made = owner.createElement(tag);
     if (look !== undefined) made.className = cellClass(look);
     for (const line of lines) {
@@ -291,6 +337,8 @@ function drawView(
     return made;
   };
   const body = owner.createElement('tbody');
+  const rows: DrawnRowElement[] = [];
+  const groups: HTMLTableCellElement[] = [];
   if (drawn.layout === 'grid' && drawn.header.length > 0) {
     const head = owner.createElement('tr');
     const { group } = drawn;
@@ -314,18 +362,20 @@ function drawView(
       above.setAttribute('colspan', String(drawn.header.length));
       const groupLine = owner.createElement('tr');
       groupLine.append(above);
+      groups.push(above);
       body.append(groupLine);
     } else if (group !== undefined) {
       const beside = cell('td', group.cell, group.style);
       beside.classList.add(GROUP_CELL_CLASS);
       beside.setAttribute('rowspan', String(group.rows));
       line.append(beside);
+      groups.push(beside);
     }
-    line.append(
-      ...row.cells.map((lines, index) =>
-        cell(drawn.layout === 'key-value' && index === 0 ? 'th' : 'td', lines, row.styles?.[index]),
-      ),
+    const cells = row.cells.map((lines, index) =>
+      cell(drawn.layout === 'key-value' && index === 0 ? 'th' : 'td', lines, row.styles?.[index]),
     );
+    line.append(...cells);
+    rows.push({ row: line, cells });
     if (drawn.layout === 'grid') linkTo(line, row.source, open);
     body.append(line);
   }
@@ -340,9 +390,12 @@ function drawView(
   table.append(body);
   if (drawn.layout === 'key-value') linkTo(table, drawn.source, open);
   if (drawn.header.length > 0 || drawn.rows.length > 0) root.append(table);
-  const byHand =
-    drawn.layout === 'grid' && drawn.header.length > 0 ? hand.controls(node, table) : undefined;
-  if (byHand !== undefined) root.append(byHand);
+  const around =
+    drawn.header.length > 0 || drawn.rows.length > 0
+      ? hand.controls(node, { root, drawn, table, rows, groups })
+      : undefined;
+  if (around?.above !== undefined) root.prepend(around.above);
+  root.append(...(around?.below ?? []));
   if (drawn.layout === 'grid' && drawn.rows.length === 0 && drawn.problems.length === 0) {
     const empty = owner.createElement('div');
     empty.className = STANZA_BLOCK_EMPTY_CLASS;
@@ -403,18 +456,30 @@ function draw(
     drawView(root, node, stylesheet, drawer, views.open, hand);
   } else root.textContent = `Stanza block "${kind}"`;
   const source = drawnSource(node, stylesheet, drawer);
-  root.title = source;
+  // The cells of an unlocked view can be changed, so it does not say to go elsewhere.
+  if (root.classList.contains(VIEW_UNLOCKED_CLASS)) root.removeAttribute('title');
+  else root.title = source;
   root.setAttribute('aria-label', source);
 }
 
 /** What one block of a view shows by hand: which YAML, and the controls that change it. */
 interface HandOfView {
+  readonly id: (node: EditorNode) => string;
   readonly shown: (node: EditorNode) => string;
-  readonly controls: (node: EditorNode, table: HTMLTableElement) => HTMLElement | undefined;
+  readonly controls: (
+    node: EditorNode,
+    table: Pick<ViewByHand, 'root' | 'drawn' | 'table' | 'rows' | 'groups'>,
+  ) => ViewSurroundings | undefined;
 }
 
 /** The YAML a view is drawn from by hand, for as long as the document's is what it was then. */
 type HandDrawn = Map<string, { readonly saved: string; readonly shown: string }>;
+
+/** What names a block for as long as the document is open. */
+const keyOf = (node: EditorNode): string => {
+  const id: unknown = node.attrs['id'];
+  return typeof id === 'string' ? id : String(node.attrs['text']);
+};
 
 /**
  * The hand of a block (ADR 0195). What is shown is kept by the ID of the block, so that it stays
@@ -427,10 +492,6 @@ function handOf(
   getPos: () => number | undefined,
   redraw: () => void,
 ): HandOfView {
-  const keyOf = (node: EditorNode): string => {
-    const id: unknown = node.attrs['id'];
-    return typeof id === 'string' ? id : String(node.attrs['text']);
-  };
   const shown = (node: EditorNode): string => {
     const saved = String(node.attrs['text']);
     const kept = drawn.get(keyOf(node));
@@ -449,10 +510,14 @@ function handOf(
     view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos)));
   };
   return {
+    id: keyOf,
     shown,
     controls: (node, table) =>
       controls?.({
-        table,
+        ...table,
+        id: keyOf(node),
+        redraw,
+        select,
         saved: String(node.attrs['text']),
         shown: shown(node),
         show: (text) => {
@@ -486,11 +551,42 @@ export interface StanzaBlockViewOptions {
   readonly views: () => ViewDrawer | undefined;
   /** Opens the source of a record that a view shows. */
   readonly openRecord?: (source: RecordSource) => void;
-  /** Sorts and filters a view by hand (ADR 0195); a view has no controls without it. */
+  /** Sorts, filters and unlocks a view (ADR 0195, ADR 0191); it has no controls without it. */
   readonly viewControls?: ViewControls;
   /** The project's terms, for a glossary (ADR 0158); none until the host has the data. */
   readonly terms?: () => readonly EditorTerm[] | undefined;
 }
+
+/**
+ * Typing on a selected view (ADR 0191): the text does not take the place of the view, and the host
+ * says how to change the data. It comes before the captions, which put text typed on another block
+ * in a paragraph before it (ADR 0138).
+ */
+export const ViewTyping = Extension.create<{ typed: ((id: string) => void) | undefined }>({
+  name: 'viewTyping',
+  priority: 1001,
+  addOptions: () => ({ typed: undefined }),
+  addProseMirrorPlugins() {
+    const { typed } = this.options;
+    if (typed === undefined) return [];
+    return [
+      new Plugin({
+        key: new PluginKey('view-typing'),
+        props: {
+          handleTextInput: ({ state: { selection } }) => {
+            if (!(selection instanceof NodeSelection)) return false;
+            const { node } = selection;
+            if (node.type.name !== 'stanzaBlock' || node.attrs['kind'] !== VIEW_STANZA_KIND) {
+              return false;
+            }
+            typed(keyOf(node));
+            return true;
+          },
+        },
+      }),
+    ];
+  },
+});
 
 export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
   name: 'stanzaBlockView',
@@ -540,6 +636,8 @@ export const StanzaBlockView = Extension.create<StanzaBlockViewOptions>({
                   return true;
                 },
                 ignoreMutation: () => true,
+                // Its own handlers take what happens in the cells of an unlocked view (ADR 0191).
+                stopEvent: () => root.classList.contains(VIEW_UNLOCKED_CLASS),
                 destroy: () => {
                   drawn.delete(nodeView);
                 },

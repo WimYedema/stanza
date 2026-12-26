@@ -156,6 +156,31 @@ ${CHROME_CSS}
   .stanza-view-by-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; padding: 4px 8px; border-radius: 3px; line-height: 1.4;
     text-align: left; font: 12px var(--vscode-font-family, sans-serif); background: var(--vscode-editorWidget-background, #252526);
     color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc)); }
+  /* An unlocked view (ADR 0191): its lines and marks are the editor's, and only its cells the page's. */
+  .stanza-view-unlocked { position: relative; outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: 3px; cursor: default; }
+  .stanza-view-unlocked.stanza-view-unlocked { background: none; }
+  .stanza-view-locked { position: absolute; right: 0; bottom: 100%; z-index: 2; line-height: 1.4; opacity: 0; pointer-events: none; }
+  .stanza-block:has(> .stanza-view-locked) { position: relative; }
+  .ProseMirror-selectednode > .stanza-view-locked, .stanza-block:hover > .stanza-view-locked, .stanza-view-locked:focus-within { opacity: 1; pointer-events: auto; }
+  .stanza-view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 4px; padding: 4px 8px; border-radius: 3px; line-height: 1.4;
+    text-align: left; font: 12px var(--vscode-font-family, sans-serif); background: var(--vscode-editorWidget-background, #252526);
+    color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc)); }
+  .stanza-view-bar > .stanza-view-lock { margin-left: auto; }
+  .stanza-view-bar ul { flex-basis: 100%; margin: 0; padding: 0; list-style: none; max-height: 30vh; overflow-y: auto; }
+  .stanza-view-bar li { margin: 0; padding: 2px 0; }
+  button.stanza-view-link { padding: 0; border: 0; background: none; color: var(--vscode-textLink-foreground, #3794ff); text-align: left; text-decoration: underline; cursor: pointer; }
+  .stanza-view-unlocked td:focus { outline: 2px solid var(--stanza-page-selection); outline-offset: -2px; }
+  .stanza-view-unlocked td[aria-busy] { opacity: 0.6; }
+  .stanza-view-unlocked td.stanza-view-open { outline: 2px solid var(--stanza-page-selection); outline-offset: -2px; }
+  .stanza-view-open :is(input:not([type="checkbox"]), select) { box-sizing: border-box; width: 100%; min-width: 6em; margin: 0; padding: 1px 2px; font: inherit;
+    color: var(--vscode-input-foreground, #cccccc); background: var(--vscode-input-background, #3c3c3c); border: 1px solid var(--vscode-input-border, transparent); }
+  .stanza-view-open .check { display: flex; align-items: center; gap: 4px; }
+  .stanza-view-unfit { margin-top: 2px; padding: 2px 4px; line-height: 1.4; text-align: left; font: 12px var(--vscode-font-family, sans-serif);
+    background: var(--vscode-inputValidation-errorBackground, #5a1d1d); color: var(--vscode-inputValidation-errorForeground, #ffffff); }
+  td.stanza-view-drifts { position: relative; }
+  .stanza-view-drift { position: absolute; left: -15px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; border-radius: 7px;
+    text-align: center; font: 11px/14px var(--vscode-font-family, sans-serif); background: var(--vscode-editorWidget-background, #252526);
+    color: var(--vscode-editorWarning-foreground, #cca700); cursor: help; }
   #hint-menu kbd, #column-menu kbd { font: 11px var(--vscode-font-family, sans-serif); opacity: 0.7; }
   #references ul { margin: 0; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
   #references li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;
