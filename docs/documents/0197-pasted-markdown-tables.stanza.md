@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Pasted Markdown tables"
 type: "adr"
+decided: "2026-12-26"
 items:
   - "B-487"
 number: "0197"
@@ -10,7 +11,7 @@ packages:
 refines:
   - "0023"
   - "0154"
-status: "Proposed"
+status: "Accepted"
 summary: "Pasted lines that are one Markdown table become a table with the alignment of its markers; pasted as plain text they stay lines, and no other Markdown is read."
 topic: "Editor"
 ---
