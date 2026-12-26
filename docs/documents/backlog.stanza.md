@@ -1563,7 +1563,7 @@ PDF adapter (ADR first; Typst is the leading candidate).
 
 22-12-2026: high-level design and refinement in 0.8.
 
-25-12-2026: Proposed in ADR 0193.
+26-12-2026: Decided in ADR 0193, accepted by the product owner.
 
 <!-- stanza: #r549v7bgnt -->
 ### B-160: Semantic change summary by stable ID
@@ -1692,8 +1692,6 @@ Charts from data, deferred by the product owner on 2026-11-25; focus on constrai
 
 22-12-2026: Refinement in 0.8
 
-25-12-2026: Proposed in ADR 0194.
-
 <!-- stanza: #fgtyp89k5m -->
 ### B-186: Check the name "Stanza" for trademarks
 
@@ -1741,7 +1739,7 @@ Authoring comments, distinct from review comments: coding-style explanatory note
 
 22-12-2026: refinement in 0.8
 
-25-12-2026: Proposed in ADR 0192.
+26-12-2026: Decided in ADR 0192, accepted by the product owner.
 
 <!-- stanza: #65m2vetjs6 -->
 ### B-244: Report to VS Code that a file opened at startup goes to the text
@@ -1827,7 +1825,7 @@ I would like to be able to "unlock" (and re-lock) a view from editing, such that
 
 23-12-2026: Field values only, to start with (product owner): no records added or deleted from a view. ADR first, including what Undo does across documents and what happens to a view whose rows are written into its file (ADR 0120).
 
-25-12-2026: Proposed in ADR 0191, with the design in `design-changing-data-from-a-view`.
+26-12-2026: Decided in ADR 0191, accepted by the product owner, with the design in `design-changing-data-from-a-view`.
 
 <!-- stanza: #xqz06y2fqk -->
 ### B-465: Sort and filter a data set by hand

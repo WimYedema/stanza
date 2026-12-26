@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Author comments"
 type: "adr"
+decided: "2026-12-26"
 items:
   - "B-197"
 number: "0192"
@@ -13,7 +14,7 @@ packages:
 refines:
   - "0001"
   - "0105"
-status: "Proposed"
+status: "Accepted"
 summary: "An ordinary HTML comment before a block is an author comment: kept in the file, shown in the margin of the editor, and never in an output."
 topic: "Format and domain"
 ---

@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Changing data from a view"
 type: "adr"
+decided: "2026-12-26"
 items:
   - "B-464"
 number: "0191"
@@ -14,7 +15,7 @@ refines:
   - "0111"
   - "0175"
   - "0185"
-status: "Proposed"
+status: "Accepted"
 summary: "A view can be unlocked in the document editor to change the values it shows, in the source of each record; Undo in the view takes the change back there, and a message says where else the data shows."
 topic: "Editor"
 ---

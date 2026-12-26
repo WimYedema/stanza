@@ -6,7 +6,7 @@ title: "Design: changing data from a view"
 <!-- stanza: #9shne1aesx -->
 # Design: changing data from a view
 
-For backlog item B-464, proposed by the UX designer on 2026-12-25, with ADR 0191. It builds on ADR 0111 (views), ADR 0114 (the view in the Properties tab) and ADR 0175 (changing the records of any set). The examples use a set "Risks" that is a table in `risks.stanza.md`.
+For backlog item B-464, proposed by the UX designer on 2026-12-25, with ADR 0191. The product owner agreed to both on 2026-12-26, with the choices at the end. It builds on ADR 0111 (views), ADR 0114 (the view in the Properties tab) and ADR 0175 (changing the records of any set). The examples use a set "Risks" that is a table in `risks.stanza.md`.
 
 <!-- stanza: #6sbdp4daxh -->
 ## Who and when

@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "PDF with Typst"
 type: "adr"
+decided: "2026-12-26"
 items:
   - "B-159"
 number: "0193"
@@ -12,7 +13,7 @@ packages:
   - "vscode"
 refines:
   - "0002"
-status: "Proposed"
+status: "Accepted"
 summary: "A build can write a PDF next to the DOCX, laid out by Typst as a WebAssembly library, from the same model and stylesheet, with the fonts embedded and the same bytes for the same input."
 topic: "Project and CLI"
 ---
