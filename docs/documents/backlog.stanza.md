@@ -1801,8 +1801,14 @@ Built: a row of a table has a handle at its left edge, and Alt+Up and Alt+Down, 
 
 - size: S
 - depends-on: B-204
+- release: 0.8.0
+- done: 2026-12-26
 
 Found by T-08 in the second run of the acceptance test of 0.7.0: three lines of a pipe table, copied from a plain text editor and pasted into the Stanza editor, stay text. Pipe tables are read from the file (ADR 0154), but a paste into the editor never reads Markdown. Plain text that is a pipe table, a header row, a row of markers and rows, is pasted as a table, with the alignment of its markers. Other Markdown in plain text stays text. A new feature, not for release 0.7 (product owner, 2026-12-24).
+
+26-12-2026: For release 0.8 (product owner). Design: an author who copies a table from a README or a chat pastes it where the table should stand, and it is a table at once, with the cursor in its last cell. No hint and no message, since the lines can mean nothing else and the author sees what happened; Undo takes the paste back, and Ctrl+Shift+V pastes the lines as text (ADR 0197).
+
+Built: pasted lines that are one pipe table, also those copied from VS Code with their colors, become a table with the alignment of the markers. With other text around them, with a row longer than the header, or where no table can stand, such as in a cell, the lines stay text.
 
 <!-- stanza: #979vngjgh5 -->
 ### B-463: Sorting and slicing datasets
