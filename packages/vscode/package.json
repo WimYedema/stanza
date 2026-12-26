@@ -164,7 +164,11 @@
       },
       {
         "command": "stanza.makeReference",
-        "title": "Stanza: Make Reference"
+        "title": "Stanza: Link"
+      },
+      {
+        "command": "stanza.defineTerm",
+        "title": "Stanza: Define Term"
       },
       {
         "command": "stanza.openInWord",
@@ -413,6 +417,11 @@
           "command": "stanza.makeReference",
           "when": "webviewId == 'stanza.editor' && webviewSection == 'editor'",
           "group": "stanza@1"
+        },
+        {
+          "command": "stanza.defineTerm",
+          "when": "webviewId == 'stanza.editor' && webviewSection == 'editor'",
+          "group": "stanza@2"
         }
       ],
       "editor/title": [

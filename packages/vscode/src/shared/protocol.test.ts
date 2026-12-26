@@ -419,6 +419,7 @@ describe('the reveal message', () => {
 describe('the make-reference message', () => {
   it('has no content', () => {
     expect(parseHostMessage({ type: 'make-reference' })).toEqual({ type: 'make-reference' });
+    expect(parseHostMessage({ type: 'define-term' })).toEqual({ type: 'define-term' });
     expect(parseHostMessage({ type: 'zoom', request: 'in' })).toEqual({
       type: 'zoom',
       request: 'in',

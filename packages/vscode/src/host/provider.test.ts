@@ -127,6 +127,18 @@ describe('asking for a reference', () => {
     });
   });
 
+  it('tells the webview to make the selected text a term', async () => {
+    const provider = openIn();
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted()).toHaveLength(1);
+    });
+    provider.defineTerm(documentUri());
+    await settled(() => {
+      expect(posted().at(-1)).toEqual({ type: 'define-term' });
+    });
+  });
+
   it('does nothing while the editor shows a refusal', async () => {
     const provider = openIn({ '/w/p/documents/other.stanza.md': OTHER });
     fromWebview({ type: 'ready' });
@@ -134,6 +146,7 @@ describe('asking for a reference', () => {
       expect(posted()).toHaveLength(1);
     });
     provider.makeReference(documentUri());
+    provider.defineTerm(documentUri());
     await settled(() => {
       expect(posted()).toHaveLength(1);
     });

@@ -173,7 +173,7 @@ export function planDefineTerm(state: EditorState, list: TermList): Plan {
   } else {
     return refuse(
       'not-applicable',
-      `The terms are keyed by ${type.key}; add the term to their table, then make a reference to it.`,
+      `The terms are keyed by ${type.key}; add the term to their table, then link to it.`,
     );
   }
   // A term that is there already gets a reference, and no second row.

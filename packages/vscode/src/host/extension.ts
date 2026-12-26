@@ -15,7 +15,7 @@ import { registerGoToHeading } from './go-to-heading-command.js';
 import { registerGoToLine } from './go-to-line-command.js';
 import { registerImportWord } from './import-word-command.js';
 import { registerPullReview } from './review-pull-command.js';
-import { registerMakeReference } from './make-reference-command.js';
+import { registerDefineTerm, registerMakeReference } from './make-reference-command.js';
 import { registerSectionCommands } from './sections-command.js';
 import { registerMarkKeys } from './mark-keys.js';
 import { measureOnFirstOpen, registerMeasureResponsiveness } from './measure-command.js';
@@ -76,6 +76,9 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     registerMakeReference((uri) => {
       editors.makeReference(uri);
+    }),
+    registerDefineTerm((uri) => {
+      editors.defineTerm(uri);
     }),
     ...registerSectionCommands((uri, action) => {
       editors.sections(uri, action);

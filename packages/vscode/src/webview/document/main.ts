@@ -73,7 +73,6 @@ import { chooseDocumentAroundText } from './around-text.js';
 import { createDiagrams } from './diagrams.js';
 import { createNoteList } from './note-list.js';
 import { createNumberList } from './number-list.js';
-import { createLinkPrompt } from './link-prompt.js';
 import { createTermPrompt } from './term-prompt.js';
 import { createHintMenu, reachedText } from './hint-menu.js';
 import { rowKeysOf, sameRowKeys } from './row-keys.js';
@@ -247,8 +246,10 @@ const references = createReferencePicker(element('references'), {
   styled: (document) => project.styled(document),
   terms: () => project.terms(),
   properties: () => properties?.own ?? [],
+  defineTerm: () => {
+    defineTerm();
+  },
 });
-const links = createLinkPrompt(element('links'), { editor: () => editor, answered });
 const termPrompt = createTermPrompt(element('term-prompt'), { editor: () => editor });
 /** On a Mac, Ctrl+. is Cmd+. (ADR 0132). */
 const mac = /Mac/i.test(navigator.userAgent);
@@ -491,7 +492,7 @@ function defineTerm(): void {
     source === undefined ||
     (source.row !== undefined && source.path.endsWith('.stanza.md'));
   if (!elsewhere) {
-    say(`The terms are kept in ${source.path}. Add the term there, then make a reference to it.`);
+    say(`The terms are kept in ${source.path}. Add the term there, then link to it.`);
     outgoing.flush();
     send({ type: 'open-record', ...source });
     return;
@@ -527,7 +528,7 @@ function termAdded(term: string, href: string): void {
   if (editor === undefined || termAsked !== term) return;
   termAsked = undefined;
   if (editor.getSelectedText().trim() !== term) {
-    say(`${term} is in the list of terms; select it again and make a reference to it.`);
+    say(`${term} is in the list of terms; select it again and link to it.`);
     return;
   }
   const command = { type: 'define-term', list: { kind: 'reference', href } } as const;
@@ -614,14 +615,8 @@ const toolbar = buildToolbar(element('toolbar'), {
     send({ type: 'add-table-column', table: place.table, column: place.column });
     return true;
   },
-  makeReference: () => {
-    references.open();
-  },
-  defineTerm: () => {
-    defineTerm();
-  },
   editLink: () => {
-    links.open();
+    references.open();
   },
   figure: () => {
     if (editor?.getContext().figure !== undefined) showFigure();
@@ -1216,7 +1211,6 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   pathBar.refresh();
   showThreads();
   references.close();
-  links.close();
   hintMenu.close();
   figures.close();
   diagramSource.close(false);
@@ -1735,6 +1729,9 @@ function handle(message: HostMessage): void {
       return;
     case 'make-reference':
       references.open();
+      return;
+    case 'define-term':
+      defineTerm();
       return;
     case 'edit-styles':
       editStylesAtCursor();

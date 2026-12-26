@@ -158,8 +158,10 @@ export type HostMessage =
   | { readonly type: 'reveal'; readonly block: number; readonly row?: number }
   /** Time each measured action this many times, without sending the changes (ADR 0101). */
   | { readonly type: 'measure-actions'; readonly runs: number }
-  /** Open the list of headings for a reference, as the toolbar button does (ADR 0069). */
+  /** Open the list of what a link can go to, as the Link button does (ADR 0201). */
   | { readonly type: 'make-reference' }
+  /** Make the selected text a new term, as the last line of that list does (ADR 0201). */
+  | { readonly type: 'define-term' }
   /** Open the style editor at the style of the block at the cursor, as the top bar does (ADR 0107). */
   | { readonly type: 'edit-styles' }
   /** Change the zoom of the page, as the status bar asks (ADR 0106). */
@@ -403,6 +405,8 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     }
     case 'make-reference':
       return { type: 'make-reference' };
+    case 'define-term':
+      return { type: 'define-term' };
     case 'edit-styles':
       return { type: 'edit-styles' };
     case 'show-properties':

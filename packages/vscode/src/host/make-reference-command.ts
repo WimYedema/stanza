@@ -1,16 +1,19 @@
+/**
+ * "Stanza: Link" and "Stanza: Define Term" (ADR 0201), on the selected text of the editor in front.
+ */
 import * as vscode from 'vscode';
 import { DOCUMENT_SUFFIX } from '@stanza/project';
 import { activeFile } from './project-files.js';
 
 export const MAKE_REFERENCE_COMMAND = 'stanza.makeReference';
+export const DEFINE_TERM_COMMAND = 'stanza.defineTerm';
 
-/**
- * "Stanza: Make Reference" opens the list of headings in the editor that is in front, for the
- * selected text (ADR 0069). It is also in the context menu of the editor, where the webview has
- * no menu of its own, and the list itself is drawn by the webview, which holds the selection.
- */
-export function registerMakeReference(request: (document: vscode.Uri) => void): vscode.Disposable {
-  return vscode.commands.registerCommand(MAKE_REFERENCE_COMMAND, () => {
+/** A command that asks the document in front for something its webview does with the selection. */
+function registerOnDocument(
+  command: string,
+  request: (document: vscode.Uri) => void,
+): vscode.Disposable {
+  return vscode.commands.registerCommand(command, () => {
     const file = activeFile();
     if (file === undefined || !file.path.endsWith(DOCUMENT_SUFFIX)) {
       void vscode.window.showErrorMessage('Stanza: open a Stanza document (.stanza.md) first.');
@@ -18,4 +21,18 @@ export function registerMakeReference(request: (document: vscode.Uri) => void): 
     }
     request(file);
   });
+}
+
+/**
+ * "Stanza: Link" opens the list of what a link can go to (ADR 0069, ADR 0201). It is also in the
+ * context menu of the editor, where the webview has no menu of its own. The command keeps the name
+ * it had as "Make Reference", so that a key somebody gave it still works.
+ */
+export function registerMakeReference(request: (document: vscode.Uri) => void): vscode.Disposable {
+  return registerOnDocument(MAKE_REFERENCE_COMMAND, request);
+}
+
+/** "Stanza: Define Term" makes the selected text a new term (ADR 0158, ADR 0201). */
+export function registerDefineTerm(request: (document: vscode.Uri) => void): vscode.Disposable {
+  return registerOnDocument(DEFINE_TERM_COMMAND, request);
 }

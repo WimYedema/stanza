@@ -86,18 +86,18 @@ ${CHROME_CSS}
   .variant-note p { margin: 0 0 6px; }
   .variant-note .row { display: flex; gap: 6px; }
   /* The pickers and prompts: widgets in the theme's colours, as VS Code's quick input is. */
-  #references, #links, #figures { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 5;
+  #references, #figures { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 5;
     width: min(560px, 90vw); background: var(--vscode-editorWidget-background, #252526); color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc));
     font: 13px var(--vscode-font-family, sans-serif); border: 1px solid var(--vscode-widget-border, #454545); box-shadow: 0 4px 12px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); }
-  #references input, #links input, #figures input[type="text"] { box-sizing: border-box; width: 100%; padding: 6px 8px;
+  #references input, #figures input[type="text"] { box-sizing: border-box; width: 100%; padding: 6px 8px;
     font: 13px var(--vscode-font-family, sans-serif); background: var(--vscode-input-background, #3c3c3c);
     color: var(--vscode-input-foreground, #cccccc); border: 0; border-bottom: 1px solid var(--vscode-widget-border, #454545); }
-  :where(#references, #links, #figures, #numbers, #note-kinds) button { padding: 2px 10px; border: 1px solid var(--vscode-button-border, transparent);
+  :where(#references, #figures, #numbers, #note-kinds) button { padding: 2px 10px; border: 1px solid var(--vscode-button-border, transparent);
     border-radius: 2px; background: var(--vscode-button-secondaryBackground, #313131);
     color: var(--vscode-button-secondaryForeground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
   #figures .row { display: flex; gap: 8px; align-items: center; padding: 6px 8px; flex-wrap: wrap; }
   #figures .row label { flex: 1; }
-  #references .hint, #links .hint, #figures .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
+  #references .hint, #figures .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
   /* Define term asks for a definition under the term, in place (ADR 0163). */
   #term-prompt { position: fixed; z-index: 5; width: 360px; background: var(--vscode-editorWidget-background, #252526);
     color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc)); font: 13px var(--vscode-font-family, sans-serif);
@@ -188,6 +188,10 @@ ${CHROME_CSS}
   #references li[role="presentation"] { cursor: default; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
   #references li.group { padding-top: 6px; font-weight: 600; }
   #references li.group.sub { font-weight: 400; }
+  /* The last line of the list of Link (ADR 0201) stays in sight while the rest scrolls. */
+  #references li.last { position: sticky; bottom: 0; padding: 6px 8px; border-top: 1px solid var(--vscode-widget-border, #454545);
+    background: var(--vscode-editorWidget-background, #252526); }
+  #references li[aria-disabled="true"] { cursor: default; color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); }
   #references li[aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground, #04395e); color: var(--vscode-list-activeSelectionForeground, #ffffff); }
   #path { display: flex; align-items: center; min-height: 26px; padding: 0 8px; overflow: hidden;
     border-top: 1px solid var(--vscode-panel-border, #2b2b2b); background: var(--vscode-breadcrumb-background, var(--vscode-editor-background, #1e1e1e));
@@ -356,7 +360,6 @@ ${CHROME_CSS}
   <div id="variant-note" class="variant-note" hidden></div>
   <div id="navigation-status" class="message-bar" role="status"></div>
   <div id="references" hidden></div>
-  <div id="links" hidden></div>
   <div id="term-prompt" hidden></div>
   <div id="figures" hidden></div>
   <div id="numbers" hidden></div>

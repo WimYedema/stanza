@@ -74,9 +74,14 @@ export class StanzaEditorProvider
     this.sessions.get(uri.toString())?.reveal({ block });
   }
 
-  /** Opens the list of headings for a reference in the editor of a document, if it has one open. */
+  /** Opens the list of what a link can go to in the editor of a document, if it has one open. */
   makeReference(uri: vscode.Uri): void {
     this.sessions.get(uri.toString())?.makeReference();
+  }
+
+  /** Makes the selected text a new term in the editor of a document, if it has one open. */
+  defineTerm(uri: vscode.Uri): void {
+    this.sessions.get(uri.toString())?.defineTerm();
   }
 
   /** Collapses or expands sections in the editor of a document, if it has one open (ADR 0125). */

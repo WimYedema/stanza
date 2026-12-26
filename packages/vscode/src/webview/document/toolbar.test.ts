@@ -47,8 +47,6 @@ let toolbar: HTMLElement;
 let shown: Toolbar;
 let editor: StanzaEditor;
 const answered = vi.fn<(command: unknown, result: CommandResult) => void>();
-const makeReference = vi.fn<() => void>();
-const defineTerm = vi.fn<() => void>();
 const editLink = vi.fn<() => void>();
 const figure = vi.fn<() => void>();
 const diagram = vi.fn<() => void>();
@@ -58,8 +56,6 @@ const editData = vi.fn<() => void>();
 const addColumn = vi.fn<() => boolean>(() => false);
 const hostCalls = {
   addColumn,
-  makeReference,
-  defineTerm,
   editLink,
   figure,
   diagram,
@@ -77,7 +73,6 @@ beforeEach(() => {
   shown = buildToolbar(toolbar, { editor: () => editor, answered, ...hostCalls });
   answered.mockClear();
   editLink.mockClear();
-  makeReference.mockClear();
   exportDocx.mockClear();
   editStyles.mockClear();
   editData.mockClear();
@@ -145,16 +140,18 @@ describe('the buttons', () => {
     expect(answered).toHaveBeenCalledWith({ type: 'toggle-mark', mark: 'strong' }, { ok: true });
   });
 
-  it('open the list of headings for a reference, and are off where no link can be', () => {
+  it('open the list of Link with or without a selection, and are off where no link can be (ADR 0201)', () => {
     editor.setPosition({ block: 1, offset: 2 });
-    expect(button('Reference').disabled).toBe(false);
-    button('Reference').click();
-    expect(makeReference).toHaveBeenCalledOnce();
+    shown.refresh();
+    expect(button('Link').disabled).toBe(false);
+    expect(button('Link').title).toBe('Link to a web page, heading, figure or term (Ctrl+Shift+K)');
+    button('Link').click();
+    expect(editLink).toHaveBeenCalledOnce();
     expect(answered).not.toHaveBeenCalled();
     editor.setPosition({ block: 2, offset: 2 });
     shown.refresh();
-    expect(button('Reference').disabled).toBe(true);
-    expect(button('Reference').title).toContain('Code blocks take no marks');
+    expect(button('Link').disabled).toBe(true);
+    expect(button('Link').title).toContain('Code blocks take no marks');
   });
 
   it('ask for a figure, and say what the selected figure is (ADR 0102)', () => {
@@ -195,11 +192,7 @@ describe('the buttons', () => {
     ).toBe('Diagram | full width | alt text: From A to B');
   });
 
-  it('open the field for a link, which needs a selection unless the cursor is in a link', () => {
-    editor.setPosition({ block: 1, offset: 2 });
-    shown.refresh();
-    expect(button('Link').disabled).toBe(true);
-    expect(button('Link').title).toContain('Select the text to link');
+  it('show Link as on with the cursor in a link', () => {
     editor.setDocument(
       parseDocument(TEXT.replace('Some **strong**', 'Some [ticket](https://a.b)')).document,
     );
@@ -222,7 +215,6 @@ describe('the buttons', () => {
       'lists',
       'insert',
       'insert-menu',
-      'reference',
       'table',
       'app',
       'more',
@@ -417,16 +409,16 @@ describe('the menus', () => {
   });
 
   it('show an entry that has no place here with its reason, and do nothing on it', () => {
-    // A bar too narrow for anything that folds puts Reference in the More menu.
+    // A bar too narrow for anything that folds puts the list buttons in the More menu.
     Object.defineProperty(toolbar, 'clientWidth', { configurable: true, get: () => 1 });
     Object.defineProperty(toolbar, 'scrollWidth', { configurable: true, get: () => 1000 });
     shown.fit();
     editor.setPosition({ block: 2, offset: 0 });
-    const reference = entry(menuOf(toolbar, 'More actions'), 'Reference');
-    expect(reference.getAttribute('aria-disabled')).toBe('true');
-    expect(reference.title).toBe('Reference: Code blocks take no marks.');
-    reference.click();
-    expect(makeReference).not.toHaveBeenCalled();
+    const indent = entry(menuOf(toolbar, 'More actions'), 'Indent list item');
+    expect(indent.getAttribute('aria-disabled')).toBe('true');
+    expect(indent.title).toMatch(/^Indent list item.*: ./);
+    indent.click();
+    expect(answered).not.toHaveBeenCalled();
   });
 
   it('move with the arrows, and Escape gives the focus back to the button', () => {
@@ -468,14 +460,14 @@ describe('folding when narrow', () => {
   it('keeps every group when the bar is wide enough', () => {
     layOut(2000);
     shown.fit();
-    expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'reference', 'app', 'more']);
+    expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'app', 'more']);
   });
 
   it('folds the rarest actions first, then the insert group, never the block list and the marks', () => {
-    // 1 + 4 + 4 + 6 + 2 + 2 + 1 controls: 20.
-    layOut(19 * 60);
+    // 1 + 4 + 4 + 6 + 2 + 1 controls: 18.
+    layOut(17 * 60);
     shown.fit();
-    expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'reference', 'more']);
+    expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'more']);
     layOut(9 * 60);
     shown.fit();
     expect(visible()).toEqual(['block', 'marks', 'insert-menu', 'more']);
@@ -503,9 +495,7 @@ describe('folding when narrow', () => {
       'Glossary',
     ]);
     const more = menuOf(toolbar, 'More actions');
-    expect(more.map(labelOf)).toEqual(
-      expect.arrayContaining(['Reference', 'Indent list item', 'Style editor']),
-    );
+    expect(more.map(labelOf)).toEqual(expect.arrayContaining(['Indent list item', 'Style editor']));
     entry(more, 'Export DOCX').click();
     expect(exportDocx).toHaveBeenCalledOnce();
   });
@@ -524,18 +514,9 @@ describe('folding when narrow', () => {
       'middle',
     );
     shown.addGroup({ name: 'inspector', title: 'Inspector', element: inspector }, 'end');
-    layOut(23 * 60);
+    layOut(21 * 60);
     shown.fit();
-    expect(visible()).toEqual([
-      'block',
-      'marks',
-      'lists',
-      'insert',
-      'reference',
-      'app',
-      'inspector',
-      'more',
-    ]);
+    expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'app', 'inspector', 'more']);
     layOut(100);
     shown.fit();
     expect(visible()).toEqual(['block', 'marks', 'insert-menu', 'inspector', 'more']);

@@ -67,7 +67,12 @@ export function planToggleMark(
   return fromCommand(state, toggleMark(type), NO_BLOCK);
 }
 
-export function planLink(state: EditorState, href: string, schemes: LinkSchemes = {}): Plan {
+export function planLink(
+  state: EditorState,
+  href: string,
+  schemes: LinkSchemes = {},
+  text?: string,
+): Plan {
   const type = state.schema.marks['link'];
   if (type === undefined) return refuse('not-applicable', NO_BLOCK);
   if (!isAllowedHref(href, schemes)) {
@@ -81,14 +86,20 @@ export function planLink(state: EditorState, href: string, schemes: LinkSchemes 
   }
   // A cursor in a link changes where the whole link goes.
   const inLink = state.selection.empty ? getMarkRange(state.selection.$from, type) : undefined;
-  if (state.selection.empty && inLink === undefined) {
+  const blocks = selectedBlocks(state);
+  // A selected figure or view has no text to link.
+  if (blocks.length === 0) return refuse('not-applicable', NO_BLOCK);
+  if (state.selection.empty && inLink === undefined && (text ?? '').trim() === '') {
     return refuse('not-applicable', 'Select the text to link.');
   }
-  if (selectedBlocks(state).some(({ node }) => node.type.name === 'codeBlock')) {
+  if (blocks.some(({ node }) => node.type.name === 'codeBlock')) {
     return refuse('mark-not-allowed', 'Code blocks take no marks.');
   }
   const tr = state.tr;
   const mark = type.create({ href: href.trim() });
+  if (state.selection.empty && inLink === undefined && text !== undefined) {
+    return done(tr.replaceSelectionWith(state.schema.text(text.trim(), [mark]), false));
+  }
   if (inLink !== undefined) tr.addMark(inLink.from, inLink.to, mark);
   else {
     for (const range of state.selection.ranges) tr.addMark(range.$from.pos, range.$to.pos, mark);

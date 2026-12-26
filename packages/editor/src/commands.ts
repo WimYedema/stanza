@@ -74,7 +74,11 @@ export { selectedFigure } from './commands/figures.js';
 
 export type EditorCommand =
   | { readonly type: 'toggle-mark'; readonly mark: 'strong' | 'emphasis' | 'code' }
-  | { readonly type: 'set-link'; readonly href: string }
+  /**
+   * The selected text, or the whole link at the cursor, goes to an address (ADR 0075). With nothing
+   * selected and no link at the cursor, `text` is inserted as the link (ADR 0201).
+   */
+  | { readonly type: 'set-link'; readonly href: string; readonly text?: string }
   /**
    * A reference to a block (ADR 0068, 0069), or to a row of a table as `<table ID>/<key>` (ADR
    * 0121): the selected text becomes a link to `#id` and keeps its text; with nothing selected,
@@ -296,7 +300,7 @@ function plan(
     case 'toggle-mark':
       return planToggleMark(state, command.mark, stylesheet);
     case 'set-link':
-      return planLink(state, command.href, schemes);
+      return planLink(state, command.href, schemes, command.text);
     case 'set-reference':
       return planReference(state, command.id, command.text, command.replaces);
     case 'remove-link':

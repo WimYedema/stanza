@@ -44,7 +44,8 @@ To see the data of a project (its data sets, their records and problems, the rec
 | Stanza: Add Agent Instructions     |                        |
 | Stanza: Go to Heading              | `Ctrl+Shift+O`         |
 | Stanza: Go to Line                 | `Ctrl+G`               |
-| Stanza: Make Reference             | `Ctrl+Shift+K`         |
+| Stanza: Link                       | `Ctrl+Shift+K`         |
+| Stanza: Define Term                |                        |
 | Stanza: Open in Word               | editor title bar       |
 | Stanza: Unlock or Lock Table       | on the table           |
 

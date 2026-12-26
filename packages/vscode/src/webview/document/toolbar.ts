@@ -18,7 +18,7 @@ import { createMenuButton, type MenuEntry, type MenuSection } from '../shared/me
 /**
  * The top bar (ADRs 0027, 0029, 0105; item 271): one row, in the order of the mockup of item 245.
  * The block list; Strong, Emphasis, Code and Link; the lists; the Table menu, Figure, Code block
- * and the Contents menu; Reference; the table buttons, only in a table; and at the right Export DOCX, Style
+ * and the Contents menu; the table buttons, only in a table; and at the right Export DOCX, Style
  * editor and the Inspector button. A button shows whether its command is on at the cursor, and is
  * disabled with its reason when the command has no place there.
  *
@@ -31,19 +31,13 @@ interface ButtonSpec {
   readonly text: string;
   /** The full name, for screen readers, the title and the menus. */
   readonly label: string;
+  /** What the title says in place of the full name, where the name says too little. */
+  readonly title?: string;
   /** The command the button runs, and that its state is checked against. */
   readonly command?: EditorCommand;
   /** A button that opens something, in place of running its command, which is then only checked. */
   readonly action?:
-    | 'add-column'
-    | 'make-reference'
-    | 'define-term'
-    | 'edit-link'
-    | 'figure'
-    | 'diagram'
-    | 'export'
-    | 'edit-styles'
-    | 'edit-data';
+    'add-column' | 'edit-link' | 'figure' | 'diagram' | 'export' | 'edit-styles' | 'edit-data';
   /** The key, written for the title. */
   readonly key?: string;
   /** How the text is drawn, as in a word processor. */
@@ -53,7 +47,7 @@ interface ButtonSpec {
 }
 
 /** The groups of the bar, by name, in their order. */
-type GroupName = 'block' | 'marks' | 'lists' | 'insert' | 'reference' | 'table' | 'app';
+type GroupName = 'block' | 'marks' | 'lists' | 'insert' | 'table' | 'app';
 
 interface GroupSpec {
   readonly name: GroupName;
@@ -95,9 +89,11 @@ const MARKS_GROUP: GroupSpec = {
     {
       text: 'Link',
       label: 'Link',
-      // Checked as a link on the selection; a cursor in a link can always change or remove it.
-      command: { type: 'set-link', href: 'https://a.b' },
+      title: 'Link to a web page, heading, figure or term',
+      // Checked as a link on the selection or at the cursor; one that is there can always change.
+      command: { type: 'set-link', href: 'https://a.b', text: 'x' },
       action: 'edit-link',
+      key: 'Ctrl+Shift+K',
       pressed: (context) => context.marks.link.active,
     },
   ],
@@ -210,29 +206,6 @@ const CONTENTS: readonly ButtonSpec[] = [
   },
 ];
 
-const REFERENCE_GROUP: GroupSpec = {
-  name: 'reference',
-  title: 'Reference',
-  buttons: [
-    {
-      text: 'Reference',
-      label: 'Reference',
-      // Checked as a reference to some block, as for the selection or the cursor that there is.
-      command: { type: 'set-reference', id: 'aaaaaaaaaa', text: 'x' },
-      action: 'make-reference',
-      key: 'Ctrl+Shift+K',
-    },
-    {
-      // The selection becomes a term of the project, with its definition to write (ADR 0158).
-      text: 'Define term',
-      label: 'Define term',
-      // Checked as a reference to a term kept elsewhere, which needs a selection on one line.
-      command: { type: 'define-term', list: { kind: 'reference', href: '#aaaaaaaaaa/x' } },
-      action: 'define-term',
-    },
-  ],
-};
-
 const TABLE_GROUP: GroupSpec = {
   name: 'table',
   title: 'Table',
@@ -278,7 +251,7 @@ const APP_GROUP: GroupSpec = {
  * as they are on their way to other places, then the rarest actions, and the insert group, which
  * folds into its own menu, after the lists. The block list and the marks are not in it.
  */
-const FOLD_ORDER: readonly GroupName[] = ['app', 'reference', 'lists', 'insert', 'table'];
+const FOLD_ORDER: readonly GroupName[] = ['app', 'lists', 'insert', 'table'];
 
 const LEVELS: readonly HeadingLevel[] = [1, 2, 3, 4, 5, 6];
 
@@ -391,11 +364,7 @@ export interface ToolbarHost {
    * took the column; else the editor adds it as to any table.
    */
   addColumn(): boolean;
-  /** Opens the list of headings for a reference (ADR 0069). */
-  makeReference(): void;
-  /** Makes the selection a term of the project, with its definition to write (ADR 0158). */
-  defineTerm(): void;
-  /** Opens the field for the address of a link (ADR 0075). */
+  /** Opens the list of what a link can go to (ADR 0201). */
   editLink(): void;
   /** Inserts a figure, or shows the selected one (ADR 0102). */
   figure(): void;
@@ -600,7 +569,8 @@ function showButton(button: HTMLButtonElement, spec: ButtonSpec, editor: StanzaE
   const leftOff = !result.ok && result.leftOff !== undefined;
   button.classList.toggle('needs-variant', needsVariant && !leftOff);
   button.classList.toggle('left-off', leftOff);
-  button.title = result.ok ? named(spec) : `${named(spec)}: ${result.message}`;
+  const title = named({ ...spec, label: spec.title ?? spec.label });
+  button.title = result.ok ? title : `${title}: ${result.message}`;
 }
 
 /** What a menu offers for a button, checked at the cursor now. */
@@ -652,12 +622,6 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   const runSpec = (spec: ButtonSpec): void => {
     if (spec.action === 'add-column' && host.addColumn()) return;
     switch (spec.action) {
-      case 'make-reference':
-        host.makeReference();
-        return;
-      case 'define-term':
-        host.defineTerm();
-        return;
       case 'edit-link':
         host.editLink();
         return;
@@ -855,7 +819,6 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   ]);
   insertMenuGroup.append(insertMenu.button);
   insertMenuGroup.hidden = true;
-  const reference = build(REFERENCE_GROUP);
   const table = build(TABLE_GROUP);
   const middle = document.createElement('div');
   middle.className = 'host-groups';
@@ -869,7 +832,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
 
   /** The groups that fold, in the order they fold. Host groups go first, in the order they came. */
   const hostGroups: BuiltGroup[] = [];
-  const barGroups: readonly BuiltGroup[] = [marks, lists, insertAll, reference, table, app];
+  const barGroups: readonly BuiltGroup[] = [marks, lists, insertAll, table, app];
   const byName = new Map<string, BuiltGroup>(barGroups.map((group) => [group.name, group]));
   const foldOrder = (): BuiltGroup[] => [
     ...hostGroups,
@@ -902,7 +865,6 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     lists.element,
     insert.element,
     insertMenuGroup,
-    reference.element,
     table.element,
     middle,
     spacer,
@@ -1012,7 +974,6 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
         lists.element,
         insert.element,
         insertMenuGroup,
-        reference.element,
         table.element,
       ]) {
         element.inert = !value;

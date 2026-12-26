@@ -339,6 +339,23 @@ describe('marks', () => {
     expect(removed.next.doc.firstChild?.childCount).toBe(1);
   });
 
+  it('inserts a link with its text when nothing is selected (ADR 0201)', () => {
+    const doc = build(paragraph('See here'));
+    const put = run(select(doc, 'here'), {
+      type: 'set-link',
+      href: 'https://a.b',
+      text: 'https://a.b',
+    });
+    expect(put.result).toEqual({ ok: true });
+    const block = put.next.doc.firstChild;
+    expect(block?.textContent).toBe('See https://a.bhere');
+    expect(block?.child(1).marks[0]?.attrs).toEqual({ href: 'https://a.b' });
+    expect(block?.child(2).marks).toEqual([]);
+    // Selected text stays, whatever text is given.
+    const kept = run(select(doc, 'here', 4), { type: 'set-link', href: 'https://a.b', text: 'x' });
+    expect(kept.next.doc.firstChild?.textContent).toBe('See here');
+  });
+
   it('refuses a link in a style that does not allow links, and a link in nothing', () => {
     const doc = build(paragraph('Some text', { style: 'plain' }));
     expect(refusal(run(select(doc, 'text', 4), { type: 'set-link', href: 'https://a.b' }))).toBe(

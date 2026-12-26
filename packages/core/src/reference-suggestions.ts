@@ -257,7 +257,7 @@ function matchedHeadings(
 }
 
 /**
- * The list of "Make reference" (item 322): the headings, figures and tables of the document as
+ * The list of Link and of `@` (item 322, ADR 0201): the headings, figures and tables of the document as
  * one group, as `suggestReferences` gives them, then a group per table of a record type with its
  * rows, named by the table's number and caption, or by the label of its type (B-449). Search first: what is looked for, often the selected text, puts an exact key first, then
  * the start of keys, then matches in titles; groups without a match go, and the group with the
