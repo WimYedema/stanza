@@ -14,6 +14,7 @@ import type { Notice } from './notice.js';
 import { normalizePastedHtml } from './paste-html.js';
 import { tellLargerLines, type LargerTexts } from './hints.js';
 import { largerLines, type LargerLines } from './larger-lines.js';
+import { pastedTable, placeTable } from './paste-table.js';
 import { cellPlace } from './selection.js';
 
 export interface StanzaPasteOptions {
@@ -44,7 +45,8 @@ function levelsOf({ ranks, headings }: LargerLines, before: EditorState): Larger
 /**
  * Paste normalisation (ADR 0023). The HTML is cleaned before it is read, and afterwards the marks
  * that the style of the text where it landed does not allow are taken off the pasted text, with a
- * notice. Nothing of what was already there is touched.
+ * notice. Nothing of what was already there is touched. Lines that are a Markdown table become a table
+ * (B-487), except those pasted as plain text (Ctrl+Shift+V) or copied from the editor.
  */
 export const StanzaPaste = Extension.create<StanzaPasteOptions>({
   name: 'stanzaPaste',
@@ -59,14 +61,28 @@ export const StanzaPaste = Extension.create<StanzaPasteOptions>({
     const { stylesheet, notice, schemes } = this.options;
     /** The larger lines of the HTML that is being pasted, until its transaction. */
     let larger: LargerLines | undefined;
+    /** Whether what is being pasted stays the lines that it is, also when they are a table. */
+    let asLines = false;
     return [
       new Plugin({
         key: new PluginKey('stanza-paste'),
         props: {
+          transformPastedText: (text, plain) => {
+            asLines = plain;
+            return text;
+          },
           transformPastedHTML: (html, view) => {
+            asLines = html.includes('data-pm-slice');
             const intoCell = cellPlace(view.state.selection.$from) !== undefined;
             larger = intoCell ? undefined : largerLines(html);
             return normalizePastedHtml(html, stylesheet(), intoCell, schemes(), notice);
+          },
+          handlePaste: (view, _event, slice) => {
+            const table = asLines ? undefined : pastedTable(slice, view.state.schema);
+            const tr = table === undefined ? undefined : placeTable(view.state, table);
+            if (tr === undefined) return false;
+            view.dispatch(tr.scrollIntoView().setMeta('paste', true).setMeta('uiEvent', 'paste'));
+            return true;
           },
         },
         appendTransaction(transactions, before, state) {
