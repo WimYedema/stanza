@@ -954,6 +954,7 @@ When the header row of a table style does not repeat, the header of a table can 
 ### B-499: The top bar has a part for the table the cursor is in
 
 - size: M
+- release: 0.8.0
 
 In a table the bar gets seven buttons more, and loses others to the More menu. Asked by the product owner on 2026-12-26, who wants to go between the "outer" and the "inner" buttons. ADR 0200 decides it: a switch, Text and Table, and the middle of the bar for the one that is chosen. This item builds the switch, the remembered choice, the folding, the block list that keeps its width and names what is selected, and the part of a table, with the names "+ Row below" and "+ Column after". Test the bar at 740, 1,060, 1,600 and 2,250 px, a list in a cell, a table in a list item, a form, and a selection that leaves the table.
 

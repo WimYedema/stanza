@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "A part of the top bar for what the cursor is in"
 type: "adr"
+decided: "2026-12-26"
 items:
   - "B-499"
   - "B-500"
@@ -11,7 +12,7 @@ packages:
   - "vscode"
 refines:
   - "0105"
-status: "Proposed"
+status: "Accepted"
 summary: "In a table, figure, diagram or view the middle of the top bar shows the buttons of that thing; a switch, Text and Table, goes to the normal buttons and back, and the rest of the bar stays."
 topic: "Editor"
 ---
@@ -29,7 +30,7 @@ With the cursor in a table, seven buttons come into the bar. In an editor of 1,6
 <!-- stanza: #3sfxgh8ph5 -->
 ## Decision
 
-**The middle of the bar changes, the ends stay.** The block list and the marks at the left, and the document's buttons at the right, keep their place. The middle is the lists, the insert group and Reference, or the buttons of what the cursor is in.
+**The middle of the bar changes, the ends stay.** The block list and the marks at the left, and the document's buttons at the right, keep their place. The middle is the lists and the insert group, or the buttons of what the cursor is in.
 
 <!-- stanza: #mee6nbnybz -->
 | In | Switch | Buttons |
