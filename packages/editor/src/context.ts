@@ -11,6 +11,7 @@ import {
 } from '@stanza/core';
 import type { Mark } from '@tiptap/pm/model';
 import { NodeSelection, type EditorState } from '@tiptap/pm/state';
+import { formOf } from './forms.js';
 import { rowKindOf } from './marked-rows.js';
 import { leadInEnd, markAllowedAt, styleOf, textStyle } from './block-styles.js';
 import { recordsIn } from './records-source.js';
@@ -48,6 +49,11 @@ export interface EditorContext {
   readonly break?: { readonly style: StyleName };
   /** The first block is anywhere in a table, so that the commands on the table apply. */
   readonly inTable: boolean;
+  /**
+   * The whole selection is within one table that is not a form, so that the top bar can show the
+   * buttons of that table (ADR 0200).
+   */
+  readonly inOneTable: boolean;
   /** The row at the cursor is a group row or the footer row of its table (ADR 0184). */
   readonly tableRow?: 'group' | 'footer';
   /**
@@ -89,6 +95,15 @@ export interface EditorContext {
     readonly table: ReadonlyMap<StyleName, string>;
     readonly break: ReadonlyMap<StyleName, string>;
   };
+}
+
+/** Whether both ends of the selection are in the same table, and it is not a form (ADR 0200). */
+function withinOneTable({ selection: { $from, $to } }: EditorState): boolean {
+  for (let depth = $from.sharedDepth($to.pos); depth > 0; depth -= 1) {
+    const node = $from.node(depth);
+    if (node.type.name === 'table') return formOf(node) === undefined;
+  }
+  return false;
 }
 
 /** The group row or footer row that holds the cursor. */
@@ -212,6 +227,7 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
         }
       : {}),
     inTable: place !== undefined,
+    inOneTable: withinOneTable(state),
     ...(row !== undefined ? { tableRow: row } : {}),
     inNote: first !== undefined && inNote(state.doc.resolve(first.pos)),
     level:

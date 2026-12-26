@@ -88,7 +88,7 @@ import { createPathBar, isPathBarKey } from './path-bar.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
 import { documentProperties, type DocumentProperties, type OtherDocument } from './properties.js';
 import { SET_UP_CONTROL, createObjectTab } from './object-tab.js';
-import { buildToolbar } from './toolbar.js';
+import { buildToolbar, parseTextParts, type BarPart } from './toolbar.js';
 import {
   anchoredScroll,
   createZoom,
@@ -615,6 +615,11 @@ const toolbar = buildToolbar(element('toolbar'), {
     send({ type: 'add-table-column', table: place.table, column: place.column });
     return true;
   },
+  textParts: () => kept.textParts,
+  keepTextParts: (parts) => {
+    kept.textParts = parts;
+    keepState();
+  },
   editLink: () => {
     references.open();
   },
@@ -706,12 +711,15 @@ let kept: {
   view: ViewState;
   inspector: InspectorState;
   sections: readonly string[];
+  /** For what the top bar shows the buttons of text (ADR 0200). */
+  textParts: readonly BarPart[];
 } = {
   view: parseViewState(api.getState()),
   inspector: parseInspectorState(
     (api.getState() as { inspector?: unknown } | undefined)?.inspector,
   ),
   sections: parseSections((api.getState() as { sections?: unknown } | undefined)?.sections),
+  textParts: parseTextParts((api.getState() as { textParts?: unknown } | undefined)?.textParts),
 };
 /** The sections folded in the Properties tab, by kind, which the host keeps (ADR 0167, B-481). */
 let foldedKinds: readonly string[] = [];
@@ -720,6 +728,7 @@ const keepState = (): void => {
     ...kept.view,
     inspector: kept.inspector,
     sections: kept.sections,
+    textParts: kept.textParts,
   });
 };
 /** The inspector on the right (ADR 0105), with its Properties tab. */

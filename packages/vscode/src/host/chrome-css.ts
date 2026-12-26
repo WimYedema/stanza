@@ -84,6 +84,16 @@ export const CHROME_CSS = `
   #toolbar .group[data-group="block"], #toolbar .group[data-group="app"],
   #toolbar .group[data-group="inspector"], #toolbar .group[data-group="more"] { padding-left: 0; border-left: 0; }
   #toolbar .group:has(> :only-child[hidden]) { display: none; }
+  /* The switch between the buttons of text and of what the cursor is in (ADR 0200): one control. */
+  #toolbar .group[data-group="switch"] { gap: 0; }
+  #toolbar .group[data-group="switch"] button { border: 1px solid var(--vscode-dropdown-border, #6b6b6b); border-radius: 4px 0 0 4px; }
+  #toolbar .group[data-group="switch"] button + button { margin-left: -1px; border-radius: 0 4px 4px 0; }
+  #toolbar .group[data-group="switch"] button[aria-pressed="true"] { position: relative; border-color: var(--vscode-inputOption-activeBorder, #007acc); }
+  /* One width, whatever the block at the cursor, so that nothing after it moves (ADR 0200). */
+  #toolbar .group[data-group="block"] select { box-sizing: border-box; width: 160px; }
+  #toolbar.tight { gap: 3px; padding: 6px 4px; }
+  #toolbar.tight button { padding: 0 5px; }
+  #toolbar.tight .group[data-group="block"] select { min-width: 0; width: 90px; }
   #toolbar select { height: 26px; min-width: 130px; max-width: 180px; padding: 0 6px; border-radius: 2px;
     font: inherit; background: var(--vscode-dropdown-background, #3c3c3c);
     color: var(--vscode-dropdown-foreground, #f0f0f0); border: 1px solid var(--vscode-dropdown-border, #3c3c3c); }

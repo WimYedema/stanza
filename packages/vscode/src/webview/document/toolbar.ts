@@ -17,14 +17,16 @@ import { createMenuButton, type MenuEntry, type MenuSection } from '../shared/me
 
 /**
  * The top bar (ADRs 0027, 0029, 0105; item 271): one row, in the order of the mockup of item 245.
- * The block list; Strong, Emphasis, Code and Link; the lists; the Table menu, Figure, Code block
- * and the Contents menu; the table buttons, only in a table; and at the right Export DOCX, Style
- * editor and the Inspector button. A button shows whether its command is on at the cursor, and is
+ * The block list; Strong, Emphasis, Code and Link; the middle; and at the right Export DOCX, Style
+ * editor and the Inspector button. The middle is the lists, the Table menu, Figure, Code block and
+ * the Contents menu, or with the cursor in a table the buttons of that table; a switch after the
+ * marks, Text and Table, says which and goes between them (ADR 0200). A button shows whether its command is on at the cursor, and is
  * disabled with its reason when the command has no place there.
  *
- * The bar never wraps. When it is too narrow, groups fold in a fixed order: the rarest actions into
- * the More menu (`⋯`), the insert group into an Insert menu. The block list and the marks never
- * fold.
+ * The bar never wraps. When it is too narrow, groups fold in a fixed order: the document's buttons
+ * into the More menu (`⋯`), then the middle from its end: the insert group into an Insert menu, and
+ * the buttons of a table one by one. The block list, the marks and the switch never fold; in a bar
+ * too narrow for those the block list gets smaller.
  */
 interface ButtonSpec {
   /** The text on the button. */
@@ -54,8 +56,11 @@ interface GroupSpec {
   /** The heading of the group in a menu that it folds into. */
   readonly title: string;
   readonly buttons: readonly ButtonSpec[];
-  /** The group is shown only where this holds. */
-  readonly when?: (context: EditorContext) => boolean;
+  /**
+   * The buttons fold one by one, in this order of their labels, in place of the group at once
+   * (ADR 0200).
+   */
+  readonly folds?: readonly string[];
 }
 
 const MARKS_GROUP: GroupSpec = {
@@ -206,14 +211,30 @@ const CONTENTS: readonly ButtonSpec[] = [
   },
 ];
 
+const DELETE_TABLE: ButtonSpec = {
+  text: '− Table',
+  label: 'Delete table',
+  command: { type: 'delete-table' },
+};
+
 const TABLE_GROUP: GroupSpec = {
   name: 'table',
   title: 'Table',
-  when: (context) => context.inTable,
+  // From the end, but the marked rows before the buttons that delete, so that adding and deleting
+  // a row stay one click away for the longest.
+  folds: [
+    'Delete table',
+    'Footer row',
+    'Group row',
+    'Delete column',
+    'Add column after',
+    'Delete row',
+    'Add row below',
+  ],
   buttons: [
-    { text: '+ Row', label: 'Add row below', command: { type: 'add-row', where: 'after' } },
+    { text: '+ Row below', label: 'Add row below', command: { type: 'add-row', where: 'after' } },
     {
-      text: '+ Column',
+      text: '+ Column after',
       label: 'Add column after',
       command: { type: 'add-column', where: 'after' },
       action: 'add-column',
@@ -232,7 +253,7 @@ const TABLE_GROUP: GroupSpec = {
     },
     { text: '− Row', label: 'Delete row', command: { type: 'delete-row' } },
     { text: '− Column', label: 'Delete column', command: { type: 'delete-column' } },
-    { text: '− Table', label: 'Delete table', command: { type: 'delete-table' } },
+    DELETE_TABLE,
   ],
 };
 
@@ -248,10 +269,30 @@ const APP_GROUP: GroupSpec = {
 
 /**
  * The order in which groups fold when the bar is too narrow: the groups that the host adds first,
- * as they are on their way to other places, then the rarest actions, and the insert group, which
- * folds into its own menu, after the lists. The block list and the marks are not in it.
+ * as they are on their way to other places, then the document's buttons, and then the middle from
+ * its end (ADR 0200). The block list, the marks and the switch are not in it.
  */
-const FOLD_ORDER: readonly GroupName[] = ['app', 'lists', 'insert', 'table'];
+const FOLD_ORDER: readonly GroupName[] = ['app', 'insert', 'lists', 'table'];
+
+/**
+ * What the cursor can be in that has buttons of its own in the middle of the bar (ADR 0200): the
+ * name on the switch, by the kind that is kept with the choice.
+ */
+export type BarPart = 'table';
+const PARTS: Readonly<Record<BarPart, string>> = { table: 'Table' };
+
+/** The part of the bar for what the cursor is in, or undefined where the bar has only its own. */
+const partAt = (context: EditorContext): BarPart | undefined =>
+  context.inOneTable ? 'table' : undefined;
+
+/** The parts that were left for the buttons of text, as the webview kept them. */
+export function parseTextParts(value: unknown): readonly BarPart[] {
+  return Array.isArray(value)
+    ? value.filter(
+        (part): part is BarPart => typeof part === 'string' && Object.hasOwn(PARTS, part),
+      )
+    : [];
+}
 
 const LEVELS: readonly HeadingLevel[] = [1, 2, 3, 4, 5, 6];
 
@@ -364,6 +405,10 @@ export interface ToolbarHost {
    * took the column; else the editor adds it as to any table.
    */
   addColumn(): boolean;
+  /** The kinds of thing for which the author chose the buttons of text (ADR 0200). */
+  textParts?(): readonly BarPart[];
+  /** Keeps that choice, for the next document and session. */
+  keepTextParts?(parts: readonly BarPart[]): void;
   /** Opens the list of what a link can go to (ADR 0201). */
   editLink(): void;
   /** Inserts a figure, or shows the selected one (ADR 0102). */
@@ -482,6 +527,20 @@ function checked(option: HTMLOptionElement, label: string, result: CommandResult
   } else option.disabled = true;
 }
 
+const tableStyle = (choice: StyleChoice): string =>
+  `Table: ${choice.value === '' ? 'default' : choice.label}`;
+
+/** The name of a selected block that holds no text: "Figure", "Diagram", "Table of risks". */
+function selectedName(editor: StanzaEditor): string {
+  const level = editor.getSelectionPath().at(-1);
+  if (level === undefined) return '';
+  if (level.figure !== undefined) {
+    return level.figure.mermaid === undefined ? 'Figure' : 'Diagram';
+  }
+  const data = /^data:\s*(\S.*?)\s*$/mu.exec(level.view?.text ?? '')?.[1];
+  return data === undefined ? level.label : `Table of ${data}`;
+}
+
 /**
  * The block list. What it offers depends on the selection, so its options are checked against the
  * stylesheet when it is used. Between uses it only shows what the block is. The returned function
@@ -500,6 +559,10 @@ function addBlockList(container: HTMLElement, host: ToolbarHost): () => void {
     styles.replaceChildren();
     styles.disabled = groups.length === 0;
     choices = new Map(groups.flatMap((group) => group.choices.map((c) => [c.value, c] as const)));
+    // With no text at the cursor the list names what is selected (ADR 0200).
+    if (groups.length === 0 && !context.inNote) {
+      addOption(styles, current, selectedName(editor)).disabled = true;
+    }
     // In a note the menu says where the cursor is, with no style to choose (B-442).
     if (context.inNote) addOption(styles, 'note', 'Note').disabled = true;
     if (groups.length > 0 && !choices.has(current)) {
@@ -512,9 +575,11 @@ function addBlockList(container: HTMLElement, host: ToolbarHost): () => void {
       element.label = group.label;
       styles.append(element);
       for (const choice of group.choices) {
-        const option = addOption(styles, choice.value, choice.label);
+        // A style of the table says that it is one, as the list is that of the block elsewhere.
+        const label = context.block === 'table-cell' ? tableStyle(choice) : choice.label;
+        const option = addOption(styles, choice.value, label);
         element.append(option);
-        if (withChecks) checked(option, choice.label, editor.check(choice.command));
+        if (withChecks) checked(option, label, editor.check(choice.command));
       }
     }
     styles.value = context.inNote ? 'note' : current;
@@ -600,7 +665,8 @@ interface BuiltGroup {
   readonly name: string;
   readonly title: string;
   readonly element: HTMLElement;
-  readonly when?: (context: EditorContext) => boolean;
+  /** The labels of its buttons in the order they fold, when they fold one by one. */
+  readonly folds?: readonly string[];
   /** The buttons, for the groups of the bar. */
   readonly buttons: readonly (readonly [HTMLButtonElement, ButtonSpec])[];
   /** What the More menu offers while the group is folded. */
@@ -687,7 +753,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       name: spec.name,
       title: spec.title,
       element,
-      ...(spec.when !== undefined ? { when: spec.when } : {}),
+      ...(spec.folds !== undefined ? { folds: spec.folds } : {}),
       buttons,
       entries: () => spec.buttons.map(entry),
     };
@@ -820,6 +886,53 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   insertMenuGroup.append(insertMenu.button);
   insertMenuGroup.hidden = true;
   const table = build(TABLE_GROUP);
+
+  // The switch between the buttons of text and those of what the cursor is in (ADR 0200).
+  let textParts: readonly BarPart[] | undefined;
+  const partsOfText = (): readonly BarPart[] => textParts ?? host.textParts?.() ?? [];
+  const partNow = (): BarPart | undefined => {
+    const context = host.editor()?.getContext();
+    return context === undefined ? undefined : partAt(context);
+  };
+  /** The part whose buttons the middle shows, or undefined for the buttons of text. */
+  const shownPart = (): BarPart | undefined => {
+    const part = partNow();
+    return part === undefined || partsOfText().includes(part) ? undefined : part;
+  };
+  const switchGroup = newGroup('switch');
+  switchGroup.setAttribute('aria-label', 'Buttons for');
+  switchGroup.hidden = true;
+  const switchButton = (text: boolean): HTMLButtonElement => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    keepSelection(button);
+    button.addEventListener('click', () => {
+      const part = partNow();
+      if (part === undefined) return;
+      const chosen = new Set(partsOfText());
+      if (text) chosen.add(part);
+      else chosen.delete(part);
+      textParts = [...chosen];
+      host.keepTextParts?.(textParts);
+      refresh();
+    });
+    switchGroup.append(button);
+    return button;
+  };
+  const toText = switchButton(true);
+  toText.textContent = 'Text';
+  toText.title = 'Show the buttons for text';
+  const toPart = switchButton(false);
+  const showSwitch = (): void => {
+    const part = partNow();
+    switchGroup.hidden = part === undefined;
+    if (part === undefined) return;
+    toPart.textContent = PARTS[part];
+    toPart.title = `Show the buttons for the ${PARTS[part].toLowerCase()}`;
+    const inner = shownPart() !== undefined;
+    toText.setAttribute('aria-pressed', String(!inner));
+    toPart.setAttribute('aria-pressed', String(inner));
+  };
   const middle = document.createElement('div');
   middle.className = 'host-groups';
   middle.style.display = 'contents';
@@ -842,18 +955,36 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     }),
   ];
   const folded = new Set<string>();
+  /** How many buttons are folded of the group whose buttons fold one by one. */
+  let foldedButtons = 0;
+  const isFolded = (group: BuiltGroup, label: string): boolean =>
+    folded.has(group.name) || group.folds?.slice(0, foldedButtons).includes(label) === true;
 
   /** Whether a group applies at the cursor, apart from folding. */
   const applies = (group: BuiltGroup): boolean => {
-    if (group.when === undefined) return true;
-    const editor = host.editor();
-    return editor !== undefined && group.when(editor.getContext());
+    if (group === table) return shownPart() === 'table';
+    return (group !== lists && group !== insertAll) || shownPart() === undefined;
+  };
+  /** What a group has in the More menu: all of it, or its buttons that folded. */
+  const foldedEntries = (group: BuiltGroup): readonly MenuEntry[] =>
+    folded.has(group.name)
+      ? group.entries()
+      : group.entries().filter((each) => isFolded(group, each.label));
+
+  /** A form, whose table has no part in the bar (ADR 0200), can still be deleted from More. */
+  const tableEntries = (): MenuSection[] => {
+    const context = host.editor()?.getContext();
+    return context?.inTable === true && !context.inOneTable
+      ? [{ label: TABLE_GROUP.title, entries: [entry(DELETE_TABLE)] }]
+      : [];
   };
 
   const more = createMenuButton('⋯', 'More actions', () => [
     ...[...barGroups, ...hostGroups]
-      .filter((group) => folded.has(group.name) && group !== insertAll && applies(group))
-      .map((group) => ({ label: group.title, entries: group.entries() })),
+      .filter((group) => group !== insertAll && applies(group))
+      .map((group) => ({ label: group.title, entries: foldedEntries(group) }))
+      .filter(({ entries }) => entries.length > 0),
+    ...tableEntries(),
     ...(host.moreEntries?.() ?? []),
   ]);
   const moreGroup = newGroup('more');
@@ -862,6 +993,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   container.append(
     blockGroup,
     marks.element,
+    switchGroup,
     lists.element,
     insert.element,
     insertMenuGroup,
@@ -877,8 +1009,11 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   const show = (): void => {
     for (const group of [...barGroups, ...hostGroups]) {
       group.element.hidden = folded.has(group.name) || !applies(group);
+      if (group.folds === undefined) continue;
+      for (const [button, spec] of group.buttons) button.hidden = isFolded(group, spec.label);
     }
-    insertMenuGroup.hidden = !folded.has('insert');
+    insertMenuGroup.hidden = !folded.has('insert') || !applies(insertAll);
+    showSwitch();
   };
 
   /**
@@ -887,14 +1022,25 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
    */
   const fit = (): void => {
     folded.clear();
+    foldedButtons = 0;
+    container.classList.remove('tight');
     show();
     if (container.clientWidth === 0) return;
+    const tooWide = (): boolean => container.scrollWidth > container.clientWidth;
     for (const group of foldOrder()) {
-      if (container.scrollWidth <= container.clientWidth) break;
+      if (!tooWide()) break;
       if (!applies(group)) continue;
+      if (group.folds !== undefined) {
+        while (tooWide() && foldedButtons < group.buttons.length - 1) {
+          foldedButtons += 1;
+          show();
+        }
+        if (!tooWide()) break;
+      }
       folded.add(group.name);
       show();
     }
+    container.classList.toggle('tight', tooWide());
     for (const menu of [more, insertMenu, contents, forms, tableMenu, characterMenu]) menu.close();
   };
 
@@ -920,6 +1066,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     }
     const now =
       barGroups.map((group) => (applies(group) ? '1' : '0')).join('') +
+      (partNow() ?? '') +
       String(formed) +
       String(styled) +
       String(recordSpec !== undefined);

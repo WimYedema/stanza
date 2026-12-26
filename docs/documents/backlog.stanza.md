@@ -406,8 +406,11 @@ When the header row of a table style does not repeat, the header of a table can 
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-26
 
 In a table the bar gets seven buttons more, and loses others to the More menu. Asked by the product owner on 2026-12-26, who wants to go between the "outer" and the "inner" buttons. ADR 0200 decides it: a switch, Text and Table, and the middle of the bar for the one that is chosen. This item builds the switch, the remembered choice, the folding, the block list that keeps its width and names what is selected, and the part of a table, with the names "+ Row below" and "+ Column after". Test the bar at 740, 1,060, 1,600 and 2,250 px, a list in a cell, a table in a list item, a form, and a selection that leaves the table.
+
+Built: the switch, Text and Table, stands after the marks while the whole selection is in one table that is not a form, and its choice is kept with the other state of the webview. The buttons of a table fold one by one into the More menu, the marked rows before the buttons that delete, so that + Row below and − Row stay in the bar the longest. The insert group now folds before the lists, since the middle folds from its end. In a bar too narrow for the switch and the More menu the block list gets smaller. A form has no part of its own, so Delete table for it is in the More menu. The block list says "Table: default" in a table, and "Figure", "Diagram" or "Table of risks" when one of those is selected.
 
 <!-- stanza: #hpp40ptbqm -->
 ### B-500: The top bar has a part for a selected figure or diagram
