@@ -67,7 +67,12 @@ import {
 } from './change-marks.js';
 import { checkCommand, runCommand, type CommandResult, type EditorCommand } from './commands.js';
 import { columnPlace, type ColumnPlace } from './commands/tables.js';
-import { TableEnter, TABLE_OFFER_CLASS, type TableColumnRequest } from './table-enter.js';
+import {
+  OFFER_SIZE,
+  TableEnter,
+  TABLE_OFFER_CLASS,
+  type TableColumnRequest,
+} from './table-enter.js';
 import { editorContext, type EditorContext } from './context.js';
 import {
   ContextClasses,
@@ -317,6 +322,45 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   background: #ffffff;
   color: #3b3b3b;
   cursor: pointer;
+}
+
+/* The buttons at the edges of a table, a figure or a view (ADR 0199): over the page, and placed by
+   the editor, so that they take no space. */
+.${SCOPE_CLASS} .${TABLE_OFFER_CLASS} {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  font: 9pt/1.4 sans-serif;
+  z-index: 3;
+}
+
+.${SCOPE_CLASS} .${TABLE_OFFER_CLASS} button {
+  position: absolute;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 1px 6px;
+  border: 1px solid #c8c8c8;
+  border-radius: 2px;
+  background: #ffffff;
+  color: #3b3b3b;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.${SCOPE_CLASS} .${TABLE_OFFER_CLASS} button:not([data-place='caption']) {
+  width: ${String(OFFER_SIZE)}px;
+  height: ${String(OFFER_SIZE)}px;
+  padding: 0;
+  border-color: #8a8a8a;
+  border-radius: 50%;
+  font: 13px/14px sans-serif;
+  text-align: center;
+}
+
+.${SCOPE_CLASS} .${TABLE_OFFER_CLASS} button:hover {
+  border-color: #0060df;
+  color: #0060df;
 }
 
 .${SCOPE_CLASS} .${FORM_CHOSEN_CLASS} > p {
@@ -599,7 +643,7 @@ export interface StanzaEditorOptions {
   readonly onColumnMenu?: (request: ColumnMenuRequest) => void;
   /**
    * Adds a column at the end of a table of data, as a property of its type (ADR 0160, ADR 0166),
-   * from the + Column button under the table; true when it is taken. Without it, or when it gives
+   * from the + Column button beside the table; true when it is taken. Without it, or when it gives
    * false, the editor adds the column to the table alone.
    */
   readonly onAddTableColumn?: (request: TableColumnRequest) => boolean;

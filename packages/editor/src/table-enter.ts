@@ -1,8 +1,9 @@
 /**
  * Enter and buttons in a table (ADR 0166): Enter goes down a row and adds one at the end, Enter in
  * an empty row leaves the table, an empty row goes when the cursor leaves it, and "+ Row",
- * "+ Column" and "+ Caption" stand under the table while the cursor is in it. A selected figure or
- * view without a caption has "+ Caption" under it too (ADR 0170).
+ * "+ Column" and "+ Caption" stand at the edges of the table while the cursor is in it. A selected
+ * figure or view without a caption has "+ Caption" too (ADR 0170). They are drawn over the page and
+ * take no space, so no text moves when they come or go (ADR 0199).
  */
 import { Extension } from '@tiptap/core';
 import type { RecordType, Stylesheet } from '@stanza/core';
@@ -26,11 +27,15 @@ import { planTable } from './commands/tables.js';
 import { rowKindOf } from './marked-rows.js';
 import { numberSuggestionsAt } from './number-suggestions.js';
 import { ownKeyColumnOf } from './own-keys.js';
-import { RECORD_OFFER_CLASS } from './record-sections.js';
 import { captionSide } from './schema.js';
+import { VIEW_LOCK_CLASS } from './stanza-block-view.js';
 
-/** The bar of buttons under a table, which has the look of the record section's (principle 18). */
+/** The buttons at the edges of a table, a figure or a view, over the page (ADR 0199). */
 export const TABLE_OFFER_CLASS = 'stanza-table-offer';
+
+/** The size of the round + of a row and a column, and its distance from the table, in px. */
+export const OFFER_SIZE = 16;
+const OFFER_GAP = 6;
 
 /** Where a data table's + Column adds a property, which the host writes (ADR 0160). */
 export interface TableColumnRequest {
@@ -374,7 +379,7 @@ export function emptyRowLeft(
   return after.tr.delete(mapped, mapped + rowNode.nodeSize);
 }
 
-/** The table that holds the cursor, for the buttons under it. */
+/** The table that holds the cursor, for the buttons at its edges. */
 function tableAtCursor(state: EditorState): CellAt | undefined {
   return cellAt(state.selection.$head);
 }
@@ -429,13 +434,15 @@ function addCaption(view: EditorView, tablePos: number, stylesheet: Stylesheet):
 function offerButton(
   owner: Document,
   view: EditorView,
-  text: string,
+  place: 'row' | 'column' | 'caption',
   title: string,
   click: () => void,
 ): HTMLButtonElement {
   const button = owner.createElement('button');
   button.type = 'button';
-  button.textContent = text;
+  // The place of a + says what it adds, and its title says it in words (ADR 0199).
+  button.textContent = place === 'caption' ? '+ Caption' : '+';
+  button.dataset['place'] = place;
   button.title = title;
   button.setAttribute('aria-label', title);
   button.disabled = !view.editable;
@@ -447,7 +454,7 @@ function offerButton(
 }
 
 /**
- * The buttons under the table at the cursor (ADR 0166): + Row, + Column and + Caption, the last only
+ * The buttons of the table at the cursor (ADR 0166): + Row, + Column and + Caption, the last only
  * for a table at the top level that has no caption. A form has only + Caption.
  */
 function offer(state: EditorState, options: TableEnterOptions): DecorationSet {
@@ -466,18 +473,18 @@ function offer(state: EditorState, options: TableEnterOptions): DecorationSet {
     (view) => {
       const owner = view.dom.ownerDocument;
       const bar = owner.createElement('div');
-      bar.className = `${RECORD_OFFER_CLASS} ${TABLE_OFFER_CLASS}`;
+      bar.className = TABLE_OFFER_CLASS;
       bar.contentEditable = 'false';
       bar.setAttribute('aria-label', 'Add to the table');
       if (!form) {
         bar.append(
-          offerButton(owner, view, '+ Row', 'Add a row at the end', () => {
+          offerButton(owner, view, 'row', 'Add a row at the end', () => {
             addRowAtEnd(view, tablePos, options.recordTypes());
           }),
           offerButton(
             owner,
             view,
-            '+ Column',
+            'column',
             type === undefined
               ? 'Add a column at the end'
               : `Add a column, and its property to ${type.label}`,
@@ -489,7 +496,7 @@ function offer(state: EditorState, options: TableEnterOptions): DecorationSet {
       }
       if (captionable) {
         bar.append(
-          offerButton(owner, view, '+ Caption', 'Add a caption', () => {
+          offerButton(owner, view, 'caption', 'Add a caption', () => {
             addCaption(view, tablePos, options.stylesheet());
           }),
         );
@@ -507,7 +514,7 @@ function offer(state: EditorState, options: TableEnterOptions): DecorationSet {
 }
 
 /**
- * "+ Caption" under a selected figure or view that has none (ADR 0170), as under a table, so that
+ * "+ Caption" of a selected figure or view that has none (ADR 0170), as of a table, so that
  * the three captioned kinds add a caption in one way.
  */
 function captionOffer(state: EditorState, options: TableEnterOptions): DecorationSet {
@@ -522,11 +529,11 @@ function captionOffer(state: EditorState, options: TableEnterOptions): Decoratio
     (view) => {
       const owner = view.dom.ownerDocument;
       const bar = owner.createElement('div');
-      bar.className = `${RECORD_OFFER_CLASS} ${TABLE_OFFER_CLASS}`;
+      bar.className = TABLE_OFFER_CLASS;
       bar.contentEditable = 'false';
       bar.setAttribute('aria-label', 'Add to the block');
       bar.append(
-        offerButton(owner, view, '+ Caption', 'Add a caption', () => {
+        offerButton(owner, view, 'caption', 'Add a caption', () => {
           const plan = planInsertCaption(view.state, options.stylesheet());
           if (!isRefusal(plan))
             for (const tr of plan.transactions) view.dispatch(tr.scrollIntoView());
@@ -543,6 +550,100 @@ function captionOffer(state: EditorState, options: TableEnterOptions): Decoratio
     },
   );
   return DecorationSet.create(state.doc, [widget]);
+}
+
+/** Where an element stands in the box that `parent` positions, in its own px, whatever the zoom. */
+function placeIn(element: HTMLElement, parent: Element | null): { left: number; top: number } {
+  let left = 0;
+  let top = 0;
+  for (
+    let at: Element | null = element;
+    at instanceof HTMLElement && at !== parent;
+    at = at.offsetParent
+  ) {
+    left += at.offsetLeft;
+    top += at.offsetTop;
+  }
+  return { left, top };
+}
+
+/** The element at whose edges the buttons stand: the table, the drawn view, or the figure. */
+function offerOwner(state: EditorState): number | undefined {
+  return tableAtCursor(state)?.tablePos ?? (selectedFigure(state) ?? selectedView(state))?.pos;
+}
+
+/**
+ * Puts the buttons at the edges of their block (ADR 0199): + Row in the left margin on the bottom
+ * edge, + Column outside the right edge beside the first row, and + Caption above the top right
+ * corner, or to the left of the button that locks or unlocks a view.
+ */
+function placeOffer(view: EditorView, block: HTMLElement): void {
+  const bar = view.dom.querySelector<HTMLElement>(`.${TABLE_OFFER_CLASS}`);
+  if (bar === null) return;
+  const parent = bar.offsetParent;
+  const { left, top } = placeIn(block, parent);
+  const right = left + block.offsetWidth;
+  const at = (place: string, x: number, y: number): void => {
+    const button = bar.querySelector<HTMLElement>(`[data-place="${place}"]`);
+    if (button === null) return;
+    button.style.left = `${String(Math.round(x))}px`;
+    button.style.top = `${String(Math.round(y))}px`;
+  };
+  // Clear of the handle of the last row (ADR 0185) and of its key (ADR 0145), which stand higher.
+  at('row', left - 10 - OFFER_SIZE, top + block.offsetHeight - 6);
+  const first = block.querySelector('tr')?.offsetHeight ?? OFFER_SIZE;
+  at('column', right + OFFER_GAP, top + (first - OFFER_SIZE) / 2);
+  const caption = bar.querySelector<HTMLElement>('[data-place="caption"]');
+  if (caption === null) return;
+  const lock = block.querySelector<HTMLElement>(`.${VIEW_LOCK_CLASS}`);
+  if (lock === null) {
+    at('caption', right - caption.offsetWidth, top - caption.offsetHeight - 2);
+    return;
+  }
+  const beside = placeIn(lock, parent);
+  at(
+    'caption',
+    beside.left - OFFER_GAP - caption.offsetWidth,
+    beside.top + (lock.offsetHeight - caption.offsetHeight) / 2,
+  );
+}
+
+/** Keeps the buttons at their block as it changes size, or as what is above it does. */
+class OfferPlaces {
+  private readonly sizes: ResizeObserver | undefined;
+  private block: HTMLElement | undefined;
+
+  constructor(private readonly view: EditorView) {
+    if (typeof ResizeObserver !== 'undefined') {
+      this.sizes = new ResizeObserver(() => {
+        this.place();
+      });
+    }
+    this.update();
+  }
+
+  update(): void {
+    const pos = offerOwner(this.view.state);
+    const dom = pos === undefined ? undefined : this.view.nodeDOM(pos);
+    const block = dom instanceof HTMLElement ? dom : undefined;
+    if (block !== this.block) {
+      this.sizes?.disconnect();
+      this.block = block;
+      if (block !== undefined) {
+        this.sizes?.observe(block);
+        this.sizes?.observe(this.view.dom);
+      }
+    }
+    this.place();
+  }
+
+  private place(): void {
+    if (this.block !== undefined) placeOffer(this.view, this.block);
+  }
+
+  destroy(): void {
+    this.sizes?.disconnect();
+  }
 }
 
 const KEY = new PluginKey<DecorationSet>('table-enter');
@@ -591,6 +692,7 @@ export const TableEnter = Extension.create<TableEnterOptions>({
               : old,
         },
         props: { decorations: (state) => KEY.getState(state) },
+        view: (view) => new OfferPlaces(view),
         appendTransaction: (transactions, before, after) =>
           options.replacing() || !editor.isEditable
             ? undefined
