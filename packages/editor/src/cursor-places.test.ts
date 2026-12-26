@@ -24,10 +24,7 @@ const ITEM: RecordType = {
   ],
 };
 const RECORDS: EditorRecords = {
-  rule: { type: 'item', level: 2 },
-  recordType: ITEM,
-  named: [],
-  keys: [],
+  document: { rule: { type: 'item', level: 2 }, recordType: ITEM, named: [], keys: [] },
 };
 
 const text = (value: string): object[] => [{ type: 'text', text: value }];
