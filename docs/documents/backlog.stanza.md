@@ -401,6 +401,30 @@ Built as ADR 0186: `capitals: all`, `small` or `none`, also in the import of a c
 
 When the header row of a table style does not repeat, the header of a table can be the last line of a page, with its first record on the next one. Seen in LibreOffice on 25-12-2026 with the sample for B-205. The paragraphs of a header row should be kept with the next row, as those of a group row are (ADR 0184). With `repeat: true` it did not happen.
 
+<!-- stanza: #bysqft5r6g -->
+### B-499: The top bar has a part for the table the cursor is in
+
+- size: M
+- release: 0.8.0
+
+In a table the bar gets seven buttons more, and loses others to the More menu. Asked by the product owner on 2026-12-26, who wants to go between the "outer" and the "inner" buttons. ADR 0200 decides it: a switch, Text and Table, and the middle of the bar for the one that is chosen. This item builds the switch, the remembered choice, the folding, the block list that keeps its width and names what is selected, and the part of a table, with the names "+ Row below" and "+ Column after". Test the bar at 740, 1,060, 1,600 and 2,250 px, a list in a cell, a table in a list item, a form, and a selection that leaves the table.
+
+<!-- stanza: #hpp40ptbqm -->
+### B-500: The top bar has a part for a selected figure or diagram
+
+- size: S
+- depends-on: B-499
+
+With a figure selected most of the bar is disabled. ADR 0200 gives it Replace image…, Full width, Half width and Alt text…, and a diagram Edit diagram… in place of the first. They do what the Properties tab does; Alt text… goes to its field there.
+
+<!-- stanza: #3jdjevj7xa -->
+### B-501: The top bar has a part for a selected view
+
+- size: S
+- depends-on: B-499
+
+ADR 0200 gives a view Unlock or Lock, Columns…, Filter…, Sort… and Open data. The three in the middle go to their place in the Properties tab. Last of the three, since the main actions of a view are on the view already.
+
 <!-- stanza: #8ktdm2mk7n -->
 ### B-490: Subscript and superscript
 
