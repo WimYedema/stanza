@@ -610,6 +610,7 @@ export {
   referenceTexts,
   sortRecords,
   plainDataSet,
+  viewColumns,
   viewDataFromPlain,
   type DrawOptions,
   type PlainDataSet,

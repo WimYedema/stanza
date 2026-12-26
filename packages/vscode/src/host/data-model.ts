@@ -356,6 +356,7 @@ function recordReferrals(
 const fieldColumn = (field: RecordField) => ({
   name: field.name,
   label: labelWithUnit(field.label, field.type),
+  type: field.type,
 });
 
 function typeFrom(loaded: LoadedDataSet, settings: ProjectSettings): DataSetView['typeFrom'] {
@@ -456,12 +457,16 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
     const records: RecordRowView[] = loaded.set.records.map((record, at) => {
       const room = rooms?.of[at];
       const source = recordSource(loaded, record.place);
+      const lists = [...record.values].flatMap(([name, value]): [string, readonly string[]][] =>
+        typeof value === 'string' ? [] : [[name, value]],
+      );
       return {
         place: record.place,
         ...(record.key !== undefined ? { key: record.key } : {}),
         values: Object.fromEntries(
           [...record.values].map(([name, value]) => [name, valueText(value)]),
         ),
+        ...(lists.length > 0 ? { lists: Object.fromEntries(lists) } : {}),
         ...(source !== undefined ? { source } : {}),
         ...(room !== undefined ? { room } : {}),
         problems: perRecord.get(record.place) ?? 0,

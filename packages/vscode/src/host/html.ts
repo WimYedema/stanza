@@ -148,6 +148,14 @@ ${CHROME_CSS}
   .stanza-column-menu { position: absolute; top: 2px; right: 2px; padding: 0 4px; border: 0; border-radius: 3px; background: transparent;
     color: inherit; opacity: 0.35; font: 11px var(--vscode-font-family, sans-serif); cursor: pointer; }
   th:hover .stanza-column-menu, .stanza-column-menu:focus { opacity: 0.9; background: var(--vscode-toolbar-hoverBackground, rgba(90,93,94,0.31)); }
+  /* The headings of a view sort and filter it on the page (ADR 0195). */
+  .stanza-column-menu.on { opacity: 1; background: var(--vscode-inputOption-activeBackground, rgba(0, 127, 212, 0.4)); }
+  .stanza-view-sort { cursor: pointer; }
+  .stanza-view-sort:hover { text-decoration: underline dotted; }
+  .stanza-view-mark { margin-left: 4px; }
+  .stanza-view-by-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0; padding: 4px 8px; border-radius: 3px; line-height: 1.4;
+    text-align: left; font: 12px var(--vscode-font-family, sans-serif); background: var(--vscode-editorWidget-background, #252526);
+    color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc)); }
   #hint-menu kbd, #column-menu kbd { font: 11px var(--vscode-font-family, sans-serif); opacity: 0.7; }
   #references ul { margin: 0; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
   #references li { padding: 3px 8px; cursor: pointer; white-space: nowrap; overflow: hidden;

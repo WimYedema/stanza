@@ -62,6 +62,8 @@ export interface RecordRowView {
   readonly key?: string;
   /** The values that fit their field, as text; a list is joined with ", ". */
   readonly values: Readonly<Record<string, string>>;
+  /** The items of each value that is a list, to sort and filter by. */
+  readonly lists?: Readonly<Record<string, readonly string[]>>;
   /**
    * For a record of an owned data file (ADR 0112), the values as they are written, fitting or not,
    * for the inspector to edit: yes and no as `yes` and `no`, a list as its items.
@@ -85,6 +87,7 @@ export type SetGroup = 'tables' | 'files' | 'documents';
 export interface FieldColumn {
   readonly name: string;
   readonly label: string;
+  readonly type: RecordFieldType;
 }
 
 export interface ViewUse {

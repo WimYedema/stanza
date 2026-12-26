@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataModel, DataSetView } from '../../shared/data-protocol.js';
+import type { Arrangement } from './arrangement.js';
 import {
   FIRST_ROWS,
   newSetForm,
@@ -22,8 +23,12 @@ const RISKS: DataSetView = {
   key: 'number',
   access: 'owned',
   fields: [
-    { name: 'number', label: 'No.' },
-    { name: 'status', label: 'Status' },
+    { name: 'number', label: 'No.', type: { kind: 'text' } },
+    {
+      name: 'status',
+      label: 'Status',
+      type: { kind: 'choice', values: ['open', 'closed'] },
+    },
   ],
   records: [
     {
@@ -116,6 +121,10 @@ const spies = {
   stays: vi.fn(),
   keepRemoval: vi.fn(),
   cancelRemoval: vi.fn(),
+  sortBy: vi.fn(),
+  openFilter: vi.fn(),
+  clearSorting: vi.fn(),
+  clearFilters: vi.fn(),
 };
 const act: SetsActions = spies;
 
@@ -243,6 +252,90 @@ describe('moving records (ADR 0185)', () => {
     drag(all[2]?.querySelector('.record-grip'), 'dragstart');
     drag(all[0], 'drop', 2);
     expect(spies.moveRecord).toHaveBeenLastCalledWith('backlog', 3, 1);
+  });
+});
+
+describe('sorting and filtering by hand (B-465)', () => {
+  const by = (sort: Arrangement['sort'], filters: Arrangement['filters'] = new Map()) => ({
+    sort,
+    filters,
+  });
+  const show = (set: DataSetView, arrangement?: Arrangement): string[] => {
+    root.replaceChildren(recordTable(set, undefined, false, act, arrangement));
+    return [...root.querySelectorAll('tbody tr td:first-child')].map((cell) => cell.textContent);
+  };
+  const control = (name: string): HTMLButtonElement => {
+    const found = root.querySelector<HTMLButtonElement>(`[data-control="${name}"]`);
+    if (found === null) throw new Error(`No control "${name}".`);
+    return found;
+  };
+
+  it('sorts from a heading, and adds a field with Shift', () => {
+    show(RISKS);
+    expect(root.querySelector('.arranged')).toBeNull();
+    control('sort:status').click();
+    expect(spies.sortBy).toHaveBeenLastCalledWith('risks', 'status', false);
+    control('sort:number').dispatchEvent(new MouseEvent('click', { shiftKey: true }));
+    expect(spies.sortBy).toHaveBeenLastCalledWith('risks', 'number', true);
+  });
+
+  it('shows the order, says it, and clears it', () => {
+    const sort = [
+      { field: 'status', descending: false },
+      { field: 'number', descending: true },
+    ];
+    expect(show(RISKS, by(sort))).toEqual(['1', '2']);
+    expect(show(RISKS, by(sort.slice(1)))).toEqual(['2', '1']);
+    expect(root.querySelector('th[aria-sort="descending"]')?.textContent).toBe('No.↓▾');
+    show(RISKS, by(sort));
+    expect(root.querySelectorAll('th[aria-sort]')).toHaveLength(1);
+    expect(control('sort:number').getAttribute('aria-label')).toBe('No., sorted descending 2');
+    expect(root.querySelector('.arranged span')?.textContent).toBe(
+      '2 records, sorted by Status, then No. (descending).',
+    );
+    control('clear-sorting').click();
+    expect(spies.clearSorting).toHaveBeenCalledWith('risks');
+  });
+
+  it('leaves the records that pass every filter, and keeps the headings when none does', () => {
+    expect(show(RISKS, by([], new Map([['status', { values: ['open'] }]])))).toEqual(['1']);
+    expect(root.querySelector('.arranged span')?.textContent).toBe('1 of 2 records.');
+    expect(control('filter:status').title).toBe('Filter Status: open');
+    control('filter:status').click();
+    expect(spies.openFilter).toHaveBeenCalledWith('risks', 'status', control('filter:status'));
+    expect(show(RISKS, by([], new Map([['status', { values: [''] }]])))).toEqual(['2']);
+    const none = new Map<string, { values: string[] } | { contains: string }>([
+      ['status', { values: ['open'] }],
+      ['number', { contains: 'r-2' }],
+    ]);
+    expect(show(RISKS, by([], none))).toEqual([]);
+    expect(root.textContent).toContain('No record passes the filters.');
+    control('clear-filters').click();
+    expect(spies.clearFilters).toHaveBeenCalledWith('risks');
+  });
+
+  it('has no handles while the order is not that of the file, and says why (ADR 0185)', () => {
+    const set = { ...RISKS, records: RISKS.records.map((each) => ({ ...each, room: 'x' })) };
+    show(set, by([{ field: 'status', descending: false }]));
+    expect(root.querySelector('.record-grip')).toBeNull();
+    expect(root.querySelector('.arranged')?.textContent).toContain(
+      'Clear the sorting to move records.',
+    );
+    const up = new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true });
+    root.querySelectorAll('tbody tr')[1]?.dispatchEvent(up);
+    expect(spies.stays).toHaveBeenCalledWith('Clear the sorting to move records.', true);
+    expect(spies.moveRecord).not.toHaveBeenCalled();
+  });
+
+  it('counts the first rows after the filter', () => {
+    const records = Array.from({ length: 2 * FIRST_ROWS + 5 }, (_, index) => ({
+      place: index + 1,
+      values: { status: index % 2 === 0 ? 'open' : 'closed' },
+      problems: 0,
+    }));
+    const filters = new Map([['status', { values: ['open'] }]]);
+    expect(show({ ...RISKS, records }, by([], filters))).toHaveLength(FIRST_ROWS);
+    byText(root, `Show all ${String(FIRST_ROWS + 3)} records`);
   });
 });
 

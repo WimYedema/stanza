@@ -70,13 +70,27 @@ ${CHROME_CSS}
     color: var(--vscode-badge-foreground, #ffffff); }
   .badge.problems { background: var(--vscode-editorWarning-foreground, #cca700); color: #1e1e1e; }
   .add-set { margin: 12px 0 0; }
-  .records { overflow-x: auto; }
+  .records { min-width: 0; }
+  .record-scroll { overflow-x: auto; }
   .records > h2 { margin: 12px 0 8px; font-size: 13px; }
   .records table { border-collapse: collapse; width: 100%; }
   .records th, .records td { padding: 4px 8px; border-bottom: 1px solid var(--vscode-panel-border, #2b2b2b);
     text-align: left; vertical-align: top; white-space: nowrap; }
   .records td { max-width: 24em; overflow: hidden; text-overflow: ellipsis; }
   .records th { font-weight: 600; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  /* The headings sort and filter the records shown (B-465). */
+  .records th { position: relative; }
+  .head-line { display: flex; align-items: center; gap: 2px; }
+  .head-sort, .head-filter { padding: 0 2px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .head-sort { margin-left: -2px; }
+  .head-sort:hover, .head-filter:hover { background: var(--vscode-toolbar-hoverBackground, rgba(90, 93, 94, 0.31));
+    color: var(--vscode-foreground, #ffffff); }
+  .head-sort:focus-visible, .head-filter:focus-visible { outline: 1px solid var(--vscode-focusBorder, #007fd4); }
+  .head-mark { margin-left: 4px; }
+  .head-filter { opacity: 0.6; }
+  .head-filter.on { opacity: 1; background: var(--vscode-inputOption-activeBackground, rgba(0, 127, 212, 0.4));
+    color: var(--vscode-inputOption-activeForeground, #ffffff); }
+  .records .arranged { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; }
   .records tbody tr { cursor: pointer; }
   .records tbody tr:hover { background: var(--vscode-list-hoverBackground, #2a2d2e); }
   .records tbody tr[aria-selected="true"] { background: var(--vscode-list-inactiveSelectionBackground, #37373d); }
