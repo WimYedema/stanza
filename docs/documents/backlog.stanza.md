@@ -1008,6 +1008,14 @@ Style editor: for each style family, show first the properties that an author is
 
 Built (ADR 0155): the panel already shows what a style sets and what it inherits, and keeps the rest behind "+ Set a property" and "Show the N properties nobody sets". Of that rest, the properties that a family does not show first, by the table of ADR 0155, are now under More: the last group of + Set a property, and a link "More (n)" under the properties nobody sets, which keeps its place for the session. A property that is set or inherited is shown as before, wherever it is. Page break before is first on `heading-1` alone. Table, break and page styles show all of theirs.
 
+<!-- stanza: #3ww79hdc84 -->
+### B-496: New Document makes a project, and New Project opens the stylesheet
+
+- size: M
+- release: 0.8.0
+
+Asked by the product owner on 2026-12-26. New Document stops when there is no project, and New Project opens a page to write on although it is about setting up. New Document, Import Word Document and Adopt Markdown File make a project when there is none, and New Project opens the style editor in front of the first document. Proposed in ADR 0196, which holds the design; to build once it is accepted. Also change Getting started in the README of the extension and in the one of the repository, and the test T-01, which follow New Project today.
+
 <!-- stanza: #by1xr9wmrm -->
 ### B-270: "Referred to by" across the project in the Properties tab
 
