@@ -2,7 +2,7 @@
 import { Editor } from '@tiptap/core';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { TableMap } from '@tiptap/pm/tables';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RecordType } from '@stanza/core';
 import { parseDocument, serializeDocument } from '@stanza/format';
 import { fromEditorContent, toEditorContent } from './convert.js';
@@ -321,14 +321,14 @@ describe('an empty row (ADR 0166)', () => {
   });
 });
 
-describe('the buttons under a table (ADR 0166)', () => {
-  it('stand under the table only while the cursor is in it, with their titles', () => {
+describe('the buttons of a table (ADR 0166, ADR 0199)', () => {
+  it('show only while the cursor is in it, with their titles', () => {
     const made = open(`Before.\n\n${PLAIN}\nAfter.\n`);
     expect(buttons()).toHaveLength(0);
     inCell(made, 1, 0);
     expect(buttons().map((button) => [button.textContent, button.title])).toEqual([
-      ['+ Row', 'Add a row at the end'],
-      ['+ Column', 'Add a column at the end'],
+      ['+', 'Add a row at the end'],
+      ['+', 'Add a column at the end'],
       ['+ Caption', 'Add a caption'],
     ]);
     made.commands.setTextSelection(made.state.doc.content.size - 2);
@@ -373,12 +373,37 @@ describe('the buttons under a table (ADR 0166)', () => {
     editor?.destroy();
     const captioned = open(`${PLAIN}\n<!-- stanza: .caption -->\nMeasurements.\n`);
     inCell(captioned, 1, 0);
-    expect(buttons().map((button) => button.textContent)).toEqual(['+ Row', '+ Column']);
+    expect(buttons().map((button) => button.textContent)).toEqual(['+', '+']);
+  });
+
+  it('stand at the edges of the table, over the page', () => {
+    // jsdom lays nothing out, so the table and the buttons get a size here.
+    const sizes: Record<string, readonly [number, number, number, number]> = {
+      TABLE: [40, 100, 300, 90],
+      TR: [0, 0, 300, 30],
+      BUTTON: [0, 0, 60, 20],
+    };
+    const names = ['offsetLeft', 'offsetTop', 'offsetWidth', 'offsetHeight'] as const;
+    const spies = names.map((name, index) =>
+      vi.spyOn(HTMLElement.prototype, name, 'get').mockImplementation(function size(
+        this: HTMLElement,
+      ) {
+        return sizes[this.tagName]?.[index] ?? 0;
+      }),
+    );
+    const made = open(PLAIN);
+    inCell(made, 1, 0);
+    expect(buttons().map((button) => [button.style.left, button.style.top])).toEqual([
+      ['14px', '184px'],
+      ['346px', '107px'],
+      ['280px', '78px'],
+    ]);
+    for (const spy of spies) spy.mockRestore();
   });
 });
 
-describe('+ Caption under a figure (ADR 0170)', () => {
-  it('stands under a selected figure without a caption, and adds one', () => {
+describe('+ Caption of a figure (ADR 0170)', () => {
+  it('stands at a selected figure without a caption, and adds one', () => {
     const made = open('Before.\n\n<!-- stanza: #fg00000001 -->\n![A pump](p.png)\n');
     let figure = -1;
     made.state.doc.forEach((node, pos) => {

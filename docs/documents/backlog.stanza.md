@@ -467,10 +467,13 @@ Built: as ADR 0196 decides. `createProjectAround` in `project` makes a project w
 
 - size: S
 - release: 0.8.0
+- done: 2026-12-26
 
 The buttons under a table, a selected view and a selected figure (ADRs 0166, 0170) push the text after them down by 22 px and let it go back when the cursor leaves, so a click further down can land a row or a line too low. Asked by the product owner on 2026-12-26, who agreed to the places below on the same day. ADR 0199 decides it.
 
 Design: + Row is a round + in the left margin on the bottom edge of the table, + Column the same + outside the right edge beside the header row, and + Caption stands above the top right corner, beside Unlock in a view. All are over the page and take no space. The titles, the tab order and when the buttons show stay as they are. Test that no block changes its place when the cursor goes into and out of each of the three kinds, that a click below them lands on what was pressed, and that + Row is clear of the grip of the row and of the shown keys. Look at a table in a list item, a table of one row, and a window of 740 px.
+
+Built: the editor places the buttons from the size of the block, again when the block or the text above it changes size, and at each zoom. + Row stands a little lower than the edge, clear of the handle of the last row and of its key. The bar of an unlocked view keeps room beside Lock for + Caption. In VS Code no block changed its place when the cursor went into a table, a figure or a view, also for a table in a list item and one with a single row.
 
 <!-- stanza: #by1xr9wmrm -->
 ### B-270: "Referred to by" across the project in the Properties tab

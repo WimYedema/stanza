@@ -165,7 +165,9 @@ ${CHROME_CSS}
   .stanza-view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 4px; padding: 4px 8px; border-radius: 3px; line-height: 1.4;
     text-align: left; font: 12px var(--vscode-font-family, sans-serif); background: var(--vscode-editorWidget-background, #252526);
     color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc)); }
+  /* Lock keeps room at its left for + Caption, which stands over the bar (ADR 0199). */
   .stanza-view-bar > .stanza-view-lock { margin-left: auto; }
+  .stanza-view-bar > span:last-of-type { margin-right: 76px; }
   .stanza-view-bar ul { flex-basis: 100%; margin: 0; padding: 0; list-style: none; max-height: 30vh; overflow-y: auto; }
   .stanza-view-bar li { margin: 0; padding: 2px 0; }
   button.stanza-view-link { padding: 0; border: 0; background: none; color: var(--vscode-textLink-foreground, #3794ff); text-align: left; text-decoration: underline; cursor: pointer; }
