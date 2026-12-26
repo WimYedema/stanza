@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.7.0
+
+Tables that become data without a setup first, a title on every new document, and features where an author looks for them: notes, a glossary, references to other documents, a list of all hints, and the version and revision history from Git.
+
+- **A table becomes data from its column menu.** Choose Number, Date, Choice, Checkbox or another type in the menu ▾ of a column, and the table gets a record type, a file of its own in `types/`; Undo takes both back. **Set column types** does it for all columns at once, and a hint offers it on a table that looks like data. A data set no longer has to be listed in `stanza.yaml` first, and IDs that Stanza made are hidden unless **Show keys** is on.
+- **Writing in a table.** **+ Row**, **+ Column** and **+ Caption** stand under the table while the cursor is in it. Enter goes down a row and adds one at the end, and Enter in an empty row leaves the table; a row left empty goes. A column has an alignment, and can be **Space to fill in** by hand, such as a signature, with its height set by `fill-height` in the table style. One **Table** menu holds the empty table, the lists of the project and the forms.
+- **Title and authors on the page.** A new project shows a title block, and has a template with a cover. The title, the authors and the other properties are typed where they are drawn. Hints move a typed title, "Author:" or "Version:" line into the properties, and a page template that shows no title gets a warning.
+- **Notes.** Type `>` and a space, or use Insert, for a Note, Tip, Important, Warning or Caution, written in the file as a GitHub alert such as `> [!WARNING]`. The stylesheet gives each kind its frame and label.
+- **Terms and a glossary.** **Define term** on a selected word adds it to the project's list of terms and makes the word a reference, which shows the definition on hover. **Contents ▸ Glossary** draws the terms that a document uses.
+- **References.** Typing `@` lists this document first and then the headings of the other documents of the project; in Word the reference links to the other file. A key in a reference property of a record in a section is drawn as a link. References in notes are checked, and a typed web address becomes a link.
+- **Version, date and revision history from Git.** Headers, footers, covers and title blocks can show the tag of the commit and its date, or the last tag and "draft". A view with `data: revisions` draws a table of the version tags. `--doc-version`, `--date` and the front matter go before Git.
+- **The Hints tab** lists every hint of the document by kind, with Apply and Dismiss for one or for all of a kind, and says once after an update which hints are new. `stanza hints` lists them for a project.
+- **The Properties tab** shows first what the selection is, its problems and its style, and the rest under **More**; folded sections stay folded. Alt+Enter goes to it. It speaks of rows, columns and properties, not of records and fields.
+- **Styles from the keyboard.** The top bar has a menu of character styles, **Aa ▾**. **Stanza: Apply Style…** and **Stanza: Apply Character Style…** list the styles, and take a style name in a key binding.
+- **Command Palette.** **Stanza: Format**, **Assign IDs**, **Build Project** and **Validate Project** do what the command line does.
+- **Zoom** with Ctrl and the mouse wheel, or with a pinch on a touchpad or touchscreen.
+- **The cursor** can stand before, after and between blocks of every kind, such as before a table that starts the document, and typing there makes a paragraph. Enter at the start of a caption above its block makes a paragraph before it.
+- **Style editor.** The properties an author is expected to decide come first, and the rest is under More. Table styles have `space-after`, the space under a table.
+- **Word.** Links work in a protected document and after a table of contents is updated, and the file properties have no "Un-named" author.
+- **Changes from outside.** Undo, and edits that Stanza makes itself, are no longer shown as made outside the editor.
+
 ## 0.6.0
 
 Data in documents: records of a type, kept in a data file or in the document itself, shown in views and forms and edited in a data editor of their own. Also typing habits, hints, references to headings and rows, and long documents.
