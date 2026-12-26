@@ -379,7 +379,7 @@ describe('what the host sends about the project', () => {
         },
       ],
     };
-    const define = async (word: string): Promise<void> => {
+    const define = async (word: string, byCommand = false): Promise<void> => {
       const page = document.querySelector<HTMLElement>('.ProseMirror');
       const text = [...(page?.querySelectorAll('p') ?? [])].find(
         (each) => each.textContent === word,
@@ -388,22 +388,27 @@ describe('what the host sends about the project', () => {
       page.focus();
       document.getSelection()?.setBaseAndExtent(text, 0, text, word.length);
       document.dispatchEvent(new Event('selectionchange'));
-      // The bar follows the selection a moment later.
-      const button = await vi.waitFor(() => {
+      // The editor follows the selection a moment later.
+      await vi.waitFor(() => {
         paint();
-        const found = document.querySelector<HTMLButtonElement>('button[aria-label="Define term"]');
-        if (found === null || found.disabled) throw new Error('No Define term.');
-        return found;
+        receive({ type: 'make-reference' });
+        const field = document.querySelector<HTMLInputElement>('#references input');
+        if (field?.value !== word) throw new Error('The word is not selected yet.');
       });
-      button.click();
+      const last = document.querySelector<HTMLElement>('#references li.last');
+      if (byCommand) receive({ type: 'define-term' });
+      else last?.click();
     };
-    // jsdom measures nothing; the prompt opens at the selection.
+    // jsdom does not scroll, and measures nothing; the prompt opens at the selection.
+    Element.prototype.scrollIntoView = () => undefined;
     Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
     receive(init(`${SOURCE}\nweir\n\npump\n`, { dataSets: [terms], recordTypes: [type] }));
     paint();
     const prompt = document.getElementById('term-prompt');
     const added = (): WebviewMessage[] => sent.filter((message) => message.type === 'add-term');
-    await define('weir');
+    // A term that is there has no such line, but the command makes it a reference.
+    await define('weir', true);
+    expect(document.querySelector('#references li.last')).toBeNull();
     expect(added()).toEqual([{ type: 'add-term', term: 'weir' }]);
     expect(prompt?.hidden).toBe(true);
     await define('pump');

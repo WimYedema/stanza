@@ -278,10 +278,17 @@ export class EditorSession {
     });
   }
 
-  /** Asks the webview to open the list of headings for a reference, when the editor is shown. */
+  /** Asks the webview to open the list of what a link can go to, when the editor is shown. */
   makeReference(): void {
     this.enqueue(async () => {
       if (this.shown === 'editor') await this.post({ type: 'make-reference' });
+    });
+  }
+
+  /** Asks the webview to make its selected text a new term, when the editor is shown (ADR 0201). */
+  defineTerm(): void {
+    this.enqueue(async () => {
+      if (this.shown === 'editor') await this.post({ type: 'define-term' });
     });
   }
 

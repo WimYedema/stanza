@@ -450,8 +450,11 @@ Built: as ADR 0196 decides. `createProjectAround` in `project` makes a project w
 
 - size: M
 - release: 0.8.0
+- done: 2026-12-26
 
 Define term is hard to find: it is only in the top bar, and disabled until text is selected. Asked by the product owner on 2026-12-26, who wants a more powerful Link button. ADR 0201 decides it: Link opens the list of Reference with web addresses in it, a last line that defines the selected text as a term, and Remove link in a link; the Reference and Define term buttons go. Define term also comes in the Command Palette and the context menu. Test it with one word, several lines, a term that exists, an address that is not allowed, nothing selected, a cursor in each kind of link, and a style that does not offer links. A screen reader reads the last line as one of the list.
+
+Built: the list that Reference opened is now the list of Link, and `Ctrl+Shift+K` opens the same one. An address typed in it comes first; one that is not allowed says why. When nothing matches, Enter is on the Define line and no longer on the first heading, and where no term can be defined it does nothing. In a link the field shows where the link goes, and choosing another place keeps its text. Text selected before choosing a figure or table now stays too; it was replaced by "Figure 3". With nothing selected a figure still gets its number, and `@` works as before. Stanza: Define Term is a command, also in the context menu, and Stanza: Make Reference is called Stanza: Link; its command ID stays, so keys given to it still work.
 
 <!-- stanza: #77fj3nbp6y -->
 ### B-218: Carry the open review threads into a pushed file

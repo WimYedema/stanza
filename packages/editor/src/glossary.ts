@@ -85,7 +85,7 @@ export function drawGlossary(
   }
   const used = editorUsedTerms(doc, terms);
   if (used.length === 0) {
-    note(NO_TERMS_TEXT);
+    note(`${NO_TERMS_TEXT} Select a word and choose Link to define one.`);
     return;
   }
   const declared: unknown = node.attrs['style'];

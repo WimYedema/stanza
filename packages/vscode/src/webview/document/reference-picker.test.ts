@@ -33,9 +33,11 @@ Element.prototype.scrollIntoView = vi.fn();
 let root: HTMLElement;
 let picker: ReferencePicker;
 let selected = '';
+let linked: string | undefined;
 let document_: Document | undefined = parsed;
 let stylesheet_: object = {};
 const run = vi.fn<(command: EditorCommand) => CommandResult>(() => ({ ok: true }));
+const check = vi.fn<(command: EditorCommand) => CommandResult>();
 const focus = vi.fn<() => void>();
 const answered = vi.fn<(command: EditorCommand, result: CommandResult) => void>();
 
@@ -43,6 +45,8 @@ const editor = {
   getDocument: () => ({ document: document_, diagnostics: [] }),
   getSelectedText: () => selected,
   getStylesheet: () => stylesheet_,
+  getLinkHref: () => linked,
+  check,
   run,
   focus,
 } as unknown as StanzaEditor;
@@ -54,6 +58,14 @@ beforeEach(() => {
   selected = '';
   document_ = parsed;
   stylesheet_ = {};
+  linked = undefined;
+  // As the editor answers: web addresses and places are allowed, other schemes and words are not.
+  check.mockReset();
+  check.mockImplementation((command) =>
+    command.type !== 'set-link' || /^(https?:|mailto:|#)/.test(command.href)
+      ? { ok: true }
+      : { ok: false, reason: 'invalid-argument', message: 'Not an address for a link.' },
+  );
   run.mockClear();
   focus.mockClear();
   answered.mockClear();
@@ -523,5 +535,198 @@ describe('the properties of this document (ADR 0178)', () => {
       type: 'insert-property-reference',
       property: 'field:version',
     });
+  });
+});
+
+describe('the list of Link (ADR 0201)', () => {
+  const defineTerm = vi.fn<() => void>();
+  const pump = {
+    key: 'Pump',
+    term: 'Pump',
+    definition: '',
+    forms: ['pumps'],
+    target: 'tm1a2b3c4d/Pump',
+    lines: ['Moves water.'],
+  };
+  let link: ReferencePicker;
+  const type = (text: string): void => {
+    input().value = text;
+    input().dispatchEvent(new Event('input'));
+  };
+  const last = (): HTMLElement | undefined =>
+    [...root.querySelectorAll<HTMLElement>('[role="option"]')].at(-1);
+  const chosen = (): string | undefined =>
+    root.querySelector('[aria-selected="true"]')?.textContent ?? undefined;
+
+  beforeEach(() => {
+    defineTerm.mockClear();
+    link = createReferencePicker(root, {
+      editor: () => editor,
+      answered,
+      terms: () => [pump],
+      defineTerm,
+    });
+  });
+
+  it('ends with the line that defines the selected word, as one of the list', () => {
+    selected = 'pipeline';
+    link.open();
+    expect(chosen()).toBe('T6 \u2014 Pipeline changes');
+    expect(last()?.textContent).toBe('+ Define "pipeline" as a new term…');
+    key('ArrowUp');
+    expect(chosen()).toBe('+ Define "pipeline" as a new term…');
+    expect(input().getAttribute('aria-activedescendant')).toBe(last()?.id);
+    key('Enter');
+    expect(defineTerm).toHaveBeenCalledOnce();
+    expect(run).not.toHaveBeenCalled();
+    expect(root.hidden).toBe(true);
+  });
+
+  it('chooses that line when nothing matches', () => {
+    selected = 'impeller';
+    link.open();
+    expect(chosen()).toBe('+ Define "impeller" as a new term…');
+    key('Enter');
+    expect(defineTerm).toHaveBeenCalledOnce();
+  });
+
+  it('has no such line for a word that is a term, which is first then', () => {
+    for (const word of ['Pump', 'pumps']) {
+      selected = word;
+      link.open();
+      expect(chosen()).toBe('Pump');
+      expect(root.querySelector('li.last')).toBeNull();
+    }
+    key('Enter');
+    expect(run).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'set-reference', id: 'tm1a2b3c4d/Pump' }),
+    );
+  });
+
+  it('says why several lines cannot be a term, and then Enter does nothing', () => {
+    selected = 'one line and another';
+    check.mockReturnValue({
+      ok: false,
+      reason: 'not-applicable',
+      message: 'Select text in one paragraph.',
+    });
+    link.open();
+    expect(last()?.textContent).toBe('Define a new term: Select text in one paragraph.');
+    expect(last()?.getAttribute('aria-disabled')).toBe('true');
+    expect(chosen()).toBeUndefined();
+    expect(input().hasAttribute('aria-activedescendant')).toBe(false);
+    key('Enter');
+    last()?.click();
+    expect(run).not.toHaveBeenCalled();
+    expect(defineTerm).not.toHaveBeenCalled();
+    expect(root.hidden).toBe(false);
+  });
+
+  it('asks for a word when nothing is selected, and inserts an address as its own text', () => {
+    link.open();
+    expect(last()?.textContent).toBe('Select a word to define it as a term');
+    expect(last()?.getAttribute('aria-disabled')).toBe('true');
+    type('https://example.org');
+    expect(items().slice(0, 2)).toEqual(['Web address', 'https://example.org']);
+    key('Enter');
+    expect(run).toHaveBeenCalledWith({
+      type: 'set-link',
+      href: 'https://example.org',
+      text: 'https://example.org',
+    });
+  });
+
+  it('links the selected text to an address, and says why another is not allowed', () => {
+    selected = 'the site';
+    link.open();
+    type('javascript:alert(1)');
+    expect(items()).not.toContain('Web address');
+    expect(hint()).toBe('Not an address for a link.');
+    type('https://example.org');
+    key('Enter');
+    expect(run).toHaveBeenCalledWith({ type: 'set-link', href: 'https://example.org' });
+  });
+
+  it('offers an address in a style without links, so that the answer can offer the fix', () => {
+    selected = 'the site';
+    const refusal: CommandResult = {
+      ok: false,
+      reason: 'mark-not-allowed',
+      message: 'The style does not offer links.',
+    };
+    check.mockReturnValue(refusal);
+    run.mockReturnValueOnce(refusal);
+    link.open();
+    type('https://example.org');
+    key('Enter');
+    expect(answered).toHaveBeenCalledWith(
+      { type: 'set-link', href: 'https://example.org' },
+      refusal,
+    );
+  });
+
+  it('shows where a link to a heading goes, changes it, and keeps its text', () => {
+    linked = '#cccccccccc';
+    link.open();
+    expect(input().value).toBe('I5 \u2014 Secrets exposed in documents');
+    expect(items()).toEqual(['I5 \u2014 Secrets exposed in documents', 'Remove link']);
+    expect(hint()).toContain('The link at the cursor goes here');
+    type('pipeline');
+    key('Enter');
+    expect(run).toHaveBeenCalledWith({ type: 'set-link', href: '#dddddddddd' });
+  });
+
+  it('shows where a link to a term, to the web and to a missing place goes', () => {
+    for (const [href, text] of [
+      ['#tm1a2b3c4d/Pump', 'Pump'],
+      ['terms.stanza.md#tm1a2b3c4d/Pump', 'Pump'],
+      ['https://example.org/a', 'https://example.org/a'],
+      ['#zzzzzzzzzz', '#zzzzzzzzzz'],
+    ] as const) {
+      linked = href;
+      link.open();
+      expect(input().value).toBe(text);
+      expect(items()).toEqual([text, 'Remove link']);
+    }
+  });
+
+  it('removes the link with its last line, or when the field is made empty', () => {
+    linked = 'https://example.org/a';
+    link.open();
+    last()?.click();
+    expect(run).toHaveBeenLastCalledWith({ type: 'remove-link' });
+    run.mockClear();
+    link.open();
+    type('');
+    expect(chosen()).toBe('Remove link');
+    key('Enter');
+    expect(run).toHaveBeenCalledWith({ type: 'remove-link' });
+  });
+
+  it('keeps the selected text for a figure, where nothing selected gets its number', () => {
+    document_ = parseDocument(
+      '---\nstanza-format: 2\n---\n\n<!-- stanza: #eeeeeeeeee -->\n![A pump](p.png)\n\n<!-- stanza: .caption -->\nThe pump house.\n',
+    ).document;
+    selected = 'pump house';
+    link.open();
+    key('Enter');
+    expect(run).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'set-reference', id: 'eeeeeeeeee' }),
+    );
+    selected = '';
+    link.open();
+    key('Enter');
+    expect(run).toHaveBeenLastCalledWith({
+      type: 'insert-number-reference',
+      target: 'eeeeeeeeee',
+      label: 'figure',
+    });
+  });
+
+  it('has neither addresses nor the last line for @', () => {
+    link.open({ replaces: '@' });
+    type('https://example.org');
+    expect(items()).not.toContain('Web address');
+    expect(root.querySelector('li.last')).toBeNull();
   });
 });
