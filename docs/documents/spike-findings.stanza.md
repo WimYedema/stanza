@@ -381,3 +381,33 @@ Backlog item 159, 2026-12-25. A small report was compiled with `typst-ts-web-com
 - **Time and size:** about 0.3 seconds for loading two compilers and building twice. The module is 28 MB, 10.8 MB compressed with gzip.
 
 Not tried: covers, cell styles, notes, exact line heights, a font that is missing, a long document, and the PDF in a screen reader.
+
+<!-- stanza: #cy11v0sen3 -->
+## Charts
+
+Backlog item 185, 2026-12-25 and 2026-12-26.
+
+**What Word shows.** Two files were looked at by the product owner. The first had a chart as SVG, with a grey picture with a message beside it. The second had the same chart twice, with a PNG of it beside the SVG and with an EMF.
+
+- **Word desktop draws the SVG,** and its text looks good. LibreOffice 24.2 does too.
+- **Word online shows the picture beside the SVG,** so in the first file its reader saw only the message. The diagrams of ADR 0104 have a real PNG there already.
+- **Both the PNG and the EMF work well** in the second file.
+
+Not seen in Word for Mac.
+
+**Packages.** One bar chart of two series was drawn in Node, with no browser. The sizes are of a minified bundle with what the chart needs, and compressed with gzip.
+
+<!-- stanza: #gxncp48rdm -->
+| Package | Without a page | Same bytes at each run | Size | Compressed |
+| --- | --- | --- | --- | --- |
+| ECharts 6.1.0 | Yes | Yes | 563 kB | 194 kB |
+| Vega-Lite 6.5.0 with Vega 6.4.5 | Yes | Yes | 806 kB | 286 kB |
+| Observable Plot 0.6.19 | No, with linkedom | Yes | 750 kB | 254 kB |
+| Plotly 4.4.0, basic bundle | No, with jsdom and made-up text sizes | No | 1206 kB | 405 kB |
+
+- **ECharts numbers its names on** from one chart to the next in the same process, so the second drawing of a chart differs from the first until the names are numbered again.
+- **Plotly in jsdom** drew the bars, but cut off the legend and left a third of the height empty, since it had no real text sizes. Its size above is without jsdom.
+- **ECharts to EMF:** a bar, a line and a scatter chart were drawn through a canvas that writes EMF records, in 27 dense lines, and LibreOffice shows them as the SVG. With each letter taken as half the font size, gaps showed between the letters; the file that the product owner saw had the real widths.
+- **resvg to PNG:** version 0.46 built to WebAssembly is 1.7 MB, 0.64 MB compressed, takes about 0.05 seconds for a chart and gives the same bytes twice. All it is built from has a permissive licence. The npm package `@resvg/resvg-wasm` is an older version under MPL-2.0.
+
+Not tried: long labels, many series, dates on an axis, and whether Windows and Linux give the same bytes.
