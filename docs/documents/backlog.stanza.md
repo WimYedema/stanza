@@ -1023,6 +1023,7 @@ Built: as ADR 0196 decides. `createProjectAround` in `project` makes a project w
 ### B-498: The buttons of a table, a view and a figure move nothing
 
 - size: S
+- release: 0.8.0
 
 The buttons under a table, a selected view and a selected figure (ADRs 0166, 0170) push the text after them down by 22 px and let it go back when the cursor leaves, so a click further down can land a row or a line too low. Asked by the product owner on 2026-12-26, who agreed to the places below on the same day. ADR 0199 decides it.
 

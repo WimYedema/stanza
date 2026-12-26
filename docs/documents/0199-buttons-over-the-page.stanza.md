@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Buttons over the page"
 type: "adr"
+decided: "2026-12-26"
 items:
   - "B-498"
 number: "0199"
@@ -11,7 +12,7 @@ packages:
 refines:
   - "0166"
   - "0170"
-status: "Proposed"
+status: "Accepted"
 summary: "The buttons that add a row, a column or a caption stand at the edges of the table, view or figure, over the page, so that nothing moves when the cursor goes in or out."
 topic: "Editor"
 ---
@@ -46,7 +47,7 @@ The product owner asked on 2026-12-26 whether the buttons should be to the side,
 
 - A click lands where the author aimed, and the page on screen has the height it has without the cursor.
 - The buttons for a row and a column are a **+** without a word. Its place says what it adds, and its title says it in words.
-- - Caption can cover the end of a full line above the block, while the block has the cursor and no caption. Unlock does so now.
+- The button for a caption can cover the end of a full line above the block, while the block has the cursor and no caption. Unlock does so now.
 - The buttons under the properties of a section (ADR 0148) stay in the text. There can be many of them, each with the name of a property, so they do not fit at an edge.
 
 <!-- stanza: #a65qebqv0v -->
