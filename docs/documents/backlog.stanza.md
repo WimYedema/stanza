@@ -1563,6 +1563,8 @@ PDF adapter (ADR first; Typst is the leading candidate).
 
 22-12-2026: high-level design and refinement in 0.8.
 
+26-12-2026: Decided in ADR 0193, accepted by the product owner.
+
 <!-- stanza: #r549v7bgnt -->
 ### B-160: Semantic change summary by stable ID
 
@@ -1737,6 +1739,8 @@ Authoring comments, distinct from review comments: coding-style explanatory note
 
 22-12-2026: refinement in 0.8
 
+26-12-2026: Decided in ADR 0192, accepted by the product owner.
+
 <!-- stanza: #65m2vetjs6 -->
 ### B-244: Report to VS Code that a file opened at startup goes to the text
 
@@ -1820,6 +1824,8 @@ Built: `group: release` in a view, or "Group by" in the Properties tab, slices i
 I would like to be able to "unlock" (and re-lock) a view from editing, such that I can make changes to the original dataset from a view. It should notify the user that the edit will causes changes in other locations (ideally with a count)
 
 23-12-2026: Field values only, to start with (product owner): no records added or deleted from a view. ADR first, including what Undo does across documents and what happens to a view whose rows are written into its file (ADR 0120).
+
+26-12-2026: Decided in ADR 0191, accepted by the product owner, with the design in `design-changing-data-from-a-view`.
 
 <!-- stanza: #xqz06y2fqk -->
 ### B-465: Sort and filter a data set by hand
