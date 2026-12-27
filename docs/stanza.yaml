@@ -50,6 +50,8 @@ record-types:
       number: { type: text, sequence: 'T-00', required: true }
       title: { type: text, required: true }
       area: { type: text }
+      # The release the test is for, so that its overview shows its own tests; those of 0.7.0 have none.
+      release: { type: choice, values: ['0.8.0'] }
       items: { label: 'Backlog items', type: list, of: reference, to: backlog-item }
       where:
         type: choice

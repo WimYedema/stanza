@@ -1,0 +1,15 @@
+# The pumps of the Word check. Their status has a look of its own (ADR 0181), and their numbers a
+# unit (ADR 0188).
+label: 'Pump'
+key: number
+fields:
+  number: { label: 'No.', type: text, required: true, sequence: 'P-00' }
+  title: { label: 'Pump', type: text, required: true }
+  station: { type: choice, values: [North, South], required: true }
+  power: { type: number, unit: kW }
+  price: { type: number, unit: EUR, decimals: 2 }
+  status:
+    type: choice
+    values: [running, worn, broken]
+    required: true
+    styles: { running: positive, worn: attention, broken: critical }
