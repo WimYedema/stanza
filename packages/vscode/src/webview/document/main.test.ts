@@ -459,3 +459,27 @@ describe('+ New property on a heading of prose (ADR 0177)', () => {
     expect(document.activeElement?.classList.contains('ProseMirror')).toBe(true);
   });
 });
+
+describe('making a table data from the Properties tab (ADR 0145)', () => {
+  it('says that it sets up the table until the document changes (B-506)', async () => {
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+    const { sent, receive } = await startWebview();
+    const table = (type: string): string =>
+      `---\nstanza-format: 1\n---\n\n<!-- stanza: #tb00000001${type} -->\n| Name | Flow |\n| --- | --- |\n| P1 | 4 |\n`;
+    receive(init(table(''), { recordTypes: [], dataSets: [], records: [] }));
+    receive({ type: 'reveal', block: 0 });
+    document.querySelector<HTMLElement>('#inspector-tab-object')?.click();
+    const press = (words: string): void => {
+      [...document.querySelectorAll<HTMLButtonElement>('#inspector button')]
+        .find((each) => each.textContent === words)
+        ?.click();
+    };
+    press('Set column types');
+    expect(sent.at(-1)).toMatchObject({ type: 'make-table-data', table: 'tb00000001' });
+    const notices = document.getElementById('notices');
+    expect(notices?.textContent).toContain('Setting up');
+    receive({ type: 'external-text', text: table(' type="table"'), mark: false });
+    expect(notices?.textContent).toBe('');
+  });
+});

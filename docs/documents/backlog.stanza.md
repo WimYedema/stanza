@@ -548,6 +548,41 @@ With the cursor on a view, the Properties tab says, under Source, "A table of ri
 
 Found on 27-12-2026 in VS Code (code-server), while the pictures of the readme were taken.
 
+<!-- stanza: #16q3ma7m1h -->
+### B-505: The line of a new property on a heading disappears
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-27
+
+With the cursor in a section that has no properties, + New property gives the sections beside it properties and adds a line for the new one (ADR 0177). In VS Code the line appeared and was gone at once. The host sent the page the text of the document twice: once for the edit, and again when VS Code told that the file was not saved yet. The second copy came after the page had added the line, and took it away.
+
+Fixed: the host keeps the text that it sent to the page, and does not send the same text again. This holds for every edit that Stanza makes in a document, so what is typed just after one is safe too.
+
+Found on 27-12-2026, while the acceptance test of 0.8.0 was written.
+
+<!-- stanza: #f072pjh9zm -->
+### B-506: "Setting up Table…" stays after a column gets a type
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-27
+
+Choosing a type for a column of a plain table makes the table data (ADR 0145), and the page says "Setting up Table…" meanwhile. The words stayed after the table was made. Fixed: they go once the document has changed, as they do for the properties of sections.
+
+Found on 27-12-2026, while the acceptance test of 0.8.0 was written.
+
+<!-- stanza: #k7nzp8r5fj -->
+### B-507: Numbers beside a merged group cell are not lined up
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-27
+
+In a view with merged group cells (ADR 0184), the numbers of a group's first row were to the right, and those of its other rows to the left. Those rows have one cell fewer, and the page counted the cells to find the column. Fixed in the document editor; the DOCX was right already.
+
+Found on 27-12-2026, while the acceptance test of 0.8.0 was written.
+
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
 

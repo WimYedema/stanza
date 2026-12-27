@@ -411,6 +411,7 @@ function makeTableData(id: string, choice?: ColumnChoice, given?: TableDataPlan)
     fields: plan.fields,
     ...(plan.key !== undefined ? { key: plan.key } : {}),
   });
+  settingUp = true;
   say(`Setting up ${plan.label}…`);
 }
 
@@ -432,7 +433,10 @@ function freshId(): string {
  */
 let propertyAsked:
   { readonly heading: string; readonly field: string; readonly at: number } | undefined;
-/** The host was asked to give sections properties, and the page says so till the document changes. */
+/**
+ * The host was asked to make a table data or to give sections properties, and the page says so till
+ * the document changes.
+ */
 let settingUp = false;
 /** After this long, the author is doing something else, or the host refused. */
 const PROPERTY_WAIT_MS = 10_000;

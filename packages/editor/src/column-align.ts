@@ -22,6 +22,12 @@ import { cellClass } from '@stanza/css';
 /** The prefix of the class of a column's alignment. */
 export const ALIGN_CLASS = 'stanza-align';
 
+/**
+ * The class of a row beside a merged group cell that starts in a row above it (ADR 0184): it has
+ * one cell fewer, so its cells are one place further left among the children of the row (B-507).
+ */
+export const BESIDE_GROUP_CLASS = 'stanza-beside-group';
+
 /** The most columns whose alignment the page's style sheet has rules for. */
 export const MAX_ALIGNED_COLUMNS = 40;
 
@@ -113,15 +119,20 @@ export const ColumnAlignment = Extension.create<ColumnAlignmentOptions>({
 
 /**
  * The rules of the page's style sheet for the classes of `alignClasses`: the cells of a column, but
- * not the cell of a group row, which is over them all (ADR 0184),
- * and the paragraphs in them, which would otherwise take the alignment of their style.
+ * not the cell of a group row, which is over them all (ADR 0184), and the paragraphs in them, which would otherwise take the alignment of their style.
  */
 export function columnAlignCss(): string {
   const rules: string[] = [];
   for (let column = 1; column <= MAX_ALIGNED_COLUMNS; column++) {
     for (const align of ['left', 'center', 'right'] as const) {
-      const cells = `table.${ALIGN_CLASS}-${String(column)}-${align} > tbody > tr > :nth-child(${String(column)}):not([colspan])`;
-      rules.push(`${cells}, ${cells} p { text-align: ${align}; }`);
+      const rows = `table.${ALIGN_CLASS}-${String(column)}-${align} > tbody > tr`;
+      const cells = [
+        `${rows}:not(.${BESIDE_GROUP_CLASS}) > :nth-child(${String(column)}):not([colspan])`,
+      ];
+      if (column > 1)
+        cells.push(`${rows}.${BESIDE_GROUP_CLASS} > :nth-child(${String(column - 1)})`);
+      const selectors = cells.flatMap((cell) => [cell, `${cell} p`]);
+      rules.push(`${selectors.join(', ')} { text-align: ${align}; }`);
     }
   }
   return rules.join('\n');

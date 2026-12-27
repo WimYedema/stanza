@@ -90,9 +90,16 @@ describe('column alignment in the editor (ADR 0154)', () => {
     expect(alignClasses(['default', 'right', 'center'])).toBe(
       'stanza-align-2-right stanza-align-3-center',
     );
-    expect(columnAlignCss()).toContain(
-      'table.stanza-align-2-right > tbody > tr > :nth-child(2):not([colspan]) p { text-align: right; }',
+    const sheet = document.createElement('style');
+    sheet.textContent = columnAlignCss();
+    element.innerHTML =
+      '<table class="stanza-align-2-right"><tbody><tr><th>Name</th><th><p>Cost</p></th></tr></tbody></table>';
+    element.append(sheet);
+    const aligned = [...element.querySelectorAll('th, p')].map(
+      (each) => getComputedStyle(each).textAlign,
     );
+    expect(aligned[0]).not.toBe('right');
+    expect(aligned.slice(1)).toEqual(['right', 'right']);
   });
 });
 
