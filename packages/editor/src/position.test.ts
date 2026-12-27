@@ -1,7 +1,14 @@
 import { getSchema } from '@tiptap/core';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
 import { describe, expect, it } from 'vitest';
-import { changeEnd, editorPosition, moveTo, moveToPosition, moveToRow } from './position.js';
+import {
+  changeEnd,
+  editorPosition,
+  moveTo,
+  moveToPosition,
+  moveToRow,
+  moveWithText,
+} from './position.js';
 import { schemaExtensions } from './schema.js';
 
 const schema = getSchema(schemaExtensions());
@@ -160,5 +167,27 @@ describe('moving to a row of a table (ADR 0121)', () => {
     expect(moveToRow(state, 1, 2)).toBeUndefined();
     expect(moveToRow(state, 0, 0)).toBeUndefined();
     expect(moveToRow(state, 5, 0)).toBeUndefined();
+  });
+});
+
+describe('the cursor left in its text when a text comes from outside (ADR 0202)', () => {
+  const before = doc(paragraph(text('One')), paragraph(text('Two here')));
+  /** Where the cursor goes when it stood at `at` in `before` and the document became `after`. */
+  const moved = (at: number, after: typeof before): number =>
+    moveWithText(
+      TextSelection.create(before, at),
+      before,
+      EditorState.create({ schema, doc: after }),
+      editorPosition(stateAt(at, before)),
+    ).selection.from;
+
+  it('moves along when lines come above it', () => {
+    const after = doc(paragraph(text('One')), paragraph(text('New')), paragraph(text('Two here')));
+    expect(moved(posOf('here', before), after)).toBe(posOf('here', after));
+  });
+
+  it('keeps its place when text changes below it', () => {
+    const after = doc(paragraph(text('One')), paragraph(text('Two there and more')));
+    expect(moved(posOf('ne', before), after)).toBe(posOf('ne', after));
   });
 });

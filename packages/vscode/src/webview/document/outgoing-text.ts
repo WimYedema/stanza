@@ -19,6 +19,8 @@ export class OutgoingText {
   /** Actions are being measured; from then on no change goes to the host (ADR 0101). */
   measuring = false;
   private current = '';
+  /** The text that the host has: what was sent to it last, or what came from it. */
+  private known = '';
   private waiting: ReturnType<typeof setTimeout> | undefined;
   /** The work that turns the latest edit into text, not done yet, and the timer that does it. */
   private pending: (() => void) | undefined;
@@ -32,12 +34,20 @@ export class OutgoingText {
     return this.current;
   }
 
+  /** An edit that the host does not have yet, with the text it was made in; undefined without one. */
+  get unsent(): { readonly base: string; readonly text: string } | undefined {
+    this.settle();
+    if (this.waiting === undefined) return undefined;
+    return { base: this.known, text: this.current };
+  }
+
   /** The text the editor was given from outside: newer than an edit whose text waits. */
   set text(value: string) {
     this.pending = undefined;
     clearTimeout(this.settling);
     this.settling = undefined;
     this.current = value;
+    this.known = value;
   }
 
   /**
@@ -78,6 +88,7 @@ export class OutgoingText {
     if (this.waiting === undefined) return;
     this.cancel();
     if (this.measuring) return;
+    this.known = this.current;
     this.send(this.current);
   }
 

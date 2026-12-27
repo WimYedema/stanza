@@ -67,6 +67,8 @@ export type WebviewMessage =
     }
   /** The whole text of the document as the editor writes it. */
   | { readonly type: 'change'; readonly text: string }
+  /** Undo or Redo in VS Code, pressed when an edit was still to be sent, which goes before it (B-509). */
+  | { readonly type: 'history'; readonly step: 'undo' | 'redo' }
   | { readonly type: 'metadata-change'; readonly before: string; readonly text: string }
   | { readonly type: 'open-project' }
   /** Follow an in-project reference to its target. */
@@ -501,6 +503,10 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       const text = value['text'];
       if (typeof text !== 'string' || text.length > MAX_TEXT_LENGTH) return undefined;
       return { type: 'change', text };
+    }
+    case 'history': {
+      const step = value['step'];
+      return step === 'undo' || step === 'redo' ? { type: 'history', step } : undefined;
     }
     case 'metadata-change': {
       const { before, text } = value;

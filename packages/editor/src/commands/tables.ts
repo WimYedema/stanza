@@ -22,6 +22,7 @@ import { insertBlock } from './blocks.js';
 import { columnBeside, movableRows, moveColumn, moveRows } from '../move-cells.js';
 import { groupRowCount, groupRowProblem, holdsRecordsNode, rowKindOf } from '../marked-rows.js';
 import { rangeWithCaption } from '../captions.js';
+import { splicedColumns } from '../table-shape.js';
 import type { EditorCommand } from '../commands.js';
 
 const MAX_COLUMNS = 20;
@@ -337,6 +338,21 @@ function planMarkedRow(
   }
 }
 
+/** The widths, the alignment and the space to fill in follow a column that comes or goes (B-512). */
+function withColumns(
+  plan: Plan,
+  { table, tableStart }: TableRect,
+  at: number,
+  removed: number,
+  added: number,
+): Plan {
+  if (isRefusal(plan)) return plan;
+  const attrs = splicedColumns(table.attrs, at, removed, added);
+  const [tr] = plan.transactions;
+  if (attrs !== undefined) tr?.setNodeMarkup(tableStart - 1, undefined, attrs);
+  return plan;
+}
+
 /** The row at the cursor, or the selected rows, one up or down (ADR 0185). */
 function planMoveRow(state: EditorState, direction: 'up' | 'down'): Plan {
   const { table, tableStart, top, bottom } = selectedRect(state);
@@ -421,10 +437,12 @@ export function planTable(state: EditorState, command: EditorCommand): Plan {
       return plan;
     }
     case 'add-column':
-      return fromCommand(
-        state,
-        command.where === 'before' ? addColumnBefore : addColumnAfter,
-        fail,
+      return withColumns(
+        fromCommand(state, command.where === 'before' ? addColumnBefore : addColumnAfter, fail),
+        rect,
+        command.where === 'before' ? rect.left : rect.right,
+        0,
+        1,
       );
     case 'delete-row':
       if (onHeader) return refuse('header-row', 'The header row of a table cannot be deleted.');
@@ -433,10 +451,12 @@ export function planTable(state: EditorState, command: EditorCommand): Plan {
         rect,
       );
     case 'delete-column':
-      return fromCommand(
-        state,
-        deleteColumn,
-        'The last column cannot be deleted. Delete the table.',
+      return withColumns(
+        fromCommand(state, deleteColumn, 'The last column cannot be deleted. Delete the table.'),
+        rect,
+        rect.left,
+        rect.right - rect.left,
+        0,
       );
     default: {
       // A table at the top level goes with its caption, which the schema keeps next to it (ADR 0137).

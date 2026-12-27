@@ -398,6 +398,17 @@ describe('the reveal message', () => {
       mark: false,
     });
     expect(parseHostMessage({ type: 'external-text', text: 'a', mark: 'no' })).toBeUndefined();
+    expect(parseHostMessage({ type: 'external-text', text: 'a', cursor: 'stay' })).toEqual({
+      type: 'external-text',
+      text: 'a',
+      cursor: 'stay',
+    });
+    expect(parseHostMessage({ type: 'external-text', text: 'a', cursor: 'go' })).toBeUndefined();
+    expect(parseWebviewMessage({ type: 'history', step: 'undo' })).toEqual({
+      type: 'history',
+      step: 'undo',
+    });
+    expect(parseWebviewMessage({ type: 'history', step: 'close' })).toBeUndefined();
     expect(parseHostMessage({ type: 'external-text', mark: false })).toBeUndefined();
   });
 

@@ -145,6 +145,7 @@ import { StanzaKeys } from './keys.js';
 import { BREAK_CSS, Breaks } from './breaks.js';
 import type { Notice } from './notice.js';
 import { StanzaPaste } from './paste.js';
+import { TableShape } from './table-shape.js';
 import { ReferenceTrigger } from './reference-trigger.js';
 import { TypingShortcuts } from './typing-shortcuts.js';
 import {
@@ -186,6 +187,7 @@ import {
   moveTo,
   moveToRow,
   moveToPosition,
+  moveWithText,
   type EditorPosition,
 } from './position.js';
 import { STANZA_BLOCK_CLASS, schemaExtensions } from './schema.js';
@@ -739,7 +741,8 @@ export interface StanzaEditor {
   /**
    * Replaces the content, for example after the file changed on disk. Does not call `onChange`. With
    * `cursor: 'at-change'` the cursor goes to where the content changed, as after an undo or a redo,
-   * and stays where it was when nothing changed; with `cursor: 'stay'` it stays. With `markChanges` the blocks that are new or
+   * and stays where it was when nothing changed; with `cursor: 'stay'` it stays in the text it is in,
+   * also when that text moved (ADR 0202). With `markChanges` the blocks that are new or
    * different are marked (ADR 0062); marks that are there already stay on the blocks that stay.
    */
   setDocument(
@@ -971,6 +974,7 @@ export function stanzaExtensions(
     StanzaKeys.configure({ stylesheet, notice }),
     Breaks.configure({ replacing }),
     StanzaPaste.configure({ stylesheet, notice, schemes }),
+    TableShape,
     ReferenceTrigger.configure({ trigger: referenceTrigger }),
   ];
 }
@@ -1260,6 +1264,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       const before = editor.state.doc;
       const oldMarked = new Set(markedBlocks(editor.state));
       const position = editorPosition(editor.state);
+      const { selection } = editor.state;
       replacing = true;
       try {
         editor.commands.setContent(toEditorContent(document, captionPositions(stylesheet)), {
@@ -1271,8 +1276,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       const change = markDifferences(before, oldMarked, options?.markChanges === true);
       if (threads.length > 0) placeThreads();
       if (options?.cursor === 'stay') {
-        const { state } = editor;
-        editor.view.dispatch(state.tr.setSelection(moveTo(state, position).selection));
+        editor.view.dispatch(moveWithText(selection, before, editor.state, position));
       }
       if (options?.cursor !== 'at-change') return change;
       const end = changeEnd(before, editor.state.doc);

@@ -3,6 +3,7 @@ import { parseDocument, serializeDocument } from '@stanza/format';
 import { viewData, writeDocumentViews, type LoadedProject } from '@stanza/project';
 import { replaceText } from './declare-variant.js';
 import { lineEdit } from './line-diff.js';
+import { noteSavedRows } from './own-edits.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { findRoot } from './project-files.js';
 import { normalized } from './review.js';
@@ -54,7 +55,8 @@ export function registerWriteViews(diagnostics: ProjectDiagnostics): vscode.Disp
           const before = normalized(document.getText());
           const after = writtenViewsText(before, fileOf(root, document.uri), loaded);
           const edit = after.kind === 'changed' ? lineEdit(before, after.text) : undefined;
-          if (edit === undefined) return [];
+          if (edit === undefined || after.kind !== 'changed') return [];
+          noteSavedRows(document.uri, after.text);
           const range = new vscode.Range(
             edit.start.line,
             edit.start.character,

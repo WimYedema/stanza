@@ -31,7 +31,7 @@ import {
   type ZoomRequestView,
 } from '../shared/protocol.js';
 import { FollowedEdit, type FiledEdit } from './undone-files.js';
-import { applyOwnEdit, isOwnEdit } from './own-edits.js';
+import { applyOwnEdit, isOwnEdit, isSavedRows } from './own-edits.js';
 import { buildHtml } from './html.js';
 import { recordsViews } from './records-views.js';
 import { declareVariantInProject, parseFix, type StylesheetSaves } from './declare-variant.js';
@@ -106,6 +106,8 @@ export class EditorSession {
   private revealing: Place | undefined;
   /** Whether another editor or a tool changed the document since its text was last sent. */
   private changedOutside = false;
+  /** Whether a save wrote the rows of the views since the text was last sent (ADR 0202). */
+  private savedRows = false;
   /** The edits of this document that project files were written with, to follow Undo (B-489). */
   private readonly filed: FollowedEdit[] = [];
   private root: vscode.Uri | undefined;
@@ -186,7 +188,8 @@ export class EditorSession {
             event.reason === vscode.TextDocumentChangeReason.Undo ||
             event.reason === vscode.TextDocumentChangeReason.Redo;
           if (event.contentChanges.length > 0 && !undone && !isOwnEdit(event.document)) {
-            this.changedOutside = true;
+            if (isSavedRows(event.document)) this.savedRows = true;
+            else this.changedOutside = true;
           }
           this.enqueue(() => this.onDocumentChanged());
           if (undone && this.filed.length > 0) {
@@ -326,6 +329,9 @@ export class EditorSession {
       case 'change':
         await this.apply(message.text);
         await this.round.post(undefined, false);
+        return;
+      case 'history':
+        await vscode.commands.executeCommand(message.step);
         return;
       case 'metadata-change':
         await this.applyMetadata(message.before, message.text);
@@ -901,7 +907,9 @@ export class EditorSession {
   private async onDocumentChanged(): Promise<void> {
     const text = this.text();
     const mark = this.changedOutside;
+    const stay = this.savedRows && !mark;
     this.changedOutside = false;
+    this.savedRows = false;
     if (text === this.fromWebview) return;
     this.fromWebview = undefined;
     const review = reviewText(text);
@@ -914,6 +922,7 @@ export class EditorSession {
         type: 'external-text',
         text: review.text,
         ...(mark ? {} : { mark: false }),
+        ...(stay ? { cursor: 'stay' as const } : {}),
       });
       // The webview has this text now. The event that says the file is not saved yet follows with
       // the same text, and sending it again would take back what the page did meanwhile (B-505).
@@ -1034,6 +1043,9 @@ export class EditorSession {
       version,
     );
     this.shown = 'editor';
+    // The page has this text, so an event with the same text, as of a save, sends nothing. Before,
+    // it took back what was typed first in a document that was just opened (B-508).
+    this.fromWebview = review.text;
     this.timer.initSent();
     await this.post({
       type: 'init',
