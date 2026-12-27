@@ -156,8 +156,8 @@ export interface ObjectTab {
   /** Opens More, as a refused mark does (ADR 0167), and draws the tab. */
   openMore(): void;
   /**
-   * Puts the focus on the first control that matches, opening More when it is there (ADR 0134);
-   * false when there is none.
+   * Puts the focus on the first control that matches, opening More or a folded section when it is
+   * there (ADR 0134); false when there is none.
    */
   focus(selector: string): boolean;
   /**
@@ -1531,6 +1531,9 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
   function focusControl(selector: string): boolean {
     draw();
     let control = root.querySelector<HTMLElement>(selector);
+    // A section that the author folded opens for it.
+    const shut = control?.closest('.inspector-section.folded');
+    shut?.querySelector<HTMLElement>('.inspector-fold')?.click();
     if (control?.closest('[hidden]') != null) {
       moreOpen = true;
       drawn = undefined;

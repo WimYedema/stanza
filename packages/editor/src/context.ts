@@ -15,7 +15,7 @@ import { formOf } from './forms.js';
 import { rowKindOf } from './marked-rows.js';
 import { leadInEnd, markAllowedAt, styleOf, textStyle } from './block-styles.js';
 import { recordsIn } from './records-source.js';
-import { selectedFigure } from './commands.js';
+import { selectedFigure, selectedView } from './commands.js';
 import { cellPlace, inNote, markActive, selectedBlocks, tableDepth } from './selection.js';
 
 export interface MarkState {
@@ -47,6 +47,8 @@ export interface EditorContext {
   readonly figure?: FigureState;
   /** The break that is selected, when the selection is one (ADR 0117): its break style. */
   readonly break?: { readonly style: StyleName };
+  /** The selection is a view, selected as a whole (ADR 0111). */
+  readonly viewSelected: boolean;
   /** The first block is anywhere in a table, so that the commands on the table apply. */
   readonly inTable: boolean;
   /**
@@ -226,6 +228,7 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
           },
         }
       : {}),
+    viewSelected: selectedView(state) !== undefined,
     inTable: place !== undefined,
     inOneTable: withinOneTable(state),
     ...(row !== undefined ? { tableRow: row } : {}),
