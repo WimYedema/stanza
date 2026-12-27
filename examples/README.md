@@ -23,6 +23,11 @@ The DOCX files go to `build/` inside each project, which Git ignores.
 | `imported-report` | A cover and body header and footer imported from a Word template (ADR 0094, ADR 0095) with `stanza import cover`: `template/report-template.docx` is a made-up corporate template, `template/base.yaml` the stylesheet before the import, and `styles/report.yaml` the stylesheet after it. The document lists where the result differs from the template. |
 | `risk-register` | Tables drawn from data (ADRs 0108, 0111, 0112). The risks are in `data/risks.yaml`, a file that Stanza owns, writes in its normal form and numbers with `stanza format --assign-ids`. The owners are in `data/owners.csv`, a made-up export of another tool with `;` and decimal commas, which Stanza only reads. The actions are a typed table in the document, of a record type in a file of its own, `types/action.yaml` (ADR 0151). Views show the open risks in groups by impact (ADR 0184), one risk as a key-value table, the owners and the actions still to do, filtered and sorted; the costs and budgets are plain numbers whose unit, and for the budgets the two decimals, are in `stanza.yaml` (ADR 0188); the stylesheet's `values` say how numbers, dates and yes or no are written. Open the document in VS Code and change a data file to see the views drawn again. |
 | `plain-memo` | No cover, but a title block (ADR 0090): the template writes a small logo, the title and a table of from, to, date and classification at the top of the first page, and the text follows. Its risks are a list with lead-ins (ADR 0189). |
+| `pump-replacement` | A short plan with the things most documents have: numbered headings, a note, a Mermaid flowchart, a table, references to both by their number, and a view of the open risks in `data/risks.yaml`, in groups by impact. The pictures of the readme show it. |
+
+## The pictures of the readme
+
+`pump-replacement` is the document in the pictures of the two readmes. When it or the editor changes, take them again; `packages/vscode/DEVELOPMENT.md` says how.
 
 ## Adding an example
 

@@ -1,0 +1,23 @@
+- number: R-1
+  title: The new pump arrives late
+  owner: Ann Example
+  impact: high
+  review: '2027-02-01'
+  status: open
+- number: R-2
+  title: The old foundation is too small
+  owner: Ben Sample
+  impact: medium
+  review: '2027-01-18'
+  status: open
+- number: R-3
+  title: The spare pump fails during the work
+  owner: Ann Example
+  impact: high
+  review: '2027-02-15'
+  status: open
+- number: R-4
+  title: No crane is free that week
+  owner: Cleo Demo
+  impact: low
+  status: closed
