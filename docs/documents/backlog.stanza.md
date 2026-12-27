@@ -417,16 +417,24 @@ Built: the switch, Text and Table, stands after the marks while the whole select
 
 - size: S
 - depends-on: B-499
+- release: 0.8.0
+- done: 2026-12-27
 
 With a figure selected most of the bar is disabled. ADR 0200 gives it Replace image…, Full width, Half width and Alt text…, and a diagram Edit diagram… in place of the first. They do what the Properties tab does; Alt text… goes to its field there.
+
+Built: the switch says Text and Figure, or Text and Diagram, and Text is remembered for each on its own. Full width or Half width is on, as the picture has it. Alt text… puts the cursor in its field, or on the box for a picture that only decorates, and opens the Picture section when the author had folded it. The buttons fold one by one from the end, so that Replace image… and Edit diagram… stay the longest.
 
 <!-- stanza: #3jdjevj7xa -->
 ### B-501: The top bar has a part for a selected view
 
 - size: S
 - depends-on: B-499
+- release: 0.8.0
+- done: 2026-12-27
 
 ADR 0200 gives a view Unlock or Lock, Columns…, Filter…, Sort… and Open data. The three in the middle go to their place in the Properties tab. Last of the three, since the main actions of a view are on the view already.
+
+Built: the switch says Text and Table. Unlock is the button on the view and in the Properties tab, and becomes Lock. Columns…, Filter… and Sort… put the focus on the first control of their part of the form. Filter… is disabled, with the reason, when no column has a list of values or yes and no. All of them are disabled, with the reason, when the project does not have the list. The buttons fold one by one from the end.
 
 <!-- stanza: #8ktdm2mk7n -->
 ### B-490: Subscript and superscript

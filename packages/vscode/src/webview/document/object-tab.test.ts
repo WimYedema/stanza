@@ -184,6 +184,10 @@ describe('the Properties tab (ADR 0105)', () => {
     ).toBe(true);
     at(0, 1);
     expect(button('Style').getAttribute('aria-expanded')).toBe('false');
+    // A control in it that is asked for, as by Alt text… in the top bar, opens it.
+    expect(tab.focus('[aria-label="Style"]')).toBe(true);
+    expect(folded).toEqual([]);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Style');
   });
 
   it('opens More for a refused mark, and focuses a control under it', () => {

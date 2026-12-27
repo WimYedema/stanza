@@ -145,6 +145,26 @@ In the folder `samples`, in `documents\tables.stanza.md`, with the window as wid
 
 Expected: in a table a switch, Text and Table, stands after the marks, with Table chosen, and the list at the left says "Table: default". The middle of the bar has + Row below, + Column after, Group row, Footer row, − Row, − Column and − Table. With Text it has the lists and what can be inserted, and so it does in the first table too, until Table is chosen again. Outside a table there is no switch. In a narrow window the buttons go into ⋯ one by one; the switch stays, and + Row below and − Row stay the longest.
 
+<!-- stanza: #r10sg9xqjn -->
+### T-61: The top bar for a figure, a diagram and a view
+
+- release: 0.8.0
+- items: B-500, B-501
+- where: VS Code
+- result: Not run
+
+In the folder `technical-note`, in `documents\cache-design.stanza.md`; then in the folder `risk-register`, in `documents\register.stanza.md`, with the window as wide as the screen.
+
+1. In `cache-design`, click the first figure, and look at the top bar. Choose Half width, then Full width.
+1. Choose Alt text…, and press Escape.
+1. Choose Text in the switch, then click the diagram below it, and choose Edit diagram….
+1. Click the first figure again, and choose Figure in the switch.
+1. In `register`, click the table under Risks dealt with, and choose Columns…, Filter… and Sort… one after the other.
+1. Choose Unlock, then Lock, then Open data.
+1. Close the documents without saving.
+
+Expected: for the figure the switch says Text and Figure, and the middle of the bar has Replace image…, Full width, Half width and Alt text…; the width that the figure has is on, and the figure changes with it. Alt text… goes to the field with the text in the Properties tab, and Escape goes back to the page. For the diagram the switch says Text and Diagram, with Diagram chosen, although Text was chosen for the figure; Edit diagram… opens the text under the drawing. The figure still shows the buttons for text until Figure is chosen. For the table of risks the switch says Text and Table; the three buttons go to their places in the Properties tab. Unlock lets the cells be changed and becomes Lock, and Open data opens the risks in the data editor.
+
 <!-- stanza: #w2kzym6rkc -->
 ### T-42: The round buttons over tables, views and figures
 

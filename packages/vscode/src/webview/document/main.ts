@@ -7,7 +7,7 @@ import {
   type EditorHint,
   type StanzaEditor,
 } from '@stanza/editor';
-import { ownData } from './data-sections.js';
+import { ownData, type DataTarget } from './data-sections.js';
 import {
   parseDocument,
   parseStylesheet,
@@ -68,6 +68,7 @@ import { createColumnMenu } from './column-menu.js';
 import { viewByHand, type ViewByHandHost } from './view-by-hand.js';
 import { UnlockedViews } from './unlocked-views.js';
 import { catalogued } from './views.js';
+import { viewAction } from './view-buttons.js';
 import { createFilterPanel } from '../shared/column-heads.js';
 import { createFigurePrompt } from './figure-prompt.js';
 import { chooseDocumentAroundText } from './around-text.js';
@@ -340,6 +341,7 @@ const unlocked = new UnlockedViews({
   },
   changed: () => {
     objectTab.refresh();
+    toolbar.refresh();
   },
 });
 /** What draws the views of the document, with the rows of the unlocked ones in their places. */
@@ -607,6 +609,20 @@ const diagramSource = diagrams.source;
 function editDiagram(): void {
   diagrams.edit();
 }
+/** Asks for another image for the selected figure. */
+function replaceImage(): void {
+  send({ type: 'pick-figure-image', purpose: 'replace' });
+}
+/** Opens the data editor at a set or a record type. */
+function openData(target: DataTarget): void {
+  send({ type: 'open-data-editor', ...target });
+}
+/** Shows what is selected in the Properties tab, with the focus on the first control that matches. */
+function showInProperties(selector: string): void {
+  inspector.show('object');
+  problemsTab.refresh();
+  objectTab.focus(selector);
+}
 const toolbar = buildToolbar(element('toolbar'), {
   editor: () => editor,
   answered,
@@ -632,6 +648,17 @@ const toolbar = buildToolbar(element('toolbar'), {
     if (editor?.getContext().figure !== undefined) showFigure();
     else send({ type: 'pick-figure-image', purpose: 'insert' });
   },
+  replaceImage,
+  viewAction: (button) =>
+    viewAction(button, {
+      level: editor?.getSelectionPath().find((each) => each.kind === 'view'),
+      sets: catalogued(project.dataSets ?? []),
+      lock: (id) => unlocked.lockOf(id),
+      show: showInProperties,
+      openData: (set) => {
+        openData({ set });
+      },
+    }),
   diagram: () => {
     if (editor?.getContext().figure?.mermaid !== undefined) editDiagram();
     else figures.openDiagram();
@@ -781,9 +808,7 @@ const objectTab = createObjectTab(objectPanel, {
       ...(text === undefined ? {} : { text }),
     });
   },
-  openData: (target) => {
-    send({ type: 'open-data-editor', ...target });
-  },
+  openData,
   addField: (field) => {
     send({ type: 'add-record-field', ...field });
   },
@@ -864,9 +889,7 @@ const objectTab = createObjectTab(objectPanel, {
   createDataSet: (setup) => {
     send({ type: 'create-data-set', ...setup });
   },
-  replaceImage: () => {
-    send({ type: 'pick-figure-image', purpose: 'replace' });
-  },
+  replaceImage,
   editDiagram,
   followLink: (target) => {
     // As Ctrl+click on the link does (ADR 0063).
@@ -1029,10 +1052,8 @@ objectPanel.addEventListener('keydown', (event) => {
 
 /** Shows the selected figure in the Properties tab, with the focus on its alt text. */
 function showFigure(): void {
-  inspector.show('object');
-  objectTab.refresh();
-  problemsTab.refresh();
-  objectPanel.querySelector<HTMLInputElement>('input[type="text"]:not(:disabled), input')?.focus();
+  // A picture that only decorates has no alt text; the focus is then on the box that says so.
+  showInProperties('.inspector-field > input:not(:disabled), .inspector-check > input');
 }
 const changes = createChangesBar(element('changes'), {
   next: () => {
@@ -1404,9 +1425,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       if (answer.kind === 'told') tell(answer.text);
       if (answer.kind === 'view') {
         offer(answer.text, 'Show Sort', 'Show the sort of the view in the Properties tab', () => {
-          inspector.show('object');
-          problemsTab.refresh();
-          objectTab.focus('.inspector-view-sort :is(select, button)');
+          showInProperties('.inspector-view-sort :is(select, button)');
         });
       }
     },

@@ -19,13 +19,14 @@ import { createMenuButton, type MenuEntry, type MenuSection } from '../shared/me
  * The top bar (ADRs 0027, 0029, 0105; item 271): one row, in the order of the mockup of item 245.
  * The block list; Strong, Emphasis, Code and Link; the middle; and at the right Export DOCX, Style
  * editor and the Inspector button. The middle is the lists, the Table menu, Figure, Code block and
- * the Contents menu, or with the cursor in a table the buttons of that table; a switch after the
- * marks, Text and Table, says which and goes between them (ADR 0200). A button shows whether its command is on at the cursor, and is
- * disabled with its reason when the command has no place there.
+ * the Contents menu, or the buttons of the table the cursor is in, or of the selected figure, diagram
+ * or view; a switch after the marks, such as Text and Table, says which and goes between them (ADR
+ * 0200). A button shows whether its command is on at the cursor, and is disabled with its reason
+ * when the command has no place there.
  *
  * The bar never wraps. When it is too narrow, groups fold in a fixed order: the document's buttons
  * into the More menu (`⋯`), then the middle from its end: the insert group into an Insert menu, and
- * the buttons of a table one by one. The block list, the marks and the switch never fold; in a bar
+ * the buttons of a table, figure, diagram or view one by one. The block list, the marks and the switch never fold; in a bar
  * too narrow for those the block list gets smaller.
  */
 interface ButtonSpec {
@@ -39,7 +40,16 @@ interface ButtonSpec {
   readonly command?: EditorCommand;
   /** A button that opens something, in place of running its command, which is then only checked. */
   readonly action?:
-    'add-column' | 'edit-link' | 'figure' | 'diagram' | 'export' | 'edit-styles' | 'edit-data';
+    | 'add-column'
+    | 'edit-link'
+    | 'figure'
+    | 'diagram'
+    | 'replace-image'
+    | 'export'
+    | 'edit-styles'
+    | 'edit-data';
+  /** A button of the selected view, of which the host says what it does and whether it can. */
+  readonly ofView?: ViewButton;
   /** The key, written for the title. */
   readonly key?: string;
   /** How the text is drawn, as in a word processor. */
@@ -49,7 +59,7 @@ interface ButtonSpec {
 }
 
 /** The groups of the bar, by name, in their order. */
-type GroupName = 'block' | 'marks' | 'lists' | 'insert' | 'table' | 'app';
+type GroupName = 'block' | 'marks' | 'lists' | 'insert' | BarPart | 'app';
 
 interface GroupSpec {
   readonly name: GroupName;
@@ -257,6 +267,73 @@ const TABLE_GROUP: GroupSpec = {
   ],
 };
 
+/** The width of the selected figure or diagram, the one it has being on. */
+const SIZES: readonly ButtonSpec[] = [
+  {
+    text: 'Full width',
+    label: 'Full width',
+    title: 'As wide as the text',
+    command: { type: 'set-figure', size: 'full' },
+    pressed: (context) => context.figure?.size === 'full',
+  },
+  {
+    text: 'Half width',
+    label: 'Half width',
+    title: 'Half as wide as the text',
+    command: { type: 'set-figure', size: 'half' },
+    pressed: (context) => context.figure?.size === 'half',
+  },
+];
+
+/** Goes to the field of the alt text in the Properties tab, its one home (ADR 0200). */
+const ALT_TEXT: ButtonSpec = {
+  text: 'Alt text…',
+  label: 'Alt text…',
+  title: 'What the picture shows, in the Properties tab',
+  action: 'figure',
+};
+
+const FIGURE_GROUP: GroupSpec = {
+  name: 'figure',
+  title: 'Figure',
+  folds: ['Alt text…', 'Half width', 'Full width', 'Replace image…'],
+  buttons: [
+    { text: 'Replace image…', label: 'Replace image…', action: 'replace-image' },
+    ...SIZES,
+    ALT_TEXT,
+  ],
+};
+
+const DIAGRAM_GROUP: GroupSpec = {
+  name: 'diagram',
+  title: 'Diagram',
+  folds: ['Alt text…', 'Half width', 'Full width', 'Edit diagram…'],
+  buttons: [
+    {
+      text: 'Edit diagram…',
+      label: 'Edit diagram…',
+      title: 'Edit the text the diagram is drawn from',
+      action: 'diagram',
+    },
+    ...SIZES,
+    ALT_TEXT,
+  ],
+};
+
+/** The buttons of a view; Lock is Unlock while it is locked. */
+const VIEW_GROUP: GroupSpec = {
+  name: 'view',
+  title: 'Table',
+  folds: ['Open data', 'Sort…', 'Filter…', 'Columns…', 'Unlock'],
+  buttons: [
+    { text: 'Unlock', label: 'Unlock', ofView: 'lock' },
+    { text: 'Columns…', label: 'Columns…', ofView: 'columns' },
+    { text: 'Filter…', label: 'Filter…', ofView: 'filter' },
+    { text: 'Sort…', label: 'Sort…', ofView: 'sort' },
+    { text: 'Open data', label: 'Open data', ofView: 'data' },
+  ],
+};
+
 const APP_GROUP: GroupSpec = {
   name: 'app',
   title: 'Document',
@@ -272,18 +349,37 @@ const APP_GROUP: GroupSpec = {
  * as they are on their way to other places, then the document's buttons, and then the middle from
  * its end (ADR 0200). The block list, the marks and the switch are not in it.
  */
-const FOLD_ORDER: readonly GroupName[] = ['app', 'insert', 'lists', 'table'];
+const FOLD_ORDER: readonly GroupName[] = [
+  'app',
+  'insert',
+  'lists',
+  'table',
+  'figure',
+  'diagram',
+  'view',
+];
 
 /**
  * What the cursor can be in that has buttons of its own in the middle of the bar (ADR 0200): the
  * name on the switch, by the kind that is kept with the choice.
  */
-export type BarPart = 'table';
-const PARTS: Readonly<Record<BarPart, string>> = { table: 'Table' };
+export type BarPart = 'table' | 'figure' | 'diagram' | 'view';
+const PARTS: Readonly<Record<BarPart, string>> = {
+  table: 'Table',
+  figure: 'Figure',
+  diagram: 'Diagram',
+  // A view draws a table, and is called one, as in the path bar.
+  view: 'Table',
+};
 
 /** The part of the bar for what the cursor is in, or undefined where the bar has only its own. */
-const partAt = (context: EditorContext): BarPart | undefined =>
-  context.inOneTable ? 'table' : undefined;
+function partAt(context: EditorContext): BarPart | undefined {
+  if (context.figure !== undefined) {
+    return context.figure.mermaid === undefined ? 'figure' : 'diagram';
+  }
+  if (context.viewSelected) return 'view';
+  return context.inOneTable ? 'table' : undefined;
+}
 
 /** The parts that were left for the buttons of text, as the webview kept them. */
 export function parseTextParts(value: unknown): readonly BarPart[] {
@@ -395,6 +491,19 @@ export interface HostGroup {
   readonly entries?: () => readonly MenuEntry[];
 }
 
+/** The buttons for a selected view (ADR 0200). */
+export type ViewButton = 'lock' | 'columns' | 'filter' | 'sort' | 'data';
+
+/** What a button of the selected view does now. */
+export interface ViewAction {
+  /** The name of the button, where it changes: Lock or Unlock. */
+  readonly label?: string;
+  readonly title: string;
+  /** Set when the button cannot be used; the title then says why. */
+  readonly off: boolean;
+  readonly run: () => void;
+}
+
 export interface ToolbarHost {
   /** The editor, or nothing while there is none. */
   editor(): StanzaEditor | undefined;
@@ -415,6 +524,10 @@ export interface ToolbarHost {
   figure(): void;
   /** Inserts a diagram, or edits the source of the selected one (item 268). */
   diagram(): void;
+  /** Asks for another image for the selected figure. */
+  replaceImage(): void;
+  /** What a button does for the selected view, or nothing when no view is selected. */
+  viewAction(button: ViewButton): ViewAction | undefined;
   /** Writes the DOCX of the document (ADR 0032). */
   exportDocx(): void;
   /** Opens the style editor. */
@@ -613,6 +726,8 @@ function commandAt(spec: ButtonSpec, context: EditorContext): EditorCommand | un
   if (spec.action === 'diagram' && context.figure?.mermaid !== undefined) {
     return { type: 'set-figure' };
   }
+  // Whether the size can change at all, as the one it has stays on.
+  if (spec.command?.type === 'set-figure') return { type: 'set-figure' };
   return spec.command;
 }
 
@@ -686,6 +801,11 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   let editable = true;
 
   const runSpec = (spec: ButtonSpec): void => {
+    if (spec.ofView !== undefined) {
+      const now = host.viewAction(spec.ofView);
+      if (now !== undefined && !now.off) now.run();
+      return;
+    }
     if (spec.action === 'add-column' && host.addColumn()) return;
     switch (spec.action) {
       case 'edit-link':
@@ -696,6 +816,9 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
         return;
       case 'diagram':
         host.diagram();
+        return;
+      case 'replace-image':
+        host.replaceImage();
         return;
       case 'export':
         host.exportDocx();
@@ -719,9 +842,18 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   const edits = (spec: ButtonSpec): boolean =>
     spec.action !== 'export' && spec.action !== 'edit-styles' && spec.action !== 'edit-data';
   const entry = (spec: ButtonSpec): MenuEntry => {
-    const made = entryOf(spec, host.editor(), () => {
+    const checkedEntry = entryOf(spec, host.editor(), () => {
       runSpec(spec);
     });
+    const view = spec.ofView === undefined ? undefined : host.viewAction(spec.ofView);
+    const made: MenuEntry =
+      view === undefined
+        ? checkedEntry
+        : {
+            ...checkedEntry,
+            label: view.label ?? spec.label,
+            ...(view.off ? { disabled: view.title } : { title: view.title }),
+          };
     return !editable && edits(spec)
       ? { ...made, disabled: 'The document is not editable yet.' }
       : made;
@@ -886,6 +1018,13 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   insertMenuGroup.append(insertMenu.button);
   insertMenuGroup.hidden = true;
   const table = build(TABLE_GROUP);
+  /** The groups for what the cursor is in, each named as its part (ADR 0200). */
+  const partGroups: readonly BuiltGroup[] = [
+    table,
+    build(FIGURE_GROUP),
+    build(DIAGRAM_GROUP),
+    build(VIEW_GROUP),
+  ];
 
   // The switch between the buttons of text and those of what the cursor is in (ADR 0200).
   let textParts: readonly BarPart[] | undefined;
@@ -945,7 +1084,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
 
   /** The groups that fold, in the order they fold. Host groups go first, in the order they came. */
   const hostGroups: BuiltGroup[] = [];
-  const barGroups: readonly BuiltGroup[] = [marks, lists, insertAll, table, app];
+  const barGroups: readonly BuiltGroup[] = [marks, lists, insertAll, ...partGroups, app];
   const byName = new Map<string, BuiltGroup>(barGroups.map((group) => [group.name, group]));
   const foldOrder = (): BuiltGroup[] => [
     ...hostGroups,
@@ -962,14 +1101,16 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
 
   /** Whether a group applies at the cursor, apart from folding. */
   const applies = (group: BuiltGroup): boolean => {
-    if (group === table) return shownPart() === 'table';
+    if (partGroups.includes(group)) return shownPart() === group.name;
     return (group !== lists && group !== insertAll) || shownPart() === undefined;
   };
   /** What a group has in the More menu: all of it, or its buttons that folded. */
   const foldedEntries = (group: BuiltGroup): readonly MenuEntry[] =>
     folded.has(group.name)
       ? group.entries()
-      : group.entries().filter((each) => isFolded(group, each.label));
+      : group.buttons
+          .filter(([, spec]) => isFolded(group, spec.label))
+          .map(([, spec]) => entry(spec));
 
   /** A form, whose table has no part in the bar (ADR 0200), can still be deleted from More. */
   const tableEntries = (): MenuSection[] => {
@@ -997,7 +1138,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     lists.element,
     insert.element,
     insertMenuGroup,
-    table.element,
+    ...partGroups.map((group) => group.element),
     middle,
     spacer,
     app.element,
@@ -1076,7 +1217,17 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     }
     for (const group of barGroups) {
       if (group.element.hidden) continue;
-      for (const [button, spec] of group.buttons) showButton(button, spec, editor);
+      for (const [button, spec] of group.buttons) {
+        const view = spec.ofView === undefined ? undefined : host.viewAction(spec.ofView);
+        if (view === undefined) {
+          showButton(button, spec, editor);
+          continue;
+        }
+        button.textContent = view.label ?? spec.text;
+        button.setAttribute('aria-label', view.label ?? spec.label);
+        button.title = view.title;
+        button.disabled = view.off;
+      }
     }
     refreshBlockList();
   };
@@ -1121,7 +1272,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
         lists.element,
         insert.element,
         insertMenuGroup,
-        table.element,
+        ...partGroups.map((group) => group.element),
       ]) {
         element.inert = !value;
       }

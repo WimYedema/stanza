@@ -18,6 +18,8 @@ import {
   type BarPart,
   type ProjectList,
   type Toolbar,
+  type ViewAction,
+  type ViewButton,
 } from './toolbar.js';
 
 const STYLES_TEXT = readFileSync(
@@ -61,7 +63,11 @@ const exportDocx = vi.fn<() => void>();
 const editStyles = vi.fn<() => void>();
 const editData = vi.fn<() => void>();
 const addColumn = vi.fn<() => boolean>(() => false);
+const replaceImage = vi.fn<() => void>();
+const viewAction = vi.fn<(button: ViewButton) => ViewAction | undefined>(() => undefined);
 const hostCalls = {
+  replaceImage,
+  viewAction,
   addColumn,
   editLink,
   figure,
@@ -224,6 +230,9 @@ describe('the buttons', () => {
       'insert',
       'insert-menu',
       'table',
+      'figure',
+      'diagram',
+      'view',
       'app',
       'more',
     ]);
@@ -938,5 +947,98 @@ describe('the part of the bar for a table (ADR 0200)', () => {
       expect(lists().styles.disabled).toBe(true);
       expect(lists().styles.selectedOptions[0]?.textContent).toBe(name);
     }
+  });
+
+  /** A page with a figure, a diagram and a view, selected by the place of its block. */
+  const showBlocks = (): void => {
+    editor.setDocument(
+      parseDocument(
+        '---\nstanza-format: 1\n---\n\n<!-- stanza: #fg00000001 -->\n![A pump](p.png)\n\n<!-- stanza: #dg00000001 alt="The flow" -->\n```mermaid\nflowchart LR\n```\n\n<!-- stanza: #vw00000001 -->\n```stanza-view\ndata: risks\n```\n',
+      ).document,
+    );
+  };
+  const FIGURE = { block: 0, offset: 0 };
+  const DIAGRAM = { block: 1, offset: 0 };
+  const VIEW = { block: 2, offset: 0 };
+  const texts = (name: string): (string | null)[] =>
+    [...group(name).querySelectorAll('button')].map((each) => each.textContent);
+
+  it('is that of a figure or a diagram when one is selected, with its size on (B-500)', () => {
+    showBlocks();
+    go(FIGURE);
+    expect(group('figure').hidden).toBe(false);
+    expect([group('lists'), group('insert'), group('table')].every((each) => each.hidden)).toBe(
+      true,
+    );
+    expect(part().textContent).toBe('Figure');
+    expect(texts('figure')).toEqual(['Replace image…', 'Full width', 'Half width', 'Alt text…']);
+    const [replace, full, half, alt] = group('figure').querySelectorAll('button');
+    expect([full?.ariaPressed, half?.ariaPressed]).toEqual(['true', 'false']);
+    expect(full?.disabled).toBe(false);
+    half?.click();
+    shown.refresh();
+    expect(editor.getContext().figure).toMatchObject({ size: 'half', alt: 'A pump' });
+    expect([full?.ariaPressed, half?.ariaPressed]).toEqual(['false', 'true']);
+    replace?.click();
+    expect(replaceImage).toHaveBeenCalledOnce();
+    figure.mockClear();
+    alt?.click();
+    expect(figure).toHaveBeenCalledOnce();
+
+    go(DIAGRAM);
+    expect(part().textContent).toBe('Diagram');
+    expect(group('figure').hidden).toBe(true);
+    expect(texts('diagram')).toEqual(['Edit diagram…', 'Full width', 'Half width', 'Alt text…']);
+    diagram.mockClear();
+    group('diagram').querySelector('button')?.click();
+    expect(diagram).toHaveBeenCalledOnce();
+  });
+
+  it('remembers the choice of Text for each kind on its own', () => {
+    showBlocks();
+    go(FIGURE);
+    text().click();
+    expect(group('figure').hidden).toBe(true);
+    expect(group('insert').hidden).toBe(false);
+    go(DIAGRAM);
+    expect(group('diagram').hidden).toBe(false);
+    go(FIGURE);
+    expect(group('figure').hidden).toBe(true);
+    expect(parseTextParts(['figure', 'diagram', 'view'])).toEqual(['figure', 'diagram', 'view']);
+  });
+
+  it('is that of a view when one is selected, as the host says what it can do (B-501)', () => {
+    const run = vi.fn<(button: ViewButton) => void>();
+    let label = 'Unlock';
+    viewAction.mockImplementation((name) => ({
+      ...(name === 'lock' ? { label } : {}),
+      title: `About ${name}`,
+      off: name === 'filter',
+      run: () => {
+        run(name);
+      },
+    }));
+    showBlocks();
+    go(VIEW);
+    expect(part().textContent).toBe('Table');
+    expect(texts('view')).toEqual(['Unlock', 'Columns…', 'Filter…', 'Sort…', 'Open data']);
+    const buttons = [...group('view').querySelectorAll('button')];
+    expect(buttons.map((each) => each.disabled)).toEqual([false, false, true, false, false]);
+    expect(buttons[2]?.title).toBe('About filter');
+    for (const each of buttons) each.click();
+    expect(run.mock.calls.flat()).toEqual(['lock', 'columns', 'sort', 'data']);
+    label = 'Lock';
+    shown.refresh();
+    expect(texts('view')[0]).toBe('Lock');
+    expect(buttons[0]?.ariaLabel).toBe('Lock');
+
+    // Folded, they are in More with the same names and reasons.
+    Object.defineProperty(toolbar, 'clientWidth', { configurable: true, get: () => 60 });
+    Object.defineProperty(toolbar, 'scrollWidth', { configurable: true, get: () => 600 });
+    shown.fit();
+    const folded = menuOf(toolbar, 'More actions');
+    expect(folded.map(labelOf)).toEqual(expect.arrayContaining(['Lock', 'Columns…', 'Open data']));
+    expect(entry(folded, 'Filter…').title).toContain('About filter');
+    viewAction.mockImplementation(() => undefined);
   });
 });
