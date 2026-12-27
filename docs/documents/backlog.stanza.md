@@ -767,6 +767,115 @@ Fixed: the item becomes a paragraph, as from a list that is not in another.
 
 Found on 27-12-2026 by a stress test of 0.8.0.
 
+<!-- stanza: #50h5yfqf03 -->
+## Theme: Everything in the editor
+
+What an author can still only do on the command line, in a YAML file or in the Markdown, from an inventory of 2026-12-27 asked by the product owner, who put the first six items in release 0.9.0 on the same day. Groups in the document list are B-194 and B-201. Building with a chosen date, version or folder, and `stanza migrate`, stay on the command line, as they are for scripts or used once. The inventory was made from the code, not by trying each feature.
+
+<!-- stanza: #37v03am56b -->
+### B-523: Allow comments in Word for the web from the editor
+
+- size: S
+- release: 0.9.0
+
+An author can push a document to a SharePoint folder from the Review tab, but Word for the web cannot comment on it until `review-protection: none` is written in `stanza.yaml` by hand (ADR 0085). Offer the choice where the author pushes, in words that say what it does: reviewers can comment in the browser, and can then also change the text. The project keeps the choice, so that a save and a build follow it too.
+
+<!-- stanza: #j3xmx53v4y -->
+### B-524: Set the column widths of a table in the editor
+
+- size: M
+- release: 0.9.0
+
+The `widths` of a table are only set in its annotation. The editor keeps them when columns are added, moved or removed, but has no way to set them. Give the columns their widths on the table itself, with the exact numbers and a way back to automatic widths in the Properties tab. Widths stay shares of the table, as in the file.
+
+<!-- stanza: #x1zmsr47ge -->
+### B-525: Choose the depth of a table of contents
+
+- size: S
+- release: 0.9.0
+
+Table of contents always inserts one with `depth: 2`, and the Properties tab only shows its source. Choose there how many levels of headings it lists, from 1 to 6.
+
+<!-- stanza: #47by0xkj3b -->
+### B-526: Add, rename and remove page layouts in the style editor
+
+- size: M
+- release: 0.9.0
+
+The style editor changes the page templates that a stylesheet has, but cannot add one, so a second layout starts in the YAML. Add a layout, as a copy of another; rename one, with the documents and the project default that name it; and remove one that nothing uses, or say what uses it.
+
+<!-- stanza: #51jen8ratb -->
+### B-527: Import a cover from a Word template in the editor
+
+- size: M
+- release: 0.9.0
+
+`stanza import cover` (ADR 0094) has no command in VS Code. Offer it in the Command Palette and in the style editor, where covers are made: pick the `.dotx` or `.docx`, name the new layout, see what could not be carried over, and open the layout that was made.
+
+<!-- stanza: #pd9eshryxp -->
+### B-528: The project settings in a form
+
+- size: M
+- release: 0.9.0
+
+Edit in a form what is now only written in `stanza.yaml`: the title of the project, its stylesheet, the default authors, classification and page layout, the declared document properties (`metadata-fields`) and the link schemes. A change keeps the comments and the layout of the file and can be undone, as in the data editor. The design says where the form is and how it is found from a document. The setting of B-523 is shown there too.
+
+<!-- stanza: #nj5fwy2jfy -->
+### B-529: Set the levels of checks, and suppress a check where it is found
+
+- size: M
+
+The levels in `checks`, and `suppress` on a block, a style or a page layout (ADRs 0110, 0130 and 0144), are only written by hand. From a problem in the Problems tab or in the style editor, set the level of its check for the project, or suppress it at that place with a reason. List what is suppressed, so that it can be taken back.
+
+<!-- stanza: #w64a7vzhf2 -->
+### B-530: Start, change and remove record types in the data editor
+
+- size: M
+
+A record type starts from a table or from sections. The data editor edits its fields, but not the type itself. Add a record type with nothing to begin from; change its label, its key and the field that references show (`shows`), and its name with all that uses it; and remove one, after showing what uses it.
+
+<!-- stanza: #7nswjr0s8g -->
+### B-531: Set up a document type completely in the data editor
+
+- size: M
+
+The data editor edits the sections of a document type and shows the rest. Add and remove a document type, and set its record type, its file name and the records in its sections (ADRs 0109 and 0118), with what a change does to the documents of the type shown before it is kept.
+
+<!-- stanza: #dkdq75javx -->
+### B-532: Rename, remove and set up data sets in the data editor
+
+- size: M
+
+The data editor adds a data set but cannot change one. Rename a set, with the views that show it; remove one, after showing what uses it; set the separator and the decimal mark of a CSV file; and choose whether Stanza writes the file (`owned`, ADR 0112), saying first that it is then written in its normal form.
+
+<!-- stanza: #bnsmeq4eq7 -->
+### B-533: The words and formats of the whole stylesheet in the style editor
+
+- size: M
+
+These parts of a stylesheet have no place in the style editor: the word, separator and position of captions, and the case of the word in a reference; the words for chapter and section; how numbers, dates, yes and no and an empty value are written; the colours of diagrams by role; and whether a table of contents has page numbers.
+
+<!-- stanza: #fasa30brpt -->
+### B-534: Rename styles, and rename and remove colours and fonts
+
+- size: M
+
+A style can be added and deleted in the style editor, but not renamed. A colour or a font can only be added and changed, as ADR 0050 decided. Rename each with everything that names it, in the stylesheet, the documents and the record types, and remove a colour or font that nothing uses. This needs an ADR that refines ADR 0050.
+
+<!-- stanza: #w01p9x0cmn -->
+### B-535: The language of a code block, and a view whose rows stay out of the file
+
+- size: S
+
+Two settings that only the Markdown has, for the Properties tab: the language of a code block that is there already, which can now only be typed after the backticks of a new one; and `written: false` on a view, which keeps its rows out of the file (ADR 0150).
+
+<!-- stanza: #72rj4kc76y -->
+### B-536: The commands for the whole project in VS Code
+
+- size: M
+
+The editor formats, assigns IDs, fixes reference paths and lists hints for one document or one link at a time. Offer each for the whole project, as `stanza format`, with `--assign-ids` and `--fix-references`, and `stanza hints` do, and accept the problems found now as the baseline, as `stanza validate --update-baseline` does (ADR 0110). Say how many files change before they do.
+
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
 
