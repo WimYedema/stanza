@@ -129,7 +129,7 @@ Keep the valve closed.
 Keep the valve closed.
 
 - 7a: The first line is in capitals, the second in small capitals.
-- 7b: Copy both lines and paste them as text only: they read "Keep the valve closed.", with one capital.
+- 7b: Give both lines the style Normal: they read "Keep the valve closed.", with one capital. Undo it with Ctrl+Z. (Pasted as text only they are in capitals, which is how Word copies them.)
 
 <!-- stanza: #7ntteneade -->
 # Lines that stand together

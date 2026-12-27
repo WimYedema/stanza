@@ -489,7 +489,7 @@ Expected: the five kinds of note are drawn in their frames, and the warning in t
 - release: 0.8.0
 - items: B-99, B-206, B-208, B-236, B-345, B-348, B-361, B-408, B-431, B-463, B-472
 - where: Word desktop
-- result: Not run
+- result: Passed
 
 Setup has built it: `samples\build\documents\word-check.docx`. Every look of the release that Word draws is in this one file.
 
@@ -497,3 +497,5 @@ Setup has built it: `samples\build\documents\word-check.docx`. Every look of the
 1. Open it in Word online too, and note only what differs.
 
 Expected: yes to every question.
+
+Result: run by the product owner on 2026-12-27. Everything was as expected but 7b: the two lines, pasted as text only, read "KEEP THE VALVE CLOSED." twice. That is Word and not Stanza: the DOCX holds "Keep the valve closed." for both, and only their styles have the capitals (ADR 0186). The question expected the wrong thing. It now asks to give the lines the style Normal, which shows the letters that the file holds.
