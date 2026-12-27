@@ -36,7 +36,7 @@ import {
 } from '@stanza/css';
 import { styleOf } from './block-styles.js';
 import { captionText, editorNumbers, numberedCaptions } from './captions.js';
-import { alignClasses } from './column-align.js';
+import { BESIDE_GROUP_CLASS, alignClasses } from './column-align.js';
 import { DRAWN_CLASS } from './drawn.js';
 import { drawGlossary, type EditorTerm } from './glossary.js';
 import { STANZA_BLOCK_CLASS } from './schema.js';
@@ -370,7 +370,7 @@ function drawView(
       beside.setAttribute('rowspan', String(group.rows));
       line.append(beside);
       groups.push(beside);
-    }
+    } else if (drawn.group?.as === 'cells') line.classList.add(BESIDE_GROUP_CLASS);
     const cells = row.cells.map((lines, index) =>
       cell(drawn.layout === 'key-value' && index === 0 ? 'th' : 'td', lines, row.styles?.[index]),
     );

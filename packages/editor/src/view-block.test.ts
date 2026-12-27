@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RESERVED_TABLE_STYLE, type RecordSource } from '@stanza/core';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
 import { GROUP_CELL_CLASS, GROUP_ROW_CLASS, tableClass } from '@stanza/css';
+import { columnAlignCss } from './column-align.js';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
 import {
   VIEW_PROBLEM_CLASS,
@@ -137,6 +138,26 @@ describe('a view in the editor (ADR 0111)', () => {
       ['Fire', '• Alarms / • Sprinklers'],
     ]);
     expect(view()?.querySelector(`.${GROUP_CELL_CLASS}`)?.getAttribute('rowspan')).toBe('2');
+  });
+
+  it('aligns the same column in every row beside a merged cell (B-507)', () => {
+    open(() => ({
+      ...GRID,
+      align: ['default', 'right'],
+      group: {
+        label: 'Status',
+        as: 'cells',
+        groups: [{ cell: ['open'], heading: 'Status: open', rows: 2 }],
+      },
+    }));
+    const sheet = document.createElement('style');
+    sheet.textContent = columnAlignCss();
+    document.head.append(sheet);
+    const right = [...(view()?.querySelectorAll('th, td') ?? [])]
+      .filter((cell) => getComputedStyle(cell).textAlign === 'right')
+      .map((cell) => [...cell.querySelectorAll('p')].map((line) => line.textContent).join(' / '));
+    sheet.remove();
+    expect(right).toEqual(['Cost', '1,200.5', '• Alarms / • Sprinklers']);
   });
 
   it('opens the source of a record from its row', () => {

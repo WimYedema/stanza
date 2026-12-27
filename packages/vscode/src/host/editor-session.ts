@@ -99,7 +99,7 @@ export class EditorSession {
   private readonly queue = new WorkQueue((line) => {
     this.log.appendLine(line);
   });
-  /** The text of the document after the last change that came from the webview. */
+  /** The text that the webview has, as it last sent or got it; undefined when that is not known. */
   private fromWebview: string | undefined;
   private shown: Shown = 'nothing';
   /** A block to scroll to once the editor is shown. */
@@ -915,6 +915,9 @@ export class EditorSession {
         text: review.text,
         ...(mark ? {} : { mark: false }),
       });
+      // The webview has this text now. The event that says the file is not saved yet follows with
+      // the same text, and sending it again would take back what the page did meanwhile (B-505).
+      this.fromWebview = text;
       await this.round.post(undefined, false);
     } else await this.sendInit();
   }

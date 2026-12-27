@@ -568,7 +568,9 @@ describe('document properties', () => {
       });
       expect(replies().at(-1)).toMatchObject({ ok: false, text: concurrent });
       expect(world.text).toBe(concurrent);
-      expect(world.posted).toContainEqual({ type: 'external-text', text: concurrent, mark: false });
+      // It is sent once, as a change from outside, so the page marks it (B-505).
+      const texts = (world.posted as HostMessage[]).filter((each) => each.type === 'external-text');
+      expect(texts).toEqual([{ type: 'external-text', text: concurrent }]);
     } finally {
       spy.mockRestore();
     }
@@ -1099,6 +1101,18 @@ describe('undo of a table that became data (B-489)', () => {
     expect(world.text).toContain('type="pump"');
     return world.text;
   };
+
+  it('sends the page the new text once, also when VS Code says that it is not saved (B-505)', async () => {
+    const typed = await made();
+    tellDirty();
+    // The queue is empty once a later message is answered.
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted().at(-1)).toMatchObject({ type: 'init' });
+    });
+    const texts = posted().filter((message) => message.type === 'external-text');
+    expect(texts).toEqual([expect.objectContaining({ text: typed })]);
+  });
 
   it('takes back the file of its type with Ctrl+Z, and writes it again on a redo', async () => {
     const typed = await made();
