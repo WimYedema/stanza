@@ -279,6 +279,62 @@ describe('the Hints tab and text from outside (ADR 0152)', () => {
   });
 });
 
+describe('typing that the host does not have yet (B-509)', () => {
+  const TEXT = `${SOURCE}\nFirst.\n\nLast.\n`;
+  /** Types at the end of the last paragraph, as the editor does with a key. */
+  const type = (text: string): void => {
+    const page = document.querySelector('.ProseMirror') as unknown as {
+      editor: { commands: { insertContentAt: (at: number, text: string) => void }; state: State };
+    };
+    page.editor.commands.insertContentAt(page.editor.state.doc.content.size - 1, text);
+  };
+  interface State {
+    readonly doc: { readonly content: { readonly size: number } };
+  }
+  const page = (): string => document.querySelector('.ProseMirror')?.textContent ?? '';
+
+  it('stays when another paragraph changes outside, and is sent with that change', async () => {
+    const { sent, receive, paint } = await startWebview();
+    receive(init(TEXT));
+    paint();
+    type(' Typed');
+    receive({ type: 'external-text', text: TEXT.replace('First.', 'Changed.') });
+    expect(page()).toContain('Changed.');
+    expect(page()).toContain('Last. Typed');
+    await vi.waitFor(() => {
+      expect(sent).toContainEqual({
+        type: 'change',
+        text: TEXT.replace('First.', 'Changed.').replace('Last.', 'Last. Typed'),
+      });
+    });
+  });
+
+  it('goes to the host before an Undo, which the host does then', async () => {
+    const { sent, receive, paint } = await startWebview();
+    receive(init(TEXT));
+    paint();
+    type(' Typed');
+    const press = (): boolean =>
+      document.querySelector('.ProseMirror')?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'z',
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      ) ?? true;
+    press();
+    const steps = sent.filter(({ type: kind }) => kind === 'change' || kind === 'history');
+    expect(steps).toEqual([
+      { type: 'change', text: TEXT.replace('Last.', 'Last. Typed') },
+      { type: 'history', step: 'undo' },
+    ]);
+    // With nothing to send, the key is left to VS Code.
+    press();
+    expect(sent.filter(({ type: kind }) => kind === 'history')).toHaveLength(1);
+  });
+});
+
 describe('what the host sends about the project', () => {
   const FIGURE = `${SOURCE}\n<!-- stanza: #fffffffff1 -->\n![Pump](p.png)\n`;
   const VIEW = `${SOURCE}\n<!-- stanza: #vvvvvvvvv1 .table-grid -->\n\`\`\`stanza-view\ndata: risks\n\`\`\`\n`;

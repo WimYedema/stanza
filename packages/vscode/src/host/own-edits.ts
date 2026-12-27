@@ -30,6 +30,25 @@ export async function applyOwnEdit(
   }
 }
 
+/** The text each file gets when the rows of its views are written with a save (ADR 0120). */
+const savedRows = new Map<string, string>();
+
+/** Notes the text that a save gives a file with the rows of its views, before VS Code makes the edit. */
+export function noteSavedRows(uri: vscode.Uri, after: string): void {
+  savedRows.set(uri.toString(), after);
+}
+
+/**
+ * Whether a change that VS Code tells of is the rows of the views, written with a save (B-513):
+ * Stanza's own edit, which the author did not ask for at that place, so the cursor stays (ADR 0202).
+ */
+export function isSavedRows(document: vscode.TextDocument): boolean {
+  const key = document.uri.toString();
+  if (savedRows.get(key) !== normalized(document.getText())) return false;
+  savedRows.delete(key);
+  return true;
+}
+
 /** Whether a change that VS Code tells of is Stanza's own: it tells of one while it applies it. */
 export const isOwnEdit = (document: vscode.TextDocument): boolean =>
   applying.get(document.uri.toString())?.includes(normalized(document.getText())) === true;

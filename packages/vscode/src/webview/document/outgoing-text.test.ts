@@ -50,6 +50,17 @@ describe('OutgoingText (item 242)', () => {
     expect(worked).toBe(2);
   });
 
+  it('tells what the host does not have yet, and the text that it has (B-509)', () => {
+    outgoing.text = 'a';
+    expect(outgoing.unsent).toBeUndefined();
+    edit('ab');
+    expect(outgoing.unsent).toEqual({ base: 'a', text: 'ab' });
+    outgoing.flush();
+    expect(outgoing.unsent).toBeUndefined();
+    edit('abc');
+    expect(outgoing.unsent).toEqual({ base: 'ab', text: 'abc' });
+  });
+
   it('drops an edit that waits when a newer text comes from outside', () => {
     edit('mine');
     outgoing.text = 'from the host';

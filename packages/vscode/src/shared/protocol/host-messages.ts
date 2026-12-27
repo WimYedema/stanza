@@ -120,9 +120,15 @@ export type HostMessage =
     }
   /**
    * The document changed in another way, for example by Git or in the text editor. The blocks that
-   * are new or different are marked unless `mark` is false, as for an undo or a redo (ADR 0062).
+   * are new or different are marked unless `mark` is false, as for an undo or a redo (ADR 0062). The
+   * cursor goes to the change (ADR 0056), or stays in its text with `cursor: 'stay'` (ADR 0202).
    */
-  | { readonly type: 'external-text'; readonly text: string; readonly mark?: boolean }
+  | {
+      readonly type: 'external-text';
+      readonly text: string;
+      readonly mark?: boolean;
+      readonly cursor?: 'stay';
+    }
   | { readonly type: 'stylesheet'; readonly text: string }
   /**
    * The images of the covers and title blocks as data URLs, by their path in the project (ADR 0089,
@@ -340,11 +346,17 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       return defaults === undefined ? undefined : { type: 'defaults', defaults };
     }
     case 'external-text': {
-      const { text, mark } = value;
+      const { text, mark, cursor } = value;
       if (typeof text !== 'string' || (mark !== undefined && typeof mark !== 'boolean')) {
         return undefined;
       }
-      return { type: 'external-text', text, ...(mark !== undefined ? { mark } : {}) };
+      if (cursor !== undefined && cursor !== 'stay') return undefined;
+      return {
+        type: 'external-text',
+        text,
+        ...(mark !== undefined ? { mark } : {}),
+        ...(cursor !== undefined ? { cursor } : {}),
+      };
     }
     case 'stylesheet': {
       const text = value['text'];

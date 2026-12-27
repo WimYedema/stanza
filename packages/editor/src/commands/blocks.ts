@@ -15,7 +15,13 @@ import {
 } from '@stanza/core';
 import type { Node as EditorNode, NodeType } from '@tiptap/pm/model';
 import { liftListItem, sinkListItem, wrapInList } from '@tiptap/pm/schema-list';
-import { NodeSelection, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
+import {
+  NodeSelection,
+  Selection,
+  TextSelection,
+  type EditorState,
+  type Transaction,
+} from '@tiptap/pm/state';
 import { afterBlockAndCaption } from '../captions.js';
 import { noteAt } from '../notes.js';
 import { headingRecords } from '../records-source.js';
@@ -257,7 +263,8 @@ export function planList(state: EditorState, kind: 'bulleted' | 'numbered'): Pla
     if (combined === undefined) combined = tr;
     else {
       for (const next of tr.steps) combined.step(next);
-      combined.setSelection(tr.selection);
+      // The same document, but not the same object, which a selection must point at (B-520).
+      combined.setSelection(Selection.fromJSON(combined.doc, tr.selection.toJSON()));
     }
     current = current.apply(tr);
   }

@@ -583,6 +583,157 @@ In a view with merged group cells (ADR 0184), the numbers of a group's first row
 
 Found on 27-12-2026, while the acceptance test of 0.8.0 was written.
 
+<!-- stanza: #e519s4rfks -->
+### B-508: The first words typed after opening a document are lost by a save at once
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-27
+
+In VS Code, words typed first in a document that was just opened, with Ctrl+S within a third of a second, were gone from the page, from the file and from Undo. When VS Code tells that the file is not saved yet, the host sent the page the text of the document again, as in B-505, which did not cover the text that a page starts with.
+
+Fixed: the host keeps the text that it opens the page with too, and does not send it again.
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
+<!-- stanza: #v9pym0dprk -->
+### B-509: Undo just after typing takes back too much, and a change from outside drops the last letters
+
+- size: M
+- release: 0.8.0
+- done: 2026-12-27
+
+The page sends what is typed a third of a second after the last key. Ctrl+Z before that undid the step before the typing, and the typed words were lost without a Redo. A change of the file from outside in that time dropped the letters typed last.
+
+Fixed: Undo and Redo first send what was typed. A text from outside is joined with it, line by line, and the cursor stays where the author types (ADR 0202).
+
+Two cases stay. When the same paragraph changes outside, the text from outside wins. When the page has just sent its text while the file changes, within some milliseconds, the text of the page wins.
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
+<!-- stanza: #5q3jhfpe4n -->
+### B-510: A table pasted without header cells damages the document
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-27
+
+A table from Excel, or cells copied in Stanza itself, has no header cells. Pasted in a text, it became a table without a header row, which was saved as another table than the page showed.
+
+Fixed: the first row of every table is its header row, and no other row has header cells, whatever edit made the table. The columns keep one width, alignment and space to fill in each.
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
+<!-- stanza: #1k81fyttqd -->
+### B-511: A selection from the text above a table into its rows damages the table
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-27
+
+Typing over such a selection, or deleting it, took the header row away and left the rows below it, as in B-510.
+
+Fixed with B-510: the first row that is left becomes the header row.
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
+<!-- stanza: #49k55ckfwd -->
+### B-512: A document does not open after a column is added to a table with alignment
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-27
+
+* Column and − Column changed the cells, but not the `widths`, `align` and `fill` of the table, which have one value for each column. The file was then refused when it was opened again.
+
+Fixed: the values follow their columns. A new column has no alignment and no space to fill in, and a width like the others.
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
+<!-- stanza: #493v1jz8zv -->
+### B-513: A save that writes the rows of a view moves the cursor to that view
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-27
+
+With a view in the document whose rows were out of date, Ctrl+S put the cursor at the view (ADR 0056, ADR 0120). What was typed next was ignored, and the page said that the document was changed from outside.
+
+Fixed: the cursor stays, and nothing is marked, since Stanza wrote the rows itself (ADR 0202).
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
+<!-- stanza: #2hjwmg6mgd -->
+### B-514: Lines pasted over selected cells with the header row stop every save
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-27
+
+The page then said that the content cannot be saved, and nothing typed after it was saved.
+
+Fixed with B-510: the table keeps its header row.
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
+<!-- stanza: #maz5s6v10t -->
+### B-515: An empty list item in a table cell makes the file refused
+
+- size: S
+
+An empty item of a list in a cell is saved in a way that is refused when the document is opened: "The body of a stanza-table must be one bullet list of rows".
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
+<!-- stanza: #ms861g76ba -->
+### B-516: A link directly after an exclamation mark is read as an image
+
+- size: S
+
+`Stop!` followed at once by a link is written as `Stop![see](address)`, which is the Markdown of an image. The file is then refused. The `!` has to be escaped.
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
+<!-- stanza: #zh1sync00y -->
+### B-517: A web address with a quote, a bar or a backslash is not written in normal form
+
+- size: S
+
+An address with `"`, `|`, `<` or a backquote is saved as typed, and as `%22` and so on by the next format, so the document is offered "Format and open". One that ends in a backslash breaks its link.
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
+<!-- stanza: #kyhw2w7y7t -->
+### B-518: A code block in a table cell stops every save
+
+- size: S
+
+A code block can still come into a cell, through a list with one in it. The page then says that a table cell holds no code blocks, and does not save. Code block can also fail without a message on a paragraph that holds more than text.
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
+<!-- stanza: #6dtn4h2cnj -->
+### B-519: A document titled CON, or in another script, gets a file name that does not work
+
+- size: S
+
+A document titled "CON" gets the file `con.stanza.md`, a name that Windows keeps for itself; not checked on Windows. Titles without Latin letters or digits all give `document.stanza.md`, so the second one is refused.
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
+<!-- stanza: #41pbvny4ef -->
+### B-520: The list button does nothing in a list in a list
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-27
+
+Bulleted list or Numbered list, pressed on an item of the same kind in a list in a list, failed with an error that only the console showed, and nothing happened.
+
+Fixed: the item becomes a paragraph, as from a list that is not in another.
+
+Found on 27-12-2026 by a stress test of 0.8.0.
+
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
 

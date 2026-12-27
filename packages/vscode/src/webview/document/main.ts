@@ -56,6 +56,7 @@ import { measureActions } from './measure.js';
 import { FigureImages } from './figure-images.js';
 import { ProjectRecords } from './project-records.js';
 import { StartupTiming } from './startup-timing.js';
+import { mergedText } from './merged-text.js';
 import { OutgoingText } from './outgoing-text.js';
 import { chosenStyle, editStylesMessage } from './style-at-cursor.js';
 import { inlineDiagnostics } from './inline-diagnostics.js';
@@ -1505,6 +1506,16 @@ function reportDropped(dropped: readonly DroppedImage[] | undefined): void {
   say(text);
 }
 
+/** A text from the host with the typing that it does not have yet, when both can be kept. */
+function withUnsent(text: string): Document | undefined {
+  const unsent = outgoing.unsent;
+  if (unsent === undefined) return undefined;
+  const merged = mergedText(unsent.base, unsent.text, text);
+  if (merged === undefined) return undefined;
+  const parsed = parseDocument(merged);
+  return parsed.diagnostics.length > 0 ? undefined : parsed.document;
+}
+
 /** A new text of the document from outside: undone, redone, or changed by another editor or tool. */
 function externalText(message: Extract<HostMessage, { type: 'external-text' }>): void {
   if (editor === undefined) return;
@@ -1513,21 +1524,25 @@ function externalText(message: Extract<HostMessage, { type: 'external-text' }>):
     refuse('This file cannot be edited visually', parsed.diagnostics.map(reasonOf), false);
     return;
   }
-  // The text that came in is newer than anything that was waiting to be sent.
+  // What was typed and not sent yet stays, unless the text that came in changed the same lines (B-509).
+  const document = withUnsent(message.text) ?? parsed.document;
+  const typing = document !== parsed.document;
   outgoing.cancel();
-  const change = editor.setDocument(parsed.document, {
-    // A change made in an unlocked view leaves the author there (ADR 0191).
-    cursor: unlocked.hasFocus() ? 'stay' : 'at-change',
+  const change = editor.setDocument(document, {
+    // A change made in an unlocked view leaves the author there (ADR 0191), as one that comes
+    // while they type does, and the rows of the views that a save writes (ADR 0202).
+    cursor: typing || message.cursor === 'stay' || unlocked.hasFocus() ? 'stay' : 'at-change',
     markChanges: message.mark !== false,
   });
   removedFromOutside += change.removed;
   showChanges();
   showThreads();
   outgoing.text = serializeDocument(parsed.document);
-  pages.update({ document: parsed.document });
-  metadata.update({ meta: parsed.document.meta }, true);
+  if (typing) outgoing.change(serializeDocument(document));
+  pages.update({ document });
+  metadata.update({ meta: document.meta }, true);
   refreshProperties();
-  if (project.setDocumentType(parsed.document.meta.type)) refreshRecords();
+  if (project.setDocumentType(document.meta.type)) refreshRecords();
   if (settingUp) say('');
   settingUp = false;
   writeAskedProperty();
@@ -1851,6 +1866,14 @@ document.addEventListener(
     const key = event.key.toLowerCase();
     if ((event.ctrlKey || event.metaKey) && !event.altKey && (key === 'z' || key === 'y')) {
       event.preventDefault();
+      // What was just typed is a step of its own, which the host must have before it undoes one
+      // (B-509). So the key does not go to VS Code, and the host undoes after the edit it is sent.
+      const inText = event.target instanceof Element && element('editor').contains(event.target);
+      if (ready && inText && !unlocked.hasFocus() && outgoing.unsent !== undefined) {
+        event.stopPropagation();
+        outgoing.flush();
+        send({ type: 'history', step: key === 'z' && !event.shiftKey ? 'undo' : 'redo' });
+      }
     }
   },
   true,

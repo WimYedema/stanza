@@ -722,6 +722,18 @@ describe('lists', () => {
     expect(off.next.doc.childCount).toBe(2);
   });
 
+  it('takes an item out of a list in a list (B-520)', () => {
+    const list = (...content: object[]) => ({
+      type: 'bulletList',
+      content: [{ type: 'listItem', content }],
+    });
+    const doc = build(list(paragraph('One'), list(paragraph('Two'))));
+    const off = run(select(doc, 'Two'), { type: 'toggle-list', kind: 'bulleted' });
+    expect(off.result).toEqual({ ok: true });
+    expect(off.next.doc.lastChild?.type.name).toBe('paragraph');
+    expect(off.next.doc.lastChild?.textContent).toBe('Two');
+  });
+
   it('changes the kind of a list, unless the new style cannot carry the marks', () => {
     const plain = build(bullets(item(paragraph('One'))));
     const changed = run(select(plain, 'One'), { type: 'toggle-list', kind: 'numbered' });

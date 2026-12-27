@@ -1,4 +1,10 @@
-import { Selection, type EditorState, type Transaction } from '@tiptap/pm/state';
+import {
+  NodeSelection,
+  Selection,
+  TextSelection,
+  type EditorState,
+  type Transaction,
+} from '@tiptap/pm/state';
 import type { Node } from '@tiptap/pm/model';
 
 /**
@@ -38,6 +44,38 @@ export function moveToPosition(state: EditorState, pos: number): Transaction {
   const { doc } = state;
   const at = Math.max(0, Math.min(pos, doc.content.size));
   return state.tr.setSelection(Selection.near(doc.resolve(at), -1)).scrollIntoView();
+}
+
+/**
+ * A transaction that puts a selection of `before` back on the same text in the document that took
+ * its place (ADR 0202): what stands before the change keeps its place, and what stands after it
+ * moves along. In the changed part itself the cursor goes to `position`, as near as it can. It does
+ * not scroll, since the author did not move.
+ */
+export function moveWithText(
+  selection: Selection,
+  before: Node,
+  state: EditorState,
+  position: EditorPosition,
+): Transaction {
+  const { doc } = state;
+  const start = before.content.findDiffStart(doc.content) ?? before.content.size;
+  const end = before.content.findDiffEnd(doc.content);
+  const moved = end === null ? 0 : end.b - end.a;
+  // The common start and the common end may overlap, as in "aa" becoming "aaa".
+  const after = end === null ? start : Math.max(end.a, start, start - moved);
+  const place = (pos: number): number | undefined =>
+    pos <= start ? pos : pos >= after ? pos + moved : undefined;
+  const anchor = place(selection.anchor);
+  const head = place(selection.head);
+  if (anchor === undefined || head === undefined) {
+    return state.tr.setSelection(moveTo(state, position).selection);
+  }
+  const node = doc.nodeAt(anchor);
+  if (selection instanceof NodeSelection && node !== null && NodeSelection.isSelectable(node)) {
+    return state.tr.setSelection(NodeSelection.create(doc, anchor));
+  }
+  return state.tr.setSelection(TextSelection.between(doc.resolve(anchor), doc.resolve(head)));
 }
 
 /** A transaction that puts the cursor at a position, or as near to it as the document allows. */

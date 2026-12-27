@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import type { HostMessage } from '../shared/protocol.js';
 import { replaceText } from './declare-variant.js';
+import { noteSavedRows } from './own-edits.js';
 import { ProjectDiagnostics } from './project-diagnostics.js';
 import {
   changeDocument,
@@ -1157,5 +1158,51 @@ describe('undo of a table that became data (B-489)', () => {
       expect(world.warnings.at(-1)).toContain('types/pump.yaml changed since');
     });
     expect(world.files.has(TYPE)).toBe(true);
+  });
+});
+
+describe('typing and a text from the host at the same time', () => {
+  const started = async (): Promise<void> => {
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted().at(-1)).toMatchObject({ type: 'init' });
+    });
+  };
+  const texts = (): HostMessage[] => posted().filter(({ type }) => type === 'external-text');
+
+  it('sends nothing for the save of a document that was just opened (B-508)', async () => {
+    await started();
+    tellDirty();
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted().filter(({ type }) => type === 'init').length).toBeGreaterThan(1);
+    });
+    expect(texts()).toEqual([]);
+  });
+
+  it('undoes after the edit that was sent before it (B-509)', async () => {
+    await started();
+    const typed = CANONICAL.replace('Some text.', 'Some text. Typed');
+    fromWebview({ type: 'change', text: typed });
+    fromWebview({ type: 'history', step: 'undo' });
+    await settled(() => {
+      expect(world.commands).toContain('undo');
+    });
+    expect(world.text).toBe(typed);
+  });
+
+  it('leaves the cursor for the rows of views that a save writes, and marks nothing (B-513)', async () => {
+    await started();
+    const rows = `${CANONICAL}\nRows.\n`;
+    noteSavedRows(new FakeUri(DOCUMENT) as unknown as vscode.Uri, rows);
+    changeDocument(rows);
+    await settled(() => {
+      expect(texts()).toEqual([{ type: 'external-text', text: rows, mark: false, cursor: 'stay' }]);
+    });
+    const outside = `${rows}\nMore.\n`;
+    changeDocument(outside);
+    await settled(() => {
+      expect(texts().at(-1)).toEqual({ type: 'external-text', text: outside });
+    });
   });
 });
