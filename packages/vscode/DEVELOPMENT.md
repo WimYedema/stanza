@@ -1,6 +1,6 @@
 # Stanza for VS Code: development notes
 
-VS Code extension with two custom editors (document, style editor), bundled by `build.mjs` into `dist/extension.cjs` (host) and webview bundles. `README.md` in this folder is the Marketplace page; keep it written for users.
+VS Code extension with two custom editors (document, style editor), bundled by `build.mjs` into `dist/extension.cjs` (host) and webview bundles. `README.md` in this folder is the Marketplace page; keep it written for new users, and put details in `GUIDE.md`. The `README.md` of the repository is the GitHub page and starts with the same text.
 
 - `src/host/`: runs in VS Code. `extension.ts` registers; `go-to-heading-command.ts` with `headings.ts` (the quick pick of headings, `Ctrl+Shift+O` in the editor); `go-to-line-command.ts` with `lines.ts` (`Ctrl+G`, a line of the Markdown text); `make-reference-command.ts` (`Ctrl+Shift+K` and the context menu of the editor, which only asks the webview to open its list); `stanza-tree.ts` with `outline.ts` (the Stanza view in the Explorer: project, documents, headings); `provider.ts` (document editor), `styles-provider.ts` (style editor), `*-command.ts` (commands, such as `add-agent-instructions-command.ts`), `export-on-save.ts`, `diagnostics.ts`, `quick-fix.ts`, `storage.ts`. `vscode-fake.testing.ts` fakes the VS Code API in tests.
 - `src/shared/`: message types between host and webview (`protocol.ts`, `styles-protocol.ts`).
@@ -30,6 +30,18 @@ The two VS Code scripts start the installed `code` with a new profile, the built
 3. Commit, then tag and push: `git tag v0.1.1 && git push origin v0.1.1`.
 
 The release workflow (`.github/workflows/release.yml`) checks that the tag matches the version, runs the check, and publishes a pre-release to the Marketplace with OIDC trusted publishing, so no token is stored. The `ienfald` publisher must trust this repository for that.
+
+## Pictures of the readme
+
+The pictures are in `media/readme/`, 1200 pixels wide at 1.6 times the scale, and are not packed into the extension. The Marketplace page names them by their full address on `raw.githubusercontent.com`, so a picture shows there once it is on master, and a new one under an old name also changes the page of a published version. The readme of the repository names them by path.
+
+They show `examples/pump-replacement` in the theme Default Light Modern, with the side bar closed:
+
+- `editor.png`: the cursor in Table 1.
+- `styles.png`: **Edit style** on the first heading.
+- `data.png`: the table of risks unlocked, cut to the table.
+- `review.png`: the **Review** tab, after a pull of three made-up comments.
+- `markdown-and-word.png`: the text of the document beside a page of its DOCX.
 
 ## Icon
 

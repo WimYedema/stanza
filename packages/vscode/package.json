@@ -1,7 +1,7 @@
 {
   "name": "stanza-docs",
   "displayName": "Stanza Docs",
-  "description": "A visual editor for Stanza documents (.stanza.md), bound to the Markdown file.",
+  "description": "Write structured documents on a styled page in VS Code, keep them as Markdown in Git, and share them as Word files.",
   "version": "0.7.0",
   "private": true,
   "publisher": "ienfald",
