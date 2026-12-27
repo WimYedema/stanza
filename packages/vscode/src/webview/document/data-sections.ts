@@ -161,6 +161,24 @@ function row(term: string, value: string, note?: string): HTMLElement {
   return line;
 }
 
+/**
+ * A property of a record: its name and its value. What it takes is said only while it has no value
+ * (B-522), where the author needs it; beside a value it took the room of the value.
+ */
+function propertyRow(
+  field: RecordType['fields'][number],
+  value: string | undefined,
+  host: DataSectionsHost,
+): HTMLElement {
+  const empty = value === undefined || value === '';
+  const line = row(`${field.label}${field.required ? ' *' : ''}`, empty ? '—' : value);
+  line.classList.add('inspector-property');
+  if (empty) {
+    line.querySelector('.value')?.append(' ', el('span', 'muted', takes(field.type, host)));
+  }
+  return line;
+}
+
 const plural = (count: number, one: string, more = `${one}s`): string =>
   `${String(count)} ${count === 1 ? one : more}`;
 
@@ -198,14 +216,14 @@ function columnsOf(type: RecordType, header: readonly string[]): ReadonlyMap<str
  * What a property takes, said shortly in the words of the editor (principle 19 of ux-principles):
  * its type, the values of a choice, what a link goes to.
  */
-function takes(type: RecordType['fields'][number]['type']): string {
+function takes(type: RecordType['fields'][number]['type'], host: DataSectionsHost): string {
   const value = type.kind === 'list' ? type.of : type;
   const many = type.kind === 'list';
   switch (value.kind) {
     case 'choice':
       return `${many ? 'one or more' : 'one'} of ${value.values.join(', ')}`;
     case 'reference':
-      return `${many ? 'links' : 'a link'} to ${value.to}`;
+      return `${many ? 'links' : 'a link'} to ${typeLabel(host, value.to)}`;
     case 'date':
       return value.month ? 'a date or a month' : 'a date';
     case 'yes-no':
@@ -239,7 +257,7 @@ function problemsAt(diagnostics: readonly Diagnostic[], place: number): readonly
 
 /**
  * The Record section of a table of records (item 310): with the cursor in a row below the header,
- * the row's record with its fields in the order of the type, what each takes, and its problems;
+ * the row's record with its fields in the order of the type and its problems;
  * else the table's record type. Edit record type and Show data set open the data editor.
  */
 export function recordSection(
@@ -314,13 +332,7 @@ export function recordSection(
   for (const field of type.fields) {
     const column = columns.get(field.name);
     const value = column === undefined ? undefined : current.cells?.[column];
-    parts.push(
-      row(
-        `${field.label}${field.required ? ' *' : ''}`,
-        column === undefined ? 'no column' : value === undefined || value === '' ? '—' : value,
-        takes(field.type),
-      ),
-    );
+    parts.push(propertyRow(field, column === undefined ? 'no column' : value, host));
   }
   const problems = problemsAt(diagnostics, place);
   if (problems.length > 0) {
@@ -404,13 +416,7 @@ export function sectionRecordSection(
             : field.name === record.group?.field
               ? record.group.value
               : written.get(field.name);
-    parts.push(
-      row(
-        `${field.label}${field.required ? ' *' : ''}`,
-        value === undefined || value === '' ? '—' : value,
-        takes(field.type),
-      ),
-    );
+    parts.push(propertyRow(field, value, host));
   }
   parts.push(...newFieldRows(record, host));
   if (diagnostics.length > 0) {

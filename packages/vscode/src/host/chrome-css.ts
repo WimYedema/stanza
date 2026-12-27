@@ -173,6 +173,10 @@ export const CHROME_CSS = `
   #inspector .inspector-row, #inspector .inspector-marks li { display: grid;
     grid-template-columns: minmax(0, 38%) minmax(0, 1fr) auto; gap: 2px 6px; align-items: center; padding: 2px 0; }
   #inspector .inspector-row .value { overflow-wrap: anywhere; }
+  /* A property of a record: its name stays beside the first line of a long value (B-522). */
+  #inspector .inspector-property { align-items: baseline; }
+  /* A note about a value is under it, so that it never takes the room of the value (B-522). */
+  #inspector .inspector-row .inspector-note { grid-column: 2 / -1; }
   #inspector .inspector-row > button, #inspector .inspector-marks li > button { justify-self: start; }
   #inspector .term { color: var(--vscode-descriptionForeground, #a9a9a9); }
   #inspector .inspector-marks, #inspector .inspector-links, #inspector .inspector-checks { margin: 0; padding: 0; list-style: none; }

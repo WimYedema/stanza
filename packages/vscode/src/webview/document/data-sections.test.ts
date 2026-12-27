@@ -139,10 +139,10 @@ describe('recordSection', () => {
     expect(text(parts)).toEqual([
       'Each row is aRisk',
       'Row 2',
-      'No. *R-2text',
-      'Titleno columntext',
-      'Status *wiltedone of open, closed',
-      'Owner—a link to owner',
+      'No. *R-2',
+      'Titleno column',
+      'Status *wilted',
+      'Owner— a link to owner',
       '1 problem',
       PROBLEM.message,
       'Edit columns…Show all risks',
@@ -333,15 +333,38 @@ The text of the first item.
     expect(text(parts)).toEqual([
       'Each section is aBacklog item',
       'Backlog item B-7',
-      'Number *B-7text',
-      'Title *First itemtext',
-      'Size *Mone of S, M',
-      'ThemeDatatext',
-      'Textthe text under the listtext with paragraphs',
+      'Number *B-7',
+      'Title *First item',
+      'Size *M',
+      'ThemeData',
+      'Textthe text under the list',
       'Edit properties…Show all backlog',
     ]);
     click(parts, 'Show all backlog');
     expect(openData).toHaveBeenLastCalledWith({ set: 'backlog' });
+  });
+
+  it('says what a property takes while it has no value, links by the label of their type (B-522)', () => {
+    backlog.setPosition({ block: 3, offset: 0 });
+    const record = backlog.getRecordAt();
+    if (record === undefined) throw new Error('No record.');
+    const linked: RecordType = {
+      ...ITEM,
+      fields: [
+        ...ITEM.fields,
+        {
+          name: 'needs',
+          label: 'Needs',
+          type: { kind: 'list', of: { kind: 'reference', to: ITEM.name } },
+          required: false,
+        },
+      ],
+    };
+    const parts = text(
+      sectionRecordSection({ ...record, fields: [] }, [], { ...items(), recordTypes: [linked] }),
+    );
+    expect(parts).toContain('Size *— one of S, M');
+    expect(parts).toContain('Needs— links to Backlog item');
   });
 
   it('offers Add field for a line that names no field, with the type its value suggests', () => {
