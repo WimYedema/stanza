@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "The cursor stays while typing"
 type: "adr"
+decided: "2026-12-27"
 items:
   - "B-509"
   - "B-513"
@@ -12,7 +13,7 @@ packages:
 refines:
   - "0056"
   - "0120"
-status: "Proposed"
+status: "Accepted"
 summary: "A text from outside moves the cursor to the change, except while the author is typing and when a save writes the rows of views; then the cursor stays in its text."
 topic: "VS Code extension"
 ---
