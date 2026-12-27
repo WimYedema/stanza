@@ -539,6 +539,15 @@ The style editor shows paragraph, character, table and break styles; note styles
 
 Built: Notes are a group of the Styles view, with the five kinds in their frames and any other note style. A kind that the stylesheet has no style for is shown as `note` draws it, and its first change writes a style for it. Edit style is beside the kind of a note in the Properties tab. In the document editor the paragraphs of a note and its label are in the note style's paragraph style, and a style that a note names is drawn. The uses of a style now count notes and what is in them, which they left out.
 
+<!-- stanza: #jajfcsgb87 -->
+### B-503: The Properties tab of an unlocked view says to change a row elsewhere
+
+- size: S
+
+With the cursor on a view, the Properties tab says, under Source, "A table of risks, drawn from its rows. Change a row where it is written to change it." It says the same once the view is unlocked (ADR 0191), while the view itself says "You are changing the risks themselves." The words are from before a view could be unlocked. Expected: they name Unlock while the view is locked, and do not contradict the bar while it is not. The text is in `stanza-block-view.ts` of `editor`.
+
+Found on 27-12-2026 in VS Code (code-server), while the pictures of the readme were taken.
+
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
 
@@ -646,6 +655,17 @@ Link check: an explicit command `stanza check-links` for external addresses and 
 - size: L
 
 GitHub issue #62, 2026-12-10. A tool in another repository, with its own VS Code extension, wants to read a project's records through Stanza's own code, so that both agree on what a file means: the record types, records in sections and in tables, their fields, references and diagnostics. The first use is a panel over this repository's backlog and ADRs. `@stanza/core` and `@stanza/format` are private, at version 0.0.0. Publish a small package with a stable surface, such as `loadProject(storage)` and the records of a set, that runs on Node, in an extension host and later in a browser: `core` does no IO and `project` reads through a storage port, so the surface is mostly there. The ADR decides the package and its name, what is public and what stays inside, how its version follows `stanza-format`, and where it is published, since the CLI is not on a registry today. Writing records (setting a field, moving a record between documents) is a later issue, as the issue says.
+
+<!-- stanza: #xg2byvr9d3 -->
+### B-504: LibreOffice draws the diagrams of a DOCX as black boxes
+
+- size: S
+
+In a DOCX opened in LibreOffice, a Mermaid flowchart shows its boxes filled black, with their text hidden or cut off. The DOCX holds an SVG and a PNG of each diagram (ADR 0104); LibreOffice draws the SVG. With the reference to the SVG taken out of the same file, LibreOffice draws the PNG, and that is right. To see it: build the example `technical-note` and open the DOCX in LibreOffice.
+
+The cause is not looked for yet. A guess: LibreOffice does not apply the CSS in the SVG, where Mermaid puts the colours of the boxes, so writing the colours on the shapes themselves may be enough. Whether Word draws these SVGs as meant is a check that ADR 0104 names; this item says nothing about Word.
+
+Found on 27-12-2026, while the pictures of the readme were taken.
 
 <!-- stanza: #3rsa6m95we -->
 ## Theme: Remote areas and review
