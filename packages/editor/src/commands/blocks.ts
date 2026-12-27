@@ -39,7 +39,7 @@ import {
   withoutPlugins,
 } from './plan.js';
 
-/** The blocks to change kind: paragraphs and headings, where the parent accepts the new kind. */
+/** The blocks to change kind, when all are of the given kinds, where the parent accepts the new kind. */
 function retypeable(
   state: EditorState,
   kinds: readonly string[],
@@ -178,11 +178,11 @@ export function planMoveLevel(state: EditorState, direction: 'out' | 'in'): Plan
 }
 
 export function planParagraph(state: EditorState): Plan {
-  const found = retypeable(state, ['paragraph', 'heading'], 'paragraph');
+  const found = retypeable(state, ['paragraph', 'heading', 'codeBlock'], 'paragraph');
   if ('ok' in found) return found;
   const tr = state.tr;
   for (const { node, pos } of found.blocks) {
-    if (node.type.name === 'heading') {
+    if (node.type.name !== 'paragraph') {
       tr.setNodeMarkup(pos, found.type, { id: idOf(node), style: null });
     } else if (node.attrs['style'] !== null) {
       // The paragraph of the default style, like Normal in Word.

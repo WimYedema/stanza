@@ -83,6 +83,8 @@ export const CHROME_CSS = `
     border-left: 1px solid var(--vscode-menu-separatorBackground, #454545); }
   #toolbar .group[data-group="block"], #toolbar .group[data-group="app"],
   #toolbar .group[data-group="inspector"], #toolbar .group[data-group="more"] { padding-left: 0; border-left: 0; }
+  #toolbar .group-name { padding: 0 2px; color: var(--vscode-descriptionForeground, #9d9d9d); }
+  #toolbar button svg { display: block; }
   #toolbar .group:has(> :only-child[hidden]) { display: none; }
   /* The switch between the buttons of text and of what the cursor is in (ADR 0200): one control. */
   #toolbar .group[data-group="switch"] { gap: 0; }
