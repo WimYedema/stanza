@@ -569,6 +569,19 @@ Fixed: the host keeps the text that it sent to the page, and does not send the s
 
 Found on 27-12-2026, while the acceptance test of 0.8.0 was written.
 
+<!-- stanza: #tprj83trf4 -->
+### B-522: The type of a property takes the room of its value in the Properties tab
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-27
+
+In the list of properties of a section or a table row, what each property takes stood beside its value. A choice with several values, such as Where and Result of a test, left the value one letter wide, with the two texts over each other. This happened at the normal width of the panel.
+
+Design: a property shows its name and its value. Only while it has no value does it say in grey, in the place of the value, what it takes: "— one of Not run, Passed, Failed, Blocked". The tab is there to show what the selection holds (ADR 0167), the page has a list to choose from, and "Edit properties…" or "Edit columns…" shows all types. A link names the label of its type, "links to Backlog item" (principle 19). The name of a property stands beside the first line of a long value, and the note about Stanza's own ID is under the ID. The product owner chose this on 2026-12-27.
+
+Found on 27-12-2026, in the acceptance test of 0.8.0.
+
 <!-- stanza: #f072pjh9zm -->
 ### B-506: "Setting up Table…" stays after a column gets a type
 
