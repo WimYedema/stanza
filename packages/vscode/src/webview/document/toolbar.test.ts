@@ -57,8 +57,10 @@ let shown: Toolbar;
 let editor: StanzaEditor;
 const answered = vi.fn<(command: unknown, result: CommandResult) => void>();
 const editLink = vi.fn<() => void>();
-const figure = vi.fn<() => void>();
-const diagram = vi.fn<() => void>();
+const insertImage = vi.fn<() => void>();
+const insertDiagram = vi.fn<() => void>();
+const altText = vi.fn<() => void>();
+const editDiagram = vi.fn<() => void>();
 const exportDocx = vi.fn<() => void>();
 const editStyles = vi.fn<() => void>();
 const editData = vi.fn<() => void>();
@@ -70,8 +72,10 @@ const hostCalls = {
   viewAction,
   addColumn,
   editLink,
-  figure,
-  diagram,
+  insertImage,
+  insertDiagram,
+  altText,
+  editDiagram,
   exportDocx,
   editStyles,
   editData,
@@ -143,7 +147,8 @@ describe('the buttons', () => {
     expect(button('Emphasis').textContent).toBe('I');
     expect(button('Strong').classList.contains('look-bold')).toBe(true);
     expect(button('Strong').title).toBe('Strong (Ctrl+B)');
-    expect(button('Bulleted list').textContent).toBe('\u2022 List');
+    // The lists have an icon, whose name is that of the button (ADR 0203).
+    expect(button('Bulleted list').querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(button('Export DOCX').textContent).toBe('Export DOCX');
   });
 
@@ -170,10 +175,10 @@ describe('the buttons', () => {
   it('ask for a figure, and say what the selected figure is (ADR 0102)', () => {
     editor.setPosition({ block: 1, offset: 2 });
     shown.refresh();
-    expect(button('Figure').disabled).toBe(false);
-    expect(button('Figure').getAttribute('aria-pressed')).toBe('false');
-    button('Figure').click();
-    expect(figure).toHaveBeenCalledOnce();
+    const kinds = menuOf(toolbar, 'Figure');
+    expect(kinds.map(labelOf)).toEqual(['Image…', 'Diagram…']);
+    entry(kinds, 'Image…').click();
+    expect(insertImage).toHaveBeenCalledOnce();
     expect(answered).not.toHaveBeenCalled();
     expect(
       describeContext({
@@ -186,9 +191,8 @@ describe('the buttons', () => {
   it('ask for a diagram, and say what the selected diagram is (item 268)', () => {
     editor.setPosition({ block: 1, offset: 2 });
     shown.refresh();
-    expect(button('Diagram').disabled).toBe(false);
-    button('Diagram').click();
-    expect(diagram).toHaveBeenCalledOnce();
+    entry(menuOf(toolbar, 'Figure'), 'Diagram…').click();
+    expect(insertDiagram).toHaveBeenCalledOnce();
     expect(answered).not.toHaveBeenCalled();
     expect(
       describeContext({
@@ -239,16 +243,8 @@ describe('the buttons', () => {
     const inserts = [...toolbar.querySelectorAll<HTMLElement>('[data-group="insert"] button')]
       .filter((b) => !b.hidden)
       .map((b) => b.textContent);
-    // The Form menu shows only in a project with record types.
-    expect(inserts).toEqual([
-      'Table ▾',
-      'Figure',
-      'Diagram',
-      'Code block',
-      'Note',
-      '⁂ Break',
-      'Contents ▾',
-    ]);
+    expect(inserts).toEqual(['Table ▾', 'Figure ▾', 'Other ▾']);
+    expect(toolbar.querySelector('[data-group="insert"]')?.textContent).toMatch(/^Insert:/);
     const table = toolbar.querySelector<HTMLElement>('[data-group="table"]');
     editor.setPosition({ block: 1, offset: 2 });
     shown.refresh();
@@ -287,12 +283,11 @@ describe('the buttons', () => {
     });
     editor.setPosition({ block: 1, offset: 2 });
     built.refresh();
-    const forms = bar.querySelector<HTMLButtonElement>('button[aria-label="Form"]');
-    expect(forms?.hidden).toBe(true);
+    // Only a project with record types has forms.
+    expect(menuOf(bar, 'Other').map(labelOf)).not.toContain('Form of Supplier');
     types = [supplier];
     built.refresh();
-    expect(forms?.hidden).toBe(false);
-    entry(menuOf(bar, 'Form'), 'Form of Supplier').click();
+    entry(menuOf(bar, 'Other'), 'Form of Supplier').click();
     expect(answered).toHaveBeenCalledWith(
       { type: 'insert-form', recordType: supplier },
       { ok: true },
@@ -384,8 +379,9 @@ describe('the buttons', () => {
 
   it('export the DOCX and open the style editor and the data editor', () => {
     button('Export DOCX').click();
-    button('Style editor').click();
-    button('Data editor').click();
+    // The two editors are always in More (ADR 0203).
+    entry(menuOf(toolbar, 'More actions'), 'Style editor').click();
+    entry(menuOf(toolbar, 'More actions'), 'Data editor').click();
     expect(exportDocx).toHaveBeenCalledOnce();
     expect(editStyles).toHaveBeenCalledOnce();
     expect(editData).toHaveBeenCalledOnce();
@@ -399,19 +395,21 @@ describe('the buttons', () => {
     expect(group('block')?.inert).toBe(true);
     expect(group('app')?.inert).toBeFalsy();
     expect(group('more')?.inert).toBeFalsy();
-    expect(
-      entry(menuOf(toolbar, 'Contents'), 'Table of contents').getAttribute('aria-disabled'),
-    ).toBe('true');
+    expect(entry(menuOf(toolbar, 'Other'), 'Table of contents').getAttribute('aria-disabled')).toBe(
+      'true',
+    );
     shown.setEditable(true);
     expect(group('marks')?.inert).toBe(false);
   });
 });
 
 describe('the menus', () => {
-  it('Contents inserts a table of contents, a list of figures or tables, or a glossary', () => {
+  it('Other inserts a note, a break, a table of contents, a list of figures or tables, or a glossary', () => {
     editor.setPosition({ block: 4, offset: 2 });
-    const entries = menuOf(toolbar, 'Contents');
+    const entries = menuOf(toolbar, 'Other');
     expect(entries.map(labelOf)).toEqual([
+      'Note',
+      'Break',
       'Table of contents',
       'List of figures',
       'List of tables',
@@ -422,7 +420,7 @@ describe('the menus', () => {
       { type: 'insert-stanza-block', kind: 'toc', text: 'of: figures' },
       { ok: true },
     );
-    expect(button('Contents').getAttribute('aria-expanded')).toBe('false');
+    expect(button('Other').getAttribute('aria-expanded')).toBe('false');
   });
 
   it('show an entry that has no place here with its reason, and do nothing on it', () => {
@@ -439,7 +437,7 @@ describe('the menus', () => {
   });
 
   it('move with the arrows, and Escape gives the focus back to the button', () => {
-    const entries = menuOf(toolbar, 'Contents');
+    const entries = menuOf(toolbar, 'Other');
     expect(document.activeElement).toBe(entries[0]);
     const key = (name: string): void => {
       document.activeElement?.dispatchEvent(
@@ -450,10 +448,55 @@ describe('the menus', () => {
     expect(document.activeElement).toBe(entries[1]);
     key('ArrowUp');
     key('ArrowUp');
-    expect(document.activeElement).toBe(entries[3]);
+    expect(document.activeElement).toBe(entries.at(-1));
     key('Escape');
-    expect(document.activeElement).toBe(button('Contents'));
-    expect(button('Contents').getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button('Other'));
+    expect(button('Other').getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('the keys of the bar (ADR 0203)', () => {
+  const press = (name: string): void => {
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+    );
+  };
+  const stops = (): (string | null)[] =>
+    [...toolbar.querySelectorAll<HTMLElement>('button, select')]
+      .filter((control) => control.tabIndex === 0)
+      .map((control) => control.getAttribute('aria-label'));
+
+  it('stop at the bar once, and go along what can be used now', () => {
+    editor.setPosition({ block: 1, offset: 2 });
+    shown.refresh();
+    expect(stops()).toEqual(['Block style']);
+    lists().styles.focus();
+    press('ArrowRight');
+    expect(document.activeElement).toBe(button('Strong'));
+    expect(stops()).toEqual(['Strong']);
+    press('ArrowLeft');
+    press('ArrowLeft');
+    expect(document.activeElement).toBe(button('More actions'));
+    press('Home');
+    expect(document.activeElement).toBe(lists().styles);
+    button('Numbered list').focus();
+    // Outdent and Indent have no place in a paragraph outside a list.
+    expect(button('Indent list item').disabled).toBe(true);
+    press('ArrowRight');
+    expect(document.activeElement).toBe(button('Table'));
+  });
+
+  it('come back to a control that is there when the last one went', () => {
+    button('Bulleted list').focus();
+    expect(stops()).toEqual(['Bulleted list']);
+    editor.setPosition({ block: 3, offset: 0 });
+    shown.refresh();
+    expect(stops()).toEqual(['Block style']);
+    editor.setPosition({ block: 1, offset: 2 });
+    shown.refresh();
+    shown.setEditable(false);
+    expect(stops()).toEqual(['Export DOCX']);
+    shown.setEditable(true);
   });
 });
 
@@ -481,8 +524,8 @@ describe('folding when narrow', () => {
   });
 
   it('folds the rarest actions first, then the insert group, never the block list and the marks', () => {
-    // 1 + 4 + 4 + 6 + 2 + 1 controls: 18.
-    layOut(17 * 60);
+    // 1 + 4 + 4 + 3 + 1 + 1 controls: 14.
+    layOut(13 * 60);
     shown.fit();
     expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'more']);
     layOut(9 * 60);
@@ -501,9 +544,8 @@ describe('folding when narrow', () => {
     shown.fit();
     expect(menuOf(toolbar, 'Insert').map(labelOf)).toEqual([
       'Empty table',
-      'Figure',
-      'Diagram',
-      'Code block',
+      'Image…',
+      'Diagram…',
       'Note',
       'Break',
       'Table of contents',
@@ -531,7 +573,7 @@ describe('folding when narrow', () => {
       'middle',
     );
     shown.addGroup({ name: 'inspector', title: 'Inspector', element: inspector }, 'end');
-    layOut(21 * 60);
+    layOut(15 * 60);
     shown.fit();
     expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'app', 'inspector', 'more']);
     layOut(100);
@@ -562,10 +604,6 @@ describe('the state at the cursor', () => {
     shown.refresh();
     expect(button('Strong').getAttribute('aria-pressed')).toBe('true');
     expect(button('Emphasis').getAttribute('aria-pressed')).toBe('false');
-    expect(button('Code block').getAttribute('aria-pressed')).toBe('false');
-    editor.setPosition({ block: 2, offset: 0 });
-    shown.refresh();
-    expect(button('Code block').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('disables a command that has no place at the cursor, and says why', () => {
@@ -609,7 +647,7 @@ describe('the list of the block', () => {
     editor.setPosition({ block: 1, offset: 2 });
     const { styles } = lists();
     const values = open(styles).map((o) => o.value);
-    expect(values.slice(0, 7)).toEqual([
+    expect(values.slice(0, 8)).toEqual([
       'paragraph',
       'heading:1',
       'heading:2',
@@ -617,6 +655,7 @@ describe('the list of the block', () => {
       'heading:4',
       'heading:5',
       'heading:6',
+      'code-block',
     ]);
     // The styles that the kinds stand for are not offered a second time.
     expect(values).toContain('cover-meta');
@@ -629,13 +668,27 @@ describe('the list of the block', () => {
     expect(styles.value).toBe('heading:1');
   });
 
-  it('shows a code block, which has no option of its own, without offering to choose it', () => {
+  it('makes a code block of a paragraph and a paragraph of it again (ADR 0203)', () => {
     editor.setPosition({ block: 2, offset: 0 });
     shown.refresh();
     const { styles } = lists();
     expect(styles.value).toBe('code-block');
     expect(styles.selectedOptions[0]?.textContent).toBe('Code block');
-    expect(styles.selectedOptions[0]?.disabled).toBe(true);
+    const choose = (value: string): void => {
+      option(styles, value).selected = true;
+      styles.dispatchEvent(new Event('change'));
+      shown.refresh();
+    };
+    choose('paragraph');
+    expect(editor.getContext().block).toBe('paragraph');
+    expect(styles.value).toBe('paragraph');
+    choose('code-block');
+    expect(answered).toHaveBeenLastCalledWith({ type: 'toggle-code-block' }, { ok: true });
+    expect(editor.getContext().block).toBe('code-block');
+    // Marks have no place in code, and the option says so.
+    editor.setPosition({ block: 1, offset: 2 });
+    expect(option(styles, 'code-block').disabled).toBe(true);
+    expect(option(styles, 'code-block').title).toContain('Remove the marks');
   });
 
   it('disables a heading that would skip a level, and says why', () => {
@@ -981,17 +1034,17 @@ describe('the part of the bar for a table (ADR 0200)', () => {
     expect([full?.ariaPressed, half?.ariaPressed]).toEqual(['false', 'true']);
     replace?.click();
     expect(replaceImage).toHaveBeenCalledOnce();
-    figure.mockClear();
+    altText.mockClear();
     alt?.click();
-    expect(figure).toHaveBeenCalledOnce();
+    expect(altText).toHaveBeenCalledOnce();
 
     go(DIAGRAM);
     expect(part().textContent).toBe('Diagram');
     expect(group('figure').hidden).toBe(true);
     expect(texts('diagram')).toEqual(['Edit diagram…', 'Full width', 'Half width', 'Alt text…']);
-    diagram.mockClear();
+    editDiagram.mockClear();
     group('diagram').querySelector('button')?.click();
-    expect(diagram).toHaveBeenCalledOnce();
+    expect(editDiagram).toHaveBeenCalledOnce();
   });
 
   it('remembers the choice of Text for each kind on its own', () => {

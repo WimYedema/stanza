@@ -436,6 +436,18 @@ ADR 0200 gives a view Unlock or Lock, Columns…, Filter…, Sort… and Open da
 
 Built: the switch says Text and Table. Unlock is the button on the view and in the Properties tab, and becomes Lock. Columns…, Filter… and Sort… put the focus on the first control of their part of the form. Filter… is disabled, with the reason, when no column has a list of values or yes and no. All of them are disabled, with the reason, when the project does not have the list. The buttons fold one by one from the end.
 
+<!-- stanza: #fv204wectx -->
+### B-521: A simpler top bar
+
+- size: M
+- depends-on: B-499
+- release: 0.8.0
+- done: 2026-12-27
+
+Asked by the product owner on 2026-12-27, who expected the normal bar to become simpler and better organised too, and Figure to be a menu. ADR 0203 decides it: one insert group with the menus Table, Figure and Other, icons for the lists, Code block in the block list, the two editors in the More menu, and one Tab stop with the arrow keys along the bar.
+
+Built: as decided. The Properties tab has Code block in its list of styles too, since both lists are one.
+
 <!-- stanza: #8ktdm2mk7n -->
 ### B-490: Subscript and superscript
 

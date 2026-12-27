@@ -354,7 +354,7 @@ ${CHROME_CSS}
 <div id="startup-status" class="message-bar" role="status">Opening Stanza document...</div>
 <div id="editing" class="inspected" hidden>
   <div id="top">
-    <div id="toolbar"></div>
+    <div id="toolbar" role="toolbar" aria-label="Document editor"></div>
     <nav id="path"></nav>
     <div id="changes" class="message-bar" hidden></div>
   </div>

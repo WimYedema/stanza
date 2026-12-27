@@ -869,6 +869,17 @@ describe('code blocks and stanza blocks', () => {
       { type: 'toggle-code-block' },
     );
     expect(off.next.doc.firstChild?.type.name).toBe('paragraph');
+    // Paragraph in the block list does the same (ADR 0203).
+    const plain = run(
+      EditorState.create({
+        schema,
+        doc: on.next.doc,
+        selection: TextSelection.create(on.next.doc, 2),
+      }),
+      { type: 'set-paragraph' },
+    );
+    expect(plain.next.doc.firstChild?.type.name).toBe('paragraph');
+    expect(plain.next.doc.firstChild?.attrs['id']).toBe('k7m2q9x4zb');
   });
 
   it('refuses a paragraph that has marks, and a heading or a cell', () => {

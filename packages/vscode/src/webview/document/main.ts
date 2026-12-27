@@ -644,10 +644,16 @@ const toolbar = buildToolbar(element('toolbar'), {
   editLink: () => {
     references.open();
   },
-  figure: () => {
-    if (editor?.getContext().figure !== undefined) showFigure();
-    else send({ type: 'pick-figure-image', purpose: 'insert' });
+  insertImage: () => {
+    send({ type: 'pick-figure-image', purpose: 'insert' });
   },
+  insertDiagram: () => {
+    figures.openDiagram();
+  },
+  altText: () => {
+    showFigure();
+  },
+  editDiagram,
   replaceImage,
   viewAction: (button) =>
     viewAction(button, {
@@ -659,10 +665,6 @@ const toolbar = buildToolbar(element('toolbar'), {
         openData({ set });
       },
     }),
-  diagram: () => {
-    if (editor?.getContext().figure?.mermaid !== undefined) editDiagram();
-    else figures.openDiagram();
-  },
   exportDocx: () => {
     // The host exports what is open, so what is typed goes first.
     outgoing.flush();

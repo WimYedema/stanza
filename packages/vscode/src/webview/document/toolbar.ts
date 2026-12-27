@@ -13,25 +13,30 @@ import type {
   EditorRecords,
   StanzaEditor,
 } from '@stanza/editor';
+import { listIcon, type ListIcon } from './list-icons.js';
 import { createMenuButton, type MenuEntry, type MenuSection } from '../shared/menu.js';
 
 /**
- * The top bar (ADRs 0027, 0029, 0105; item 271): one row, in the order of the mockup of item 245.
- * The block list; Strong, Emphasis, Code and Link; the middle; and at the right Export DOCX, Style
- * editor and the Inspector button. The middle is the lists, the Table menu, Figure, Code block and
- * the Contents menu, or the buttons of the table the cursor is in, or of the selected figure, diagram
- * or view; a switch after the marks, such as Text and Table, says which and goes between them (ADR
- * 0200). A button shows whether its command is on at the cursor, and is disabled with its reason
- * when the command has no place there.
+ * The top bar (ADRs 0027, 0029, 0105, 0203; item 271), one row. The block list; Strong, Emphasis,
+ * Code and Link; the middle; and at the right Export DOCX and More, which has the Style editor and
+ * the Data editor. The middle is the lists and Insert, with the menus Table, Figure and Other, or
+ * the buttons of the table the cursor is in, or of the selected figure, diagram or view; a switch
+ * after the marks, such as Text and Table, says which and goes between them (ADR 0200). A button
+ * shows whether its command is on at the cursor, and is disabled with its reason when the command
+ * has no place there.
  *
- * The bar never wraps. When it is too narrow, groups fold in a fixed order: the document's buttons
- * into the More menu (`⋯`), then the middle from its end: the insert group into an Insert menu, and
- * the buttons of a table, figure, diagram or view one by one. The block list, the marks and the switch never fold; in a bar
- * too narrow for those the block list gets smaller.
+ * The bar never wraps. When it is too narrow, groups fold in a fixed order: Export DOCX into the
+ * More menu (`⋯`), then the middle from its end: the insert group into one Insert menu, and the
+ * buttons of a table, figure, diagram or view one by one. The block list, the marks and the switch
+ * never fold; in a bar too narrow for those the block list gets smaller.
+ *
+ * Tab stops at the bar once, and the arrow keys go along it.
  */
 interface ButtonSpec {
   /** The text on the button. */
   readonly text: string;
+  /** An icon in place of the text (ADR 0203). */
+  readonly icon?: ListIcon;
   /** The full name, for screen readers, the title and the menus. */
   readonly label: string;
   /** What the title says in place of the full name, where the name says too little. */
@@ -42,8 +47,10 @@ interface ButtonSpec {
   readonly action?:
     | 'add-column'
     | 'edit-link'
-    | 'figure'
-    | 'diagram'
+    | 'insert-image'
+    | 'insert-diagram'
+    | 'alt-text'
+    | 'edit-diagram'
     | 'replace-image'
     | 'export'
     | 'edit-styles'
@@ -119,25 +126,29 @@ const LISTS_GROUP: GroupSpec = {
   title: 'Lists',
   buttons: [
     {
-      text: '• List',
+      icon: 'bulleted',
+      text: '',
       label: 'Bulleted list',
       command: { type: 'toggle-list', kind: 'bulleted' },
       pressed: (context) => context.list === 'bulleted',
     },
     {
-      text: '1. List',
+      icon: 'numbered',
+      text: '',
       label: 'Numbered list',
       command: { type: 'toggle-list', kind: 'numbered' },
       pressed: (context) => context.list === 'numbered',
     },
     {
-      text: 'Outdent',
+      icon: 'outdent',
+      text: '',
       label: 'Outdent list item',
       command: { type: 'lift-list-item' },
       key: 'Shift+Tab',
     },
     {
-      text: 'Indent',
+      icon: 'indent',
+      text: '',
       label: 'Indent list item',
       command: { type: 'sink-list-item' },
       key: 'Tab',
@@ -145,58 +156,49 @@ const LISTS_GROUP: GroupSpec = {
   ],
 };
 
-const INSERT_GROUP: GroupSpec = {
-  name: 'insert',
-  title: 'Insert',
-  buttons: [
-    {
-      text: 'Figure',
-      label: 'Figure',
-      // Checked as a new figure; with a figure selected, the button shows that one.
-      command: { type: 'insert-figure', src: 'image.png', alt: 'An image' },
-      action: 'figure',
-      pressed: (context) => context.figure !== undefined && context.figure.mermaid === undefined,
-    },
-    {
-      text: 'Diagram',
-      label: 'Diagram',
-      // Checked as a new diagram; with a diagram selected, the button edits its source (item 268).
-      command: { type: 'insert-diagram', mermaid: 'flowchart LR', alt: 'A diagram' },
-      action: 'diagram',
-      pressed: (context) => context.figure?.mermaid !== undefined,
-    },
-    {
-      text: 'Code block',
-      label: 'Code block',
-      command: { type: 'toggle-code-block' },
-      pressed: (context) => context.block === 'code-block',
-    },
-    {
-      // A note set apart in a frame (ADR 0157), which "> " at the start of a paragraph also makes.
-      text: 'Note',
-      label: 'Note',
-      command: { type: 'insert-note', kind: 'note' },
-      key: '> and a space',
-    },
-    {
-      // A break between two parts (ADR 0117), which Enter twice also makes.
-      text: '⁂ Break',
-      label: 'Break',
-      command: { type: 'insert-break' },
-      key: 'Enter twice',
-      pressed: (context) => context.break !== undefined,
-    },
-  ],
-};
+/** What the Figure menu inserts: the kinds of figure (ADR 0203). */
+const FIGURES: readonly ButtonSpec[] = [
+  {
+    text: 'Image…',
+    label: 'Image…',
+    command: { type: 'insert-figure', src: 'image.png', alt: 'An image' },
+    action: 'insert-image',
+  },
+  {
+    text: 'Diagram…',
+    label: 'Diagram…',
+    command: { type: 'insert-diagram', mermaid: 'flowchart LR', alt: 'A diagram' },
+    action: 'insert-diagram',
+  },
+];
 
-/** The first entry of the Table menu, at the start of the insert group (B-448). */
+/** The first entries of the Other menu, before Contents and Form. */
+const OTHERS: readonly ButtonSpec[] = [
+  {
+    // A note set apart in a frame (ADR 0157), which "> " at the start of a paragraph also makes.
+    text: 'Note',
+    label: 'Note',
+    command: { type: 'insert-note', kind: 'note' },
+    key: '> and a space',
+  },
+  {
+    // A break between two parts (ADR 0117), which Enter twice also makes.
+    text: 'Break',
+    label: 'Break',
+    command: { type: 'insert-break' },
+    key: 'Enter twice',
+    pressed: (context) => context.break !== undefined,
+  },
+];
+
+/** The first entry of the Table menu (B-448). */
 const EMPTY_TABLE: ButtonSpec = {
   text: 'Empty table',
   label: 'Empty table',
   command: { type: 'insert-table', columns: 3, rows: 2 },
 };
 
-/** The entries of the Contents menu, at the end of the insert group. */
+/** What the Other menu has under Contents. */
 const CONTENTS: readonly ButtonSpec[] = [
   {
     text: 'Table of contents',
@@ -290,7 +292,7 @@ const ALT_TEXT: ButtonSpec = {
   text: 'Alt text…',
   label: 'Alt text…',
   title: 'What the picture shows, in the Properties tab',
-  action: 'figure',
+  action: 'alt-text',
 };
 
 const FIGURE_GROUP: GroupSpec = {
@@ -313,7 +315,7 @@ const DIAGRAM_GROUP: GroupSpec = {
       text: 'Edit diagram…',
       label: 'Edit diagram…',
       title: 'Edit the text the diagram is drawn from',
-      action: 'diagram',
+      action: 'edit-diagram',
     },
     ...SIZES,
     ALT_TEXT,
@@ -337,12 +339,14 @@ const VIEW_GROUP: GroupSpec = {
 const APP_GROUP: GroupSpec = {
   name: 'app',
   title: 'Document',
-  buttons: [
-    { text: 'Export DOCX', label: 'Export DOCX', action: 'export' },
-    { text: 'Style editor', label: 'Style editor', action: 'edit-styles' },
-    { text: 'Data editor', label: 'Data editor', action: 'edit-data' },
-  ],
+  buttons: [{ text: 'Export DOCX', label: 'Export DOCX', action: 'export' }],
 };
+
+/** Always in the More menu, with Export DOCX when that is folded (ADR 0203). */
+const EDITORS: readonly ButtonSpec[] = [
+  { text: 'Style editor', label: 'Style editor', action: 'edit-styles' },
+  { text: 'Data editor', label: 'Data editor', action: 'edit-data' },
+];
 
 /**
  * The order in which groups fold when the bar is too narrow: the groups that the host adds first,
@@ -407,7 +411,7 @@ export interface StyleGroup {
 const KIND_STYLES: ReadonlySet<string> = new Set(RESERVED_PARAGRAPH_STYLES);
 
 /**
- * What the list of the block offers: its kind (paragraph or a heading level) and the other
+ * What the list of the block offers: its kind (paragraph, a heading level or code block) and the other
  * paragraph styles, or for a table cell the table styles (ADR 0029).
  */
 export function styleGroups(context: EditorContext): readonly StyleGroup[] {
@@ -449,6 +453,15 @@ export function styleGroups(context: EditorContext): readonly StyleGroup[] {
       label: `Heading ${String(level)}`,
       command: { type: 'set-heading', level } as const,
     })),
+    {
+      value: 'code-block',
+      label: 'Code block',
+      // One with a style of its own loses it, as the paragraph of a style does.
+      command:
+        context.block === 'code-block'
+          ? { type: 'set-style', style: null }
+          : { type: 'toggle-code-block' },
+    },
   ];
   const others = context.available.paragraph
     .filter((name) => !KIND_STYLES.has(name))
@@ -520,10 +533,14 @@ export interface ToolbarHost {
   keepTextParts?(parts: readonly BarPart[]): void;
   /** Opens the list of what a link can go to (ADR 0201). */
   editLink(): void;
-  /** Inserts a figure, or shows the selected one (ADR 0102). */
-  figure(): void;
-  /** Inserts a diagram, or edits the source of the selected one (item 268). */
-  diagram(): void;
+  /** Asks for an image and inserts it as a figure (ADR 0102). */
+  insertImage(): void;
+  /** Asks what a new diagram shows and inserts it (item 268). */
+  insertDiagram(): void;
+  /** Goes to the alt text of the selected figure or diagram, in the Properties tab. */
+  altText(): void;
+  /** Opens the text that the selected diagram is drawn from (item 268). */
+  editDiagram(): void;
   /** Asks for another image for the selected figure. */
   replaceImage(): void;
   /** What a button does for the selected view, or nothing when no view is selected. */
@@ -679,9 +696,8 @@ function addBlockList(container: HTMLElement, host: ToolbarHost): () => void {
     // In a note the menu says where the cursor is, with no style to choose (B-442).
     if (context.inNote) addOption(styles, 'note', 'Note').disabled = true;
     if (groups.length > 0 && !choices.has(current)) {
-      // What the block is has no option of its own, such as a code block.
-      const option = addOption(styles, current, current === 'code-block' ? 'Code block' : current);
-      option.disabled = true;
+      // What the block is has no option of its own, such as a style that is not declared.
+      addOption(styles, current, current).disabled = true;
     }
     for (const group of groups) {
       const element = document.createElement('optgroup');
@@ -719,13 +735,9 @@ function addBlockList(container: HTMLElement, host: ToolbarHost): () => void {
   };
 }
 
-/** The command a button is checked against: a link or figure at the cursor is changed, not made. */
+/** The command a button is checked against: a link at the cursor is changed, not made. */
 function commandAt(spec: ButtonSpec, context: EditorContext): EditorCommand | undefined {
   if (spec.action === 'edit-link' && context.marks.link.active) return { type: 'remove-link' };
-  if (spec.action === 'figure' && context.figure !== undefined) return { type: 'set-figure' };
-  if (spec.action === 'diagram' && context.figure?.mermaid !== undefined) {
-    return { type: 'set-figure' };
-  }
   // Whether the size can change at all, as the one it has stays on.
   if (spec.command?.type === 'set-figure') return { type: 'set-figure' };
   return spec.command;
@@ -796,6 +808,9 @@ function newGroup(name: string): HTMLElement {
   return element;
 }
 
+const isInert = (element: HTMLElement): boolean =>
+  element.closest<HTMLElement>('.group')?.inert === true;
+
 /** Fills the toolbar. */
 export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar {
   let editable = true;
@@ -811,11 +826,17 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       case 'edit-link':
         host.editLink();
         return;
-      case 'figure':
-        host.figure();
+      case 'insert-image':
+        host.insertImage();
         return;
-      case 'diagram':
-        host.diagram();
+      case 'insert-diagram':
+        host.insertDiagram();
+        return;
+      case 'alt-text':
+        host.altText();
+        return;
+      case 'edit-diagram':
+        host.editDiagram();
         return;
       case 'replace-image':
         host.replaceImage();
@@ -862,7 +883,8 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   const makeButton = (spec: ButtonSpec): HTMLButtonElement => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = spec.text;
+    if (spec.icon === undefined) button.textContent = spec.text;
+    else button.append(listIcon(spec.icon));
     button.setAttribute('aria-label', spec.label);
     button.title = named(spec);
     if (spec.look !== undefined) button.classList.add(`look-${spec.look}`);
@@ -923,11 +945,6 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     entries: () => [...markButtons.entries(), ...characterSpecs().map(entry)],
   };
   const lists = build(LISTS_GROUP);
-  const insert = build(INSERT_GROUP);
-  const contents = createMenuButton('Contents ▾', 'Contents', () => [
-    { entries: CONTENTS.map(entry) },
-  ]);
-  insert.element.append(contents.button);
   // A form of each record type of the project (ADR 0113).
   const formSpecs = (): ButtonSpec[] =>
     (host.recordTypes?.() ?? []).map((type) => ({
@@ -936,10 +953,6 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       command: { type: 'insert-form', recordType: type },
     }));
   const formEntries = (): MenuEntry[] => formSpecs().map(entry);
-  // Shown only in a project with record types, since a form is a record of one.
-  const forms = createMenuButton('Form ▾', 'Form', () => [{ entries: formEntries() }]);
-  forms.button.hidden = true;
-  insert.element.append(forms.button);
   // A view of a list of the project, as a table (B-427): where an author meets data from the
   // other side, such as the risks of the risk sections shown in a summary.
   const listSpecs = (): ButtonSpec[] =>
@@ -970,7 +983,24 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
           },
         ];
   });
-  insert.element.prepend(tableMenu.button);
+  const figureMenu = createMenuButton('Figure ▾', 'Figure', () => [
+    { entries: FIGURES.map(entry) },
+  ]);
+  /** What is no table or figure; Form only in a project with record types, as it is a record of one. */
+  const otherSections = (): MenuSection[] => [
+    { entries: OTHERS.map(entry) },
+    { label: 'Contents', entries: CONTENTS.map(entry) },
+    { label: 'Form', entries: formEntries() },
+  ];
+  const otherMenu = createMenuButton('Other ▾', 'Other', otherSections);
+  // The name of the group is on it, as what its menus have in common (ADR 0203).
+  const insertElement = newGroup('insert');
+  insertElement.setAttribute('aria-label', 'Insert');
+  const insertName = document.createElement('span');
+  insertName.className = 'group-name';
+  insertName.setAttribute('aria-hidden', 'true');
+  insertName.textContent = 'Insert:';
+  insertElement.append(insertName, tableMenu.button, figureMenu.button, otherMenu.button);
   // A record in a section, among the records of the type of the document (ADR 0118) or of the
   // section at the cursor (ADR 0176).
   const recordSpecs = (): ButtonSpec[] => {
@@ -992,29 +1022,24 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     if (spec !== undefined) runSpec(spec);
   });
   record.hidden = true;
-  insert.element.append(record);
-  const insertEntries = (): MenuEntry[] => [
-    entry(EMPTY_TABLE),
-    ...insert.entries(),
-    ...recordSpecs().map(entry),
-  ];
-  const insertAll: BuiltGroup = {
-    ...insert,
-    entries: () => [
-      ...insertEntries(),
-      ...CONTENTS.map(entry),
-      ...formSpecs().map(entry),
-      ...listEntries(),
-    ],
-  };
+  insertElement.append(record);
   // The Insert menu stands for the insert group while it is folded.
+  const insertSections = (): MenuSection[] => [
+    { entries: recordSpecs().map(entry) },
+    { label: 'Table', entries: [entry(EMPTY_TABLE)] },
+    { label: 'Table from a list', entries: listEntries() },
+    { label: 'Figure', entries: FIGURES.map(entry) },
+    ...otherSections().map((section) => ({ label: 'Other', ...section })),
+  ];
+  const insert: BuiltGroup = {
+    name: 'insert',
+    title: 'Insert',
+    element: insertElement,
+    buttons: [],
+    entries: () => insertSections().flatMap((section) => section.entries),
+  };
   const insertMenuGroup = newGroup('insert-menu');
-  const insertMenu = createMenuButton('Insert ▾', 'Insert', () => [
-    { entries: insertEntries() },
-    { label: 'Contents', entries: CONTENTS.map(entry) },
-    ...(formSpecs().length > 0 ? [{ label: 'Form', entries: formEntries() }] : []),
-    ...(listSpecs().length > 0 ? [{ label: 'Table from a list', entries: listEntries() }] : []),
-  ]);
+  const insertMenu = createMenuButton('Insert ▾', 'Insert', insertSections);
   insertMenuGroup.append(insertMenu.button);
   insertMenuGroup.hidden = true;
   const table = build(TABLE_GROUP);
@@ -1084,7 +1109,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
 
   /** The groups that fold, in the order they fold. Host groups go first, in the order they came. */
   const hostGroups: BuiltGroup[] = [];
-  const barGroups: readonly BuiltGroup[] = [marks, lists, insertAll, ...partGroups, app];
+  const barGroups: readonly BuiltGroup[] = [marks, lists, insert, ...partGroups, app];
   const byName = new Map<string, BuiltGroup>(barGroups.map((group) => [group.name, group]));
   const foldOrder = (): BuiltGroup[] => [
     ...hostGroups,
@@ -1102,7 +1127,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
   /** Whether a group applies at the cursor, apart from folding. */
   const applies = (group: BuiltGroup): boolean => {
     if (partGroups.includes(group)) return shownPart() === group.name;
-    return (group !== lists && group !== insertAll) || shownPart() === undefined;
+    return (group !== lists && group !== insert) || shownPart() === undefined;
   };
   /** What a group has in the More menu: all of it, or its buttons that folded. */
   const foldedEntries = (group: BuiltGroup): readonly MenuEntry[] =>
@@ -1122,10 +1147,10 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
 
   const more = createMenuButton('⋯', 'More actions', () => [
     ...[...barGroups, ...hostGroups]
-      .filter((group) => group !== insertAll && applies(group))
-      .map((group) => ({ label: group.title, entries: foldedEntries(group) }))
-      .filter(({ entries }) => entries.length > 0),
+      .filter((group) => group !== insert && group !== app && applies(group))
+      .map((group) => ({ label: group.title, entries: foldedEntries(group) })),
     ...tableEntries(),
+    { label: app.title, entries: [...foldedEntries(app), ...EDITORS.map(entry)] },
     ...(host.moreEntries?.() ?? []),
   ]);
   const moreGroup = newGroup('more');
@@ -1136,7 +1161,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     marks.element,
     switchGroup,
     lists.element,
-    insert.element,
+    insertElement,
     insertMenuGroup,
     ...partGroups.map((group) => group.element),
     middle,
@@ -1153,9 +1178,44 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       if (group.folds === undefined) continue;
       for (const [button, spec] of group.buttons) button.hidden = isFolded(group, spec.label);
     }
-    insertMenuGroup.hidden = !folded.has('insert') || !applies(insertAll);
+    insertMenuGroup.hidden = !folded.has('insert') || !applies(insert);
     showSwitch();
   };
+
+  /** The controls of the bar that can have the focus now, in their order. */
+  const controls = (): HTMLElement[] =>
+    [...container.querySelectorAll<HTMLButtonElement | HTMLSelectElement>('button, select')].filter(
+      (control) => !control.disabled && control.closest('[hidden]') === null && !isInert(control),
+    );
+  /** The control that Tab goes to: the one that had the focus last, or the first. */
+  let tabStop: HTMLElement | undefined;
+  const oneTabStop = (): void => {
+    const all = controls();
+    const stop = all.find((control) => control === tabStop) ?? all[0];
+    for (const control of container.querySelectorAll<HTMLElement>('button, select')) {
+      control.tabIndex = control === stop ? 0 : -1;
+    }
+  };
+  container.addEventListener('focusin', (event) => {
+    if (event.target instanceof HTMLElement) tabStop = event.target;
+    oneTabStop();
+  });
+  // The arrow keys go along the bar, as in the bars of VS Code; Up and Down stay with the list.
+  container.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    const all = controls();
+    const at = all.findIndex((control) => control === event.target);
+    if (at < 0) return;
+    const to = {
+      ArrowRight: (at + 1) % all.length,
+      ArrowLeft: (at - 1 + all.length) % all.length,
+      Home: 0,
+      End: all.length - 1,
+    }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    all[to]?.focus();
+  });
 
   /**
    * Folds groups, in their order, until the bar fits. It unfolds all first, so that a wider bar
@@ -1182,7 +1242,10 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       show();
     }
     container.classList.toggle('tight', tooWide());
-    for (const menu of [more, insertMenu, contents, forms, tableMenu, characterMenu]) menu.close();
+    for (const menu of [more, insertMenu, tableMenu, figureMenu, otherMenu, characterMenu]) {
+      menu.close();
+    }
+    oneTabStop();
   };
 
   /** Which groups apply at the cursor, to fit again only when that changes. */
@@ -1193,8 +1256,6 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     waiting = undefined;
     const editor = host.editor();
     if (editor === undefined) return;
-    const formed = formSpecs().length > 0;
-    forms.button.hidden = !formed;
     const styled = characterSpecs().length > 0;
     characterMenu.button.hidden = !styled;
     const [recordSpec] = recordSpecs();
@@ -1208,7 +1269,6 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     const now =
       barGroups.map((group) => (applies(group) ? '1' : '0')).join('') +
       (partNow() ?? '') +
-      String(formed) +
       String(styled) +
       String(recordSpec !== undefined);
     if (now !== applying) {
@@ -1230,6 +1290,7 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
       }
     }
     refreshBlockList();
+    oneTabStop();
   };
   const schedule = (): void => {
     if (waiting === undefined) waiting = setTimeout(refresh, REFRESH_DELAY_MS);
@@ -1270,12 +1331,13 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
         blockGroup,
         marks.element,
         lists.element,
-        insert.element,
+        insertElement,
         insertMenuGroup,
         ...partGroups.map((group) => group.element),
       ]) {
         element.inert = !value;
       }
+      oneTabStop();
     },
   };
 }

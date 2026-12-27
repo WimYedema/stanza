@@ -127,6 +127,26 @@ In the folder `samples`, in `documents\requirements.stanza.md`.
 
 Expected: the last line at step 1 reads `+ Define "station" as a new term…`. After step 2 a notification says that it is the first term of `documents/terms.stanza.md`, and the word is a link. At step 3 the term is the first line, and there is no line to define it again. At step 4 the field for a definition opens, and Escape writes nothing. Both commands are in the Command Palette.
 
+<!-- stanza: #rkw2y15tjy -->
+### T-62: The simpler top bar
+
+- release: 0.8.0
+- items: B-521
+- where: VS Code
+- result: Not run
+
+In the folder `samples`, in `documents\requirements.stanza.md`, with the window as wide as the screen.
+
+1. Click in a paragraph and look at the top bar. Rest the mouse on each of the four icons after Link.
+1. Open Table, Figure, Other and ⋯, one after the other.
+1. Choose Other, then Note. Press Ctrl+Z.
+1. Click in a paragraph without bold text or links, and choose Code block in the list at the left end. Then choose Paragraph there.
+1. Press Tab from the title of the document tab until the focus is in the top bar, then use Right, Left, Home and End. Press Down on Figure, then Escape.
+1. Make the window narrower, a bit at a time.
+1. Close the document without saving.
+
+Expected: the bar has the block list, B, I, code and Link, four icons for lists, "Insert:" with Table, Figure and Other, and at the right Export DOCX and ⋯. The tooltips name the icons. Figure has Image… and Diagram…; Other has Note, Break, the kinds of contents and, in a project with types, the forms; ⋯ has the Style editor and the Data editor. The paragraph becomes code and a paragraph again. Tab stops at the bar once; the arrow keys skip what cannot be used here, and Escape goes back to Figure. In a narrow window Export DOCX goes into ⋯ first, then the three menus become one, Insert, and then the lists go into ⋯.
+
 <!-- stanza: #0cjwb0e9bw -->
 ### T-41: Text or Table in the top bar
 
