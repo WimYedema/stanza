@@ -166,6 +166,8 @@ export type HostMessage =
   | { readonly type: 'measure-actions'; readonly runs: number }
   /** Open the list of what a link can go to, as the Link button does (ADR 0201). */
   | { readonly type: 'make-reference' }
+  /** Pastes the text of the clipboard as it is, for Ctrl+Shift+V (B-543). */
+  | { readonly type: 'paste-text'; readonly text: string }
   /** Make the selected text a new term, as the last line of that list does (ADR 0201). */
   | { readonly type: 'define-term' }
   /** Open the style editor at the style of the block at the cursor, as the top bar does (ADR 0107). */
@@ -415,6 +417,10 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       if (!counts(block) || (row !== undefined && !counts(row))) return undefined;
       return { type: 'reveal', block, ...(row !== undefined ? { row } : {}) };
     }
+    case 'paste-text':
+      return typeof value['text'] === 'string'
+        ? { type: 'paste-text', text: value['text'] }
+        : undefined;
     case 'make-reference':
       return { type: 'make-reference' };
     case 'define-term':

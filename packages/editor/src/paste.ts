@@ -1,5 +1,6 @@
 import { Extension, getChangedRanges } from '@tiptap/core';
 import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state';
+import type { EditorView } from '@tiptap/pm/view';
 import {
   VARIANT_MARKS,
   type HeadingLevel,
@@ -42,6 +43,19 @@ function levelsOf({ ranks, headings }: LargerLines, before: EditorState): Larger
   );
 }
 
+/** The editors in which text is being pasted as it is. */
+const pastingLines = new WeakSet<EditorView>();
+
+/** Pastes text as the lines that it is, also when they are a Markdown table (ADR 0197, B-543). */
+export function pasteLines(view: EditorView, text: string): void {
+  pastingLines.add(view);
+  try {
+    view.pasteText(text);
+  } finally {
+    pastingLines.delete(view);
+  }
+}
+
 /**
  * Paste normalisation (ADR 0023). The HTML is cleaned before it is read, and afterwards the marks
  * that the style of the text where it landed does not allow are taken off the pasted text, with a
@@ -78,7 +92,8 @@ export const StanzaPaste = Extension.create<StanzaPasteOptions>({
             return normalizePastedHtml(html, stylesheet(), intoCell, schemes(), notice);
           },
           handlePaste: (view, _event, slice) => {
-            const table = asLines ? undefined : pastedTable(slice, view.state.schema);
+            const table =
+              asLines || pastingLines.has(view) ? undefined : pastedTable(slice, view.state.schema);
             const tr = table === undefined ? undefined : placeTable(view.state, table);
             if (tr === undefined) return false;
             view.dispatch(tr.scrollIntoView().setMeta('paste', true).setMeta('uiEvent', 'paste'));

@@ -288,6 +288,13 @@ export class EditorSession {
     });
   }
 
+  /** Has the webview paste text as it is, when the editor is shown (B-543). */
+  pasteText(text: string): void {
+    this.enqueue(async () => {
+      if (this.shown === 'editor') await this.post({ type: 'paste-text', text });
+    });
+  }
+
   /** Asks the webview to make its selected text a new term, when the editor is shown (ADR 0201). */
   defineTerm(): void {
     this.enqueue(async () => {
@@ -772,7 +779,7 @@ export class EditorSession {
    * (B-489). The files stay when something but the edited table, if it is one, uses the type.
    */
   private filing(root: vscode.Uri, name: string, table = '') {
-    return (edit: Omit<FiledEdit, 'root' | 'used'>): FollowedEdit => {
+    return (edit: Omit<FiledEdit, 'root' | 'used' | 'missing'>): FollowedEdit => {
       const followed = new FollowedEdit({
         ...edit,
         root,
@@ -781,6 +788,16 @@ export class EditorSession {
           const path = this.where()?.own ?? '';
           const { document } = parseDocument(this.text());
           return otherUsesOfType(project, name, { path, document, table }) > 0;
+        },
+        missing: async (text) => {
+          const names = parseDocument(text).document.blocks.some(
+            (block) =>
+              (block.type === 'heading' && block.records?.type === name) ||
+              (block.type === 'table' && (block.recordType === name || block.form === name)),
+          );
+          if (!names) return false;
+          const { settings } = await this.diagnostics.load(root);
+          return settings?.recordTypes?.every((type) => type.name !== name) ?? true;
         },
       });
       this.filed.push(followed);

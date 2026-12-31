@@ -167,6 +167,10 @@
         "title": "Stanza: Link"
       },
       {
+        "command": "stanza.pasteAsText",
+        "title": "Stanza: Paste as Plain Text"
+      },
+      {
         "command": "stanza.defineTerm",
         "title": "Stanza: Define Term"
       },
@@ -269,6 +273,12 @@
         "command": "stanza.makeReference",
         "key": "ctrl+shift+k",
         "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.pasteAsText",
+        "key": "ctrl+shift+v",
+        "mac": "cmd+shift+v",
+        "when": "activeCustomEditorId == stanza.editor && !inputFocus && !terminalFocus"
       },
       {
         "command": "stanza.saveData",

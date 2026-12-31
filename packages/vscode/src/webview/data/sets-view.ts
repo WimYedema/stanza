@@ -655,6 +655,18 @@ export function recordInspector(
   return root;
 }
 
+/** Whether a record has no value but its key and nothing refers to it, as a new one (B-544). */
+export function isBlankRecord(record: RecordRowView, key: string | undefined): boolean {
+  const empty = ([field, value]: readonly [string, unknown]): boolean =>
+    field === key || value === '' || (Array.isArray(value) && value.length === 0);
+  return (
+    (record.referredBy ?? []).length === 0 &&
+    record.written !== undefined &&
+    Object.entries(record.written).every(empty) &&
+    Object.entries(record.values).every(empty)
+  );
+}
+
 /**
  * Removing a record, as removing a field or a section is: "Remove record" proposes it, and the
  * inspector shows what it does, the records that would then refer to a key that is not there,

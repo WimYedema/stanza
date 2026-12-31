@@ -16,6 +16,11 @@ export interface FiledEdit {
   readonly files: readonly WrittenFile[];
   /** Whether something else uses what the files hold by now, so that they stay. */
   readonly used: () => Promise<boolean>;
+  /**
+   * Whether the document of this text uses what the files hold while the project lacks it, so that
+   * they are needed again: a text later than `after`, which an undo of the taking back gives.
+   */
+  readonly missing: (text: string) => Promise<boolean>;
 }
 
 /** Such an edit once it is made: the files are there, or were taken back. */
@@ -36,12 +41,12 @@ export class FollowedEdit {
    * again, when it undid or redid this edit. Says whether it did either, and why one failed.
    */
   async follow(text: string): Promise<{ readonly reason?: string } | undefined> {
-    const { root, before, after, files, used } = this.edit;
+    const { root, before, after, files, used, missing } = this.edit;
     let reason: string | undefined;
     if (this.there && text === before) {
       if (await used()) return undefined;
       reason = await this.takeBack();
-    } else if (!this.there && text === after) {
+    } else if (!this.there && (text === after || (await missing(text)))) {
       this.there = true;
       reason = await writeAgain(root, files);
     } else return undefined;

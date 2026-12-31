@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
 import { CAPTION_NUMBER_CLASS, CAPTION_PLACEHOLDER_CLASS } from './captions.js';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
@@ -360,5 +360,43 @@ describe('editing next to a caption', () => {
       'paragraph',
     ]);
     expect(blocks[3]).toMatchObject({ content: [{ text: 'X' }] });
+  });
+});
+
+describe('taking back a caption that was just added (B-542)', () => {
+  const open = (): StanzaEditor => {
+    const element = document.createElement('div');
+    document.body.append(element);
+    const { document: parsed } = parseDocument(
+      '---\nstanza-format: 1\n---\n\nBefore.\n\n<!-- stanza: #b2c3d4e5f6 -->\n| A |\n| --- |\n| 1 |\n\nAfter.\n',
+    );
+    const made = createStanzaEditor({ element, document: parsed, stylesheet });
+    made.setPosition({ block: 1, offset: 0 });
+    return made;
+  };
+  const captions = (): number => document.querySelectorAll(`.${CAPTION_NUMBER_CLASS}`).length;
+
+  it('removes it, with the cursor back in the table', () => {
+    const made = open();
+    expect(made.takeBackCaption()).toBe(false);
+    made.run({ type: 'insert-caption' });
+    expect(captions()).toBe(1);
+    expect(made.takeBackCaption()).toBe(true);
+    expect(captions()).toBe(0);
+    expect(made.getPosition().block).toBe(1);
+    expect(made.takeBackCaption()).toBe(false);
+    made.destroy();
+  });
+
+  it('leaves it once something was edited, which the history has', () => {
+    const made = open();
+    made.run({ type: 'insert-caption' });
+    // jsdom has no clipboard events, and the view only needs one to hand to its handlers.
+    vi.stubGlobal('ClipboardEvent', class extends Event {});
+    made.pasteText('Sizes');
+    vi.unstubAllGlobals();
+    expect(made.takeBackCaption()).toBe(false);
+    expect(captions()).toBe(1);
+    made.destroy();
   });
 });

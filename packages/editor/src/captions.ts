@@ -32,6 +32,9 @@ export const CAPTION_NUMBER_CLASS = 'stanza-caption-number';
 /** The class of the word that an empty caption shows after its number, until it has text. */
 export const CAPTION_PLACEHOLDER_CLASS = 'stanza-caption-placeholder';
 
+/** Marks the transaction that adds an empty caption, with its position (B-542). */
+export const NEW_CAPTION_META = 'stanza-new-caption';
+
 /** Where the captions of each kind are drawn. */
 export type CaptionPositions = Readonly<Record<CaptionKind, 'above' | 'below'>>;
 
@@ -421,6 +424,32 @@ function copyWithCaption(view: EditorView, event: ClipboardEvent, cut: boolean):
   return true;
 }
 
+/** The position of a caption that was just added, until the next edit. */
+const newCaptionKey = new PluginKey<number | undefined>('stanza-new-caption');
+
+/**
+ * Takes back an empty caption that was just added (B-542). The file has no empty caption, so the
+ * history of the document in VS Code has no step for it. The block of the caption gets the cursor.
+ */
+export function takeBackCaption(state: EditorState, dispatch: (tr: Transaction) => void): boolean {
+  const at = newCaptionKey.getState(state);
+  const caption = at === undefined ? null : state.doc.nodeAt(at);
+  if (at === undefined || caption === null || caption.content.size > 0) return false;
+  const side = captionSide(caption);
+  if (side === undefined) return false;
+  const tr = state.tr.delete(at, at + caption.nodeSize);
+  const $at = tr.doc.resolve(at);
+  const block = side === 'above' ? $at.nodeAfter : $at.nodeBefore;
+  const pos = side === 'above' ? at : at - (block?.nodeSize ?? 0);
+  tr.setSelection(
+    block !== null && block.type.name !== 'table'
+      ? NodeSelection.create(tr.doc, pos)
+      : TextSelection.near(tr.doc.resolve(pos + 1)),
+  );
+  dispatch(tr.scrollIntoView());
+  return true;
+}
+
 export const CaptionNumbers = Extension.create<CaptionNumbersOptions>({
   name: 'captionNumbers',
   // Before the keys of the editor, which would split the caption.
@@ -459,6 +488,19 @@ export const CaptionNumbers = Extension.create<CaptionNumbersOptions>({
     const { stylesheet } = this.options;
     let drawnWith: Stylesheet | undefined;
     return [
+      new Plugin<number | undefined>({
+        key: newCaptionKey,
+        state: {
+          init: () => undefined,
+          apply: (tr, at) => {
+            const added: unknown = tr.getMeta(NEW_CAPTION_META);
+            if (typeof added === 'number') return added;
+            if (at === undefined || !tr.docChanged) return at;
+            // What the editor adds to an edit itself is no edit of the author.
+            return tr.getMeta('appendedTransaction') === undefined ? undefined : tr.mapping.map(at);
+          },
+        },
+      }),
       new Plugin<DecorationSet>({
         key: captionNumbersKey,
         state: {

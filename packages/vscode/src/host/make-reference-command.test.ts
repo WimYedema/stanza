@@ -3,8 +3,10 @@ import * as vscode from 'vscode';
 import {
   DEFINE_TERM_COMMAND,
   MAKE_REFERENCE_COMMAND,
+  PASTE_TEXT_COMMAND,
   registerDefineTerm,
   registerMakeReference,
+  registerPasteText,
 } from './make-reference-command.js';
 import { reset, world } from './vscode-fake.testing.js';
 
@@ -48,6 +50,19 @@ describe('Stanza: Link and Stanza: Define Term', () => {
     run(DEFINE_TERM_COMMAND);
     expect(request).not.toHaveBeenCalled();
     expect(defined.mock.calls[0]?.[0].path).toBe(DOCUMENT);
+  });
+
+  it('gives the editor in front the text of the clipboard (B-543)', async () => {
+    open();
+    const pasted = vi.fn<(document: vscode.Uri, text: string) => void>();
+    registerPasteText(pasted);
+    Object.assign(vscode.env, { clipboard: { readText: () => Promise.resolve('| A |') } });
+    run(PASTE_TEXT_COMMAND);
+    await vi.waitFor(() => {
+      expect(pasted).toHaveBeenCalledOnce();
+    });
+    expect(pasted.mock.calls[0]?.[0].path).toBe(DOCUMENT);
+    expect(pasted.mock.calls[0]?.[1]).toBe('| A |');
   });
 
   it('does nothing for a file that is not a Stanza document', () => {
