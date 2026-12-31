@@ -795,6 +795,31 @@ The words are the same in the editor, the Problems panel and the command line.
 
 Without `review-protection` in `stanza.yaml` a DOCX is protected, so that Word for the web cannot comment on it. The product owner wants a file that can be written to as the default (2026-12-31). A new ADR refines ADR 0085, which kept the protection as the default for the sake of existing projects: absent means `none`, and `comments` is the choice of a project that sends its files to Word on the desktop only. The pull lists what reviewers change in the text, as now. A project without the setting gets files without protection after the update, so the changelog says so. B-523 then offers the protection as the choice, instead of the comments in the browser.
 
+<!-- stanza: #e016r5bbb1 -->
+### B-539: Adopting a Markdown file says what happens to its footnotes
+
+- size: S
+- release: 0.9.0
+
+`stanza adopt` and "Adopt Markdown File" do not know footnotes, and do not say so. `[^1]` and `[^1]: The note.` stay in the document as plain text, and a footnote of one word even becomes a link to that word. A link definition on the line right after a footnote is lost with it, so its links become plain text too.
+
+Read a footnote and its text as what they are, keep the text at its place as the Word import does with a footnote, and give a warning in the report with the count and the lines. A link definition after it works as elsewhere. Footnotes as a part of the dialect are another item.
+
+Chosen for 0.9 by the product owner on 2026-12-31.
+
+<!-- stanza: #x5jbm00tps -->
+### B-540: The title of an adopted Markdown file comes from its first heading
+
+- size: S
+- release: 0.9.0
+
+A Markdown file without a `title` in its front matter gets the name of the file as its title: `plan.md` with `# Project plan` becomes a document called "plan". Take the title from the first heading, when it is at level 1 and nothing stands before it; the front matter goes first, and the name of the file comes last. A small ADR refines ADR 0060, which chose the file name, and decides:
+
+- whether that heading then leaves the text, since a page template with a title block or a cover shows the title already (ADRs 0144 and 0147);
+- whether the headings under it go up a level when it was the only one at level 1.
+
+Chosen for 0.9 by the product owner on 2026-12-31.
+
 <!-- stanza: #50h5yfqf03 -->
 ## Theme: Everything in the editor
 
