@@ -767,6 +767,34 @@ Fixed: the item becomes a paragraph, as from a list that is not in another.
 
 Found on 27-12-2026 by a stress test of 0.8.0.
 
+<!-- stanza: #8yp5w32tby -->
+## Theme: Before the first full release
+
+What is hard to change once 0.9 is out, from a review of 2026-12-31 asked by the product owner, who takes 0.9 as the first full release.
+
+<!-- stanza: #5q2pnwax1r -->
+### B-537: Say it when a project comes from a newer Stanza
+
+- size: M
+- release: 0.9.0
+
+A setting that this version does not know in `stanza.yaml` gives "Unknown property", and no document of the project is checked. After the release every new setting does that to a colleague who has not updated, and an old version cannot be mended afterwards. ADR first, which decides:
+
+- when `stanza.yaml` and a stylesheet get a higher `stanza-format`, as documents do (ADR 0176); today both are always 1, and any other number is refused;
+- what an older Stanza does with a higher number: it says that the project was made with a newer Stanza and asks to update, and it does not write to the files;
+- how an unknown property at a known number stays a typing error, with that message;
+- the same message for a document of a newer format, which now says "Format version 4 is not supported (expected 1 to 3)".
+
+The words are the same in the editor, the Problems panel and the command line.
+
+<!-- stanza: #z81qdew6py -->
+### B-538: A Word file can be changed unless the project protects it
+
+- size: S
+- release: 0.9.0
+
+Without `review-protection` in `stanza.yaml` a DOCX is protected, so that Word for the web cannot comment on it. The product owner wants a file that can be written to as the default (2026-12-31). A new ADR refines ADR 0085, which kept the protection as the default for the sake of existing projects: absent means `none`, and `comments` is the choice of a project that sends its files to Word on the desktop only. The pull lists what reviewers change in the text, as now. A project without the setting gets files without protection after the update, so the changelog says so. B-523 then offers the protection as the choice, instead of the comments in the browser.
+
 <!-- stanza: #50h5yfqf03 -->
 ## Theme: Everything in the editor
 
