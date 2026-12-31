@@ -838,17 +838,9 @@ Found on 31-12-2026 by the acceptance test of 0.8.0.
 ### B-546: A new page is drawn as the end of one sheet and the start of the next
 
 - size: M
+- release: 0.9.0
 
 The line of B-419 shows where a page starts for certain. The product owner expected the bottom of one sheet and the top of the next with a gap between them, as between the cover and the text, and the page numbers in the footer to follow. Only the breaks that are certain are known in the editor, so a page number after one is known only when the pages before it are (ADR 0058, B-173). Needs a design first.
-
-Found on 31-12-2026 by the acceptance test of 0.8.0.
-
-<!-- stanza: #kvjct5tgq5 -->
-### B-547: Move a section by dragging its heading on the page
-
-- size: M
-
-A record in a section moves by dragging its heading in the Stanza view of the Explorer (ADR 0185). In the acceptance test the heading was dragged on the page, where nothing shows that it cannot be. Weigh a handle at the heading, as a row of a table has, and Alt+Up and Alt+Down on a heading. Needs a design first.
 
 Found on 31-12-2026 by the acceptance test of 0.8.0.
 
