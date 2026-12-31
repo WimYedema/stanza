@@ -4,7 +4,12 @@
 import type { FigureSize, Stylesheet } from '@stanza/core';
 import type { Node as EditorNode } from '@tiptap/pm/model';
 import { NodeSelection, TextSelection, type EditorState } from '@tiptap/pm/state';
-import { afterBlockAndCaption, captionIndex, captionPositions } from '../captions.js';
+import {
+  afterBlockAndCaption,
+  captionIndex,
+  captionPositions,
+  NEW_CAPTION_META,
+} from '../captions.js';
 import { NO_BLOCK, type Plan, done, refuse } from './plan.js';
 import { selectedView } from './blocks.js';
 import type { EditorCommand } from '../commands.js';
@@ -112,7 +117,7 @@ export function planInsertCaption(state: EditorState, stylesheet: Stylesheet): P
   const at = side === 'above' ? target.pos : target.pos + target.node.nodeSize;
   const caption = state.schema.nodes[CAPTION_NODE[side]];
   if (caption === undefined) return refuse('not-applicable', NO_BLOCK);
-  tr.insert(at, caption.create());
+  tr.insert(at, caption.create()).setMeta(NEW_CAPTION_META, at);
   tr.setSelection(TextSelection.create(tr.doc, at + 1));
   return done(tr);
 }

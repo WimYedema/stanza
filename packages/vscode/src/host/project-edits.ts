@@ -215,7 +215,7 @@ export async function makeTableData(
   /** Called after Undo, to read the project again. */
   undone: () => Promise<void>,
   /** Called with the edit and the files written with it, so that they follow Ctrl+Z (B-489). */
-  filed: (edit: Omit<FiledEdit, 'root' | 'used'>) => FollowedEdit,
+  filed: (edit: Omit<FiledEdit, 'root' | 'used' | 'missing'>) => FollowedEdit,
   /** Whether a type of the name is there that nothing uses, to be written again (B-441). */
   replacing = false,
 ): Promise<boolean> {
@@ -266,7 +266,7 @@ interface TableTyping {
   /** A type that nothing uses, which the change writes again (B-441). */
   readonly replacing?: string;
   /** Called with the edit and the files written with it. */
-  readonly filed?: (edit: Omit<FiledEdit, 'root' | 'used'>) => FollowedEdit;
+  readonly filed?: (edit: Omit<FiledEdit, 'root' | 'used' | 'missing'>) => FollowedEdit;
   readonly said: string;
 }
 
@@ -370,7 +370,7 @@ export async function makeSectionData(
   /** Called after Undo, to read the project again. */
   undone: () => Promise<void>,
   /** Called with the edit and the files written with it, so that they follow Ctrl+Z (B-489). */
-  filed: (edit: Omit<FiledEdit, 'root' | 'used'>) => FollowedEdit,
+  filed: (edit: Omit<FiledEdit, 'root' | 'used' | 'missing'>) => FollowedEdit,
 ): Promise<boolean> {
   const refuse = async (reason: string): Promise<false> => {
     await vscode.window.showWarningMessage(

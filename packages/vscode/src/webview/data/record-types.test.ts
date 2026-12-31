@@ -7,7 +7,13 @@ import type {
   FieldView,
   RecordTypeView,
 } from '../../shared/data-protocol.js';
-import { draftOf, fieldInspector, sameDraft, type FieldActions } from './field-inspector.js';
+import {
+  draftOf,
+  fieldInspector,
+  onlyStylesDiffer,
+  sameDraft,
+  type FieldActions,
+} from './field-inspector.js';
 import {
   newFieldName,
   recordTypesView,
@@ -320,6 +326,17 @@ describe('fieldInspector', () => {
     open.value = '';
     open.dispatchEvent(new Event('change'));
     expect(lastDraft()).not.toHaveProperty('styles');
+  });
+
+  it('tells a change of the cell styles alone from any other (B-544)', () => {
+    const now = draftOf(STATUS);
+    expect(onlyStylesDiffer(STATUS, now)).toBe(false);
+    expect(onlyStylesDiffer(STATUS, { ...now, styles: { open: 'alarm' } })).toBe(true);
+    expect(onlyStylesDiffer(STATUS, { ...now, required: !now.required })).toBe(false);
+    expect(onlyStylesDiffer(STATUS, { ...now, label: 'State', styles: { open: 'alarm' } })).toBe(
+      false,
+    );
+    expect(onlyStylesDiffer(STATUS, null)).toBe(false);
   });
 
   it('says where to make a cell style when the stylesheet has none', () => {

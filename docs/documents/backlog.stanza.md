@@ -767,6 +767,83 @@ Fixed: the item becomes a paragraph, as from a list that is not in another.
 
 Found on 27-12-2026 by a stress test of 0.8.0.
 
+<!-- stanza: #q6sdbckfek -->
+### B-541: The cursor is gone after switching to another window
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-31
+
+Coming back to VS Code from another window, or to the document from another tab, the cursor was gone and what was typed went nowhere. VS Code gives the focus to the frame of the page, and the browser then takes it off the element inside that had it.
+
+Fixed: the page of each of the three editors gives the focus back to what had it, with the cursor where it was. A click beside every field still takes the focus away.
+
+Found on 31-12-2026 by the acceptance test of 0.8.0.
+
+<!-- stanza: #3kexy6bk95 -->
+### B-542: Undo does nothing after + Caption
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-31
+
+An empty caption is no caption in the file, so VS Code had no step to undo.
+
+Fixed: Ctrl+Z right after + Caption takes the empty caption away, and the cursor goes to the table, figure or view. After an edit, Ctrl+Z undoes that edit, as before. Ctrl+Y does not bring an empty caption back.
+
+Found on 31-12-2026 by the acceptance test of 0.8.0.
+
+<!-- stanza: #b6mk0yh9d3 -->
+### B-543: Ctrl+Shift+V does nothing
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-31
+
+VS Code does not give the key to the page of an editor, so a paste as plain text (ADR 0197) could not be made.
+
+Fixed: the key runs a new command, Stanza: Paste as Plain Text. The lines of a Markdown table stay lines.
+
+Found on 31-12-2026 by the acceptance test of 0.8.0.
+
+<!-- stanza: #ggd5kxpana -->
+### B-544: A cell style chosen in the data editor is not saved
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-31
+
+A cell style chosen for a value waited for Keep the change, as a change that can break records does. Ctrl+S did not write it, and nothing said so, so the document did not change.
+
+Design: ADR 0114 asks for this step only when records would no longer fit. A cell style is only a look, so it is written at once. So is the removal of a record with no value but its key, to which nothing refers. Ctrl+Z takes both back. For any other change that waits, Ctrl+S says "The change of Impact is not kept yet. Choose Keep the change or Cancel."
+
+Built as designed.
+
+Found on 31-12-2026 by the acceptance test of 0.8.0.
+
+<!-- stanza: #gpa8s9p61x -->
+### B-545: The type of a new property stays away after an undo of its Undo
+
+- size: S
+- release: 0.8.0
+- done: 2026-12-31
+
+After + New property and more typing, Undo in the notification takes the type and its file away. Ctrl+Z after it gave the document back its text, which names the type, but not the file, so the document had an error. Found by a stress test of T-51, which the product owner asked for.
+
+Fixed: the file is written again when an undo or a redo gives the document a text that names a type the project no longer has.
+
+Found on 31-12-2026 by the acceptance test of 0.8.0.
+
+<!-- stanza: #866wre0dzd -->
+### B-546: A new page is drawn as the end of one sheet and the start of the next
+
+- size: M
+- release: 0.9.0
+
+The line of B-419 shows where a page starts for certain. The product owner expected the bottom of one sheet and the top of the next with a gap between them, as between the cover and the text, and the page numbers in the footer to follow. Only the breaks that are certain are known in the editor, so a page number after one is known only when the pages before it are (ADR 0058, B-173). Needs a design first.
+
+Found on 31-12-2026 by the acceptance test of 0.8.0.
+
 <!-- stanza: #8yp5w32tby -->
 ## Theme: Before the first full release
 

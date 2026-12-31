@@ -87,6 +87,7 @@ import {
   CaptionNumbers,
   captionPositions,
   editorIndex,
+  takeBackCaption,
 } from './captions.js';
 import {
   SELECTION_PATH_CSS,
@@ -144,7 +145,7 @@ import { GapCursor } from './gap-cursor.js';
 import { StanzaKeys } from './keys.js';
 import { BREAK_CSS, Breaks } from './breaks.js';
 import type { Notice } from './notice.js';
-import { StanzaPaste } from './paste.js';
+import { StanzaPaste, pasteLines } from './paste.js';
 import { TableShape } from './table-shape.js';
 import { ReferenceTrigger } from './reference-trigger.js';
 import { TypingShortcuts } from './typing-shortcuts.js';
@@ -841,6 +842,10 @@ export interface StanzaEditor {
   setCollapsedSections(ids: readonly string[]): void;
   /** Puts the focus back in the content, as after a list that was chosen from. */
   focus(): void;
+  /** Takes back an empty caption that was just added, which no history has (B-542). */
+  takeBackCaption(): boolean;
+  /** Pastes text at the cursor as the lines that it is (B-543). */
+  pasteText(text: string): void;
   /** The element drawn for a top-level block, to scroll to it. */
   blockElement(block: number): HTMLElement | undefined;
   /**
@@ -1374,6 +1379,13 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     },
     focus() {
       editor.view.focus();
+    },
+    takeBackCaption: () =>
+      takeBackCaption(editor.state, (tr) => {
+        editor.view.dispatch(tr);
+      }),
+    pasteText(text) {
+      pasteLines(editor.view, text);
     },
     setPosition(position) {
       editor.view.dispatch(moveTo(editor.state, position));

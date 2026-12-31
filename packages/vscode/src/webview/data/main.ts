@@ -13,11 +13,17 @@ import {
 import { AS_WRITTEN, arranged, filterOptions, type Arrangement } from './arrangement.js';
 import { foldList } from './list-fold.js';
 import { recordForm } from './record-form.js';
-import { fieldInspector, sameDraft, type FieldActions } from './field-inspector.js';
+import {
+  fieldInspector,
+  onlyStylesDiffer,
+  sameDraft,
+  type FieldActions,
+} from './field-inspector.js';
 import { sameSectionDraft, sectionInspector, type SectionActions } from './section-inspector.js';
 import { createFilterPanel, nextSort } from '../shared/column-heads.js';
 import { el } from '../shared/dom.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
+import { keepFocus } from '../shared/keep-focus.js';
 import { showRefused } from '../shared/views.js';
 import { createTopBar } from '../shared/top-bar.js';
 import {
@@ -29,6 +35,7 @@ import {
   setList,
   visibleSets,
   type SetsActions,
+  isBlankRecord,
 } from './sets-view.js';
 import {
   documentTypesView,
@@ -269,6 +276,14 @@ const setsActions: SetsActions = {
   },
   removeRecord: (set, place) => {
     removingRow = { set, place };
+    const shown = model?.sets.find((each) => each.name === set);
+    const record = shown?.records.find((each) => each.place === place);
+    const type = model?.recordTypes.find((each) => each.name === shown?.type);
+    // There is nothing to lose in a record that is still empty, so it is not asked (B-544).
+    if (record !== undefined && type !== undefined && isBlankRecord(record, type.key)) {
+      setsActions.keepRemoval();
+      return;
+    }
     draw();
   },
   moveRecord: (set, place, before) => {
@@ -582,6 +597,12 @@ const fieldActions: FieldActions = {
     const field = selectedField;
     if (recordType === undefined || field === undefined || model === undefined) return;
     const shown = shownRecordType(model, find, recordType)?.fields.find((f) => f.name === field);
+    if (shown !== undefined && onlyStylesDiffer(shown, draft) && draft !== null) {
+      fieldDraft = undefined;
+      send({ type: 'change-field', recordType, field, draft });
+      draw();
+      return;
+    }
     fieldDraft =
       shown !== undefined && sameDraft(shown, draft) ? undefined : { recordType, field, draft };
     preview();
@@ -645,6 +666,27 @@ function draw(): void {
   else if (kept.view === 'record-types') drawRecordTypes(model);
   else drawDocumentTypes(model);
 }
+
+/** What waits to be kept, in words; undefined when nothing does. */
+function waiting(): string | undefined {
+  if (kept.view === 'sets') {
+    const shown = removingRow?.set === selectedSet && removingRow?.place === selectedRow;
+    return removingRow !== undefined && shown ? 'The removal' : undefined;
+  }
+  if (kept.view === 'document-types')
+    return sectionDraft === undefined ? undefined : 'The change of the section';
+  if (fieldDraft === undefined) return undefined;
+  const { recordType, field } = fieldDraft;
+  const type = model?.recordTypes.find((each) => each.name === recordType);
+  return `The change of ${type?.fields.find((each) => each.name === field)?.label ?? field}`;
+}
+
+// A save writes what was kept. A change that still waits says so, or it would seem saved (B-544).
+document.addEventListener('keydown', (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return;
+  const what = waiting();
+  if (what !== undefined) tell(`${what} is not kept yet. Choose Keep the change or Cancel.`);
+});
 
 window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
   const message = event.data;
@@ -737,4 +779,5 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
   }
 });
 
+keepFocus(window);
 send({ type: 'ready' });

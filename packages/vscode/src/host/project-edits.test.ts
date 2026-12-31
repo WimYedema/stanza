@@ -49,8 +49,13 @@ const edited = (start = TEXT) => {
 
 const place = { table: 'aaaaaaaaa1', column: 2 };
 const undone = () => Promise.resolve();
-const filed = (edit: Omit<FiledEdit, 'root' | 'used'>): FollowedEdit =>
-  new FollowedEdit({ ...edit, root, used: () => Promise.resolve(false) });
+const filed = (edit: Omit<FiledEdit, 'root' | 'used' | 'missing'>): FollowedEdit =>
+  new FollowedEdit({
+    ...edit,
+    root,
+    used: () => Promise.resolve(false),
+    missing: () => Promise.resolve(false),
+  });
 
 beforeEach(() => {
   reset(

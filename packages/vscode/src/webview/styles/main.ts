@@ -18,6 +18,7 @@ import {
   type StylesWebviewMessage,
 } from '../../shared/styles-protocol.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
+import { keepFocus } from '../shared/keep-focus.js';
 import { el } from '../shared/dom.js';
 import { showRefused } from '../shared/views.js';
 import { createAddForm } from './add.js';
@@ -642,4 +643,5 @@ window.addEventListener('resize', () => {
   inspector.layout();
 });
 
+keepFocus(window);
 send({ type: 'ready' });

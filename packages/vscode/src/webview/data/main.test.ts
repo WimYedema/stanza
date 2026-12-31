@@ -118,6 +118,11 @@ describe('the page of the data editor', () => {
     if (label === null) throw new Error('No label.');
     label.value = 'State';
     label.dispatchEvent(new Event('change'));
+    // A save does not write a change that waits, and says so (B-544).
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }));
+    expect(document.getElementById('problems')?.textContent).toBe(
+      'The change of Status is not kept yet. Choose Keep the change or Cancel.',
+    );
     const draft = {
       name: 'status',
       label: 'State',
@@ -228,6 +233,22 @@ describe('the page of the data editor', () => {
     button('#side', 'Remove record').click();
     host({ type: 'model', model: risks('R-002') });
     expect(document.querySelector('#side')?.textContent).not.toContain('is removed');
+
+    // A record that is still empty goes without a question (B-544).
+    const blank = risks('R-002', 'R-003');
+    host({
+      type: 'model',
+      model: {
+        ...blank,
+        sets: blank.sets.map((set) => ({
+          ...set,
+          records: set.records.map((each) => ({ ...each, values: {}, written: {} })),
+        })),
+      },
+    });
+    document.querySelector<HTMLElement>('#centre tr[data-place="2"]')?.click();
+    button('#side', 'Remove record').click();
+    expect(sent.at(-1)).toMatchObject({ type: 'remove-record', record: { key: 'R-003' } });
 
     // Sorting and filtering by hand changes only what is shown, and keeps the focus (B-465).
     const before = sent.length;

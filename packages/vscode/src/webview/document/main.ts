@@ -88,6 +88,7 @@ import { createReviewRoundBar } from './review-round-bar.js';
 import { createSheet, templateOf } from '../shared/sheet.js';
 import { createPathBar, isPathBarKey } from './path-bar.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
+import { keepFocus } from '../shared/keep-focus.js';
 import { documentProperties, type DocumentProperties, type OtherDocument } from './properties.js';
 import { SET_UP_CONTROL, createObjectTab } from './object-tab.js';
 import { buildToolbar, parseTextParts, type BarPart } from './toolbar.js';
@@ -1779,6 +1780,9 @@ function handle(message: HostMessage): void {
     case 'make-reference':
       references.open();
       return;
+    case 'paste-text':
+      pasteText(message.text);
+      return;
     case 'define-term':
       defineTerm();
       return;
@@ -1855,6 +1859,15 @@ function handle(message: HostMessage): void {
   }
 }
 
+/** Pastes text as it is (B-543): in the text of the document, or in the field with the focus. */
+function pasteText(text: string): void {
+  const inText = document.activeElement?.classList.contains('ProseMirror') === true;
+  if (inText && !unlocked.hasFocus()) editor?.pasteText(text);
+  // The one way to insert text that the undo of the field knows.
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
+  else document.execCommand('insertText', false, text);
+}
+
 /** Opens the style editor at the style of the block at the cursor (ADR 0107). */
 function editStylesAtCursor(): void {
   send(editStylesMessage(editor));
@@ -1890,15 +1903,22 @@ document.addEventListener(
       // What was just typed is a step of its own, which the host must have before it undoes one
       // (B-509). So the key does not go to VS Code, and the host undoes after the edit it is sent.
       const inText = event.target instanceof Element && element('editor').contains(event.target);
+      // The file has no empty caption, so the host has nothing to undo for one (B-542).
+      const undo = key === 'z' && !event.shiftKey;
+      if (undo && ready && inText && !unlocked.hasFocus() && editor?.takeBackCaption() === true) {
+        event.stopPropagation();
+        return;
+      }
       if (ready && inText && !unlocked.hasFocus() && outgoing.unsent !== undefined) {
         event.stopPropagation();
         outgoing.flush();
-        send({ type: 'history', step: key === 'z' && !event.shiftKey ? 'undo' : 'redo' });
+        send({ type: 'history', step: undo ? 'undo' : 'redo' });
       }
     }
   },
   true,
 );
 
+keepFocus(window);
 timing.scriptRan();
 send({ type: 'ready' });

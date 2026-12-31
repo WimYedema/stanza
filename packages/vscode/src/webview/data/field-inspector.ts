@@ -47,6 +47,16 @@ export function sameDraft(field: FieldView, draft: FieldDraft | null): boolean {
   return draft !== null && JSON.stringify(draftOf(field)) === JSON.stringify(draft);
 }
 
+/**
+ * Whether a draft changes the cell styles of the values and nothing else. That is a look: every
+ * record fits as before, so there is nothing to show before it is kept (ADR 0114, B-544).
+ */
+export function onlyStylesDiffer(field: FieldView, draft: FieldDraft | null): boolean {
+  if (draft === null || sameDraft(field, draft)) return false;
+  const plain = (each: FieldDraft): string => JSON.stringify({ ...each, styles: undefined });
+  return plain(draftOf(field)) === plain(draft);
+}
+
 /** The kinds of the list of types: the built-in ones, then a reference to each record type. */
 const REFERENCE = 'reference:';
 

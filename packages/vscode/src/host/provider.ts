@@ -79,6 +79,11 @@ export class StanzaEditorProvider
     this.sessions.get(uri.toString())?.makeReference();
   }
 
+  /** Pastes text as it is in the editor of a document, if it has one open (B-543). */
+  pasteText(uri: vscode.Uri, text: string): void {
+    this.sessions.get(uri.toString())?.pasteText(text);
+  }
+
   /** Makes the selected text a new term in the editor of a document, if it has one open. */
   defineTerm(uri: vscode.Uri): void {
     this.sessions.get(uri.toString())?.defineTerm();

@@ -1,5 +1,6 @@
 /**
- * "Stanza: Link" and "Stanza: Define Term" (ADR 0201), on the selected text of the editor in front.
+ * "Stanza: Link" and "Stanza: Define Term" (ADR 0201), on the selected text of the editor in front,
+ * and "Stanza: Paste as Plain Text" at its cursor.
  */
 import * as vscode from 'vscode';
 import { DOCUMENT_SUFFIX } from '@stanza/project';
@@ -7,6 +8,7 @@ import { activeFile } from './project-files.js';
 
 export const MAKE_REFERENCE_COMMAND = 'stanza.makeReference';
 export const DEFINE_TERM_COMMAND = 'stanza.defineTerm';
+export const PASTE_TEXT_COMMAND = 'stanza.pasteAsText';
 
 /** A command that asks the document in front for something its webview does with the selection. */
 function registerOnDocument(
@@ -35,4 +37,18 @@ export function registerMakeReference(request: (document: vscode.Uri) => void): 
 /** "Stanza: Define Term" makes the selected text a new term (ADR 0158, ADR 0201). */
 export function registerDefineTerm(request: (document: vscode.Uri) => void): vscode.Disposable {
   return registerOnDocument(DEFINE_TERM_COMMAND, request);
+}
+
+/**
+ * "Stanza: Paste as Plain Text" (ADR 0197, B-543). VS Code keeps Ctrl+Shift+V from the page of an
+ * editor and has no command for it there, so the host reads the clipboard.
+ */
+export function registerPasteText(
+  request: (document: vscode.Uri, text: string) => void,
+): vscode.Disposable {
+  return registerOnDocument(PASTE_TEXT_COMMAND, (document) => {
+    void vscode.env.clipboard.readText().then((text) => {
+      if (text !== '') request(document, text);
+    });
+  });
 }

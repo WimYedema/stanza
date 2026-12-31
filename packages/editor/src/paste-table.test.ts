@@ -3,6 +3,7 @@ import { Editor } from '@tiptap/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stanzaExtensions } from './editor.js';
 import type { Notice } from './notice.js';
+import { pasteLines } from './paste.js';
 import { COMMANDS_STYLESHEET } from './styles.testing.js';
 
 const LINES = ['| Item | Price |', '| :--- | ---: |', '| Pump | 12.50 |'];
@@ -174,4 +175,15 @@ describe('pasting a Markdown table (B-487)', () => {
     paste(code, TEXT);
     expect(code.state.doc.firstChild?.textContent).toBe(TEXT);
   });
+});
+
+it('keeps the lines of a table that is pasted as plain text (B-543)', () => {
+  const current = open(paragraph());
+  pasteLines(current.view, TEXT);
+  expect(current.state.doc.toString()).not.toContain('table(');
+  expect(current.state.doc.textContent).toContain('| Pump | 12.50 |');
+  // The next paste makes a table again.
+  const next = open(paragraph());
+  paste(next, TEXT);
+  expect(next.state.doc.toString()).toBe(`doc(${TABLE})`);
 });

@@ -1129,6 +1129,20 @@ describe('undo of a table that became data (B-489)', () => {
     expect(world.warnings).toEqual([]);
   });
 
+  it('writes the file again when an undo gives back a later text that names the type (B-545)', async () => {
+    const typed = await made();
+    const type = world.files.get(TYPE);
+    changeDocument(TABLE, 1);
+    await settled(() => {
+      expect(world.files.has(TYPE)).toBe(false);
+    });
+    changeDocument(`${typed}\nMore.\n`, 1);
+    await settled(() => {
+      expect(world.files.get(TYPE)).toBe(type);
+    });
+    expect(world.warnings).toEqual([]);
+  });
+
   it('keeps the file for an edit after it, and when another document uses the type', async () => {
     const typed = await made();
     changeDocument(`${typed}\nMore.\n`);
