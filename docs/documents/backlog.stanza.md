@@ -419,7 +419,7 @@ Two settings that only the Markdown has, for the Properties tab: the language of
 The editor formats, assigns IDs, fixes reference paths and lists hints for one document or one link at a time. Offer each for the whole project, as `stanza format`, with `--assign-ids` and `--fix-references`, and `stanza hints` do, and accept the problems found now as the baseline, as `stanza validate --update-baseline` does (ADR 0110). Say how many files change before they do.
 
 <!-- stanza: #59x9h3ra3d -->
-### B-552: The stylesheet decides which kinds of notes there are
+### B-560: The stylesheet decides which kinds of notes there are
 
 - size: M
 
