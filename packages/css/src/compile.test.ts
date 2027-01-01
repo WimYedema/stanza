@@ -27,7 +27,7 @@ const RESERVED = [
 
 /** A stylesheet with the reserved styles and the given parts. `body` and `table` are overridable. */
 function sheet(extra: string, body = '  body: {}\n', table = '  table: {}\n'): Stylesheet {
-  const source = `stanza-format: 1\n${extra}\nparagraph-styles:\n${body}${RESERVED.map(
+  const source = `keimeno-format: 1\n${extra}\nparagraph-styles:\n${body}${RESERVED.map(
     (name) => `  ${name}: {}\n`,
   ).join('')}table-styles:\n${table}`;
   const result = parseStylesheet(source);
@@ -39,7 +39,7 @@ function sheet(extra: string, body = '  body: {}\n', table = '  table: {}\n'): S
 function sheetWithoutCode(): Stylesheet {
   const names = ['body', ...RESERVED.filter((name) => name !== 'code')];
   const body = names.map((name) => `  ${name}: {}\n`).join('');
-  const source = `stanza-format: 1\nparagraph-styles:\n${body}table-styles:\n  table: {}\n`;
+  const source = `keimeno-format: 1\nparagraph-styles:\n${body}table-styles:\n  table: {}\n`;
   return parseStylesheet(source).stylesheet;
 }
 

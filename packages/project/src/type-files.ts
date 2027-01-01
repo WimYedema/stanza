@@ -1,5 +1,5 @@
 /**
- * Record types in files of their own (ADR 0151): `types/<name>.yaml` next to `stanza.yaml`, read in
+ * Record types in files of their own (ADR 0151): `types/<name>.yaml` next to `keimeno.yaml`, read in
  * the order of their names and given to the project file, whose problems about them are moved to
  * their files.
  */

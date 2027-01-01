@@ -63,11 +63,11 @@ describe('importCover (ADR 0094)', () => {
     }
 
     // A document of the project that selects the template is built with the cover.
-    const document = files['documents/introduction.stanza.md'] ?? '';
+    const document = files['documents/introduction.k.md'] ?? '';
     const built = memoryStorage({
       ...files,
       'styles/default.yaml': text,
-      'documents/introduction.stanza.md': document.replace(
+      'documents/introduction.k.md': document.replace(
         'title: "Introduction"',
         'title: "Introduction"\npage-template: "report-template"',
       ),

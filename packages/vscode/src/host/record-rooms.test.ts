@@ -5,7 +5,7 @@ import { recordRooms, sectionRecordsOf } from './record-rooms.js';
 /** Where the records of a set can move (ADR 0185). */
 
 const TEXTS: Record<string, string> = {
-  'stanza.yaml': `stanza-format: 1
+  'keimeno.yaml': `keimeno-format: 1
 title: 'P'
 stylesheet: 's.yaml'
 record-types:
@@ -31,7 +31,7 @@ data:
   ours: { source: 'ours.csv', type: part, owned: true }
   theirs: { source: 'theirs.csv', type: part }
 `,
-  's.yaml': `stanza-format: 1
+  's.yaml': `keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: {}
@@ -48,10 +48,10 @@ table-styles:
 `,
   'ours.csv': 'name\nLid\n',
   'theirs.csv': 'name\nBox\n',
-  'documents/a.stanza.md':
-    '---\nstanza-format: 1\ntype: "backlog"\n---\n\n<!-- stanza: #aaaaaaaaaa -->\n## Now\n\n<!-- stanza: #bbbbbbbbbb -->\n### B-1: One\n\n<!-- stanza: #cccccccccc -->\n### B-2: Two\n\n<!-- stanza: #dddddddddd -->\n## Later\n\n<!-- stanza: #eeeeeeeeee -->\n### B-3: Three\n',
-  'documents/b.stanza.md':
-    '---\nstanza-format: 1\n---\n\n<!-- stanza: #ffffffffff type="part" -->\n| Name |\n| --- |\n| Cap |\n',
+  'documents/a.k.md':
+    '---\nkeimeno-format: 1\ntype: "backlog"\n---\n\n<!-- keimeno: #aaaaaaaaaa -->\n## Now\n\n<!-- keimeno: #bbbbbbbbbb -->\n### B-1: One\n\n<!-- keimeno: #cccccccccc -->\n### B-2: Two\n\n<!-- keimeno: #dddddddddd -->\n## Later\n\n<!-- keimeno: #eeeeeeeeee -->\n### B-3: Three\n',
+  'documents/b.k.md':
+    '---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #ffffffffff type="part" -->\n| Name |\n| --- |\n| Cap |\n',
 };
 const storage: ProjectStorage = {
   readText: (path) => {
@@ -63,8 +63,8 @@ const storage: ProjectStorage = {
     Promise.resolve(
       directory === 'documents'
         ? [
-            { name: 'a.stanza.md', directory: false },
-            { name: 'b.stanza.md', directory: false },
+            { name: 'a.k.md', directory: false },
+            { name: 'b.k.md', directory: false },
           ]
         : directory === ''
           ? [{ name: 'documents', directory: true }]
@@ -88,7 +88,7 @@ describe('recordRooms', () => {
     expect(items?.of[2]).not.toBe(items?.of[0]);
     expect(rooms('ours')).toEqual({ of: ['ours.csv'] });
     expect(rooms('theirs')).toBeUndefined();
-    expect(rooms('part')).toEqual({ of: ['documents/b.stanza.md#ffffffffff'] });
+    expect(rooms('part')).toEqual({ of: ['documents/b.k.md#ffffffffff'] });
     expect([...sectionRecordsOf(project).values()].map((record) => record.key)).toEqual([
       'B-1',
       'B-2',

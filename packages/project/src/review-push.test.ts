@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { readReview } from '@stanza/import-docx';
+import { migrateLegacyDocument } from '@stanza/format';
 import { DEFAULT_BUILD_DATE } from './build.js';
 import { loadProject } from './load.js';
 import { memoryStorage } from './memory-storage.testing.js';
@@ -17,22 +18,24 @@ import {
 
 const FIXTURES = new URL('../../import-docx/fixtures/review-round-trip/', import.meta.url);
 const fixture = (name: string): Uint8Array => readFileSync(new URL(name, FIXTURES));
-const SOURCE = readFileSync(new URL('0002-host-and-dependencies.stanza.md', FIXTURES), 'utf8');
-const REVIEWED = 'documents/0002-host-and-dependencies.stanza.md';
-const OTHER = 'documents/other.stanza.md';
+/** The document as it was when the files were made, before the format was named Keimeno (ADR 0208). */
+const OLD_SOURCE = readFileSync(new URL('0002-host-and-dependencies.stanza.md', FIXTURES), 'utf8');
+const SOURCE = migrateLegacyDocument(OLD_SOURCE).text;
+const REVIEWED = 'documents/0002-host-and-dependencies.k.md';
+const OTHER = 'documents/other.k.md';
 /** Saved in Word for the web on 2026-11-21 16:09 UTC, with 7 comments; never pulled here. */
 const REVIEWED_FILE = 'web-replies-resolved-reaction.docx';
 
 function project(extra: Record<string, string> = {}): Record<string, string> {
   return {
-    'stanza.yaml': "stanza-format: 1\ntitle: 'Push'\nstylesheet: 'styles/default.yaml'\n",
+    'keimeno.yaml': "keimeno-format: 1\ntitle: 'Push'\nstylesheet: 'styles/default.yaml'\n",
     'styles/default.yaml': readFileSync(
       new URL('../../../docs/styles/default.yaml', import.meta.url),
       'utf8',
     ),
     [REVIEWED]: SOURCE,
     [OTHER]:
-      '---\nstanza-format: 1\ntitle: "Other"\n---\n\n<!-- stanza: #p3n8w2r5tq -->\n# Other\n',
+      '---\nkeimeno-format: 1\ntitle: "Other"\n---\n\n<!-- keimeno: #p3n8w2r5tq -->\n# Other\n',
     ...extra,
   };
 }
@@ -138,19 +141,19 @@ describe('pushReview (ADR 0088)', () => {
 
   it('pushes nothing for a document with errors, or one that is not of the project', async () => {
     const broken = project({
-      [OTHER]: '---\nstanza-format: 1\ntitle: "Other"\n---\n\n<!-- stanza: .missing -->\nText\n',
+      [OTHER]: '---\nkeimeno-format: 1\ntitle: "Other"\n---\n\n<!-- keimeno: .missing -->\nText\n',
     });
     expect(reasonOf(await push(broken, OTHER))).toBe('blocked');
-    expect(reasonOf(await push(project(), 'documents/nowhere.stanza.md'))).toBe('blocked');
+    expect(reasonOf(await push(project(), 'documents/nowhere.k.md'))).toBe('blocked');
   });
 
   it('names the file as a build does, or a new one by the day with a number when taken', () => {
     expect(pushFileName(REVIEWED)).toBe('0002-host-and-dependencies.docx');
     const taken = new Set(['a-2026-11-24.docx', 'a-2026-11-24-2.docx']);
-    expect(newPushFileName('documents/a.stanza.md', '2026-11-24', (name) => taken.has(name))).toBe(
+    expect(newPushFileName('documents/a.k.md', '2026-11-24', (name) => taken.has(name))).toBe(
       'a-2026-11-24-3.docx',
     );
-    expect(newPushFileName('documents/a.stanza.md', '2026-11-25', (name) => taken.has(name))).toBe(
+    expect(newPushFileName('documents/a.k.md', '2026-11-25', (name) => taken.has(name))).toBe(
       'a-2026-11-25.docx',
     );
   });

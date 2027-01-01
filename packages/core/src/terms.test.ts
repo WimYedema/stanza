@@ -39,12 +39,12 @@ const SET: PlainDataSet = {
     {
       key: 'weir',
       values: { term: 'weir', definition: 'A low dam.' },
-      source: { path: 'terms.stanza.md', nodeId: 'tm1a2b3c4d', row: 'weir' },
+      source: { path: 'terms.k.md', nodeId: 'tm1a2b3c4d', row: 'weir' },
     },
     {
       key: 'Pump',
       values: { term: 'Pump', definition: 'Moves water.', forms: ['pumps'] },
-      source: { path: 'terms.stanza.md', nodeId: 'tm1a2b3c4d', row: 'Pump' },
+      source: { path: 'terms.k.md', nodeId: 'tm1a2b3c4d', row: 'Pump' },
     },
     {
       key: 'Dam',
@@ -111,11 +111,11 @@ describe('the terms a document uses', () => {
         {
           type: 'paragraph',
           content: [
-            link('weir', 'terms.stanza.md#tm1a2b3c4d/weir'),
+            link('weir', 'terms.k.md#tm1a2b3c4d/weir'),
             { type: 'text', text: ' and ', marks: [] },
-            link('pumps', 'terms.stanza.md#tm1a2b3c4d/Pump'),
+            link('pumps', 'terms.k.md#tm1a2b3c4d/Pump'),
             { type: 'text', text: ' and ', marks: [] },
-            link('weir', 'terms.stanza.md#tm1a2b3c4d/weir'),
+            link('weir', 'terms.k.md#tm1a2b3c4d/weir'),
           ],
         },
       ],

@@ -20,12 +20,12 @@ const stylesheet = parseStylesheet(
 
 const SOURCE = 'flowchart LR\n  A --> B';
 const TEXT = `---
-stanza-format: 2
+keimeno-format: 2
 ---
 
 Before.
 
-<!-- stanza: #p4c8w2m7ra alt="From A to B" -->
+<!-- keimeno: #p4c8w2m7ra alt="From A to B" -->
 \`\`\`mermaid
 ${SOURCE}
 \`\`\`

@@ -62,7 +62,7 @@ export class ProjectDiagnostics implements vscode.Disposable {
 
   private bufferChanged(document: vscode.TextDocument): void {
     // Data files (ADR 0112) are checked with the project, so their buffers count too.
-    if (!/\.(?:stanza\.md|ya?ml|csv|json)$/.test(document.fileName)) return;
+    if (!/\.(?:k\.md|ya?ml|csv|json)$/.test(document.fileName)) return;
     const path = vscode.Uri.file(document.fileName).path;
     for (const state of this.projects.values()) {
       if (path.startsWith(`${state.root.path}/`)) this.invalidate(state.root);

@@ -7,15 +7,15 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const PROJECT = "stanza-format: 1\ntitle: 'Project'\nstylesheet: 'styles/default.yaml'\n";
-const SAVED = '---\nstanza-format: 1\ntitle: "T"\n---\n\n# Saved\n';
+const PROJECT = "keimeno-format: 1\ntitle: 'Project'\nstylesheet: 'styles/default.yaml'\n";
+const SAVED = '---\nkeimeno-format: 1\ntitle: "T"\n---\n\n# Saved\n';
 /** What the buffer holds: not canonical, and a heading without an ID. */
-const OPEN = '---\nstanza-format: 1\ntitle: "T"\n---\n# Open\nSome   text.\n';
+const OPEN = '---\nkeimeno-format: 1\ntitle: "T"\n---\n# Open\nSome   text.\n';
 
 function memory(): { storage: ProjectStorage; writes: string[] } {
   const files = new Map([
-    ['stanza.yaml', PROJECT],
-    ['documents/one.stanza.md', SAVED],
+    ['keimeno.yaml', PROJECT],
+    ['documents/one.k.md', SAVED],
   ]);
   const writes: string[] = [];
   const storage: ProjectStorage = {
@@ -28,11 +28,11 @@ function memory(): { storage: ProjectStorage; writes: string[] } {
       Promise.resolve(
         directory === ''
           ? [
-              { name: 'stanza.yaml', directory: false },
+              { name: 'keimeno.yaml', directory: false },
               { name: 'documents', directory: true },
             ]
           : directory === 'documents'
-            ? [{ name: 'one.stanza.md', directory: false }]
+            ? [{ name: 'one.k.md', directory: false }]
             : [],
       ),
     writeFile: (path) => {
@@ -50,22 +50,22 @@ function memory(): { storage: ProjectStorage; writes: string[] } {
 describe('Stanza: Format and Stanza: Assign IDs (B-53)', () => {
   it('format the open text of the document, and write nothing to the disk', async () => {
     const { storage: base, writes } = memory();
-    const { storage, written } = overlayStorage(base, 'documents/one.stanza.md', OPEN);
+    const { storage, written } = overlayStorage(base, 'documents/one.k.md', OPEN);
     const result = await formatProject(storage, {
       check: false,
-      files: ['documents/one.stanza.md'],
+      files: ['documents/one.k.md'],
       generateId: () => 'k7m2q9x4zb',
     });
     expect(writes).toEqual([]);
-    expect(result.files.find((file) => file.path === 'documents/one.stanza.md')?.assigned).toBe(1);
-    const after = written.get('documents/one.stanza.md') ?? '';
-    expect(after).toContain('<!-- stanza: #k7m2q9x4zb -->\n# Open');
+    expect(result.files.find((file) => file.path === 'documents/one.k.md')?.assigned).toBe(1);
+    const after = written.get('documents/one.k.md') ?? '';
+    expect(after).toContain('<!-- keimeno: #k7m2q9x4zb -->\n# Open');
     expect(after).not.toContain('Saved');
   });
 
   it('refuse to write anything else', async () => {
     const { storage: base } = memory();
-    const { storage } = overlayStorage(base, 'documents/one.stanza.md', OPEN);
+    const { storage } = overlayStorage(base, 'documents/one.k.md', OPEN);
     await expect(storage.writeFile('build/one.docx', new Uint8Array())).rejects.toThrow(
       'does not write build/one.docx',
     );

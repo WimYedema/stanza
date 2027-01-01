@@ -20,16 +20,16 @@ afterEach(() => {
 });
 
 const SIGN_OFF = `---
-stanza-format: 1
+keimeno-format: 1
 ---
 
-<!-- stanza: #tb00000001 fill="- by-hand" -->
+<!-- keimeno: #tb00000001 fill="- by-hand" -->
 | Name | Signature |
 | --- | --- |
 | Ada |  |
 | Bo | signed |
 
-<!-- stanza: #tb00000002 -->
+<!-- keimeno: #tb00000002 -->
 | Name | Signature |
 | --- | --- |
 | Cy |  |

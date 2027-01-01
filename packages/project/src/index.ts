@@ -74,9 +74,9 @@ export {
 } from './new-project.js';
 export { DOCUMENT_SUFFIX, PROJECT_FILE } from './files.js';
 export {
-  LEGACY_DOCUMENT_SUFFIX,
-  LEGACY_PROJECT_FILE,
+  LEGACY_PROJECT_FILES,
   applyMigration,
+  currentDocumentPath,
   planMigration,
   type MigrationPlan,
   type MigrationStep,

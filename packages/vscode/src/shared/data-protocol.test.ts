@@ -16,8 +16,8 @@ describe('parseDataWebviewMessage', () => {
       }),
     ).toEqual({ type: 'open-source', source: { path: 'data/risks.yaml', line: 3 } });
     expect(
-      parseDataWebviewMessage({ type: 'open-source', source: { path: 'a.stanza.md', line: 0 } }),
-    ).toEqual({ type: 'open-source', source: { path: 'a.stanza.md' } });
+      parseDataWebviewMessage({ type: 'open-source', source: { path: 'a.k.md', line: 0 } }),
+    ).toEqual({ type: 'open-source', source: { path: 'a.k.md' } });
     expect(parseDataWebviewMessage({ type: 'open-source', source: { line: 3 } })).toBeUndefined();
   });
 

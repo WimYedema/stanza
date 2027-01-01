@@ -29,12 +29,12 @@ const NOTE: RecordType = {
   ],
 };
 
-const FRONT = '---\nstanza-format: 1\n---\n\n';
-const PLAIN = ['<!-- stanza: #tb00000001 -->', '| A | B |', '| --- | --- |', '| 1 | 2 |', ''].join(
+const FRONT = '---\nkeimeno-format: 1\n---\n\n';
+const PLAIN = ['<!-- keimeno: #tb00000001 -->', '| A | B |', '| --- | --- |', '| 1 | 2 |', ''].join(
   '\n',
 );
 const DATA = [
-  '<!-- stanza: #tb00000002 type="note" -->',
+  '<!-- keimeno: #tb00000002 type="note" -->',
   '| Name | Size | About |',
   '| --- | --- | --- |',
   '| Fire | 3 | Hot |',
@@ -152,7 +152,7 @@ describe('what a row and a cell hold (ADR 0166)', () => {
   it('counts no text but spaces as empty, and a key Stanza wrote as nothing written', () => {
     const made = open(
       [
-        '<!-- stanza: #tb00000003 type="note" -->',
+        '<!-- keimeno: #tb00000003 type="note" -->',
         '| Name | Size | About | key |',
         '| --- | --- | --- | --- |',
         '| Fire | 3 | Hot | k7m2q9x4zb |',
@@ -251,7 +251,7 @@ describe('Enter in a table (ADR 0166)', () => {
   it('leaves a form from its last row, and adds no row to it', () => {
     const made = open(
       [
-        '<!-- stanza: #tb00000004 form="note" -->',
+        '<!-- keimeno: #tb00000004 form="note" -->',
         '| Name | Fire |',
         '| --- | --- |',
         '| Size | 3 |',
@@ -281,7 +281,7 @@ describe('Enter in a table (ADR 0166)', () => {
 
 describe('an empty row (ADR 0166)', () => {
   const EMPTY_ROW = [
-    '<!-- stanza: #tb00000001 -->',
+    '<!-- keimeno: #tb00000001 -->',
     '| A | B |',
     '| --- | --- |',
     '| 1 | 2 |',
@@ -305,7 +305,7 @@ describe('an empty row (ADR 0166)', () => {
     inCell(made, 2, 1);
     expect(made.state.doc.nodeAt(tableAt(made))?.childCount).toBe(3);
     const only = [
-      '<!-- stanza: #tb00000001 -->',
+      '<!-- keimeno: #tb00000001 -->',
       '| A | B |',
       '| --- | --- |',
       '|  |  |',
@@ -360,7 +360,7 @@ describe('the buttons of a table (ADR 0166, ADR 0199)', () => {
   it('offer a form only + Caption, and a table with a caption no + Caption', () => {
     const made = open(
       [
-        '<!-- stanza: #tb00000004 form="note" -->',
+        '<!-- keimeno: #tb00000004 form="note" -->',
         '| Name | Fire |',
         '| --- | --- |',
         '| Size | 3 |',
@@ -371,7 +371,7 @@ describe('the buttons of a table (ADR 0166, ADR 0199)', () => {
     inCell(made, 1, 1);
     expect(buttons().map((button) => button.textContent)).toEqual(['+ Caption']);
     editor?.destroy();
-    const captioned = open(`${PLAIN}\n<!-- stanza: .caption -->\nMeasurements.\n`);
+    const captioned = open(`${PLAIN}\n<!-- keimeno: .caption -->\nMeasurements.\n`);
     inCell(captioned, 1, 0);
     expect(buttons().map((button) => button.textContent)).toEqual(['+', '+']);
   });
@@ -404,7 +404,7 @@ describe('the buttons of a table (ADR 0166, ADR 0199)', () => {
 
 describe('+ Caption of a figure (ADR 0170)', () => {
   it('stands at a selected figure without a caption, and adds one', () => {
-    const made = open('Before.\n\n<!-- stanza: #fg00000001 -->\n![A pump](p.png)\n');
+    const made = open('Before.\n\n<!-- keimeno: #fg00000001 -->\n![A pump](p.png)\n');
     let figure = -1;
     made.state.doc.forEach((node, pos) => {
       if (node.type.name === 'figure') figure = pos;
@@ -428,7 +428,7 @@ describe('+ Caption of a figure (ADR 0170)', () => {
 
 describe('a row with space to fill in by hand (ADR 0172)', () => {
   const SIGNED = [
-    '<!-- stanza: #tb00000001 fill="by-hand by-hand" -->',
+    '<!-- keimeno: #tb00000001 fill="by-hand by-hand" -->',
     '| Name | Signature |',
     '| --- | --- |',
     '| Ada |  |',

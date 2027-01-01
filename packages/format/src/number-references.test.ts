@@ -21,8 +21,8 @@ const stylesheet = withBuiltInStyles(
 );
 
 const FIGURE =
-  '<!-- stanza: #k7m2q9x4zb -->\n![A pump](pump.png)\n\n<!-- stanza: .caption -->\nThe pump.';
-const SOURCE = `---\nstanza-format: 2\n---\n\n${FIGURE}\n\nThe intake is shown in ![figure](stanza:number:k7m2q9x4zb).\n`;
+  '<!-- keimeno: #k7m2q9x4zb -->\n![A pump](pump.png)\n\n<!-- keimeno: .caption -->\nThe pump.';
+const SOURCE = `---\nkeimeno-format: 2\n---\n\n${FIGURE}\n\nThe intake is shown in ![figure](keimeno:number:k7m2q9x4zb).\n`;
 
 function parse(source: string) {
   const parsed = parseDocument(source);
@@ -50,12 +50,12 @@ describe('a reference with computed text (ADR 0102)', () => {
   });
 
   it('is not a figure, even alone in a paragraph', () => {
-    const document = parse(`---\nstanza-format: 2\n---\n\n![table](stanza:number:k7m2q9x4zb)\n`);
+    const document = parse(`---\nkeimeno-format: 2\n---\n\n![table](keimeno:number:k7m2q9x4zb)\n`);
     expect(document.blocks[0]?.type).toBe('paragraph');
   });
 
   it('is written as it was read, with its marks, in document format 2', () => {
-    const text = `---\nstanza-format: 2\n---\n\n${FIGURE}\n\nSee **![figure](stanza:number:k7m2q9x4zb) and more**.\n`;
+    const text = `---\nkeimeno-format: 2\n---\n\n${FIGURE}\n\nSee **![figure](keimeno:number:k7m2q9x4zb) and more**.\n`;
     const document = parse(text);
     expect(serializeDocument(document)).toBe(text);
     const plain: Document = {
@@ -67,28 +67,30 @@ describe('a reference with computed text (ADR 0102)', () => {
         },
       ],
     };
-    expect(serializeDocument(plain)).toContain('stanza-format: 2');
+    expect(serializeDocument(plain)).toContain('keimeno-format: 2');
     expect(parse(serializeDocument(plain))).toEqual(normalizeDocument(plain));
   });
 
   it('keeps the bracket text of a value Stanza does not compute yet, and says so', () => {
-    const parsed = parseDocument('---\nstanza-format: 2\n---\n\nBy ![page](stanza:page).\n');
+    const parsed = parseDocument('---\nkeimeno-format: 2\n---\n\nBy ![page](keimeno:page).\n');
     expect(parsed.diagnostics.map((d) => d.code)).toEqual(['computed-value-unsupported']);
     expect(parsed.document.blocks[0]).toMatchObject({ content: [{ text: 'By page.' }] });
   });
 
   it('needs a target with a number, in the same document', () => {
     const uncaptioned = parse(
-      '---\nstanza-format: 2\n---\n\n<!-- stanza: #k7m2q9x4zb -->\n![A pump](pump.png)\n\nSee ![figure](stanza:number:k7m2q9x4zb).\n',
+      '---\nkeimeno-format: 2\n---\n\n<!-- keimeno: #k7m2q9x4zb -->\n![A pump](pump.png)\n\nSee ![figure](keimeno:number:k7m2q9x4zb).\n',
     );
     expect(codes(uncaptioned)).toEqual(['number-reference-no-number']);
-    const gone = parse('---\nstanza-format: 2\n---\n\nSee ![figure](stanza:number:a1b2c3d4e5).\n');
+    const gone = parse(
+      '---\nkeimeno-format: 2\n---\n\nSee ![figure](keimeno:number:a1b2c3d4e5).\n',
+    );
     expect(codes(gone)).toEqual(['broken-reference']);
     expect(codes(gone, new Set(['a1b2c3d4e5']))).toEqual(['number-reference-other-document']);
   });
 
   it('may point at a numbered heading, and not at one whose style does not number it (ADR 0133)', () => {
-    const text = `---\nstanza-format: 2\n---\n\n<!-- stanza: #a1b2c3d4e5 -->\n# Plant\n\nSee section ![number](stanza:number:a1b2c3d4e5).\n`;
+    const text = `---\nkeimeno-format: 2\n---\n\n<!-- keimeno: #a1b2c3d4e5 -->\n# Plant\n\nSee section ![number](keimeno:number:a1b2c3d4e5).\n`;
     const document = parse(text);
     expect(codes(document)).toEqual([]);
     expect(serializeDocument(document)).toBe(text);
@@ -106,14 +108,14 @@ describe('a reference with computed text (ADR 0102)', () => {
 
   it('takes no link or code mark, being a link of its own', () => {
     const linked = parse(
-      `---\nstanza-format: 2\n---\n\n${FIGURE}\n\n[See ![figure](stanza:number:k7m2q9x4zb)](https://example.com).\n`,
+      `---\nkeimeno-format: 2\n---\n\n${FIGURE}\n\n[See ![figure](keimeno:number:k7m2q9x4zb)](https://example.com).\n`,
     );
     expect(codes(linked)).toContain('number-reference-mark');
   });
 
   it('is offered for the numbered figures and tables, with the headings', () => {
     const document = parse(
-      `---\nstanza-format: 2\n---\n\n<!-- stanza: #a1b2c3d4e5 -->\n# Plant\n\n${FIGURE}\n`,
+      `---\nkeimeno-format: 2\n---\n\n<!-- keimeno: #a1b2c3d4e5 -->\n# Plant\n\n${FIGURE}\n`,
     );
     expect(suggestReferences(document, '', stylesheet)).toEqual([
       // The stylesheet numbers its headings, so the heading has its number too (item 326).
@@ -135,7 +137,7 @@ describe('a reference with computed text (ADR 0102)', () => {
 describe('a heading with a reference with computed text', () => {
   it('is offered with the number that the page shows, and found by it (B-250)', () => {
     const document = parse(
-      `---\nstanza-format: 2\n---\n\n<!-- stanza: #a1b2c3d4e5 -->\n# Parts of ![figure](stanza:number:k7m2q9x4zb)\n\n${FIGURE}\n\n<!-- stanza: #b1b2c3d4e5 -->\n# After ![number](stanza:number:a1b2c3d4e5)\n`,
+      `---\nkeimeno-format: 2\n---\n\n<!-- keimeno: #a1b2c3d4e5 -->\n# Parts of ![figure](keimeno:number:k7m2q9x4zb)\n\n${FIGURE}\n\n<!-- keimeno: #b1b2c3d4e5 -->\n# After ![number](keimeno:number:a1b2c3d4e5)\n`,
     );
     const offered = suggestReferences(document, '', stylesheet);
     expect(offered.map((each) => each.text)).toEqual([
@@ -151,7 +153,7 @@ describe('a heading with a reference with computed text', () => {
 describe('the lines of the blocks', () => {
   it('count a figure or table and its caption as one block, as the document does', () => {
     expect(blockStartLines(SOURCE)).toEqual([5, 11]);
-    const table = `---\nstanza-format: 2\n---\n\n| A |\n| --- |\n| 1 |\n\n<!-- stanza: .caption -->\nT\n\nAfter.\n`;
+    const table = `---\nkeimeno-format: 2\n---\n\n| A |\n| --- |\n| 1 |\n\n<!-- keimeno: .caption -->\nT\n\nAfter.\n`;
     expect(blockStartLines(table)).toEqual([5, 12]);
     expect(parse(table).blocks).toHaveLength(2);
   });

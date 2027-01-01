@@ -16,7 +16,7 @@ const figure = (extra: Partial<Figure> = {}): Figure => ({
 });
 
 function parseBody(body: string, version = 2) {
-  return parseDocument(`---\nstanza-format: ${String(version)}\n---\n\n${body}\n`);
+  return parseDocument(`---\nkeimeno-format: ${String(version)}\n---\n\n${body}\n`);
 }
 
 function expectRoundTrip(document: Document): void {
@@ -30,7 +30,7 @@ function expectRoundTrip(document: Document): void {
 describe('a figure in the file (ADR 0102)', () => {
   it('is an image alone in a paragraph, with its annotation before it', () => {
     const { document, diagnostics } = parseBody(
-      '<!-- stanza: #k7m2q9x4zb size="half" -->\n![Three tanks](../assets/pump.png)',
+      '<!-- keimeno: #k7m2q9x4zb size="half" -->\n![Three tanks](../assets/pump.png)',
     );
     expect(diagnostics).toEqual([]);
     expect(document.blocks).toEqual([
@@ -40,7 +40,7 @@ describe('a figure in the file (ADR 0102)', () => {
 
   it('reads a decorative figure, and the size full as the default', () => {
     const { document, diagnostics } = parseBody(
-      '<!-- stanza: #k7m2q9x4zb size="full" decorative="true" -->\n![](rule.png)',
+      '<!-- keimeno: #k7m2q9x4zb size="full" decorative="true" -->\n![](rule.png)',
     );
     expect(diagnostics).toEqual([]);
     expect(document.blocks).toEqual([
@@ -58,10 +58,10 @@ describe('a figure in the file (ADR 0102)', () => {
     expect(text).toBe(
       [
         '---',
-        'stanza-format: 2',
+        'keimeno-format: 2',
         '---',
         '',
-        '<!-- stanza: #k7m2q9x4zb size="half" -->',
+        '<!-- keimeno: #k7m2q9x4zb size="half" -->',
         '![Three tanks beside the pump house, seen from the road](../assets/pump-station.png)',
         '',
       ].join('\n'),
@@ -70,7 +70,7 @@ describe('a figure in the file (ADR 0102)', () => {
 
   it('leaves a document without figures in format 1', () => {
     const text = serializeDocument(documentOf({ type: 'paragraph', content: [] }));
-    expect(text.startsWith('---\nstanza-format: 1\n')).toBe(true);
+    expect(text.startsWith('---\nkeimeno-format: 1\n')).toBe(true);
   });
 
   it('survives a round trip, with a path that needs escapes', () => {
@@ -107,16 +107,16 @@ describe('a figure in the file (ADR 0102)', () => {
     expect(parseBody('![a](p.png "title")').diagnostics.map((d) => d.code)).toEqual([
       'image-title-unsupported',
     ]);
-    expect(parseBody('<!-- stanza: size="half" -->\nText').diagnostics.map((d) => d.code)).toEqual([
-      'annotation-not-figure',
-    ]);
+    expect(parseBody('<!-- keimeno: size="half" -->\nText').diagnostics.map((d) => d.code)).toEqual(
+      ['annotation-not-figure'],
+    );
     expect(
-      parseBody('<!-- stanza: size="big" decorative="yes" -->\n![a](p.png)').diagnostics.map(
+      parseBody('<!-- keimeno: size="big" decorative="yes" -->\n![a](p.png)').diagnostics.map(
         (d) => d.code,
       ),
     ).toEqual(['annotation-invalid-size', 'annotation-invalid-decorative']);
     expect(
-      parseBody('<!-- stanza: #k7m2q9x4zb widths="30 70" -->\n![a](p.png)').diagnostics.map(
+      parseBody('<!-- keimeno: #k7m2q9x4zb widths="30 70" -->\n![a](p.png)').diagnostics.map(
         (d) => d.code,
       ),
     ).toEqual(['widths-not-table']);

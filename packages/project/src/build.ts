@@ -60,7 +60,7 @@ export interface BuildResult {
   readonly stale: number;
 }
 
-/** `documents/a.stanza.md` becomes `<outDir>/documents/a.docx`. */
+/** `documents/a.k.md` becomes `<outDir>/documents/a.docx`. */
 export function outputPath(outDir: string, documentPath: string): string {
   return `${outDir}/${documentPath.slice(0, -DOCUMENT_SUFFIX.length)}.docx`;
 }

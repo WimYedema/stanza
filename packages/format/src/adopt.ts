@@ -2,6 +2,7 @@ import type { Diagnostic, Document, DocumentMeta } from '@stanza/core';
 import MarkdownIt from 'markdown-it';
 import { parseDocument as parseYaml } from 'yaml';
 import { splitFrontMatter } from './front-matter.js';
+import { LEGACY_FORMAT_KEYS } from './legacy.js';
 import { parseMarkdownBlocks } from './parse.js';
 
 export interface AdoptDiagnostic {
@@ -130,7 +131,8 @@ function readFrontMatter(
   if (typeof data !== 'object' || data === null || Array.isArray(data)) {
     return { ok: false, stanza: false };
   }
-  if ('stanza-format' in data) return { ok: false, stanza: true };
+  if (['keimeno-format', ...LEGACY_FORMAT_KEYS].some((key) => key in data))
+    return { ok: false, stanza: true };
   const title = (data as Record<string, unknown>)['title'];
   return {
     ok: true,
@@ -157,7 +159,7 @@ export function adoptMarkdown(source: string): AdoptResult {
       return {
         ok: false,
         reason: 'already-stanza',
-        message: 'The file has "stanza-format" in its front matter, so it is a Stanza document.',
+        message: 'The file is a Stanza document already, as its front matter says.',
       };
     }
     if (!front.ok) collect.add('front-matter-unreadable', 1, ['line 1']);

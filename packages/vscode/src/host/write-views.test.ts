@@ -11,7 +11,7 @@ vi.mock('vscode', async () => {
 });
 
 const ROOT = fileURLToPath(new URL('../../../../examples/risk-register/', import.meta.url));
-const REGISTER = 'documents/register.stanza.md';
+const REGISTER = 'documents/register.k.md';
 
 /** The example project, read from disk, with the register's text replaced. */
 const storage = (register: string): ProjectStorage => ({
@@ -33,7 +33,7 @@ const storage = (register: string): ProjectStorage => ({
 
 const register = readFileSync(join(ROOT, REGISTER), 'utf8').replace(/\r\n/g, '\n');
 /** The register without the rows written under its views. */
-const bare = register.replace(/\n<!-- stanza: written -->\n(\|[^\n]*\n)+/g, '');
+const bare = register.replace(/\n<!-- keimeno: written -->\n(\|[^\n]*\n)+/g, '');
 
 describe('the rows of the views written by the editor (ADR 0120)', () => {
   it('are written from the project as it was read, and are then unchanged', async () => {

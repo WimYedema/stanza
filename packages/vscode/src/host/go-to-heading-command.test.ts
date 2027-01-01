@@ -8,11 +8,11 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'Project'
 stylesheet: 'styles/default.yaml'
 `;
-const STYLESHEET = `stanza-format: 1
+const STYLESHEET = `keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1:
@@ -29,10 +29,10 @@ paragraph-styles:
 table-styles:
   table: {}
 `;
-const FRONT = '---\nstanza-format: 1\ntitle: "T"\n---\n\n';
+const FRONT = '---\nkeimeno-format: 1\ntitle: "T"\n---\n\n';
 const TEXT = `${FRONT}# One\n\nSome text.\n\n## Two\n\n# Three\n`;
 
-const DOCUMENT = '/w/p/documents/one.stanza.md';
+const DOCUMENT = '/w/p/documents/one.k.md';
 const documentUri = (): vscode.Uri => vscode.Uri.file(DOCUMENT);
 
 const reveal = vi.fn<(document: vscode.Uri, block: number) => void>();
@@ -40,7 +40,7 @@ const reveal = vi.fn<(document: vscode.Uri, block: number) => void>();
 function open(text = TEXT, project = true): void {
   reset(
     {
-      ...(project ? { '/w/p/stanza.yaml': PROJECT, '/w/p/styles/default.yaml': STYLESHEET } : {}),
+      ...(project ? { '/w/p/keimeno.yaml': PROJECT, '/w/p/styles/default.yaml': STYLESHEET } : {}),
       [DOCUMENT]: text,
     },
     DOCUMENT,

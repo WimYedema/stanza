@@ -6,7 +6,7 @@ import { entriesOf, type Entry } from './families.js';
 import { createPanel, specsOf, type Panel } from './panel.js';
 import { underMore } from './groups.js';
 
-const stylesheet = parseStylesheet(`stanza-format: 1
+const stylesheet = parseStylesheet(`keimeno-format: 1
 tokens:
   colors:
     brand: '#2E75B6'
@@ -810,7 +810,7 @@ describe('changes from the page', () => {
 
   it('shows a value that is not a token as Custom, with a warning, until a token is picked', () => {
     const custom = parseStylesheet(
-      `stanza-format: 1\ntokens:\n  colors:\n    brand: '#2E75B6'\nparagraph-styles:\n  body:\n    color: '#123456'\n`,
+      `keimeno-format: 1\ntokens:\n  colors:\n    brand: '#2E75B6'\nparagraph-styles:\n  body:\n    color: '#123456'\n`,
     ).stylesheet;
     panel.show(
       entriesOf(custom).find((candidate) => candidate.name === 'body'),
@@ -851,7 +851,7 @@ describe('changes from the page', () => {
   it('has no link when nothing is set or the value is not a token', () => {
     expect(rowOf('Color').querySelector<HTMLButtonElement>('.token-link')?.hidden).toBe(true);
     const custom = parseStylesheet(
-      `stanza-format: 1\ntokens:\n  colors:\n    brand: '#2E75B6'\nparagraph-styles:\n  body:\n    color: '#123456'\n`,
+      `keimeno-format: 1\ntokens:\n  colors:\n    brand: '#2E75B6'\nparagraph-styles:\n  body:\n    color: '#123456'\n`,
     ).stylesheet;
     panel.show(
       entriesOf(custom).find((candidate) => candidate.name === 'body'),
@@ -962,7 +962,7 @@ describe('the marks', () => {
   });
 
   it('says that a base leaves a mark off', () => {
-    const sheet = parseStylesheet(`stanza-format: 1
+    const sheet = parseStylesheet(`keimeno-format: 1
 paragraph-styles:
   body:
     variants:
@@ -999,7 +999,7 @@ paragraph-styles:
   });
 
   it('turns a lead-in off here, or leaves off that of a base', () => {
-    const sheet = parseStylesheet(`stanza-format: 1
+    const sheet = parseStylesheet(`keimeno-format: 1
 paragraph-styles:
   body: { variants: { lead-in: { bold: true } } }
   note: { based-on: body }
@@ -1116,7 +1116,7 @@ describe('deleting a style', () => {
 describe('a cell style (ADR 0181)', () => {
   it('has a background and a text style, and says which values have it', () => {
     const { stylesheet: cells } = parseStylesheet(
-      `stanza-format: 1\nparagraph-styles:\n  body: {}\ncell-styles:\n  alarm: { label: Alarm, background: '#F9DEDA' }\n`,
+      `keimeno-format: 1\nparagraph-styles:\n  body: {}\ncell-styles:\n  alarm: { label: Alarm, background: '#F9DEDA' }\n`,
     );
     const alarm = {
       family: 'cells',

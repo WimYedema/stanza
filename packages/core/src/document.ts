@@ -175,7 +175,7 @@ export interface CodeBlock extends BlockBase {
   readonly text: string;
 }
 
-/** A fenced block whose info string starts with `stanza-`; its body is kept verbatim. */
+/** A fenced block whose info string starts with `keimeno-`; its body is kept verbatim. */
 export interface StanzaBlock extends BlockBase {
   readonly type: 'stanza';
   readonly kind: string;

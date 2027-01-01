@@ -44,20 +44,20 @@ async function model(overrides: Readonly<Record<string, string>> = {}) {
 describe('dataModel', () => {
   it('lists records under a heading as a set in a document, each opened at its heading', async () => {
     const { sets } = await model({
-      'extra.stanza.md':
-        '---\nstanza-format: 3\n---\n\n<!-- stanza: #aaaaaaaaaa records="risk" set="new-risks" -->\n## New risks\n\n<!-- stanza: #bbbbbbbbbb -->\n### R-101: Theft\n\n- likelihood: low\n- impact: high\n- status: open\n',
+      'extra.k.md':
+        '---\nkeimeno-format: 3\n---\n\n<!-- keimeno: #aaaaaaaaaa records="risk" set="new-risks" -->\n## New risks\n\n<!-- keimeno: #bbbbbbbbbb -->\n### R-101: Theft\n\n- likelihood: low\n- impact: high\n- status: open\n',
     });
     const set = sets.find((each) => each.name === 'new-risks');
     expect(set).toMatchObject({
       group: 'documents',
-      source: 'sections of the type risk, in extra.stanza.md',
+      source: 'sections of the type risk, in extra.k.md',
       typeFrom: 'annotation',
       type: 'risk',
       problems: [],
     });
     expect(set?.access).toBeUndefined();
     expect(set?.records).toMatchObject([
-      { key: 'R-101', source: { path: 'extra.stanza.md', nodeId: 'bbbbbbbbbb' } },
+      { key: 'R-101', source: { path: 'extra.k.md', nodeId: 'bbbbbbbbbb' } },
     ]);
   });
 
@@ -78,7 +78,7 @@ describe('dataModel', () => {
     expect(owners).toMatchObject({ group: 'files', access: 'read-only' });
     expect(actions).toMatchObject({ group: 'tables', typeFrom: 'annotation', type: 'action' });
     // The table names its set; the catalogue has no entry for it (ADR 0151).
-    expect(actions?.source).toBe('a table of the type action, in documents/register.stanza.md');
+    expect(actions?.source).toBe('a table of the type action, in documents/register.k.md');
     expect(risks?.records[0]).toMatchObject({
       place: 1,
       key: 'R-001',
@@ -88,7 +88,7 @@ describe('dataModel', () => {
     expect(risks?.records[0]?.values['title']).toBe('The basement floods in heavy rain');
     expect(risks?.fields.map((field) => field.name)).toContain('mitigation');
     expect(actions?.records[0]?.source).toEqual({
-      path: 'documents/register.stanza.md',
+      path: 'documents/register.k.md',
       nodeId: 'ac7k2m9x4b',
     });
   });
@@ -111,7 +111,7 @@ describe('dataModel', () => {
         place: 1,
         key: 'A-01',
         field: 'risk',
-        source: { path: 'documents/register.stanza.md', nodeId: expect.any(String) as string },
+        source: { path: 'documents/register.k.md', nodeId: expect.any(String) as string },
       },
     ]);
     expect(risks?.records[2]?.referredBy).toEqual([]);
@@ -124,10 +124,10 @@ describe('dataModel', () => {
     const { sets } = await model();
     const risks = sets.find((set) => set.name === 'risks');
     expect(risks?.views.map((view) => [view.document, view.layout, view.name])).toEqual([
-      ['documents/register.stanza.md', 'grid', 'The open risks'],
-      ['documents/register.stanza.md', 'key-value', 'Risk R-001'],
+      ['documents/register.k.md', 'grid', 'The open risks'],
+      ['documents/register.k.md', 'key-value', 'Risk R-001'],
       // A view without a caption is named by its section.
-      ['documents/register.stanza.md', 'grid', 'Risks dealt with'],
+      ['documents/register.k.md', 'grid', 'Risks dealt with'],
     ]);
     expect(risks?.referredBy).toEqual([{ set: 'actions', field: 'risk', records: 3 }]);
     const owners = sets.find((set) => set.name === 'owners');
@@ -161,8 +161,8 @@ describe('dataModel', () => {
     expect(status?.counts?.map((each) => each.value)).toEqual(['open', 'mitigated', 'closed']);
     expect(status?.counts?.reduce((sum, each) => sum + each.count, 0)).toBe(4);
     expect(status?.views.map((view) => view.document)).toEqual([
-      'documents/register.stanza.md',
-      'documents/register.stanza.md',
+      'documents/register.k.md',
+      'documents/register.k.md',
     ]);
     expect(risk?.views.map((view) => view.layout)).toEqual(['grid', 'key-value', 'grid']);
     expect(risk?.referredBy).toEqual([{ type: 'action', field: 'risk' }]);
@@ -173,19 +173,19 @@ describe('dataModel', () => {
   });
 
   it('gives the forms of a type, and metadata-fields as the type of every document', async () => {
-    const project = (await readFile(join(EXAMPLE, 'stanza.yaml'), 'utf8')).replace(
+    const project = (await readFile(join(EXAMPLE, 'keimeno.yaml'), 'utf8')).replace(
       'record-types:',
       'metadata-fields:\n  department: { type: string }\n\nrecord-types:',
     );
-    const register = (await readFile(join(EXAMPLE, 'documents/register.stanza.md'), 'utf8')).concat(
-      '\n<!-- stanza: #fm1abcdefg form="owner" -->\n| Name | Ann |\n| --- | --- |\n',
+    const register = (await readFile(join(EXAMPLE, 'documents/register.k.md'), 'utf8')).concat(
+      '\n<!-- keimeno: #fm1abcdefg form="owner" -->\n| Name | Ann |\n| --- | --- |\n',
     );
     const result = await model({
-      'stanza.yaml': project,
-      'documents/register.stanza.md': register,
+      'keimeno.yaml': project,
+      'documents/register.k.md': register,
     });
     expect(result.recordTypes.find((type) => type.name === 'owner')?.forms).toEqual([
-      { document: 'documents/register.stanza.md', nodeId: 'fm1abcdefg' },
+      { document: 'documents/register.k.md', nodeId: 'fm1abcdefg' },
     ]);
     expect(result.everyDocument?.name).toBe('metadata-fields');
     expect(result.everyDocument?.fields.map((field) => field.name)).toEqual(['department']);
@@ -214,38 +214,38 @@ describe('dataModel', () => {
     const broken = text.replace('  status: open\n', '  status: wilted\n');
     const accepted = await model({
       'data/risks.yaml': broken,
-      'stanza-baseline.yaml': 'data/risks.yaml:\n  value-not-allowed: 1\n',
+      'keimeno-baseline.yaml': 'data/risks.yaml:\n  value-not-allowed: 1\n',
     });
     expect(accepted.problemCount).toEqual({ shown: 0, accepted: 1 });
     expect(accepted.sets.find((set) => set.name === 'risks')?.problems[0]?.state).toBe('accepted');
-    const project = await readFile(join(EXAMPLE, 'stanza.yaml'), 'utf8');
+    const project = await readFile(join(EXAMPLE, 'keimeno.yaml'), 'utf8');
     const off = await model({
       'data/risks.yaml': broken,
-      'stanza.yaml': `${project}\nchecks:\n  value-not-allowed: 'off'\n`,
+      'keimeno.yaml': `${project}\nchecks:\n  value-not-allowed: 'off'\n`,
     });
     expect(off.problemCount).toEqual({ shown: 0, accepted: 0 });
     expect(off.sets.find((set) => set.name === 'risks')?.problems).toEqual([]);
   });
 
   it('shows a set of the catalogue that cannot be read, with the problem of the catalogue', async () => {
-    const project = await readFile(join(EXAMPLE, 'stanza.yaml'), 'utf8');
+    const project = await readFile(join(EXAMPLE, 'keimeno.yaml'), 'utf8');
     const { sets } = await model({
-      'stanza.yaml': project.replace(
+      'keimeno.yaml': project.replace(
         'data:\n',
-        "data:\n  missing: { source: 'documents/register.stanza.md#zz0000zz00' }\n",
+        "data:\n  missing: { source: 'documents/register.k.md#zz0000zz00' }\n",
       ),
     });
     const missing = sets.find((set) => set.name === 'missing');
     expect(missing?.records).toEqual([]);
     expect(missing?.problems.map((problem) => problem.code)).toEqual(['invalid-source']);
-    expect(missing?.problems[0]?.source).toEqual({ path: 'stanza.yaml' });
+    expect(missing?.problems[0]?.source).toEqual({ path: 'keimeno.yaml' });
   });
 });
 
 describe('fieldSources (B-364)', () => {
   it('says where each type with records takes a field from, and where only the fields give it', async () => {
     const text = await readFile(
-      fileURLToPath(new URL('../../../../docs/stanza.yaml', import.meta.url)),
+      fileURLToPath(new URL('../../../../docs/keimeno.yaml', import.meta.url)),
       'utf8',
     );
     const { settings } = parseProject(text);
@@ -266,7 +266,7 @@ describe('fieldSources (B-364)', () => {
 });
 
 describe('dataChangeCount', () => {
-  const BASE = `stanza-format: 1
+  const BASE = `keimeno-format: 1
 stylesheet: house.yaml
 record-types:
   risk:

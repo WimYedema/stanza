@@ -5,7 +5,7 @@ import { parseStylesheet } from './stylesheet.js';
 /** The width of the label column (ADR 0182), from the file to a part of the table. */
 
 const read = (width: string) =>
-  parseStylesheet(`stanza-format: 1
+  parseStylesheet(`keimeno-format: 1
 paragraph-styles:
   body: { size: 10 }
 table-styles:

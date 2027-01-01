@@ -15,16 +15,16 @@ const STYLESHEET = readFileSync(
 );
 
 const DOCUMENT = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Report"
 ---
 
-<!-- stanza: #k7m2q9x4zb -->
+<!-- keimeno: #k7m2q9x4zb -->
 # Findings
 
 **Water damage**
 
-<!-- stanza: #tb00000001 -->
+<!-- keimeno: #tb00000001 -->
 | Name | Status | Owner |
 | --- | --- | --- |
 | Fire | open | Ann |
@@ -54,18 +54,18 @@ function memory(files: Record<string, string>): ProjectStorage {
 describe('the hints of a project (ADR 0152)', () => {
   it('lists the hints of each document with the line of its block', async () => {
     const storage = memory({
-      'stanza.yaml': "stanza-format: 1\ntitle: 'P'\nstylesheet: 'styles/default.yaml'\n",
+      'keimeno.yaml': "keimeno-format: 1\ntitle: 'P'\nstylesheet: 'styles/default.yaml'\n",
       'styles/default.yaml': STYLESHEET,
-      'documents/report.stanza.md': DOCUMENT,
+      'documents/report.k.md': DOCUMENT,
     });
     const loaded = await loadProject(storage);
     const hints = await projectHints(storage, loaded);
     expect(hints.map((hint) => [hint.path, hint.line, hint.kind, hint.label])).toEqual([
       // The template shows no title, so the heading may become it (B-454).
-      ['documents/report.stanza.md', 6, 'typed-title', "Make this the document's title"],
-      ['documents/report.stanza.md', 9, 'bold-line-heading', 'Make heading 1.1'],
-      ['documents/report.stanza.md', 11, 'table-data', 'Set column types…'],
+      ['documents/report.k.md', 6, 'typed-title', "Make this the document's title"],
+      ['documents/report.k.md', 9, 'bold-line-heading', 'Make heading 1.1'],
+      ['documents/report.k.md', 11, 'table-data', 'Set column types…'],
     ]);
-    expect(await projectHints(storage, loaded, ['documents/other.stanza.md'])).toEqual([]);
+    expect(await projectHints(storage, loaded, ['documents/other.k.md'])).toEqual([]);
   });
 });

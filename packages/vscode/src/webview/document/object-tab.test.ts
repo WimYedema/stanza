@@ -20,11 +20,11 @@ const SHEET_TEXT = readFileSync(
 const stylesheet = parseStylesheet(SHEET_TEXT).stylesheet;
 
 const TEXT = `---
-stanza-format: 2
+keimeno-format: 2
 title: "Harbour"
 ---
 
-<!-- stanza: #k7m2q9x4zb -->
+<!-- keimeno: #k7m2q9x4zb -->
 # Design
 
 Some text, as [the design](#k7m2q9x4zb) says.
@@ -33,13 +33,13 @@ Some text, as [the design](#k7m2q9x4zb) says.
 | - | - |
 | 1 | 2 |
 
-<!-- stanza: #p4c8w2m7ra -->
+<!-- keimeno: #p4c8w2m7ra -->
 ![A pump](p.png)
 
-<!-- stanza: .caption -->
+<!-- keimeno: .caption -->
 The pump house.
 
-<!-- stanza: #b3n9x2k7qd alt="From A to B" -->
+<!-- keimeno: #b3n9x2k7qd alt="From A to B" -->
 \`\`\`mermaid
 flowchart LR
   A --> B
@@ -340,7 +340,7 @@ describe('the Properties tab (ADR 0105)', () => {
     editor.destroy();
     const element = document.createElement('div');
     document.body.append(element);
-    const text = '---\nstanza-format: 1\ntitle: "Parts"\n---\n\nOne.\n\n***\n\nTwo.\n';
+    const text = '---\nkeimeno-format: 1\ntitle: "Parts"\n---\n\nOne.\n\n***\n\nTwo.\n';
     editor = createStanzaEditor({ element, stylesheet, document: parseDocument(text).document });
     at(1);
     expect(headings()).toContain('Appearance');
@@ -445,7 +445,7 @@ describe('the Properties tab (ADR 0105)', () => {
     ];
     editor.setDocument(
       parseDocument(
-        TEXT.replace('| A | B |', '<!-- stanza: #t4b8n2q6wk type="pair" -->\n| A | B |'),
+        TEXT.replace('| A | B |', '<!-- keimeno: #t4b8n2q6wk type="pair" -->\n| A | B |'),
       ).document,
     );
     // The text of the table is "A\nB\n1\n2", so offset 4 is in the cell "1".
@@ -550,7 +550,7 @@ describe('the Properties tab (ADR 0105)', () => {
 
   it('says first where drawn content comes from (ADR 0115)', () => {
     editor.setDocument(
-      parseDocument(TEXT.replace('# Design\n', '# Design\n\n```stanza-toc\ndepth: 1\n```\n'))
+      parseDocument(TEXT.replace('# Design\n', '# Design\n\n```keimeno-toc\ndepth: 1\n```\n'))
         .document,
     );
     // The table of contents is the second block, right after the heading.
@@ -598,7 +598,7 @@ describe('a link to a row of a table (B-484)', () => {
   const field = (name: string, label: string) =>
     ({ name, label, type: { kind: 'text' }, required: false }) as const;
   const { document } = parseDocument(
-    `---\nstanza-format: 1\n---\n\n<!-- stanza: #aaaaaaaaa1 type="risk" -->\n| Title | key |\n| --- | --- |\n| Fire | k7m2q9x4zb |\n`,
+    `---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #aaaaaaaaa1 type="risk" -->\n| Title | key |\n| --- | --- |\n| Fire | k7m2q9x4zb |\n`,
   );
 
   it("names it by its title where the key is Stanza's own, and by its key where it is not", () => {
@@ -619,7 +619,7 @@ describe('a reference to a node', () => {
       referenceTo({ kind: 'section', label: '', chosen: false, id: 'a1b2c3d4e5', text: 'A [b]' }),
     ).toEqual({ text: '[A \\[b\\]](#a1b2c3d4e5)', html: '<a href="#a1b2c3d4e5">A [b]</a>' });
     expect(referenceTo({ kind: 'figure', label: '', chosen: false, id: 'a1b2c3d4e5' })?.text).toBe(
-      '![figure](stanza:number:a1b2c3d4e5)',
+      '![figure](keimeno:number:a1b2c3d4e5)',
     );
     expect(referenceTo({ kind: 'block', label: '', chosen: false })).toBeUndefined();
   });
@@ -636,7 +636,7 @@ describe('the appearance of a style', () => {
 describe('a note (B-435)', () => {
   it('opens the style editor at the frame of its kind', () => {
     editor.setDocument(
-      parseDocument('---\nstanza-format: 1\n---\n\n> [!WARNING]\n> Hot.\n').document,
+      parseDocument('---\nkeimeno-format: 1\n---\n\n> [!WARNING]\n> Hot.\n').document,
     );
     editor.setPosition({ block: 0, offset: 0 });
     tab.refresh();
@@ -654,7 +654,7 @@ describe('records in their other form (ADR 0179)', () => {
   it('opens a form under More, asks the host, and changes what is asked', () => {
     editor.setDocument(
       parseDocument(
-        '---\nstanza-format: 1\n---\n\n<!-- stanza: #rr00000000 records="need" -->\n# Needs\n',
+        '---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #rr00000000 records="need" -->\n# Needs\n',
       ).document,
     );
     const NONE: readonly never[] = [];
@@ -692,21 +692,21 @@ describe('records in their other form (ADR 0179)', () => {
 
 describe('properties on a heading of prose (ADR 0177)', () => {
   const NOTE = `---
-stanza-format: 1
+keimeno-format: 1
 ---
 
-<!-- stanza: #tt00000000 -->
+<!-- keimeno: #tt00000000 -->
 # Note
 
-<!-- stanza: #rr00000000 -->
+<!-- keimeno: #rr00000000 -->
 ## Requirements
 
-<!-- stanza: #ff00000001 -->
+<!-- keimeno: #ff00000001 -->
 ### Single sign-on
 
 - owner: Ann
 
-<!-- stanza: #ff00000002 -->
+<!-- keimeno: #ff00000002 -->
 ### Audit log
 `;
   const makeSectionData = vi.fn();

@@ -29,7 +29,7 @@ const NOTE: DocumentTypeView = {
   sequence: 'N-00',
   nextKey: 'N-03',
   fileName: '{number}-{title}',
-  example: 'N-03-a-new-document.stanza.md',
+  example: 'N-03-a-new-document.k.md',
   documents: 2,
   sections: [
     {
@@ -39,8 +39,8 @@ const NOTE: DocumentTypeView = {
       content: [{ kind: 'text' }],
       breaks: [
         {
-          path: 'N-02.stanza.md',
-          source: { path: 'N-02.stanza.md', nodeId: 'cd00000001' },
+          path: 'N-02.k.md',
+          source: { path: 'N-02.k.md', nodeId: 'cd00000001' },
           problems: ['The section "Context" holds paragraphs and lists, not a code block.'],
           state: 'shown',
         },
@@ -59,8 +59,8 @@ const NOTE: DocumentTypeView = {
       required: true,
       breaks: [
         {
-          path: 'N-02.stanza.md',
-          source: { path: 'N-02.stanza.md' },
+          path: 'N-02.k.md',
+          source: { path: 'N-02.k.md' },
           problems: ['A document of the type note has the section "Outcome".'],
           state: 'accepted',
         },
@@ -130,7 +130,7 @@ describe('documentTypesView', () => {
     expect(about).toEqual([
       'note',
       'number, sequence N-00, next N-03',
-      '{number}-{title} e.g. N-03-a-new-document.stanza.md',
+      '{number}-{title} e.g. N-03-a-new-document.k.md',
       '2 documents have the type',
     ]);
     byText('note').click();
@@ -147,7 +147,7 @@ describe('documentTypesView', () => {
         group: { level: 2, field: 'theme' },
         heading: '{number}: {title}',
       },
-      example: 'a-new-document.stanza.md',
+      example: 'a-new-document.k.md',
       documents: 1,
       sections: [],
     };
@@ -334,7 +334,7 @@ describe('sectionInspector', () => {
     draw(0);
     root.querySelector<HTMLButtonElement>('.breaks .link')?.click();
     expect(sectionSpies.open).toHaveBeenCalledWith({
-      path: 'N-02.stanza.md',
+      path: 'N-02.k.md',
       nodeId: 'cd00000001',
     });
     draw(2);
@@ -350,12 +350,12 @@ describe('sectionInspector', () => {
     expect(root.textContent).toContain('Working out what it does…');
     expect(byText('Keep the change').disabled).toBe(true);
     draw(1, draft, {
-      breaks: [{ path: 'N-01.stanza.md', problems: ['It has no Details.'] }],
-      fits: ['N-02.stanza.md'],
+      breaks: [{ path: 'N-01.k.md', problems: ['It has no Details.'] }],
+      fits: ['N-02.k.md'],
     });
     expect([...root.querySelectorAll('.effect > li')].map((each) => each.textContent)).toEqual([
-      '1 document would no longer fitN-01.stanza.md: It has no Details.',
-      '1 document would come to fitN-02.stanza.md',
+      '1 document would no longer fitN-01.k.md: It has no Details.',
+      '1 document would come to fitN-02.k.md',
     ]);
     byText('Keep the change').click();
     expect(sectionSpies.keep).toHaveBeenCalled();

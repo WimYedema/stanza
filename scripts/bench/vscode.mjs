@@ -18,10 +18,10 @@ export function requireBuild() {
   }
 }
 
-/** The nearest folder up from the document with a stanza.yaml, or the folder of the document. */
+/** The nearest folder up from the document with a keimeno.yaml, or the folder of the document. */
 export function projectFolder(document) {
   for (let folder = dirname(document); ; folder = dirname(folder)) {
-    if (existsSync(join(folder, 'stanza.yaml'))) return folder;
+    if (existsSync(join(folder, 'keimeno.yaml'))) return folder;
     if (dirname(folder) === folder) return dirname(document);
   }
 }
@@ -49,8 +49,8 @@ export function newProfile(prefix, settings = {}) {
         'extensions.autoCheckUpdates': false,
         'extensions.autoUpdate': false,
         'telemetry.telemetryLevel': 'off',
-        // In a new profile VS Code 1.148 opens a .stanza.md file as text without this (item 239).
-        'workbench.editorAssociations': { '*.stanza.md': 'stanza.editor' },
+        // In a new profile VS Code 1.148 opens a .k.md file as text without this (item 239).
+        'workbench.editorAssociations': { '*.k.md': 'stanza.editor' },
         ...settings,
       },
       null,

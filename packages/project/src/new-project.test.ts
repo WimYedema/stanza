@@ -41,18 +41,18 @@ describe('createProject', () => {
     const { result, files } = await created('My Report');
     expect(result).toEqual({
       ok: true,
-      files: ['stanza.yaml', 'styles/default.yaml', 'documents/my-report.stanza.md'],
-      document: 'documents/my-report.stanza.md',
+      files: ['keimeno.yaml', 'styles/default.yaml', 'documents/my-report.k.md'],
+      document: 'documents/my-report.k.md',
       agentInstructions: 'written',
     });
     expect(files['AGENTS.md']).toBe(AGENT_INSTRUCTIONS);
     // Git leaves out the build output, so that a build is no change (B-436).
     expect(files['.gitignore']).toBe('build/\n');
-    expect(files['stanza.yaml']).toBe(
-      "stanza-format: 1\ntitle: 'My Report'\nstylesheet: 'styles/default.yaml'\n",
+    expect(files['keimeno.yaml']).toBe(
+      "keimeno-format: 1\ntitle: 'My Report'\nstylesheet: 'styles/default.yaml'\n",
     );
     // The title block shows the title, so the document does not repeat it as a heading (ADR 0144).
-    const document = files['documents/my-report.stanza.md'] ?? '';
+    const document = files['documents/my-report.k.md'] ?? '';
     expect(document).toContain('title: "My Report"');
     expect(document).not.toContain('# My Report');
     expect(document).toContain('Start writing here.');
@@ -66,7 +66,7 @@ describe('createProject', () => {
     const covered = templates?.get('page-cover' as never);
     // The same title block as Add title block writes, and the cover the preset writes.
     const reference = parseStylesheet(
-      `stanza-format: 1\npage-templates:\n  page:\n    title-block:\n${indent(TITLE_BLOCK, 6)}\n    cover:\n${indent(COVER_PRESETS.find((preset) => preset.id === 'classic')?.cover ?? '', 6)}\n`,
+      `keimeno-format: 1\npage-templates:\n  page:\n    title-block:\n${indent(TITLE_BLOCK, 6)}\n    cover:\n${indent(COVER_PRESETS.find((preset) => preset.id === 'classic')?.cover ?? '', 6)}\n`,
     ).stylesheet.pageTemplates.get('page' as never);
     expect(page?.titleBlock).toEqual(reference?.titleBlock);
     expect(page?.cover).toBeUndefined();
@@ -79,7 +79,7 @@ describe('createProject', () => {
     const loaded = await loadProject(memoryStorage(files));
     expect(loaded.diagnostics).toEqual([]);
     expect(loaded.settings?.title).toBe('My Report');
-    expect(loaded.documents.map((d) => d.path)).toEqual(['documents/my-report.stanza.md']);
+    expect(loaded.documents.map((d) => d.path)).toEqual(['documents/my-report.k.md']);
   });
 
   it('gives a first document in canonical form, with an ID on its first block', async () => {
@@ -87,10 +87,10 @@ describe('createProject', () => {
     const loaded = await loadProject(memoryStorage(files));
     const stylesheet = loaded.stylesheet;
     if (stylesheet === undefined) throw new Error('No stylesheet.');
-    const text = files['documents/my-report.stanza.md'] ?? '';
+    const text = files['documents/my-report.k.md'] ?? '';
     const checked = checkDocumentText(text, stylesheet, loaded.settings);
     expect(checked.diagnostics).toEqual([]);
-    expect(text).toContain('<!-- stanza: #123456789a -->');
+    expect(text).toContain('<!-- keimeno: #123456789a -->');
   });
 
   it('gives a project that builds a DOCX', async () => {
@@ -112,7 +112,7 @@ describe('createProject', () => {
 
   it('keeps a title with quotes and colons intact', async () => {
     const { files } = await created("Dan's plan: v2");
-    expect(files['stanza.yaml']).toContain("title: 'Dan''s plan: v2'");
+    expect(files['keimeno.yaml']).toContain("title: 'Dan''s plan: v2'");
     const loaded = await loadProject(memoryStorage(files));
     expect(loaded.diagnostics).toEqual([]);
     expect(loaded.settings?.title).toBe("Dan's plan: v2");
@@ -126,14 +126,14 @@ describe('createProject', () => {
 
   it('refuses a folder that has any of the files, and writes nothing', async () => {
     const { storage, result } = await created('My Report', {
-      'stanza.yaml': 'stanza-format: 1\n',
-      'documents/my-report.stanza.md': '',
+      'keimeno.yaml': 'keimeno-format: 1\n',
+      'documents/my-report.k.md': '',
       'notes.txt': 'kept',
     });
     expect(result).toEqual({
       ok: false,
       reason: 'exists',
-      existing: ['stanza.yaml', 'documents/my-report.stanza.md'],
+      existing: ['keimeno.yaml', 'documents/my-report.k.md'],
     });
     expect(storage.texts.size).toBe(0);
   });
@@ -149,7 +149,7 @@ describe('createProject', () => {
     });
     expect(result).toMatchObject({ ok: true, agentInstructions: 'exists' });
     expect(storage.texts.has('AGENTS.md')).toBe(false);
-    expect(files['stanza.yaml']).toBeDefined();
+    expect(files['keimeno.yaml']).toBeDefined();
   });
 });
 
@@ -157,8 +157,8 @@ describe('a project around a first document (ADR 0196)', () => {
   it('can have a title of its own', async () => {
     const storage = memoryStorage({});
     await createProject(storage, { title: 'Notes', projectTitle: 'reports', randomBytes });
-    expect(storage.texts.get('stanza.yaml')).toContain("title: 'reports'");
-    expect(storage.texts.get('documents/notes.stanza.md')).toContain('title: "Notes"');
+    expect(storage.texts.get('keimeno.yaml')).toContain("title: 'reports'");
+    expect(storage.texts.get('documents/notes.k.md')).toContain('title: "Notes"');
   });
 
   it('writes the project with the document that is brought in, and loads', async () => {
@@ -169,7 +169,7 @@ describe('a project around a first document (ADR 0196)', () => {
     expect(result).toMatchObject({ ok: true, agentInstructions: 'written' });
     const loaded = await loadProject(memoryStorage(Object.fromEntries(storage.texts)));
     expect(loaded.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
-    expect(loaded.documents.map((d) => d.path)).toEqual(['documents/notes.stanza.md']);
+    expect(loaded.documents.map((d) => d.path)).toEqual(['documents/notes.k.md']);
   });
 
   it('writes nothing when the document is refused or a file is in the way', async () => {
@@ -179,11 +179,11 @@ describe('a project around a first document (ADR 0196)', () => {
       reason: 'refused',
     });
     expect(refused.texts.size).toBe(0);
-    const taken = memoryStorage({ 'stanza.yaml': '' });
+    const taken = memoryStorage({ 'keimeno.yaml': '' });
     expect(await createProjectAround(taken, 'reports', bring)).toEqual({
       ok: false,
       reason: 'exists',
-      existing: ['stanza.yaml'],
+      existing: ['keimeno.yaml'],
     });
   });
 });

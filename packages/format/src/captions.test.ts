@@ -5,12 +5,12 @@ import { parseDocument } from './parse.js';
 import { serializeDocument } from './serialize.js';
 import { parseStylesheet } from './stylesheet.js';
 
-const FIGURE = '<!-- stanza: #k7m2q9x4zb -->\n![The pump house](pump.png)';
-const CAPTION = '<!-- stanza: .caption -->\nThe pump station after the [refit](#a1b2c3d4e5).';
-const TABLE = '<!-- stanza: #b2c3d4e5f6 -->\n| A | B |\n| --- | --- |\n| 1 | 2 |';
+const FIGURE = '<!-- keimeno: #k7m2q9x4zb -->\n![The pump house](pump.png)';
+const CAPTION = '<!-- keimeno: .caption -->\nThe pump station after the [refit](#a1b2c3d4e5).';
+const TABLE = '<!-- keimeno: #b2c3d4e5f6 -->\n| A | B |\n| --- | --- |\n| 1 | 2 |';
 
 function parseBody(body: string) {
-  return parseDocument(`---\nstanza-format: 2\n---\n\n${body}\n`);
+  return parseDocument(`---\nkeimeno-format: 2\n---\n\n${body}\n`);
 }
 
 function expectRoundTrip(document: Document): void {
@@ -37,7 +37,7 @@ describe('a caption in the file (ADR 0102)', () => {
   });
 
   it('belongs to a table the same way', () => {
-    const { document } = parseBody(`${TABLE}\n\n<!-- stanza: .caption -->\nMeasurements`);
+    const { document } = parseBody(`${TABLE}\n\n<!-- keimeno: .caption -->\nMeasurements`);
     expect(document.blocks).toEqual([
       expect.objectContaining({
         type: 'table',
@@ -58,7 +58,7 @@ describe('a caption in the file (ADR 0102)', () => {
 
   it('has no ID of its own: one is reported, and left out', () => {
     const { document, diagnostics } = parseBody(
-      `${FIGURE}\n\n<!-- stanza: #c3d4e5f6g7 .caption -->\nText`,
+      `${FIGURE}\n\n<!-- keimeno: #c3d4e5f6g7 .caption -->\nText`,
     );
     expect(diagnostics.map((d) => d.code)).toEqual(['caption-id-unsupported']);
     expect(document.blocks).toHaveLength(1);

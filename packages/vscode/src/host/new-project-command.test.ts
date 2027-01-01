@@ -20,7 +20,7 @@ async function run(): Promise<void> {
 }
 
 beforeEach(() => {
-  reset({}, `${FOLDER}/none.stanza.md`, '');
+  reset({}, `${FOLDER}/none.k.md`, '');
   state = fakeMemento();
   world.dialogFolder = FOLDER;
   world.inputValue = 'My Report';
@@ -32,18 +32,16 @@ describe('Stanza: New Project', () => {
     expect([...world.files.keys()].sort()).toEqual([
       `${FOLDER}/.gitignore`,
       `${FOLDER}/AGENTS.md`,
-      `${FOLDER}/documents/my-report.stanza.md`,
-      `${FOLDER}/stanza.yaml`,
+      `${FOLDER}/documents/my-report.k.md`,
+      `${FOLDER}/keimeno.yaml`,
       `${FOLDER}/styles/default.yaml`,
     ]);
-    expect(world.files.get(`${FOLDER}/stanza.yaml`)).toContain("title: 'My Report'");
+    expect(world.files.get(`${FOLDER}/keimeno.yaml`)).toContain("title: 'My Report'");
     expect(world.commands).toEqual(['vscode.openWith', 'stanza.editStyles']);
     // Back to document leads to the first document (ADR 0107).
-    expect(world.commandArgs[1]).toEqual([
-      { from: `file://${FOLDER}/documents/my-report.stanza.md` },
-    ]);
+    expect(world.commandArgs[1]).toEqual([{ from: `file://${FOLDER}/documents/my-report.k.md` }]);
     const [uri, viewType] = world.commandArgs[0] ?? [];
-    expect((uri as { path: string }).path).toBe(`${FOLDER}/documents/my-report.stanza.md`);
+    expect((uri as { path: string }).path).toBe(`${FOLDER}/documents/my-report.k.md`);
     expect(viewType).toBe('stanza.editor');
     expect(world.errors).toEqual([]);
   });
@@ -70,17 +68,17 @@ describe('Stanza: New Project', () => {
     world.files.set(`${FOLDER}/AGENTS.md`, 'My own rules.\n');
     await run();
     expect(world.files.get(`${FOLDER}/AGENTS.md`)).toBe('My own rules.\n');
-    expect(world.files.has(`${FOLDER}/stanza.yaml`)).toBe(true);
+    expect(world.files.has(`${FOLDER}/keimeno.yaml`)).toBe(true);
     expect(world.infos).toEqual([expect.stringContaining('AGENTS.md already')]);
     expect(world.errors).toEqual([]);
   });
 
   it('writes nothing and says why when the folder has a project already', async () => {
-    world.files.set(`${FOLDER}/stanza.yaml`, 'stanza-format: 1\n');
+    world.files.set(`${FOLDER}/keimeno.yaml`, 'keimeno-format: 1\n');
     await run();
     expect(world.files.size).toBe(1);
     expect(world.errors).toHaveLength(1);
-    expect(world.errors[0]).toContain('stanza.yaml');
+    expect(world.errors[0]).toContain('keimeno.yaml');
     expect(world.commands).toEqual([]);
   });
 
@@ -91,11 +89,11 @@ describe('Stanza: New Project', () => {
     expect(world.errors[0]).toContain('EBUSY');
   });
 
-  it('leaves a project from before the rename alone', async () => {
-    world.files.set(`${FOLDER}/phrase.yaml`, '');
+  it('leaves a project of an older format alone, and offers to migrate it', async () => {
+    world.files.set(`${FOLDER}/stanza.yaml`, '');
     await run();
     expect(world.files.size).toBe(1);
-    expect(world.errors).toEqual([expect.stringContaining('stanza migrate')]);
+    expect(world.warnings).toEqual([expect.stringContaining('is from an older version')]);
   });
 
   it('opens a folder that is not in the window, where the document and the styles then open', async () => {

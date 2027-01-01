@@ -54,7 +54,7 @@ for (const [name, root] of [
   parts.push([`${name}: configuration`, () => loadProjectConfiguration(storage)]);
   parts.push([`${name}: whole project`, () => loadProject(storage)]);
 }
-const longText = readFileSync(join(corpus, 'documents', 'long.stanza.md'), 'utf8');
+const longText = readFileSync(join(corpus, 'documents', 'long.k.md'), 'utf8');
 const long = parseDocument(longText).document;
 const schema = getSchema(schemaExtensions());
 const node = schema.nodeFromJSON(toEditorContent(long));

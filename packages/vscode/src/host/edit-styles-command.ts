@@ -56,7 +56,7 @@ function originOf(value: unknown): vscode.Uri | undefined {
  * the project, else the default layout. Nothing for a file that is not a Stanza document.
  */
 async function layoutOf(file: vscode.Uri): Promise<DocumentLayout | undefined> {
-  if (!file.path.endsWith('.stanza.md')) return undefined;
+  if (!file.path.endsWith('.k.md')) return undefined;
   const root = await findRoot(file);
   if (root === undefined) return undefined;
   try {
@@ -92,7 +92,7 @@ export function registerEditStyles(
     const from = origin ?? activeFile() ?? (await pickedProjectFile());
     if (from === undefined) {
       void vscode.window.showErrorMessage(
-        'Stanza: there is no project here. Open a folder that has a stanza.yaml file.',
+        'Stanza: there is no project here. Open a folder that has a keimeno.yaml file.',
       );
       return;
     }

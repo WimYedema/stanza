@@ -43,18 +43,18 @@ function expectRoundTrip(document: Document): void {
 
 describe('serializeDocument', () => {
   it('writes front matter and no blocks', () => {
-    expect(serializeDocument(documentOf())).toBe('---\nstanza-format: 1\n---\n');
+    expect(serializeDocument(documentOf())).toBe('---\nkeimeno-format: 1\n---\n');
   });
 
   it('writes an empty heading without trailing whitespace', () => {
     expect(serializeDocument(documentOf({ type: 'heading', level: 2, content: [] }))).toBe(
-      '---\nstanza-format: 1\n---\n\n##\n',
+      '---\nkeimeno-format: 1\n---\n\n##\n',
     );
   });
 
   it('drops empty paragraphs, which Markdown cannot express', () => {
     const text = serializeDocument(documentOf(paragraph(), paragraph(run('kept'))));
-    expect(text).toBe('---\nstanza-format: 1\n---\n\nkept\n');
+    expect(text).toBe('---\nkeimeno-format: 1\n---\n\nkept\n');
   });
 
   it('writes an empty list item as a bare marker', () => {
@@ -63,7 +63,7 @@ describe('serializeDocument', () => {
       kind: 'bulleted',
       items: [{ blocks: [] }, { blocks: [paragraph(run('x'))] }],
     };
-    expect(serializeDocument(documentOf(list))).toBe('---\nstanza-format: 1\n---\n\n-\n- x\n');
+    expect(serializeDocument(documentOf(list))).toBe('---\nkeimeno-format: 1\n---\n\n-\n- x\n');
     expectRoundTrip(documentOf(list));
   });
 
@@ -80,7 +80,7 @@ describe('serializeDocument', () => {
     expect(text).toBe(
       [
         '---',
-        'stanza-format: 1',
+        'keimeno-format: 1',
         'title: "T: \\"quoted\\""',
         'authors: []',
         'classification: "restricted"',
@@ -138,8 +138,8 @@ describe('round trips', () => {
       '#section',
       'mailto:a@b.c',
       '#aaaaaaaaaa',
-      '../other%20file.stanza.md#aaaaaaaaaa',
-      'other.stanza.md',
+      '../other%20file.k.md#aaaaaaaaaa',
+      'other.k.md',
     ]) {
       expectRoundTrip(documentOf(paragraph(run('see '), run('here', { type: 'link', href }))));
     }
@@ -317,14 +317,14 @@ describe('a table with cells that are more than plain text', () => {
     [cell(), plainCell([run('An empty first cell')])],
   );
 
-  it('is written as a stanza-table block, with a list of rows of cells', () => {
+  it('is written as a keimeno-table block, with a list of rows of cells', () => {
     expect(serializeDocument(documentOf(rich))).toBe(
       [
         '---',
-        'stanza-format: 1',
+        'keimeno-format: 1',
         '---',
         '',
-        '```stanza-table',
+        '```keimeno-table',
         '- - Control',
         '  - Notes',
         '- - Logging',
@@ -345,7 +345,7 @@ describe('a table with cells that are more than plain text', () => {
   it('keeps the annotation before the block, the same as for a pipe table', () => {
     const annotated = { ...rich, id: 'n3d8w5r1ya' as never, widths: [30, 70] };
     const text = serializeDocument(documentOf(annotated));
-    expect(text).toContain('<!-- stanza: #n3d8w5r1ya widths="30 70" -->\n```stanza-table\n');
+    expect(text).toContain('<!-- keimeno: #n3d8w5r1ya widths="30 70" -->\n```keimeno-table\n');
     expectRoundTrip(documentOf(annotated));
   });
 
@@ -399,31 +399,32 @@ describe('a table with cells that are more than plain text', () => {
     expectRoundTrip(documentOf(list, pipe, rich));
   });
 
-  it('rewrites a stanza-table with only plain cells as a pipe table', () => {
-    const text = '---\nstanza-format: 1\n---\n\n```stanza-table\n- - A\n  - B\n- - 1\n  - 2\n```\n';
+  it('rewrites a keimeno-table with only plain cells as a pipe table', () => {
+    const text =
+      '---\nkeimeno-format: 1\n---\n\n```keimeno-table\n- - A\n  - B\n- - 1\n  - 2\n```\n';
     const parsed = parseDocument(text);
     expect(parsed.diagnostics).toEqual([]);
     expect(serializeDocument(parsed.document)).toBe(
-      '---\nstanza-format: 1\n---\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n',
+      '---\nkeimeno-format: 1\n---\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n',
     );
   });
 });
 
 describe('the tables of a terms document (ADR 0159)', () => {
   const text = (holds: string) => `---
-stanza-format: 1
+keimeno-format: 1
 title: "Terms"
 ${holds}---
 
-<!-- stanza: #tm1a2b3c4d type="term" -->
+<!-- keimeno: #tm1a2b3c4d type="term" -->
 | Term | Definition |
 | --- | --- |
 | weir | A low dam. |
 `;
 
-  it('are always a stanza-table, and read back the same', () => {
+  it('are always a keimeno-table, and read back the same', () => {
     const written = serializeDocument(parseDocument(text('holds: "terms"\n')).document);
-    expect(written).toContain('```stanza-table');
+    expect(written).toContain('```keimeno-table');
     expect(written).not.toContain('| --- |');
     expect(serializeDocument(parseDocument(written).document)).toBe(written);
     expect(parseDocument(written).document).toEqual(

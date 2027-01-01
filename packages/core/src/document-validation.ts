@@ -585,8 +585,8 @@ export function validateDocument(
         if (!KNOWN_STANZA_KINDS.includes(block.kind)) {
           report(
             'error',
-            'unknown-stanza-kind',
-            `The stanza block kind "${block.kind}" is not supported.`,
+            'unknown-keimeno-kind',
+            `The keimeno block kind "${block.kind}" is not supported.`,
             path,
             block.id,
           );

@@ -8,16 +8,16 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'Project'
 stylesheet: 'styles/default.yaml'
 `;
-const DOCUMENT = '/w/p/documents/one.stanza.md';
+const DOCUMENT = '/w/p/documents/one.k.md';
 
 const files = (extra: Record<string, string> = {}): Record<string, string> => ({
-  '/w/p/stanza.yaml': PROJECT,
-  '/w/p/styles/default.yaml': 'stanza-format: 1\n',
-  [DOCUMENT]: '---\nstanza-format: 1\n---\n',
+  '/w/p/keimeno.yaml': PROJECT,
+  '/w/p/styles/default.yaml': 'keimeno-format: 1\n',
+  [DOCUMENT]: '---\nkeimeno-format: 1\n---\n',
   ...extra,
 });
 
@@ -64,8 +64,8 @@ describe('Stanza: Edit Styles', () => {
   it('asks which project when there are several', async () => {
     reset(
       files({
-        '/w/q/stanza.yaml': PROJECT,
-        '/w/q/styles/default.yaml': 'stanza-format: 1\n',
+        '/w/q/keimeno.yaml': PROJECT,
+        '/w/q/styles/default.yaml': 'keimeno-format: 1\n',
       }),
       DOCUMENT,
       '',
@@ -108,7 +108,7 @@ describe('Stanza: Edit Styles', () => {
   });
 
   it('says what is wrong with a project that has an error', async () => {
-    reset(files({ '/w/p/stanza.yaml': 'stanza-format: 1\n' }), DOCUMENT, '');
+    reset(files({ '/w/p/keimeno.yaml': 'keimeno-format: 1\n' }), DOCUMENT, '');
     world.activeTab = {
       input: new vscode.TabInputText(vscode.Uri.file(DOCUMENT)),
     };

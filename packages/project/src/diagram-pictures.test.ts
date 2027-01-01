@@ -23,12 +23,12 @@ const svg = (width: number, height: number): Uint8Array =>
   );
 
 const PROJECT =
-  "stanza-format: 1\ntitle: 'P'\nstylesheet: 'styles.yaml'\ndocuments:\n  - docs/report.stanza.md\n";
+  "keimeno-format: 1\ntitle: 'P'\nstylesheet: 'styles.yaml'\ndocuments:\n  - docs/report.k.md\n";
 const STYLES = MINIMAL_STYLESHEET;
 
 const ID = 'p4c8w2m7ra';
 const SOURCE = 'flowchart LR\n  A --> B';
-const REPORT = `---\nstanza-format: 2\n---\n\n<!-- stanza: #${ID} alt="A goes to B." -->\n\`\`\`mermaid\n${SOURCE}\n\`\`\`\n`;
+const REPORT = `---\nkeimeno-format: 2\n---\n\n<!-- keimeno: #${ID} alt="A goes to B." -->\n\`\`\`mermaid\n${SOURCE}\n\`\`\`\n`;
 
 const CURRENT = diagramHash(
   SOURCE,
@@ -42,7 +42,7 @@ const pictures = (hash: string, width = 200, height = 100): Record<string, Uint8
 
 const storage = (binary: Record<string, Uint8Array>) =>
   memoryStorage(
-    { 'stanza.yaml': PROJECT, 'styles.yaml': STYLES, 'docs/report.stanza.md': REPORT },
+    { 'keimeno.yaml': PROJECT, 'styles.yaml': STYLES, 'docs/report.k.md': REPORT },
     [],
     binary,
   );
@@ -55,7 +55,7 @@ async function findings(binary: Record<string, Uint8Array>) {
   };
 }
 
-const at = ['docs/report.stanza.md', ID];
+const at = ['docs/report.k.md', ID];
 
 describe('the stored pictures of diagrams (ADR 0104)', () => {
   it('are read when the project loads, when current', async () => {

@@ -14,9 +14,9 @@ const lines = (...text: readonly string[]): string => text.join('\n');
 /** The value of `title-block`, as YAML lines. */
 export const TITLE_BLOCK = lines(
   '- style: title',
-  "  text: '[Untitled](stanza:title)'",
+  "  text: '[Untitled](keimeno:title)'",
   '- style: title-meta',
-  "  text: '[](stanza:authors)'",
+  "  text: '[](keimeno:authors)'",
 );
 
 /**

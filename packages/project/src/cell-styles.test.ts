@@ -8,9 +8,9 @@ import { memoryStorage } from './memory-storage.testing.js';
 
 /** Cell styles (ADR 0181) in every place that draws a value, from the files to the DOCX. */
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 stylesheet: styles/default.yaml
-documents: [a.stanza.md]
+documents: [a.k.md]
 `;
 
 const TYPE = `label: 'Risk'
@@ -23,7 +23,7 @@ fields:
     styles: { high: critical, low: positive }
 `;
 
-const TABLE = `<!-- stanza: #tb00000001 type="risk" set="risks" -->
+const TABLE = `<!-- keimeno: #tb00000001 type="risk" set="risks" -->
 | Number | Status |
 | ------ | ------ |
 | R1     | high   |
@@ -31,24 +31,24 @@ const TABLE = `<!-- stanza: #tb00000001 type="risk" set="risks" -->
 | R3     | parked |
 `;
 
-const FORM = `<!-- stanza: #tb00000002 form="risk" -->
+const FORM = `<!-- keimeno: #tb00000002 form="risk" -->
 | Number | R4     |
 | ------ | ------ |
 | Status | high   |
 `;
 
-const VIEW = `<!-- stanza: #vw00000001 -->
-\`\`\`stanza-view
+const VIEW = `<!-- keimeno: #vw00000001 -->
+\`\`\`keimeno-view
 data: risks
 written: false
 \`\`\`
 `;
 
 const files = (body: string, more: Readonly<Record<string, string>> = {}) => ({
-  'stanza.yaml': PROJECT,
+  'keimeno.yaml': PROJECT,
   'types/risk.yaml': TYPE,
   'styles/default.yaml': DEFAULT_STYLESHEET,
-  'a.stanza.md': `---\nstanza-format: 1\ntitle: Risks\n---\n\n${body}`,
+  'a.k.md': `---\nkeimeno-format: 1\ntitle: Risks\n---\n\n${body}`,
   ...more,
 });
 

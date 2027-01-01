@@ -75,10 +75,10 @@ describe('the top bar of the style editor (ADR 0107)', () => {
     toolbar.replaceChildren();
     bar = createTopBar(toolbar, { view: 'styles', onView, onFind, onDiff, onBack });
     expect(shown()).not.toContain('back');
-    bar.setOrigin('report.stanza.md');
+    bar.setOrigin('report.k.md');
     expect(shown()[0]).toBe('back');
     const back = toolbar.querySelector<HTMLButtonElement>('button.back');
-    expect(back?.title).toBe('Return to report.stanza.md');
+    expect(back?.title).toBe('Return to report.k.md');
     back?.click();
     expect(onBack).toHaveBeenCalledOnce();
     Object.defineProperty(toolbar, 'clientWidth', { configurable: true, get: () => 10 });

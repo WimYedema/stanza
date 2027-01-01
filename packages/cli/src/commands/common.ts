@@ -71,10 +71,10 @@ Commands:
                        browser in STANZA_BROWSER), and store it in assets/diagrams/ as SVG
                        and PNG. Pictures that no diagram uses are removed. Nothing is
                        fetched; without a browser nothing changes.
-  migrate [project]    Turn a project from before Phrase was renamed to Stanza into a Stanza
-                       project: phrase.yaml becomes stanza.yaml, *.phrase.md becomes
-                       *.stanza.md, and the markup in them uses the new names. IDs do not
-                       change. Nothing is written when a new name is taken.
+  migrate [project]    Turn a project from before the file format was named Keimeno into
+                       a Keimeno project: stanza.yaml becomes keimeno.yaml, *.stanza.md
+                       becomes *.k.md, and the markup in them uses the new names. IDs do
+                       not change. Nothing is written when a new name is taken.
 
 Options for build:
   --out <dir>          Output directory, relative to the project (default: build).
@@ -122,7 +122,7 @@ Options for format:
                        Needs a project; respects --file and --check.
 
 Options for validate and format:
-  --file <path>        Select a .stanza.md file relative to the project; repeat for more files.
+  --file <path>        Select a .k.md file relative to the project; repeat for more files.
                        Needs a project directory. Validation keeps project-wide ID/reference
                        context; formatting writes only selected files.
 
@@ -132,7 +132,7 @@ Options for validate:
                        in scope, report total counts and return the full exit status.
   --max-warnings <N>   Exit with 1 when more than N warnings remain (0 or more), for a CI
                        that wants warnings to stop growing.
-  --update-baseline    Write stanza-baseline.yaml: it accepts every diagnostic of a check
+  --update-baseline    Write keimeno-baseline.yaml: it accepts every diagnostic of a check
                        found now, and nothing else. Entries with a reason are kept while
                        they match. With --file, the entries of other files are kept.
 
@@ -140,9 +140,9 @@ Other options:
   -h, --help           Show this help.
   -v, --version        Show the versions of stanza and of the DOCX library.
 
-The project is a directory with a stanza.yaml file; the default is the current directory.
-The levels of checks are set under checks: in stanza.yaml (error, warning, info or off).
-Diagnostics in stanza-baseline.yaml, or suppressed on a block with suppress="code: reason",
+The project is a directory with a keimeno.yaml file; the default is the current directory.
+The levels of checks are set under checks: in keimeno.yaml (error, warning, info or off).
+Diagnostics in keimeno-baseline.yaml, or suppressed on a block with suppress="code: reason",
 are not shown and do not stop a build; the summary counts them.
 Exit codes: 0 no errors, 1 errors in the project (or, with --check, documents that are not
 canonical, a project to migrate or diagrams to draw; or diagrams Mermaid could not draw), 2
@@ -184,7 +184,7 @@ export function formatDiagnostic(d: ProjectDiagnostic): string {
         : d.fix?.kind === 'use-tokens'
           ? ' Suggestion: run "stanza format --fix-stylesheet".'
           : d.fix?.kind === 'document-list'
-            ? ` Suggestion: ${d.fix.action === 'append' ? 'add' : 'remove'} "${d.fix.document}" ${d.fix.action === 'append' ? 'to' : 'from'} the documents list in stanza.yaml.`
+            ? ` Suggestion: ${d.fix.action === 'append' ? 'add' : 'remove'} "${d.fix.document}" ${d.fix.action === 'append' ? 'to' : 'from'} the documents list in keimeno.yaml.`
             : '';
   return `${where}: ${d.severity} ${d.code}: ${d.message}${path}${fix}\n`;
 }

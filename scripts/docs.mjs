@@ -17,7 +17,7 @@ const words = args.filter((arg) => !arg.startsWith('--'));
 
 /** The text of a document without the annotations that give its blocks their IDs. */
 const read = (file) =>
-  readFileSync(join(documents, file), 'utf8').replace(/^<!-- stanza: #\w+ -->\n/gm, '');
+  readFileSync(join(documents, file), 'utf8').replace(/^<!-- keimeno: #\w+ -->\n/gm, '');
 
 /** The fields of the front matter of a document: strings, and lists of strings. */
 function frontMatter(text) {
@@ -49,12 +49,10 @@ function frontMatter(text) {
  */
 function backlog() {
   const items = new Map();
-  const notes = readdirSync(documents).filter((file) =>
-    /^release-notes-.*\.stanza\.md$/.test(file),
-  );
+  const notes = readdirSync(documents).filter((file) => /^release-notes-.*\.k\.md$/.test(file));
   for (const [file, moved] of [
-    ['backlog.stanza.md', false],
-    ['backlog-done.stanza.md', true],
+    ['backlog.k.md', false],
+    ['backlog-done.k.md', true],
     ...notes.map((note) => [note, true]),
   ]) {
     const text = read(file);
@@ -79,7 +77,7 @@ function backlog() {
 function adrs() {
   const found = new Map();
   for (const file of readdirSync(documents)) {
-    if (!/^\d{4}-.*\.stanza\.md$/.test(file)) continue;
+    if (!/^\d{4}-.*\.k\.md$/.test(file)) continue;
     const text = read(file);
     const fields = frontMatter(text);
     found.set(fields.number ?? file.slice(0, 4), {

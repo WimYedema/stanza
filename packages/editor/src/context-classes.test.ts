@@ -21,11 +21,11 @@ const stylesheet = parseStylesheet(
 ).stylesheet;
 
 const SOURCE = `---
-stanza-format: 1
+keimeno-format: 1
 title: "T"
 ---
 
-<!-- stanza: #k7m2q9x4zb -->
+<!-- keimeno: #k7m2q9x4zb -->
 # Title
 
 First paragraph.
@@ -83,7 +83,7 @@ function fresh(view: EditorView): string[] {
 describe('the paragraphs of a note (B-435)', () => {
   it('take the paragraph style of its note style, as in the DOCX', () => {
     const { editor, view } = open(
-      '---\nstanza-format: 1\ntitle: "T"\n---\n\n> [!WARNING]\n> Hot.\n\n> [!TIP]\n> Cool.\n',
+      '---\nkeimeno-format: 1\ntitle: "T"\n---\n\n> [!WARNING]\n> Hot.\n\n> [!TIP]\n> Cool.\n',
     );
     const caption = 'caption' as StyleName;
     editor.setStylesheet({
@@ -114,7 +114,7 @@ describe('the line of a new page (B-419)', () => {
 
   it('is above each block whose style starts a new page, and follows the stylesheet', () => {
     const { editor, view } = open(
-      '---\nstanza-format: 1\ntitle: "T"\n---\n\n# One\n\nText.\n\n# Two\n\nThree\n',
+      '---\nkeimeno-format: 1\ntitle: "T"\n---\n\n# One\n\nText.\n\n# Two\n\nThree\n',
     );
     expect(lines(view)).toEqual([]);
     editor.setStylesheet(breaking({ pageBreakBefore: true, spaceBeforePt: 24 }));

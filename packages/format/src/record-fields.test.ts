@@ -11,7 +11,7 @@ import { parseStylesheet } from './stylesheet.js';
 
 const sheet = (fields: string, line = '{ indent-left: 90, first-line-indent: -90 }') =>
   parseStylesheet(
-    `stanza-format: 1\nparagraph-styles:\n${RESERVED_PARAGRAPH_STYLES.map(
+    `keimeno-format: 1\nparagraph-styles:\n${RESERVED_PARAGRAPH_STYLES.map(
       (name) => `  ${name}: {}\n`,
     ).join(
       '',

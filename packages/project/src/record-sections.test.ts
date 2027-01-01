@@ -10,7 +10,7 @@ import { drawDocumentRecords } from './record-drawing.js';
 
 /** Records in sections (ADR 0118): a backlog in two documents, read, checked, formatted, drawn. */
 
-const settings = `stanza-format: 1
+const settings = `keimeno-format: 1
 stylesheet: styles/default.yaml
 record-types:
   backlog-item:
@@ -34,22 +34,22 @@ data:
 `;
 
 const open = `---
-stanza-format: 1
+keimeno-format: 1
 title: Backlog
 type: backlog
 ---
 
-<!-- stanza: #hd00000001 -->
+<!-- keimeno: #hd00000001 -->
 # Backlog
 
 Highest first.
 
-<!-- stanza: #hd00000002 -->
+<!-- keimeno: #hd00000002 -->
 ## Data
 
 The work on data.
 
-<!-- stanza: #hd00000003 -->
+<!-- keimeno: #hd00000003 -->
 ### Dogfood the backlog
 
 - number: 158
@@ -58,7 +58,7 @@ The work on data.
 
 The backlog as *typed* records.
 
-<!-- stanza: #hd00000004 -->
+<!-- keimeno: #hd00000004 -->
 ### Records in sections
 
 - size: M
@@ -68,15 +68,15 @@ In sections.
 `;
 
 const done = `---
-stanza-format: 1
+keimeno-format: 1
 title: Done
 type: backlog-done
 ---
 
-<!-- stanza: #hd00000005 -->
+<!-- keimeno: #hd00000005 -->
 # Done
 
-<!-- stanza: #hd00000006 -->
+<!-- keimeno: #hd00000006 -->
 ## Record types
 
 - number: 207
@@ -89,15 +89,13 @@ Record types and keys.
 function project(files: Record<string, string> = {}) {
   const example = exampleProject();
   const kept = Object.fromEntries(
-    Object.entries(example).filter(
-      ([path]) => !path.endsWith('.stanza.md') && path !== 'stanza.yaml',
-    ),
+    Object.entries(example).filter(([path]) => !path.endsWith('.k.md') && path !== 'keimeno.yaml'),
   );
   return memoryStorage({
     ...kept,
-    'stanza.yaml': settings,
-    'backlog.stanza.md': open,
-    'backlog-done.stanza.md': done,
+    'keimeno.yaml': settings,
+    'backlog.k.md': open,
+    'backlog-done.k.md': done,
     ...files,
   });
 }
@@ -126,7 +124,7 @@ describe('records in sections (ADR 0118)', () => {
   });
 
   it('finds nothing wrong in a good backlog but the order of the fields', async () => {
-    expect(await problems()).toEqual(['backlog.stanza.md: record-field-order at hd00000004']);
+    expect(await problems()).toEqual(['backlog.k.md: record-field-order at hd00000004']);
   });
 
   it('reports what is wrong in the document of the record, at its heading', async () => {
@@ -134,38 +132,38 @@ describe('records in sections (ADR 0118)', () => {
       .replace('- size: S\n', '- size: XXL\n- colour: red\n- size: S\n- theme: Other\n')
       .replace('- depends-on: 207, 317\n', '- depends-on: 207, 999\n- just text\n')
       .replace('In sections.\n', 'In sections.\n\n```\ncode\n```\n');
-    expect(await problems({ 'backlog.stanza.md': wrong })).toEqual([
-      'backlog.stanza.md: record-field-unknown at hd00000003',
-      'backlog.stanza.md: record-field-repeated at hd00000003',
-      'backlog.stanza.md: record-field-unknown at hd00000003',
-      'backlog.stanza.md: record-field-line at hd00000003',
-      'backlog.stanza.md: record-field-order at hd00000004',
-      'backlog.stanza.md: record-body-content',
-      'backlog.stanza.md: value-not-allowed at hd00000003',
-      'backlog.stanza.md: unknown-reference at hd00000003',
+    expect(await problems({ 'backlog.k.md': wrong })).toEqual([
+      'backlog.k.md: record-field-unknown at hd00000003',
+      'backlog.k.md: record-field-repeated at hd00000003',
+      'backlog.k.md: record-field-unknown at hd00000003',
+      'backlog.k.md: record-field-line at hd00000003',
+      'backlog.k.md: record-field-order at hd00000004',
+      'backlog.k.md: record-body-content',
+      'backlog.k.md: value-not-allowed at hd00000003',
+      'backlog.k.md: unknown-reference at hd00000003',
     ]);
   });
 
   it('reports a duplicate number across the two documents, in words of the record', async () => {
     const twice = done.replace('- number: 207', '- number: 158');
-    const loaded = await loadProject(project({ 'backlog-done.stanza.md': twice }));
+    const loaded = await loadProject(project({ 'backlog-done.k.md': twice }));
     expect(loaded.diagnostics.find((d) => d.code === 'duplicate-key')?.message).toBe(
-      'Another record, in backlog-done.stanza.md, has the key "158" as well.',
+      'Another record, in backlog-done.k.md, has the key "158" as well.',
     );
     const size = await loadProject(
-      project({ 'backlog.stanza.md': open.replace('- size: S', '- size: XXL') }),
+      project({ 'backlog.k.md': open.replace('- size: S', '- size: XXL') }),
     );
     expect(size.diagnostics.find((d) => d.code === 'value-not-allowed')?.message).toBe(
       'Size "XXL" is not one of XS, S, M, L, XL.',
     );
-    expect(await problems({ 'backlog-done.stanza.md': twice })).toContain(
-      'backlog.stanza.md: duplicate-key at hd00000003',
+    expect(await problems({ 'backlog-done.k.md': twice })).toContain(
+      'backlog.k.md: duplicate-key at hd00000003',
     );
   });
 
   it('makes a set of its own for a type that the catalogue does not name', async () => {
     const unnamed = settings.replace(/data:\n.*\n$/, '');
-    const loaded = await loadProject(project({ 'stanza.yaml': unnamed }));
+    const loaded = await loadProject(project({ 'keimeno.yaml': unnamed }));
     expect(loaded.data.map((each) => each.name)).toEqual([
       'sections:backlog',
       'sections:backlog-done',
@@ -174,13 +172,10 @@ describe('records in sections (ADR 0118)', () => {
 
   it('puts the fields in the order of the type with stanza format, and leaves out empty ones', async () => {
     const storage = project({
-      'backlog.stanza.md': open.replace(
-        '- number: 317\n',
-        '- number: 317\n- theme-less: x\n- done:\n',
-      ),
+      'backlog.k.md': open.replace('- number: 317\n', '- number: 317\n- theme-less: x\n- done:\n'),
     });
-    await formatProject(storage, { check: false, files: ['backlog.stanza.md'] });
-    const written = storage.texts.get('backlog.stanza.md') ?? '';
+    await formatProject(storage, { check: false, files: ['backlog.k.md'] });
+    const written = storage.texts.get('backlog.k.md') ?? '';
     expect(written).toContain('- number: 317\n- size: M\n- theme-less: x\n\nIn sections.');
     expect(written).toContain('- number: 158\n- size: S\n- depends-on: 207, 317\n');
   });
@@ -193,7 +188,7 @@ describe('records in sections (ADR 0118)', () => {
       found.filter((d) => d.code === 'missing-id').length;
     expect(missing(loaded.diagnostics)).toBe(0);
     expect(missing((await buildProject(storage, options)).diagnostics)).toBe(0);
-    const one = await exportDocument(storage, loaded, 'backlog.stanza.md', options);
+    const one = await exportDocument(storage, loaded, 'backlog.k.md', options);
     expect(one.blocked).toBe(false);
     expect(missing(one.diagnostics)).toBe(0);
   });
@@ -308,9 +303,9 @@ describe('record keys in the heading (ADR 0126)', () => {
     '## B-207: Record types\n\n',
   );
   const files = {
-    'stanza.yaml': keyed,
-    'backlog.stanza.md': keyedOpen,
-    'backlog-done.stanza.md': keyedDone,
+    'keimeno.yaml': keyed,
+    'backlog.k.md': keyedOpen,
+    'backlog-done.k.md': keyedDone,
   };
 
   it('reads the key and the title from the heading', async () => {
@@ -328,19 +323,19 @@ describe('record keys in the heading (ADR 0126)', () => {
         '### B-158: Dogfood the backlog\n\n',
         '### B-158: Dogfood the backlog\n\n- number: B-158\n',
       );
-    expect(await problems({ ...files, 'backlog.stanza.md': wrong })).toEqual([
-      'backlog.stanza.md: record-key-in-list at hd00000003',
-      'backlog.stanza.md: record-heading-key at hd00000004',
-      'backlog.stanza.md: missing-key at hd00000004',
+    expect(await problems({ ...files, 'backlog.k.md': wrong })).toEqual([
+      'backlog.k.md: record-key-in-list at hd00000003',
+      'backlog.k.md: record-heading-key at hd00000004',
+      'backlog.k.md: missing-key at hd00000004',
       // The reference to B-317 finds no record, since that heading lost its key.
-      'backlog.stanza.md: unknown-reference at hd00000003',
+      'backlog.k.md: unknown-reference at hd00000003',
     ]);
   });
 
   it('reports a pattern that names no key field, and a sequence whose keys cannot be in a heading', async () => {
     const codes = async (text: string) =>
-      (await loadProject(project({ ...files, 'stanza.yaml': text }))).diagnostics
-        .filter((d) => d.file === 'stanza.yaml')
+      (await loadProject(project({ ...files, 'keimeno.yaml': text }))).diagnostics
+        .filter((d) => d.file === 'keimeno.yaml')
         .map((d) => `${d.code} at ${d.path ?? ''}`);
     expect(
       await codes(
@@ -361,20 +356,20 @@ describe('record keys in the heading (ADR 0126)', () => {
       .replace('158', 'B-158')
       .replace('number: 317', 'number: B-317')
       .replace('207, 317', 'B-207, B-317');
-    const storage = project({ ...files, 'backlog.stanza.md': before });
-    await formatProject(storage, { check: false, files: ['backlog.stanza.md'] });
-    const written = storage.texts.get('backlog.stanza.md') ?? '';
+    const storage = project({ ...files, 'backlog.k.md': before });
+    await formatProject(storage, { check: false, files: ['backlog.k.md'] });
+    const written = storage.texts.get('backlog.k.md') ?? '';
     expect(written).toContain(
       '### B-158: Dogfood the backlog\n\n- size: S\n- depends-on: B-207, B-317\n',
     );
     expect(written).toContain('### B-317: Records in sections\n\n- size: M\n\nIn sections.');
 
     const plain = project({
-      'backlog.stanza.md': written,
-      'stanza.yaml': settings.replace("sequence: '0'", "sequence: 'B-0'"),
+      'backlog.k.md': written,
+      'keimeno.yaml': settings.replace("sequence: '0'", "sequence: 'B-0'"),
     });
-    await formatProject(plain, { check: false, files: ['backlog.stanza.md'] });
-    const back = plain.texts.get('backlog.stanza.md') ?? '';
+    await formatProject(plain, { check: false, files: ['backlog.k.md'] });
+    const back = plain.texts.get('backlog.k.md') ?? '';
     expect(back).toContain('### Dogfood the backlog\n\n- number: B-158\n- size: S\n');
     expect(back).toContain('### Records in sections\n\n- number: B-317\n- size: M\n');
   });

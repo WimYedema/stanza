@@ -13,7 +13,7 @@ import { inFile, type ProjectDiagnostic } from './diagnostics.js';
 import type { ProjectStorage } from './storage.js';
 
 /**
- * The checks of a project (ADR 0110): its levels, the baseline in `stanza-baseline.yaml` and the
+ * The checks of a project (ADR 0110): its levels, the baseline in `keimeno-baseline.yaml` and the
  * suppressions on blocks, applied to what loading found.
  */
 

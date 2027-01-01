@@ -33,7 +33,7 @@ const changes = (before: string, after: string): string[] => {
   ];
 };
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'P'
 stylesheet: 's.yaml'
 record-types:
@@ -79,15 +79,15 @@ const sections = (text: string, name: string): SectionPlace => {
 };
 
 const BACKLOG = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Backlog"
 type: "backlog"
 ---
 
-<!-- stanza: #aaaaaaaaaa -->
+<!-- keimeno: #aaaaaaaaaa -->
 ## Now
 
-<!-- stanza: #bbbbbbbbbb -->
+<!-- keimeno: #bbbbbbbbbb -->
 ### B-1: First with *stress*
 
 - size: S
@@ -95,10 +95,10 @@ type: "backlog"
 
 The text.
 
-<!-- stanza: #cccccccccc -->
+<!-- keimeno: #cccccccccc -->
 ### B-2: Second
 
-<!-- stanza: #dddddddddd -->
+<!-- keimeno: #dddddddddd -->
 ## Later
 
 Nothing yet.
@@ -124,7 +124,7 @@ describe('setSectionRecord', () => {
 
   it('sets the title and the key in the heading, and the text under the list', () => {
     expect(textOf(setSectionRecord(backlog, 'B-1', { title: 'New *name*' }))).toContain(
-      '<!-- stanza: #bbbbbbbbbb -->\n### B-1: New \\*name\\*\n',
+      '<!-- keimeno: #bbbbbbbbbb -->\n### B-1: New \\*name\\*\n',
     );
     expect(textOf(setSectionRecord(backlog, 'B-1', { number: 'B-9' }))).toContain(
       '### B-9: First with *stress*\n',
@@ -136,7 +136,7 @@ describe('setSectionRecord', () => {
 
   it('finds a record without a key field by the ID of its heading', () => {
     const notes = sections(
-      '---\nstanza-format: 1\ntype: "notes"\n---\n\n<!-- stanza: #aaaaaaaaaa -->\n## One\n',
+      '---\nkeimeno-format: 1\ntype: "notes"\n---\n\n<!-- keimeno: #aaaaaaaaaa -->\n## One\n',
       'notes',
     );
     expect(textOf(setSectionRecord(notes, 'aaaaaaaaaa', { tags: ['x', 'y'] }))).toContain(
@@ -162,11 +162,11 @@ describe('setSectionRecord', () => {
   });
 
   it('changes one line of the backlog of this repository, and no other', () => {
-    const docs = parseProject(file('docs/stanza.yaml')).settings;
+    const docs = parseProject(file('docs/keimeno.yaml')).settings;
     const documentType = docs.documentTypes?.find((each) => each.name === 'backlog');
     const recordType = docs.recordTypes?.find((each) => each.name === 'backlog-item');
     if (documentType === undefined || recordType === undefined) throw new Error('No backlog.');
-    const text = file('docs/documents/backlog.stanza.md');
+    const text = file('docs/documents/backlog.k.md');
     const place = { document: parseDocument(text).document, area: documentType, recordType };
     // The first item that is there: a release moves the done ones out.
     const [, key = '', size] = /^### (B-\d+): .*\n\n- size: (\w+)$/m.exec(text) ?? [];
@@ -186,7 +186,7 @@ describe('moving records (ADR 0185)', () => {
   const more = sections(
     BACKLOG.replace(
       '## Later\n\nNothing yet.\n',
-      '## Later\n\n<!-- stanza: #eeeeeeeeee -->\n### B-3: Third\n\n#### Detail\n\nMore.\n',
+      '## Later\n\n<!-- keimeno: #eeeeeeeeee -->\n### B-3: Third\n\n#### Detail\n\nMore.\n',
     ),
     'backlog',
   );
@@ -198,7 +198,7 @@ describe('moving records (ADR 0185)', () => {
     // Only the order of the lines changes: the ID, the fields and the text go along.
     expect(textOf(down).split('\n').sort()).toEqual(BACKLOG.split('\n').sort());
     expect(textOf(down)).toContain(
-      '<!-- stanza: #bbbbbbbbbb -->\n### B-1: First with *stress*\n\n- size: S\n- note: no field\n\nThe text.\n',
+      '<!-- keimeno: #bbbbbbbbbb -->\n### B-1: First with *stress*\n\n- size: S\n- note: no field\n\nThe text.\n',
     );
     expect(textOf(moveSectionRecord(backlog, 'B-1', 'B-2'))).toBe(BACKLOG);
     expect(textOf(moveSectionRecord(backlog, 'B-2'))).toBe(BACKLOG);
@@ -224,18 +224,18 @@ describe('addSectionRecord', () => {
   it('adds a record at the end of its group, its fields in order', () => {
     const values = { number: 'B-3', title: 'Third', text: 'Why.', needs: ['B-1'], size: 'S' };
     const now = textOf(addSectionRecord(backlog, ID, { ...values, theme: 'Now' }));
-    const section = `<!-- stanza: #${ID} -->\n### B-3: Third\n\n- size: S\n- needs: B-1\n\nWhy.\n\n`;
+    const section = `<!-- keimeno: #${ID} -->\n### B-3: Third\n\n- size: S\n- needs: B-1\n\nWhy.\n\n`;
     expect(now).toBe(
-      BACKLOG.replace('<!-- stanza: #dddddddddd', `${section}<!-- stanza: #dddddddddd`),
+      BACKLOG.replace('<!-- keimeno: #dddddddddd', `${section}<!-- keimeno: #dddddddddd`),
     );
     const later = textOf(addSectionRecord(backlog, ID, { ...values, theme: 'Later' }));
     expect(later).toBe(`${BACKLOG}\n${section.slice(0, -1)}`);
   });
 
   it('adds one after the last when the type has no groups, and the first at the end', () => {
-    const empty = '---\nstanza-format: 1\ntype: "notes"\n---\n\nProse.\n';
+    const empty = '---\nkeimeno-format: 1\ntype: "notes"\n---\n\nProse.\n';
     const first = textOf(addSectionRecord(sections(empty, 'notes'), ID, { title: 'One' }));
-    expect(first).toBe(`${empty}\n<!-- stanza: #${ID} -->\n## One\n`);
+    expect(first).toBe(`${empty}\n<!-- keimeno: #${ID} -->\n## One\n`);
   });
 
   it('refuses a group that is not there and a record without a title', () => {
@@ -253,7 +253,7 @@ describe('rows of typed tables', () => {
     header = 'Number | Title | Needs | Text',
   ): TablePlace => ({
     document: parseDocument(
-      `---\nstanza-format: 1\n---\n\n- In a list:\n\n<!-- stanza: #tttttttttt type="${type}" -->\n| ${header} |\n| ${header
+      `---\nkeimeno-format: 1\n---\n\n- In a list:\n\n<!-- keimeno: #tttttttttt type="${type}" -->\n| ${header} |\n| ${header
         .split('|')
         .map(() => '---')
         .join(' | ')} |\n${rows}`,

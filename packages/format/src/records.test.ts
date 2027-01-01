@@ -20,7 +20,7 @@ export const risk: RecordType = {
 };
 
 function table(body: string): Table {
-  const parsed = parseDocument(`---\nstanza-format: 1\n---\n\n${body}\n`);
+  const parsed = parseDocument(`---\nkeimeno-format: 1\n---\n\n${body}\n`);
   const [block] = parsed.document.blocks;
   if (block?.type !== 'table') throw new Error('No table.');
   return block;
@@ -49,7 +49,7 @@ describe('splitList', () => {
 describe('tableRecords', () => {
   it('reads a pipe table, with lists split at commas and the key column', () => {
     const t = table(
-      '<!-- stanza: #rk7c2m9x4a type="risk" -->\n| key | Risk | Likelihood | Tags | Colour |\n| --- | --- | --- | --- | --- |\n| r7k2 | **Flood** | low | water, site | red |\n|  | Fire |  |  |  |',
+      '<!-- keimeno: #rk7c2m9x4a type="risk" -->\n| key | Risk | Likelihood | Tags | Colour |\n| --- | --- | --- | --- | --- |\n| r7k2 | **Flood** | low | water, site | red |\n|  | Fire |  |  |  |',
     );
     expect(values(t)).toEqual([
       { key: 'r7k2', title: 'Flood', likelihood: 'low', tags: ['water', 'site'], Colour: 'red' },
@@ -58,9 +58,9 @@ describe('tableRecords', () => {
     expect(tableRecords(t, risk)[0]?.nodeId).toBe('rk7c2m9x4a');
   });
 
-  it('reads a stanza-table, with a bullet list as a list and rich text as Markdown', () => {
+  it('reads a keimeno-table, with a bullet list as a list and rich text as Markdown', () => {
     const t = table(
-      '```stanza-table\n- - Risk\n  - Tags\n  - Mitigation\n- - Flood\n  - - water\n    - site, north\n  - Raise the **wall**.\n\n    Then wait.\n```',
+      '```keimeno-table\n- - Risk\n  - Tags\n  - Mitigation\n- - Flood\n  - - water\n    - site, north\n  - Raise the **wall**.\n\n    Then wait.\n```',
     );
     expect(values(t)).toEqual([
       {
@@ -88,21 +88,21 @@ describe('referableRows (ADR 0121)', () => {
     const { document } = parseDocument(
       [
         '---',
-        'stanza-format: 1',
+        'keimeno-format: 1',
         '---',
         '',
-        '<!-- stanza: #ac7k2m9x4b type="action" -->',
+        '<!-- keimeno: #ac7k2m9x4b type="action" -->',
         '| No. | Action |',
         '| --- | --- |',
         '| A-01 | Raise the threshold |',
         '|  | No key |',
         '',
-        '<!-- stanza: #fm7k2m9x4b form="action" -->',
+        '<!-- keimeno: #fm7k2m9x4b form="action" -->',
         '| No. | A-09 |',
         '| --- | --- |',
         '| Action | A form |',
         '',
-        '<!-- stanza: #pl7k2m9x4b -->',
+        '<!-- keimeno: #pl7k2m9x4b -->',
         '| No. | Action |',
         '| --- | --- |',
         '| A-05 | Plain |',
@@ -132,10 +132,10 @@ describe('referableRows (ADR 0121)', () => {
     const { document } = parseDocument(
       [
         '---',
-        'stanza-format: 1',
+        'keimeno-format: 1',
         '---',
         '',
-        '<!-- stanza: #nt7k2m9x4b type="note" -->',
+        '<!-- keimeno: #nt7k2m9x4b type="note" -->',
         '| Size | Title | key |',
         '| --- | --- | --- |',
         '| 12 | Fire | k7m2q9x4zb |',
@@ -166,10 +166,10 @@ describe('referableRows (ADR 0121)', () => {
     const { document } = parseDocument(
       [
         '---',
-        'stanza-format: 1',
+        'keimeno-format: 1',
         '---',
         '',
-        '<!-- stanza: #nt7k2m9x4b type="note" -->',
+        '<!-- keimeno: #nt7k2m9x4b type="note" -->',
         '| Title | Size | key |',
         '| --- | --- | --- |',
         '| Fire | 1 | k7m2q9x4zb |',

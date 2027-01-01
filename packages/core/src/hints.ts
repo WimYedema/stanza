@@ -41,7 +41,7 @@ export type HintAction =
 
 /**
  * What using a hint does: change its blocks, such as into a heading, or open the Properties tab at
- * an action that needs input and writes `stanza.yaml`, which the author confirms there (ADR 0134).
+ * an action that needs input and writes `keimeno.yaml`, which the author confirms there (ADR 0134).
  */
 export type HintConversion =
   | { readonly type: 'heading'; readonly level: HeadingLevel }

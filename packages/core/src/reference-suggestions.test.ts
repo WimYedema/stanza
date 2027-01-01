@@ -260,7 +260,7 @@ describe('referenceGroups with the headings of other documents (B-125)', () => {
   const own: Document = { meta: { fields: {} }, blocks: [heading('k7m2q9x4zb', 'Overview', 1)] };
   const others: OtherDocumentHeadings[] = [
     {
-      path: 'documents/design.stanza.md',
+      path: 'documents/design.k.md',
       title: 'Design',
       headings: [
         elsewhere('d1d1d1d1d1', 1, 'Pumps'),
@@ -268,7 +268,7 @@ describe('referenceGroups with the headings of other documents (B-125)', () => {
       ],
     },
     {
-      path: 'documents/plan.stanza.md',
+      path: 'documents/plan.k.md',
       title: 'Plan',
       headings: [elsewhere('p1p1p1p1p1', 1, 'Dates')],
     },
@@ -285,18 +285,18 @@ describe('referenceGroups with the headings of other documents (B-125)', () => {
   it('lists this document first, then each other document by its title, in order', () => {
     expect(summary('')).toEqual([
       ['Headings, figures and tables', '', ['Overview']],
-      ['Design', 'documents/design.stanza.md', ['Pumps', 'Overview of pumps']],
-      ['Plan', 'documents/plan.stanza.md', ['Dates']],
+      ['Design', 'documents/design.k.md', ['Pumps', 'Overview of pumps']],
+      ['Plan', 'documents/plan.k.md', ['Dates']],
     ]);
   });
 
   it('keeps only the documents with a match when something matches', () => {
     expect(summary('pumps')).toEqual([
-      ['Design', 'documents/design.stanza.md', ['Pumps', 'Overview of pumps']],
+      ['Design', 'documents/design.k.md', ['Pumps', 'Overview of pumps']],
     ]);
     expect(summary('overview')).toEqual([
       ['Headings, figures and tables', '', ['Overview']],
-      ['Design', 'documents/design.stanza.md', ['Overview of pumps']],
+      ['Design', 'documents/design.k.md', ['Overview of pumps']],
     ]);
   });
 

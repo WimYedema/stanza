@@ -38,6 +38,7 @@ export { DOCUMENT_FORMAT_VERSION, FORMAT_VERSION } from './front-matter.js';
 export {
   LEGACY_FORMAT_CODE,
   LEGACY_FORMAT_MESSAGE,
+  isLegacyYaml,
   migrateLegacyDocument,
   migrateLegacyYaml,
   type LegacyRewrite,

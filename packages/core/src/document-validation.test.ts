@@ -317,7 +317,7 @@ describe('validateDocument', () => {
     expect(result).toEqual([
       expect.objectContaining({
         severity: 'error',
-        code: 'unknown-stanza-kind',
+        code: 'unknown-keimeno-kind',
         path: 'blocks[0]',
       }),
     ]);

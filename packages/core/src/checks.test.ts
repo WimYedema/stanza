@@ -11,7 +11,7 @@ import {
 } from './checks.js';
 import type { NodeId } from './ids.js';
 
-const DOC = 'documents/a.stanza.md';
+const DOC = 'documents/a.k.md';
 const id = (text: string): NodeId => text as NodeId;
 
 const diag = (code: string, more: Partial<FileDiagnostic> = {}): FileDiagnostic => ({
@@ -162,7 +162,7 @@ describe('the baseline', () => {
 
   it('reports entries of the files that were checked only', () => {
     const result = applyChecks([], {
-      baseline: baseline({ 'documents/b.stanza.md': { 'raw-color': { count: 1 } } }),
+      baseline: baseline({ 'documents/b.k.md': { 'raw-color': { count: 1 } } }),
       files: new Set([DOC]),
     });
     expect(result.shown).toEqual([]);
@@ -309,7 +309,7 @@ describe('writing the baseline', () => {
   });
 
   it('keeps the entries of files that were not checked', () => {
-    const other = 'documents/b.stanza.md';
+    const other = 'documents/b.k.md';
     const written = baselineOf([diag('missing-field', { file: other })], {
       baseline: baseline({ [DOC]: { 'raw-color': { count: 1 } } }),
       files: new Set([other]),

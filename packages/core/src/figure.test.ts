@@ -36,22 +36,20 @@ const codes = (document: Document): string[] =>
 
 describe('the path of the image of a figure', () => {
   it('is relative to the document, and found from the project root', () => {
-    expect(resolveFigurePath('docs/report.stanza.md', '../assets/pump.png')).toBe(
-      'assets/pump.png',
-    );
-    expect(resolveFigurePath('report.stanza.md', 'assets/pump.png')).toBe('assets/pump.png');
-    expect(resolveFigurePath('docs/a/b.stanza.md', './pic.png')).toBe('docs/a/pic.png');
+    expect(resolveFigurePath('docs/report.k.md', '../assets/pump.png')).toBe('assets/pump.png');
+    expect(resolveFigurePath('report.k.md', 'assets/pump.png')).toBe('assets/pump.png');
+    expect(resolveFigurePath('docs/a/b.k.md', './pic.png')).toBe('docs/a/pic.png');
   });
 
   it('has its URL escapes undone', () => {
-    expect(resolveFigurePath('report.stanza.md', 'assets/pump%20house.png')).toBe(
+    expect(resolveFigurePath('report.k.md', 'assets/pump%20house.png')).toBe(
       'assets/pump house.png',
     );
   });
 
   it('may not lead out of the project, or be a URL or absolute', () => {
-    expect(resolveFigurePath('report.stanza.md', '../pump.png')).toBeUndefined();
-    expect(resolveFigurePath('docs/report.stanza.md', '../../pump.png')).toBeUndefined();
+    expect(resolveFigurePath('report.k.md', '../pump.png')).toBeUndefined();
+    expect(resolveFigurePath('docs/report.k.md', '../../pump.png')).toBeUndefined();
     for (const src of [
       'https://example.com/a.png',
       '/abs/a.png',
@@ -61,7 +59,7 @@ describe('the path of the image of a figure', () => {
       'a%2F..%2F..%2Fb.png',
     ]) {
       expect(figureSrcPath(src)).toBeUndefined();
-      expect(resolveFigurePath('report.stanza.md', src)).toBeUndefined();
+      expect(resolveFigurePath('report.k.md', src)).toBeUndefined();
     }
   });
 

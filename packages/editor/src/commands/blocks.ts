@@ -482,7 +482,7 @@ export function planStanzaBlock(state: EditorState, kind: string, text: string):
   if (!KIND.test(kind)) {
     return refuse(
       'invalid-argument',
-      'The kind of a stanza block is lowercase letters, digits and hyphens.',
+      'The kind of a keimeno block is lowercase letters, digits and hyphens.',
     );
   }
   return insertBlock(state, type.create({ kind, text }));

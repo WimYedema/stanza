@@ -22,15 +22,15 @@ afterEach(() => {
 });
 
 const TABLES = `---
-stanza-format: 1
+keimeno-format: 1
 ---
 
-<!-- stanza: #tb00000001 align="- right" -->
+<!-- keimeno: #tb00000001 align="- right" -->
 | Name | Status |
 | --- | --- |
 | Fire | open |
 
-<!-- stanza: #tb00000002 type="risk" -->
+<!-- keimeno: #tb00000002 type="risk" -->
 | Name | Cost |
 | --- | --- |
 | Flood | 12 |
@@ -125,7 +125,7 @@ describe('cell styles in the editor (ADR 0181)', () => {
 
   it('give the cell of a value its class, in a table of data', () => {
     const table = (type: string): string =>
-      `---\nstanza-format: 1\n---\n\n<!-- stanza: #tb00000003${type} -->\n| Name | Status |\n| --- | --- |\n| Fire | open |\n| Flood | closed |\n`;
+      `---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #tb00000003${type} -->\n| Name | Status |\n| --- | --- |\n| Fire | open |\n| Flood | closed |\n`;
     open(table(' type="risk"'), [STATUS]);
     expect(styled()).toEqual(['TD open']);
     editor?.destroy();
@@ -135,7 +135,7 @@ describe('cell styles in the editor (ADR 0181)', () => {
 
   it('give the chosen value of a form its class', () => {
     open(
-      '---\nstanza-format: 1\n---\n\n<!-- stanza: #tb00000004 form="risk" -->\n| Name | Fire |\n| --- | --- |\n| Status | open |\n',
+      '---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #tb00000004 form="risk" -->\n| Name | Fire |\n| --- | --- |\n| Status | open |\n',
       [STATUS],
     );
     expect(element.querySelectorAll('td.stanza-cell-alarm, th.stanza-cell-alarm')).toHaveLength(1);
@@ -143,7 +143,7 @@ describe('cell styles in the editor (ADR 0181)', () => {
 
   it('give the labels of a form the width that fits them (ADR 0182)', () => {
     open(
-      '---\nstanza-format: 1\n---\n\n<!-- stanza: #tb00000005 form="risk" widths="40 60" -->\n| Name | Fire |\n| --- | --- |\n| Status | open |\n',
+      '---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #tb00000005 form="risk" widths="40 60" -->\n| Name | Fire |\n| --- | --- |\n| Status | open |\n',
       [STATUS],
     );
     const label = element.querySelector<HTMLElement>('.stanza-form-label');

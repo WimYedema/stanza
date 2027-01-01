@@ -385,11 +385,11 @@ describe('the documents of a type', () => {
 
   it('are a set of records of the type, keyed by the key field', () => {
     const set = documentSet('adrs', ADR, ADR_RECORD, [
-      { path: 'documents/0001-a.stanza.md', document: adr('0001') },
-      { path: 'documents/note.stanza.md', document: doc([]) },
-      { path: 'documents/0002-b.stanza.md', document: adr('0001', 'Maybe') },
+      { path: 'documents/0001-a.k.md', document: adr('0001') },
+      { path: 'documents/note.k.md', document: doc([]) },
+      { path: 'documents/0002-b.k.md', document: adr('0001', 'Maybe') },
     ]);
-    expect(set.paths).toEqual(['documents/0001-a.stanza.md', 'documents/0002-b.stanza.md']);
+    expect(set.paths).toEqual(['documents/0001-a.k.md', 'documents/0002-b.k.md']);
     expect(checkRecordSet(set).diagnostics.map((d) => d.code)).toEqual([
       'value-not-allowed',
       'duplicate-key',
@@ -399,7 +399,7 @@ describe('the documents of a type', () => {
   it('hold the built-in fields of each document besides their own', () => {
     const set = documentSet('adrs', ADR, ADR_RECORD, [
       {
-        path: 'documents/0001-a.stanza.md',
+        path: 'documents/0001-a.k.md',
         document: doc([], {
           type: 'adr',
           title: 'Views',
@@ -420,8 +420,8 @@ describe('the documents of a type', () => {
   });
 
   it('warn when the file name does not hold the number', () => {
-    expect(checkFileName('documents/0001-a.stanza.md', adr('0001'), ADR, ADR_RECORD)).toEqual([]);
-    expect(checkFileName('documents/a.stanza.md', adr('0001'), ADR, ADR_RECORD)).toEqual([
+    expect(checkFileName('documents/0001-a.k.md', adr('0001'), ADR, ADR_RECORD)).toEqual([]);
+    expect(checkFileName('documents/a.k.md', adr('0001'), ADR, ADR_RECORD)).toEqual([
       expect.objectContaining({ code: 'file-name-mismatch', severity: 'warning', path: 'number' }),
     ]);
     // A type that is not numbered has no file name to match.
@@ -429,7 +429,7 @@ describe('the documents of a type', () => {
       ...ADR_RECORD,
       fields: [{ name: 'number', label: 'Number', type: { kind: 'text' }, required: true }],
     };
-    expect(checkFileName('documents/a.stanza.md', adr('0001'), ADR, plain)).toEqual([]);
+    expect(checkFileName('documents/a.k.md', adr('0001'), ADR, plain)).toEqual([]);
   });
 
   it('give a new document the next number and its file name', () => {
@@ -439,9 +439,9 @@ describe('the documents of a type', () => {
     expect(nextDocumentKey(undefined, [adr('0001')])).toBeUndefined();
     expect(
       newDocumentFileName(ADR, 'Records, keys & the catalogue', new Map([['number', '0108']])),
-    ).toBe('0108-records-keys-the-catalogue.stanza.md');
+    ).toBe('0108-records-keys-the-catalogue.k.md');
     expect(newDocumentFileName({ name: 'note', sections: [] }, 'Café notes', new Map())).toBe(
-      'cafe-notes.stanza.md',
+      'cafe-notes.k.md',
     );
     expect(titleSlug('  ')).toBe('document');
   });

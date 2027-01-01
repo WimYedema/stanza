@@ -20,10 +20,10 @@ const stylesheet = parseStylesheet(
 ).stylesheet;
 
 const TEXT = `---
-stanza-format: 1
+keimeno-format: 1
 ---
 
-<!-- stanza: #k7m2q9x4zb -->
+<!-- keimeno: #k7m2q9x4zb -->
 # Findings
 
 **Water damage**

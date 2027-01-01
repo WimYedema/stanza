@@ -5,7 +5,7 @@ import { parseStylesheet } from './stylesheet.js';
 
 /** Breaks between parts (ADR 0117) in the file: `***`, and the section `break-styles`. */
 
-const parseBody = (body: string) => parseDocument(`---\nstanza-format: 1\n---\n\n${body}\n`);
+const parseBody = (body: string) => parseDocument(`---\nkeimeno-format: 1\n---\n\n${body}\n`);
 
 const bodyOf = (text: string): string => text.slice(text.indexOf('---\n\n') + 5);
 
@@ -26,7 +26,7 @@ describe('a break in a document', () => {
   });
 
   it('keeps its style and ID in its annotation', () => {
-    const body = 'A\n\n<!-- stanza: #k7m2q9x4zb .scene -->\n***\n\nB\n';
+    const body = 'A\n\n<!-- keimeno: #k7m2q9x4zb .scene -->\n***\n\nB\n';
     const parsed = parseBody(body.trimEnd());
     expect(parsed.document.blocks[1]).toEqual({ type: 'break', id: 'k7m2q9x4zb', style: 'scene' });
     expect(bodyOf(serializeDocument(parsed.document))).toBe(body);
@@ -40,7 +40,7 @@ describe('a break in a document', () => {
   });
 
   it('is left out of a table cell, with a warning', () => {
-    const parsed = parseBody('```stanza-table\n- - a\n\n    ***\n\n    b\n```');
+    const parsed = parseBody('```keimeno-table\n- - a\n\n    ***\n\n    b\n```');
     expect(parsed.diagnostics.map((d) => d.code)).toEqual(['break-in-cell']);
     const table = parsed.document.blocks[0];
     expect(table?.type === 'table' ? table.header[0]?.blocks.map((b) => b.type) : []).toEqual([
@@ -56,7 +56,7 @@ describe('break styles in a stylesheet', () => {
     .map((name) => `  ${name}: {}`)
     .join('\n');
   const sheet = (extra: string): string =>
-    `stanza-format: 1\nparagraph-styles:\n${RESERVED}\ntable-styles:\n  table: {}\n${extra}`;
+    `keimeno-format: 1\nparagraph-styles:\n${RESERVED}\ntable-styles:\n  table: {}\n${extra}`;
 
   it('are read from break-styles', () => {
     const { stylesheet, diagnostics } = parseStylesheet(

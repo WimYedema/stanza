@@ -20,7 +20,7 @@ const PNG: ImageAsset = {
 };
 
 async function documentXml(body: string, sheet = stylesheet): Promise<string> {
-  const parsed = parseDocument(`---\nstanza-format: 2\n---\n\n${body}\n`);
+  const parsed = parseDocument(`---\nkeimeno-format: 2\n---\n\n${body}\n`);
   expect(parsed.diagnostics).toEqual([]);
   const result = await exportDocx(parsed.document, sheet, {
     timestamp: new Date('2026-03-04T05:06:07Z'),
@@ -33,11 +33,11 @@ async function documentXml(body: string, sheet = stylesheet): Promise<string> {
 }
 
 const figure = (id: string, caption?: string): string =>
-  `<!-- stanza: #${id} -->\n![A pump](pump.png)\n\n` +
-  (caption === undefined ? '' : `<!-- stanza: .caption -->\n${caption}\n\n`);
+  `<!-- keimeno: #${id} -->\n![A pump](pump.png)\n\n` +
+  (caption === undefined ? '' : `<!-- keimeno: .caption -->\n${caption}\n\n`);
 
 const table = (id: string, caption: string): string =>
-  `<!-- stanza: #${id} -->\n| A |\n| --- |\n| 1 |\n\n<!-- stanza: .caption -->\n${caption}\n\n`;
+  `<!-- keimeno: #${id} -->\n| A |\n| --- |\n| 1 |\n\n<!-- keimeno: .caption -->\n${caption}\n\n`;
 
 /** The paragraphs of the body, each as its style and its text. */
 function paragraphs(xml: string): string[] {
@@ -92,7 +92,7 @@ describe('references with computed text in DOCX (ADR 0102)', () => {
   it('are links to the bookmark of their target, with its label and number as text', async () => {
     const xml = await documentXml(
       `${figure('bbbbbbbbbb', 'First')}${figure('aaaaaaaaaa', 'Second')}` +
-        'See ![figure](stanza:number:aaaaaaaaaa) and ![x](stanza:number:bbbbbbbbbb).\n',
+        'See ![figure](keimeno:number:aaaaaaaaaa) and ![x](keimeno:number:bbbbbbbbbb).\n',
     );
     const links = [
       ...xml.matchAll(/<w:hyperlink[^>]*w:anchor="([^"]+)"[^>]*>(.*?)<\/w:hyperlink>/gs),
@@ -101,13 +101,13 @@ describe('references with computed text in DOCX (ADR 0102)', () => {
         `${anchor}: ${[...inner.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join('')}`,
     );
     // Inside a sentence the label is in lower case (ADR 0136).
-    expect(links).toEqual(['_stanza_aaaaaaaaaa: figure 2', '_stanza_bbbbbbbbbb: figure 1']);
+    expect(links).toEqual(['_keimeno_aaaaaaaaaa: figure 2', '_keimeno_bbbbbbbbbb: figure 1']);
   });
 
   it('write the label as the stylesheet does at the start of a sentence, or always with label (ADR 0136)', async () => {
     const body =
       figure('aaaaaaaaaa', 'Pump') +
-      '![figure](stanza:number:aaaaaaaaaa) shows it. As ![figure](stanza:number:aaaaaaaaaa) shows.\n';
+      '![figure](keimeno:number:aaaaaaaaaa) shows it. As ![figure](keimeno:number:aaaaaaaaaa) shows.\n';
     expect(paragraphs(await documentXml(body)).at(-1)).toBe(
       'Normal: Figure 1 shows it. As figure 1 shows.',
     );
@@ -125,12 +125,12 @@ describe('references with computed text in DOCX (ADR 0102)', () => {
 
   it('show only the number of a numbered heading, after the word the author typed (ADR 0133)', async () => {
     const xml = await documentXml(
-      '<!-- stanza: #cccccccccc -->\n# Plant\n\n<!-- stanza: #dddddddddd -->\n## Pumps\n\n' +
-        figure('aaaaaaaaaa', 'As in section ![number](stanza:number:dddddddddd).') +
-        'See section ![number](stanza:number:dddddddddd).\n',
+      '<!-- keimeno: #cccccccccc -->\n# Plant\n\n<!-- keimeno: #dddddddddd -->\n## Pumps\n\n' +
+        figure('aaaaaaaaaa', 'As in section ![number](keimeno:number:dddddddddd).') +
+        'See section ![number](keimeno:number:dddddddddd).\n',
     );
     expect(xml).toMatch(
-      /<w:hyperlink[^>]*w:anchor="_stanza_dddddddddd"[^>]*>.*?<w:t[^>]*>1\.1<\/w:t>.*?<\/w:hyperlink>/s,
+      /<w:hyperlink[^>]*w:anchor="_keimeno_dddddddddd"[^>]*>.*?<w:t[^>]*>1\.1<\/w:t>.*?<\/w:hyperlink>/s,
     );
     expect(paragraphs(xml).at(-1)).toBe('Normal: See section 1.1.');
     // A caption draws the number too.

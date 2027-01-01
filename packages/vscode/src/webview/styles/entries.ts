@@ -140,8 +140,8 @@ export function slotInput(
     const token = tokens.find((candidate) => candidate === chosen);
     const link =
       token === undefined
-        ? '[](stanza:field:name)'
-        : `[${PLACEHOLDER_LABEL[token] ?? ''}](stanza:${token})`;
+        ? '[](keimeno:field:name)'
+        : `[${PLACEHOLDER_LABEL[token] ?? ''}](keimeno:${token})`;
     const start = input.selectionStart ?? input.value.length;
     const end = input.selectionEnd ?? start;
     input.value = input.value.slice(0, start) + link + input.value.slice(end);

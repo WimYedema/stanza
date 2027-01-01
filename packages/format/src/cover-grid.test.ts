@@ -20,7 +20,7 @@ const RESERVED = [
   .join('\n');
 
 const sheet = (cover: string): string =>
-  `stanza-format: 1\ntokens:\n  colors:\n    band: '#17607F'\nparagraph-styles:\n${RESERVED}\ntable-styles:\n  table: {}\npage-templates:\n  page:\n    size: A4\n${cover}`;
+  `keimeno-format: 1\ntokens:\n  colors:\n    band: '#17607F'\nparagraph-styles:\n${RESERVED}\ntable-styles:\n  table: {}\npage-templates:\n  page:\n    size: A4\n${cover}`;
 
 const read = (text: string) => parseStylesheet(text);
 const coverOf = (text: string) =>
@@ -43,7 +43,7 @@ const GRID = [
   '        title:',
   '          valign: bottom',
   '          content:',
-  "            - text: '[Untitled](stanza:title)'",
+  "            - text: '[Untitled](keimeno:title)'",
   '',
 ].join('\n');
 

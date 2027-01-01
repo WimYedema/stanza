@@ -1,4 +1,4 @@
-import { isNodeId, normalizeInlines, type Inline, type NodeId } from '@stanza/core';
+import { normalizeInlines, type Inline, type NodeId } from '@stanza/core';
 import { ImportContext } from './context.js';
 import { readDocx, type DocxParts, type ReadFailure } from './docx-package.js';
 import { DocxNumbering } from './numbering.js';
@@ -15,7 +15,12 @@ import {
   type Reaction,
   type ReviewStamp,
 } from './review-parts.js';
-import { bodyText, type DocxParagraph, type TrackedChange } from './review-text.js';
+import {
+  blockOfBookmark,
+  bodyText,
+  type DocxParagraph,
+  type TrackedChange,
+} from './review-text.js';
 import { DocxStyles } from './styles.js';
 import { descendantsOf, elementsOf, type XmlElement } from './xml.js';
 
@@ -89,18 +94,6 @@ export interface ReviewReading {
 export type ReadReviewResult =
   | { readonly ok: true; readonly review: ReviewReading }
   | { readonly ok: false; readonly reason: ReadFailure; readonly message: string };
-
-/**
- * Bookmarks are `_stanza_<id>`, hidden so that Word keeps them when it updates a table of contents
- * (ADR 0140). `stanza_<id>` and `phrase_<id>` are read too, so files sent out for review before
- * that, or before the rename to Stanza (ADR 0083), stay readable.
- */
-const BOOKMARK = /^_?(?:stanza|phrase)_(.+)$/;
-
-function blockOf(name: string | undefined): NodeId | undefined {
-  const id = BOOKMARK.exec(name ?? '')?.[1];
-  return id !== undefined && isNodeId(id) ? id : undefined;
-}
 
 function commentText(comment: XmlElement): string {
   return descendantsOf(comment, 'p')
@@ -203,7 +196,7 @@ function walk(document: XmlElement): {
       if (typeof child === 'string') continue;
       switch (child.name) {
         case 'bookmarkStart': {
-          const block = blockOf(child.attrs['name']);
+          const block = blockOfBookmark(child.attrs['name']);
           const id = child.attrs['id'];
           if (block === undefined || id === undefined) break;
           if (!seen.has(block)) {

@@ -58,7 +58,7 @@ export type StylesHostMessage =
     }
   /** How many changes the stylesheet has against its saved version; 0 when it is saved. */
   | { readonly type: 'changes'; readonly count: number }
-  /** The levels the project sets for checks in `stanza.yaml` (ADR 0110), for the look checks (B-383). */
+  /** The levels the project sets for checks in `keimeno.yaml` (ADR 0110), for the look checks (B-383). */
   | { readonly type: 'check-levels'; readonly levels: Readonly<Record<string, CheckLevel>> }
   /**
    * The PNG and JPEG files of the project as data URLs, by path, to choose an image of a cover or a
@@ -153,7 +153,7 @@ const STYLE_KINDS: readonly unknown[] = [
   'cell-style',
 ];
 
-/** A level of a check in `stanza.yaml` (ADR 0110), as core has it. */
+/** A level of a check in `keimeno.yaml` (ADR 0110), as core has it. */
 export type CheckLevel = 'error' | 'warning' | 'info' | 'off';
 
 const isCheckLevel = (value: unknown): value is CheckLevel =>
@@ -259,7 +259,7 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
 export const isDocumentPath = (value: unknown): value is string =>
   typeof value === 'string' &&
   value.length <= 500 &&
-  value.endsWith('.stanza.md') &&
+  value.endsWith('.k.md') &&
   !value.startsWith('/') &&
   !value.includes('\\') &&
   !/^[a-z]:/i.test(value) &&

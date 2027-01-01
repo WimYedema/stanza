@@ -20,21 +20,21 @@ async function project() {
 describe('addDocument', () => {
   it('appends to an explicit outline while preserving its groups, comments and existing order', async () => {
     const created = await project();
-    const before = `${created.texts.get('stanza.yaml') ?? ''}documents:\n  - group: First\n    items:\n      - documents/my-report.stanza.md # keep\n`;
+    const before = `${created.texts.get('keimeno.yaml') ?? ''}documents:\n  - group: First\n    items:\n      - documents/my-report.k.md # keep\n`;
     const storage = memoryStorage({
       ...Object.fromEntries(created.texts),
-      'stanza.yaml': before,
+      'keimeno.yaml': before,
     });
     await addDocument(storage, { title: 'Meeting Notes', randomBytes: bytes(11) });
-    const after = storage.texts.get('stanza.yaml') ?? '';
+    const after = storage.texts.get('keimeno.yaml') ?? '';
     expect(after).toContain('# keep');
     expect(parseProject(after).settings.documents).toEqual([
       {
         kind: 'group',
         title: 'First',
-        items: [{ kind: 'document', path: 'documents/my-report.stanza.md' }],
+        items: [{ kind: 'document', path: 'documents/my-report.k.md' }],
       },
-      { kind: 'document', path: 'documents/meeting-notes.stanza.md' },
+      { kind: 'document', path: 'documents/meeting-notes.k.md' },
     ]);
     expect(
       (
@@ -49,7 +49,7 @@ describe('addDocument', () => {
   });
 
   it('preflights invalid configuration before writing, and reports a failed list write explicitly', async () => {
-    const invalid = memoryStorage({ 'stanza.yaml': 'bad: [' });
+    const invalid = memoryStorage({ 'keimeno.yaml': 'bad: [' });
     await expect(addDocument(invalid, { title: 'Notes', randomBytes: bytes(11) })).rejects.toThrow(
       'Fix the errors',
     );
@@ -57,25 +57,25 @@ describe('addDocument', () => {
     const created = await project();
     const storage = memoryStorage({
       ...Object.fromEntries(created.texts),
-      'stanza.yaml': `${created.texts.get('stanza.yaml') ?? ''}documents: []\n`,
+      'keimeno.yaml': `${created.texts.get('keimeno.yaml') ?? ''}documents: []\n`,
     });
     const write = storage.writeText.bind(storage);
     storage.writeText = (path, text) =>
-      path === 'stanza.yaml' ? Promise.reject(new Error('Read-only project')) : write(path, text);
+      path === 'keimeno.yaml' ? Promise.reject(new Error('Read-only project')) : write(path, text);
     await expect(addDocument(storage, { title: 'Notes', randomBytes: bytes(11) })).rejects.toThrow(
       'new file may exist',
     );
-    expect(storage.texts.has('documents/notes.stanza.md')).toBe(true);
+    expect(storage.texts.has('documents/notes.k.md')).toBe(true);
   });
   it('writes a document next to the first one, without a heading where the template shows the title', async () => {
     const storage = await project();
     const result = await addDocument(storage, { title: 'Meeting Notes', randomBytes: bytes(11) });
-    expect(result).toEqual({ ok: true, document: 'documents/meeting-notes.stanza.md' });
-    const text = storage.texts.get('documents/meeting-notes.stanza.md') ?? '';
+    expect(result).toEqual({ ok: true, document: 'documents/meeting-notes.k.md' });
+    const text = storage.texts.get('documents/meeting-notes.k.md') ?? '';
     expect(text).toContain('title: "Meeting Notes"');
     // The title block of the default stylesheet shows the title (ADR 0144).
     expect(text).not.toContain('# Meeting Notes');
-    expect(text).toContain('<!-- stanza: #123456789b -->');
+    expect(text).toContain('<!-- keimeno: #123456789b -->');
   });
 
   it('writes the title as a heading with an ID where the template shows no title', async () => {
@@ -87,9 +87,9 @@ describe('addDocument', () => {
     const files = memoryStorage(Object.fromEntries(storage.texts));
     for (const [path, text] of storage.texts) files.texts.set(path, text);
     await addDocument(files, { title: 'Meeting Notes', randomBytes: bytes(11) });
-    const text = files.texts.get('documents/meeting-notes.stanza.md') ?? '';
+    const text = files.texts.get('documents/meeting-notes.k.md') ?? '';
     expect(text).toContain('# Meeting Notes');
-    expect(text).toContain('<!-- stanza: #123456789b -->');
+    expect(text).toContain('<!-- keimeno: #123456789b -->');
   });
 
   it('gives a project that still loads without diagnostics', async () => {
@@ -98,21 +98,21 @@ describe('addDocument', () => {
     const loaded = await loadProject(memoryStorage(Object.fromEntries(storage.texts)));
     expect(loaded.diagnostics).toEqual([]);
     expect(loaded.documents.map((d) => d.path)).toEqual([
-      'documents/meeting-notes.stanza.md',
-      'documents/my-report.stanza.md',
+      'documents/meeting-notes.k.md',
+      'documents/my-report.k.md',
     ]);
   });
 
   it('writes nothing over a document of that name', async () => {
     const storage = await project();
-    const before = storage.texts.get('documents/my-report.stanza.md');
+    const before = storage.texts.get('documents/my-report.k.md');
     const result = await addDocument(storage, { title: 'my report', randomBytes: bytes(11) });
     expect(result).toEqual({
       ok: false,
       reason: 'exists',
-      existing: 'documents/my-report.stanza.md',
+      existing: 'documents/my-report.k.md',
     });
-    expect(storage.texts.get('documents/my-report.stanza.md')).toBe(before);
+    expect(storage.texts.get('documents/my-report.k.md')).toBe(before);
   });
 
   it('refuses an empty title', async () => {

@@ -10,7 +10,7 @@ import {
   setSectionRecord,
 } from './index.js';
 
-const REQUIREMENT = parseProject(`stanza-format: 1
+const REQUIREMENT = parseProject(`keimeno-format: 1
 title: 'P'
 stylesheet: 's.yaml'
 record-types:
@@ -25,28 +25,28 @@ record-types:
 `).settings.recordTypes?.[0] as RecordType;
 
 const NOTE = `---
-stanza-format: 3
+keimeno-format: 3
 ---
 
-<!-- stanza: #aaaaaaaaaa -->
+<!-- keimeno: #aaaaaaaaaa -->
 # Design
 
-<!-- stanza: #bbbbbbbbbb records="requirement" set="needs" body="text" -->
+<!-- keimeno: #bbbbbbbbbb records="requirement" set="needs" body="text" -->
 ## Requirements
 
 Agreed on 12 May.
 
-<!-- stanza: #cccccccccc -->
+<!-- keimeno: #cccccccccc -->
 ### REQ-1: Single sign-on
 
 - priority: high
 
 A user signs in once.
 
-<!-- stanza: #dddddddddd -->
+<!-- keimeno: #dddddddddd -->
 ## Costs
 
-<!-- stanza: #eeeeeeeeee -->
+<!-- keimeno: #eeeeeeeeee -->
 ### REQ-7: Not a record
 `;
 const placeIn = (text: string) => {
@@ -69,17 +69,17 @@ describe('records="…" on a heading (ADR 0176)', () => {
   });
 
   it('makes a document format 3, which an older Stanza refuses, and no other', () => {
-    const older = parseDocument(NOTE.replace('stanza-format: 3', 'stanza-format: 1'));
+    const older = parseDocument(NOTE.replace('keimeno-format: 3', 'keimeno-format: 1'));
     expect(older.diagnostics).toEqual([]);
     expect(serializeDocument(older.document)).toBe(NOTE);
     const plain = NOTE.replace(/ records="[^>]*body="text"/, '');
-    expect(serializeDocument(parseDocument(plain).document)).toContain('stanza-format: 1\n');
+    expect(serializeDocument(parseDocument(plain).document)).toContain('keimeno-format: 1\n');
   });
 
   it('is refused on any other block, and body needs it', () => {
     const codes = (annotation: string, block: string): string[] =>
       parseDocument(
-        `---\nstanza-format: 1\n---\n\n<!-- stanza: ${annotation} -->\n${block}\n`,
+        `---\nkeimeno-format: 1\n---\n\n<!-- keimeno: ${annotation} -->\n${block}\n`,
       ).diagnostics.map((each) => each.code);
     expect(codes('records="requirement"', 'Text.')).toEqual(['records-not-heading']);
     expect(codes('records="requirement"', '| A |\n| --- |')).toEqual(['records-not-heading']);
@@ -120,15 +120,15 @@ describe('records="…" on a heading (ADR 0176)', () => {
     );
     const id = 'ffffffffff' as NodeId;
     const values = { number: 'REQ-2', title: 'Sign out', text: 'At once.' };
-    const section = `<!-- stanza: #ffffffffff -->\n### REQ-2: Sign out\n\nAt once.\n\n`;
+    const section = `<!-- keimeno: #ffffffffff -->\n### REQ-2: Sign out\n\nAt once.\n\n`;
     const added = addSectionRecord(place, id, values);
     expect(added.ok && serializeDocument(added.document)).toBe(
-      NOTE.replace('<!-- stanza: #dddddddddd', `${section}<!-- stanza: #dddddddddd`),
+      NOTE.replace('<!-- keimeno: #dddddddddd', `${section}<!-- keimeno: #dddddddddd`),
     );
-    const empty = NOTE.replace(/<!-- stanza: #cccccccccc[^]*once\.\n\n/, '');
+    const empty = NOTE.replace(/<!-- keimeno: #cccccccccc[^]*once\.\n\n/, '');
     const first = addSectionRecord(placeIn(empty), id, values);
     expect(first.ok && serializeDocument(first.document)).toBe(
-      empty.replace('<!-- stanza: #dddddddddd', `${section}<!-- stanza: #dddddddddd`),
+      empty.replace('<!-- keimeno: #dddddddddd', `${section}<!-- keimeno: #dddddddddd`),
     );
   });
 });

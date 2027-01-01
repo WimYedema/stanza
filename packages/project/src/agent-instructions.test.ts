@@ -9,7 +9,7 @@ import { memoryStorage } from './memory-storage.testing.js';
 
 describe('addAgentInstructions', () => {
   it('writes AGENTS.md into the project folder', async () => {
-    const storage = memoryStorage({ 'stanza.yaml': 'stanza-format: 1\n' });
+    const storage = memoryStorage({ 'keimeno.yaml': 'keimeno-format: 1\n' });
     expect(await addAgentInstructions(storage)).toEqual({ ok: true, file: 'AGENTS.md' });
     expect(storage.texts.get(AGENT_INSTRUCTIONS_FILE)).toBe(AGENT_INSTRUCTIONS);
   });
@@ -25,7 +25,7 @@ describe('the text of the instructions', () => {
   it('has a rich-table syntax example that parses without losing cell structure', () => {
     const example = /````markdown\n([\s\S]*?)\n````/.exec(AGENT_INSTRUCTIONS)?.[1];
     expect(example).toBeDefined();
-    const parsed = parseDocument(`---\nstanza-format: 1\n---\n\n${example ?? ''}\n`);
+    const parsed = parseDocument(`---\nkeimeno-format: 1\n---\n\n${example ?? ''}\n`);
     expect(parsed.diagnostics).toEqual([]);
     const table = parsed.document.blocks[0];
     expect(table?.type).toBe('table');
@@ -38,16 +38,16 @@ describe('the text of the instructions', () => {
   });
 
   it('has an example annotation that the dialect reads', () => {
-    const example = /<!-- stanza: ([^>]*?) -->/.exec(AGENT_INSTRUCTIONS)?.[1];
+    const example = /<!-- keimeno: ([^>]*?) -->/.exec(AGENT_INSTRUCTIONS)?.[1];
     expect(example).toBeDefined();
-    const parsed = parseAnnotation(`<!-- stanza: ${example ?? ''} -->`, 1);
+    const parsed = parseAnnotation(`<!-- keimeno: ${example ?? ''} -->`, 1);
     expect(parsed?.diagnostics).toEqual([]);
     expect(parsed?.annotation).toMatchObject({ id: 'k7m2q9x4zb', style: 'style-name' });
   });
 
   it('names as unsupported what the reader of the dialect reports', () => {
     const source =
-      '---\nstanza-format: 1\n---\n\n> quote\n\n- ![alt](a.png)\n\n<div>raw</div>\n\nline  \nbreak\n';
+      '---\nkeimeno-format: 1\n---\n\n> quote\n\n- ![alt](a.png)\n\n<div>raw</div>\n\nline  \nbreak\n';
     const codes = parseDocument(source).diagnostics.map((d) => d.code);
     expect(codes).toEqual(
       expect.arrayContaining([

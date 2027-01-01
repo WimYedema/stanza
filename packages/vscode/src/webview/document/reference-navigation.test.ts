@@ -34,20 +34,20 @@ describe('reference navigation', () => {
 
   it('keeps what a use of a term says on hover, its definition, before the hint (ADR 0158)', () => {
     const root = document.createElement('div');
-    root.innerHTML = '<a href="terms.stanza.md#tm1a2b3c4d/weir" title="weir: A low dam.">weir</a>';
+    root.innerHTML = '<a href="terms.k.md#tm1a2b3c4d/weir" title="weir: A low dam.">weir</a>';
     install(root, vi.fn());
     const link = root.querySelector('a');
     const hover = () => link?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
     hover();
     hover();
     expect(link?.title).toBe(
-      'weir: A low dam.\n\nCtrl+click (Cmd+click on macOS) to follow terms.stanza.md#tm1a2b3c4d/weir',
+      'weir: A low dam.\n\nCtrl+click (Cmd+click on macOS) to follow terms.k.md#tm1a2b3c4d/weir',
     );
   });
 
   it('hints on hover, changes the modifier affordance, and acknowledges navigation immediately', () => {
     const root = document.createElement('div');
-    root.innerHTML = '<a href="other.stanza.md#aaaaaaaaaa"><strong>Other</strong></a>';
+    root.innerHTML = '<a href="other.k.md#aaaaaaaaaa"><strong>Other</strong></a>';
     const follow = vi.fn();
     const status = vi.fn();
     const navigation = install(root, follow, status);
@@ -61,8 +61,8 @@ describe('reference navigation', () => {
     child?.dispatchEvent(
       new MouseEvent('click', { bubbles: true, ctrlKey: true, cancelable: true }),
     );
-    expect(follow).toHaveBeenCalledWith('other.stanza.md#aaaaaaaaaa');
-    expect(status).toHaveBeenCalledWith('Opening other.stanza.md#aaaaaaaaaa...');
+    expect(follow).toHaveBeenCalledWith('other.k.md#aaaaaaaaaa');
+    expect(status).toHaveBeenCalledWith('Opening other.k.md#aaaaaaaaaa...');
     expect(root.getAttribute('aria-busy')).toBe('true');
     child?.dispatchEvent(
       new MouseEvent('click', { bubbles: true, ctrlKey: true, cancelable: true }),

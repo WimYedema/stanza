@@ -81,7 +81,7 @@ export function planLink(
       'invalid-argument',
       !target.ok
         ? target.message
-        : 'A link goes to a web page (http or https), a mail address, a block (#id), a relative .stanza.md document, or a configured scheme://id.',
+        : 'A link goes to a web page (http or https), a mail address, a block (#id), a relative .k.md document, or a configured scheme://id.',
     );
   }
   // A cursor in a link changes where the whole link goes.

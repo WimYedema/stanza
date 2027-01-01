@@ -191,7 +191,7 @@ export async function exportDocx(
     ) ?? BUILT_IN_PAGE_TEMPLATE;
   const page = pageGeometry(template);
   const images = options.images ?? new Map<string, ImageAsset>();
-  const documentPath = options.documentPath ?? 'document.stanza.md';
+  const documentPath = options.documentPath ?? 'document.k.md';
   const context: BuildContext = {
     stylesheet,
     page,

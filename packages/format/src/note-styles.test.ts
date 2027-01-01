@@ -10,7 +10,7 @@ import { parseStylesheet } from './stylesheet.js';
 
 /** The section `note-styles` (ADR 0157): read, checked, and the frame a note of a kind takes. */
 
-const BASE = `stanza-format: 1\ntokens:\n  colors:\n    amber: "#C28A1C"\n    cream: "#FFF4E0"\nparagraph-styles:\n${[
+const BASE = `keimeno-format: 1\ntokens:\n  colors:\n    amber: "#C28A1C"\n    cream: "#FFF4E0"\nparagraph-styles:\n${[
   ...RESERVED_PARAGRAPH_STYLES,
   'small',
 ]
@@ -84,7 +84,7 @@ describe('note styles', () => {
     const check = (style: string) =>
       validateDocument(
         parseDocument(
-          `---\nstanza-format: 1\n---\n\n<!-- stanza: .${style} -->\n> [!TIP]\n> Text.\n`,
+          `---\nkeimeno-format: 1\n---\n\n<!-- keimeno: .${style} -->\n> [!TIP]\n> Text.\n`,
         ).document,
         stylesheet,
       ).map((diagnostic) => diagnostic.code);

@@ -12,7 +12,7 @@ import {
 } from './yaml-decode.js';
 
 /**
- * Reading `document-types` in `stanza.yaml` (ADR 0109). What is written wrongly is reported here
+ * Reading `document-types` in `keimeno.yaml` (ADR 0109). What is written wrongly is reported here
  * and left out; what is written well but means nothing, such as a record type that does not
  * exist, is for `validateDocumentTypes` in `core`.
  */

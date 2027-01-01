@@ -18,7 +18,7 @@ const RESERVED = [
   .join('\n');
 
 const sheet = (header: string): string =>
-  `stanza-format: 1\nparagraph-styles:\n${RESERVED}\ntable-styles:\n  table: {}\npage-templates:\n  page:\n    size: A4\n${header}`;
+  `keimeno-format: 1\nparagraph-styles:\n${RESERVED}\ntable-styles:\n  table: {}\npage-templates:\n  page:\n    size: A4\n${header}`;
 
 const page = (text: string) =>
   parseStylesheet(text).stylesheet.pageTemplates.get('page' as StyleName);
@@ -39,7 +39,7 @@ describe('the header and footer of a page template (ADR 0095)', () => {
         '          content:',
         '            - { image: assets/logo.png, width: 60 }',
         '        text:',
-        "          content: [{ text: 'Page [1](stanza:page) of [1](stanza:pages)' }]",
+        "          content: [{ text: 'Page [1](keimeno:page) of [1](keimeno:pages)' }]",
         '',
       ].join('\n'),
     );

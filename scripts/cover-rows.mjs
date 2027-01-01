@@ -14,7 +14,7 @@ if (target === undefined) {
 }
 let path = target;
 if (statSync(target).isDirectory()) {
-  const project = readFileSync(join(target, 'stanza.yaml'), 'utf8');
+  const project = readFileSync(join(target, 'keimeno.yaml'), 'utf8');
   const match = /^stylesheet:\s*['"]?([^'"\n]+)['"]?\s*$/m.exec(project);
   path = join(target, match?.[1] ?? 'styles/default.yaml');
 }

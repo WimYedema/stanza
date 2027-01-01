@@ -23,7 +23,7 @@ const RESERVED = [
 
 /** A stylesheet with a page template, and what the template has after its size. */
 const sheet = (template = ''): string =>
-  `stanza-format: 1\n\nparagraph-styles:\n${RESERVED}\n  cover-title: {}\n\ntable-styles:\n  table: {}\n\npage-templates:\n  page:\n    size: A4 # the paper\n${template === '' ? '' : `${template}\n`}\n# after the templates\ntable-of-contents:\n  page-numbers: true\n`;
+  `keimeno-format: 1\n\nparagraph-styles:\n${RESERVED}\n  cover-title: {}\n\ntable-styles:\n  table: {}\n\npage-templates:\n  page:\n    size: A4 # the paper\n${template === '' ? '' : `${template}\n`}\n# after the templates\ntable-of-contents:\n  page-numbers: true\n`;
 
 const templateOf = (text: string) => {
   const parsed = parseStylesheet(text);
@@ -165,7 +165,7 @@ describe('coverSource and entriesSource', () => {
 describe('setBlock', () => {
   it('adds after a mapping that ends in a list, with the next key right after it', () => {
     const text = [
-      'stanza-format: 1',
+      'keimeno-format: 1',
       'paragraph-styles:',
       '  body: {}',
       'page-templates:',

@@ -24,7 +24,7 @@ export function registerPullReview(
     const root = await projectRoot();
     if (root === undefined) {
       void vscode.window.showErrorMessage(
-        'Stanza: there is no project here. Open a folder that has a stanza.yaml file.',
+        'Stanza: there is no project here. Open a folder that has a keimeno.yaml file.',
       );
       return;
     }

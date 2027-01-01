@@ -11,7 +11,7 @@ import { parseStylesheet } from '@stanza/format';
 import type { LoadedDocument } from './load.js';
 import { SAMPLE_LENGTH, styleSamples, useText } from './style-samples.js';
 
-const stylesheet = parseStylesheet(`stanza-format: 1
+const stylesheet = parseStylesheet(`keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: { based-on: body }
@@ -54,7 +54,7 @@ describe('styleSamples', () => {
     const samples = styleSamples(
       [
         doc(
-          'a.stanza.md',
+          'a.k.md',
           { type: 'heading', level: 1, content: [text('Harbour pump station')] },
           paragraph('The new intake replaces the two pipes.'),
           paragraph('Note: the reserve pump is tested every month.', 'note'),
@@ -74,9 +74,9 @@ describe('styleSamples', () => {
 
   it('reads the document it was opened from first', () => {
     const samples = styleSamples(
-      [doc('a.stanza.md', paragraph('From a.')), doc('b.stanza.md', paragraph('From b.'))],
+      [doc('a.k.md', paragraph('From a.')), doc('b.k.md', paragraph('From b.'))],
       stylesheet,
-      'b.stanza.md',
+      'b.k.md',
     );
     expect(samples.paragraphStyles.get('body' as never)).toBe('From b.');
   });
@@ -85,7 +85,7 @@ describe('styleSamples', () => {
     const samples = styleSamples(
       [
         doc(
-          'a.stanza.md',
+          'a.k.md',
           {
             type: 'list',
             kind: 'bulleted',
@@ -111,7 +111,7 @@ describe('styleSamples', () => {
   it('takes a run of a character style with some of the text around it', () => {
     const samples = styleSamples(
       [
-        doc('a.stanza.md', {
+        doc('a.k.md', {
           type: 'paragraph',
           content: [
             text('Pump B is '),
@@ -132,10 +132,9 @@ describe('styleSamples', () => {
 
   it('keeps a sample to one line, cut at a word', () => {
     const long = `${'word '.repeat(60)}end`;
-    const sample = styleSamples(
-      [doc('a.stanza.md', paragraph(long))],
-      stylesheet,
-    ).paragraphStyles.get('body' as never);
+    const sample = styleSamples([doc('a.k.md', paragraph(long))], stylesheet).paragraphStyles.get(
+      'body' as never,
+    );
     expect(sample?.length).toBeLessThanOrEqual(SAMPLE_LENGTH + 1);
     expect(sample?.endsWith('word…')).toBe(true);
   });

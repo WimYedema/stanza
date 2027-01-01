@@ -24,7 +24,7 @@ const RESERVED = [
   .map((style) => `  ${style}: {}\n`)
   .join('');
 
-const SHEET = `stanza-format: 1\ntokens:\n  colors:\n    ink: '#1F2328'\n  fonts:\n    serif: ['Georgia']\nparagraph-styles:\n${RESERVED}table-styles:\n  table: {}\n`;
+const SHEET = `keimeno-format: 1\ntokens:\n  colors:\n    ink: '#1F2328'\n  fonts:\n    serif: ['Georgia']\nparagraph-styles:\n${RESERVED}table-styles:\n  table: {}\n`;
 
 /** The style as the stylesheet reads it after it was written with its value. */
 function roundTrip(name: string, style: ParagraphStyle): ParagraphStyle | undefined {

@@ -252,7 +252,7 @@ describe('records of an owned file in the Data sets view', () => {
           place: 2,
           key: 'A-02',
           field: 'risk',
-          source: { path: 'register.stanza.md', nodeId: 'r2abcdefgh' },
+          source: { path: 'register.k.md', nodeId: 'r2abcdefgh' },
         },
       ],
     };
@@ -279,7 +279,7 @@ describe('records of an owned file in the Data sets view', () => {
       '1 record would refer to a key that is not there',
     );
     buttonOf('actions · A-02 · risk').click();
-    expect(spies.open).toHaveBeenCalledWith({ path: 'register.stanza.md', nodeId: 'r2abcdefgh' });
+    expect(spies.open).toHaveBeenCalledWith({ path: 'register.k.md', nodeId: 'r2abcdefgh' });
     buttonOf('Keep the change').click();
     expect(spies.keepRemoval).toHaveBeenCalled();
     buttonOf('Cancel').click();

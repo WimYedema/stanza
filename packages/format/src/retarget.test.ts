@@ -5,7 +5,7 @@ import { parseDocument, serializeDocument } from './index.js';
 /** References that follow a target to another place (ADR 0179). */
 
 const moved = (text: string, targets: readonly [string, string][], title?: string) => {
-  const source = `---\nstanza-format: 1\n---\n\n${text}\n`;
+  const source = `---\nkeimeno-format: 1\n---\n\n${text}\n`;
   const { document, count } = retargetReferences(parseDocument(source).document, {
     targets: new Map(targets),
     ...(title !== undefined ? { title } : {}),
@@ -16,27 +16,27 @@ const moved = (text: string, targets: readonly [string, string][], title?: strin
 describe('references that follow their target', () => {
   it('changes a link, also to another document, and keeps its words', () => {
     expect(
-      moved('See [the **late** one](other.stanza.md#bb00000000/R%201) and [x](#cc00000000).', [
+      moved('See [the **late** one](other.k.md#bb00000000/R%201) and [x](#cc00000000).', [
         ['bb00000000/R%201', 'gg00000000'],
       ]),
-    ).toEqual(['See [the **late** one](other.stanza.md#gg00000000) and [x](#cc00000000).', 1]);
+    ).toEqual(['See [the **late** one](other.k.md#gg00000000) and [x](#cc00000000).', 1]);
   });
 
   it('makes a number a link, as the new target has none', () => {
     expect(
-      moved('See ![table](stanza:number:bb00000000).', [['bb00000000', 'aa00000000']]),
+      moved('See ![table](keimeno:number:bb00000000).', [['bb00000000', 'aa00000000']]),
     ).toEqual(['See [table](#aa00000000).', 1]);
   });
 
   it('keeps a property, and names the field when a row has no title', () => {
     expect(
       moved(
-        '![title](stanza:title:gg00000000), ![owner](stanza:field:owner:gg00000000)',
+        '![title](keimeno:title:gg00000000), ![owner](keimeno:field:owner:gg00000000)',
         [['gg00000000', 'bb00000000/R-1']],
         'name',
       ),
     ).toEqual([
-      '![title](stanza:field:name:bb00000000/R-1), ![owner](stanza:field:owner:bb00000000/R-1)',
+      '![title](keimeno:field:name:bb00000000/R-1), ![owner](keimeno:field:owner:bb00000000/R-1)',
       2,
     ]);
   });

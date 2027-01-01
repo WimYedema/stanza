@@ -22,7 +22,7 @@ export const RESERVED_TOKENS = `tokens:
     mono: ['Consolas']`;
 
 /** A whole stylesheet with the reserved styles and the reserved table style. */
-export const MINIMAL_STYLESHEET = `stanza-format: 1
+export const MINIMAL_STYLESHEET = `keimeno-format: 1
 ${RESERVED_TOKENS}
 ${RESERVED_STYLES}
 table-styles:

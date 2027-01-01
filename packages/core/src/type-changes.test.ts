@@ -76,7 +76,7 @@ const OWNERS = set('owners', OWNER, [{ name: 'Ann' }, { name: 'Bob' }]);
 const SETS = [RISKS, OWNERS];
 
 const view = (definition: Partial<ViewDefinition>): PlacedView => ({
-  document: 'register.stanza.md',
+  document: 'register.k.md',
   nodeId: 'view0000ab' as NodeId,
   view: { data: 'risks', layout: 'grid', filter: [], sort: [], ...definition },
 });
@@ -159,14 +159,14 @@ describe('recordTypeChangeEffect', () => {
 
   it('gives the ID of a row for a record of a table', () => {
     const table = set(
-      'register.stanza.md#tbl0000ab',
+      'register.k.md#tbl0000ab',
       RISK,
       [{ number: 'R-9', status: 'mitigated' }],
       true,
     );
     const after = withField(RISK, { ...STATUS, type: { kind: 'choice', values: ['open'] } });
     const [effect] = recordTypeChangeEffect(RISK, after, [table, OWNERS]).sets;
-    expect(effect?.set).toBe('register.stanza.md#tbl0000ab');
+    expect(effect?.set).toBe('register.k.md#tbl0000ab');
     expect(effect?.breaks[0]?.nodeId).toBe('row0abcd');
   });
 
@@ -232,13 +232,13 @@ describe('documentTypeChangeEffect', () => {
   const DECISION: SectionRule = { heading: 'Decision', level: 2, required: false };
   const NOTE: DocumentType = { name: 'note', sections: [CONTEXT, DECISION] };
   const DOCUMENTS = [
-    { path: 'a.stanza.md', document: document('note', [heading('Context'), paragraph]) },
+    { path: 'a.k.md', document: document('note', [heading('Context'), paragraph]) },
     {
-      path: 'b.stanza.md',
+      path: 'b.k.md',
       document: document('note', [heading('Context'), code, heading('Decision')]),
     },
-    { path: 'c.stanza.md', document: document('note', [heading('Decision')]) },
-    { path: 'd.stanza.md', document: document('memo', []) },
+    { path: 'c.k.md', document: document('note', [heading('Decision')]) },
+    { path: 'd.k.md', document: document('memo', []) },
   ];
 
   it('lists the documents a section made required breaks', () => {
@@ -248,7 +248,7 @@ describe('documentTypeChangeEffect', () => {
     };
     const effect = documentTypeChangeEffect(NOTE, after, DOCUMENTS);
     expect(effect.breaks.map((each) => [each.path, each.added.map((d) => d.code)])).toEqual([
-      ['a.stanza.md', ['missing-section']],
+      ['a.k.md', ['missing-section']],
     ]);
     expect(effect.fits).toEqual([]);
   });
@@ -263,7 +263,7 @@ describe('documentTypeChangeEffect', () => {
     };
     expect(
       documentTypeChangeEffect(NOTE, content, DOCUMENTS).breaks.map((each) => each.path),
-    ).toEqual(['b.stanza.md']);
+    ).toEqual(['b.k.md']);
     const optional: DocumentType = {
       ...NOTE,
       sections: [{ heading: 'Context', level: 2, required: false }, DECISION],
@@ -271,7 +271,7 @@ describe('documentTypeChangeEffect', () => {
     const effect = documentTypeChangeEffect(NOTE, optional, DOCUMENTS);
     expect(effect.breaks).toEqual([]);
     expect(effect.fits.map((each) => [each.path, each.removed.map((d) => d.code)])).toEqual([
-      ['c.stanza.md', ['missing-section']],
+      ['c.k.md', ['missing-section']],
     ]);
   });
 
@@ -279,7 +279,7 @@ describe('documentTypeChangeEffect', () => {
     const moved: DocumentType = { ...NOTE, sections: [DECISION, CONTEXT] };
     expect(
       documentTypeChangeEffect(NOTE, moved, DOCUMENTS).breaks.map((each) => each.path),
-    ).toEqual(['b.stanza.md']);
+    ).toEqual(['b.k.md']);
   });
 });
 

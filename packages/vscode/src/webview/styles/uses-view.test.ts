@@ -9,9 +9,9 @@ const request = vi.fn<(kind: StyleKind, name: string) => void>();
 const open = vi.fn<(file: string, block: number) => void>();
 
 const USES: UseView[] = [
-  { file: 'documents/a.stanza.md', block: 2, kind: 'direct', text: 'Note: the pump is tested.' },
-  { file: 'documents/a.stanza.md', block: 5, kind: 'inherited', via: 'warning', text: 'Stop' },
-  { file: 'documents/b.stanza.md', block: 0, kind: 'default', text: '' },
+  { file: 'documents/a.k.md', block: 2, kind: 'direct', text: 'Note: the pump is tested.' },
+  { file: 'documents/a.k.md', block: 5, kind: 'inherited', via: 'warning', text: 'Stop' },
+  { file: 'documents/b.k.md', block: 0, kind: 'default', text: '' },
 ];
 
 beforeEach(() => {
@@ -42,8 +42,8 @@ describe('the Uses in project view (ADR 0107)', () => {
     expect(root.querySelector('h2')?.textContent).toBe('Uses of Note');
     expect(root.querySelector('.uses-summary')?.textContent).toBe('3 uses in 2 documents.');
     expect([...root.querySelectorAll('h3')].map((h) => h.textContent)).toEqual([
-      'documents/a.stanza.md',
-      'documents/b.stanza.md',
+      'documents/a.k.md',
+      'documents/b.k.md',
     ]);
     expect([...root.querySelectorAll('.use-link')].map((link) => link.textContent)).toEqual([
       'Note: the pump is tested.named',
@@ -56,7 +56,7 @@ describe('the Uses in project view (ADR 0107)', () => {
     view.setStyle({ kind: 'paragraph-style', name: 'note', title: 'Note' });
     view.setUses('paragraph-style', 'note', USES);
     root.querySelectorAll<HTMLButtonElement>('.use-link')[1]?.click();
-    expect(open).toHaveBeenLastCalledWith('documents/a.stanza.md', 5);
+    expect(open).toHaveBeenLastCalledWith('documents/a.k.md', 5);
   });
 
   it('leaves the uses of another style, and says when nothing uses one', () => {
@@ -68,7 +68,7 @@ describe('the Uses in project view (ADR 0107)', () => {
   });
 
   it('names each kind of use', () => {
-    const use: UseView = { file: 'a.stanza.md', block: 0, kind: 'default', text: '' };
+    const use: UseView = { file: 'a.k.md', block: 0, kind: 'default', text: '' };
     expect(useKindText(use)).toBe('by default');
     expect(useKindText({ ...use, kind: 'inherited' })).toBe('through a style based on it');
   });

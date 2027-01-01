@@ -16,16 +16,16 @@ function png(width: number, height: number): Uint8Array {
 }
 
 const PROJECT =
-  "stanza-format: 1\ntitle: 'P'\nstylesheet: 'styles.yaml'\ndocuments:\n  - docs/report.stanza.md\n";
+  "keimeno-format: 1\ntitle: 'P'\nstylesheet: 'styles.yaml'\ndocuments:\n  - docs/report.k.md\n";
 const STYLES = MINIMAL_STYLESHEET;
 
 /** A document with one figure of the given `src` and size. */
 const report = (src: string, size = ''): string =>
-  `---\nstanza-format: 2\n---\n\n<!-- stanza: #k7m2q9x4zb${size} -->\n![The pump house](${src})\n`;
+  `---\nkeimeno-format: 2\n---\n\n<!-- keimeno: #k7m2q9x4zb${size} -->\n![The pump house](${src})\n`;
 
 function storage(document: string, binary: Record<string, Uint8Array>) {
   return memoryStorage(
-    { 'stanza.yaml': PROJECT, 'styles.yaml': STYLES, 'docs/report.stanza.md': document },
+    { 'keimeno.yaml': PROJECT, 'styles.yaml': STYLES, 'docs/report.k.md': document },
     [],
     binary,
   );
@@ -39,7 +39,7 @@ async function findings(document: string, binary: Record<string, Uint8Array> = {
   };
 }
 
-const at = ['docs/report.stanza.md', 'blocks[0]', 'k7m2q9x4zb'];
+const at = ['docs/report.k.md', 'blocks[0]', 'k7m2q9x4zb'];
 
 describe('the images of figures (ADR 0102)', () => {
   it('are read when the project loads, by their path in the project', async () => {
@@ -103,7 +103,7 @@ describe('the images of figures (ADR 0102)', () => {
     const docx = unzipSync(bytes ?? new Uint8Array());
     const xml = strFromU8(docx['word/document.xml'] ?? new Uint8Array());
     expect(xml).toContain('<w:pStyle w:val="Figure"/>');
-    expect(xml).toContain('<w:bookmarkStart w:name="_stanza_k7m2q9x4zb"');
+    expect(xml).toContain('<w:bookmarkStart w:name="_keimeno_k7m2q9x4zb"');
     // The stylesheet has no figure style, so the built-in one is written: centred.
     const styles = strFromU8(docx['word/styles.xml'] ?? new Uint8Array());
     expect(styles).toMatch(/w:styleId="Figure".*?<w:jc w:val="center"\/>/s);

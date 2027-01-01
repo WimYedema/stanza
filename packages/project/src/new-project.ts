@@ -75,7 +75,7 @@ const normalizedTitle = (title: string): string => title.trim().replace(/\s+/g, 
 const projectFiles = (title: string): readonly [string, string][] => [
   [
     PROJECT_FILE,
-    `stanza-format: 1\ntitle: ${yamlSingleQuoted(title)}\nstylesheet: ${yamlSingleQuoted(STYLESHEET_PATH)}\n`,
+    `keimeno-format: 1\ntitle: ${yamlSingleQuoted(title)}\nstylesheet: ${yamlSingleQuoted(STYLESHEET_PATH)}\n`,
   ],
   [STYLESHEET_PATH, DEFAULT_STYLESHEET],
 ];

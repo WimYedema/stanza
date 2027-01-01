@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import type { NodeId } from '@stanza/core';
-import { parseDocument } from '@stanza/format';
+import { migrateLegacyDocument, parseDocument } from '@stanza/format';
 import type { DocxParagraph } from '@stanza/import-docx';
 import { buildProject } from './build.js';
 import { loadProject } from './load.js';
@@ -18,13 +18,15 @@ import {
 
 const FIXTURES = new URL('../../import-docx/fixtures/review-round-trip/', import.meta.url);
 const fixture = (name: string): Uint8Array => readFileSync(new URL(name, FIXTURES));
-const SOURCE = readFileSync(new URL('0002-host-and-dependencies.stanza.md', FIXTURES), 'utf8');
-const REVIEWED = 'documents/0002-host-and-dependencies.stanza.md';
+/** The document as it was when the files were made, before the format was named Keimeno (ADR 0208). */
+const OLD_SOURCE = readFileSync(new URL('0002-host-and-dependencies.stanza.md', FIXTURES), 'utf8');
+const SOURCE = migrateLegacyDocument(OLD_SOURCE).text;
+const REVIEWED = 'documents/0002-host-and-dependencies.k.md';
 
 /** A project with the document the fixtures were made from, and the stylesheet of these docs. */
 function project(): Record<string, string> {
   return {
-    'stanza.yaml': "stanza-format: 1\ntitle: 'Review test'\nstylesheet: 'styles/default.yaml'\n",
+    'keimeno.yaml': "keimeno-format: 1\ntitle: 'Review test'\nstylesheet: 'styles/default.yaml'\n",
     'styles/default.yaml': readFileSync(
       new URL('../../../docs/styles/default.yaml', import.meta.url),
       'utf8',
@@ -55,7 +57,7 @@ const okOf = (result: PullReviewResult) => {
 describe('pullReview (ADR 0084)', () => {
   it('writes a review document, one heading per thread, linked to the blocks', async () => {
     const { result, text } = await pull('web-replies-resolved-reaction.docx');
-    expect(result.document).toBe('reviews/0002-host-and-dependencies-2026-11-21.stanza.md');
+    expect(result.document).toBe('reviews/0002-host-and-dependencies-2026-11-21.k.md');
     expect(result.reviewed).toBe(REVIEWED);
     expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
     expect(text).toContain(`reviews: "${REVIEWED}"`);
@@ -64,10 +66,10 @@ describe('pullReview (ADR 0084)', () => {
     expect(text).toContain('Edits not checked: the file has no revision stamp.');
     // The places, as the file shows them.
     expect(text).toContain(
-      'In the 4th paragraph under [Host](../documents/0002-host-and-dependencies.stanza.md#vkpazyqv7x), at "host".',
+      'In the 4th paragraph under [Host](../documents/0002-host-and-dependencies.k.md#vkpazyqv7x), at "host".',
     );
     expect(text).toContain(
-      'In [the table](../documents/0002-host-and-dependencies.stanza.md#x6gmjy7p23) under Packages, row 2, column 2, at "Domain".',
+      'In [the table](../documents/0002-host-and-dependencies.k.md#x6gmjy7p23) under Packages, row 2, column 2, at "Domain".',
     );
     expect(text).toContain('In the 1st paragraph after [the table]');
     // A thread: status, the comment, its reactions and its reply.
@@ -162,7 +164,7 @@ describe('pullReview (ADR 0084)', () => {
         }),
       );
     const storage = memoryStorage(project());
-    const found = await fromGit(SOURCE);
+    const found = await fromGit(OLD_SOURCE);
     expect(found.lines.join(' ')).not.toContain('Edits not checked');
     const wrong = await fromGit('other text');
     expect(wrong.lines).toContain(
@@ -210,7 +212,7 @@ describe('pullReview (ADR 0084)', () => {
     const second = okOf(
       await pullReview(again, fixture('web-unprotected.docx'), options('a.docx')),
     );
-    expect(second.document).toBe('reviews/0002-host-and-dependencies-2026-11-21-2.stanza.md');
+    expect(second.document).toBe('reviews/0002-host-and-dependencies-2026-11-21-2.k.md');
     expect(second.lines).toContain(`5 of 5 threads are also in ${first.document}.`);
   });
 
@@ -226,12 +228,12 @@ describe('a review document in the project', () => {
   it('is warned about when the document it reviews is not in the project', async () => {
     const files = {
       ...project(),
-      'reviews/gone.stanza.md':
-        '---\nstanza-format: 1\ntitle: "Review"\nreviews: "documents/gone.stanza.md"\n---\n\nText.\n',
+      'reviews/gone.k.md':
+        '---\nkeimeno-format: 1\ntitle: "Review"\nreviews: "documents/gone.k.md"\n---\n\nText.\n',
     };
     const loaded = await loadProject(memoryStorage(files));
     const codes = loaded.diagnostics
-      .filter((d) => d.file === 'reviews/gone.stanza.md')
+      .filter((d) => d.file === 'reviews/gone.k.md')
       .map((d) => d.code);
     expect(codes).toEqual(['unknown-reviewed-document']);
   });
@@ -248,7 +250,7 @@ describe('quoteText', () => {
 describe('cellAt', () => {
   it('counts cells from the header row, with a paragraph per plain cell', () => {
     const table = parseDocument(
-      '---\nstanza-format: 1\n---\n\n<!-- stanza: #k7m2q9x4zb -->\n| A | B |\n| --- | --- |\n| 1 | 2 |\n',
+      '---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #k7m2q9x4zb -->\n| A | B |\n| --- | --- |\n| 1 | 2 |\n',
     ).document.blocks[0];
     if (table === undefined) throw new Error('no table');
     expect(cellAt(table, 0)).toEqual({ row: 1, column: 1 });

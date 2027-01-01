@@ -13,7 +13,7 @@ const NOTE: RecordType = {
 const RISK: RecordType = { ...NOTE, name: 'risk', key: 'name' };
 
 const read = (body: string) => {
-  const parsed = parseDocument(`---\nstanza-format: 1\n---\n\n${body}`);
+  const parsed = parseDocument(`---\nkeimeno-format: 1\n---\n\n${body}`);
   expect(parsed.diagnostics).toEqual([]);
   return parsed.document;
 };
@@ -22,14 +22,14 @@ describe('withoutOwnKeys', () => {
   it("takes out the column of Stanza's own key, also in a list, with its width", () => {
     const document = read(
       [
-        '<!-- stanza: #tb00000001 type="note" widths="3 1" -->',
+        '<!-- keimeno: #tb00000001 type="note" widths="3 1" -->',
         '| Name | key |',
         '| --- | --- |',
         '| Fire | k7m2q9x4zb |',
         '',
         '- Item',
         '',
-        '  <!-- stanza: #tb00000002 type="note" -->',
+        '  <!-- keimeno: #tb00000002 type="note" -->',
         '  | key | Name |',
         '  | --- | --- |',
         '  | k7m2q9x4zc | Flood |',
@@ -45,17 +45,17 @@ describe('withoutOwnKeys', () => {
 
   it('leaves a key field, a type the project lacks, and a plain table', () => {
     const body = [
-      '<!-- stanza: #tb00000001 type="risk" -->',
+      '<!-- keimeno: #tb00000001 type="risk" -->',
       '| Name | key |',
       '| --- | --- |',
       '| Fire | x |',
       '',
-      '<!-- stanza: #tb00000002 type="other" -->',
+      '<!-- keimeno: #tb00000002 type="other" -->',
       '| Name | key |',
       '| --- | --- |',
       '| Fire | x |',
       '',
-      '<!-- stanza: #tb00000003 -->',
+      '<!-- keimeno: #tb00000003 -->',
       '| Name | key |',
       '| --- | --- |',
       '| Fire | x |',

@@ -9,19 +9,19 @@ import { parseVersionTags, VERSION_TAG_ARGS } from './version-tags.js';
 
 /** The revision history from Git (ADR 0173). */
 
-const SETTINGS = `stanza-format: 1
+const SETTINGS = `keimeno-format: 1
 stylesheet: styles/default.yaml
 documents:
-  - documents/report.stanza.md
+  - documents/report.k.md
 `;
 
 const REPORT = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Report"
 ---
 
-<!-- stanza: #v4k8p2m7qa -->
-\`\`\`stanza-view
+<!-- keimeno: #v4k8p2m7qa -->
+\`\`\`keimeno-view
 data: revisions
 fields: [version, date, change]
 \`\`\`
@@ -40,13 +40,13 @@ function project(
 ) {
   const kept = Object.fromEntries(
     Object.entries(exampleProject()).filter(
-      ([path]) => !path.endsWith('.stanza.md') && path !== 'stanza.yaml',
+      ([path]) => !path.endsWith('.k.md') && path !== 'keimeno.yaml',
     ),
   );
   const storage = memoryStorage({
     ...kept,
-    'stanza.yaml': settings,
-    'documents/report.stanza.md': report,
+    'keimeno.yaml': settings,
+    'documents/report.k.md': report,
   });
   let asked = 0;
   return {
@@ -85,7 +85,7 @@ describe('the set revisions (ADR 0173)', () => {
   });
 
   it('reads Git only when a document shows the revisions', async () => {
-    const { storage, asked } = project('---\nstanza-format: 1\ntitle: "Report"\n---\n\nText.\n');
+    const { storage, asked } = project('---\nkeimeno-format: 1\ntitle: "Report"\n---\n\nText.\n');
     const loaded = await loadProject(storage);
     expect(loaded.data.some((each) => each.name === 'revisions')).toBe(false);
     expect(asked()).toBe(0);
@@ -97,7 +97,7 @@ describe('the set revisions (ADR 0173)', () => {
       const loaded = await loadProject(storage);
       expect(loaded.diagnostics.filter((d) => d.code === 'no-revisions')).toEqual([
         {
-          file: 'documents/report.stanza.md',
+          file: 'documents/report.k.md',
           severity: 'info',
           code: 'no-revisions',
           message: 'No revisions: the project has no version tags in Git.',
@@ -108,7 +108,7 @@ describe('the set revisions (ADR 0173)', () => {
 
   it('is the set of the project when it has one of that name, and Git is not read', async () => {
     const own = `${REPORT}
-<!-- stanza: #rv7c2m9x4a type="release" set="revisions" -->
+<!-- keimeno: #rv7c2m9x4a type="release" set="revisions" -->
 | Version | Date | Change |
 | --- | --- | --- |
 | 0.9 | 2025-12-01 | Written by hand |

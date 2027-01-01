@@ -8,7 +8,7 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const DOCUMENT = '/w/p/documents/one.stanza.md';
+const DOCUMENT = '/w/p/documents/one.k.md';
 
 async function run(...args: unknown[]): Promise<void> {
   registerOpenDataEditor();
@@ -20,8 +20,8 @@ async function run(...args: unknown[]): Promise<void> {
 beforeEach(() => {
   reset(
     {
-      '/w/p/stanza.yaml': 'stanza-format: 1\nstylesheet: styles/default.yaml\n',
-      [DOCUMENT]: '---\nstanza-format: 1\n---\n',
+      '/w/p/keimeno.yaml': 'keimeno-format: 1\nstylesheet: styles/default.yaml\n',
+      [DOCUMENT]: '---\nkeimeno-format: 1\n---\n',
     },
     DOCUMENT,
     '',
@@ -36,14 +36,14 @@ describe('Stanza: Open Data Editor', () => {
     await run();
     expect(world.commands).toEqual(['vscode.openWith']);
     const [uri, viewType] = world.commandArgs[0] ?? [];
-    expect((uri as { path: string }).path).toBe('/w/p/stanza.yaml');
+    expect((uri as { path: string }).path).toBe('/w/p/keimeno.yaml');
     expect(viewType).toBe('stanza.data');
   });
 
   it('opens from the document editor that gave it, at a set', async () => {
     await run({ set: 'risks', from: vscode.Uri.file(DOCUMENT).toString() });
     expect(world.commands).toEqual(['vscode.openWith']);
-    expect((world.commandArgs[0]?.[0] as { path: string }).path).toBe('/w/p/stanza.yaml');
+    expect((world.commandArgs[0]?.[0] as { path: string }).path).toBe('/w/p/keimeno.yaml');
   });
 
   it('says so when there is no project', async () => {

@@ -6,7 +6,7 @@ import { loadProject, type LoadedProject } from './load.js';
 import { exampleProject, memoryStorage } from './memory-storage.testing.js';
 import { inspectReview } from './review.js';
 
-const INTRODUCTION = 'documents/introduction.stanza.md';
+const INTRODUCTION = 'documents/introduction.k.md';
 
 async function example(): Promise<LoadedProject> {
   return loadProject(memoryStorage(exampleProject()));
@@ -77,7 +77,7 @@ describe('inspectReview', () => {
     };
     const added = 'zzzzzzzzzz' as NodeId;
     const files = exampleProject();
-    const changedText = `${files[INTRODUCTION] ?? ''}\n<!-- stanza: #${added} -->\n## New\n`;
+    const changedText = `${files[INTRODUCTION] ?? ''}\n<!-- keimeno: #${added} -->\n## New\n`;
     files[INTRODUCTION] = changedText;
     const changed = await loadProject(memoryStorage(files));
     const inspection = inspectReview(changed, reviewed, () => changedText);

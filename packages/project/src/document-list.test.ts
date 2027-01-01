@@ -7,21 +7,21 @@ describe('initializing the document list', () => {
   it('uses discovery order, skips excluded directories and leaves document content untouched', async () => {
     const files = {
       ...exampleProject(),
-      'z.stanza.md': 'not read',
-      '.hidden/hidden.stanza.md': 'not listed',
-      'node_modules/other.stanza.md': 'not listed',
+      'z.k.md': 'not read',
+      '.hidden/hidden.k.md': 'not listed',
+      'node_modules/other.k.md': 'not listed',
     };
     const storage = memoryStorage(files);
     expect(await initializeDocumentList(storage)).toMatchObject({ ok: true });
-    expect([...storage.texts.keys()]).toEqual(['stanza.yaml']);
-    const text = storage.texts.get('stanza.yaml') ?? '';
+    expect([...storage.texts.keys()]).toEqual(['keimeno.yaml']);
+    const text = storage.texts.get('keimeno.yaml') ?? '';
     expect(parseProject(text).settings.documents).toEqual([
-      { kind: 'document', path: 'documents/introduction.stanza.md' },
-      { kind: 'document', path: 'documents/reference.stanza.md' },
-      { kind: 'document', path: 'z.stanza.md' },
+      { kind: 'document', path: 'documents/introduction.k.md' },
+      { kind: 'document', path: 'documents/reference.k.md' },
+      { kind: 'document', path: 'z.k.md' },
     ]);
-    expect(storage.reads.every((path) => path === 'stanza.yaml')).toBe(true);
-    const again = memoryStorage({ ...files, 'stanza.yaml': text });
+    expect(storage.reads.every((path) => path === 'keimeno.yaml')).toBe(true);
+    const again = memoryStorage({ ...files, 'keimeno.yaml': text });
     expect(await initializeDocumentList(again)).toMatchObject({ ok: false });
     expect(again.texts.size).toBe(0);
   });
@@ -36,7 +36,7 @@ describe('initializing the document list', () => {
     const read = changed.readText.bind(changed);
     let reads = 0;
     changed.readText = (path) =>
-      path === 'stanza.yaml' && reads++ > 0
+      path === 'keimeno.yaml' && reads++ > 0
         ? Promise.resolve(`${files[path] ?? ''}# newer\n`)
         : read(path);
     await expect(initializeDocumentList(changed)).rejects.toThrow('changed');

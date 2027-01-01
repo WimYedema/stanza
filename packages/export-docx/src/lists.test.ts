@@ -20,35 +20,35 @@ const PNG: ImageAsset = {
 };
 
 const BODY = [
-  '```stanza-toc',
+  '```keimeno-toc',
   'of: figures',
   '```',
   '',
-  '```stanza-toc',
+  '```keimeno-toc',
   'of: tables',
   '```',
   '',
-  '<!-- stanza: #aaaaaaaaaa -->',
+  '<!-- keimeno: #aaaaaaaaaa -->',
   '![A pump](pump.png)',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'The "pump" house.',
   '',
-  '<!-- stanza: #bbbbbbbbbb -->',
+  '<!-- keimeno: #bbbbbbbbbb -->',
   '![An intake](pump.png)',
   '',
-  '<!-- stanza: #cccccccccc -->',
+  '<!-- keimeno: #cccccccccc -->',
   '| A |',
   '| --- |',
   '| 1 |',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'Measurements.',
   '',
 ].join('\n');
 
 function documentOf(body: string) {
-  const parsed = parseDocument(`---\nstanza-format: 2\n---\n\n${body}`);
+  const parsed = parseDocument(`---\nkeimeno-format: 2\n---\n\n${body}`);
   expect(parsed.diagnostics).toEqual([]);
   return parsed.document;
 }
@@ -93,7 +93,7 @@ describe('the options of a list of figures or tables (ADR 0103)', () => {
   it('need no toc styles, and warn when there is nothing to list', () => {
     const sheet = withBuiltInStyles(stylesheet);
     expect(validateDocument(documentOf(BODY), sheet)).toEqual([]);
-    const empty = documentOf('```stanza-toc\nof: tables\n```\n');
+    const empty = documentOf('```keimeno-toc\nof: tables\n```\n');
     expect(validateDocument(empty, sheet).map((d) => d.code)).toEqual(['toc-empty']);
   });
 });
@@ -102,7 +102,7 @@ describe('a list of figures or tables in DOCX', () => {
   it('lists the captions of its kind as they are drawn, linked to their blocks', async () => {
     const xml = await documentXml(BODY, false);
     expect(entries(xml)).toEqual(['Figure 1. The "pump" house.', 'Table 1. Measurements.']);
-    expect(xml).toContain('w:anchor="_stanza_aaaaaaaaaa"');
+    expect(xml).toContain('w:anchor="_keimeno_aaaaaaaaaa"');
     expect(xml).not.toContain('TC ');
     expect(xml).not.toContain('\\f F');
   });
@@ -121,9 +121,9 @@ describe('a list of figures or tables in DOCX', () => {
     const xml = await documentXml(BODY, true);
     // Word deletes the bookmarks that a list links to when it updates the list.
     expect(xml).toContain('w:anchor="_Toc_aaaaaaaaaa"');
-    expect(xml).not.toContain('w:anchor="_stanza_aaaaaaaaaa"');
+    expect(xml).not.toContain('w:anchor="_keimeno_aaaaaaaaaa"');
     expect(xml).toMatch(
-      /<w:bookmarkStart w:name="_stanza_aaaaaaaaaa" w:id="\d+"\/><w:bookmarkStart w:name="_Toc_aaaaaaaaaa"/,
+      /<w:bookmarkStart w:name="_keimeno_aaaaaaaaaa" w:id="\d+"\/><w:bookmarkStart w:name="_Toc_aaaaaaaaaa"/,
     );
   });
 

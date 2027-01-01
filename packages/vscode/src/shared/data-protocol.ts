@@ -249,7 +249,7 @@ export interface FieldEffectView {
     readonly problems: readonly string[];
     readonly rows: { readonly before: number; readonly after: number };
   }[];
-  /** Why the change cannot be kept: it would make `stanza.yaml` invalid. */
+  /** Why the change cannot be kept: it would make `keimeno.yaml` invalid. */
   readonly refused?: string;
 }
 
@@ -328,7 +328,7 @@ export interface SectionEffectView {
   readonly breaks: readonly { readonly path: string; readonly problems: readonly string[] }[];
   /** The documents that do not fit now and would come to fit. */
   readonly fits: readonly string[];
-  /** Why the change cannot be kept: it would make `stanza.yaml` invalid. */
+  /** Why the change cannot be kept: it would make `keimeno.yaml` invalid. */
   readonly refused?: string;
 }
 

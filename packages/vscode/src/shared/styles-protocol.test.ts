@@ -93,7 +93,7 @@ describe('parseStylesWebviewMessage', () => {
 
 describe('between the editors and Uses in project (ADR 0107)', () => {
   const use = {
-    file: 'documents/a.stanza.md',
+    file: 'documents/a.k.md',
     block: 2,
     kind: 'inherited',
     via: 'note',
@@ -106,26 +106,26 @@ describe('between the editors and Uses in project (ADR 0107)', () => {
     });
     const request = { type: 'request-uses', kind: 'paragraph-style', name: 'note' };
     expect(parseStylesWebviewMessage(request)).toEqual(request);
-    const openUse = { type: 'open-use', file: 'documents/a.stanza.md', block: 3 };
+    const openUse = { type: 'open-use', file: 'documents/a.k.md', block: 3 };
     expect(parseStylesWebviewMessage(openUse)).toEqual(openUse);
   });
 
   it.each([
     { type: 'request-uses', kind: 'color', name: 'brand' },
-    { type: 'open-use', file: '../secret.stanza.md', block: 0 },
-    { type: 'open-use', file: '/etc/a.stanza.md', block: 0 },
-    { type: 'open-use', file: 'C:/a.stanza.md', block: 0 },
-    { type: 'open-use', file: 'a\\b.stanza.md', block: 0 },
+    { type: 'open-use', file: '../secret.k.md', block: 0 },
+    { type: 'open-use', file: '/etc/a.k.md', block: 0 },
+    { type: 'open-use', file: 'C:/a.k.md', block: 0 },
+    { type: 'open-use', file: 'a\\b.k.md', block: 0 },
     { type: 'open-use', file: 'notes.txt', block: 0 },
-    { type: 'open-use', file: 'a.stanza.md', block: -1 },
+    { type: 'open-use', file: 'a.k.md', block: -1 },
   ])('refuses %j', (value) => {
     expect(parseStylesWebviewMessage(value)).toBeUndefined();
   });
 
   it('takes the origin, the uses, and a text for the sample of a selected style', () => {
-    expect(parseStylesHostMessage({ type: 'origin', document: 'a.stanza.md' })).toEqual({
+    expect(parseStylesHostMessage({ type: 'origin', document: 'a.k.md' })).toEqual({
       type: 'origin',
-      document: 'a.stanza.md',
+      document: 'a.k.md',
     });
     expect(parseStylesHostMessage({ type: 'origin' })).toEqual({ type: 'origin' });
     const uses = { type: 'uses', kind: 'paragraph-style', name: 'body', uses: [use] };
@@ -141,7 +141,7 @@ describe('between the editors and Uses in project (ADR 0107)', () => {
       type: 'uses',
       kind: 'paragraph-style',
       name: 'body',
-      uses: [{ ...use, file: '../a.stanza.md' }],
+      uses: [{ ...use, file: '../a.k.md' }],
     },
     { type: 'uses', kind: 'paragraph-style', name: 'body' },
     { type: 'select-style', kind: 'paragraph-style', name: 'note', text: 5 },
@@ -191,7 +191,7 @@ describe('parseStylesHostMessage', () => {
         mark: 'link',
       }),
     ).toEqual({ type: 'select-style', kind: 'paragraph-style', name: 'caption', mark: 'link' });
-    const layout = { type: 'document-layout', name: 'report', document: 'pump-test.stanza.md' };
+    const layout = { type: 'document-layout', name: 'report', document: 'pump-test.k.md' };
     expect(
       parseStylesWebviewMessage({ type: 'apply-preset', template: 'page', preset: 'band' }),
     ).toEqual({ type: 'apply-preset', template: 'page', preset: 'band' });
@@ -210,7 +210,7 @@ describe('parseStylesHostMessage', () => {
     { type: 'select-style', name: 'table' },
     { type: 'select-style', kind: 'paragraph-style', name: 'body', mark: 'bold' },
     { type: 'document-layout', name: 'report' },
-    { type: 'document-layout', name: '', document: 'a.stanza.md' },
+    { type: 'document-layout', name: '', document: 'a.k.md' },
   ])('refuses %j', (value) => {
     expect(parseStylesHostMessage(value)).toBeUndefined();
   });

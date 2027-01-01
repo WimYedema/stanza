@@ -101,14 +101,20 @@ function textProperties(custom: XmlElement | undefined): Map<string, string> {
   return found;
 }
 
+/** The names of the stamp in files from before the format was named Keimeno (ADR 0208). */
+const OLD_SOURCE_PART_NAMESPACE = 'urn:stanza:source:1';
+const oldName = (name: string): string => name.replace(/^keimeno-/, 'stanza-');
+
 /** The stamp, or undefined when the file has none of its properties. */
 export function stampOf(parts: DocxParts): ReviewStamp | undefined {
   const properties = textProperties(parts.customProperties);
   const names = SOURCE_STAMP_PROPERTIES;
-  const document = properties.get(names.document);
-  const commit = properties.get(names.commit);
-  const dirty = properties.get(names.dirty);
-  const contentHash = properties.get(names.contentHash);
+  const valueOf = (name: string): string | undefined =>
+    properties.get(name) ?? properties.get(oldName(name));
+  const document = valueOf(names.document);
+  const commit = valueOf(names.commit);
+  const dirty = valueOf(names.dirty);
+  const contentHash = valueOf(names.contentHash);
   if ([document, commit, dirty, contentHash].every((value) => value === undefined))
     return undefined;
   return {
@@ -123,7 +129,9 @@ export function stampOf(parts: DocxParts): ReviewStamp | undefined {
 export function embeddedSourceOf(parts: DocxParts): EmbeddedSource | undefined {
   // The parser keeps local names only, so the namespace is told by the attribute it declares.
   const part = parts.customXml.find(
-    (element) => element.name === 'source' && element.attrs['xmlns'] === SOURCE_PART_NAMESPACE,
+    (element) =>
+      element.name === 'source' &&
+      [SOURCE_PART_NAMESPACE, OLD_SOURCE_PART_NAMESPACE].includes(element.attrs['xmlns'] ?? ''),
   );
   if (part === undefined) return undefined;
   const text = part.children.filter((child): child is string => typeof child === 'string').join('');

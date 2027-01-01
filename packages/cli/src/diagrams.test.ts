@@ -20,12 +20,12 @@ const EXAMPLE = fileURLToPath(new URL('../../../fixtures/example-project/', impo
 const DOCUMENT = (source: string): string =>
   [
     '---',
-    'stanza-format: 2',
+    'keimeno-format: 2',
     'title: "Diagrams"',
     'document-number: "D-1"',
     '---',
     '',
-    '<!-- stanza: #p4c8w2m7ra alt="A goes to B." -->',
+    '<!-- keimeno: #p4c8w2m7ra alt="A goes to B." -->',
     '```mermaid',
     source,
     '```',
@@ -59,10 +59,7 @@ beforeEach(() => {
   work = mkdtempSync(join(tmpdir(), 'stanza-diagrams-'));
   project = join(work, 'project');
   cpSync(EXAMPLE, project, { recursive: true, filter: (source) => basename(source) !== 'build' });
-  writeFileSync(
-    join(project, 'documents', 'diagrams.stanza.md'),
-    DOCUMENT('flowchart LR\n  A --> B'),
-  );
+  writeFileSync(join(project, 'documents', 'diagrams.k.md'), DOCUMENT('flowchart LR\n  A --> B'));
 });
 afterEach(() => {
   rmSync(work, { recursive: true, force: true });
@@ -92,14 +89,14 @@ describe('stanza diagrams (ADR 0104)', () => {
   it('lists a missing picture with --check, writes nothing and fails', async () => {
     const result = await stanza(['diagrams', 'project', '--check']);
     expect(result.code).toBe(1);
-    expect(result.out).toContain('missing: documents/diagrams.stanza.md #p4c8w2m7ra');
+    expect(result.out).toContain('missing: documents/diagrams.k.md #p4c8w2m7ra');
     expect(pictures()).toEqual([]);
   });
 
   it('draws the SVG and the PNG, after which the project is current and builds', async () => {
     const drawn = await stanza(['diagrams', 'project']);
     expect(drawn.code).toBe(0);
-    expect(drawn.out).toContain('drew documents/diagrams.stanza.md #p4c8w2m7ra');
+    expect(drawn.out).toContain('drew documents/diagrams.k.md #p4c8w2m7ra');
     const files = pictures();
     expect(files).toHaveLength(2);
     expect(files[0]).toMatch(/^p4c8w2m7ra-[0-9a-f]{12}\.png$/);
@@ -112,12 +109,9 @@ describe('stanza diagrams (ADR 0104)', () => {
   it('redraws a changed diagram and removes its older picture', async () => {
     await stanza(['diagrams', 'project']);
     const before = pictures();
-    writeFileSync(
-      join(project, 'documents', 'diagrams.stanza.md'),
-      DOCUMENT('flowchart LR\n  A --> C'),
-    );
+    writeFileSync(join(project, 'documents', 'diagrams.k.md'), DOCUMENT('flowchart LR\n  A --> C'));
     const check = await stanza(['diagrams', 'project', '--check']);
-    expect(check.out).toContain('out of date: documents/diagrams.stanza.md #p4c8w2m7ra');
+    expect(check.out).toContain('out of date: documents/diagrams.k.md #p4c8w2m7ra');
     const redrawn = await stanza(['diagrams', 'project']);
     expect(redrawn.code).toBe(0);
     expect(redrawn.out).toContain(`removed assets/diagrams/${before[0] ?? ''}`);
@@ -141,7 +135,7 @@ describe('stanza diagrams (ADR 0104)', () => {
     await stanza(['diagrams', 'project']);
     const before = pictures();
     writeFileSync(
-      join(project, 'documents', 'diagrams.stanza.md'),
+      join(project, 'documents', 'diagrams.k.md'),
       DOCUMENT('flowchart LR\n  broken -->'),
     );
     const result = await stanza(['diagrams', 'project']);

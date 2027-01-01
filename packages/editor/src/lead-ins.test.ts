@@ -34,7 +34,7 @@ function open(body: string, terms = '{ lead-in: { italic: true } }'): StanzaEdit
   editor = createStanzaEditor({
     element,
     stylesheet: sheetOf(terms),
-    document: parseDocument(`---\nstanza-format: 1\n---\n\n${body}\n`).document,
+    document: parseDocument(`---\nkeimeno-format: 1\n---\n\n${body}\n`).document,
   });
   return editor;
 }
@@ -60,7 +60,7 @@ function select(value: string, length = value.length): void {
   );
 }
 
-const LIST = `<!-- stanza: .terms -->
+const LIST = `<!-- keimeno: .terms -->
 - **Pumps.** Two **big** ones.
 - No lead-in, **bold** later.
 - **All of it**
@@ -75,7 +75,7 @@ describe('the lead-ins of a document', () => {
   });
 
   it('go on through text with another mark as well', () => {
-    open('<!-- stanza: .run-in -->\n**One *two*** three.');
+    open('<!-- keimeno: .run-in -->\n**One *two*** three.');
     expect(leadIns().join('')).toBe('One two');
   });
 
@@ -88,7 +88,7 @@ describe('the lead-ins of a document', () => {
 });
 
 describe('bold in a style with a lead-in and no strong', () => {
-  const BODY = '<!-- stanza: .run-in -->\nFirst words and more.';
+  const BODY = '<!-- keimeno: .run-in -->\nFirst words and more.';
 
   it('is allowed at the start, and is the lead-in', () => {
     const current = open(BODY);

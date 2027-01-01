@@ -3,7 +3,7 @@ import type { ProjectSettings, RecordType } from '@stanza/core';
 import { parseStylesheet } from '@stanza/format';
 import { listHeadings, nestHeadings } from './headings.js';
 
-const FRONT = '---\nstanza-format: 1\ntitle: "T"\n---\n\n';
+const FRONT = '---\nkeimeno-format: 1\ntitle: "T"\n---\n\n';
 const RESERVED = [
   'heading-3',
   'heading-4',
@@ -16,7 +16,7 @@ const RESERVED = [
   .map((name) => `  ${name}: {}\n`)
   .join('');
 const stylesheet = parseStylesheet(
-  `stanza-format: 1\nparagraph-styles:\n  body: {}\n  heading-1:\n    numbered: true\n  heading-2:\n    based-on: heading-1\n${RESERVED}table-styles:\n  table: {}\n`,
+  `keimeno-format: 1\nparagraph-styles:\n  body: {}\n  heading-1:\n    numbered: true\n  heading-2:\n    based-on: heading-1\n${RESERVED}table-styles:\n  table: {}\n`,
 ).stylesheet;
 
 const SETTINGS: ProjectSettings = {
@@ -32,7 +32,7 @@ const NEED: RecordType = {
 
 describe('listHeadings', () => {
   it('gives the headings of records no number, as the document does (B-469)', () => {
-    const text = `${FRONT.replace('format: 1', 'format: 3')}<!-- stanza: #rr00000000 records="need" -->\n# Needs\n\n## First\n\n# Rest\n\n## Part\n`;
+    const text = `${FRONT.replace('format: 1', 'format: 3')}<!-- keimeno: #rr00000000 records="need" -->\n# Needs\n\n## First\n\n# Rest\n\n## Part\n`;
     const numbers = (settings: ProjectSettings) =>
       listHeadings(text, { stylesheet, settings }).map((heading) => heading.number);
     expect(numbers({ ...SETTINGS, recordTypes: [NEED] })).toEqual(['1', undefined, '2', '2.1']);

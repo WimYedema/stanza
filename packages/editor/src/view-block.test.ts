@@ -27,19 +27,19 @@ const stylesheet = parseStylesheet(
 
 const SOURCE = [
   '---',
-  'stanza-format: 1',
+  'keimeno-format: 1',
   '---',
   '',
   'Before.',
   '',
-  '<!-- stanza: #v4k8p2m7qa -->',
-  '```stanza-view',
+  '<!-- keimeno: #v4k8p2m7qa -->',
+  '```keimeno-view',
   'data: risks',
   '```',
   '',
 ].join('\n');
 
-const FLOOD: RecordSource = { path: 'risks.stanza.md', nodeId: 'rk7c2m9x4a' };
+const FLOOD: RecordSource = { path: 'risks.k.md', nodeId: 'rk7c2m9x4a' };
 
 const GRID: DrawnView = {
   data: 'risks',
@@ -241,7 +241,7 @@ describe('a view in the editor (ADR 0111)', () => {
     expect(api.getSelectionPath().at(-1)?.kind).toBe('view');
     const { document: back } = api.getDocument();
     expect(serializeDocument(back ?? { meta: { fields: {} }, blocks: [] })).toContain(
-      '```stanza-view\ndata: risks\nfields: [title]\n```',
+      '```keimeno-view\ndata: risks\nfields: [title]\n```',
     );
   });
 

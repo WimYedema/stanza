@@ -25,21 +25,21 @@ const stylesheet = parseStylesheet(
 
 const SOURCE = [
   '---',
-  'stanza-format: 2',
+  'keimeno-format: 2',
   '---',
   '',
   'Text.',
   '',
-  '<!-- stanza: #dddddddddd -->',
+  '<!-- keimeno: #dddddddddd -->',
   '# Design',
   '',
-  '<!-- stanza: #eeeeeeeeee -->',
+  '<!-- keimeno: #eeeeeeeeee -->',
   '## Pumps',
   '',
-  '<!-- stanza: #aaaaaaaaaa -->',
+  '<!-- keimeno: #aaaaaaaaaa -->',
   '![A pump](p.png)',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'The pump house.',
   '',
 ].join('\n');
@@ -115,10 +115,10 @@ describe('typed numbers and keys (ADR 0135)', () => {
     const api = open();
     typeIn(' See figure 1 and section 1.1.');
     use(api.hints()[0]);
-    expect(firstBlock()).toBe('Text. See ![figure](stanza:number:aaaaaaaaaa) and section 1.1.');
+    expect(firstBlock()).toBe('Text. See ![figure](keimeno:number:aaaaaaaaaa) and section 1.1.');
     use(api.hints()[0]);
     expect(firstBlock()).toBe(
-      'Text. See ![figure](stanza:number:aaaaaaaaaa) and section ![number](stanza:number:eeeeeeeeee).',
+      'Text. See ![figure](keimeno:number:aaaaaaaaaa) and section ![number](keimeno:number:eeeeeeeeee).',
     );
     expect(api.hints()).toEqual([]);
   });
@@ -145,19 +145,19 @@ describe('typed numbers and keys (ADR 0135)', () => {
     const parsed = parseDocument(
       [
         '---',
-        'stanza-format: 2',
+        'keimeno-format: 2',
         '---',
         '',
-        '<!-- stanza: #cccccccccc -->',
+        '<!-- keimeno: #cccccccccc -->',
         '| No. | Action |',
         '| --- | --- |',
         '| TB3 | Paint |',
         '| TB4 | After TB3 |',
         '',
-        '<!-- stanza: #ffffffffff -->',
+        '<!-- keimeno: #ffffffffff -->',
         '## B-7: Fix the gate',
         '',
-        '<!-- stanza: #gggggggggg -->',
+        '<!-- keimeno: #gggggggggg -->',
         '## B-8: Paint, after B-7',
         '',
       ].join('\n'),

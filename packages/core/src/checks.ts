@@ -18,7 +18,7 @@ export function isCheckLevel(value: unknown): value is CheckLevel {
 }
 
 /** The file of the baseline, at the root of the project. */
-export const BASELINE_FILE = 'stanza-baseline.yaml';
+export const BASELINE_FILE = 'keimeno-baseline.yaml';
 
 /**
  * What the baseline accepts of one code in one file: the blocks by their IDs, and a count of the

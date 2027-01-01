@@ -29,24 +29,24 @@ const stylesheet = parseStylesheet(
 ).stylesheet;
 
 const TEXT = `---
-stanza-format: 2
+keimeno-format: 2
 title: "Register"
 ---
 
 Some text.
 
-<!-- stanza: #t1abcdefgh type="risk" -->
+<!-- keimeno: #t1abcdefgh type="risk" -->
 | No. | Status | Owner |
 | --- | --- | --- |
 | R-1 | open | Ann |
 | R-2 | wilted | |
 
-<!-- stanza: #f1abcdefgh form="risk" -->
+<!-- keimeno: #f1abcdefgh form="risk" -->
 | No. | R-9 |
 | --- | --- |
 | Status | open |
 
-\`\`\`stanza-view
+\`\`\`keimeno-view
 data: risks
 filter: { status: open }
 \`\`\`
@@ -76,8 +76,8 @@ const SETS: readonly DataSetView[] = [
     hasErrors: true,
     type: { name: 'risk', label: 'Risk', fields: [] },
     records: [
-      { values: {}, source: { path: 'register.stanza.md', nodeId: 't1abcdefgh' } },
-      { values: {}, source: { path: 'register.stanza.md', nodeId: 't1abcdefgh' } },
+      { values: {}, source: { path: 'register.k.md', nodeId: 't1abcdefgh' } },
+      { values: {}, source: { path: 'register.k.md', nodeId: 't1abcdefgh' } },
     ],
   },
 ];
@@ -266,21 +266,21 @@ describe('sectionRecordSection', () => {
     ],
   };
   const BACKLOG = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Backlog"
 ---
 
-<!-- stanza: #g1abcdefgh -->
+<!-- keimeno: #g1abcdefgh -->
 # Data
 
-<!-- stanza: #h1abcdefgh -->
+<!-- keimeno: #h1abcdefgh -->
 ## B-7: First item
 
 - size: M
 
 The text of the first item.
 
-<!-- stanza: #h2abcdefgh -->
+<!-- keimeno: #h2abcdefgh -->
 ## B-8: Second item
 `;
   const ITEMS: readonly DataSetView[] = [
@@ -290,8 +290,8 @@ The text of the first item.
       hasErrors: false,
       type: { name: 'backlog-item', label: 'Backlog item', fields: [] },
       records: [
-        { values: {}, source: { path: 'backlog.stanza.md', nodeId: 'h1abcdefgh' } },
-        { values: {}, source: { path: 'backlog.stanza.md', nodeId: 'h2abcdefgh' } },
+        { values: {}, source: { path: 'backlog.k.md', nodeId: 'h1abcdefgh' } },
+        { values: {}, source: { path: 'backlog.k.md', nodeId: 'h2abcdefgh' } },
       ],
     },
   ];
@@ -395,7 +395,7 @@ The text of the first item.
       .find((each) => each.getAttribute('aria-label') === 'Type of due');
     expect(select?.value).toBe('month');
     expect(text(parts)).toContain(
-      'Add property sets it up for every Backlog item in the file its type is in, stanza.yaml or types/, and saves the file.',
+      'Add property sets it up for every Backlog item in the file its type is in, keimeno.yaml or types/, and saves the file.',
     );
     click(parts, 'Add property due');
     expect(addField).toHaveBeenCalledWith({
@@ -436,26 +436,26 @@ describe('records under headings that say so (ADR 0176)', () => {
   });
   const types = [type('need', 'Need'), type('risk', 'Risk')];
   const NOTE = `---
-stanza-format: 3
+keimeno-format: 3
 ---
 
 # Note
 
-<!-- stanza: #n1abcdefgh records="need" set="needs" -->
+<!-- keimeno: #n1abcdefgh records="need" set="needs" -->
 ## Needs
 
-<!-- stanza: #n2abcdefgh -->
+<!-- keimeno: #n2abcdefgh -->
 ### Sign in once
 
 - size: M
 
-<!-- stanza: #n3abcdefgh records="risk" -->
+<!-- keimeno: #n3abcdefgh records="risk" -->
 ## Risks
 
-<!-- stanza: #n4abcdefgh -->
+<!-- keimeno: #n4abcdefgh -->
 ### Late
 
-<!-- stanza: #n5abcdefgh -->
+<!-- keimeno: #n5abcdefgh -->
 ### Costly
 `;
   const NEEDS: DataSetView = {
@@ -518,7 +518,7 @@ stanza-format: 3
 
 describe('createDataSetSection (ADR 0127)', () => {
   const document = parseDocument(`---
-stanza-format: 1
+keimeno-format: 1
 title: "Garden plans"
 ---
 
@@ -549,7 +549,7 @@ title: "Garden plans"
     const create = vi.fn();
     const parts = createDataSetSection(document, heading, host, create);
     expect(text(parts).join(' ')).toContain(
-      'Sets up the type garden-plans in types/garden-plans.yaml, and its sections and set in stanza.yaml, and saves them. In this document, sets its type to garden-plans, and gives 1 heading an ID, from G-1. 2 sections at level 2 get properties.',
+      'Sets up the type garden-plans in types/garden-plans.yaml, and its sections and set in keimeno.yaml, and saves them. In this document, sets its type to garden-plans, and gives 1 heading an ID, from G-1. 2 sections at level 2 get properties.',
     );
     click(parts, 'Add properties to these sections');
     expect(create).toHaveBeenCalledWith({ name: 'garden-plans', level: 2, prefix: 'G-' });
@@ -588,7 +588,7 @@ describe('ownData (B-363)', () => {
     catalogued: true,
     hasErrors: false,
     type: { name: 'backlog-item', label: 'Backlog item', fields: [] },
-    records: [{ source: { path: 'b.stanza.md', nodeId: 'hd00000001' }, values: {} }],
+    records: [{ source: { path: 'b.k.md', nodeId: 'hd00000001' }, values: {} }],
   } as unknown as DataSetView;
 
   it('opens at the set of the records, else their type, else as it is', () => {

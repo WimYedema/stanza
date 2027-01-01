@@ -26,7 +26,7 @@ import { cellText } from './records.js';
  * column the author chose; Set column types shows it to be changed first.
  */
 
-/** A field of the plan, as `stanza.yaml` will declare it. */
+/** A field of the plan, as `keimeno.yaml` will declare it. */
 export interface PlannedField {
   readonly name: string;
   /** The header as written, which is the label a typed table's header must be (ADR 0108). */

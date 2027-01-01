@@ -49,17 +49,17 @@ const RISKS: DataSetView = {
     {
       key: 'R-1',
       values: { number: 'R-1', title: 'Fire', status: 'open', due: '2027-01-01' },
-      source: { path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a', row: 'R-1' },
+      source: { path: 'documents/risks.k.md', nodeId: 'rk7c2m9x4a', row: 'R-1' },
     },
     {
       key: 'R-2',
       values: { number: 'R-2', title: 'Flood', status: 'open' },
-      source: { path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a', row: 'R-2' },
+      source: { path: 'documents/risks.k.md', nodeId: 'rk7c2m9x4a', row: 'R-2' },
     },
     {
       key: 'R-3',
       values: { number: 'R-3', title: 'Theft', status: 'closed' },
-      source: { path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a', row: 'R-3' },
+      source: { path: 'documents/risks.k.md', nodeId: 'rk7c2m9x4a', row: 'R-3' },
     },
   ],
 };
@@ -118,8 +118,8 @@ function open(...yaml: string[]): void {
     stylesheet,
     document: parseDocument(
       [
-        ...['---', 'stanza-format: 1', '---', '', 'Before.', '', `<!-- stanza: #${VIEW} -->`],
-        ...['```stanza-view', 'data: risks', ...yaml, '```', ''],
+        ...['---', 'keimeno-format: 1', '---', '', 'Before.', '', `<!-- keimeno: #${VIEW} -->`],
+        ...['```keimeno-view', 'data: risks', ...yaml, '```', ''],
       ].join('\n'),
     ).document,
     drawView: drawer(),
@@ -201,7 +201,7 @@ function written(answer: Partial<Extract<RecordValueOutcome, { outcome: 'changed
   has(record.key, field, value);
   unlocked.answered(request, {
     outcome: 'changed',
-    path: 'documents/risks.stanza.md',
+    path: 'documents/risks.k.md',
     own: false,
     saved: true,
     was: seen,
@@ -230,8 +230,8 @@ describe('unlocking a view (ADR 0191)', () => {
       set: 'risks',
       view: VIEW,
       places: [
-        { kind: 'view', path: 'documents/plan.stanza.md', nodeId: 'ab12cd34ef', name: 'Open' },
-        { kind: 'reference', path: 'documents/plan.stanza.md' },
+        { kind: 'view', path: 'documents/plan.k.md', nodeId: 'ab12cd34ef', name: 'Open' },
+        { kind: 'reference', path: 'documents/plan.k.md' },
       ],
     });
     expect(heard).toContain(
@@ -239,13 +239,13 @@ describe('unlocking a view (ADR 0191)', () => {
     );
     button('2 other places')?.click();
     expect(all('.stanza-view-bar li').map((each) => each.textContent)).toEqual([
-      'The table "Open" in documents/plan.stanza.md',
-      'Text in documents/plan.stanza.md',
+      'The table "Open" in documents/plan.k.md',
+      'Text in documents/plan.k.md',
     ]);
-    button('The table "Open" in documents/plan.stanza.md')?.click();
+    button('The table "Open" in documents/plan.k.md')?.click();
     expect(sent.at(-1)).toEqual({
       type: 'open-record',
-      path: 'documents/plan.stanza.md',
+      path: 'documents/plan.k.md',
       nodeId: 'ab12cd34ef',
     });
   });
@@ -325,7 +325,7 @@ describe('the cells of an unlocked view', () => {
     });
     expect(all('td[aria-busy]').map((each) => each.textContent)).toEqual(['open']);
     written();
-    expect(note()).toBe('Changed Status of R-3 in risks.stanza.md.');
+    expect(note()).toBe('Changed Status of R-3 in risks.k.md.');
     expect(heard.at(-1)).toBe(note());
     expect(active()).toBe('open');
     button('Open')?.click();
@@ -405,9 +405,7 @@ describe('the cells of an unlocked view', () => {
     type('Smoke');
     press('Enter');
     written({ saved: false });
-    expect(note()).toBe(
-      'Changed Title of R-1 in risks.stanza.md. Not saved yet: it has other changes.',
-    );
+    expect(note()).toBe('Changed Title of R-1 in risks.k.md. Not saved yet: it has other changes.');
   });
 });
 
@@ -499,7 +497,7 @@ describe('undo in an unlocked view', () => {
     press('y', { ctrlKey: true });
     expect(asked()).toMatchObject({ value: 'Smoke', seen: 'Fire' });
     written();
-    expect(note()).toBe('Changed Title of R-1 in risks.stanza.md.');
+    expect(note()).toBe('Changed Title of R-1 in risks.k.md.');
     button('Undo')?.click();
     expect(asked()).toMatchObject({ value: 'Fire', undo: true });
   });

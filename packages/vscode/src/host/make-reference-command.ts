@@ -18,7 +18,7 @@ function registerOnDocument(
   return vscode.commands.registerCommand(command, () => {
     const file = activeFile();
     if (file === undefined || !file.path.endsWith(DOCUMENT_SUFFIX)) {
-      void vscode.window.showErrorMessage('Stanza: open a Stanza document (.stanza.md) first.');
+      void vscode.window.showErrorMessage('Stanza: open a Stanza document (.k.md) first.');
       return;
     }
     request(file);

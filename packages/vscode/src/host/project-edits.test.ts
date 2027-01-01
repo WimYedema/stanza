@@ -12,15 +12,15 @@ vi.mock('vscode', async () => {
 
 const ROOT = '/w/p';
 const root = vscode.Uri.file(ROOT);
-const PROJECT = 'stanza-format: 1\nstylesheet: styles/default.yaml\n';
+const PROJECT = 'keimeno-format: 1\nstylesheet: styles/default.yaml\n';
 const TYPE = 'label: Pump\nfields:\n  name: { type: text }\n  flow: { type: number }\n';
 
 const TEXT = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Pumps"
 ---
 
-<!-- stanza: #aaaaaaaaa1 type="pump" -->
+<!-- keimeno: #aaaaaaaaa1 type="pump" -->
 | Name | Flow | key |
 | --- | --- | --- |
 | P1 | 4 | k1 |
@@ -60,8 +60,8 @@ const filed = ({ before, files }: WrittenEdit): FollowedEdit =>
 
 beforeEach(() => {
   reset(
-    { [`${ROOT}/stanza.yaml`]: PROJECT, [`${ROOT}/types/pump.yaml`]: TYPE },
-    `${ROOT}/documents/pumps.stanza.md`,
+    { [`${ROOT}/keimeno.yaml`]: PROJECT, [`${ROOT}/types/pump.yaml`]: TYPE },
+    `${ROOT}/documents/pumps.k.md`,
     TEXT,
   );
 });
@@ -101,20 +101,20 @@ describe('+ Column on a table of data (ADR 0160)', () => {
 
 describe('properties for the sections under a heading (ADR 0177)', () => {
   const NOTE = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Note"
 ---
 
-<!-- stanza: #tt00000000 -->
+<!-- keimeno: #tt00000000 -->
 # Note
 
-<!-- stanza: #rr00000000 -->
+<!-- keimeno: #rr00000000 -->
 ## Requirements
 
-<!-- stanza: #ff00000001 -->
+<!-- keimeno: #ff00000001 -->
 ### REQ-1: Single sign-on
 
-<!-- stanza: #ff00000002 -->
+<!-- keimeno: #ff00000002 -->
 ### Audit log
 `;
   const typing: SectionTyping = {
@@ -175,7 +175,7 @@ title: "Note"
 
   it('writes nothing for a heading that is gone, or whose sections have properties', async () => {
     const before = [...world.files.keys()];
-    const made = NOTE.replace('stanza-format: 1', 'stanza-format: 3').replace(
+    const made = NOTE.replace('keimeno-format: 1', 'keimeno-format: 3').replace(
       '#rr00000000 -->',
       '#rr00000000 records="pump" -->',
     );

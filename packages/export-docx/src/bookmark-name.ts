@@ -5,7 +5,7 @@ import type { NodeId } from '@stanza/core';
  * not show one for every block. The prefix also keeps a name from starting with a digit, as an ID
  * can.
  */
-export const BOOKMARK_PREFIX = '_stanza_';
+export const BOOKMARK_PREFIX = '_keimeno_';
 
 /**
  * The bookmark that the entry of a table of contents or of a list of figures or tables links to,

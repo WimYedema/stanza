@@ -76,12 +76,12 @@ describe('document properties', () => {
       fields: new Map([['doc-no', { type: 'string', required: true, label: 'Document number' }]]),
     });
     expect(property(root, 'authors').closest('section')?.textContent).toContain(
-      'From stanza.yaml defaults',
+      'From keimeno.yaml defaults',
     );
     expect(property(root, 'page-template').textContent).toContain('letter');
     expect(property(root, 'doc-no').textContent).toContain('Document number (required)');
     expect(root.textContent).toContain('The field "doc-no" is required');
-    expect(root.textContent).toContain('stanza-format: 1');
+    expect(root.textContent).toContain('keimeno-format: 1');
     expect(root.textContent).toContain('revision: given by the build');
     // Generated values are drawn content (ADR 0115), without a heading of their own.
     expect(root.querySelectorAll('.drawn-value')).toHaveLength(2);
@@ -142,7 +142,7 @@ describe('document properties', () => {
     const { root, panel, apply, openProject } = open();
     panel.update({ fields: new Map([['tags', { type: 'list', required: false }]]) });
     button(property(root, 'tags'), 'Add tags').click();
-    for (const name of ['bad Name', 'stanza-format', 'title', 'tags']) {
+    for (const name of ['bad Name', 'keimeno-format', 'title', 'tags']) {
       edit(root, 'Custom property name', name);
       button(root, 'Add custom property').click();
       expect(button(root, 'Apply').disabled).toBe(false);

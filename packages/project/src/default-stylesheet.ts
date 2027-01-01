@@ -4,7 +4,7 @@
  * block; a second template, page-cover, adds the classic cover (ADR 0144). It is text so
  * that it can be edited by hand, and its comments say where to start.
  */
-export const DEFAULT_STYLESHEET = `stanza-format: 1
+export const DEFAULT_STYLESHEET = `keimeno-format: 1
 
 # Colors and fonts are named here once, and the styles below refer to them by name.
 tokens:
@@ -273,47 +273,47 @@ page-templates:
     margins: { top: 72, right: 72, bottom: 72, left: 72 }
     header:
       style: header-footer
-      left: '[](stanza:title)'
+      left: '[](keimeno:title)'
     footer:
       style: header-footer
-      right: 'Page [1](stanza:page) of [1](stanza:pages)'
+      right: 'Page [1](keimeno:page) of [1](keimeno:pages)'
     title-block:
       - style: title
-        text: '[Untitled](stanza:title)'
+        text: '[Untitled](keimeno:title)'
       - style: title-meta
-        text: '[](stanza:authors)'
+        text: '[](keimeno:authors)'
   page-cover:
     size: A4
     margins: { top: 72, right: 72, bottom: 72, left: 72 }
     header:
       style: header-footer
-      left: '[](stanza:title)'
+      left: '[](keimeno:title)'
     footer:
       style: header-footer
-      right: 'Page [1](stanza:page) of [1](stanza:pages)'
+      right: 'Page [1](keimeno:page) of [1](keimeno:pages)'
     title-block:
       - style: title
-        text: '[Untitled](stanza:title)'
+        text: '[Untitled](keimeno:title)'
       - style: title-meta
-        text: '[](stanza:authors)'
+        text: '[](keimeno:authors)'
     cover:
       rows:
         - height: 1fr
         - height: 2fr
           content:
             - style: cover-title-centre
-              text: '[Untitled](stanza:title)'
+              text: '[Untitled](keimeno:title)'
             - style: cover-subtitle-centre
-              text: '[](stanza:field:subtitle)'
+              text: '[](keimeno:field:subtitle)'
         - height: 2fr
           content:
             - style: cover-meta-centre
-              text: '[](stanza:authors)'
+              text: '[](keimeno:authors)'
         - height: 1fr
           valign: bottom
           content:
             - style: cover-meta-centre
-              text: '[](stanza:field:date)'
+              text: '[](keimeno:field:date)'
 
 table-of-contents:
   page-numbers: true

@@ -14,7 +14,7 @@ const stylesheet = parseStylesheet(
 
 const TIMESTAMP = new Date('2026-03-04T05:06:07Z');
 const SOURCE =
-  '---\r\nstanza-format: 1\r\n---\r\n\r\n<!-- stanza: #k7m2q9x4zb -->\r\n# Tom & Jerry <3\r\n\r\nText.\r\n';
+  '---\r\nkeimeno-format: 1\r\n---\r\n\r\n<!-- keimeno: #k7m2q9x4zb -->\r\n# Tom & Jerry <3\r\n\r\nText.\r\n';
 const COMMIT = '5f7f366e19d69c26fd4fda1e2fc08e0747b883b1';
 
 async function exported(source?: SourceStamp) {
@@ -44,7 +44,7 @@ function properties(xml: string): Record<string, string> {
 
 describe('the revision stamp (ADR 0084)', () => {
   const stamp: SourceStamp = {
-    path: 'documents/tom.stanza.md',
+    path: 'documents/tom.k.md',
     text: SOURCE,
     revision: { commit: COMMIT, dirty: false },
   };
@@ -52,31 +52,31 @@ describe('the revision stamp (ADR 0084)', () => {
   it('writes the document, commit, dirty flag and content hash as custom file properties', async () => {
     const { part } = await exported(stamp);
     expect(properties(part('docProps/custom.xml'))).toEqual({
-      'stanza-document': 'documents/tom.stanza.md',
-      'stanza-commit': COMMIT,
-      'stanza-dirty': 'false',
-      'stanza-content-hash': contentHash(SOURCE),
+      'keimeno-document': 'documents/tom.k.md',
+      'keimeno-commit': COMMIT,
+      'keimeno-dirty': 'false',
+      'keimeno-content-hash': contentHash(SOURCE),
     });
   });
 
   it('leaves the commit and the dirty flag out when the host knows no revision', async () => {
     const { part } = await exported({ path: stamp.path, text: SOURCE });
     expect(Object.keys(properties(part('docProps/custom.xml')))).toEqual([
-      'stanza-document',
-      'stanza-content-hash',
+      'keimeno-document',
+      'keimeno-content-hash',
     ]);
   });
 
   it('embeds the source, with normalised line endings, as a custom XML part of the document', async () => {
     const { part } = await exported(stamp);
     const item = part('customXml/item1.xml');
-    expect(item).toContain('<source xmlns="urn:stanza:source:1" path="documents/tom.stanza.md"');
+    expect(item).toContain('<source xmlns="urn:keimeno:source:1" path="documents/tom.k.md"');
     expect(item).toContain(`hash="${contentHash(SOURCE)}"`);
     const text = /<source [^>]*>([\s\S]*)<\/source>/.exec(item)?.[1] ?? '';
     const decoded = text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     expect(decoded).toBe(SOURCE.replace(/\r\n/g, '\n'));
 
-    expect(part('customXml/itemProps1.xml')).toContain('ds:uri="urn:stanza:source:1"');
+    expect(part('customXml/itemProps1.xml')).toContain('ds:uri="urn:keimeno:source:1"');
     expect(part('customXml/_rels/item1.xml.rels')).toContain('Target="itemProps1.xml"');
     expect(part('word/_rels/document.xml.rels')).toMatch(
       /<Relationship Id="rId\d+" Type="[^"]*\/relationships\/customXml" Target="..\/customXml\/item1.xml"\/>/,

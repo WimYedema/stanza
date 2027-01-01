@@ -22,7 +22,7 @@ import {
 
 const TEXT: RecordFieldType = { kind: 'text' };
 
-/** The kind of the `stanza-view` block (ADR 0111). */
+/** The kind of the `keimeno-view` block (ADR 0111). */
 export const VIEW_STANZA_KIND = 'view';
 
 export type ViewLayout = 'grid' | 'key-value';
@@ -123,7 +123,7 @@ function readGroup(
 }
 
 /**
- * Reads the body of a `stanza-view` block, as `format` parsed it from YAML. A property that is
+ * Reads the body of a `keimeno-view` block, as `format` parsed it from YAML. A property that is
  * wrong is an `invalid-view` error and is left out; without `data` there is no view.
  */
 export function readView(body: unknown): {

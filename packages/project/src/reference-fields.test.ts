@@ -7,10 +7,10 @@ import { exampleProject, memoryStorage } from './memory-storage.testing.js';
 
 /** Reference fields of records in sections hold keys, drawn as links (ADR 0142, issue #70). */
 
-const SETTINGS = `stanza-format: 1
+const SETTINGS = `keimeno-format: 1
 stylesheet: styles/default.yaml
 documents:
-  - documents/model.stanza.md
+  - documents/model.k.md
 record-types:
   boundary:
     key: id
@@ -27,35 +27,35 @@ document-types:
   model:
     records: { type: scenario, level: 2, heading: '{id}: {title}' }
 data:
-  boundaries: { source: 'documents/model.stanza.md#tb00000001' }
+  boundaries: { source: 'documents/model.k.md#tb00000001' }
   scenarios: { sections: [model] }
 `;
 
 const MODEL = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Reference repro"
 type: "model"
 ---
 
-<!-- stanza: #hd00000001 -->
+<!-- keimeno: #hd00000001 -->
 # Boundaries
 
-<!-- stanza: #tb00000001 type="boundary" -->
+<!-- keimeno: #tb00000001 type="boundary" -->
 | ID | Name |
 | --- | --- |
 | TB1 | Public interface |
 | TB2 | Data store |
 | TB3 | Admin console |
 
-<!-- stanza: #hd00000002 -->
+<!-- keimeno: #hd00000002 -->
 # Scenarios
 
-<!-- stanza: #sc00000001 -->
+<!-- keimeno: #sc00000001 -->
 ## S1: Written as a link
 
 - boundaries: [TB1](#tb00000001/TB1)
 
-<!-- stanza: #sc00000002 -->
+<!-- keimeno: #sc00000002 -->
 ## S2: Written as keys
 
 - boundaries: TB2, TB1
@@ -64,10 +64,10 @@ type: "model"
 function project() {
   const kept = Object.fromEntries(
     Object.entries(exampleProject()).filter(
-      ([path]) => !path.endsWith('.stanza.md') && path !== 'stanza.yaml',
+      ([path]) => !path.endsWith('.k.md') && path !== 'keimeno.yaml',
     ),
   );
-  return memoryStorage({ ...kept, 'stanza.yaml': SETTINGS, 'documents/model.stanza.md': MODEL });
+  return memoryStorage({ ...kept, 'keimeno.yaml': SETTINGS, 'documents/model.k.md': MODEL });
 }
 
 describe('reference fields of records in sections (ADR 0142)', () => {
@@ -89,7 +89,7 @@ describe('reference fields of records in sections (ADR 0142)', () => {
       ] ?? new Uint8Array(),
     );
     // The row bookmarks, named with or without the leading underscore of ADR 0140.
-    const bookmarks = [...xml.matchAll(/w:name="(_?stanza_tb00000001_[0-9a-f]{8})"/g)].map(
+    const bookmarks = [...xml.matchAll(/w:name="(_?keimeno_tb00000001_[0-9a-f]{8})"/g)].map(
       ([, name]) => name ?? '',
     );
     // TB1 and TB2 are named by a field; TB3 by none.
@@ -107,8 +107,8 @@ describe('reference fields of records in sections (ADR 0142)', () => {
 
   it('are written as keys by stanza format', async () => {
     const storage = project();
-    await formatProject(storage, { check: false, files: ['documents/model.stanza.md'] });
-    const text = storage.texts.get('documents/model.stanza.md') ?? '';
+    await formatProject(storage, { check: false, files: ['documents/model.k.md'] });
+    const text = storage.texts.get('documents/model.k.md') ?? '';
     expect(text).toContain('- boundaries: TB1\n');
     expect(text).not.toContain('](#tb00000001/TB1)');
     expect(text).toContain('- boundaries: TB2, TB1\n');

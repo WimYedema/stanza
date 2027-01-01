@@ -27,7 +27,7 @@ describe('projectImages', () => {
       3,
       ...new Array<number>(12).fill(0),
     ]);
-    const storage = memoryStorage({ 'stanza.yaml': '', 'notes.png': 'not an image' }, [], {
+    const storage = memoryStorage({ 'keimeno.yaml': '', 'notes.png': 'not an image' }, [], {
       'assets/z.png': png(5),
       'assets/a.jpg': jpeg,
       'node_modules/x.png': png(1),

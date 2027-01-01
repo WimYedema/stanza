@@ -6,7 +6,7 @@ import type { SectionChange, SectionDraft } from '../shared/data-protocol.js';
 import { dataModel } from './data-model.js';
 import { sectionDeclaration, sectionEffect, sectionSteps } from './section-change.js';
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'Notes'
 stylesheet: 'house.yaml'
 record-types:
@@ -28,7 +28,7 @@ document-types:
 `;
 
 const document = (number: string, body: string): string =>
-  `---\nstanza-format: 1\ntitle: "Note ${number}"\ntype: "note"\nnumber: "${number}"\n---\n\n${body}`;
+  `---\nkeimeno-format: 1\ntitle: "Note ${number}"\ntype: "note"\nnumber: "${number}"\n---\n\n${body}`;
 
 const STYLESHEET = readFileSync(
   new URL('../../../../examples/risk-register/styles/register.yaml', import.meta.url),
@@ -36,17 +36,14 @@ const STYLESHEET = readFileSync(
 );
 
 const FILES: Readonly<Record<string, string>> = {
-  'stanza.yaml': PROJECT,
+  'keimeno.yaml': PROJECT,
   'house.yaml': STYLESHEET,
   // Fits its type.
-  'N-01-a.stanza.md': document('N-01', '## Context\n\nWhy.\n\n## Outcome\n\nDone.\n'),
+  'N-01-a.k.md': document('N-01', '## Context\n\nWhy.\n\n## Outcome\n\nDone.\n'),
   // Has no Outcome, and a code block in its Context.
-  'N-02-b.stanza.md': document(
-    'N-02',
-    '## Context\n\n<!-- stanza: #cd00000001 -->\n```\ncode\n```\n',
-  ),
+  'N-02-b.k.md': document('N-02', '## Context\n\n<!-- keimeno: #cd00000001 -->\n```\ncode\n```\n'),
   // Another type: never counted.
-  'other.stanza.md': '---\nstanza-format: 1\ntitle: "Other"\n---\n\n## Outcome\n',
+  'other.k.md': '---\nkeimeno-format: 1\ntitle: "Other"\n---\n\n## Outcome\n',
 };
 
 const storage = (files: Readonly<Record<string, string>>): ProjectStorage => ({
@@ -138,7 +135,7 @@ describe('the document types in the model', () => {
       sequence: 'N-00',
       nextKey: 'N-03',
       fileName: '{number}-{title}',
-      example: 'N-03-a-new-document.stanza.md',
+      example: 'N-03-a-new-document.k.md',
       documents: 2,
     });
   });
@@ -154,22 +151,22 @@ describe('the document types in the model', () => {
     expect(note?.sections[1]?.content).toEqual([{ kind: 'typed-table', recordType: 'action' }]);
     expect(note?.sections[0]?.breaks).toEqual([
       {
-        path: 'N-02-b.stanza.md',
-        source: { path: 'N-02-b.stanza.md', nodeId: 'cd00000001' },
+        path: 'N-02-b.k.md',
+        source: { path: 'N-02-b.k.md', nodeId: 'cd00000001' },
         problems: ['The section "Context" holds paragraphs and lists, not a code block.'],
         state: 'shown',
       },
     ]);
     expect(note?.sections[1]?.breaks).toEqual([]);
     expect(note?.sections[2]?.breaks.map((each) => [each.path, each.state])).toEqual([
-      ['N-02-b.stanza.md', 'shown'],
+      ['N-02-b.k.md', 'shown'],
     ]);
   });
 
   it('marks a document whose problem the baseline accepts', async () => {
     const project = await load({
       ...FILES,
-      'stanza-baseline.yaml': 'N-02-b.stanza.md:\n  missing-section: 1\n',
+      'keimeno-baseline.yaml': 'N-02-b.k.md:\n  missing-section: 1\n',
     });
     const [note] = modelOf(project).documentTypes;
     expect(note?.sections[2]?.breaks[0]?.state).toBe('accepted');
@@ -191,7 +188,7 @@ describe('sectionEffect', () => {
     );
     expect(breaks.breaks).toEqual([
       {
-        path: 'N-01-a.stanza.md',
+        path: 'N-01-a.k.md',
         problems: ['A document of the type note has the section "Context" at level 3.'],
       },
     ]);
@@ -221,7 +218,7 @@ describe('sectionEffect', () => {
   it('gives a document that only lacks the section as coming to fit when it is optional', async () => {
     const project = await load({
       ...FILES,
-      'N-02-b.stanza.md': document('N-02', '## Context\n\nWhy.\n'),
+      'N-02-b.k.md': document('N-02', '## Context\n\nWhy.\n'),
     });
     expect(
       sectionEffect(
@@ -231,10 +228,10 @@ describe('sectionEffect', () => {
         2,
         set({ ...OUTCOME, required: false }),
       ),
-    ).toEqual({ breaks: [], fits: ['N-02-b.stanza.md'] });
+    ).toEqual({ breaks: [], fits: ['N-02-b.k.md'] });
   });
 
-  it('refuses a heading that the type has already at that level, as stanza.yaml would be invalid', async () => {
+  it('refuses a heading that the type has already at that level, as keimeno.yaml would be invalid', async () => {
     const project = await load();
     const effect = sectionEffect(
       { project: PROJECT, types: new Map() },
@@ -260,7 +257,7 @@ describe('sectionEffect', () => {
     ).toEqual({
       breaks: [
         {
-          path: 'N-01-a.stanza.md',
+          path: 'N-01-a.k.md',
           problems: [
             'The section "Outcome" comes before "Context" in a document of the type note.',
           ],

@@ -1,8 +1,8 @@
 import type { ProjectDiagnostic } from './diagnostics.js';
 import type { ProjectStorage } from './storage.js';
 
-export const PROJECT_FILE = 'stanza.yaml';
-export const DOCUMENT_SUFFIX = '.stanza.md';
+export const PROJECT_FILE = 'keimeno.yaml';
+export const DOCUMENT_SUFFIX = '.k.md';
 
 /** The text of a file, or a `file-unreadable` diagnostic in its place. */
 export async function readText(

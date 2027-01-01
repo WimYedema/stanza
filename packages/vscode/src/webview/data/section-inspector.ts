@@ -316,7 +316,7 @@ export function sectionInspector(
 
   if (changed) {
     root.append(...sectionEffectSection(effect, actions));
-    const keep = button('Keep the change', 'Write the change to stanza.yaml', actions.keep);
+    const keep = button('Keep the change', 'Write the change to keimeno.yaml', actions.keep);
     keep.disabled = effect === undefined || effect.refused !== undefined;
     const row = el('div', 'actions');
     row.append(keep, button('Cancel', 'Leave the section as it is', actions.cancel));

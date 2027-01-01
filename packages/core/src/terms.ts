@@ -1,6 +1,6 @@
 /**
  * The terms of a project and the glossary of a document (ADR 0158): the set that `terms` names in
- * `stanza.yaml`, what its record type must have, and the terms that a document refers to.
+ * `keimeno.yaml`, what its record type must have, and the terms that a document refers to.
  */
 import type { Diagnostic } from './diagnostic.js';
 import {
@@ -29,12 +29,12 @@ export const TERM_RECORD_TYPE = 'term';
 
 /**
  * The front matter of a terms document (ADR 0159), `holds: terms`: it holds the list of terms, and
- * is checked and never built; its tables are written as a `stanza-table` and kept sorted by term.
+ * is checked and never built; its tables are written as a `keimeno-table` and kept sorted by term.
  */
 export const HOLDS_FIELD = 'holds';
 export const TERMS_HOLDS = 'terms';
 /** The file and the title of the terms document that the first Define term makes. */
-export const TERMS_DOCUMENT_FILE = 'terms.stanza.md';
+export const TERMS_DOCUMENT_FILE = 'terms.k.md';
 export const TERMS_DOCUMENT_TITLE = 'Terms';
 
 /** Whether a document is a terms document (ADR 0159). */
@@ -80,7 +80,7 @@ export function termTypeProblems(type: RecordType): readonly string[] {
 }
 
 /**
- * Checks `terms` in `stanza.yaml` (ADR 0158) where the catalogue names its set with a record type:
+ * Checks `terms` in `keimeno.yaml` (ADR 0158) where the catalogue names its set with a record type:
  * the type has what a term needs. Whether the set is there at all, and the type of a set that a
  * table names, are checked when the sets are read.
  */

@@ -22,15 +22,15 @@ const stylesheet = parseStylesheet(
 
 const SOURCE = [
   '---',
-  'stanza-format: 2',
+  'keimeno-format: 2',
   '---',
   '',
   'Before.',
   '',
-  '<!-- stanza: #k7m2q9x4zb size="half" -->',
+  '<!-- keimeno: #k7m2q9x4zb size="half" -->',
   '![Three tanks](../assets/pump.png)',
   '',
-  '<!-- stanza: #b2c3d4e5f6 decorative="true" -->',
+  '<!-- keimeno: #b2c3d4e5f6 decorative="true" -->',
   '![](../assets/rule.png)',
   '',
 ].join('\n');
@@ -111,10 +111,10 @@ describe('a figure in the editor (ADR 0102)', () => {
 describe('the panel under a diagram (item 268)', () => {
   const DIAGRAM = [
     '---',
-    'stanza-format: 2',
+    'keimeno-format: 2',
     '---',
     '',
-    '<!-- stanza: #p4c8w2m7ra alt="From A to B" -->',
+    '<!-- keimeno: #p4c8w2m7ra alt="From A to B" -->',
     '```mermaid',
     'flowchart LR',
     '  A --> B',

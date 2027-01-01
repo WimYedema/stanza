@@ -109,7 +109,7 @@ export function createCoverEditor(
     el(
       'p',
       'hint',
-      'A list from the top, rows from top to bottom, or a grid of areas. Heights are points, shares such as 2fr, or empty to grow with the content. Values the program fills in are links, such as [](stanza:title).',
+      'A list from the top, rows from top to bottom, or a grid of areas. Heights are points, shares such as 2fr, or empty to grow with the content. Values the program fills in are links, such as [](keimeno:title).',
     ),
     coverRoot,
   );

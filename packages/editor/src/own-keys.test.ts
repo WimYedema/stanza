@@ -20,9 +20,9 @@ const NOTE: RecordType = {
   ],
 };
 
-const FRONT = '---\nstanza-format: 1\n---\n\n';
+const FRONT = '---\nkeimeno-format: 1\n---\n\n';
 const TABLE = [
-  '<!-- stanza: #tb00000001 type="note" -->',
+  '<!-- keimeno: #tb00000001 type="note" -->',
   '| Name | Size | key |',
   '| --- | --- | --- |',
   '| Fire | 3 | k7m2q9x4zb |',

@@ -3,10 +3,10 @@ import { loadProject } from './load.js';
 import { exampleProject, memoryStorage } from './memory-storage.testing.js';
 import { recordTypeUses } from './type-uses.js';
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 stylesheet: styles/default.yaml
 documents:
-  - documents/a.stanza.md
+  - documents/a.k.md
 record-types:
   pump:
     fields:
@@ -20,11 +20,11 @@ record-types:
 `;
 
 const A = `---
-stanza-format: 1
+keimeno-format: 1
 title: "A"
 ---
 
-<!-- stanza: #aaaaaaaaa1 type="pump" -->
+<!-- keimeno: #aaaaaaaaa1 type="pump" -->
 | Name | key |
 | --- | --- |
 | P1 | k1 |
@@ -34,15 +34,15 @@ describe('recordTypeUses (B-441)', () => {
   it('finds the tables and the fields that use a type, and none for a type nothing uses', async () => {
     const kept = Object.fromEntries(
       Object.entries(exampleProject()).filter(
-        ([path]) => !path.endsWith('.stanza.md') && path !== 'stanza.yaml',
+        ([path]) => !path.endsWith('.k.md') && path !== 'keimeno.yaml',
       ),
     );
     const loaded = await loadProject(
-      memoryStorage({ ...kept, 'stanza.yaml': PROJECT, 'documents/a.stanza.md': A }),
+      memoryStorage({ ...kept, 'keimeno.yaml': PROJECT, 'documents/a.k.md': A }),
     );
     expect(recordTypeUses(loaded, 'pump')).toEqual([
-      { path: 'documents/a.stanza.md', what: 'table' },
-      { path: 'stanza.yaml', what: 'reference' },
+      { path: 'documents/a.k.md', what: 'table' },
+      { path: 'keimeno.yaml', what: 'reference' },
     ]);
     expect(recordTypeUses(loaded, 'unused')).toEqual([]);
   });

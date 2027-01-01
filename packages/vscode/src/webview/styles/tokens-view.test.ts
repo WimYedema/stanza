@@ -5,7 +5,7 @@ import type { Entry } from './families.js';
 import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { createTokensView, type TokensView } from './tokens-view.js';
 
-const SOURCE = `stanza-format: 1
+const SOURCE = `keimeno-format: 1
 tokens:
   colors:
     ink: '#1F2328'

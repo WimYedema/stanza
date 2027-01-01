@@ -4,7 +4,7 @@ import { parseStylesheet } from '@stanza/format';
 import type { StyleKind, StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { createAddForm, type AddForm } from './add.js';
 
-const SOURCE = `stanza-format: 1
+const SOURCE = `keimeno-format: 1
 paragraph-styles:
   body: {}
   note: { based-on: body }

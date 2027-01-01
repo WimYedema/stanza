@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parseDocument } from '@stanza/format';
+import { migrateLegacyDocument, parseDocument } from '@stanza/format';
 import { memoryStorage } from './memory-storage.testing.js';
 import { pullReview } from './review-pull.js';
 import {
@@ -16,14 +16,16 @@ import {
 } from './review-threads.js';
 
 const FIXTURES = new URL('../../import-docx/fixtures/review-round-trip/', import.meta.url);
-const SOURCE = readFileSync(new URL('0002-host-and-dependencies.stanza.md', FIXTURES), 'utf8');
-const REVIEWED = 'documents/0002-host-and-dependencies.stanza.md';
+/** The document as it was when the files were made, before the format was named Keimeno (ADR 0208). */
+const OLD_SOURCE = readFileSync(new URL('0002-host-and-dependencies.stanza.md', FIXTURES), 'utf8');
+const SOURCE = migrateLegacyDocument(OLD_SOURCE).text;
+const REVIEWED = 'documents/0002-host-and-dependencies.k.md';
 
 let counter = 0;
 /** A review document as `review pull` writes it for a fixture (ADR 0084). */
 async function pulled(name: string): Promise<{ path: string; text: string }> {
   const storage = memoryStorage({
-    'stanza.yaml': "stanza-format: 1\ntitle: 'Review test'\nstylesheet: 'styles/default.yaml'\n",
+    'keimeno.yaml': "keimeno-format: 1\ntitle: 'Review test'\nstylesheet: 'styles/default.yaml'\n",
     'styles/default.yaml': readFileSync(
       new URL('../../../docs/styles/default.yaml', import.meta.url),
       'utf8',
@@ -81,7 +83,7 @@ describe('reviewThreads (ADR 0086)', () => {
     const { path, text } = await pulled('stamped-desktop-then-web.docx');
     const threads = reviewThreads(path, parseDocument(text).document);
     expect(threads.every((t) => t.comments.length > 0)).toBe(true);
-    const edited = `${text}\n<!-- stanza: #zzzzzzzzzz -->\n## Changed text\n\nUnder [Host](../${REVIEWED}#vkpazyqv7x).\n\nStatus: open. Changed in the file, not applied.\n\n**Was:** One.\n\n**Is now:** Two.\n`;
+    const edited = `${text}\n<!-- keimeno: #zzzzzzzzzz -->\n## Changed text\n\nUnder [Host](../${REVIEWED}#vkpazyqv7x).\n\nStatus: open. Changed in the file, not applied.\n\n**Was:** One.\n\n**Is now:** Two.\n`;
     const change = reviewThreads(path, parseDocument(edited).document).at(-1);
     expect(change).toMatchObject({
       title: 'Changed text',
@@ -96,10 +98,10 @@ describe('reviewThreads (ADR 0086)', () => {
 
   it('keeps what it can read of a thread the author rewrote', () => {
     const text =
-      '---\nstanza-format: 1\nreviews: "documents/a.stanza.md"\n---\n\n<!-- stanza: #k7m2q9x4zb -->\n## Something\n\nI rewrote this sentence by hand.\n';
-    expect(reviewThreads('reviews/a.stanza.md', parseDocument(text).document)).toEqual([
+      '---\nkeimeno-format: 1\nreviews: "documents/a.k.md"\n---\n\n<!-- keimeno: #k7m2q9x4zb -->\n## Something\n\nI rewrote this sentence by hand.\n';
+    expect(reviewThreads('reviews/a.k.md', parseDocument(text).document)).toEqual([
       {
-        review: 'reviews/a.stanza.md',
+        review: 'reviews/a.k.md',
         headingId: 'k7m2q9x4zb',
         title: 'Something',
         status: 'open',
@@ -145,7 +147,7 @@ describe('threadStatusEdit (ADR 0086)', () => {
     const [first] = reviewThreads('r', parseDocument(text).document);
     expect(threadStatusEdit(text, first?.headingId ?? ('' as never), 'open')).toBeUndefined();
     expect(threadStatusEdit(text, 'zzzzzzzzzz' as never, 'resolved')).toBeUndefined();
-    const withoutStatus = '<!-- stanza: #k7m2q9x4zb -->\n## A\n\nText.\n\n## B\n\nStatus: open.\n';
+    const withoutStatus = '<!-- keimeno: #k7m2q9x4zb -->\n## A\n\nText.\n\n## B\n\nStatus: open.\n';
     expect(threadStatusEdit(withoutStatus, 'k7m2q9x4zb' as never, 'resolved')).toBeUndefined();
   });
 });
@@ -269,7 +271,7 @@ describe('latestThreads (ADR 0086)', () => {
     const first = await pulled('web-replies-resolved-reaction.docx');
     const second = await pulled('web-replies-resolved-reaction.docx');
     // In one project the second pull gets a number, as with `review pull` run twice.
-    const secondPath = second.path.replace(/\.stanza\.md$/, '-2.stanza.md');
+    const secondPath = second.path.replace(/\.k\.md$/, '-2.k.md');
     const all = [
       ...reviewThreads(first.path, parseDocument(first.text).document),
       ...reviewThreads(secondPath, parseDocument(second.text).document),
@@ -280,13 +282,13 @@ describe('latestThreads (ADR 0086)', () => {
   });
 
   it('keeps the copy with the latest comment, in the place of the first copy', () => {
-    const old = thread('reviews/a-2026-11-20.stanza.md', 'AAAAAAAA', ['2026-11-20 10:00 UTC']);
-    const other = thread('reviews/a-2026-11-20.stanza.md', 'BBBBBBBB', ['2026-11-20 11:00 UTC']);
-    const replied = thread('reviews/a-2026-11-18.stanza.md', 'AAAAAAAA', [
+    const old = thread('reviews/a-2026-11-20.k.md', 'AAAAAAAA', ['2026-11-20 10:00 UTC']);
+    const other = thread('reviews/a-2026-11-20.k.md', 'BBBBBBBB', ['2026-11-20 11:00 UTC']);
+    const replied = thread('reviews/a-2026-11-18.k.md', 'AAAAAAAA', [
       '2026-11-20 10:00 UTC',
       '2026-11-21 09:00 UTC',
     ]);
-    const byHand = thread('reviews/a-2026-11-20.stanza.md', undefined, []);
+    const byHand = thread('reviews/a-2026-11-20.k.md', undefined, []);
     expect(latestThreads([old, other, byHand, replied, byHand])).toEqual([
       replied,
       other,
@@ -294,8 +296,8 @@ describe('latestThreads (ADR 0086)', () => {
       byHand,
     ]);
     // On the same time, the review written later: by date, then by number.
-    const numbered = { ...old, review: 'reviews/a-2026-11-20-10.stanza.md' };
-    const second = { ...old, review: 'reviews/a-2026-11-20-2.stanza.md' };
+    const numbered = { ...old, review: 'reviews/a-2026-11-20-10.k.md' };
+    const second = { ...old, review: 'reviews/a-2026-11-20-2.k.md' };
     expect(latestThreads([second, old, numbered])).toEqual([numbered]);
   });
 });

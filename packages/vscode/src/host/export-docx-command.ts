@@ -14,12 +14,12 @@ export function registerExportDocx(exporter: ExportOnSave): vscode.Disposable {
   return vscode.commands.registerCommand(EXPORT_DOCX_COMMAND, async (target?: vscode.Uri) => {
     const document = target ?? activeFile();
     if (document === undefined || !document.path.endsWith(DOCUMENT_SUFFIX)) {
-      void vscode.window.showErrorMessage('Stanza: open a Stanza document (.stanza.md) first.');
+      void vscode.window.showErrorMessage('Stanza: open a Stanza document (.k.md) first.');
       return;
     }
     if ((await findRoot(document)) === undefined) {
       void vscode.window.showErrorMessage(
-        'Stanza: this document is not in a project. Add a stanza.yaml file above it.',
+        'Stanza: this document is not in a project. Add a keimeno.yaml file above it.',
       );
       return;
     }

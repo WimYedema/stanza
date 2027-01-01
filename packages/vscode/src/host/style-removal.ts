@@ -18,7 +18,7 @@ const FAMILY_MAPS = {
   cell: (sheet: Stylesheet) => sheet.cellStyles ?? new Map(),
 } as const;
 
-/** `a.stanza.md (2 blocks), b.stanza.md (1 block)`, for the uses that are not through a derived style. */
+/** `a.k.md (2 blocks), b.k.md (1 block)`, for the uses that are not through a derived style. */
 function whereUsed(uses: readonly StyleUse[]): string {
   const blocks = new Map<string, Set<string>>();
   for (const use of uses) {

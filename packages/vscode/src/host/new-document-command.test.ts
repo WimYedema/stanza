@@ -9,7 +9,7 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'Project'
 stylesheet: 'styles/default.yaml'
 `;
@@ -17,8 +17,8 @@ const STYLESHEET = readFileSync(
   new URL('../../../../fixtures/example-project/styles/default.yaml', import.meta.url),
   'utf8',
 );
-const DOCUMENT = '/w/p/documents/one.stanza.md';
-const NEW_DOCUMENT = '/w/p/documents/meeting-notes.stanza.md';
+const DOCUMENT = '/w/p/documents/one.k.md';
+const NEW_DOCUMENT = '/w/p/documents/meeting-notes.k.md';
 
 async function run(): Promise<void> {
   registerNewDocument(fakeMemento());
@@ -30,9 +30,9 @@ async function run(): Promise<void> {
 beforeEach(() => {
   reset(
     {
-      '/w/p/stanza.yaml': PROJECT,
-      '/w/p/styles/default.yaml': 'stanza-format: 1\n',
-      [DOCUMENT]: '---\nstanza-format: 1\n---\n',
+      '/w/p/keimeno.yaml': PROJECT,
+      '/w/p/styles/default.yaml': 'keimeno-format: 1\n',
+      [DOCUMENT]: '---\nkeimeno-format: 1\n---\n',
     },
     DOCUMENT,
     '',
@@ -97,7 +97,7 @@ document-types:
 `;
 
   beforeEach(() => {
-    world.files.set('/w/p/stanza.yaml', TYPED);
+    world.files.set('/w/p/keimeno.yaml', TYPED);
     world.files.set('/w/p/styles/default.yaml', STYLESHEET);
   });
 
@@ -107,7 +107,7 @@ document-types:
       expect.objectContaining({ label: 'adr' }),
       expect.objectContaining({ label: 'No type' }),
     ]);
-    const text = world.files.get('/w/p/documents/0001-meeting-notes.stanza.md') ?? '';
+    const text = world.files.get('/w/p/documents/0001-meeting-notes.k.md') ?? '';
     expect(text).toContain('type: "adr"\nnumber: "0001"\n');
     expect(text).toContain('## Context');
     expect(world.errors).toEqual([]);
@@ -127,7 +127,7 @@ document-types:
   });
 
   it('asks nothing in a project without document types', async () => {
-    world.files.set('/w/p/stanza.yaml', PROJECT);
+    world.files.set('/w/p/keimeno.yaml', PROJECT);
     await run();
     expect(world.quickPicks).toEqual([]);
   });
@@ -146,7 +146,7 @@ describe('Stanza: New Document without a project (ADR 0196)', () => {
     expect((world.inputOptions as { prompt?: string }).prompt).toContain(
       'There is no project in p yet, so one is made there.',
     );
-    expect(world.files.get('/w/p/stanza.yaml')).toContain("title: 'p'");
+    expect(world.files.get('/w/p/keimeno.yaml')).toContain("title: 'p'");
     expect(world.files.get(NEW_DOCUMENT)).toContain('title: "Meeting Notes"');
     // To write, not to set up the look: the document is in front.
     expect(world.commands).toEqual(['vscode.openWith']);
@@ -157,7 +157,7 @@ describe('Stanza: New Document without a project (ADR 0196)', () => {
     world.files.set('/w/p/src/main.ts', '');
     await run();
     expect(world.quickPicks).toHaveLength(1);
-    expect(world.files.has('/w/p/stanza.yaml')).toBe(true);
+    expect(world.files.has('/w/p/keimeno.yaml')).toBe(true);
   });
 
   it('takes another folder when that is chosen', async () => {
@@ -165,8 +165,8 @@ describe('Stanza: New Document without a project (ADR 0196)', () => {
     world.quickPickIndex = 1;
     world.dialogFolder = '/w/p/reports';
     await run();
-    expect(world.files.has('/w/p/stanza.yaml')).toBe(false);
-    expect(world.files.get('/w/p/reports/stanza.yaml')).toContain("title: 'reports'");
+    expect(world.files.has('/w/p/keimeno.yaml')).toBe(false);
+    expect(world.files.get('/w/p/reports/keimeno.yaml')).toContain("title: 'reports'");
   });
 
   it('writes nothing when a question is cancelled', async () => {
@@ -184,7 +184,7 @@ describe('Stanza: New Document without a project (ADR 0196)', () => {
     world.workspaceFolders = ['/w/p', '/w/q'];
     world.quickPickIndex = 1;
     await run();
-    expect(world.files.has('/w/q/stanza.yaml')).toBe(true);
+    expect(world.files.has('/w/q/keimeno.yaml')).toBe(true);
   });
 
   it('asks for a folder when none is open, and opens it', async () => {
@@ -192,26 +192,26 @@ describe('Stanza: New Document without a project (ADR 0196)', () => {
     world.outsideWorkspace = true;
     world.dialogFolder = '/w/new';
     await run();
-    expect(world.files.has('/w/new/documents/meeting-notes.stanza.md')).toBe(true);
+    expect(world.files.has('/w/new/documents/meeting-notes.k.md')).toBe(true);
     expect(world.commands).toEqual(['vscode.openFolder']);
   });
 
   it('adds to the project of a folder that is picked and has one', async () => {
     world.workspaceFolders = [];
     world.dialogFolder = '/w/p';
-    world.files.set('/w/p/stanza.yaml', PROJECT);
+    world.files.set('/w/p/keimeno.yaml', PROJECT);
     world.files.set('/w/p/styles/default.yaml', STYLESHEET);
     vi.spyOn(vscode.workspace, 'findFiles').mockResolvedValueOnce([]);
     await run();
-    expect(world.files.get('/w/p/stanza.yaml')).toBe(PROJECT);
+    expect(world.files.get('/w/p/keimeno.yaml')).toBe(PROJECT);
     expect(world.files.has(NEW_DOCUMENT)).toBe(true);
   });
 
-  it('leaves a project from before the rename alone', async () => {
+  it('leaves a project of an older format alone, and offers to migrate it', async () => {
     world.files.set('/w/p/phrase.yaml', '');
     await run();
     expect(world.files.size).toBe(1);
-    expect(world.errors).toEqual([expect.stringContaining('stanza migrate')]);
+    expect(world.warnings).toEqual([expect.stringContaining('is from an older version')]);
   });
 
   it('writes nothing over a file that is in the way', async () => {
@@ -222,8 +222,8 @@ describe('Stanza: New Document without a project (ADR 0196)', () => {
   });
 
   it('does nothing when there are several projects and none is picked', async () => {
-    world.files.set('/w/p/a/stanza.yaml', PROJECT);
-    world.files.set('/w/p/b/stanza.yaml', PROJECT);
+    world.files.set('/w/p/a/keimeno.yaml', PROJECT);
+    world.files.set('/w/p/b/keimeno.yaml', PROJECT);
     world.quickPickIndex = undefined;
     await run();
     expect(world.files.size).toBe(2);

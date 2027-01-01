@@ -78,7 +78,7 @@ describe('revealing a block', () => {
     await settled(() => {
       expect(posted()).toHaveLength(1);
     });
-    provider.reveal({ toString: () => 'file:///w/p/documents/other.stanza.md' } as vscode.Uri, 1);
+    provider.reveal({ toString: () => 'file:///w/p/documents/other.k.md' } as vscode.Uri, 1);
     for (const close of world.disposers) close();
     provider.reveal(documentUri(), 1);
     await settled(() => {
@@ -88,7 +88,7 @@ describe('revealing a block', () => {
   });
 
   it('does nothing while the editor shows a refusal', async () => {
-    const provider = openIn({ '/w/p/documents/other.stanza.md': OTHER });
+    const provider = openIn({ '/w/p/documents/other.k.md': OTHER });
     fromWebview({ type: 'ready' });
     await settled(() => {
       expect(posted()).toHaveLength(1);
@@ -140,7 +140,7 @@ describe('asking for a reference', () => {
   });
 
   it('does nothing while the editor shows a refusal', async () => {
-    const provider = openIn({ '/w/p/documents/other.stanza.md': OTHER });
+    const provider = openIn({ '/w/p/documents/other.k.md': OTHER });
     fromWebview({ type: 'ready' });
     await settled(() => {
       expect(posted()).toHaveLength(1);

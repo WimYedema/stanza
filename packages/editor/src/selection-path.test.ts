@@ -7,7 +7,7 @@ import { COMMANDS_STYLESHEET } from './styles.testing.js';
 
 const SOURCE = [
   '---',
-  'stanza-format: 2',
+  'keimeno-format: 2',
   'title: Harbour Pump Station Refit',
   '---',
   '',
@@ -20,17 +20,17 @@ const SOURCE = [
   '- First',
   '- Second point',
   '',
-  '<!-- stanza: #b2c3d4e5f6 -->',
+  '<!-- keimeno: #b2c3d4e5f6 -->',
   '| Pump | After |',
   '| --- | --- |',
   '| North | 520 |',
   '',
   '# Results',
   '',
-  '<!-- stanza: #k7m2q9x4zb -->',
+  '<!-- keimeno: #k7m2q9x4zb -->',
   '![A pump](p.png)',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'The pump house.',
   '',
 ].join('\n');
@@ -240,10 +240,10 @@ describe('what the inspector reads', () => {
     const parsed = parseDocument(
       [
         '---',
-        'stanza-format: 2',
+        'keimeno-format: 2',
         '---',
         '',
-        '<!-- stanza: #a1b2c3d4e5 -->',
+        '<!-- keimeno: #a1b2c3d4e5 -->',
         '# Aim',
         '',
         'See [the **aim**](#a1b2c3d4e5) and [it](#a1b2c3d4e5).',

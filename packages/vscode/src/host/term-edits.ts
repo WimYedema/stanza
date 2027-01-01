@@ -54,8 +54,8 @@ function termsPlace(project: LoadedProject): TermsPlace {
   if (loaded === undefined) {
     return {
       kind: 'elsewhere',
-      path: 'stanza.yaml',
-      said: `"terms" names the set ${terms}, which no table holds. Correct "terms" in stanza.yaml.`,
+      path: 'keimeno.yaml',
+      said: `"terms" names the set ${terms}, which no table holds. Correct "terms" in keimeno.yaml.`,
     };
   }
   const { source } = loaded;
@@ -80,7 +80,7 @@ function termsListSteps(types: readonly RecordType[]): readonly DataStep[] | { r
   if (existing !== undefined) {
     if (termTypeProblems(existing).length > 0 || existing.key !== TERM_FIELD) {
       return {
-        refused: `The project's record type ${TERM_RECORD_TYPE} is not one of terms keyed by their term. Give it a type of terms, or name a list of terms in "terms" in stanza.yaml.`,
+        refused: `The project's record type ${TERM_RECORD_TYPE} is not one of terms keyed by their term. Give it a type of terms, or name a list of terms in "terms" in keimeno.yaml.`,
       };
     }
     return [{ part: { part: 'terms' }, change: { kind: 'add', value: TERMS_SET_NAME } }];
@@ -156,7 +156,7 @@ export async function addTerm(
       path,
       target,
       written: [...written.files, { path, before: undefined, after: text }],
-      said: `${term} is the first term of ${path}, the project's list of terms, and "terms: ${TERMS_SET_NAME}" in stanza.yaml names it.${write}`,
+      said: `${term} is the first term of ${path}, the project's list of terms, and "terms: ${TERMS_SET_NAME}" in keimeno.yaml names it.${write}`,
     };
   }
 

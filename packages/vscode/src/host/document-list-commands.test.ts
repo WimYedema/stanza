@@ -22,12 +22,12 @@ vi.mock('vscode', async () => {
 });
 
 const ROOT = '/w/p';
-const FILE = `${ROOT}/stanza.yaml`;
-const A = 'documents/a.stanza.md';
-const B = 'documents/b.stanza.md';
-const PROJECT = "stanza-format: 1\nstylesheet: 'styles/default.yaml' # keep\n";
-const FRONT = '---\nstanza-format: 1\n---\n\n';
-const STYLES = `stanza-format: 1
+const FILE = `${ROOT}/keimeno.yaml`;
+const A = 'documents/a.k.md';
+const B = 'documents/b.k.md';
+const PROJECT = "keimeno-format: 1\nstylesheet: 'styles/default.yaml' # keep\n";
+const FRONT = '---\nkeimeno-format: 1\n---\n\n';
+const STYLES = `keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: {}
@@ -57,11 +57,11 @@ function setup(outline = ''): void {
     {
       [FILE]: PROJECT + outline,
       [`${ROOT}/styles/default.yaml`]: STYLES,
-      [`${ROOT}/${A}`]: `${FRONT}<!-- stanza: #aaaaaaaaaa -->\n# A\n`,
-      [`${ROOT}/${B}`]: `${FRONT}<!-- stanza: #bbbbbbbbbb -->\n# B\n`,
+      [`${ROOT}/${A}`]: `${FRONT}<!-- keimeno: #aaaaaaaaaa -->\n# A\n`,
+      [`${ROOT}/${B}`]: `${FRONT}<!-- keimeno: #bbbbbbbbbb -->\n# B\n`,
     },
     `${ROOT}/${A}`,
-    `${FRONT}<!-- stanza: #aaaaaaaaaa -->\n# A\n`,
+    `${FRONT}<!-- keimeno: #aaaaaaaaaa -->\n# A\n`,
   );
   diagnostics = new ProjectDiagnostics();
   subscriptions = registerDocumentListCommands(diagnostics);
@@ -160,12 +160,12 @@ describe('document-list commands', () => {
     subscriptions.push(registerNewDocument(fakeMemento()));
     world.inputValue = 'Notes';
     await run(NEW_DOCUMENT_COMMAND);
-    expect(world.files.get(`${ROOT}/documents/notes.stanza.md`)).toContain('# Notes');
+    expect(world.files.get(`${ROOT}/documents/notes.k.md`)).toContain('# Notes');
     expect(parseProject(buffer()).settings.documents?.at(-1)).toEqual({
       kind: 'document',
-      path: 'documents/notes.stanza.md',
+      path: 'documents/notes.k.md',
     });
-    expect(world.files.get(FILE)).not.toContain('notes.stanza.md');
+    expect(world.files.get(FILE)).not.toContain('notes.k.md');
     expect(world.errors).toEqual([]);
   });
 
@@ -185,13 +185,13 @@ describe('document-list commands', () => {
     world.inputValue = 'Notes';
     await run(NEW_DOCUMENT_COMMAND);
     expect(world.commands).toContain('vscode.openWith');
-    expect(buffer()).toContain('documents/notes.stanza.md');
+    expect(buffer()).toContain('documents/notes.k.md');
     notification.close();
   });
 
   it('offers and applies unlisted/missing quick fixes, requiring confirmation for removal', async () => {
     diagnostics.dispose();
-    setup(`documents:\n  - ${A}\n  - gone.stanza.md # investigate\n`);
+    setup(`documents:\n  - ${A}\n  - gone.k.md # investigate\n`);
     const log = { appendLine: () => undefined } as unknown as vscode.OutputChannel;
     const saves = new StylesheetSaves(log);
     subscriptions.push(saves, ...registerDeclareVariant(diagnostics, saves));
@@ -214,7 +214,7 @@ describe('document-list commands', () => {
     expect(buffer()).toBe(before);
     world.warningChoice = 'Remove entry';
     await run(FIX_DOCUMENT_LIST_COMMAND, ...(remove?.command?.arguments ?? []));
-    expect(buffer()).not.toContain('gone.stanza.md');
+    expect(buffer()).not.toContain('gone.k.md');
     expect(buffer()).toContain('# investigate');
     expect(world.files.has(`${ROOT}/${A}`)).toBe(true);
     expect(world.files.has(`${ROOT}/${B}`)).toBe(true);

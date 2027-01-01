@@ -64,7 +64,7 @@ export function editDocumentList(
 ): DocumentListEdit {
   const parsed = parseProject(source, options);
   if (parsed.diagnostics.some((d) => d.severity === 'error')) {
-    return refused('Fix the errors in stanza.yaml before editing its document list.');
+    return refused('Fix the errors in keimeno.yaml before editing its document list.');
   }
   const yaml = parseDocument(source);
   const root = yaml.contents;

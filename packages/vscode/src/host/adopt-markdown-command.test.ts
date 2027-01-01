@@ -8,11 +8,11 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'Project'
 stylesheet: 'styles/default.yaml'
 `;
-const STYLESHEET = `stanza-format: 1
+const STYLESHEET = `keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: {}
@@ -27,10 +27,10 @@ paragraph-styles:
 table-styles:
   table: {}
 `;
-const DOCUMENT = '/w/p/documents/one.stanza.md';
-const FIRST = `---\nstanza-format: 1\ntitle: "T"\n---\n\n<!-- stanza: #k7m2q9x4zb -->\n# One\n\nSome text.\n`;
+const DOCUMENT = '/w/p/documents/one.k.md';
+const FIRST = `---\nkeimeno-format: 1\ntitle: "T"\n---\n\n<!-- keimeno: #k7m2q9x4zb -->\n# One\n\nSome text.\n`;
 const MARKDOWN_FILE = '/w/docs/Meeting notes.md';
-const NEW_DOCUMENT = '/w/p/documents/meeting-notes.stanza.md';
+const NEW_DOCUMENT = '/w/p/documents/meeting-notes.k.md';
 const MARKDOWN = '# Scope\n\nSome text.\n\n> quoted\n';
 
 let lines: string[];
@@ -52,7 +52,7 @@ beforeEach(() => {
   shown = 0;
   reset(
     {
-      '/w/p/stanza.yaml': PROJECT,
+      '/w/p/keimeno.yaml': PROJECT,
       '/w/p/styles/default.yaml': STYLESHEET,
       [DOCUMENT]: FIRST,
     },
@@ -77,9 +77,9 @@ describe('Stanza: Adopt Markdown File', () => {
   it('writes the report to the Stanza output, and shows it on request', async () => {
     world.infoChoice = 'Show report';
     await run();
-    expect(lines[0]).toBe('Adopted Meeting notes.md as documents/meeting-notes.stanza.md.');
+    expect(lines[0]).toBe('Adopted Meeting notes.md as documents/meeting-notes.k.md.');
     expect(lines.some((line) => line.includes('Block quotes were written'))).toBe(true);
-    expect(world.infos[0]).toContain('documents/meeting-notes.stanza.md');
+    expect(world.infos[0]).toContain('documents/meeting-notes.k.md');
     expect(shown).toBe(1);
   });
 
@@ -93,7 +93,7 @@ describe('Stanza: Adopt Markdown File', () => {
   it('says so and writes nothing when the file is a Stanza document already', async () => {
     world.binary.set(
       MARKDOWN_FILE,
-      new TextEncoder().encode('---\nstanza-format: 1\ntitle: T\n---\n\nText\n'),
+      new TextEncoder().encode('---\nkeimeno-format: 1\ntitle: T\n---\n\nText\n'),
     );
     await run();
     expect(world.errors[0]).toContain('nothing was adopted');
@@ -106,7 +106,7 @@ describe('Stanza: Adopt Markdown File', () => {
     world.binary.set(MARKDOWN_FILE, new TextEncoder().encode(MARKDOWN));
     world.dialogFolder = MARKDOWN_FILE;
     await run();
-    expect(world.files.get('/w/p/stanza.yaml')).toContain("title: 'p'");
+    expect(world.files.get('/w/p/keimeno.yaml')).toContain("title: 'p'");
     expect(world.files.get(NEW_DOCUMENT)).toContain('# Scope');
     expect(world.commands).toEqual(['vscode.openWith']);
     expect(world.errors).toEqual([]);

@@ -22,7 +22,7 @@ const RISKS: PlainDataSet = {
     {
       key: 'R 1',
       values: { id: 'R 1', level: 'high' },
-      source: { path: 'a.stanza.md', nodeId: 'tt00000001', row: 'R 1' },
+      source: { path: 'a.k.md', nodeId: 'tt00000001', row: 'R 1' },
     },
   ],
 };
@@ -32,7 +32,7 @@ const known = documentProperties({
   fields: new Map([['version', 'Version']]),
   others: [
     {
-      path: 'b.stanza.md',
+      path: 'b.k.md',
       title: 'B',
       headings: [],
       captions: [{ id: 'ff00000001', text: 'A pump' }],

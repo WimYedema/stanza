@@ -26,6 +26,7 @@ import { measureOnFirstOpen, registerMeasureResponsiveness } from './measure-com
 import { registerNewDocument } from './new-document-command.js';
 import { registerDocumentListCommands } from './document-list-commands.js';
 import { openWaitingDocument } from './open-new-document.js';
+import { offerMigrationOnStart, registerMigrateProject } from './migrate-project-command.js';
 import { registerNewProject } from './new-project-command.js';
 import { registerOpenInWord } from './open-in-word-command.js';
 import { registerPaletteCommands } from './palette-commands.js';
@@ -99,6 +100,7 @@ export function activate(context: vscode.ExtensionContext): void {
     registerShowProperties(() => editors.showPropertiesInActive()),
     registerUnlockTable(() => editors.toggleViewLockInActive()),
     registerNewProject(context.globalState),
+    registerMigrateProject(),
     registerNewDocument(context.globalState),
     ...registerDocumentListCommands(diagnostics),
     registerImportWord(log, context.globalState),
@@ -127,6 +129,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('stanza.saveData', saveActiveDataEditor),
   );
   void openWaitingDocument(context.globalState);
+  void offerMigrationOnStart();
   const activation = {
     hostStart: performance.timeOrigin,
     loaded: loadedAt,

@@ -7,19 +7,19 @@ import { exampleProject, memoryStorage } from './memory-storage.testing.js';
 /** References that show a property, over the documents and data of a project (ADR 0178). */
 
 const RISKS = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Risks"
 document-number: "R-1"
 ---
 
-<!-- stanza: #tt00000001 type="risk" -->
+<!-- keimeno: #tt00000001 type="risk" -->
 | ID | Level | Next |
 | --- | --- | --- |
 | R-1 | high | R-2 |
 | R-2 |  |  |
 `;
 const note = (text: string): string =>
-  `---\nstanza-format: 3\ntitle: "Note"\ndocument-number: "N-2"\n---\n\n${text}\n`;
+  `---\nkeimeno-format: 3\ntitle: "Note"\ndocument-number: "N-2"\n---\n\n${text}\n`;
 const TYPES = (shows: string): string =>
   `record-types:\n  risk:\n    key: id\n${shows}    fields:\n      id: { type: text, label: ID }\n      level: { type: text }\n      next: { type: reference, to: risk }\n`;
 
@@ -27,9 +27,9 @@ const project = (text: string, shows = '') => {
   const files = exampleProject();
   return memoryStorage({
     ...files,
-    'stanza.yaml': `${files['stanza.yaml'] ?? ''}\n${TYPES(shows)}`,
-    'documents/risks.stanza.md': RISKS,
-    'documents/note.stanza.md': note(text),
+    'keimeno.yaml': `${files['keimeno.yaml'] ?? ''}\n${TYPES(shows)}`,
+    'documents/risks.k.md': RISKS,
+    'documents/note.k.md': note(text),
   });
 };
 const found = async (text: string, shows?: string) =>
@@ -40,7 +40,7 @@ const found = async (text: string, shows?: string) =>
 describe('the references that show a property', () => {
   it('can point into another document, and are its text and a link in the DOCX', async () => {
     const storage = project(
-      'Level ![level](stanza:field:level:tt00000001/R-1) in ![number](stanza:field:document-number), next ![next](stanza:field:next:tt00000001/R-1).',
+      'Level ![level](keimeno:field:level:tt00000001/R-1) in ![number](keimeno:field:document-number), next ![next](keimeno:field:next:tt00000001/R-1).',
       '    shows: level\n',
     );
     const result = await buildProject(storage, {
@@ -61,7 +61,7 @@ describe('the references that show a property', () => {
   it('are reported once when what they show is not there, or is empty', async () => {
     expect(
       await found(
-        '![a](stanza:field:owner:tt00000001/R-1) ![b](stanza:field:level:tt00000001/R-9) ![c](stanza:title:nn00000001) ![d](stanza:field:level:tt00000001/R-2)',
+        '![a](keimeno:field:owner:tt00000001/R-1) ![b](keimeno:field:level:tt00000001/R-9) ![c](keimeno:title:nn00000001) ![d](keimeno:field:level:tt00000001/R-2)',
       ),
     ).toEqual([
       'error property-reference-unknown: The reference "c" points at the block nn00000001, which is not in this project.',

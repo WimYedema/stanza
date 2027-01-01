@@ -163,7 +163,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     }
     if (project.endsWith(DOCUMENT_SUFFIX)) return usage('--file needs a project directory.');
     if (files.some((file) => !isSafeRelativePath(file) || !file.endsWith(DOCUMENT_SUFFIX))) {
-      return usage('--file must name a relative .stanza.md path inside the project, without "..".');
+      return usage('--file must name a relative .k.md path inside the project, without "..".');
     }
   }
   const maxText = values['max-diagnostics'];

@@ -4,11 +4,17 @@ The details of the Stanza extension for VS Code, by topic. The [readme](README.m
 
 ## The editors
 
-`*.stanza.md` files open in the Stanza editor by default. The page is drawn as a sheet with the cover, header and footer of its page template. Its zoom is in the status bar: click it for the steps or **Fit width**, which follows the width of the editor.
+`*.k.md` files open in the Stanza editor by default. The page is drawn as a sheet with the cover, header and footer of its page template. Its zoom is in the status bar: click it for the steps or **Fit width**, which follows the width of the editor.
 
 To edit a stylesheet visually, right-click it and choose **Open With → Stanza Styles**, or run **Stanza: Edit Styles**.
 
-To see the data of a project (its data sets, their records and problems, the record types and the document types), right-click `stanza.yaml` and choose **Open With → Stanza Data**, or run **Stanza: Open Data Editor**. In **Record types**, select a field to edit it in the inspector; the inspector shows what a change does to the records and views before you keep it. Alt+↑ and Alt+↓ move the selected field. In **Document types**, select a section to edit its rule (heading, level, whether it is required, what it may hold); the inspector lists the documents that break it and shows what a change would make fit or break. **+ New section** adds an optional one; Alt+↑ and Alt+↓, or dragging, move the selected section, shown with what the move does before you keep it. In **Data sets**, a record of a data file that Stanza owns is edited in the inspector, and **+ New record** adds one with the next key and **Remove record** removes one, after showing the records that refer to it. The file is written in its normal form; like a change of `stanza.yaml`, a change waits until you save, counts among the unsaved changes and shows in **Diff**. Saving the data editor (Ctrl+S) saves the data files it changed with `stanza.yaml`.
+To see the data of a project (its data sets, their records and problems, the record types and the document types), right-click `keimeno.yaml` and choose **Open With → Stanza Data**, or run **Stanza: Open Data Editor**. In **Record types**, select a field to edit it in the inspector; the inspector shows what a change does to the records and views before you keep it. Alt+↑ and Alt+↓ move the selected field. In **Document types**, select a section to edit its rule (heading, level, whether it is required, what it may hold); the inspector lists the documents that break it and shows what a change would make fit or break. **+ New section** adds an optional one; Alt+↑ and Alt+↓, or dragging, move the selected section, shown with what the move does before you keep it. In **Data sets**, a record of a data file that Stanza owns is edited in the inspector, and **+ New record** adds one with the next key and **Remove record** removes one, after showing the records that refer to it. The file is written in its normal form; like a change of `keimeno.yaml`, a change waits until you save, counts among the unsaved changes and shows in **Diff**. Saving the data editor (Ctrl+S) saves the data files it changed with `keimeno.yaml`.
+
+## Projects from an older version
+
+The file format of Stanza is called Keimeno, and its files have names of their own: documents end in `.k.md`, and the project file is `keimeno.yaml`. Projects made with Stanza 0.8 or older have `.stanza.md` files and a `stanza.yaml`, which the editor does not open.
+
+When you open such a project, Stanza offers to migrate it. You can also run **Stanza: Migrate Project** from the Command Palette, or `stanza migrate` on the command line. It gives the files their new names and changes the old names inside them; the text, the IDs and the references stay as they are. Commit or copy the project first. Word files that you sent out for review before can still be imported.
 
 ## Commands
 
@@ -51,13 +57,13 @@ Add `build/` to the `.gitignore` of a project.
 
 Hover a Stanza link for its destination and the Ctrl/Cmd-click hint. Holding Ctrl (Cmd on macOS) underlines the hovered link and shows a pointer. Ordinary clicks remain editing actions.
 
-Both `#id` and `relative-file.stanza.md#id` resolve by a project-wide block ID, so links keep working when headings are renamed or documents move. A stale filename shows a warning in Problems with a quick fix for the path; navigation and DOCX export already use the actual location. For bulk fixes, the Stanza command line has `stanza format . --fix-references`.
+Both `#id` and `relative-file.k.md#id` resolve by a project-wide block ID, so links keep working when headings are renamed or documents move. A stale filename shows a warning in Problems with a quick fix for the path; navigation and DOCX export already use the actual location. For bulk fixes, the Stanza command line has `stanza format . --fix-references`.
 
-File-only `.stanza.md` links open that document. Missing or duplicate IDs and Markdown title fragments produce errors rather than guesses.
+File-only `.k.md` links open that document. Missing or duplicate IDs and Markdown title fragments produce errors rather than guesses.
 
 ## Project link schemes
 
-Declare URL templates in the project's `stanza.yaml`:
+Declare URL templates in the project's `keimeno.yaml`:
 
 ```yaml
 link-schemes:
@@ -72,21 +78,21 @@ Scheme names are lowercase and may not be built-in schemes. Templates must be HT
 
 Click the grey desk around the page, the cover, the title block, a header or a footer to show the properties of the document in the inspector's **Properties** tab. **Document: ›** at the top of that tab, and the first level of the path bar under the top bar, do the same. The properties are part of the editor, not of the printed document.
 
-Edit title, authors, classification, page template and custom properties. The panel shows which values are set in the document, which are inherited from `stanza.yaml` (with **Override** and **Use project default**), and which known fields are not set yet. Showing defaults never writes them.
+Edit title, authors, classification, page template and custom properties. The panel shows which values are set in the document, which are inherited from `keimeno.yaml` (with **Override** and **Use project default**), and which known fields are not set yet. Showing defaults never writes them.
 
-Custom properties are plain text (also multiline) or lists of text. Values are never reinterpreted: `0012` and `true` stay text. **Open project metadata definition** opens `stanza.yaml`.
+Custom properties are plain text (also multiline) or lists of text. Values are never reinterpreted: `0012` and `true` stay text. **Open project metadata definition** opens `keimeno.yaml`.
 
 **Apply** makes one undoable edit; **Cancel** discards the draft. Save as usual to keep the change. If the document changes on disk while you have a draft, you are asked to reload or cancel rather than overwrite the newer version.
 
 ## Maintaining the document list
 
-The `documents` list in `stanza.yaml` sets the order of the documents in a project. Run **Stanza: Initialize Document List**, from the Command Palette or the project's context menu in the Stanza view, to create it from the documents that exist.
+The `documents` list in `keimeno.yaml` sets the order of the documents in a project. Run **Stanza: Initialize Document List**, from the Command Palette or the project's context menu in the Stanza view, to create it from the documents that exist.
 
 New Document, Import Word Document and Adopt Markdown File add to the list. In the Stanza view in the Explorer, right-click a document for **Move Document Up**, **Move Document Down** or **Move Document to Group**. These change the list only, not file names or content.
 
 The inspector's **Problems** tab lists the problems of the open document, those at the selection first, with their count on the tab. Click one to go to its block; a quick fix, such as declaring a variant or updating a moved reference path, is a button under it. When a mark is refused because the style does not offer it, a note at the cursor says so, with **Declare variant** and **Dismiss**; Tab moves into the note.
 
-Problems offers quick fixes to add an unlisted document or, after you confirm, to remove an entry whose file is gone. Changes to `stanza.yaml` are undoable and are not saved automatically; a notification offers **Save project file**.
+Problems offers quick fixes to add an unlisted document or, after you confirm, to remove an entry whose file is gone. Changes to `keimeno.yaml` are undoable and are not saved automatically; a notification offers **Save project file**.
 
 ## Opening documents
 
@@ -98,4 +104,4 @@ Use **Push** at the top of the inspector's **Review** tab, or **Stanza: Push for
 
 The inspector's **Review** tab shows the comments of every review of a document. The open ones are numbered in the order of the text, with the same numbers on markers in the right margin of the page. Click a marker to open its thread in the tab and highlight the passage; put the cursor in a highlighted passage to select its thread. **Resolve** and **Reopen** change only the status line in the review document and save it; when the review document has unsaved changes of its own, Stanza asks first. **Open review** goes to the thread in the review document. A comment whose text was rewritten or whose block is gone is listed under **Text gone**: select the passage it is about and use **Reattach to selection**, which writes the new place into the review document. Changes that reviewers made in Word are listed, never applied, and resolved comments are folded under a count.
 
-Exported documents are protected so that reviewers can only comment. Word for the web cannot comment on a protected document, so for review in SharePoint or OneDrive in the browser, set `review-protection: none` in `stanza.yaml` (or build with `stanza build --protection none`). Changes that reviewers then make to the text are listed by the pull, never applied.
+Exported documents are protected so that reviewers can only comment. Word for the web cannot comment on a protected document, so for review in SharePoint or OneDrive in the browser, set `review-protection: none` in `keimeno.yaml` (or build with `stanza build --protection none`). Changes that reviewers then make to the text are listed by the pull, never applied.

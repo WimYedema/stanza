@@ -18,7 +18,7 @@ function sheet(styles: Record<string, string> = {}, rest = ''): string {
     ...styles,
   };
   const lines = Object.entries(paragraph).map(([name, value]) => `  ${name}: ${value}`);
-  return `stanza-format: 1
+  return `keimeno-format: 1
 tokens:
   fonts:
     mono: ['Consolas']
@@ -170,8 +170,8 @@ describe('suppress on a style (ADR 0130)', () => {
 
 describe('a page template without title matter (ADR 0144)', () => {
   const page = (body: string): string => `page-templates:\n  page:\n${body}`;
-  const titleBlock = "    title-block:\n      - text: '[](stanza:title)'\n";
-  const cover = "    cover:\n      - text: '[](stanza:title)'\n";
+  const titleBlock = "    title-block:\n      - text: '[](keimeno:title)'\n";
+  const cover = "    cover:\n      - text: '[](keimeno:title)'\n";
 
   it('warns of a template with neither a title block nor a cover, at the template', () => {
     expect(found(sheet({}, page('    size: A4\n')))).toEqual([

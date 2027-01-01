@@ -41,13 +41,13 @@ const HEADER = [
   '        text:',
   '          valign: center',
   '          content:',
-  "            - { text: '[](stanza:title)' }",
-  "            - { style: cover-meta, text: 'Page [1](stanza:page) of [1](stanza:pages)' }",
+  "            - { text: '[](keimeno:title)' }",
+  "            - { style: cover-meta, text: 'Page [1](keimeno:page) of [1](keimeno:pages)' }",
 ].join('\n');
 const FOOTER = [
   '    footer:',
   '      distance: 14',
-  "      left: '[](stanza:classification)'",
+  "      left: '[](keimeno:classification)'",
 ].join('\n');
 
 const logo = new Uint8Array(33);
@@ -58,7 +58,7 @@ const images = new Map([
 
 async function exported(header = HEADER, footer = FOOTER) {
   const document = parseDocument(
-    '---\nstanza-format: 1\ntitle: "My Doc"\nclassification: "Internal"\n---\n\n<!-- stanza: #k7m2q9x4zb -->\n# One\n',
+    '---\nkeimeno-format: 1\ntitle: "My Doc"\nclassification: "Internal"\n---\n\n<!-- keimeno: #k7m2q9x4zb -->\n# One\n',
   ).document;
   const result = await exportDocx(document, withBands(header, footer), {
     timestamp: new Date('2026-03-04T05:06:07Z'),
@@ -113,7 +113,7 @@ describe('exportDocx header and footer (ADR 0095)', () => {
       '      areas:',
       '        - text',
       '      area:',
-      "        text: { content: [{ text: '[](stanza:field:nothing)' }] }",
+      "        text: { content: [{ text: '[](keimeno:field:nothing)' }] }",
     ].join('\n');
     const { header, document } = await exported(empty);
     expect(header).toBe('');

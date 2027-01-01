@@ -36,10 +36,10 @@ const SUPPLIER: RecordType = {
   ],
 };
 
-const FRONT = '---\nstanza-format: 1\n---\n\n';
+const FRONT = '---\nkeimeno-format: 1\n---\n\n';
 
 const FORM = [
-  '<!-- stanza: #k7m2q9x4zb form="supplier" -->',
+  '<!-- keimeno: #k7m2q9x4zb form="supplier" -->',
   '| Name |  |',
   '| --- | --- |',
   '| Size | many |',

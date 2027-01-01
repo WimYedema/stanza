@@ -12,7 +12,12 @@ export type Review =
       readonly reasons: readonly Reason[];
       /** The canonical text, when the file can be made canonical without losing anything. */
       readonly formatted?: string;
+      /** The file does not say that it is in the Keimeno format: another tool may own it (ADR 0208). */
+      readonly foreign?: true;
     };
+
+/** What the parser reports when a file does not name its format. */
+const FOREIGN_CODES: readonly string[] = ['front-matter-missing', 'format-version-missing'];
 
 /**
  * Whether the visual editor can take a text (ADR 0003, ADR 0015). It must read without any
@@ -23,6 +28,19 @@ export type Review =
 export function reviewText(text: string): Review {
   const source = normalized(text);
   const parsed = parseDocument(source);
+  if (parsed.diagnostics.some((diagnostic) => FOREIGN_CODES.includes(diagnostic.code))) {
+    return {
+      ok: false,
+      reasons: [
+        {
+          message:
+            'It does not start with front matter that has "keimeno-format", so it may belong to another program. Stanza leaves it as it is.',
+          line: 1,
+        },
+      ],
+      foreign: true,
+    };
+  }
   if (parsed.diagnostics.length > 0) {
     return {
       ok: false,

@@ -1,6 +1,6 @@
 import type { Diagnostic, DocumentMeta, MetaValue } from '@stanza/core';
 import { parseDocument } from 'yaml';
-import { LEGACY_FORMAT_CODE, LEGACY_FORMAT_KEY, LEGACY_FORMAT_MESSAGE } from './legacy.js';
+import { LEGACY_FORMAT_CODE, LEGACY_FORMAT_KEYS, LEGACY_FORMAT_MESSAGE } from './legacy.js';
 
 /** The format of projects and stylesheets, and of documents that need nothing newer. */
 export const FORMAT_VERSION = 1;
@@ -16,7 +16,7 @@ export const DOCUMENT_FORMAT_VERSION = 3;
 
 const KEBAB_CASE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const HARDCODED_KEYS = new Set([
-  'stanza-format',
+  'keimeno-format',
   'title',
   'authors',
   'classification',
@@ -77,13 +77,14 @@ export function parseFrontMatter(
 
   for (const [key, raw] of Object.entries(data)) {
     const value: unknown = raw ?? '';
+    if (LEGACY_FORMAT_KEYS.includes(key)) {
+      report(LEGACY_FORMAT_CODE, LEGACY_FORMAT_MESSAGE);
+      continue;
+    }
     switch (key) {
-      case 'stanza-format':
+      case 'keimeno-format':
         if (typeof value === 'string' && /^\d+$/.test(value)) formatVersion = Number(value);
-        else report('front-matter-invalid', '"stanza-format" must be a whole number.');
-        break;
-      case LEGACY_FORMAT_KEY:
-        report(LEGACY_FORMAT_CODE, LEGACY_FORMAT_MESSAGE);
+        else report('front-matter-invalid', '"keimeno-format" must be a whole number.');
         break;
       case 'title':
         if (typeof value === 'string') title = value;
@@ -143,7 +144,7 @@ function entry(key: string, value: MetaValue): string[] {
 
 /** Front matter in canonical order, ending with the closing `---` line. */
 export function serializeFrontMatter(meta: DocumentMeta, version = FORMAT_VERSION): string[] {
-  const lines = ['---', `stanza-format: ${String(version)}`];
+  const lines = ['---', `keimeno-format: ${String(version)}`];
   if (meta.title !== undefined) lines.push(...entry('title', meta.title));
   if (meta.authors !== undefined) lines.push(...entry('authors', meta.authors));
   if (meta.classification !== undefined) {

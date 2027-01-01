@@ -4,7 +4,7 @@ import { serializeDocument } from './serialize.js';
 
 /** Notes, written as GitHub alerts (ADR 0157). */
 
-const FRONT = '---\nstanza-format: 1\n---\n\n';
+const FRONT = '---\nkeimeno-format: 1\n---\n\n';
 const read = (text: string) => parseDocument(FRONT + text);
 const codes = (text: string): string[] => read(text).diagnostics.map((d) => d.code);
 const again = (text: string): string => serializeDocument(read(text).document).slice(FRONT.length);
@@ -34,10 +34,10 @@ describe('notes (ADR 0157)', () => {
   });
 
   it('takes the kind in any case, and keeps its ID and style from the annotation', () => {
-    const { document } = read('<!-- stanza: #k7m2q9x4zb -->\n> [!caution]\n> Hot.\n');
+    const { document } = read('<!-- keimeno: #k7m2q9x4zb -->\n> [!caution]\n> Hot.\n');
     expect(document.blocks[0]).toMatchObject({ type: 'note', kind: 'caution', id: 'k7m2q9x4zb' });
-    expect(again('<!-- stanza: #k7m2q9x4zb -->\n> [!caution]\n> Hot.\n')).toBe(
-      '<!-- stanza: #k7m2q9x4zb -->\n> [!CAUTION]\n> Hot.\n',
+    expect(again('<!-- keimeno: #k7m2q9x4zb -->\n> [!caution]\n> Hot.\n')).toBe(
+      '<!-- keimeno: #k7m2q9x4zb -->\n> [!CAUTION]\n> Hot.\n',
     );
   });
 

@@ -1,12 +1,12 @@
 // Measures the first open of a Stanza document in a new VS Code window (ADR 0101).
 //
-//   node scripts/bench/first-open.mjs <document.stanza.md> [--runs 20] [--code code] [--out file.json]
+//   node scripts/bench/first-open.mjs <document.k.md> [--runs 20] [--code code] [--out file.json]
 //
 // The runs share one new profile, an empty user data folder and extensions folder made for this
 // measurement, with Stanza loaded from packages/vscode (build it first). Each run starts the
 // installed `code` on the project folder of the document and waits until VS Code has quit.
 // STANZA_TIMING_FILE makes Stanza write a time stamp at each step and quit once the document is
-// editable. The profile names Stanza's editor for `.stanza.md` files, so even its first start opens
+// editable. The profile names Stanza's editor for `.k.md` files, so even its first start opens
 // the file in Stanza (without that it would open as text, item 239). That first start is left out
 // all the same: it fills the caches of the profile that any later start of VS Code has. So the runs
 // measure a new window of a profile that was used once.
@@ -38,7 +38,7 @@ function options(argv) {
   }
   if (result.document === undefined || !Number.isInteger(result.runs) || result.runs < 1) {
     console.error(
-      'Usage: node scripts/bench/first-open.mjs <document.stanza.md> [--runs 20] [--code code] [--out file.json]',
+      'Usage: node scripts/bench/first-open.mjs <document.k.md> [--runs 20] [--code code] [--out file.json]',
     );
     process.exit(2);
   }

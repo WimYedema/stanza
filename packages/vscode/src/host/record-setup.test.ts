@@ -11,7 +11,7 @@ vi.mock('vscode', async () => {
 
 const ROOT = '/w/p';
 const root = vscode.Uri.file(ROOT);
-const PROJECT = 'stanza-format: 1\nstylesheet: styles/default.yaml\n';
+const PROJECT = 'keimeno-format: 1\nstylesheet: styles/default.yaml\n';
 
 /** The step that adds the type `pump` with one text field. */
 const addPump = (label: string): readonly DataStep[] => [
@@ -22,7 +22,7 @@ const addPump = (label: string): readonly DataStep[] => [
 ];
 
 beforeEach(() => {
-  reset({ [`${ROOT}/stanza.yaml`]: PROJECT }, `${ROOT}/documents/a.stanza.md`, '');
+  reset({ [`${ROOT}/keimeno.yaml`]: PROJECT }, `${ROOT}/documents/a.k.md`, '');
 });
 
 describe('a change of the type files that can be taken back (ADR 0145)', () => {

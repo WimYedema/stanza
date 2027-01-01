@@ -243,7 +243,7 @@ describe('Set column types', () => {
     // No other table of the type: no question, the rows are in the set named after it.
     const alone = open([]);
     expect(alone.control('Each row is a')?.value).toBe('person');
-    expect(alone.root.textContent).toContain('nothing is written to stanza.yaml');
+    expect(alone.root.textContent).toContain('nothing is written to keimeno.yaml');
     expect(alone.buttonOf('Set column types')?.closest('[hidden]')).not.toBeNull();
     alone.buttonOf('Make each row a Person')?.click();
     expect(use).toHaveBeenLastCalledWith(undefined);

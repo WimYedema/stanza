@@ -4,11 +4,11 @@ import { buildProject } from './build.js';
 import { loadProject } from './load.js';
 import { exampleProject, memoryStorage } from './memory-storage.testing.js';
 
-const settings = (terms = 'terms: terms\n', fields = TERM_FIELDS) => `stanza-format: 1
+const settings = (terms = 'terms: terms\n', fields = TERM_FIELDS) => `keimeno-format: 1
 stylesheet: styles/default.yaml
 documents:
-  - documents/terms.stanza.md
-  - documents/report.stanza.md
+  - documents/terms.k.md
+  - documents/report.k.md
 record-types:
   term:
     key: term
@@ -22,11 +22,11 @@ const TERM_FIELDS = `      term: { type: text, required: true }
 `;
 
 const TERMS = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Terms"
 ---
 
-<!-- stanza: #tm1a2b3c4d type="term" set="terms" -->
+<!-- keimeno: #tm1a2b3c4d type="term" set="terms" -->
 | Term | Definition | Forms |
 | --- | --- | --- |
 | Pump | A machine that moves water, see [valve](#tm1a2b3c4d/Valve). | pumps |
@@ -35,21 +35,21 @@ title: "Terms"
 `;
 
 const report = (text: string) =>
-  `---\nstanza-format: 1\ntitle: "Report"\n---\n\n<!-- stanza: #r2e3p4q5r6 -->\n${text}\n`;
+  `---\nkeimeno-format: 1\ntitle: "Report"\n---\n\n<!-- keimeno: #r2e3p4q5r6 -->\n${text}\n`;
 
-const GLOSSARY = '<!-- stanza: #g1v2s3s4a5 -->\n```stanza-toc\nof: terms\n```\n';
+const GLOSSARY = '<!-- keimeno: #g1v2s3s4a5 -->\n```keimeno-toc\nof: terms\n```\n';
 
 function project(document: string, projectFile = settings(), terms = TERMS) {
   const kept = Object.fromEntries(
     Object.entries(exampleProject()).filter(
-      ([path]) => !path.endsWith('.stanza.md') && path !== 'stanza.yaml',
+      ([path]) => !path.endsWith('.k.md') && path !== 'keimeno.yaml',
     ),
   );
   return memoryStorage({
     ...kept,
-    'stanza.yaml': projectFile,
-    'documents/terms.stanza.md': terms,
-    'documents/report.stanza.md': document,
+    'keimeno.yaml': projectFile,
+    'documents/terms.k.md': terms,
+    'documents/report.k.md': document,
   });
 }
 
@@ -77,24 +77,24 @@ describe('the list of terms (ADR 0158)', () => {
   it('is a set of the catalogue with a term and a rich-text definition', async () => {
     expect(await codes(project(report('Text.')))).toEqual([]);
     expect(await codes(project(report('Text.'), settings('terms: words\n')))).toContain(
-      'stanza.yaml: invalid-terms: "terms" names the set "words", which is neither in "data" nor named by a table.',
+      'keimeno.yaml: invalid-terms: "terms" names the set "words", which is neither in "data" nor named by a table.',
     );
     const plain = '      term: { type: text, required: true }\n      definition: { type: text }\n';
     expect(await codes(project(report('Text.'), settings(undefined, plain)))).toContain(
-      'stanza.yaml: invalid-terms: The terms of terms need a rich-text field "definition" in its record type term.',
+      'keimeno.yaml: invalid-terms: The terms of terms need a rich-text field "definition" in its record type term.',
     );
   });
 
   it('is named for a glossary to draw from', async () => {
     expect(await codes(project(report(`Text.\n\n${GLOSSARY}`), settings('')))).toContain(
-      'documents/report.stanza.md: toc-empty: The project names no list of terms ("terms" in stanza.yaml), so this glossary lists nothing. Define term makes one.',
+      'documents/report.k.md: toc-empty: The project names no list of terms ("terms" in keimeno.yaml), so this glossary lists nothing. Define term makes one.',
     );
   });
 });
 
 describe('the glossary of a document in DOCX (ADR 0158)', () => {
   it('lists the terms the document uses, in the order of the alphabet, with definitions', async () => {
-    const text = `A [weir](terms.stanza.md#tm1a2b3c4d/Weir) and a [pump](terms.stanza.md#tm1a2b3c4d/Pump), and the [weir](terms.stanza.md#tm1a2b3c4d/Weir) again.\n\n${GLOSSARY}`;
+    const text = `A [weir](terms.k.md#tm1a2b3c4d/Weir) and a [pump](terms.k.md#tm1a2b3c4d/Pump), and the [weir](terms.k.md#tm1a2b3c4d/Weir) again.\n\n${GLOSSARY}`;
     const xml = await built(project(report(text)), 'build/documents/report.docx');
     expect(cells(xml)).toEqual([
       'Term',
@@ -105,7 +105,7 @@ describe('the glossary of a document in DOCX (ADR 0158)', () => {
       'A low dam.',
     ]);
     // The uses go to the bookmarks of their rows in the glossary, in this file.
-    const anchors = [...xml.matchAll(/w:anchor="(_stanza_g1v2s3s4a5_[0-9a-f]{8})"/g)].map(
+    const anchors = [...xml.matchAll(/w:anchor="(_keimeno_g1v2s3s4a5_[0-9a-f]{8})"/g)].map(
       ([, name]) => name ?? '',
     );
     expect(anchors).toHaveLength(3);
@@ -114,18 +114,18 @@ describe('the glossary of a document in DOCX (ADR 0158)', () => {
   });
 
   it('links the uses to a glossary without an ID, as Contents ▸ Glossary inserts it (B-438)', async () => {
-    const unnamed = GLOSSARY.replace('<!-- stanza: #g1v2s3s4a5 -->\n', '');
-    const text = `A [pump](terms.stanza.md#tm1a2b3c4d/Pump).\n\n${unnamed}`;
+    const unnamed = GLOSSARY.replace('<!-- keimeno: #g1v2s3s4a5 -->\n', '');
+    const text = `A [pump](terms.k.md#tm1a2b3c4d/Pump).\n\n${unnamed}`;
     const held = TERMS.replace('title: "Terms"\n', 'title: "Terms"\nholds: "terms"\n');
     const xml = await built(project(report(text), settings(), held), 'build/documents/report.docx');
     expect(cells(xml)).toContain('Pump');
-    const anchor = /w:anchor="(_stanza_gzzzzzzz01_[0-9a-f]{8})"/.exec(xml)?.[1];
+    const anchor = /w:anchor="(_keimeno_gzzzzzzz01_[0-9a-f]{8})"/.exec(xml)?.[1];
     expect(anchor).toBeDefined();
     expect(xml).toContain(`w:name="${anchor ?? ''}"`);
   });
 
   it('is in the table style glossary, with no lines, and its terms in bold (ADR 0162)', async () => {
-    const text = `A [weir](terms.stanza.md#tm1a2b3c4d/Weir).\n\n${GLOSSARY}`;
+    const text = `A [weir](terms.k.md#tm1a2b3c4d/Weir).\n\n${GLOSSARY}`;
     const storage = project(report(text));
     const xml = await built(storage, 'build/documents/report.docx');
     const table = /<w:tbl>.*?<\/w:tbl>/s.exec(xml)?.[0] ?? '';
@@ -149,12 +149,12 @@ describe('the glossary of a document in DOCX (ADR 0158)', () => {
     );
     expect(cells(xml)).toEqual([]);
     const other = await built(
-      project(report('A [pump](terms.stanza.md#tm1a2b3c4d/Pump).')),
+      project(report('A [pump](terms.k.md#tm1a2b3c4d/Pump).')),
       'build/documents/report.docx',
     );
     // The link goes to the row of the list of terms, a bookmark of the other file.
-    expect(/<w:hyperlink [^>]*>/.exec(other)?.[0]).toContain('w:anchor="_stanza_tm1a2b3c4d_');
-    expect(other).not.toContain('w:name="_stanza_tm1a2b3c4d_');
+    expect(/<w:hyperlink [^>]*>/.exec(other)?.[0]).toContain('w:anchor="_keimeno_tm1a2b3c4d_');
+    expect(other).not.toContain('w:name="_keimeno_tm1a2b3c4d_');
   });
 });
 
@@ -168,9 +168,7 @@ describe('the terms document (ADR 0159)', () => {
   it('is checked and never built, also when the list of documents names it', async () => {
     const storage = withTermsDocument(report('Text.'));
     const loaded = await loadProject(storage);
-    expect(loaded.documents.find((d) => d.path === 'documents/terms.stanza.md')?.listed).toBe(
-      false,
-    );
+    expect(loaded.documents.find((d) => d.path === 'documents/terms.k.md')?.listed).toBe(false);
     expect(loaded.diagnostics.map((d) => d.code)).not.toContain('unlisted-document');
     await built(storage, 'build/documents/report.docx');
     expect(storage.written.has('build/documents/terms.docx')).toBe(false);
@@ -179,21 +177,21 @@ describe('the terms document (ADR 0159)', () => {
   it('holds only terms', async () => {
     const storage = withTermsDocument(report('Text.'), 'words');
     expect(await codes(storage)).toContain(
-      'documents/terms.stanza.md: field-type-mismatch: The field "holds" can only be "terms".',
+      'documents/terms.k.md: field-type-mismatch: The field "holds" can only be "terms".',
     );
   });
 
   it('makes a use of a term plain text where no glossary lists it', async () => {
     const xml = await built(
-      withTermsDocument(report('A [pump](terms.stanza.md#tm1a2b3c4d/Pump).')),
+      withTermsDocument(report('A [pump](terms.k.md#tm1a2b3c4d/Pump).')),
       'build/documents/report.docx',
     );
     expect(xml).not.toContain('<w:hyperlink');
     expect(xml).toContain('pump');
     const listed = await built(
-      withTermsDocument(report(`A [pump](terms.stanza.md#tm1a2b3c4d/Pump).\n\n${GLOSSARY}`)),
+      withTermsDocument(report(`A [pump](terms.k.md#tm1a2b3c4d/Pump).\n\n${GLOSSARY}`)),
       'build/documents/report.docx',
     );
-    expect(listed).toContain('w:anchor="_stanza_g1v2s3s4a5_');
+    expect(listed).toContain('w:anchor="_keimeno_g1v2s3s4a5_');
   });
 });

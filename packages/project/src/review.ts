@@ -1,5 +1,5 @@
 import { contentHash, indexReferences, inlineText, type Document, type NodeId } from '@stanza/core';
-import { parseDocument } from '@stanza/format';
+import { migrateLegacyDocument, parseDocument } from '@stanza/format';
 import {
   readReview,
   type ReviewComment,
@@ -7,6 +7,7 @@ import {
   type ReviewStamp,
 } from '@stanza/import-docx';
 import type { LoadedProject } from './load.js';
+import { currentDocumentPath } from './migrate.js';
 
 /** Where a block of the project is: its document and the heading of its section. */
 export interface BlockLocation {
@@ -48,6 +49,31 @@ export interface ReviewInspection {
    */
   readonly lost?: readonly NodeId[];
   readonly added?: readonly NodeId[];
+}
+
+/**
+ * The document that the stamp names, as the project has it: a file that was sent out before the
+ * format was named Keimeno has the old name of the document (ADR 0208).
+ */
+export function stampedDocument(loaded: LoadedProject, review: ReviewReading): string | undefined {
+  const stamped = review.stamp?.document;
+  if (stamped === undefined) return undefined;
+  const has = (path: string): boolean => loaded.documents.some((entry) => entry.path === path);
+  return [stamped, currentDocumentPath(stamped)].find(has);
+}
+
+/**
+ * The content hash of the source that a file was built from. For a file from before the format was
+ * named Keimeno, that is the source with the new names, so that the rename alone is no change;
+ * undefined when the file does not hold its source.
+ */
+export function reviewedHash(review: ReviewReading): string | undefined {
+  const document = review.stamp?.document;
+  if (document === undefined || currentDocumentPath(document) === document)
+    return review.stamp?.contentHash;
+  return review.source === undefined
+    ? undefined
+    : contentHash(migrateLegacyDocument(review.source.text).text);
 }
 
 const TOP_LEVEL = /^blocks\[(\d+)\]/;
@@ -102,11 +128,9 @@ export function inspectReview(
     if (document !== undefined) counts.set(document, (counts.get(document) ?? 0) + 1);
   }
   // The stamp names the document; without one, the document that holds most of the bookmarks.
-  const stamped = review.stamp?.document;
   const document =
-    stamped !== undefined && loaded.documents.some((entry) => entry.path === stamped)
-      ? stamped
-      : [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
+    stampedDocument(loaded, review) ??
+    [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
 
   const placed: PlacedComment[] = [];
   const unplaced: ReviewComment[] = [];
@@ -125,14 +149,16 @@ export function inspectReview(
           .map(([id]) => id);
   const unknown = review.bookmarks.filter((id) => !locations.has(id));
 
-  const hash = review.stamp?.contentHash;
+  const hash = reviewedHash(review);
   const current = document === undefined ? undefined : currentText?.(document);
   const sourceChanged =
     hash === undefined || current === undefined ? undefined : contentHash(current) !== hash;
   let split: { lost: NodeId[]; added: NodeId[] } | undefined;
   if (review.source !== undefined && document !== undefined) {
     const reviewed = new Set(
-      indexReferences(parseDocument(review.source.text).document).targets.keys(),
+      indexReferences(
+        parseDocument(migrateLegacyDocument(review.source.text).text).document,
+      ).targets.keys(),
     );
     split = {
       lost: [...reviewed].filter((id) => !inFile.has(id)),
@@ -169,7 +195,7 @@ export async function inspectReviewFile(
   const read = readReview(bytes);
   if (!read.ok) return { ok: false, message: read.message };
   const texts = new Map<string, string>();
-  const stamped = read.review.stamp?.document;
+  const stamped = stampedDocument(loaded, read.review);
   if (readText !== undefined && stamped !== undefined) {
     try {
       texts.set(stamped, await readText(stamped));

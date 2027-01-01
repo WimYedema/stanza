@@ -5,7 +5,7 @@
 //
 // The project has documents of mixed length with headings, paragraphs, lists, tables and references
 // between them, the stylesheet with a cover of examples/corporate-report, and one long document
-// (`documents/long.stanza.md`). The output is not committed.
+// (`documents/long.k.md`). The output is not committed.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,12 +60,12 @@ function generator(seed) {
 
 /** The Markdown of one document; `targets` gathers the headings that later blocks can refer to. */
 function documentText(g, name, blocks, targets) {
-  const lines = ['---', 'stanza-format: 1', `title: "${g.title(2, 5)}"`, '---', ''];
+  const lines = ['---', 'keimeno-format: 1', `title: "${g.title(2, 5)}"`, '---', ''];
   const block = (text) => lines.push(text, '');
   const heading = (level) => {
     const id = g.id();
     const text = g.title(2, 6);
-    block(`<!-- stanza: #${id} -->\n${'#'.repeat(level)} ${text}`);
+    block(`<!-- keimeno: #${id} -->\n${'#'.repeat(level)} ${text}`);
     targets.push({ id, text, document: name });
   };
   heading(1);
@@ -89,7 +89,7 @@ function documentText(g, name, blocks, targets) {
       const row = () => `| ${Array.from({ length: columns }, () => g.title(1, 3)).join(' | ')} |`;
       block(
         [
-          `<!-- stanza: #${g.id()} -->`,
+          `<!-- keimeno: #${g.id()} -->`,
           row(),
           `|${' --- |'.repeat(columns)}`,
           ...Array.from({ length: g.int(2, 6) }, row),
@@ -124,24 +124,24 @@ export function makeCorpus(folder, { seed = 1, documents = 500, longBlocks = 300
   copyFileSync(join(example, 'styles', 'report.yaml'), join(folder, 'styles', 'report.yaml'));
   copyFileSync(join(example, 'assets', 'logo.png'), join(folder, 'assets', 'logo.png'));
   writeFileSync(
-    join(folder, 'stanza.yaml'),
-    "stanza-format: 1\ntitle: 'Benchmark corpus'\nstylesheet: 'styles/report.yaml'\n",
+    join(folder, 'keimeno.yaml'),
+    "keimeno-format: 1\ntitle: 'Benchmark corpus'\nstylesheet: 'styles/report.yaml'\n",
   );
   const g = generator(seed);
   const targets = [];
   const files = [];
   for (let index = 1; index < documents; index++) {
-    const name = `documents/part-${String(index).padStart(3, '0')}.stanza.md`;
+    const name = `documents/part-${String(index).padStart(3, '0')}.k.md`;
     // Mostly short and typical documents, now and then a longer one.
     const blocks = g.next() < 0.1 ? g.int(100, 250) : g.int(8, 40);
     writeFileSync(join(folder, name), documentText(g, name, blocks, targets));
     files.push(name);
   }
   writeFileSync(
-    join(folder, 'documents', 'long.stanza.md'),
-    documentText(g, 'documents/long.stanza.md', longBlocks, targets),
+    join(folder, 'documents', 'long.k.md'),
+    documentText(g, 'documents/long.k.md', longBlocks, targets),
   );
-  files.push('documents/long.stanza.md');
+  files.push('documents/long.k.md');
   return { folder, files };
 }
 

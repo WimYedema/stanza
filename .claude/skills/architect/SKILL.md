@@ -28,7 +28,7 @@ When asked to plan a release or a set of items:
 6. Check each task: can it be done by reading only its component and the contracts it names? If not, split it, or propose to redraw the components.
 7. A small item in one component that changes no contract gets one Build task. Say so; don't add ceremony.
 
-Write the tasks of each component into its own task backlog, `docs/documents/tasks-<version>-<component>.stanza.md` (type `task-backlog`, `docs/stanza.yaml`), a `## W-<nn>: Title` section per task. A new task takes the highest `W-` key in all task backlogs plus one. The fields come first; `depends-on` may name tasks of other components:
+Write the tasks of each component into its own task backlog, `docs/documents/tasks-<version>-<component>.k.md` (type `task-backlog`, `docs/keimeno.yaml`), a `## W-<nn>: Title` section per task. A new task takes the highest `W-` key in all task backlogs plus one. The fields come first; `depends-on` may name tasks of other components:
 
 ```markdown
 ## W-07: The message that asks for a term's definition
@@ -44,10 +44,10 @@ Write the tasks of each component into its own task backlog, `docs/documents/tas
 What changes in the contract, what checks it, and what the Build tasks may rely on afterwards.
 ```
 
-A new release is first added to the values of `release` in `docs/stanza.yaml`. The overview `docs/documents/tasks-<version>.stanza.md` holds one view of the release's tasks across the components; write the order only in `depends-on`, not again in prose:
+A new release is first added to the values of `release` in `docs/keimeno.yaml`. The overview `docs/documents/tasks-<version>.k.md` holds one view of the release's tasks across the components; write the order only in `depends-on`, not again in prose:
 
 ````markdown
-```stanza-view
+```keimeno-view
 data: tasks
 written: false
 fields: [number, title, component, kind, size, items, depends-on, done, steps, tokens]
@@ -60,7 +60,7 @@ Run `npm run docs:fix` and `npm run docs:check` afterwards. Present the plan to 
 
 ## Keeping the contracts
 
-- `docs/documents/contract-principles.stanza.md` says what a good contract looks like. Judge each new or changed contract against it, answer its five questions in the Contract task, and say where the task departs from it and why.
+- `docs/documents/contract-principles.k.md` says what a good contract looks like. Judge each new or changed contract against it, answer its five questions in the Contract task, and say where the task departs from it and why.
 - A contract is what a component offers and what it may use. It is held by something that fails: an import rule, a typed entry point, a contract test, the message trace. A contract only in prose is a wish; propose the check.
 - In a review or a plan, look for a change that reaches past a contract: an import of another component's internals, a webview reading host state it was not sent, a message sent and handled with different shapes. Name it, and say which contract it breaks.
 - When a contract must change, the change is a Contract task and, for a contract in the components ADR, a new ADR that refines it (ADR 0005: accepted ADRs are not rewritten). Keep it short, about 2 KB, plain English.

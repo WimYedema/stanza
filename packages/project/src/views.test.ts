@@ -6,11 +6,11 @@ import { loadProject } from './load.js';
 import { plainDataSets } from './views.js';
 import { exampleProject, memoryStorage } from './memory-storage.testing.js';
 
-const SETTINGS = `stanza-format: 1
+const SETTINGS = `keimeno-format: 1
 stylesheet: styles/default.yaml
 documents:
-  - documents/risks.stanza.md
-  - documents/report.stanza.md
+  - documents/risks.k.md
+  - documents/report.k.md
 record-types:
   risk:
     key: name
@@ -21,7 +21,7 @@ record-types:
       status: { type: choice, values: [open, mitigated], required: true }
       mitigation: { type: rich-text }
 data:
-  risks: { source: 'documents/risks.stanza.md#rk7c2m9x4a' }
+  risks: { source: 'documents/risks.k.md#rk7c2m9x4a' }
 `;
 
 const UNITS = SETTINGS.replace(
@@ -30,11 +30,11 @@ const UNITS = SETTINGS.replace(
 );
 
 const RISKS = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Risks"
 ---
 
-<!-- stanza: #rk7c2m9x4a type="risk" -->
+<!-- keimeno: #rk7c2m9x4a type="risk" -->
 | Risk | Likelihood | Cost | Status | Mitigation |
 | --- | --- | --- | --- | --- |
 | Flood | low | 1200.5 | open | Sandbags. |
@@ -43,15 +43,15 @@ title: "Risks"
 `;
 
 const view = (id: string, body: string, annotation = '') =>
-  `<!-- stanza: #${id}${annotation} -->\n\`\`\`stanza-view\n${body}\`\`\``;
+  `<!-- keimeno: #${id}${annotation} -->\n\`\`\`keimeno-view\n${body}\`\`\``;
 
 const report = (...blocks: string[]) =>
-  `---\nstanza-format: 1\ntitle: "Report"\n---\n\n${blocks.join('\n\n')}\n`;
+  `---\nkeimeno-format: 1\ntitle: "Report"\n---\n\n${blocks.join('\n\n')}\n`;
 
 function project(document: string, stylesheetValues = '', risks = RISKS, settings = SETTINGS) {
   const kept = Object.fromEntries(
     Object.entries(exampleProject()).filter(
-      ([path]) => !path.endsWith('.stanza.md') && path !== 'stanza.yaml',
+      ([path]) => !path.endsWith('.k.md') && path !== 'keimeno.yaml',
     ),
   );
   const stylesheet = kept['styles/default.yaml'];
@@ -60,9 +60,9 @@ function project(document: string, stylesheetValues = '', risks = RISKS, setting
     ...(typeof stylesheet === 'string' && stylesheetValues !== ''
       ? { 'styles/default.yaml': `${stylesheet}\n${stylesheetValues}` }
       : {}),
-    'stanza.yaml': settings,
-    'documents/risks.stanza.md': risks,
-    'documents/report.stanza.md': document,
+    'keimeno.yaml': settings,
+    'documents/risks.k.md': risks,
+    'documents/report.k.md': document,
   });
 }
 
@@ -200,8 +200,8 @@ describe('views in the build (ADR 0111)', () => {
   });
 
   it('numbers a captioned view with the tables of the document', async () => {
-    const table = '<!-- stanza: #t1a2b3c4d5 -->\n| A |\n| --- |\n| 1 |';
-    const caption = (text: string) => `<!-- stanza: .caption -->\n${text}`;
+    const table = '<!-- keimeno: #t1a2b3c4d5 -->\n| A |\n| --- |\n| 1 |';
+    const caption = (text: string) => `<!-- keimeno: .caption -->\n${text}`;
     const { paragraphs, tables } = await built(
       report(
         table,
@@ -258,11 +258,11 @@ describe('views in the build (ADR 0111)', () => {
         ),
       ),
     ).toEqual([
-      'documents/report.stanza.md: error unknown-set @blocks[0]',
-      'documents/report.stanza.md: error unknown-view-field @blocks[1]',
-      'documents/report.stanza.md: error filter-field-type @blocks[1]',
-      'documents/report.stanza.md: error key-value-records @blocks[2]',
-      'documents/report.stanza.md: error invalid-view @blocks[3]',
+      'documents/report.k.md: error unknown-set @blocks[0]',
+      'documents/report.k.md: error unknown-view-field @blocks[1]',
+      'documents/report.k.md: error filter-field-type @blocks[1]',
+      'documents/report.k.md: error key-value-records @blocks[2]',
+      'documents/report.k.md: error invalid-view @blocks[3]',
     ]);
     const storage = project(report(view('a1b2c3d4e5', 'data: hazards\n')));
     const result = await buildProject(storage, { outDir: 'build', timestamp: new Date(0) });
@@ -275,7 +275,7 @@ describe('views in the build (ADR 0111)', () => {
     const loaded = await loadProject(storage);
     expect(
       loaded.diagnostics
-        .filter((d) => d.file === 'documents/report.stanza.md' && d.code !== 'missing-id')
+        .filter((d) => d.file === 'documents/report.k.md' && d.code !== 'missing-id')
         .map((d) => `${d.severity} ${d.code}`),
     ).toEqual(['warning view-of-invalid-set']);
   });
@@ -294,7 +294,7 @@ describe('sets of data for the editor (ADR 0111)', () => {
       ['Flood', 'Fire', 'Drought'].map((key, index) => [
         key,
         index === 1 ? 'mitigated' : 'open',
-        { path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a', row: key },
+        { path: 'documents/risks.k.md', nodeId: 'rk7c2m9x4a', row: key },
       ]),
     );
     expect(JSON.parse(JSON.stringify(risks))).toEqual(risks);
@@ -307,11 +307,11 @@ describe('views written into the file (ADR 0120)', () => {
     'data: risks\nfields: [name, status]\nfilter: { status: open }\n',
   );
   const WRITTEN = [
-    '<!-- stanza: written -->',
+    '<!-- keimeno: written -->',
     '| Risk | Status |',
     '| --- | --- |',
-    '| [Flood](risks.stanza.md#rk7c2m9x4a/Flood) | open |',
-    '| [Drought](risks.stanza.md#rk7c2m9x4a/Drought) | open |',
+    '| [Flood](risks.k.md#rk7c2m9x4a/Flood) | open |',
+    '| [Drought](risks.k.md#rk7c2m9x4a/Drought) | open |',
   ].join('\n');
   const outOfDate = async (document: string) =>
     (await loadProject(project(document))).diagnostics
@@ -322,16 +322,12 @@ describe('views written into the file (ADR 0120)', () => {
     expect(await outOfDate(report(OPEN))).toEqual(['warning a1b2c3d4e5 write-views']);
     const storage = project(report(OPEN));
     const result = await formatProject(storage, { check: false });
-    expect(result.files.find((f) => f.path === 'documents/report.stanza.md')?.status).toBe(
-      'changed',
-    );
-    const written = storage.texts.get('documents/report.stanza.md');
+    expect(result.files.find((f) => f.path === 'documents/report.k.md')?.status).toBe('changed');
+    const written = storage.texts.get('documents/report.k.md');
     expect(written).toBe(report(OPEN, WRITTEN));
     expect(await outOfDate(written ?? '')).toEqual([]);
     const again = await formatProject(project(written ?? ''), { check: true });
-    expect(again.files.find((f) => f.path === 'documents/report.stanza.md')?.status).toBe(
-      'unchanged',
-    );
+    expect(again.files.find((f) => f.path === 'documents/report.k.md')?.status).toBe('unchanged');
   });
 
   it('have the unit where the view has it, and no padding (ADR 0188)', async () => {
@@ -340,7 +336,7 @@ describe('views written into the file (ADR 0120)', () => {
     const written = async (values: string): Promise<string> => {
       const storage = project(report(block), values, RISKS, settings);
       await formatProject(storage, { check: false });
-      return storage.texts.get('documents/report.stanza.md') ?? '';
+      return storage.texts.get('documents/report.k.md') ?? '';
     };
     const inHeader = await written('');
     expect(inHeader).toContain('| Risk | Cost (EUR) |');
@@ -355,7 +351,7 @@ describe('views written into the file (ADR 0120)', () => {
     const block = view('a1b2c3d4e5', 'data: risks\nfields: [cost]\ngroup: -likelihood\n');
     const storage = project(report(block));
     await formatProject(storage, { check: false });
-    expect(storage.texts.get('documents/report.stanza.md')).toContain(
+    expect(storage.texts.get('documents/report.k.md')).toContain(
       [
         '| Likelihood | Cost |',
         '| --- | --- |',
@@ -370,12 +366,10 @@ describe('views written into the file (ADR 0120)', () => {
     const edited = report(OPEN, WRITTEN.replace('| open |\n', '| closed |\n'));
     expect(await outOfDate(edited)).toEqual(['warning a1b2c3d4e5 write-views']);
     const checked = await formatProject(project(edited), { check: true });
-    expect(checked.files.find((f) => f.path === 'documents/report.stanza.md')?.status).toBe(
-      'changed',
-    );
+    expect(checked.files.find((f) => f.path === 'documents/report.k.md')?.status).toBe('changed');
     const storage = project(edited);
     await formatProject(storage, { check: false });
-    expect(storage.texts.get('documents/report.stanza.md')).toBe(report(OPEN, WRITTEN));
+    expect(storage.texts.get('documents/report.k.md')).toBe(report(OPEN, WRITTEN));
   });
 
   it('are not written, and not checked, for a view with written: false (ADR 0150)', async () => {
@@ -385,13 +379,13 @@ describe('views written into the file (ADR 0120)', () => {
     );
     expect(await outOfDate(report(drawnOnly))).toEqual([]);
     const unchanged = await formatProject(project(report(drawnOnly)), { check: true });
-    expect(unchanged.files.find((f) => f.path === 'documents/report.stanza.md')?.status).toBe(
+    expect(unchanged.files.find((f) => f.path === 'documents/report.k.md')?.status).toBe(
       'unchanged',
     );
     // Rows written before go when the file is formatted.
     const storage = project(report(drawnOnly, WRITTEN));
     await formatProject(storage, { check: false });
-    expect(storage.texts.get('documents/report.stanza.md')).toBe(report(drawnOnly));
+    expect(storage.texts.get('documents/report.k.md')).toBe(report(drawnOnly));
   });
 
   it('are kept as they were by a view that cannot be drawn', async () => {
@@ -399,7 +393,7 @@ describe('views written into the file (ADR 0120)', () => {
     expect(await outOfDate(unknown)).toEqual([]);
     const storage = project(unknown);
     await formatProject(storage, { check: false });
-    expect(storage.texts.get('documents/report.stanza.md')).toBeUndefined();
+    expect(storage.texts.get('documents/report.k.md')).toBeUndefined();
   });
 
   it('write a key-value view with its first row in the header row', async () => {
@@ -409,8 +403,8 @@ describe('views written into the file (ADR 0120)', () => {
     );
     const storage = project(report(one));
     await formatProject(storage, { check: false });
-    expect(storage.texts.get('documents/report.stanza.md')).toContain(
-      '<!-- stanza: written -->\n| Risk | [Fire](risks.stanza.md#rk7c2m9x4a/Fire) |\n| --- | --- |\n| Status | mitigated |\n',
+    expect(storage.texts.get('documents/report.k.md')).toContain(
+      '<!-- keimeno: written -->\n| Risk | [Fire](risks.k.md#rk7c2m9x4a/Fire) |\n| --- | --- |\n| Status | mitigated |\n',
     );
   });
 

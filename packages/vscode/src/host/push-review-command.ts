@@ -14,7 +14,7 @@ export function registerPushReview(state: vscode.Memento): vscode.Disposable {
   return vscode.commands.registerCommand(PUSH_REVIEW_COMMAND, async (target?: vscode.Uri) => {
     const document = target ?? activeFile();
     if (document === undefined || !document.path.endsWith(DOCUMENT_SUFFIX)) {
-      void vscode.window.showErrorMessage('Stanza: open a Stanza document (.stanza.md) first.');
+      void vscode.window.showErrorMessage('Stanza: open a Stanza document (.k.md) first.');
       return;
     }
     await pushDocument(state, document, 'choose');

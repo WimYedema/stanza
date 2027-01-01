@@ -5,7 +5,7 @@ import { documentBytes } from './export-document.js';
 import { hasErrors, type ProjectDiagnostic } from './diagnostics.js';
 import type { BuildOptions } from './build.js';
 import type { LoadedProject } from './load.js';
-import { inspectReview } from './review.js';
+import { inspectReview, reviewedHash } from './review.js';
 import { latestThreads, reviewThreads } from './review-threads.js';
 import type { ProjectStorage } from './storage.js';
 
@@ -138,7 +138,7 @@ function checkExisting(
       },
     };
   }
-  const hash = review.stamp?.contentHash;
+  const hash = reviewedHash(review);
   const ours: FileCheck = hash === undefined ? {} : { contentHash: hash };
   const created = review.createdAt === undefined ? undefined : Date.parse(review.createdAt);
   const saved = review.savedAt === undefined ? undefined : Date.parse(review.savedAt);

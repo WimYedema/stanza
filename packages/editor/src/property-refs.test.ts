@@ -15,14 +15,14 @@ import { COMMANDS_STYLESHEET } from './styles.testing.js';
 /** References that show a property in the editor (ADR 0178). */
 
 const TEXT = `---
-stanza-format: 3
+keimeno-format: 3
 title: "Note"
 ---
 
-<!-- stanza: #hh00000001 -->
+<!-- keimeno: #hh00000001 -->
 # Pumps
 
-See ![title](stanza:title:hh00000001) by ![owner](stanza:field:owner:hh00000001).
+See ![title](keimeno:title:hh00000001) by ![owner](keimeno:field:owner:hh00000001).
 
 A [pump](#hh00000001) here.
 `;
@@ -115,7 +115,7 @@ describe('a reference that shows a property in the editor', () => {
       text: 'pump',
     });
     expect(editor.run({ type: 'set-reference-shows', shows: 'title' }).ok).toBe(true);
-    expect(text()).toContain('A ![title](stanza:title:hh00000001) here.');
+    expect(text()).toContain('A ![title](keimeno:title:hh00000001) here.');
     expect(editor.getReferenceAt()).toMatchObject({ shows: 'title', text: 'Pumps' });
     expect(editor.run({ type: 'set-reference-shows', shows: 'text' }).ok).toBe(true);
     expect(text()).toContain('A [Pumps](#hh00000001) here.');
@@ -126,7 +126,7 @@ describe('a reference that shows a property in the editor', () => {
   it('is inserted at the cursor, and not in a heading', () => {
     select('here.');
     expect(editor.run({ type: 'insert-property-reference', property: 'title' }).ok).toBe(true);
-    expect(text()).toContain('h![title](stanza:title)ere.');
+    expect(text()).toContain('h![title](keimeno:title)ere.');
     select('Pumps');
     expect(editor.run({ type: 'insert-property-reference', property: 'title' })).toMatchObject({
       ok: false,
@@ -144,6 +144,6 @@ describe('a reference that shows a property in the editor', () => {
       state.tr.setSelection(TextSelection.create(state.doc, state.doc.content.size - 1)),
     );
     view().pasteHTML(dom.innerHTML, new Event('paste') as unknown as ClipboardEvent);
-    expect(text().match(/stanza:field:owner:hh00000001/g)).toHaveLength(2);
+    expect(text().match(/keimeno:field:owner:hh00000001/g)).toHaveLength(2);
   });
 });

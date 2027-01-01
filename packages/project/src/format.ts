@@ -112,7 +112,7 @@ export async function formatDocuments(
           file,
           severity: 'error',
           code: 'invalid-selection',
-          message: 'Select an existing .stanza.md document inside this project.',
+          message: 'Select an existing .k.md document inside this project.',
         });
       }
     }
@@ -333,7 +333,7 @@ interface FormatSettings {
 }
 
 /**
- * The record types and the catalogue of the project, or none when `stanza.yaml` cannot be read or
+ * The record types and the catalogue of the project, or none when `keimeno.yaml` cannot be read or
  * has errors: formatting does not need the project file to be in order, so its tables and data
  * files are then left as they are.
  */

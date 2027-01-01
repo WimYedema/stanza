@@ -147,7 +147,7 @@ describe('parseWebviewMessage', () => {
 
 describe('parseHostMessage', () => {
   it('says the term of Define term was added, for the reference to it (ADR 0159)', () => {
-    const added = { type: 'term-added', term: 'weir', href: 'terms.stanza.md#tm1a2b3c4d/weir' };
+    const added = { type: 'term-added', term: 'weir', href: 'terms.k.md#tm1a2b3c4d/weir' };
     expect(parseHostMessage(added)).toEqual(added);
     expect(parseHostMessage({ ...added, href: 3 })).toBeUndefined();
   });
@@ -258,7 +258,7 @@ describe('parseHostMessage', () => {
     expect(parseWebviewMessage({ type: 'new-hints-seen' })).toEqual({ type: 'new-hints-seen' });
     const documents = [
       {
-        path: 'documents/a.stanza.md',
+        path: 'documents/a.k.md',
         title: 'A',
         headings: [{ id: 'k7m2q9x4zb', kind: 'heading', level: 1, text: 'One', number: '1' }],
       },
@@ -607,7 +607,7 @@ describe('the messages of review threads (ADR 0086)', () => {
   it('takes a change made in Word in a thread, and nothing else for it', () => {
     const base = {
       key: 'k',
-      review: 'reviews/a.stanza.md',
+      review: 'reviews/a.k.md',
       title: 'Changed text',
       status: 'open',
       comments: [],
@@ -682,7 +682,7 @@ describe('the data of views (ADR 0111)', () => {
       {
         key: 'Flood',
         values: { title: 'Flood', status: 'open', owners: ['Ann', 'Bo'] },
-        source: { path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a' },
+        source: { path: 'documents/risks.k.md', nodeId: 'rk7c2m9x4a' },
       },
     ],
   };
@@ -822,7 +822,7 @@ describe('the data of views (ADR 0111)', () => {
         expect(parseWebviewMessage({ type, request: { ...request, ...wrong } })).toBeUndefined();
       }
     }
-    const plan = { ...request, records: 2, others: [{ path: 'a.stanza.md', count: 1 }] };
+    const plan = { ...request, records: 2, others: [{ path: 'a.k.md', count: 1 }] };
     const answer = { type: 'record-form-plan', plan };
     expect(parseHostMessage(answer)).toEqual(answer);
     for (const wrong of [{ others: [{}] }, { titles: ['name'] }, { records: '2' }, { added: 1 }]) {
@@ -945,7 +945,7 @@ describe('the data of views (ADR 0111)', () => {
     const places = {
       type: 'data-places',
       set: 'risks',
-      places: [{ kind: 'view', path: 'a.stanza.md', nodeId: 'rk7c2m9x4a', name: 'Open' }],
+      places: [{ kind: 'view', path: 'a.k.md', nodeId: 'rk7c2m9x4a', name: 'Open' }],
     };
     expect(parseHostMessage(places)).toEqual(places);
     expect(parseHostMessage({ ...places, places: [{ kind: 'other', path: 'a' }] })).toBeUndefined();
@@ -953,7 +953,7 @@ describe('the data of views (ADR 0111)', () => {
   });
 
   it('opens a record only inside the project', () => {
-    const block = { type: 'open-record', path: 'documents/risks.stanza.md', nodeId: 'rk7c2m9x4a' };
+    const block = { type: 'open-record', path: 'documents/risks.k.md', nodeId: 'rk7c2m9x4a' };
     expect(parseWebviewMessage(block)).toEqual(block);
     const line = { type: 'open-record', path: 'data/risks.yaml', line: 12 };
     expect(parseWebviewMessage(line)).toEqual(line);

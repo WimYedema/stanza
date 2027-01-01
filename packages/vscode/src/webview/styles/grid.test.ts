@@ -6,7 +6,7 @@ import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { GRID_HINT, attachOverlay, joinable, rangeOf } from './grid-overlay.js';
 import { createBandGridEditor, parseWidth } from './grid.js';
 
-const BASE = `stanza-format: 1
+const BASE = `keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: {}
@@ -27,8 +27,8 @@ page-templates:
     header:
       style: small
       distance: 28
-      left: '[](stanza:title)'
-      right: '[1](stanza:page)'
+      left: '[](keimeno:title)'
+      right: '[1](keimeno:page)'
 `;
 
 const grid: CoverGrid = {

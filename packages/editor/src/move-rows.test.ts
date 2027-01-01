@@ -39,12 +39,12 @@ const RISK: RecordType = {
 };
 
 const document_ = (words: string, rows: string): string => `---
-stanza-format: 1
+keimeno-format: 1
 ---
 
 Before.
 
-<!-- stanza: #tb00000001${words} -->
+<!-- keimeno: #tb00000001${words} -->
 ${rows}
 `;
 
@@ -223,9 +223,9 @@ describe('Alt+Up and Alt+Down in a table', () => {
 
   it('do nothing outside a table, and tell that a view follows its data', () => {
     const api = open(
-      `${PLAIN}\n\`\`\`stanza-view\nof: risk\nfields: [name]\n\`\`\`\n`.replace(
-        '```stanza-view',
-        '<!-- stanza: #vw00000001 -->\n```stanza-view',
+      `${PLAIN}\n\`\`\`keimeno-view\nof: risk\nfields: [name]\n\`\`\`\n`.replace(
+        '```keimeno-view',
+        '<!-- keimeno: #vw00000001 -->\n```keimeno-view',
       ),
     );
     const before = saved(api);

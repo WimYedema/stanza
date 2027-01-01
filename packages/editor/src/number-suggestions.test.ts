@@ -21,29 +21,29 @@ const stylesheet = parseStylesheet(
 
 const SOURCE = [
   '---',
-  'stanza-format: 2',
+  'keimeno-format: 2',
   '---',
   '',
   'Text.',
   '',
-  '<!-- stanza: #aaaaaaaaaa -->',
+  '<!-- keimeno: #aaaaaaaaaa -->',
   '![A pump](p.png)',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'The pump house.',
   '',
-  '<!-- stanza: #bbbbbbbbbb -->',
+  '<!-- keimeno: #bbbbbbbbbb -->',
   '![An intake](q.png)',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'The intake.',
   '',
-  '<!-- stanza: #cccccccccc -->',
+  '<!-- keimeno: #cccccccccc -->',
   '| A |',
   '| --- |',
   '| 1 |',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'Measurements.',
   '',
 ].join('\n');
@@ -112,7 +112,7 @@ describe('typing the label of a caption kind (item 220)', () => {
     expect(offered?.highlighted).toBe(1);
     expect(key('Enter')).toBe(true);
     expect(offered).toBeUndefined();
-    expect(firstBlock()).toBe('Text. See ![figure](stanza:number:bbbbbbbbbb)');
+    expect(firstBlock()).toBe('Text. See ![figure](keimeno:number:bbbbbbbbbb)');
   });
 
   it('offers the tables after "table ", in any case, and takes Tab after the arrows', () => {
@@ -123,7 +123,7 @@ describe('typing the label of a caption kind (item 220)', () => {
     expect(key('ArrowDown')).toBe(true);
     expect(offered?.highlighted).toBe(0);
     expect(key('Tab')).toBe(true);
-    expect(firstBlock()).toBe('Text. in ![table](stanza:number:cccccccccc)');
+    expect(firstBlock()).toBe('Text. in ![table](keimeno:number:cccccccccc)');
   });
 
   it('inserts nothing unasked: Enter without a highlight is a new paragraph', () => {
@@ -134,7 +134,7 @@ describe('typing the label of a caption kind (item 220)', () => {
     const text = serializeDocument(
       editor?.getDocument().document ?? { meta: { fields: {} }, blocks: [] },
     );
-    expect(text).not.toContain('stanza:number');
+    expect(text).not.toContain('keimeno:number');
     expect(editor?.getDocument().document?.blocks[0]).toMatchObject({
       content: [{ text: 'Text. The table' }],
     });
@@ -195,27 +195,27 @@ describe('typing the label of a caption kind (item 220)', () => {
     const api = open();
     typeIn(' Figure ');
     expect(api.acceptNumberSuggestion(0)).toBe(true);
-    expect(firstBlock()).toBe('Text. ![figure](stanza:number:aaaaaaaaaa)');
+    expect(firstBlock()).toBe('Text. ![figure](keimeno:number:aaaaaaaaaa)');
   });
 });
 
 const HEADINGS = [
   '---',
-  'stanza-format: 2',
+  'keimeno-format: 2',
   '---',
   '',
   'Text.',
   '',
-  '<!-- stanza: #dddddddddd -->',
+  '<!-- keimeno: #dddddddddd -->',
   '# Design',
   '',
-  '<!-- stanza: #eeeeeeeeee -->',
+  '<!-- keimeno: #eeeeeeeeee -->',
   '## Pumps',
   '',
-  '<!-- stanza: #ffffffffff -->',
+  '<!-- keimeno: #ffffffffff -->',
   '## Intake',
   '',
-  '<!-- stanza: #gggggggggg -->',
+  '<!-- keimeno: #gggggggggg -->',
   '# Results',
   '',
 ].join('\n');
@@ -232,7 +232,7 @@ describe('typing the word for chapters or sections (item 248, ADR 0133)', () => 
     typeIn('1.2');
     expect(offered?.highlighted).toBe(1);
     expect(key('Enter')).toBe(true);
-    expect(firstBlock()).toBe('Text. See section ![number](stanza:number:ffffffffff)');
+    expect(firstBlock()).toBe('Text. See section ![number](keimeno:number:ffffffffff)');
   });
 
   it('offers the numbered level-1 headings after "Chapter ", in any case', () => {
@@ -242,7 +242,7 @@ describe('typing the word for chapters or sections (item 248, ADR 0133)', () => 
     typeIn('2.');
     expect(offered?.highlighted).toBe(1);
     expect(key('Tab')).toBe(true);
-    expect(firstBlock()).toBe('Text. In CHAPTER ![number](stanza:number:gggggggggg).');
+    expect(firstBlock()).toBe('Text. In CHAPTER ![number](keimeno:number:gggggggggg).');
   });
 
   it('follows the words of the stylesheet', () => {

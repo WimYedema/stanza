@@ -24,7 +24,7 @@ import { recordSource } from './data-model.js';
 
 /**
  * A change of a field of a record type in the data editor (ADR 0114): the field as the inspector
- * proposes it, written as `stanza.yaml` declares a field, and what the change does to the records
+ * proposes it, written as `keimeno.yaml` declares a field, and what the change does to the records
  * and views of the project before it is kept.
  */
 
@@ -58,7 +58,7 @@ function valueStyles({ type, styles }: FieldDraft): { styles?: Record<string, st
 }
 
 /**
- * The declaration of a field, as `stanza.yaml` writes it: the label only when it is not the one the
+ * The declaration of a field, as `keimeno.yaml` writes it: the label only when it is not the one the
  * name gives, the options of a list's values beside `of`, and `required` only when it is so.
  */
 export function fieldDeclaration(draft: FieldDraft): Record<string, DataValue> {
@@ -114,7 +114,7 @@ export function changedType(
 }
 
 /**
- * The edits of `stanza.yaml` that make the change, as one: a new name first, with the type's `key`
+ * The edits of `keimeno.yaml` that make the change, as one: a new name first, with the type's `key`
  * when the field is its key, then the declaration; or the field removed.
  */
 export function fieldSteps(
@@ -150,7 +150,7 @@ export function fieldSteps(
 /**
  * What the change does: per set, the records that would no longer fit, with where they are and
  * the problems they would have, and how many would come to fit; the views it changes; and why it
- * cannot be kept, when it would make `stanza.yaml` invalid.
+ * cannot be kept, when it would make `keimeno.yaml` invalid.
  */
 export function fieldEffect(
   files: ProjectFiles,
@@ -218,7 +218,7 @@ export function addFieldSteps(field: FieldFromLine): DataStep[] {
   ];
 }
 
-/** What Create data set writes into `stanza.yaml` (ADR 0127). */
+/** What Create data set writes into `keimeno.yaml` (ADR 0127). */
 export interface DataSetFromDocument extends RecordSetup {
   /** The names of the fields found in the lists of the records, written as text. */
   readonly fields: readonly string[];
@@ -265,7 +265,7 @@ export function createDataSetSteps(setup: DataSetFromDocument): DataStep[] {
   return steps;
 }
 
-/** What a table that becomes data writes into `stanza.yaml` (ADR 0145). */
+/** What a table that becomes data writes into `keimeno.yaml` (ADR 0145). */
 export interface TableDataSetup {
   readonly name: string;
   readonly label: string;

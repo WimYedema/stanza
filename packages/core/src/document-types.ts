@@ -103,7 +103,7 @@ export interface DocumentType {
   readonly record?: string;
   /** The sections that are records of a record type (ADR 0118). */
   readonly records?: RecordsRule;
-  /** The name of a new document's file, with `{field}` and `{title}`; `.stanza.md` is added. */
+  /** The name of a new document's file, with `{field}` and `{title}`; `.k.md` is added. */
   readonly fileName?: string;
   readonly sections: readonly SectionRule[];
 }
@@ -111,7 +111,7 @@ export interface DocumentType {
 /** The built-in field a document names its type in. */
 export const DOCUMENT_TYPE_FIELD = 'type';
 
-const DOCUMENT_SUFFIX = '.stanza.md';
+const DOCUMENT_SUFFIX = '.k.md';
 const PLACEHOLDER = /\{([^{}]*)\}/g;
 
 // ---------------------------------------------------------------------------------------------
@@ -606,7 +606,7 @@ const KIND_NAMES: Readonly<Record<Block['type'], string>> = {
   code: 'a code block',
   figure: 'a figure',
   heading: 'a heading',
-  stanza: 'a Stanza block',
+  stanza: 'a Keimeno block',
   break: 'a break',
   note: 'a note',
 };
@@ -874,7 +874,7 @@ export function nextDocumentKey(
 
 /**
  * The path of a new document of a type: `file-name` with `{field}` and `{title}` filled in, and
- * `.stanza.md` added; the title as a file name when the type gives none.
+ * `.k.md` added; the title as a file name when the type gives none.
  */
 export function newDocumentFileName(
   type: DocumentType,

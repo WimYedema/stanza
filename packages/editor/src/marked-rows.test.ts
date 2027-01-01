@@ -22,12 +22,12 @@ afterEach(() => {
 });
 
 const table = (words: string): string => `---
-stanza-format: 1
+keimeno-format: 1
 ---
 
 Before.
 
-<!-- stanza: #tb00000001${words} -->
+<!-- keimeno: #tb00000001${words} -->
 | Item | Cost |
 | --- | --- |
 | Design |  |
@@ -60,7 +60,7 @@ function cursorIn(text: string): void {
 const annotation = (api: StanzaEditor): string => {
   const { document: back } = api.getDocument();
   const text = serializeDocument(back ?? { meta: { fields: {} }, blocks: [] });
-  return /<!-- stanza: (.*) -->/.exec(text)?.[1] ?? '';
+  return /<!-- keimeno: (.*) -->/.exec(text)?.[1] ?? '';
 };
 const marked = (cls: string): string[] =>
   [...element.querySelectorAll(`td.${cls}`)].map((cell) => cell.textContent);

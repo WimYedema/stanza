@@ -38,7 +38,7 @@ import { readDocumentTypes } from './document-type-settings.js';
 export interface ProjectParseResult {
   readonly settings: ProjectSettings;
   readonly diagnostics: readonly Diagnostic[];
-  /** The `stanza-format` value found in the file, when there was one. */
+  /** The `keimeno-format` value found in the file, when there was one. */
   readonly formatVersion: number | undefined;
 }
 
@@ -250,7 +250,7 @@ export function parseProject(
   checkKeys(
     data,
     [
-      'stanza-format',
+      'keimeno-format',
       'title',
       'stylesheet',
       'defaults',

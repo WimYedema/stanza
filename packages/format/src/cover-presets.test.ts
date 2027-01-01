@@ -5,7 +5,7 @@ import { COVER_PRESETS, applyCoverPreset } from './cover-presets.js';
 import { parseStylesheet } from './stylesheet.js';
 
 const MINIMAL = [
-  'stanza-format: 1',
+  'keimeno-format: 1',
   'paragraph-styles:',
   ...[
     'body',

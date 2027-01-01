@@ -48,7 +48,7 @@ describe('following a reference', () => {
   it('opens configured scheme URLs externally and reports invalid destinations and opening failures', async () => {
     const provider = start(
       files({
-        '/w/p/stanza.yaml': `${PROJECT}link-schemes:\n  jira: https://example.org/browse/{id}\n`,
+        '/w/p/keimeno.yaml': `${PROJECT}link-schemes:\n  jira: https://example.org/browse/{id}\n`,
       }),
     );
     await provider.followReference(source, 'jira://PROJ-123');
@@ -65,10 +65,10 @@ describe('following a reference', () => {
     expect(world.edits).toEqual([]);
   });
 
-  it.each(['other.stanza.md#f1e2d3c4b5', 'old-name.stanza.md#f1e2d3c4b5'])(
+  it.each(['other.k.md#f1e2d3c4b5', 'old-name.k.md#f1e2d3c4b5'])(
     'follows %s by ID without rewriting the source',
     async (href) => {
-      const targetPath = '/w/p/documents/other.stanza.md';
+      const targetPath = '/w/p/documents/other.k.md';
       const provider = start({ ...files(), [targetPath]: OTHER_WITH_TARGET_AFTER_FIRST });
       fromWebview({ type: 'ready' });
       await settled(() => {
@@ -88,16 +88,16 @@ describe('following a reference', () => {
     await settled(() => {
       expect(posted()[0]?.type).toBe('init');
     });
-    await provider.followReference(source, 'other.stanza.md');
-    expect(world.commandArgs[0]?.[0]).toMatchObject({ path: '/w/p/documents/other.stanza.md' });
+    await provider.followReference(source, 'other.k.md');
+    expect(world.commandArgs[0]?.[0]).toMatchObject({ path: '/w/p/documents/other.k.md' });
     expect(posted().some((message) => message.type === 'reveal')).toBe(false);
   });
 
   it.each([
-    ['other.stanza.md#zzzzzzzzzz', 'not found'],
-    ['other.stanza.md#heading-title', 'immutable block ID'],
-    ['../../outside.stanza.md', 'inside this project'],
-    ['missing.stanza.md', 'not found'],
+    ['other.k.md#zzzzzzzzzz', 'not found'],
+    ['other.k.md#heading-title', 'immutable block ID'],
+    ['../../outside.k.md', 'inside this project'],
+    ['missing.k.md', 'not found'],
   ])('reports %s without falling back to a file or title', async (href, reason) => {
     const provider = start();
     fromWebview({ type: 'ready' });
@@ -111,12 +111,12 @@ describe('following a reference', () => {
   });
 
   it('refuses ambiguous IDs, even with a correct-looking filename', async () => {
-    const provider = start(files({ '/w/p/documents/duplicate.stanza.md': CANONICAL }));
+    const provider = start(files({ '/w/p/documents/duplicate.k.md': CANONICAL }));
     fromWebview({ type: 'ready' });
     await settled(() => {
       expect(posted()[0]?.type).toBe('init');
     });
-    await provider.followReference(source, 'one.stanza.md#k7m2q9x4zb');
+    await provider.followReference(source, 'one.k.md#k7m2q9x4zb');
     expect(world.errors[0]).toContain('ambiguous');
     expect(world.commands).toEqual([]);
   });
@@ -158,7 +158,7 @@ describe('following a reference', () => {
   });
 
   it('opens the target document at the referenced block', async () => {
-    const targetPath = '/w/p/documents/other.stanza.md';
+    const targetPath = '/w/p/documents/other.k.md';
     const provider = start({ ...files(), [targetPath]: OTHER_WITH_TARGET_AFTER_FIRST });
     fromWebview({ type: 'ready' });
     await settled(() => {

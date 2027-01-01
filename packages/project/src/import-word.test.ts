@@ -44,16 +44,16 @@ describe('importWordDocument', () => {
     const files = await projectFiles();
     const storage = memoryStorage({
       ...files,
-      'stanza.yaml': `${files['stanza.yaml'] ?? ''}documents: [documents/my-report.stanza.md]\n`,
+      'keimeno.yaml': `${files['keimeno.yaml'] ?? ''}documents: [documents/my-report.k.md]\n`,
     });
     const result = await importWordDocument(storage, await wordFile(storage), {
       name: 'Notes',
       randomBytes: counting(20),
     });
     expect(result.ok).toBe(true);
-    expect(parseProject(storage.texts.get('stanza.yaml') ?? '').settings.documents).toEqual([
-      { kind: 'document', path: 'documents/my-report.stanza.md' },
-      { kind: 'document', path: 'documents/notes.stanza.md' },
+    expect(parseProject(storage.texts.get('keimeno.yaml') ?? '').settings.documents).toEqual([
+      { kind: 'document', path: 'documents/my-report.k.md' },
+      { kind: 'document', path: 'documents/notes.k.md' },
     ]);
   });
   it('writes the content as a new document, with IDs, and reports', async () => {
@@ -62,12 +62,12 @@ describe('importWordDocument', () => {
       name: 'Threat Model',
       randomBytes: counting(20),
     });
-    expect(result).toMatchObject({ ok: true, document: 'documents/threat-model.stanza.md' });
-    const written = storage.texts.get('documents/threat-model.stanza.md') ?? '';
+    expect(result).toMatchObject({ ok: true, document: 'documents/threat-model.k.md' });
+    const written = storage.texts.get('documents/threat-model.k.md') ?? '';
     expect(written).toContain('# 1 Scope');
     expect(written).toContain('Some **strong**');
     expect(written).toContain('| A |');
-    expect(written).toMatch(/<!-- stanza: #[0-9a-z]{10} -->\n# 1 Scope/);
+    expect(written).toMatch(/<!-- keimeno: #[0-9a-z]{10} -->\n# 1 Scope/);
     if (!result.ok) throw new Error(result.message);
     // The number that the exporter wrote into the heading is text now, and the report says so.
     expect(result.report.diagnostics.map((d) => d.code)).toContain('heading-number');
@@ -93,7 +93,7 @@ describe('importWordDocument', () => {
     const storage = await project();
     const word = await wordFile(storage);
     await importWordDocument(storage, word, { name: 'whatever', randomBytes: counting(20) });
-    expect(storage.texts.get('documents/whatever.stanza.md')).toContain('title: "Threat Model"');
+    expect(storage.texts.get('documents/whatever.k.md')).toContain('title: "Threat Model"');
   });
 
   it('never writes over a document, and numbers the name instead', async () => {
@@ -101,8 +101,8 @@ describe('importWordDocument', () => {
     const word = await wordFile(storage);
     const options = { name: 'My Report', randomBytes: counting(20) };
     const first = await importWordDocument(storage, word, options);
-    expect(first).toMatchObject({ ok: true, document: 'documents/my-report-2.stanza.md' });
-    expect(storage.texts.has('documents/my-report.stanza.md')).toBe(false);
+    expect(first).toMatchObject({ ok: true, document: 'documents/my-report-2.k.md' });
+    expect(storage.texts.has('documents/my-report.k.md')).toBe(false);
   });
 
   it('does not use an ID that the project has', async () => {
@@ -114,7 +114,7 @@ describe('importWordDocument', () => {
       randomBytes: counting(10),
     });
     if (!result.ok) throw new Error(result.message);
-    const written = storage.texts.get('documents/a.stanza.md') ?? '';
+    const written = storage.texts.get('documents/a.k.md') ?? '';
     expect(written).not.toContain('#123456789a');
     expect(written).toContain('#123456789b');
   });

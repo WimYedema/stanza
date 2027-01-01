@@ -72,7 +72,7 @@ import { readValueFormats } from './stylesheet-values.js';
 export interface StylesheetParseResult {
   readonly stylesheet: Stylesheet;
   readonly diagnostics: readonly Diagnostic[];
-  /** The `stanza-format` value found in the file, when there was one. */
+  /** The `keimeno-format` value found in the file, when there was one. */
   readonly formatVersion: number | undefined;
 }
 
@@ -630,7 +630,7 @@ export function parseStylesheet(
   checkKeys(
     data,
     [
-      'stanza-format',
+      'keimeno-format',
       'tokens',
       'paragraph-styles',
       'character-styles',

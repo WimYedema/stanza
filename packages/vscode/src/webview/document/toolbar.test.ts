@@ -32,11 +32,11 @@ const STYLES_TEXT = readFileSync(
 const stylesheet = parseStylesheet(STYLES_TEXT).stylesheet;
 
 const TEXT = `---
-stanza-format: 1
+keimeno-format: 1
 title: "T"
 ---
 
-<!-- stanza: #k7m2q9x4zb -->
+<!-- keimeno: #k7m2q9x4zb -->
 # Title
 
 Some **strong** text.
@@ -934,7 +934,7 @@ describe('the part of the bar for a table (ADR 0200)', () => {
   it('stays for a list in a cell, and is not there for a form, which can be deleted from More', () => {
     editor.setDocument(
       parseDocument(
-        '---\nstanza-format: 1\n---\n\n<!-- stanza: #tb00000004 form="note" -->\n| Name | Fire |\n| --- | --- |\n| Size | 3 |\n',
+        '---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #tb00000004 form="note" -->\n| Name | Fire |\n| --- | --- |\n| Size | 3 |\n',
       ).document,
     );
     go({ block: 0, offset: 0 });
@@ -992,7 +992,7 @@ describe('the part of the bar for a table (ADR 0200)', () => {
     expect(lists().styles.selectedOptions[0]?.textContent).toBe('Table: default');
     editor.setDocument(
       parseDocument(
-        '---\nstanza-format: 1\n---\n\n<!-- stanza: #fg00000001 -->\n![A pump](p.png)\n\n<!-- stanza: #vw00000001 -->\n```stanza-view\ndata: risks\n```\n',
+        '---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #fg00000001 -->\n![A pump](p.png)\n\n<!-- keimeno: #vw00000001 -->\n```keimeno-view\ndata: risks\n```\n',
       ).document,
     );
     for (const [block, name] of ['Figure', 'Table of risks'].entries()) {
@@ -1006,7 +1006,7 @@ describe('the part of the bar for a table (ADR 0200)', () => {
   const showBlocks = (): void => {
     editor.setDocument(
       parseDocument(
-        '---\nstanza-format: 1\n---\n\n<!-- stanza: #fg00000001 -->\n![A pump](p.png)\n\n<!-- stanza: #dg00000001 alt="The flow" -->\n```mermaid\nflowchart LR\n```\n\n<!-- stanza: #vw00000001 -->\n```stanza-view\ndata: risks\n```\n',
+        '---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #fg00000001 -->\n![A pump](p.png)\n\n<!-- keimeno: #dg00000001 alt="The flow" -->\n```mermaid\nflowchart LR\n```\n\n<!-- keimeno: #vw00000001 -->\n```keimeno-view\ndata: risks\n```\n',
       ).document,
     );
   };

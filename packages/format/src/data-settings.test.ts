@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { parseProject } from './project.js';
 
-const base = 'stanza-format: 1\nstylesheet: s.yaml\n';
+const base = 'keimeno-format: 1\nstylesheet: s.yaml\n';
 
 const codes = (source: string): string[] =>
   parseProject(base + source).diagnostics.map((d) => `${d.code}@${d.path ?? ''}`);
 
-describe('record-types in stanza.yaml (ADR 0108)', () => {
+describe('record-types in keimeno.yaml (ADR 0108)', () => {
   it('reads each type of field with its options, in order', () => {
     const result = parseProject(`${base}record-types:
   risk:
@@ -122,7 +122,7 @@ describe('record-types in stanza.yaml (ADR 0108)', () => {
   });
 });
 
-describe('data in stanza.yaml (ADR 0108)', () => {
+describe('data in keimeno.yaml (ADR 0108)', () => {
   const types = `record-types:
   region:
     key: name
@@ -132,13 +132,13 @@ describe('data in stanza.yaml (ADR 0108)', () => {
 
   it('reads the sets of the catalogue in order', () => {
     const result = parseProject(`${base}${types}data:
-  risks: { source: 'documents/risks.stanza.md#rk7c2m9x4a' }
+  risks: { source: 'documents/risks.k.md#rk7c2m9x4a' }
   regions: { source: 'data/regions.csv', type: region, read: { delimiter: ';', decimal: ',' } }
   places: { source: 'data/places.yaml', type: region, owned: true }
 `);
     expect(result.diagnostics).toEqual([]);
     expect(result.settings.data).toEqual([
-      { name: 'risks', source: 'documents/risks.stanza.md#rk7c2m9x4a' },
+      { name: 'risks', source: 'documents/risks.k.md#rk7c2m9x4a' },
       {
         name: 'regions',
         source: 'data/regions.csv',
