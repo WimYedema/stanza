@@ -19,6 +19,8 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
+The goal of release 0.9.0, set by the product owner on 2027-01-01: ready for a beta test, so that a proper release can follow and Stanza can go public. An item belongs in it when someone new would get stuck, lose work or lose trust without it. Its content is the items with `release: 0.9.0`. A proposed order: the first run of B-549, a test by someone new, since it may change the rest; what is hard to change later, B-537, B-538 and B-197; B-539 and B-540, for those who come with a Markdown file; B-551, the house style and the logo, and then B-550, the tutorial, which is drawn in it; the gaps in the editor, B-523 to B-528. B-546 may move to a later release. Charts (B-185) and PDF (B-159) come after 0.9.
+
 The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Then what the acceptance test found, B-436 to B-455, all before the release (product owner, 2026-12-20), and B-461, a less crowded Properties tab (product owner, 2026-12-21). What the second run found, B-476 to B-486 and B-489, and B-488 of GitHub issue #112, before the release too (product owner, 2026-12-24). Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
 The content first set for the next release, by the product owner on 2026-12-13, after those: B-354, B-343, B-391, B-125, B-308, B-29, B-209, B-53, B-213, B-151, B-338, B-339, B-341 and B-154, in that order. If there is time: B-185, B-196, B-197, B-250, and B-408 with B-409. After them the themes below, in their order.
@@ -266,6 +268,46 @@ A Markdown file without a `title` in its front matter gets the name of the file 
 - whether the headings under it go up a level when it was the only one at level 1.
 
 Chosen for 0.9 by the product owner on 2026-12-31.
+
+<!-- stanza: #4g8fzbs28d -->
+### B-549: A test by someone who has not seen Stanza
+
+- size: S
+- release: 0.9.0
+
+The acceptance tests are done by the product owner, who knows Stanza. Ask one or two people who do not to install it from the Marketplace, write a document of their own and send the Word file to someone, without help. Write down where they stop, what they look for and what they expect, and make items of it. Once early in 0.9, and once more at the end, with the tutorial (B-550).
+
+Proposed on 01-01-2027, for the beta test.
+
+<!-- stanza: #1s0jw11489 -->
+### B-550: A tutorial that is a document you edit
+
+- size: M
+- depends-on: B-551
+- release: 0.9.0
+
+A document that introduces Stanza gently by having the reader change that document, as the acceptance tests do: each step says what to do, and the reader does it right there. For example: correct a word, make a line a heading and see it get a number, refer to a table with `@`, add a row, change a color in the stylesheet, save and look at the Word file.
+
+Design first (`ux-designer`):
+
+- how someone new comes to it, such as a command and an offer where there is no project yet, and where its project is made, apart from their own work;
+- what each step teaches, in about fifteen minutes, with data, review and covers as parts to do later;
+- how a reader sees that a step worked, and starts again with a fresh copy;
+- a test that the document is valid and its steps still name buttons that are there, so that it stays right as the editor changes.
+
+Asked by the product owner on 01-01-2027.
+
+<!-- stanza: #g1qnh63g17 -->
+### B-551: A house style and a logo for Stanza
+
+- size: M
+- release: 0.9.0
+
+One look for what the public sees: the page in the Marketplace, the readme and its pictures, the tutorial (B-550) and the documents of Stanza itself. The icon now is a generic stack of pages in orange, and the documentation has no look of its own.
+
+Design first, with a few directions for the product owner to choose from: the logo, which is also clear at the 16 pixels of a tab and in one color; the colors and the fonts, free to use and with enough contrast; then a stylesheet with a cover that uses them. That stylesheet shows what Stanza can do, so it is made with its own features only. Look at the same time whether the name Stanza is free to use in public, since other software has it too.
+
+Asked by the product owner on 01-01-2027.
 
 <!-- stanza: #50h5yfqf03 -->
 ## Theme: Everything in the editor
@@ -671,13 +713,14 @@ Verified examples: a code block marked as verified (an attribute in its annotati
 ### B-159: PDF adapter
 
 - size: L
-- release: 0.8.0
 
 PDF adapter (ADR first; Typst is the leading candidate).
 
 22-12-2026: high-level design and refinement in 0.8.
 
 26-12-2026: Decided in ADR 0193, accepted by the product owner.
+
+01-01-2027: After 0.9 (product owner). Word covers sharing and review, and a second exporter has to draw each new feature too.
 
 <!-- stanza: #r549v7bgnt -->
 ### B-160: Semantic change summary by stable ID
@@ -788,13 +831,14 @@ Traceability from tests, the first extension (after items 183, 207 and 140): req
 ### B-185: Charts from data, deferred by the product owner on 2026-11-25; focus
 
 - size: L
-- release: 0.8.0
 
 Charts from data, deferred by the product owner on 2026-11-25; focus on constrained figures (item 163) first. Original scope, after items 163 and 207: a chart block that names a source (a data file of the project or a typed table), its columns and a chart type from a small fixed list (bar, line, scatter); drawn as SVG at build time by a pinned renderer, the same picture in the editor and in DOCX (as an image, with a PNG fallback), with series colors from tokens in the stylesheet. No scripting. ADR first, including the renderer and how same input gives the same bytes.
 
 22-12-2026: Refinement in 0.8
 
 26-12-2026: Decided in ADR 0194, accepted by the product owner: charts are drawn with Apache ECharts.
+
+01-01-2027: Not in 0.9. A picture of a chart made elsewhere can stand in a document as a figure, and the beta test shows whether people miss more than that.
 
 <!-- stanza: #fgtyp89k5m -->
 ### B-186: Check the name "Stanza" for trademarks
@@ -837,13 +881,15 @@ Built-in TODO support, after advanced tables and typed records (the theme "Data:
 ### B-197: Authoring comments, distinct from review comments
 
 - size: M
-- release: 0.8.0
+- release: 0.9.0
 
 Authoring comments, distinct from review comments: coding-style explanatory notes about the source, comparable in purpose to `//` comments, displayed beside their content in the left/right page margin or a side gutter. These are not Word review exchanges or conversation threads. ADR and dialect decision first: syntax that round-trips without content loss, document-level versus immutable-ID block anchors, margin-side presentation, visibility controls, deleted-target diagnostics and exclusion from normal publication output. Keep notes in the Git-tracked source; do not treat literal `//` text or arbitrary HTML as new syntax without that decision. Low priority, requested by the product owner.
 
 22-12-2026: refinement in 0.8
 
 26-12-2026: Decided in ADR 0192, accepted by the product owner.
+
+01-01-2027: To be built in 0.9, for the product owner's own use. It changes what the files hold, so it comes before the first full release.
 
 <!-- stanza: #65m2vetjs6 -->
 ### B-244: Report to VS Code that a file opened at startup goes to the text
