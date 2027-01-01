@@ -1,4 +1,4 @@
-stanza-format: 1
+keimeno-format: 1
 
 # The stylesheet of the example before its cover came from Word: the body styles and a plain page
 # template. `stanza import cover` added the page template `report` from template/report-template.docx,
@@ -116,11 +116,11 @@ page-templates:
     margins: { top: 64, right: 72, bottom: 64, left: 72 }
     header:
       style: header-footer
-      left: '[](stanza:title)'
-      right: '[](stanza:classification)'
+      left: '[](keimeno:title)'
+      right: '[](keimeno:classification)'
     footer:
       style: header-footer
-      right: '[1](stanza:page) / [1](stanza:pages)'
+      right: '[1](keimeno:page) / [1](keimeno:pages)'
     suppress:
       no-title-matter: 'Not used by the document, whose template report has a cover.'
 

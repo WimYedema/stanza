@@ -1,4 +1,4 @@
-stanza-format: 1
+keimeno-format: 1
 
 # A technical note with a cover grid (ADR 0092): a colored strip down the left edge of the page
 # (ADR 0093), the logo beside the document number at the top, the title across two columns low on
@@ -218,18 +218,18 @@ page-templates:
         title:
           valign: center
           content:
-            - { style: header-title, text: '[](stanza:title)' }
-            - { text: '[](stanza:field:subtitle)' }
+            - { style: header-title, text: '[](keimeno:title)' }
+            - { text: '[](keimeno:field:subtitle)' }
         number:
           valign: center
           content:
-            - { style: header-right, text: '[](stanza:field:document-number)' }
-            - { style: header-right, text: '[](stanza:field:status)' }
+            - { style: header-right, text: '[](keimeno:field:document-number)' }
+            - { style: header-right, text: '[](keimeno:field:status)' }
     footer:
       distance: 24
       style: header-footer
-      left: '[](stanza:classification)'
-      right: 'Page [1](stanza:page) of [1](stanza:pages)'
+      left: '[](keimeno:classification)'
+      right: 'Page [1](keimeno:page) of [1](keimeno:pages)'
     cover:
       margins: { top: 40, right: 56, bottom: 56, left: 0 }
       columns: [16, 40, 1fr, 170]
@@ -247,14 +247,14 @@ page-templates:
             - { image: assets/logo.png, width: 140, style: cover-logo }
         number:
           content:
-            - { style: cover-number, text: '[](stanza:field:document-number)' }
-            - { style: cover-date, text: '[](stanza:field:date)' }
+            - { style: cover-number, text: '[](keimeno:field:document-number)' }
+            - { style: cover-date, text: '[](keimeno:field:date)' }
         title:
           valign: bottom
           content:
             - { style: cover-kicker, text: 'Technical note' }
-            - { style: cover-title, text: '[Untitled](stanza:title)' }
-            - { style: cover-subtitle, text: '[](stanza:field:subtitle)' }
+            - { style: cover-title, text: '[Untitled](keimeno:title)' }
+            - { style: cover-subtitle, text: '[](keimeno:field:subtitle)' }
         table:
           valign: bottom
           content:
@@ -262,14 +262,14 @@ page-templates:
                 style: cover-table
                 rows:
                   - label: 'Authors'
-                    value: '[](stanza:authors)'
+                    value: '[](keimeno:authors)'
                   - label: 'Reviewed by'
-                    value: '[](stanza:field:reviewers)'
+                    value: '[](keimeno:field:reviewers)'
         status:
           valign: bottom
           content:
-            - { style: cover-status, text: '[](stanza:field:status)' }
-            - { style: cover-classification, text: '[](stanza:classification)' }
+            - { style: cover-status, text: '[](keimeno:field:status)' }
+            - { style: cover-classification, text: '[](keimeno:classification)' }
 
 table-of-contents:
   page-numbers: true

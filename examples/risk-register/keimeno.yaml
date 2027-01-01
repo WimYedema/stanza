@@ -1,0 +1,36 @@
+keimeno-format: 1
+title: 'Risk register'
+stylesheet: 'styles/register.yaml'
+defaults:
+  classification: 'Internal'
+  authors:
+    - 'Project Office'
+
+# Records (ADR 0108) and where they are kept (ADR 0112): the risks in a YAML file that Stanza owns
+# and numbers, the owners in a CSV export of another tool that Stanza only reads, and the actions
+# in a table of the register itself. The amounts are plain numbers in the data, with their unit here
+# (ADR 0188). The register shows them in views (ADR 0111).
+record-types:
+  risk:
+    key: number
+    fields:
+      number: { label: 'No.', type: text, required: true, sequence: 'R-000' }
+      title: { label: 'Risk', type: text, required: true }
+      owner: { type: reference, to: owner }
+      likelihood: { type: choice, values: [low, medium, high], required: true }
+      impact: { type: choice, values: [low, medium, high], required: true }
+      cost: { type: number, unit: EUR }
+      review: { label: 'Next review', type: date }
+      insured: { type: yes-no }
+      status: { type: choice, values: [open, mitigated, closed], required: true }
+      mitigation: { type: rich-text }
+  owner:
+    key: name
+    fields:
+      name: { type: text, required: true }
+      team: { type: text }
+      budget: { type: number, unit: EUR, decimals: 2 }
+
+data:
+  risks: { source: 'data/risks.yaml', type: risk, owned: true }
+  owners: { source: 'data/owners.csv', type: owner, read: { delimiter: ';', decimal: ',' } }

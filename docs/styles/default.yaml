@@ -1,4 +1,4 @@
-stanza-format: 1
+keimeno-format: 1
 
 # The stylesheet of the documentation of Stanza. The headings are not numbered, because the
 # documents number their own sections where they need it.
@@ -155,10 +155,10 @@ page-templates:
     margins: { top: 72, right: 72, bottom: 72, left: 72 }
     header:
       style: header-footer
-      left: '[](stanza:title)'
+      left: '[](keimeno:title)'
     footer:
       style: header-footer
-      right: 'Page [1](stanza:page) of [1](stanza:pages)'
+      right: 'Page [1](keimeno:page) of [1](keimeno:pages)'
     suppress:
       no-title-matter: 'The documents write their title as their first heading, which GitHub shows.'
 

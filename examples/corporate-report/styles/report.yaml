@@ -1,4 +1,4 @@
-stanza-format: 1
+keimeno-format: 1
 
 # A corporate report: a cover in rows with a logo near the top corner, the title and subtitle in
 # the lower part of the page, and a small metadata table at the bottom (ADR 0089).
@@ -172,12 +172,12 @@ page-templates:
     margins: { top: 72, right: 72, bottom: 72, left: 72 }
     header:
       style: header-footer
-      left: '[](stanza:title)'
-      right: '[](stanza:classification)'
+      left: '[](keimeno:title)'
+      right: '[](keimeno:classification)'
     footer:
       style: header-footer
-      left: '[](stanza:field:document-number)'
-      right: 'Page [1](stanza:page) of [1](stanza:pages)'
+      left: '[](keimeno:field:document-number)'
+      right: 'Page [1](keimeno:page) of [1](keimeno:pages)'
     cover:
       margins: { top: 40, right: 56, bottom: 56, left: 56 }
       rows:
@@ -192,9 +192,9 @@ page-templates:
             - style: cover-kicker
               text: 'Annual report'
             - style: cover-title
-              text: '[Untitled](stanza:title)'
+              text: '[Untitled](keimeno:title)'
             - style: cover-subtitle
-              text: '[](stanza:field:subtitle)'
+              text: '[](keimeno:field:subtitle)'
         - height: 2fr
         - height: 110
           valign: bottom
@@ -203,13 +203,13 @@ page-templates:
                 style: cover-table
                 rows:
                   - label: 'Document number'
-                    value: '[](stanza:field:document-number)'
+                    value: '[](keimeno:field:document-number)'
                   - label: 'Status'
-                    value: '[](stanza:field:status)'
+                    value: '[](keimeno:field:status)'
                   - label: 'Classification'
-                    value: '[](stanza:classification)'
+                    value: '[](keimeno:classification)'
                   - label: 'Authors'
-                    value: '[](stanza:authors)'
+                    value: '[](keimeno:authors)'
 
 table-of-contents:
   page-numbers: true

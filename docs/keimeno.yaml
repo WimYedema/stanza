@@ -1,0 +1,138 @@
+keimeno-format: 1
+title: 'Stanza documentation'
+stylesheet: 'styles/default.yaml'
+record-types:
+  adr:
+    label: 'ADR'
+    key: number
+    # The column Refines of the index shows the numbers, which the text of an ADR uses (ADR 0178).
+    shows: number
+    fields:
+      number: { type: text, sequence: '0000', required: true }
+      status: { type: choice, values: [Proposed, Accepted, Superseded], required: true }
+      decided: { type: date }
+      items: { label: 'Backlog items', type: list, of: reference, to: backlog-item }
+      topic:
+        type: choice
+        values:
+          - Format and domain
+          - Stylesheet and pages
+          - DOCX export
+          - Word import
+          - Project and CLI
+          - Editor
+          - VS Code extension
+        required: true
+      packages:
+        type: list
+        of: choice
+        values: [core, format, css, export-docx, import-docx, project, cli, editor, vscode]
+      summary: { type: text, required: true }
+      refines: { type: list, of: reference, to: adr }
+  backlog-item:
+    label: 'Backlog item'
+    key: number
+    fields:
+      number: { type: text, sequence: 'B-0', required: true }
+      title: { type: text, required: true }
+      size: { type: choice, values: [XS, S, M, L, XL], required: true }
+      theme: { type: text }
+      depends-on: { label: 'Depends on', type: list, of: reference, to: backlog-item }
+      # The release an item is planned for, spelt as the release of a task is.
+      release: { type: choice, values: ['0.8.0', '0.9.0'] }
+      done: { type: date }
+      text: { type: rich-text }
+  # A test of an acceptance test of a release: what to do and what to expect, and what came of it.
+  acceptance-test:
+    label: 'Test'
+    key: number
+    fields:
+      number: { type: text, sequence: 'T-00', required: true }
+      title: { type: text, required: true }
+      area: { type: text }
+      # The release the test is for, so that its overview shows its own tests; those of 0.7.0 have none.
+      release: { type: choice, values: ['0.8.0'] }
+      items: { label: 'Backlog items', type: list, of: reference, to: backlog-item }
+      where:
+        type: choice
+        values: [VS Code, Command line, Word desktop, Word online, LibreOffice]
+        required: true
+      result: { type: choice, values: [Not run, Passed, Failed, Blocked], required: true }
+      found: { label: 'Found', type: list, of: reference, to: backlog-item }
+      text: { type: rich-text }
+  # A task of a release for one component, made by the architect from backlog items (ADR 0165).
+  task:
+    label: 'Task'
+    key: number
+    fields:
+      number: { type: text, sequence: 'W-00', required: true }
+      title: { type: text, required: true }
+      # The components of ADR 0174: the packages, with vscode split into six.
+      component:
+        type: choice
+        values:
+          - core
+          - format
+          - css
+          - export-docx
+          - import-docx
+          - project
+          - cli
+          - editor
+          - vscode-host
+          - vscode-protocol
+          - webview-document
+          - webview-styles
+          - webview-data
+          - webview-shared
+        required: true
+      # A release is added here when its tasks are planned, so a view can filter on it.
+      release: { type: choice, values: ['0.8.0'], required: true }
+      kind: { type: choice, values: [Design, Contract, Build], required: true }
+      # The architect's estimate when planning; B-458 compares it with what the task cost.
+      size: { type: choice, values: [XS, S, M, L, XL] }
+      # What the task cost, from scripts/task-tokens.mjs; empty when it was not measured.
+      steps: { type: number }
+      tokens: { type: number }
+      items: { label: 'Backlog items', type: list, of: reference, to: backlog-item, required: true }
+      contracts: { label: 'Contracts', type: list, of: text }
+      depends-on: { label: 'Depends on', type: list, of: reference, to: task }
+      done: { type: date }
+      text: { type: rich-text }
+document-types:
+  adr:
+    record: adr
+    file-name: '{number}-{title}'
+    sections:
+      - { heading: 'Context', content: text }
+      - { heading: 'Decision' }
+      - { heading: 'Consequences', content: text }
+      - { heading: 'Alternatives considered', required: false, content: text }
+  backlog:
+    records:
+      type: backlog-item
+      level: 3
+      body: text
+      group: { level: 2, field: theme }
+      heading: '{number}: {title}'
+  backlog-done:
+    records: { type: backlog-item, level: 2, body: text, heading: '{number}: {title}' }
+  # The acceptance test of a release: its tests, grouped by area.
+  acceptance-test:
+    records:
+      type: acceptance-test
+      level: 3
+      body: text
+      group: { level: 2, field: area }
+      heading: '{number}: {title}'
+  # The items done for a release, moved from the backlog when it is released (ADR 0150).
+  release-notes:
+    records: { type: backlog-item, level: 2, body: text, heading: '{number}: {title}' }
+  # The tasks of one component for one release, a section each (ADR 0165).
+  task-backlog:
+    records: { type: task, level: 2, body: text, heading: '{number}: {title}' }
+data:
+  adrs: { documents: adr }
+  backlog: { sections: [backlog, backlog-done, release-notes] }
+  acceptance-tests: { sections: [acceptance-test] }
+  tasks: { sections: [task-backlog] }

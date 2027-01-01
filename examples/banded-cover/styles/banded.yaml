@@ -1,4 +1,4 @@
-stanza-format: 1
+keimeno-format: 1
 
 # A banded cover (ADR 0093): the cover has no margins, so its colored rows run to the edges of the
 # page: a band at the top, the title centred on white, a thin rule, and a dark band at the bottom with
@@ -148,7 +148,7 @@ page-templates:
     margins: { top: 72, right: 72, bottom: 72, left: 72 }
     footer:
       style: header-footer
-      center: '[1](stanza:page)'
+      center: '[1](keimeno:page)'
     cover:
       margins: { top: 0, right: 0, bottom: 0, left: 0 }
       rows:
@@ -158,9 +158,9 @@ page-templates:
           valign: center
           content:
             - style: cover-title
-              text: '[Untitled](stanza:title)'
+              text: '[Untitled](keimeno:title)'
             - style: cover-subtitle
-              text: '[](stanza:field:subtitle)'
+              text: '[](keimeno:field:subtitle)'
         - height: 5
           background: rule
         - height: 3fr
@@ -168,9 +168,9 @@ page-templates:
           background: deep
           content:
             - style: cover-authors
-              text: '[](stanza:authors)'
+              text: '[](keimeno:authors)'
             - style: cover-organisation
-              text: '[](stanza:field:organisation)'
+              text: '[](keimeno:field:organisation)'
 
 table-of-contents:
   page-numbers: false

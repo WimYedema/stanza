@@ -1,4 +1,4 @@
-stanza-format: 1
+keimeno-format: 1
 
 tokens:
   colors:
@@ -158,12 +158,12 @@ page-templates:
     margins: { top: 72, right: 72, bottom: 72, left: 72 }
     header:
       style: header-footer
-      left: '[](stanza:title)'
-      right: '[](stanza:classification)'
+      left: '[](keimeno:title)'
+      right: '[](keimeno:classification)'
     footer:
       style: header-footer
-      left: '[](stanza:section)'
-      right: 'Page [1](stanza:page) of [1](stanza:pages)'
+      left: '[](keimeno:section)'
+      right: 'Page [1](keimeno:page) of [1](keimeno:pages)'
     suppress:
       no-title-matter: 'The documents write their title as their first heading.'
 
@@ -172,26 +172,26 @@ page-templates:
     margins: { top: 54, right: 90, bottom: 54, left: 90 }
     header:
       style: header-footer
-      left: '[](stanza:title)'
-      center: 'Draft [v?](stanza:version)'
-      right: '[](stanza:classification)'
+      left: '[](keimeno:title)'
+      center: 'Draft [v?](keimeno:version)'
+      right: '[](keimeno:classification)'
     footer:
       style: header-footer
-      right: 'Page [1](stanza:page) of [1](stanza:pages)'
+      right: 'Page [1](keimeno:page) of [1](keimeno:pages)'
     cover:
       - style: cover-title
-        text: '[Untitled](stanza:title)'
+        text: '[Untitled](keimeno:title)'
       - style: cover-meta
-        text: '[](stanza:authors)'
+        text: '[](keimeno:authors)'
       - table:
           style: table-grid
           rows:
             - label: 'Classification'
-              value: '[](stanza:classification)'
+              value: '[](keimeno:classification)'
             - label: 'Document number'
-              value: '[](stanza:field:document-number)'
+              value: '[](keimeno:field:document-number)'
             - label: 'Reviewers'
-              value: '[](stanza:field:reviewers)'
+              value: '[](keimeno:field:reviewers)'
 
 table-of-contents:
   page-numbers: true
