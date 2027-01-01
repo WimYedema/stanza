@@ -7,6 +7,7 @@ import {
   LEGACY_PROJECT_FILES,
   PROJECT_FILE,
   applyMigration,
+  isProjectText,
   planMigration,
   type MigrationPlan,
 } from '@stanza/project';
@@ -31,8 +32,9 @@ async function oldProjects(): Promise<readonly vscode.Uri[]> {
       const root = vscode.Uri.joinPath(file, '..');
       const storage = storageOf(root);
       try {
-        // Another tool can have a file of that name; only the format key makes it a project.
-        if (!isLegacyYaml(await storage.readText(name))) continue;
+        // Another tool, or a stylesheet, can have that name.
+        const text = await storage.readText(name);
+        if (!isLegacyYaml(text) || !isProjectText(text)) continue;
         if ((await storage.list('')).some((entry) => entry.name === PROJECT_FILE)) continue;
       } catch {
         continue;

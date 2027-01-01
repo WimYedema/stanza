@@ -78,7 +78,8 @@ describe('Stanza: Migrate Project (ADR 0208)', () => {
     expect(world.files.has(NEW)).toBe(true);
   });
 
-  it('is not offered for a file of another tool with that name', async () => {
+  it('is not offered for a file of another tool, or a stylesheet, with that name', async () => {
+    world.files.set('/w/p/styles/stanza.yaml', 'stanza-format: 1\n');
     world.files.set('/w/p/stanza.yaml', 'name: other\n');
     await offerMigrationOnStart();
     expect(world.warnings).toEqual([]);

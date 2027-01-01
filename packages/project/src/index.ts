@@ -75,6 +75,7 @@ export {
 export { DOCUMENT_SUFFIX, PROJECT_FILE } from './files.js';
 export {
   LEGACY_PROJECT_FILES,
+  isProjectText,
   applyMigration,
   currentDocumentPath,
   planMigration,

@@ -52,7 +52,7 @@ describe('planMigration', () => {
 
   it('leaves a project in a folder below, and a YAML file of another tool, alone', async () => {
     const others = {
-      'sub/stanza.yaml': 'stanza-format: 1\n',
+      'sub/stanza.yaml': 'stanza-format: 1\nstylesheet: styles/default.yaml\n',
       'sub/styles/default.yaml': 'stanza-format: 1\n',
       'sub/documents/a.stanza.md': '---\nstanza-format: 1\n---\n',
       'ci.yaml': 'run: stanza.yaml\n',
@@ -61,6 +61,14 @@ describe('planMigration', () => {
       ...exampleProject(),
       ...others,
     });
+  });
+
+  it('takes a stylesheet that no project names, also with the name of a project file', async () => {
+    const files = await migrated({
+      ...legacyExample(),
+      'styles/stanza.yaml': 'stanza-format: 1\n',
+    });
+    expect(files).toEqual({ ...exampleProject(), 'styles/stanza.yaml': 'keimeno-format: 1\n' });
   });
 
   it('takes an old document that came into a migrated project later', async () => {

@@ -69,13 +69,24 @@ const taken = (file: string, message: string): ProjectDiagnostic => ({
   message,
 });
 
+/**
+ * Whether the text of a file with the name of a project file is one: only a project names its
+ * stylesheet. A stylesheet can have that name too, as `styles/stanza.yaml`.
+ */
+export const isProjectText = (text: string): boolean => /^stylesheet:/m.test(text);
+
 /** Tells the files of this project from those of a project in a folder below it. */
-function ownFiles(yaml: readonly string[]): (path: string) => boolean {
+async function ownFiles(
+  storage: ProjectStorage,
+  yaml: readonly string[],
+): Promise<(path: string) => boolean> {
   const names = [PROJECT_FILE, ...LEGACY_PROJECT_FILES];
-  const folders = yaml.flatMap((path) => {
+  const folders: string[] = [];
+  for (const path of yaml) {
     const slash = path.lastIndexOf('/');
-    return slash > 0 && names.includes(path.slice(slash + 1)) ? [path.slice(0, slash + 1)] : [];
-  });
+    if (slash <= 0 || !names.includes(path.slice(slash + 1))) continue;
+    if (isProjectText((await tryRead(storage, path)) ?? '')) folders.push(path.slice(0, slash + 1));
+  }
   return (path) => !folders.some((folder) => path.startsWith(folder));
 }
 
@@ -166,7 +177,7 @@ export async function planMigration(storage: ProjectStorage): Promise<MigrationP
     steps.push(project.step);
   }
   const yaml = await findDocuments(storage, '.yaml');
-  const own = ownFiles(yaml);
+  const own = await ownFiles(storage, yaml);
   steps.push(
     ...(await yamlSteps(
       storage,
