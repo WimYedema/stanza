@@ -1073,6 +1073,88 @@ data:
   });
 });
 
+describe('undo of a new property of the sections (ADR 0204)', () => {
+  const TYPE = '/w/p/types/need.yaml';
+  const NEED = 'fields:\n  title: { type: text, required: true }\n  owner: { type: text }\n';
+  const note = (lines: string): string =>
+    `${FRONT.replace('stanza-format: 1', 'stanza-format: 3')}<!-- stanza: #rr00000000 records="need" -->\n## Needs\n\n<!-- stanza: #ff00000001 -->\n### First\n\n<!-- stanza: #ff00000002 -->\n- owner: Ann\n${lines}`;
+  const add = {
+    type: 'add-record-field',
+    recordType: 'need',
+    name: 'reviewer',
+    label: 'Reviewed by',
+    guess: 'text',
+    at: 2,
+  };
+  const has = (): boolean => world.files.get(TYPE)?.includes('reviewer') === true;
+  /** What the queue has to do is done once a later message is answered. */
+  const idle = async (): Promise<void> => {
+    const sent = posted().filter((message) => message.type === 'init').length;
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted().filter((message) => message.type === 'init')).toHaveLength(sent + 1);
+    });
+  };
+  const made = async (extra: Record<string, string> = {}): Promise<void> => {
+    open(note(''), '\n', files({ [TYPE]: NEED, ...extra }));
+    await idle();
+    fromWebview(add);
+    fromWebview({ type: 'change', text: note('- reviewer:\n') });
+    await settled(() => {
+      expect(world.text).toBe(note('- reviewer:\n'));
+    });
+    expect(has()).toBe(true);
+  };
+
+  it('takes the property out of the type with its line, and puts it back on a redo', async () => {
+    await made();
+    expect(world.files.get(TYPE)).toContain('Reviewed by');
+    fromWebview({ type: 'change', text: note('- reviewer: Ben\n') });
+    await idle();
+    // The first undo takes the value, the next the line.
+    changeDocument(note('- reviewer:\n'), 1);
+    await idle();
+    expect(has()).toBe(true);
+    changeDocument(note(''), 1);
+    await idle();
+    expect(world.files.get(TYPE)).toBe(NEED);
+    changeDocument(note('- reviewer:\n'), 2);
+    await idle();
+    expect(has()).toBe(true);
+    expect(world.warnings).toEqual([]);
+  });
+
+  it('keeps the property when its line was deleted by hand, or another document has a value', async () => {
+    await made();
+    changeDocument(note(''));
+    changeDocument(`${note('')}\nMore.\n`);
+    changeDocument(note(''), 1);
+    await idle();
+    expect(has()).toBe(true);
+    changeDocument(note('- reviewer:\n'), 1);
+    world.files.set(
+      '/w/p/documents/other.stanza.md',
+      note('- reviewer: Ben\n').replace(/#(rr|ff)0/g, '#$11'),
+    );
+    changeDocument(note(''), 1);
+    await idle();
+    expect(has()).toBe(true);
+  });
+
+  it('gives the page the types as they are when the file cannot be written', async () => {
+    open(note(''), '\n', files({ [TYPE]: NEED }));
+    await idle();
+    const before = posted().filter((message) => message.type === 'record-types').length;
+    fromWebview({ ...add, name: 'owner' });
+    await settled(() => {
+      expect(posted().filter((message) => message.type === 'record-types')).toHaveLength(
+        before + 1,
+      );
+    });
+    expect(world.warnings.at(-1)).toContain('the property was not set up');
+  });
+});
+
 describe('undo of a table that became data (B-489)', () => {
   const TABLE = `${FRONT}<!-- stanza: #tb00000001 -->\n| Name | Flow |\n| --- | --- |\n| P1 | 4 |\n`;
   const TYPE = '/w/p/types/pump.yaml';

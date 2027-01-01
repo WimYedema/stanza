@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import type { RecordType } from '@stanza/core';
 import { addTableColumn, makeSectionData, type SectionTyping } from './project-edits.js';
-import { FollowedEdit, type FiledEdit } from './undone-files.js';
+import { FollowedEdit, type WrittenEdit } from './undone-files.js';
 import { reset, world } from './vscode-fake.testing.js';
 
 vi.mock('vscode', async () => {
@@ -49,12 +49,13 @@ const edited = (start = TEXT) => {
 
 const place = { table: 'aaaaaaaaa1', column: 2 };
 const undone = () => Promise.resolve();
-const filed = (edit: Omit<FiledEdit, 'root' | 'used' | 'missing'>): FollowedEdit =>
+const filed = ({ before, files }: WrittenEdit): FollowedEdit =>
   new FollowedEdit({
-    ...edit,
     root,
+    files,
+    undoes: (text) => text === before,
+    needs: () => Promise.resolve(false),
     used: () => Promise.resolve(false),
-    missing: () => Promise.resolve(false),
   });
 
 beforeEach(() => {

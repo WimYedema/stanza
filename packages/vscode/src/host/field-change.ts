@@ -196,6 +196,8 @@ export function fieldEffect(
 export interface FieldFromLine {
   readonly recordType: string;
   readonly name: string;
+  /** What the editor shows; that of the name when it is left out. */
+  readonly label?: string;
   readonly guess: FieldGuess;
   readonly at: number;
 }
@@ -204,7 +206,7 @@ export interface FieldFromLine {
 export function addFieldSteps(field: FieldFromLine): DataStep[] {
   const value = fieldDeclaration({
     name: field.name,
-    label: defaultLabel(field.name),
+    label: field.label ?? defaultLabel(field.name),
     type: guessedFieldType(field.guess),
     required: false,
   });

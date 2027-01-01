@@ -84,11 +84,15 @@ export type WebviewMessage =
   | { readonly type: 'find-data-places'; readonly set: string; readonly view?: string }
   /** Opens the data editor at a set or a record type (ADR 0114), with Back to document. */
   | { readonly type: 'open-data-editor'; readonly set?: string; readonly recordType?: string }
-  /** Adds a field to a record type from a line of a record, at its place (ADR 0127). */
+  /**
+   * Adds a field to a record type, at its place: from a line of a record (ADR 0127), or with the
+   * label that the author gave a new property, whose line follows in a `change` (ADR 0204).
+   */
   | {
       readonly type: 'add-record-field';
       readonly recordType: string;
       readonly name: string;
+      readonly label?: string;
       readonly guess: FieldGuess;
       readonly at: number;
     }
@@ -360,13 +364,21 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       return { type: 'find-data-places', set, ...(view !== undefined ? { view } : {}) };
     }
     case 'add-record-field': {
-      const { recordType, name, guess, at } = value;
+      const { recordType, name, label, guess, at } = value;
       const word = (found: unknown): found is string =>
         typeof found === 'string' && found.length > 0 && found.length <= MAX_NAME_LENGTH;
       if (!word(recordType) || !word(name)) return undefined;
+      if (label !== undefined && !word(label)) return undefined;
       if (!FIELD_GUESSES.some((each) => each === guess)) return undefined;
       if (typeof at !== 'number' || !Number.isInteger(at) || at < 0) return undefined;
-      return { type: 'add-record-field', recordType, name, guess: guess as FieldGuess, at };
+      return {
+        type: 'add-record-field',
+        recordType,
+        name,
+        ...(label !== undefined ? { label } : {}),
+        guess: guess as FieldGuess,
+        at,
+      };
     }
     case 'create-data-set': {
       const { name, level, prefix } = value;

@@ -7,20 +7,27 @@ import { restoreProjectFiles, writeAgain, type WrittenFile } from './record-setu
  * them back, as the Undo of the notification does, and Redo writes them again (B-489).
  */
 
-/** An edit of a document, and the files of the project that were written with it. */
-export interface FiledEdit {
-  readonly root: vscode.Uri;
+/** An edit of a document as one text and the next, and the files written with it. */
+export interface WrittenEdit {
   /** The text of the document before the edit, and after it. */
   readonly before: string;
   readonly after: string;
   readonly files: readonly WrittenFile[];
+}
+
+/** An edit of a document, and the files of the project that were written with it. */
+export interface FiledEdit {
+  readonly root: vscode.Uri;
+  readonly files: readonly WrittenFile[];
+  /** Whether an undo or a redo that gave the document `text`, where it had `was`, undid the edit. */
+  readonly undoes: (text: string, was: string) => boolean;
+  /**
+   * Whether the document of this text needs the files, which were taken back: after a redo, or an
+   * undo of the taking back.
+   */
+  readonly needs: (text: string) => Promise<boolean>;
   /** Whether something else uses what the files hold by now, so that they stay. */
   readonly used: () => Promise<boolean>;
-  /**
-   * Whether the document of this text uses what the files hold while the project lacks it, so that
-   * they are needed again: a text later than `after`, which an undo of the taking back gives.
-   */
-  readonly missing: (text: string) => Promise<boolean>;
 }
 
 /** Such an edit once it is made: the files are there, or were taken back. */
@@ -37,16 +44,16 @@ export class FollowedEdit {
   }
 
   /**
-   * After an undo or a redo gave the document this text: takes the files back, or writes them
+   * After an undo or a redo gave the document `text`, where it had `was`: takes the files back, or writes them
    * again, when it undid or redid this edit. Says whether it did either, and why one failed.
    */
-  async follow(text: string): Promise<{ readonly reason?: string } | undefined> {
-    const { root, before, after, files, used, missing } = this.edit;
+  async follow(text: string, was: string): Promise<{ readonly reason?: string } | undefined> {
+    const { root, files, undoes, needs, used } = this.edit;
     let reason: string | undefined;
-    if (this.there && text === before) {
+    if (this.there && undoes(text, was)) {
       if (await used()) return undefined;
       reason = await this.takeBack();
-    } else if (!this.there && (text === after || (await missing(text)))) {
+    } else if (!this.there && (await needs(text))) {
       this.there = true;
       reason = await writeAgain(root, files);
     } else return undefined;

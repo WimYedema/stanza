@@ -30,7 +30,8 @@ import {
   type WebviewMessage,
   type ZoomRequestView,
 } from '../shared/protocol.js';
-import { FollowedEdit, type FiledEdit } from './undone-files.js';
+import { namesProperty, usesProperty } from './property-uses.js';
+import { FollowedEdit, type FiledEdit, type WrittenEdit } from './undone-files.js';
 import { applyOwnEdit, isOwnEdit, isSavedRows } from './own-edits.js';
 import { buildHtml } from './html.js';
 import { recordsViews } from './records-views.js';
@@ -110,6 +111,8 @@ export class EditorSession {
   private savedRows = false;
   /** The edits of this document that project files were written with, to follow Undo (B-489). */
   private readonly filed: FollowedEdit[] = [];
+  /** The text of the document as it was last, kept from the first of those edits on. */
+  private latest = '';
   private root: vscode.Uri | undefined;
   private watched: string | undefined;
   /**
@@ -192,9 +195,11 @@ export class EditorSession {
             else this.changedOutside = true;
           }
           this.enqueue(() => this.onDocumentChanged());
-          if (undone && this.filed.length > 0) {
+          if (this.filed.length > 0) {
+            const was = this.latest;
             const text = this.text();
-            this.enqueue(() => this.followUndo(text));
+            this.latest = text;
+            if (undone) this.enqueue(() => this.followUndo(text, was));
           }
         }
         if (isProjectFile(event.document.fileName)) this.scheduleRefresh();
@@ -618,12 +623,40 @@ export class EditorSession {
     return true;
   }
 
-  /** Adds a field to a record type (ADR 0127), and checks the project again. */
+  /**
+   * Adds a field to a record type (ADR 0127), and checks the project again. For a new property whose
+   * line follows (ADR 0204), the file of the type follows Undo of that line.
+   */
   private async addRecordField(
     message: Extract<WebviewMessage, { type: 'add-record-field' }>,
   ): Promise<void> {
     const root = this.root;
-    if (root === undefined || !(await addRecordField(root, message))) return;
+    if (root === undefined) return;
+    const { recordType, name } = message;
+    const files = await addRecordField(root, message);
+    if (files === undefined) {
+      // The page has a new property already: it gets the types as they are.
+      this.sent.forget('recordTypes');
+    } else if (!namesProperty(this.text(), name)) {
+      this.follow({
+        root,
+        files,
+        undoes: (text, was) => namesProperty(was, name) && !namesProperty(text, name),
+        needs: async (text) => {
+          if (!namesProperty(text, name)) return false;
+          const { settings } = await this.diagnostics.load(root);
+          const type = settings?.recordTypes?.find((each) => each.name === recordType);
+          return type?.fields.every((field) => field.name !== name) ?? false;
+        },
+        used: async () =>
+          usesProperty(
+            await this.diagnostics.load(root),
+            recordType,
+            name,
+            this.where()?.own ?? '',
+          ),
+      });
+    }
     await this.diagnostics.refresh(root);
     await this.refresh();
   }
@@ -779,17 +812,19 @@ export class EditorSession {
    * (B-489). The files stay when something but the edited table, if it is one, uses the type.
    */
   private filing(root: vscode.Uri, name: string, table = '') {
-    return (edit: Omit<FiledEdit, 'root' | 'used' | 'missing'>): FollowedEdit => {
-      const followed = new FollowedEdit({
-        ...edit,
+    return ({ before, after, files }: WrittenEdit): FollowedEdit =>
+      this.follow({
         root,
+        files,
+        undoes: (text) => text === before,
         used: async () => {
           const project = await this.diagnostics.load(root);
           const path = this.where()?.own ?? '';
           const { document } = parseDocument(this.text());
           return otherUsesOfType(project, name, { path, document, table }) > 0;
         },
-        missing: async (text) => {
+        needs: async (text) => {
+          if (text === after) return true;
           const names = parseDocument(text).document.blocks.some(
             (block) =>
               (block.type === 'heading' && block.records?.type === name) ||
@@ -800,17 +835,22 @@ export class EditorSession {
           return settings?.recordTypes?.every((type) => type.name !== name) ?? true;
         },
       });
-      this.filed.push(followed);
-      return followed;
-    };
+  }
+
+  /** Keeps an edit that project files were written with, to follow Undo (B-489). */
+  private follow(edit: FiledEdit): FollowedEdit {
+    const followed = new FollowedEdit(edit);
+    if (this.filed.length === 0) this.latest = this.text();
+    this.filed.push(followed);
+    return followed;
   }
 
   /** After an undo or a redo: the project files written with the edit follow it (B-489). */
-  private async followUndo(text: string): Promise<void> {
+  private async followUndo(text: string, was: string): Promise<void> {
     const root = this.root;
     if (root === undefined) return;
     for (const edit of this.filed) {
-      const followed = await edit.follow(text);
+      const followed = await edit.follow(text, was);
       if (followed === undefined) continue;
       await this.diagnostics.refresh(root);
       await this.refresh();
