@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "Values in the text of a page are shown as labels"
 type: "adr"
+decided: "2027-01-01"
 items:
   - "B-555"
 number: "0206"
@@ -11,7 +12,7 @@ packages:
 refines:
   - "0051"
   - "0091"
-status: "Proposed"
+status: "Accepted"
 summary: "The text of a cover, title block, header or footer shows its values as labels with plain names, and a property of the project is chosen by name; the file is as it was."
 topic: "VS Code extension"
 ---

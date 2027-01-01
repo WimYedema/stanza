@@ -319,8 +319,9 @@ What an author can still only do on the command line, in a YAML file or in the M
 
 - size: XS
 - release: 0.9.0
+- done: 2027-01-01
 
-Three screens to click through: a new color where it is used, the title in one place, and a header and footer in plain words (https://claude.ai/artifact/LqZPp3L3KyUXsLCxabCutw, seen by the product owner only). It comes before the ADRs 0205 to 0207 are decided and before B-554 to B-556 are built, and is done when the product owner agrees to it.
+Three screens to click through: a new color where it is used, the title in one place, and a header and footer in plain words (https://claude.ai/artifact/LqZPp3L3KyUXsLCxabCutw, seen by the product owner only). The product owner agreed to it on 01-01-2027, with the ADRs 0205 to 0207. B-554 to B-556 are built after it.
 
 Asked by the product owner on 01-01-2027.
 

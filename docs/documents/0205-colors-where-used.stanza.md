@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "A color is made where it is used"
 type: "adr"
+decided: "2027-01-01"
 items:
   - "B-554"
 number: "0205"
@@ -12,7 +13,7 @@ refines:
   - "0050"
   - "0066"
   - "0067"
-status: "Proposed"
+status: "Accepted"
 summary: "A color can be added to the theme, or changed, from the property that uses it; styles still name colors of the theme only."
 topic: "VS Code extension"
 ---

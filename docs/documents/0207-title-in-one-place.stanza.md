@@ -2,6 +2,7 @@
 stanza-format: 1
 title: "The title of a layout is set in one place"
 type: "adr"
+decided: "2027-01-01"
 items:
   - "B-556"
 number: "0207"
@@ -11,7 +12,7 @@ refines:
   - "0096"
   - "0100"
   - "0107"
-status: "Proposed"
+status: "Accepted"
 summary: "Page layout has two parts, Title and Pages; Title asks where the title shows, and holds the cover and the title block together."
 topic: "VS Code extension"
 ---
