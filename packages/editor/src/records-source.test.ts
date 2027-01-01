@@ -6,7 +6,7 @@ import type { RecordType } from '@stanza/core';
 import { parseDocument, parseStylesheet, serializeDocument } from '@stanza/format';
 import { RECORD_FIELDS_CLASS, RECORD_LABEL_CLASS } from '@stanza/css';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
-import { RECORD_OFFER_CLASS } from './record-sections.js';
+import { PROPERTY_NAME_CLASS, RECORD_OFFER_CLASS } from './new-property.js';
 import type { EditorRecords } from './records-source.js';
 import { COMMANDS_STYLESHEET, COMMANDS_STYLESHEET_TEXT } from './styles.testing.js';
 
@@ -126,6 +126,7 @@ function open(records: EditorRecords = RECORDS): StanzaEditor {
     document: parsed.document,
     recordTypes: [REQUIREMENT, RISK],
     records,
+    onNewProperty: () => ({ refused: 'Not here.' }),
   });
   return editor;
 }
@@ -198,13 +199,13 @@ describe('records under a heading that says so (ADR 0176)', () => {
   it('offer the fields that the record at the cursor misses, and none in the prose', () => {
     const api = open();
     cursorIn('REQ-1: Single sign-on');
-    expect(all(`.${RECORD_OFFER_CLASS} button`).map((button) => button.textContent)).toEqual([
-      '+ New property',
+    expect(all(`.${RECORD_OFFER_CLASS} button`).map((button) => button.title)).toEqual([
+      'Add a property',
     ]);
     expect(api.getRecordList()?.recordType.name).toBe('requirement');
     cursorIn('Late');
-    expect(all(`.${RECORD_OFFER_CLASS} button`).map((button) => button.textContent)).toEqual([
-      '+ New property',
+    expect(all(`.${RECORD_OFFER_CLASS} button`).map((button) => button.title)).toEqual([
+      'Add a property',
     ]);
     cursorIn('Why');
     expect(all(`.${RECORD_OFFER_CLASS}`)).toHaveLength(0);
@@ -241,8 +242,7 @@ describe('records under a heading that says so (ADR 0176)', () => {
     expect(api.fillField({ heading: 'a000000003', field: 'priority' })).toBe(false);
     cursorIn('Late');
     expect(api.addPropertyLine()).toBe(true);
-    viewOf().dispatch(viewOf().state.tr.insertText('cost: 3'));
-    expect(text(api)).toContain('- priority: 2\n- cost: 3\n');
+    expect(all(`.${PROPERTY_NAME_CLASS}`)).toHaveLength(1);
     cursorIn('Next steps');
     expect(api.addPropertyLine()).toBe(false);
   });

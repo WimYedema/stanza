@@ -34,7 +34,7 @@ import {
 import { storeDiagramPicture, typeFilePath } from '@stanza/project';
 import type { FieldDraft } from '../shared/data-protocol.js';
 import type { WebviewMessage } from '../shared/protocol.js';
-import type { FiledEdit, FollowedEdit } from './undone-files.js';
+import type { FollowedEdit, WrittenEdit } from './undone-files.js';
 import { reasonOf } from './errors.js';
 import {
   addFieldSteps,
@@ -96,23 +96,23 @@ const named = (files: readonly WrittenFile[]): string =>
 
 /**
  * Adds a field to a record type, in the file it is in (ADR 0151), saved, and says what changed
- * (ADR 0127). Says whether it was added.
+ * (ADR 0127). Gives the files it wrote, or undefined when it was not added.
  */
 export async function addRecordField(
   root: vscode.Uri,
   message: Extract<WebviewMessage, { type: 'add-record-field' }>,
-): Promise<boolean> {
+): Promise<readonly WrittenFile[] | undefined> {
   const written = await writeProjectFilesKept(root, () => addFieldSteps(message));
   if ('refused' in written) {
     await vscode.window.showWarningMessage(
       `Stanza: the property was not set up. ${written.refused}`,
     );
-    return false;
+    return undefined;
   }
   void vscode.window.showInformationMessage(
     `Stanza: set up the property ${message.name} for ${message.recordType} in ${named(written.files)}, and saved it.`,
   );
-  return true;
+  return written.files;
 }
 
 /** The text of the document whose editor asks for a change, and how to change it. */
@@ -215,7 +215,7 @@ export async function makeTableData(
   /** Called after Undo, to read the project again. */
   undone: () => Promise<void>,
   /** Called with the edit and the files written with it, so that they follow Ctrl+Z (B-489). */
-  filed: (edit: Omit<FiledEdit, 'root' | 'used' | 'missing'>) => FollowedEdit,
+  filed: (edit: WrittenEdit) => FollowedEdit,
   /** Whether a type of the name is there that nothing uses, to be written again (B-441). */
   replacing = false,
 ): Promise<boolean> {
@@ -266,7 +266,7 @@ interface TableTyping {
   /** A type that nothing uses, which the change writes again (B-441). */
   readonly replacing?: string;
   /** Called with the edit and the files written with it. */
-  readonly filed?: (edit: Omit<FiledEdit, 'root' | 'used' | 'missing'>) => FollowedEdit;
+  readonly filed?: (edit: WrittenEdit) => FollowedEdit;
   readonly said: string;
 }
 
@@ -370,7 +370,7 @@ export async function makeSectionData(
   /** Called after Undo, to read the project again. */
   undone: () => Promise<void>,
   /** Called with the edit and the files written with it, so that they follow Ctrl+Z (B-489). */
-  filed: (edit: Omit<FiledEdit, 'root' | 'used' | 'missing'>) => FollowedEdit,
+  filed: (edit: WrittenEdit) => FollowedEdit,
 ): Promise<boolean> {
   const refuse = async (reason: string): Promise<false> => {
     await vscode.window.showWarningMessage(

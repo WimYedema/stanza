@@ -65,6 +65,7 @@ import { createNotices } from './notices.js';
 import { createMetadataPanel } from './metadata.js';
 import { createTitleMatterFields, withProperty, type PropertyKey } from './title-matter.js';
 import { createColumnMenu } from './column-menu.js';
+import { createPropertyMenu, newPropertyOf } from './property-menu.js';
 import { viewByHand, type ViewByHandHost } from './view-by-hand.js';
 import { UnlockedViews } from './unlocked-views.js';
 import { catalogued } from './views.js';
@@ -256,6 +257,10 @@ const references = createReferencePicker(element('references'), {
 const termPrompt = createTermPrompt(element('term-prompt'), { editor: () => editor });
 /** On a Mac, Ctrl+. is Cmd+. (ADR 0132). */
 const mac = /Mac/i.test(navigator.userAgent);
+/** The list of what the + at the properties of a section adds (ADR 0204). */
+const propertyMenu = createPropertyMenu(element('property-menu'), () => {
+  editor?.focus();
+});
 /** The menu of a column of a table without a type (ADR 0145). */
 const columnMenu = createColumnMenu(element('column-menu'), {
   table: (id) => tableOf(id)?.table,
@@ -1434,6 +1439,34 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     },
     onColumnMenu: (request) => {
       columnMenu.open(request);
+    },
+    onPropertyMenu: (request) => {
+      propertyMenu.open(request);
+    },
+    onNewProperty: (request) => {
+      const made = newPropertyOf(project.recordTypes, request);
+      if ('refused' in made) return made;
+      if (made.recordTypes !== undefined && editor !== undefined) {
+        // What was typed before is an edit of its own, and so is the line, for Undo.
+        outgoing.flush();
+        // The page has the property at once, so that the author can go on in its value.
+        project.recordTypes = made.recordTypes;
+        editor.setRecordTypes(project.recordTypes);
+        editor.setRecords(project.current());
+        const { recordType, label, place } = request;
+        send({
+          type: 'add-record-field',
+          recordType,
+          name: made.field,
+          label,
+          guess: 'text',
+          at: place,
+        });
+        queueMicrotask(() => {
+          outgoing.flush();
+        });
+      }
+      return { field: made.field };
     },
     // + Column under a table of data adds a property, which the host writes (ADR 0160, ADR 0166).
     onAddTableColumn: ({ table, column }) => {

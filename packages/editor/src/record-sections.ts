@@ -67,8 +67,8 @@ import {
  * and under a heading that says its sections are records (ADR 0176), the list of fields under the heading of a record is edited as a form is (ADR 0113): each line
  * shows the label of its field; a choice is chosen from its values and yes or no with a check box;
  * a required empty field and a value that does not fit are marked. Lines are not added by typing:
- * the record that holds the cursor offers its missing fields, and Insert record adds a record with
- * the next number.
+ * the + of the record that holds the cursor adds them (`new-property.ts`), and Insert record adds a
+ * record with the next number.
  *
  * The list is a node of fields (ADR 0137): a line that names a field of the type holds the name as
  * an attribute and its value as text, or a chosen value as an attribute with no text, so no edit can
@@ -83,9 +83,6 @@ export type { EditorRecords, RecordList, RecordPlace } from './records-source.js
 export const RECORD_LINK_CLASS = 'stanza-record-link';
 const LINK_TYPE_ATTRIBUTE = 'data-stanza-record-type';
 const LINK_KEY_ATTRIBUTE = 'data-stanza-record-key';
-
-/** The fields a record does not have yet, offered under the record that holds the cursor. */
-export const RECORD_OFFER_CLASS = 'stanza-record-offer';
 
 /** An empty line that names no field, drawn with `name: value` in grey (ADR 0148). */
 export const RECORD_NEW_LINE_CLASS = 'stanza-record-new-line';
@@ -252,7 +249,7 @@ function headingKey(rule: RecordsRule): string | undefined {
 }
 
 /** The fields a list of fields can hold, in the order of the type. */
-function listFields(records: RecordList): readonly RecordField[] {
+export function listFields(records: RecordList): readonly RecordField[] {
   const given = givenFields(records.rule);
   return records.recordType.fields.filter(
     (field) => !given.has(field.name) && field.builtIn !== true,
@@ -487,32 +484,24 @@ function decorations(
   stylesheet: Stylesheet,
 ): DecorationSet {
   if (records === undefined) return DecorationSet.empty;
-  const cellStyle = resolveTableStyle(stylesheet, RESERVED_TABLE_STYLE)?.cellStyle ?? BODY_STYLE;
   const found: Decoration[] = [];
   for (const record of recordsOf(doc, records)) {
     if (!isFields(record.list)) continue;
     const { rule, recordType: type } = record.of;
     const given = givenFields(rule);
     const seen = new Set<string>();
-    // As wide for every record of the type (ADR 0182).
-    const width = labelWidthCss(
-      labelColumn(
-        stylesheet,
-        RESERVED_TABLE_STYLE,
-        type.fields.map((each) => each.label),
-      ),
-    );
+    const look = lineLook(stylesheet, type);
     for (const line of record.lines) {
       const itemEnd = line.itemPos + line.item.nodeSize;
       const field =
         line.name === undefined || given.has(line.name) || !line.held
           ? undefined
           : type.fields.find((each) => each.name === line.name);
-      const classes = [paragraphClass(cellStyle)];
+      const classes = [look.class];
       let title: string | undefined;
       // A line typed into a field is made one when the cursor leaves it; till then it is text.
       const typing = !line.held && listFields(record.of).some((each) => each.name === line.name);
-      // An empty line, as + New property adds, shows what to write in it (ADR 0148).
+      // An empty line shows what to write in it (ADR 0148).
       const empty =
         line.name === undefined &&
         line.item.type.name === RECORD_FIELD_NODE &&
@@ -555,7 +544,7 @@ function decorations(
           itemEnd,
           {
             class: classes.join(' '),
-            style: `${LABEL_WIDTH_VARIABLE}: ${width}`,
+            style: look.style,
             ...(title !== undefined ? { title } : {}),
           },
           // A chosen line is drawn with the values of its type (`choiceView`).
@@ -612,6 +601,23 @@ function keyLinks(
     );
   }
   return found;
+}
+
+/** How a line of a record of this type is drawn: its class, and the width of its label column. */
+export function lineLook(
+  stylesheet: Stylesheet,
+  type: RecordType,
+): { readonly class: string; readonly style: string } {
+  const cellStyle = resolveTableStyle(stylesheet, RESERVED_TABLE_STYLE)?.cellStyle ?? BODY_STYLE;
+  // As wide for every record of the type (ADR 0182).
+  const width = labelWidthCss(
+    labelColumn(
+      stylesheet,
+      RESERVED_TABLE_STYLE,
+      type.fields.map((each) => each.label),
+    ),
+  );
+  return { class: paragraphClass(cellStyle), style: `${LABEL_WIDTH_VARIABLE}: ${width}` };
 }
 
 /** The record type of a line of fields, in the spec of its decoration. */
@@ -779,7 +785,7 @@ function choiceView() {
 }
 
 /** The record that holds the cursor, if any. */
-function recordAtCursor(
+export function recordAtCursor(
   state: EditorState,
   records: EditorRecords | undefined,
 ): RecordAt | undefined {
@@ -789,12 +795,22 @@ function recordAtCursor(
   );
 }
 
+/** How a line is added: with the value it starts with, and where the cursor goes. */
+export interface AddedLine {
+  readonly value?: string;
+  /** Leaves the cursor and the focus where they are. */
+  readonly stay?: boolean;
+  /** What the transaction that adds the line says besides. */
+  readonly meta?: readonly [PluginKey, unknown];
+}
+
 /** Adds a line for a field to a record, in the order of the type, with the cursor in it. */
-function addField(
+export function addField(
   view: EditorView,
   records: EditorRecords,
   headingPos: number,
   field: RecordField,
+  { value = '', stay = false, meta }: AddedLine = {},
 ): void {
   const { state } = view;
   const { schema } = state;
@@ -802,11 +818,20 @@ function addField(
   if (record === undefined) return;
   const prefix = prefixOf(field.name);
   const line = chosen(field)
-    ? schemaNode(schema, RECORD_CHOICE_NODE).create({ name: field.name, prefix, value: '' })
-    : schemaNode(schema, RECORD_FIELD_NODE).create({ name: field.name, prefix });
+    ? schemaNode(schema, RECORD_CHOICE_NODE).create({ name: field.name, prefix, value })
+    : schemaNode(schema, RECORD_FIELD_NODE).create(
+        { name: field.name, prefix },
+        value === '' ? undefined : schema.text(value),
+      );
   const order = listFields(record.of).map((each) => each.name);
   const rank = order.indexOf(field.name);
   const tr = state.tr;
+  if (meta !== undefined) tr.setMeta(...meta);
+  const done = (selection: () => Selection): void => {
+    if (!stay) tr.setSelection(selection()).scrollIntoView();
+    view.dispatch(tr);
+    if (!stay) view.focus();
+  };
   let at: number;
   if (record.list === undefined || record.listPos === undefined) {
     at = headingPos + record.heading.nodeSize;
@@ -822,59 +847,21 @@ function addField(
     // A list that stays a list takes the line as text.
     const item = schemaNode(schema, 'listItem').create(
       null,
-      schemaNode(schema, 'paragraph').create(null, schema.text(prefix)),
+      schemaNode(schema, 'paragraph').create(null, schema.text(prefix + value)),
     );
     const before = record.lines.find(
       (each) => each.name !== undefined && order.indexOf(each.name) > rank,
     );
     at = before?.itemPos ?? record.listPos + record.list.nodeSize - 1;
     tr.insert(at, item);
-    tr.setSelection(TextSelection.create(tr.doc, at + 2 + prefix.length));
-    view.dispatch(tr.scrollIntoView());
-    view.focus();
+    done(() => TextSelection.create(tr.doc, at + 2 + prefix.length + value.length));
     return;
   }
-  tr.setSelection(
+  done(() =>
     line.type.name === RECORD_CHOICE_NODE
       ? NodeSelection.create(tr.doc, at)
-      : TextSelection.create(tr.doc, at + 1),
+      : TextSelection.create(tr.doc, at + 1 + value.length),
   );
-  view.dispatch(tr.scrollIntoView());
-  view.focus();
-}
-
-/**
- * Adds an empty line that names no field at the end of a record's list, or the list with it, with
- * the cursor in it (ADR 0148): what is typed there is a property of the author's, which the hint
- * Add property offers to the type.
- */
-function addNewLine(view: EditorView, records: EditorRecords, headingPos: number): void {
-  const { state } = view;
-  const { schema } = state;
-  const record = recordsOf(state.doc, records).find((each) => each.headingPos === headingPos);
-  if (record === undefined) return;
-  const tr = state.tr;
-  if (record.list === undefined || record.listPos === undefined) {
-    const at = headingPos + record.heading.nodeSize;
-    const line = schemaNode(schema, RECORD_FIELD_NODE).create({ name: '', prefix: '' });
-    tr.insert(at, schemaNode(schema, RECORD_FIELDS_NODE).create(null, line));
-    tr.setSelection(TextSelection.create(tr.doc, at + 2));
-  } else if (isFields(record.list)) {
-    const at = record.listPos + record.list.nodeSize - 1;
-    tr.insert(at, schemaNode(schema, RECORD_FIELD_NODE).create({ name: '', prefix: '' }));
-    tr.setSelection(TextSelection.create(tr.doc, at + 1));
-  } else {
-    // A list that stays a list takes an empty item.
-    const at = record.listPos + record.list.nodeSize - 1;
-    const item = schemaNode(schema, 'listItem').create(
-      null,
-      schemaNode(schema, 'paragraph').create(),
-    );
-    tr.insert(at, item);
-    tr.setSelection(TextSelection.create(tr.doc, at + 2));
-  }
-  view.dispatch(tr.scrollIntoView());
-  view.focus();
 }
 
 /**
@@ -904,76 +891,6 @@ export function fillField(
   view.dispatch(tr.scrollIntoView());
   view.focus();
   return true;
-}
-
-/** Adds the line of + New property to the record at the cursor (ADR 0148); false without one. */
-export function newPropertyLine(view: EditorView, records: EditorRecords | undefined): boolean {
-  const record = recordAtCursor(view.state, records);
-  if (records === undefined || record === undefined) return false;
-  addNewLine(view, records, record.headingPos);
-  return true;
-}
-
-/**
- * The offer under the list of the record at the cursor: the fields it does not have, and
- * + New property for one its type does not have (ADR 0148).
- */
-function offer(state: EditorState, records: EditorRecords | undefined): Decoration | undefined {
-  const record = recordAtCursor(state, records);
-  if (records === undefined || record === undefined) return undefined;
-  const have = new Set(record.lines.map((line) => line.name));
-  const missing = listFields(record.of).filter((field) => !have.has(field.name));
-  const at =
-    record.list !== undefined && record.listPos !== undefined
-      ? record.listPos + record.list.nodeSize
-      : record.headingPos + record.heading.nodeSize;
-  const { headingPos } = record;
-  return Decoration.widget(
-    at,
-    (view) => {
-      const owner = view.dom.ownerDocument;
-      const bar = owner.createElement('div');
-      bar.className = RECORD_OFFER_CLASS;
-      bar.contentEditable = 'false';
-      bar.setAttribute('aria-label', 'Properties to fill in');
-      for (const field of missing) {
-        const button = owner.createElement('button');
-        button.type = 'button';
-        button.textContent = `+ ${field.label}`;
-        if (field.required) {
-          button.classList.add(FORM_REQUIRED_CLASS);
-          button.title = `${field.label} is required.`;
-        } else button.title = `Fill in ${field.label}.`;
-        button.disabled = !view.editable;
-        button.addEventListener('mousedown', (event) => {
-          event.preventDefault();
-        });
-        button.addEventListener('click', () => {
-          addField(view, records, headingPos, field);
-        });
-        bar.append(button);
-      }
-      const own = owner.createElement('button');
-      own.type = 'button';
-      own.textContent = '+ New property';
-      own.title = 'Add a line for a property of your own, written as "name: value".';
-      own.disabled = !view.editable;
-      own.addEventListener('mousedown', (event) => {
-        event.preventDefault();
-      });
-      own.addEventListener('click', () => {
-        addNewLine(view, records, headingPos);
-      });
-      bar.append(own);
-      return bar;
-    },
-    {
-      key: `record-offer-${record.of.recordType.name}-${String(headingPos)}-${missing.map((f) => f.name).join(',')}`,
-      side: -1,
-      ignoreSelection: true,
-      stopEvent: () => true,
-    },
-  );
 }
 
 /** The line of fields at the selection: the line the cursor is in, or a selected chosen line. */
@@ -1292,8 +1209,6 @@ export const RecordSections = Extension.create<RecordSectionsOptions>({
             const current = records();
             const record = recordAtCursor(state, current);
             const extra: Decoration[] = [];
-            const offered = offer(state, current);
-            if (offered !== undefined) extra.push(offered);
             if (record?.list !== undefined && record.listPos !== undefined) {
               extra.push(
                 Decoration.node(record.listPos, record.listPos + record.list.nodeSize, {

@@ -516,6 +516,73 @@ describe('+ New property on a heading of prose (ADR 0177)', () => {
   });
 });
 
+describe('the + at the properties of a section (ADR 0204)', () => {
+  const field = (name: string, label: string) => ({
+    name,
+    label,
+    type: { kind: 'text' as const },
+    required: false,
+  });
+  const NOTE = `---\nstanza-format: 3\n---\n\n<!-- stanza: #rr00000000 records="needs" -->\n## Needs\n\n<!-- stanza: #ff00000001 -->\n### First\n\n<!-- stanza: #ff00000002 -->\n- owner: Ann\n`;
+  const started = async () => {
+    const webview = await startWebview();
+    const types = [
+      {
+        name: 'needs',
+        label: 'Needs',
+        fields: [field('title', 'Title'), field('owner', 'Owner'), field('priority', 'Priority')],
+      },
+    ];
+    webview.receive(init(NOTE, { recordTypes: types, dataSets: [], records: [] }));
+    webview.receive({ type: 'reveal', block: 1 });
+    document.querySelector<HTMLButtonElement>('.stanza-record-offer button')?.click();
+    return webview;
+  };
+  const items = (): HTMLButtonElement[] => [
+    ...document.querySelectorAll<HTMLButtonElement>('#property-menu button'),
+  ];
+
+  it('opens a list of what the section does not have, worked with the keys', async () => {
+    await started();
+    expect(items().map((item) => item.textContent)).toEqual(['Priority', 'New property…']);
+    expect(document.activeElement).toBe(items()[0]);
+    const press = (key: string): void => {
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    };
+    press('ArrowDown');
+    expect(document.activeElement).toBe(items()[1]);
+    press('Home');
+    expect(document.activeElement).toBe(items()[0]);
+    press('Escape');
+    expect(document.getElementById('property-menu')?.hidden).toBe(true);
+    expect(document.activeElement?.classList.contains('ProseMirror')).toBe(true);
+  });
+
+  it('makes a new property at once, and sends the type before the line', async () => {
+    const { sent } = await started();
+    items()[1]?.click();
+    const name = document.querySelector<HTMLInputElement>('.stanza-property-name');
+    expect(document.activeElement).toBe(name);
+    if (name === null) throw new Error('No row.');
+    name.value = 'Reviewer';
+    const before = sent.length;
+    name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(document.querySelectorAll('li[data-stanza-field="reviewer"]')).toHaveLength(1);
+    await Promise.resolve();
+    expect(sent.slice(before).filter(({ type }) => /^(add|change)/.test(type))).toEqual([
+      {
+        type: 'add-record-field',
+        recordType: 'needs',
+        name: 'reviewer',
+        label: 'Reviewer',
+        guess: 'text',
+        at: 2,
+      },
+      { type: 'change', text: NOTE.replace('- owner: Ann\n', '- owner: Ann\n- reviewer:\n') },
+    ]);
+  });
+});
+
 describe('making a table data from the Properties tab (ADR 0145)', () => {
   it('says that it sets up the table until the document changes (B-506)', async () => {
     Range.prototype.getClientRects = () => [] as unknown as DOMRectList;

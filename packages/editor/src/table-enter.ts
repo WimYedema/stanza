@@ -553,7 +553,10 @@ function captionOffer(state: EditorState, options: TableEnterOptions): Decoratio
 }
 
 /** Where an element stands in the box that `parent` positions, in its own px, whatever the zoom. */
-function placeIn(element: HTMLElement, parent: Element | null): { left: number; top: number } {
+export function placeIn(
+  element: HTMLElement,
+  parent: Element | null,
+): { left: number; top: number } {
   let left = 0;
   let top = 0;
   for (
@@ -608,12 +611,17 @@ function placeOffer(view: EditorView, block: HTMLElement): void {
   );
 }
 
-/** Keeps the buttons at their block as it changes size, or as what is above it does. */
-class OfferPlaces {
+/** Keeps buttons at their block as it changes size, or as what is above it does. */
+export class OfferPlaces {
   private readonly sizes: ResizeObserver | undefined;
   private block: HTMLElement | undefined;
 
-  constructor(private readonly view: EditorView) {
+  constructor(
+    private readonly view: EditorView,
+    /** The position of the block that the buttons stand at, if there is one. */
+    private readonly owner: (state: EditorState) => number | undefined,
+    private readonly put: (view: EditorView, block: HTMLElement) => void,
+  ) {
     if (typeof ResizeObserver !== 'undefined') {
       this.sizes = new ResizeObserver(() => {
         this.place();
@@ -623,7 +631,7 @@ class OfferPlaces {
   }
 
   update(): void {
-    const pos = offerOwner(this.view.state);
+    const pos = this.owner(this.view.state);
     const dom = pos === undefined ? undefined : this.view.nodeDOM(pos);
     const block = dom instanceof HTMLElement ? dom : undefined;
     if (block !== this.block) {
@@ -638,7 +646,7 @@ class OfferPlaces {
   }
 
   private place(): void {
-    if (this.block !== undefined) placeOffer(this.view, this.block);
+    if (this.block !== undefined) this.put(this.view, this.block);
   }
 
   destroy(): void {
@@ -692,7 +700,7 @@ export const TableEnter = Extension.create<TableEnterOptions>({
               : old,
         },
         props: { decorations: (state) => KEY.getState(state) },
-        view: (view) => new OfferPlaces(view),
+        view: (view) => new OfferPlaces(view, offerOwner, placeOffer),
         appendTransaction: (transactions, before, after) =>
           options.replacing() || !editor.isEditable
             ? undefined

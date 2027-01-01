@@ -388,7 +388,7 @@ export function sectionRecordSection(
     actions.prepend(
       button(
         '+ New property',
-        'Add a line for a property of your own, written as "name: value"',
+        'Name a property that every section of this type gets',
         addPropertyLine,
       ),
     );

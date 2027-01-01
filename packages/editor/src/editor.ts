@@ -115,15 +115,24 @@ import {
   RECORDS_META,
   RECORD_FIELDS_META,
   RECORD_NEW_LINE_CLASS,
-  RECORD_OFFER_CLASS,
   RecordSections,
   recordViewAt,
   fillField,
-  newPropertyLine,
   recordViews,
   type EditorRecords,
   type RecordView,
 } from './record-sections.js';
+import {
+  NewProperty,
+  PROPERTY_NAME_CLASS,
+  PROPERTY_PROBLEM_CLASS,
+  RECORD_OFFER_CLASS,
+  newPropertyLine,
+  type NewPropertyAnswer,
+  type NewPropertyOptions,
+  type NewPropertyRequest,
+  type PropertyMenuRequest,
+} from './new-property.js';
 import {
   PROPERTY_REF_CSS,
   PropertyRefView,
@@ -309,27 +318,43 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   user-select: none;
 }
 
-.${SCOPE_CLASS} .${RECORD_OFFER_CLASS} {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 4px 0;
-  font: 9pt sans-serif;
-}
-
-.${SCOPE_CLASS} .${RECORD_OFFER_CLASS} button {
+/* The name of a new property (ADR 0204), in the column of the labels and with their look. */
+.${SCOPE_CLASS} .${PROPERTY_NAME_CLASS} {
+  box-sizing: border-box;
+  /* As wide as the column of the labels, which does not grow with the field. */
+  width: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
   font: inherit;
-  padding: 1px 6px;
-  border: 1px solid #c8c8c8;
-  border-radius: 2px;
-  background: #ffffff;
-  color: #3b3b3b;
-  cursor: pointer;
+  letter-spacing: inherit;
+  cursor: text;
+  user-select: text;
 }
 
-/* The buttons at the edges of a table, a figure or a view (ADR 0199): over the page, and placed by
+.${SCOPE_CLASS} .${RECORD_LABEL_CLASS}:has(> .${PROPERTY_NAME_CLASS}:focus) {
+  outline: 1px solid #0060df;
+  outline-offset: -1px;
+}
+
+.${SCOPE_CLASS} .${PROPERTY_PROBLEM_CLASS} {
+  color: #a1260d;
+}
+
+.${SCOPE_CLASS} .${PROPERTY_NAME_CLASS}::placeholder {
+  color: #767676;
+  font-weight: normal;
+}
+
+/* The buttons at the edges of a table, a figure, a view (ADR 0199) or the properties of a section
+   (ADR 0204): over the page, and placed by
    the editor, so that they take no space. */
-.${SCOPE_CLASS} .${TABLE_OFFER_CLASS} {
+.${SCOPE_CLASS} .${TABLE_OFFER_CLASS},
+.${SCOPE_CLASS} .${RECORD_OFFER_CLASS} {
   position: absolute;
   left: 0;
   top: 0;
@@ -338,7 +363,8 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   z-index: 3;
 }
 
-.${SCOPE_CLASS} .${TABLE_OFFER_CLASS} button {
+.${SCOPE_CLASS} .${TABLE_OFFER_CLASS} button,
+.${SCOPE_CLASS} .${RECORD_OFFER_CLASS} button {
   position: absolute;
   box-sizing: border-box;
   font: inherit;
@@ -351,7 +377,8 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   cursor: pointer;
 }
 
-.${SCOPE_CLASS} .${TABLE_OFFER_CLASS} button:not([data-place='caption']) {
+.${SCOPE_CLASS} .${TABLE_OFFER_CLASS} button:not([data-place='caption']),
+.${SCOPE_CLASS} .${RECORD_OFFER_CLASS} button {
   width: ${String(OFFER_SIZE)}px;
   height: ${String(OFFER_SIZE)}px;
   padding: 0;
@@ -361,7 +388,8 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
   text-align: center;
 }
 
-.${SCOPE_CLASS} .${TABLE_OFFER_CLASS} button:hover {
+.${SCOPE_CLASS} .${TABLE_OFFER_CLASS} button:hover,
+.${SCOPE_CLASS} .${RECORD_OFFER_CLASS} button:hover {
   border-color: #0060df;
   color: #0060df;
 }
@@ -650,6 +678,14 @@ export interface StanzaEditorOptions {
    * false, the editor adds the column to the table alone.
    */
   readonly onAddTableColumn?: (request: TableColumnRequest) => boolean;
+  /**
+   * Makes a property of a record type, from the name typed in the row of a new property (ADR 0204),
+   * and gives its field, which the editor's records have from then on. Without it, no new property
+   * is offered.
+   */
+  readonly onNewProperty?: (request: NewPropertyRequest) => NewPropertyAnswer;
+  /** Opens the list of what the + at the properties of a section adds (ADR 0204). */
+  readonly onPropertyMenu?: (request: PropertyMenuRequest) => void;
   /** Told what came of moving a row by its keys or its handle, to say it (ADR 0185). */
   readonly onRowMove?: (answer: RowMoveAnswer) => void;
   /**
@@ -716,7 +752,7 @@ export interface StanzaEditor {
    * when it has none; false when there is no such record or field.
    */
   fillField(at: { readonly heading: string; readonly field: string }): boolean;
-  /** Adds an empty line for a new property to the record at the cursor (ADR 0148). */
+  /** Adds the row of a new property to the record at the cursor (ADR 0204). */
   addPropertyLine(): boolean;
   /** The records in the sections of the document, in order. */
   getRecords(): readonly RecordView[];
@@ -1002,6 +1038,12 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
   let meta = options.document.meta;
   let editable = options.editable ?? true;
   let replacing = false;
+  const newProperty: NewPropertyOptions = {
+    records: () => records,
+    stylesheet: () => stylesheet,
+    ...(options.onNewProperty !== undefined ? { make: options.onNewProperty } : {}),
+    ...(options.onPropertyMenu !== undefined ? { menu: options.onPropertyMenu } : {}),
+  };
   const first = compile(stylesheet);
   if (first.css === '') {
     const reasons = first.diagnostics.map((d) => d.message).join(' ');
@@ -1061,6 +1103,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         replacing: () => replacing,
         ...(options.onAddTableColumn !== undefined ? { addColumn: options.onAddTableColumn } : {}),
       }),
+      NewProperty.configure(newProperty),
       ColumnMenu.configure({
         open: options.onColumnMenu,
         editable: () => editable,
@@ -1231,7 +1274,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     getRecordList: () =>
       recordPartAt(editor.state.doc, records, editor.state.selection.$from.index(0))?.of,
     fillField: (at) => fillField(editor.view, records, at),
-    addPropertyLine: () => newPropertyLine(editor.view, records),
+    addPropertyLine: () => newPropertyLine(editor.view, newProperty),
     getRecords: () => (records === undefined ? [] : recordViews(editor.state.doc, records)),
     acceptNoteSuggestion: (index) => acceptNoteSuggestion(editor.view, index),
     noteAt: () => noteAt(editor.state),
@@ -1254,7 +1297,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       // The controls of forms and records are drawn once and kept while their value stays, so
       // they follow here, or one drawn while the project loaded stays disabled (B-381).
       const controls = editor.view.dom.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
-        `.${FORM_CONTROL_CLASS}, .${RECORD_OFFER_CLASS} button, .${TABLE_OFFER_CLASS} button, .${VIEW_SAVE_CLASS}, .${VIEW_LOCK_CLASS}:not([aria-disabled])`,
+        `.${FORM_CONTROL_CLASS}, .${PROPERTY_NAME_CLASS}, .${RECORD_OFFER_CLASS} button, .${TABLE_OFFER_CLASS} button, .${VIEW_SAVE_CLASS}, .${VIEW_LOCK_CLASS}:not([aria-disabled])`,
       );
       for (const control of controls) {
         control.disabled = !value;

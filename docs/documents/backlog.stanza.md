@@ -844,6 +844,21 @@ The line of B-419 shows where a page starts for certain. The product owner expec
 
 Found on 31-12-2026 by the acceptance test of 0.8.0.
 
+<!-- stanza: #679s3qa5fq -->
+### B-548: A new property is named in a row of its own
+
+- size: M
+- release: 0.8.0
+- done: 2027-01-01
+
+* New property under the properties of a section added a line in which `Reviewer: Ben` did not become a property, and the buttons under the properties still moved the text below them.
+
+Design: one + in the left margin, on the bottom edge of the properties, with the title "Add a property". It opens a list: the missing properties, "required" beside those that are, and "New property…". The arrow keys go through it, and Escape goes back to the text. A new property is a row with "Name" in grey in the column of the labels. Enter, Tab, a colon or a click elsewhere ends the name; Escape takes the row away. A name that cannot be used says why beside it, such as "Owner is in the list already.", and a screen reader hears it. In a read-only document the + is off. Principles 1, 15, 17 and 18.
+
+Built: the above (ADR 0204), also for + New property in the Properties tab. Ctrl+Z takes back the line and the property in the file of the type, and a redo puts them back. Tried in VS Code.
+
+Found on 01-01-2027 by the acceptance test of 0.8.0.
+
 <!-- stanza: #8yp5w32tby -->
 ## Theme: Before the first full release
 
