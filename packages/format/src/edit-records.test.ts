@@ -168,7 +168,9 @@ describe('setSectionRecord', () => {
     if (documentType === undefined || recordType === undefined) throw new Error('No backlog.');
     const text = file('docs/documents/backlog.stanza.md');
     const place = { document: parseDocument(text).document, area: documentType, recordType };
-    const after = textOf(setSectionRecord(place, 'B-466', { size: 'XL' }));
+    // The first item that is there: a release moves the done ones out.
+    const [, key = '', size] = /^### (B-\d+): .*\n\n- size: (\w+)$/m.exec(text) ?? [];
+    const after = textOf(setSectionRecord(place, key, { size: size === 'XL' ? 'S' : 'XL' }));
     const lines = after.split('\n');
     const differs = text.split('\n').filter((line, index) => line !== lines[index]);
     expect(lines).toHaveLength(text.split('\n').length);

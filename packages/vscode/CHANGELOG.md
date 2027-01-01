@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.8.0
+
+Data takes the shape you need: sections with properties, groups in tables, numbers with units, and views you can change the data from. Also a simpler top bar, and hints for habits people bring from Word.
+
+**Before you update:** a document with properties under a heading, or with a reference that shows a property, is written as `stanza-format: 3`. Stanza 0.7.0 and older do not open it. Other documents keep their format.
+
+- **Properties on any section.** **+ New property** in the Properties tab gives the sections under a heading properties, such as an owner or a priority, with a record type of their own in `types/`. In the text, the **+** in the margin of a section adds a property it does not have yet, or a new one that you name in a row of its own. **Turn into sections…** makes a section of each row of a table of data, and **Turn into a table…** does the reverse; references to the rows follow.
+- **Change data from a view.** **Unlock** on a view opens its cells, and a change goes to the table, section or data file that holds the record. The view says how many other places show the same data, and Undo takes a change back there.
+- **Sort, filter and group.** A click on a column heading sorts a view or a list in the Data Editor, and **▾** filters it; **Save to document** keeps that in the view. A view can group its rows by a property, with a row above each group or with merged cells.
+- **Tables.** A table written by hand can have group rows and a footer row. Rows move by a handle or with Alt+Up and Alt+Down, and columns with **Move left** and **Move right** in their menu. Records move in the Data Editor and in the outline too. A Markdown table pasted as text becomes a table. The label column of a form, a cover table or the properties of a section fits its longest label, or has the `label-width` of the table style.
+- **Numbers with units.** A number property can have a `unit` and a number of `decimals`. The file holds the plain number, and a column is drawn with its decimal marks in line.
+- **Looks that follow the content.** `cell-styles` in the stylesheet give a cell a color by its value, such as a risk that is high. Properties can be drawn as lines in place of a table. New in the stylesheet are also capitals, no space between paragraphs of one style, and a `lead-in` for the bold words that start a paragraph. Note styles can be changed in the Style editor.
+- **References that show a property.** A reference can show the title of a heading, figure or record, the value of a property, or a property of the document such as its version, also from another document.
+- **A simpler top bar.** The insert menus are **Table**, **Figure** and **Other**. In a table, a figure, a diagram or a view the middle of the bar has its buttons, with a switch back to those for text. **Link** makes every kind of link, and defines a term; the buttons Reference and Define term are gone. The path bar lists the sections beside each level.
+- **Buttons at the edge.** The buttons that add a row, a column, a caption or a property stand at the edge of the block, so that no text moves when the cursor goes in or out.
+- **Hints for habits from Word.** A pasted line in a larger size can become a heading, pasted lines with bullets or numbers a list, a typed "Figure 3: …" a caption, and a list that starts with bold words gets a style for it. A typed number in a numbered heading can be removed.
+- **New Document without a project** makes the project too, and so do **Import Word Document** and **Adopt Markdown File**. **New Project** opens the stylesheet in front of the first document.
+- **Page breaks.** The editor shows a line where a style always starts a new page.
+- **Command line.** `stanza records` lists, reads, changes and adds records, wherever they are written.
+- **Paste as plain text** with Ctrl+Shift+V.
+- **Typing and saving.** The cursor stays where you type when you come back from another window, when a save writes the rows of a view, and when the file changes outside. What was typed just before Undo, or just before a change from outside, is no longer lost. Tables that were pasted, or from which the header row was deleted, no longer damage the document.
+
 ## 0.7.0
 
 Tables that become data without a setup first, a title on every new document, and features where an author looks for them: notes, a glossary, references to other documents, a list of all hints, and the version and revision history from Git.
