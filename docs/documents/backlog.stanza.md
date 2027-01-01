@@ -19,7 +19,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-The goal of release 0.9.0, set by the product owner on 2027-01-01: ready for a beta test, so that a proper release can follow and Stanza can go public. An item belongs in it when someone new would get stuck, lose work or lose trust without it. Its content is the items with `release: 0.9.0`. A proposed order: the first run of B-549, a test by someone new, since it may change the rest; what is hard to change later, B-561 first, since it changes every document, then B-562, B-537, B-538 and B-197; B-539 and B-540, for those who come with a Markdown file; B-551, the house style and the logo, and then B-550, the tutorial, which is drawn in it; the gaps in the editor, B-523 to B-528. B-546 may move to a later release. Charts (B-185) and PDF (B-159) come after 0.9.
+The goal of release 0.9.0, set by the product owner on 2027-01-01: ready for a beta test, so that a proper release can follow and Stanza can go public. An item belongs in it when someone new would get stuck, lose work or lose trust without it. Its content is the items with `release: 0.9.0`. A proposed order: the first run of B-549, a test by someone new, since it may change the rest; what is hard to change later, B-561 first, since it changes every document, then B-562, B-537, B-538 and B-197; B-539 and B-540, for those who come with a Markdown file; the style editor, B-552 to B-556, where the sketch comes first; B-551, the house style and the logo, and then B-550, the tutorial, which is drawn in it; the gaps in the editor, B-523 to B-528. B-546 may move to a later release. Charts (B-185) and PDF (B-159) come after 0.9.
 
 The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Then what the acceptance test found, B-436 to B-455, all before the release (product owner, 2026-12-20), and B-461, a less crowded Properties tab (product owner, 2026-12-21). What the second run found, B-476 to B-486 and B-489, and B-488 of GitHub issue #112, before the release too (product owner, 2026-12-24). Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
@@ -339,6 +339,65 @@ Asked by the product owner on 01-01-2027.
 
 What an author can still only do on the command line, in a YAML file or in the Markdown, from an inventory of 2026-12-27 asked by the product owner, who put the first six items in release 0.9.0 on the same day. Groups in the document list are B-194 and B-201. Building with a chosen date, version or folder, and `stanza migrate`, stay on the command line, as they are for scripts or used once. The inventory was made from the code, not by trying each feature.
 
+<!-- stanza: #x788v3bjfn -->
+### B-552: A sketch of the style editor as it should be
+
+- size: XS
+- release: 0.9.0
+- done: 2027-01-01
+
+Three screens to click through: a new color where it is used, the title in one place, and a header and footer in plain words (https://claude.ai/artifact/LqZPp3L3KyUXsLCxabCutw, seen by the product owner only). The product owner agreed to it on 01-01-2027, with the ADRs 0205 to 0207. B-554 to B-556 are built after it.
+
+Asked by the product owner on 01-01-2027.
+
+<!-- stanza: #ykdyrmfcg0 -->
+### B-553: Small repairs in the style editor
+
+- size: S
+- release: 0.9.0
+
+What the study found that needs no new design:
+
+- The Theme view says "Not used" for a color that only a cell style uses, so someone could delete it. Count cell styles.
+- A new note style cannot be chosen in a document, which offers the five built-in kinds. Take New style away at Notes until B-559.
+- The text color of a cell style is that of a character style. Link to it from the row Text style, as a color links to the theme.
+- Words: no ADR numbers in tooltips, no "kebab-case" or "token" in messages, and one spelling of color and center.
+
+From a study of the style editor on 01-01-2027, asked by the product owner.
+
+<!-- stanza: #7v478yr7qd -->
+### B-554: Make and change a color where it is used
+
+- size: M
+- depends-on: B-552
+- release: 0.9.0
+
+A new color for a note, a cell or a cover can only be made in the Theme view, with a name in kebab-case and a hex code. The list of colors has no swatches, and holds 25 names in a new project. Design: ADR 0205 and the sketch of B-552.
+
+From a study of the style editor on 01-01-2027, asked by the product owner.
+
+<!-- stanza: #7dm795xfjh -->
+### B-555: The text of covers, headers and footers without Markdown
+
+- size: M
+- depends-on: B-552
+- release: 0.9.0
+
+A cover, a title block, a header and a footer show their values as `[](stanza:title)`, cut off by the field, and a property of the project is inserted as `field:name`, to be corrected by hand. Design: ADR 0206 and the sketch of B-552.
+
+From a study of the style editor on 01-01-2027, asked by the product owner.
+
+<!-- stanza: #p1g250vzde -->
+### B-556: The title in one place in the page layout
+
+- size: M
+- depends-on: B-552
+- release: 0.9.0
+
+The cover is under Cover page and the title block is the last group under Body pages. A layout without a cover shows an empty desk, and a cover preset leaves the title block, so the title is there twice. Design: ADR 0207 and the sketch of B-552. Before B-526 and B-527, which change the same panel.
+
+From a study of the style editor on 01-01-2027, asked by the product owner.
+
 <!-- stanza: #37v03am56b -->
 ### B-523: Allow comments in Word for the web from the editor
 
@@ -429,6 +488,33 @@ These parts of a stylesheet have no place in the style editor: the word, separat
 
 A style can be added and deleted in the style editor, but not renamed. A colour or a font can only be added and changed, as ADR 0050 decided. Rename each with everything that names it, in the stylesheet, the documents and the record types, and remove a colour or font that nothing uses. This needs an ADR that refines ADR 0050.
 
+<!-- stanza: #g3xszm9znq -->
+### B-557: Areas of a grid by keyboard, and sizes in words people know
+
+- size: M
+
+An area of a cover grid is made by dragging, so not without a mouse. Sizes are in points and in shares such as `2fr`. Offer the cells to the keyboard, and centimetres and "fills the rest" in the panel, while the file keeps its units or an ADR changes them.
+
+From a study of the style editor on 01-01-2027, asked by the product owner.
+
+<!-- stanza: #a86bfsz3cv -->
+### B-558: Group the colors in the Theme view
+
+- size: S
+
+A new project has 25 colors in one list. Group them by what uses them, such as notes, cells and the cover, without a change to the file.
+
+From a study of the style editor on 01-01-2027, asked by the product owner.
+
+<!-- stanza: #vts4s5zcte -->
+### B-559: Kinds of note of your own
+
+- size: M
+
+A project may want a note such as Example. A kind has a name, a label and a style, can be chosen in a document, and still reads well on GitHub, which knows five kinds (ADR 0157). Needs an ADR.
+
+From a study of the style editor on 01-01-2027, asked by the product owner.
+
 <!-- stanza: #w01p9x0cmn -->
 ### B-535: The language of a code block, and a view whose rows stay out of the file
 
@@ -442,6 +528,20 @@ Two settings that only the Markdown has, for the Properties tab: the language of
 - size: M
 
 The editor formats, assigns IDs, fixes reference paths and lists hints for one document or one link at a time. Offer each for the whole project, as `stanza format`, with `--assign-ids` and `--fix-references`, and `stanza hints` do, and accept the problems found now as the baseline, as `stanza validate --update-baseline` does (ADR 0110). Say how many files change before they do.
+
+<!-- stanza: #59x9h3ra3d -->
+### B-560: The stylesheet decides which kinds of notes there are
+
+- size: M
+
+The editor always offers the five kinds of GitHub (ADR 0157), also those the stylesheet has no style for, and never a note style that a project adds. The file and the DOCX already take one: `<!-- stanza: .decision -->` above `> [!NOTE]` gives a note headed "Decision".
+
+Design, agreed with the product owner on 2027-01-01, for a small ADR that refines ADR 0157:
+
+- Typing `>`, Insert and the kind in the Properties tab offer the note styles of the stylesheet, by their labels, and nothing else. A project can add Decision and drop Caution. The stylesheet of a new project keeps the five.
+- A style of the project's own names the kind of GitHub it is closest to. The file holds that kind, with the name of the style in the annotation, so that GitHub shows a fitting box. Existing documents and the file format stay as they are.
+
+To decide in the ADR: how a style names its kind (its `based-on`, or a property of its own), and what happens to a note of a kind that the stylesheet has dropped.
 
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
