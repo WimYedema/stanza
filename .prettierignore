@@ -1,0 +1,6 @@
+dist/
+node_modules/
+.venv/
+word-examples/
+package-lock.json
+*.md

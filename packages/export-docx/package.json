@@ -1,0 +1,26 @@
+{
+  "name": "@stanza/export-docx",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@stanza/core": "*",
+    "docx": "^9.15.0",
+    "fflate": "^0.8.3"
+  },
+  "devDependencies": {
+    "@stanza/format": "*"
+  },
+  "scripts": {
+    "typecheck:tests": "tsc -p tsconfig.test.json"
+  }
+}

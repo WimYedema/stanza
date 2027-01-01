@@ -1,0 +1,12 @@
+# The properties under the headings of one section of the Word check (ADR 0176).
+label: 'Check'
+key: number
+fields:
+  number: { label: 'No.', type: text, required: true, sequence: 'C-0' }
+  title: { type: text, required: true }
+  owner: { type: text }
+  status:
+    type: choice
+    values: [running, worn, broken]
+    styles: { running: positive, worn: attention, broken: critical }
+  text: { type: rich-text }

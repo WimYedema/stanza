@@ -1,0 +1,474 @@
+{
+  "name": "stanza-docs",
+  "displayName": "Stanza Docs",
+  "description": "Write structured documents on a styled page in VS Code, keep them as Markdown in Git, and share them as Word files.",
+  "version": "0.8.0",
+  "private": true,
+  "publisher": "ienfald",
+  "preview": true,
+  "icon": "media/icon.png",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WimYedema/stanza.git",
+    "directory": "packages/vscode"
+  },
+  "homepage": "https://github.com/WimYedema/stanza#readme",
+  "bugs": {
+    "url": "https://github.com/WimYedema/stanza/issues"
+  },
+  "keywords": [
+    "markdown",
+    "docx",
+    "word",
+    "documentation",
+    "technical writing",
+    "editor"
+  ],
+  "type": "module",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "workspaceContains:stanza.yaml"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "contributes": {
+    "configuration": {
+      "title": "Stanza",
+      "properties": {
+        "stanza.exportOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Write the DOCX of a document into the build folder of its project when the document is saved."
+        },
+        "stanza.development.measure": {
+          "type": "boolean",
+          "default": false,
+          "description": "For developing Stanza: show the command Stanza: Measure Responsiveness, which opens documents of the project many times and times them (ADR 0101)."
+        }
+      }
+    },
+    "customEditors": [
+      {
+        "viewType": "stanza.editor",
+        "displayName": "Stanza Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.stanza.md"
+          }
+        ],
+        "priority": "default"
+      },
+      {
+        "viewType": "stanza.data",
+        "displayName": "Stanza Data",
+        "selector": [
+          {
+            "filenamePattern": "stanza.yaml"
+          }
+        ],
+        "priority": "option"
+      },
+      {
+        "viewType": "stanza.styles",
+        "displayName": "Stanza Styles",
+        "selector": [
+          {
+            "filenamePattern": "*.yaml"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "stanza.outline",
+          "name": "Stanza",
+          "when": "workspaceFolderCount > 0"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "stanza.measureResponsiveness",
+        "title": "Stanza: Measure Responsiveness"
+      },
+      {
+        "command": "stanza.editStyles",
+        "title": "Stanza: Edit Styles"
+      },
+      {
+        "command": "stanza.openDataEditor",
+        "title": "Stanza: Open Data Editor"
+      },
+      {
+        "command": "stanza.saveData",
+        "title": "Stanza: Save Project File and Data Files"
+      },
+      {
+        "command": "stanza.newProject",
+        "title": "Stanza: New Project"
+      },
+      {
+        "command": "stanza.newDocument",
+        "title": "Stanza: New Document"
+      },
+      {
+        "command": "stanza.initializeDocumentList",
+        "title": "Stanza: Initialize Document List"
+      },
+      {
+        "command": "stanza.moveDocumentUp",
+        "title": "Stanza: Move Document Up"
+      },
+      {
+        "command": "stanza.moveDocumentDown",
+        "title": "Stanza: Move Document Down"
+      },
+      {
+        "command": "stanza.regroupDocument",
+        "title": "Stanza: Move Document to Group"
+      },
+      {
+        "command": "stanza.importWord",
+        "title": "Stanza: Import Word Document"
+      },
+      {
+        "command": "stanza.pullReview",
+        "title": "Stanza: Pull Review Comments"
+      },
+      {
+        "command": "stanza.pushReview",
+        "title": "Stanza: Push for Review"
+      },
+      {
+        "command": "stanza.adoptMarkdown",
+        "title": "Stanza: Adopt Markdown File"
+      },
+      {
+        "command": "stanza.addAgentInstructions",
+        "title": "Stanza: Add Agent Instructions"
+      },
+      {
+        "command": "stanza.goToHeading",
+        "title": "Stanza: Go to Heading"
+      },
+      {
+        "command": "stanza.goToLine",
+        "title": "Stanza: Go to Line"
+      },
+      {
+        "command": "stanza.makeReference",
+        "title": "Stanza: Link"
+      },
+      {
+        "command": "stanza.pasteAsText",
+        "title": "Stanza: Paste as Plain Text"
+      },
+      {
+        "command": "stanza.defineTerm",
+        "title": "Stanza: Define Term"
+      },
+      {
+        "command": "stanza.openInWord",
+        "title": "Stanza: Open in Word",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "stanza.exportDocx",
+        "title": "Stanza: Export DOCX"
+      },
+      {
+        "command": "stanza.format",
+        "title": "Stanza: Format"
+      },
+      {
+        "command": "stanza.assignIds",
+        "title": "Stanza: Assign IDs"
+      },
+      {
+        "command": "stanza.buildProject",
+        "title": "Stanza: Build Project"
+      },
+      {
+        "command": "stanza.validateProject",
+        "title": "Stanza: Validate Project"
+      },
+      {
+        "command": "stanza.zoom",
+        "title": "Stanza: Zoom"
+      },
+      {
+        "command": "stanza.zoomIn",
+        "title": "Stanza: Zoom In"
+      },
+      {
+        "command": "stanza.zoomOut",
+        "title": "Stanza: Zoom Out"
+      },
+      {
+        "command": "stanza.zoomReset",
+        "title": "Stanza: Reset Zoom"
+      },
+      {
+        "command": "stanza.showProperties",
+        "title": "Stanza: Show Properties"
+      },
+      {
+        "command": "stanza.toggleTableLock",
+        "title": "Stanza: Unlock or Lock Table"
+      },
+      {
+        "command": "stanza.applyStyle",
+        "title": "Stanza: Apply Style…"
+      },
+      {
+        "command": "stanza.applyCharacterStyle",
+        "title": "Stanza: Apply Character Style…"
+      },
+      {
+        "command": "stanza.collapseSection",
+        "title": "Stanza: Collapse Section"
+      },
+      {
+        "command": "stanza.expandSection",
+        "title": "Stanza: Expand Section"
+      },
+      {
+        "command": "stanza.collapseAllSections",
+        "title": "Stanza: Collapse All Sections"
+      },
+      {
+        "command": "stanza.expandAllSections",
+        "title": "Stanza: Expand All Sections"
+      },
+      {
+        "command": "stanza.markKey",
+        "title": "Stanza: Mark Key (taken by the editor)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "stanza.showProperties",
+        "key": "alt+enter",
+        "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.goToHeading",
+        "key": "ctrl+shift+o",
+        "mac": "cmd+shift+o",
+        "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.goToLine",
+        "key": "ctrl+g",
+        "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.makeReference",
+        "key": "ctrl+shift+k",
+        "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.pasteAsText",
+        "key": "ctrl+shift+v",
+        "mac": "cmd+shift+v",
+        "when": "activeCustomEditorId == stanza.editor && !inputFocus && !terminalFocus"
+      },
+      {
+        "command": "stanza.saveData",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "activeCustomEditorId == stanza.data"
+      },
+      {
+        "command": "stanza.collapseSection",
+        "key": "ctrl+shift+[",
+        "mac": "cmd+alt+[",
+        "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.expandSection",
+        "key": "ctrl+shift+]",
+        "mac": "cmd+alt+]",
+        "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.collapseAllSections",
+        "key": "ctrl+k ctrl+0",
+        "mac": "cmd+k cmd+0",
+        "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.expandAllSections",
+        "key": "ctrl+k ctrl+j",
+        "mac": "cmd+k cmd+j",
+        "when": "activeCustomEditorId == stanza.editor"
+      },
+      {
+        "command": "stanza.markKey",
+        "key": "ctrl+b",
+        "mac": "cmd+b",
+        "when": "activeCustomEditorId == stanza.editor && focusedCustomEditorIsEditable"
+      },
+      {
+        "command": "stanza.markKey",
+        "key": "ctrl+i",
+        "mac": "cmd+i",
+        "when": "activeCustomEditorId == stanza.editor && focusedCustomEditorIsEditable"
+      },
+      {
+        "command": "stanza.markKey",
+        "key": "ctrl+e",
+        "mac": "cmd+e",
+        "when": "activeCustomEditorId == stanza.editor && focusedCustomEditorIsEditable"
+      }
+    ],
+    "menus": {
+      "view/item/context": [
+        {
+          "command": "stanza.initializeDocumentList",
+          "when": "view == stanza.outline && viewItem == stanzaProject",
+          "group": "stanza@1"
+        },
+        {
+          "command": "stanza.moveDocumentUp",
+          "when": "view == stanza.outline && viewItem == stanzaDocument",
+          "group": "stanza@2"
+        },
+        {
+          "command": "stanza.moveDocumentDown",
+          "when": "view == stanza.outline && viewItem == stanzaDocument",
+          "group": "stanza@3"
+        },
+        {
+          "command": "stanza.regroupDocument",
+          "when": "view == stanza.outline && viewItem == stanzaDocument",
+          "group": "stanza@4"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "stanza.saveData",
+          "when": "activeCustomEditorId == stanza.data"
+        },
+        {
+          "command": "stanza.zoom",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.zoomIn",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.zoomOut",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.zoomReset",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.showProperties",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.applyStyle",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.applyCharacterStyle",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.measureResponsiveness",
+          "when": "config.stanza.development.measure"
+        },
+        {
+          "command": "stanza.moveDocumentUp",
+          "when": "false"
+        },
+        {
+          "command": "stanza.moveDocumentDown",
+          "when": "false"
+        },
+        {
+          "command": "stanza.regroupDocument",
+          "when": "false"
+        },
+        {
+          "command": "stanza.collapseSection",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.expandSection",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.collapseAllSections",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.expandAllSections",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.markKey",
+          "when": "false"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "stanza.makeReference",
+          "when": "webviewId == 'stanza.editor' && webviewSection == 'editor'",
+          "group": "stanza@1"
+        },
+        {
+          "command": "stanza.defineTerm",
+          "when": "webviewId == 'stanza.editor' && webviewSection == 'editor'",
+          "group": "stanza@2"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "stanza.openInWord",
+          "when": "activeCustomEditorId == stanza.editor && !isWeb && !remoteName",
+          "group": "navigation"
+        },
+        {
+          "command": "stanza.pushReview",
+          "when": "activeCustomEditorId == stanza.editor",
+          "group": "1_review@1"
+        },
+        {
+          "command": "stanza.pullReview",
+          "when": "activeCustomEditorId == stanza.editor",
+          "group": "1_review@2"
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "@stanza/core": "*",
+    "@stanza/css": "*",
+    "@stanza/editor": "*",
+    "@stanza/format": "*",
+    "@stanza/project": "*"
+  },
+  "devDependencies": {
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "fflate": "^0.8.3",
+    "mermaid": "12.3.0"
+  },
+  "scripts": {
+    "build": "node build.mjs && tsc -p tsconfig.json && tsc -p tsconfig.webview.json",
+    "package": "vsce package --no-dependencies --out stanza.vsix",
+    "typecheck:tests": "tsc -p tsconfig.test.json"
+  }
+}

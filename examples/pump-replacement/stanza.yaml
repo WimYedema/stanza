@@ -1,0 +1,22 @@
+stanza-format: 1
+title: 'Pump replacement'
+stylesheet: 'styles/report.yaml'
+defaults:
+  classification: 'Internal'
+  authors:
+    - 'Project Office'
+
+# The document in the pictures of the readme: its table of risks is a view of data/risks.yaml.
+record-types:
+  risk:
+    key: number
+    fields:
+      number: { label: 'No.', type: text, required: true, sequence: 'R-0' }
+      title: { label: 'Risk', type: text, required: true }
+      owner: { type: text }
+      impact: { type: choice, values: [low, medium, high], required: true }
+      review: { type: date }
+      status: { type: choice, values: [open, closed], required: true }
+
+data:
+  risks: { source: 'data/risks.yaml', type: risk, owned: true }

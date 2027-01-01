@@ -1,0 +1,8 @@
+# What is done about a risk, in the table of actions of the register (ADR 0151).
+key: number
+fields:
+  number: { label: 'No.', type: text, required: true, sequence: 'A-00' }
+  title: { label: 'Action', type: text, required: true }
+  risk: { type: reference, to: risk }
+  due: { type: date }
+  done: { type: yes-no }

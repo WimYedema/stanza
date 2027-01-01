@@ -1,0 +1,8 @@
+.venv/
+word-examples/
+*.tsbuildinfo
+__pycache__/
+node_modules/
+dist/
+build/
+*.vsix

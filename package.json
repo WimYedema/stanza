@@ -1,0 +1,40 @@
+{
+  "name": "stanza-workspace",
+  "private": true,
+  "version": "0.8.0",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -b && npm run build --workspace stanza-docs",
+    "package": "npm run build && npm run package -w stanza-docs",
+    "typecheck:tests": "npm run typecheck:tests --workspaces --if-present",
+    "test": "vitest run",
+    "bench": "node scripts/bench/bench.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run build && npm run typecheck:tests && npm run test && npm run lint && npm run format:check && npm run protocol:check && npm run docs:check",
+    "examples": "node packages/cli/dist/main.js build examples/background-cover && node packages/cli/dist/main.js build examples/banded-cover && node packages/cli/dist/main.js build examples/classic-cover && node packages/cli/dist/main.js build examples/corporate-report && node packages/cli/dist/main.js build examples/imported-report && node packages/cli/dist/main.js build examples/plain-memo && node packages/cli/dist/main.js build examples/technical-note",
+    "docs:fix": "node packages/cli/dist/main.js format --assign-ids docs",
+    "docs:check": "node packages/cli/dist/main.js validate docs && node packages/cli/dist/main.js format --check --assign-ids docs && node scripts/module-map.mjs --check",
+    "protocol:check": "node scripts/trace-message.mjs",
+    "map": "node scripts/module-map.mjs",
+    "uat": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/uat-setup.ps1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.5",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.13.0",
+    "prettier": "^3.9.10",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.1",
+    "vitest": "^5.0.5"
+  }
+}

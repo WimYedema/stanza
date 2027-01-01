@@ -1,0 +1,168 @@
+/**
+ * The review in the messages of the document editor: threads, their places, and where the round
+ * stands (ADR 0086, ADR 0088).
+ */
+import { isPositive, isRecord, isString, isStrings } from './checks.js';
+
+/**
+ * A new place for a thread, from the passage selected in the editor (item 254): what the sentence
+ * of the place in the review document says.
+ */
+export interface ThreadPlaceView {
+  readonly anchor: string;
+  readonly kind: 'heading' | 'table' | 'block';
+  readonly name?: string;
+  readonly under?: string;
+  readonly position?: NonNullable<ReviewThreadView['position']>;
+  readonly quote: string;
+}
+
+/**
+ * A thread of a review document of the open document (ADR 0086), as the host read it back from the
+ * layout of ADR 0084: what the editor needs to place it, and what a card shows.
+ */
+export interface ReviewThreadView {
+  /** Unique among the threads sent: the review document and the heading of the thread. */
+  readonly key: string;
+  /** The review document, relative to the project root. */
+  readonly review: string;
+  readonly headingId?: string;
+  readonly title: string;
+  readonly anchor?: string;
+  readonly position?:
+    | { readonly kind: 'under' | 'after'; readonly paragraph: number }
+    | { readonly kind: 'cell'; readonly row: number; readonly column: number };
+  readonly quote?: { readonly start: string; readonly end?: string };
+  readonly status: 'open' | 'resolved';
+  /** A change made in the file in Word, listed and never applied (ADR 0084). */
+  readonly change?: true;
+  /** The durable ID of the Word comment that starts the thread. */
+  readonly wordComment?: string;
+  readonly comments: readonly {
+    readonly author: string;
+    readonly time: string;
+    readonly text: string;
+    readonly reactions: readonly string[];
+  }[];
+  readonly notes: readonly string[];
+}
+
+/** Where the review round of a document stands, as `reviewRoundStatus` in `project` gives it. */
+export type ReviewRoundView =
+  | { readonly kind: 'not-pushed' }
+  | { readonly kind: 'not-this-document'; readonly message: string }
+  | { readonly kind: 'unpulled'; readonly comments: number; readonly savedAt: string }
+  | { readonly kind: 'changed' }
+  | { readonly kind: 'current' };
+
+export function parseReviewRound(value: unknown): ReviewRoundView | undefined {
+  if (!isRecord(value)) return undefined;
+  switch (value['kind']) {
+    case 'not-pushed':
+    case 'changed':
+    case 'current':
+      return { kind: value['kind'] };
+    case 'not-this-document': {
+      const message = value['message'];
+      return typeof message === 'string' ? { kind: 'not-this-document', message } : undefined;
+    }
+    case 'unpulled': {
+      const { comments, savedAt } = value;
+      return typeof comments === 'number' &&
+        Number.isInteger(comments) &&
+        comments >= 0 &&
+        typeof savedAt === 'string'
+        ? { kind: 'unpulled', comments, savedAt }
+        : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+function parsePosition(value: unknown): ReviewThreadView['position'] | 'invalid' {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) return 'invalid';
+  const { kind, paragraph, row, column } = value;
+  if ((kind === 'under' || kind === 'after') && isPositive(paragraph)) return { kind, paragraph };
+  if (kind === 'cell' && isPositive(row) && isPositive(column)) return { kind, row, column };
+  return 'invalid';
+}
+
+/** The longest quote of a place: 200 characters, or both ends of 100 and the ellipsis. */
+const MAX_QUOTE_LENGTH = 201;
+/** The longest text of a heading named in a place. */
+const MAX_PLACE_NAME_LENGTH = 2000;
+
+/** A new place from the webview, or undefined when it is not one. */
+export function parseThreadPlace(value: unknown): ThreadPlaceView | undefined {
+  if (!isRecord(value)) return undefined;
+  const { anchor, kind, name, under, quote } = value;
+  if (!isString(anchor) || !/^[0-9a-z]{10}$/.test(anchor)) return undefined;
+  if (kind !== 'heading' && kind !== 'table' && kind !== 'block') return undefined;
+  const short = (text: unknown): boolean =>
+    text === undefined || (isString(text) && text.length <= MAX_PLACE_NAME_LENGTH);
+  if (!short(name) || !short(under)) return undefined;
+  if (!isString(quote) || quote.trim() === '' || quote.length > MAX_QUOTE_LENGTH) return undefined;
+  const position = parsePosition(value['position']);
+  if (position === 'invalid') return undefined;
+  return {
+    anchor,
+    kind,
+    ...(isString(name) ? { name } : {}),
+    ...(isString(under) ? { under } : {}),
+    ...(position !== undefined ? { position } : {}),
+    quote,
+  };
+}
+
+/** A thread as the host sent it, or undefined when it is not one. */
+export function parseReviewThread(value: unknown): ReviewThreadView | undefined {
+  if (!isRecord(value)) return undefined;
+  const { key, review, headingId, title, anchor, quote, status, comments, notes, wordComment } =
+    value;
+  if (wordComment !== undefined && !isString(wordComment)) return undefined;
+  if (value['change'] !== undefined && value['change'] !== true) return undefined;
+  if (!isString(key) || !isString(review) || !isString(title)) return undefined;
+  if (status !== 'open' && status !== 'resolved') return undefined;
+  if (headingId !== undefined && !isString(headingId)) return undefined;
+  if (anchor !== undefined && !isString(anchor)) return undefined;
+  const position = parsePosition(value['position']);
+  if (position === 'invalid') return undefined;
+  if (quote !== undefined) {
+    if (!isRecord(quote) || !isString(quote['start'])) return undefined;
+    if (quote['end'] !== undefined && !isString(quote['end'])) return undefined;
+  }
+  if (!Array.isArray(comments) || !isStrings(notes)) return undefined;
+  const read = comments.map((c: unknown) =>
+    isRecord(c) &&
+    isString(c['author']) &&
+    isString(c['time']) &&
+    isString(c['text']) &&
+    isStrings(c['reactions'])
+      ? { author: c['author'], time: c['time'], text: c['text'], reactions: c['reactions'] }
+      : undefined,
+  );
+  if (read.some((c) => c === undefined)) return undefined;
+  return {
+    key,
+    review,
+    ...(headingId !== undefined ? { headingId } : {}),
+    title,
+    ...(anchor !== undefined ? { anchor } : {}),
+    ...(position !== undefined ? { position } : {}),
+    ...(isRecord(quote) && isString(quote['start'])
+      ? {
+          quote: {
+            start: quote['start'],
+            ...(isString(quote['end']) ? { end: quote['end'] } : {}),
+          },
+        }
+      : {}),
+    status,
+    ...(value['change'] === true ? { change: true as const } : {}),
+    ...(wordComment !== undefined ? { wordComment } : {}),
+    comments: read.filter((c) => c !== undefined),
+    notes,
+  };
+}
