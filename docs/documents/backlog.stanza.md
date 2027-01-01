@@ -19,7 +19,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- stanza: #7m45jphkp1 -->
 ## Current priorities
 
-The goal of release 0.9.0, set by the product owner on 2027-01-01: ready for a beta test, so that a proper release can follow and Stanza can go public. An item belongs in it when someone new would get stuck, lose work or lose trust without it. Its content is the items with `release: 0.9.0`. A proposed order: the first run of B-549, a test by someone new, since it may change the rest; what is hard to change later, B-537, B-538 and B-197; B-539 and B-540, for those who come with a Markdown file; B-551, the house style and the logo, and then B-550, the tutorial, which is drawn in it; the gaps in the editor, B-523 to B-528. B-546 may move to a later release. Charts (B-185) and PDF (B-159) come after 0.9.
+The goal of release 0.9.0, set by the product owner on 2027-01-01: ready for a beta test, so that a proper release can follow and Stanza can go public. An item belongs in it when someone new would get stuck, lose work or lose trust without it. Its content is the items with `release: 0.9.0`. A proposed order: the first run of B-549, a test by someone new, since it may change the rest; what is hard to change later, B-561 first, since it changes every document, then B-562, B-537, B-538 and B-197; B-539 and B-540, for those who come with a Markdown file; B-551, the house style and the logo, and then B-550, the tutorial, which is drawn in it; the gaps in the editor, B-523 to B-528. B-546 may move to a later release. Charts (B-185) and PDF (B-159) come after 0.9.
 
 The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Then what the acceptance test found, B-436 to B-455, all before the release (product owner, 2026-12-20), and B-461, a less crowded Properties tab (product owner, 2026-12-21). What the second run found, B-476 to B-486 and B-489, and B-488 of GitHub issue #112, before the release too (product owner, 2026-12-24). Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
@@ -220,6 +220,31 @@ Found on 31-12-2026 by the acceptance test of 0.8.0.
 ## Theme: Before the first full release
 
 What is hard to change once 0.9 is out, from a review of 2026-12-31 asked by the product owner, who takes 0.9 as the first full release.
+
+<!-- stanza: #c9qvgdky8c -->
+### B-561: The file format is called Keimeno
+
+- size: L
+- release: 0.9.0
+
+The names of ADR 0208: documents are `*.k.md`, the project file is `keimeno.yaml`, and the format key, the annotations, the fences, the links to a value, and the bookmarks and the source stamp in a DOCX say `keimeno`. The command line, the extension and everything in VS Code stay Stanza.
+
+- `stanza migrate` takes a project over from Stanza and from Phrase, with its baseline, and an older file is the error `legacy-format`, which names the command.
+- In VS Code too, an author who opens an older project is told what to do. The extension does not install the command line, so the migration must be possible there.
+- The comments of a DOCX that was sent out before the rename can still be imported.
+- A `.k.md` file without `keimeno-format` is not changed, and the text editor is offered.
+- The examples, the fixtures and `docs/` are migrated by the command, in a commit of its own. That touches every document, so it is done when few other branches are open.
+
+<!-- stanza: #fdhpn2y7qv -->
+### B-562: A document that describes the Keimeno format
+
+- size: L
+- depends-on: B-561
+- release: 0.9.0
+
+The one description of the format (ADR 0208), itself a Keimeno document, for someone who writes a file by hand or a tool that reads it. It covers the files of a project, the front matter, the blocks, annotations and IDs, references, data and views, the stylesheet, the canonical form and the format numbers. It takes over what is now in ADR 0001 and those that refine it, and in the instructions for coding agents.
+
+Its examples are tests: a valid one gives no diagnostic and is in canonical form, and a wrong one fails the check that it names. A test compares the keys and the fences that it describes with those the parser knows.
 
 <!-- stanza: #5q2pnwax1r -->
 ### B-537: Say it when a project comes from a newer Stanza
