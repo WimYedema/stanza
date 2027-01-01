@@ -418,6 +418,20 @@ Two settings that only the Markdown has, for the Properties tab: the language of
 
 The editor formats, assigns IDs, fixes reference paths and lists hints for one document or one link at a time. Offer each for the whole project, as `stanza format`, with `--assign-ids` and `--fix-references`, and `stanza hints` do, and accept the problems found now as the baseline, as `stanza validate --update-baseline` does (ADR 0110). Say how many files change before they do.
 
+<!-- stanza: #59x9h3ra3d -->
+### B-552: The stylesheet decides which kinds of notes there are
+
+- size: M
+
+The editor always offers the five kinds of GitHub (ADR 0157), also those the stylesheet has no style for, and never a note style that a project adds. The file and the DOCX already take one: `<!-- stanza: .decision -->` above `> [!NOTE]` gives a note headed "Decision".
+
+Design, agreed with the product owner on 2027-01-01, for a small ADR that refines ADR 0157:
+
+- Typing `>`, Insert and the kind in the Properties tab offer the note styles of the stylesheet, by their labels, and nothing else. A project can add Decision and drop Caution. The stylesheet of a new project keeps the five.
+- A style of the project's own names the kind of GitHub it is closest to. The file holds that kind, with the name of the style in the annotation, so that GitHub shows a fitting box. Existing documents and the file format stay as they are.
+
+To decide in the ADR: how a style names its kind (its `based-on`, or a property of its own), and what happens to a note of a kind that the stylesheet has dropped.
+
 <!-- stanza: #y8wzsvyx8n -->
 ## Theme: Collections and references
 
