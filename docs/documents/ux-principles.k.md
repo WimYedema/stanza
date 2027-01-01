@@ -153,14 +153,14 @@ This does not make the views alike. Each keeps its own content: the samples are 
 <!-- keimeno: #dhmn2n3tyr -->
 ### 19. The author's words, not the model's
 
-Where an author writes, the interface uses the words they already have for a thing; the precise words of the model stay where the model itself is edited, the data editor and `stanza.yaml`. Principle 1 still holds for the structure: each concept keeps one home on screen. Only its name is the author's.
+Where an author writes, the interface uses the words they already have for a thing; the precise words of the model stay where the model itself is edited, the data editor and `keimeno.yaml`. Principle 1 still holds for the structure: each concept keeps one home on screen. Only its name is the author's.
 
 - **Name before category.** A thing is called by its own label wherever it has one: "New Risk", "Show all Risks", "Table of Risks". A general word is used only where no label fits.
 - **Borrow before inventing.** A general word is the one that Word, Excel, Notion or Airtable use for the same thing. Where they differ, the one that matches what the author sees on the page wins: a yes or no that is drawn as a check box is a "Checkbox".
 - **One word, one thing.** A word that the document editor already uses for something else is not used again: "list" is a bulleted list, so several values are "Multiple values". When an author's word is taken by something internal, the internal thing gives way: a key is an "ID", so a block's ID is shown as its "Bookmark", as Word calls it.
 - **An action says what it does.** A button or hint starts with a verb and names its result ("Set column types…", "Add properties to these sections…"). A message says what happened and how to put it right.
 - **Whole sentences.** A message is a sentence written around a label, never one put together from pieces, so that a label of any shape reads well and the text can be translated.
-- **The model can be found.** An action that writes `stanza.yaml` says so in a line, in the same plain words, so that an author who wants the model finds it.
+- **The model can be found.** An action that writes `keimeno.yaml` says so in a line, in the same plain words, so that an author who wants the model finds it.
 
 The words in use:
 

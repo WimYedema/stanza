@@ -21,7 +21,7 @@ Decided with the product owner on 2026-12-04. Each is described in the section n
 - A form is one record; a table is several. Both can be shown as a table (The model).
 - Most tables are not data. A table is a collection only when it is given a record type (The model).
 - Stanza owns the formats. Weftwork is a user of Stanza, through a library: the `core`, `format` and `project` packages. It may treat as read-only what Stanza writes (Other users).
-- Record types are written in Stanza's own YAML, grown from `metadata-fields` (ADR 0007), in `stanza.yaml` or each in a file of its own, `types/<name>.yaml`, where Stanza writes the types it makes (ADR 0151) (The model).
+- Record types are written in Stanza's own YAML, grown from `metadata-fields` (ADR 0007), in `keimeno.yaml` or each in a file of its own, `types/<name>.yaml`, where Stanza writes the types it makes (ADR 0151) (The model).
 - A field can be rich text, also in a grid (The model).
 - Values are stored in one canonical form; the view formats them. Looks belong to the view and the stylesheet, not to the type (The model).
 - Every record has a key: a key field of the type, which can be numbered in sequence, or a key that Stanza assigns. A reference by place to a record of a read-only file is warned about (Keys).
@@ -38,7 +38,7 @@ Decided with the product owner on 2026-12-04. Each is described in the section n
 - A table's record type is named in the annotation before it (The catalogue).
 - A document says its type in a front matter field (Document types).
 - A number in sequence is a field in the front matter, and the file name carries it too (Keys).
-- Stanza writes only Stanza files; a data file is read-only unless `stanza.yaml` gives it to Stanza (Where the values live).
+- Stanza writes only Stanza files; a data file is read-only unless `keimeno.yaml` gives it to Stanza (Where the values live).
 - A change to a record type gives diagnostics first (Editors).
 
 <!-- keimeno: #xvn6kw8trm -->
@@ -109,7 +109,7 @@ A column keeps the key with its row when another tool sorts the rows, survives a
 | A form in a document | One record | In the document |
 | A data file in the project (CSV, JSON, YAML) | A collection | In the file, never through a document that shows it |
 
-By default Stanza writes only Stanza files: its documents and `stanza.yaml`. A data file is read-only, and its records are known by their place. Later `stanza.yaml` can give a data file to Stanza explicitly; only then does Stanza write it, and give its records keys.
+By default Stanza writes only Stanza files: its documents and `keimeno.yaml`. A data file is read-only, and its records are known by their place. Later `keimeno.yaml` can give a data file to Stanza explicitly; only then does Stanza write it, and give its records keys.
 
 A data file is read when the project is loaded or built, and Stanza runs no code to get it. A CSV file has no types, so the record type says how each column is read. The build stays deterministic and offline.
 
@@ -120,9 +120,9 @@ Data kept in a document is written in a plain form: one row per record, every fi
 <!-- keimeno: #xz4622dsqn -->
 ## The catalogue
 
-The project names its sets of data in one place, for now in `stanza.yaml` beside the record types. Each entry has a name, its source and, for a data file or a document type, its record type. A source is one of:
+The project names its sets of data in one place, for now in `keimeno.yaml` beside the record types. Each entry has a name, its source and, for a data file or a document type, its record type. A source is one of:
 
-- a table or a form in a document, found by the ID of its block. Its record type is named in the annotation before it (`<!-- stanza: #id type="decision" -->`), so that the type travels with the table when it is copied; the catalogue reads it from there;
+- a table or a form in a document, found by the ID of its block. Its record type is named in the annotation before it (`<!-- keimeno: #id type="decision" -->`), so that the type travels with the table when it is copied; the catalogue reads it from there;
 - a data file in the project;
 - the documents of a document type, each one record of its metadata.
 
@@ -131,7 +131,7 @@ A view names a set from the catalogue, not a file, so a set can move without its
 <!-- keimeno: #gc2h6xcmfv -->
 ## Document types
 
-The metadata of a document is its own record, and `metadata-fields` in `stanza.yaml` is the record type of the project's documents. A document says its type in a field of its front matter (`type: adr`), plain in the file and unchanged when the file moves. A **document type** (item 148, ADR 0109) is one kind of document, such as an ADR or a policy. It names the record type of its metadata, defined once under `record-types`, and adds the sections that kind requires. Every document also has the built-in fields of ADR 0007 (`title`, `authors` and the others) without declaring them.
+The metadata of a document is its own record, and `metadata-fields` in `keimeno.yaml` is the record type of the project's documents. A document says its type in a field of its front matter (`type: adr`), plain in the file and unchanged when the file moves. A **document type** (item 148, ADR 0109) is one kind of document, such as an ADR or a policy. It names the record type of its metadata, defined once under `record-types`, and adds the sections that kind requires. Every document also has the built-in fields of ADR 0007 (`title`, `authors` and the others) without declaring them.
 
 A document type can require sections, in order, and allows sections it does not name between them. A section is a heading of a given text and level. Its rule says what it may hold:
 
@@ -182,7 +182,7 @@ None now. The spike (item 279) is there to find the next ones.
 <!-- keimeno: #dytrav065r -->
 ## Order of work
 
-1. Done: a spike (item 279, `spike-findings`, "Record types and views"): the record types of Stanza's own backlog (item 158), a CSV file and a JSON file, and the ADRs as a document type with required sections, written in `stanza.yaml` with a catalogue; one view of each set; read them and report what does not fit.
+1. Done: a spike (item 279, `spike-findings`, "Record types and views"): the record types of Stanza's own backlog (item 158), a CSV file and a JSON file, and the ADRs as a document type with required sections, written in `keimeno.yaml` with a catalogue; one view of each set; read them and report what does not fit.
 1. ADR: record types, keys and the catalogue (item 207, cut again from this note).
 1. ADR: document types, with required sections (item 148, and ADR 0007; item 149 later).
 1. ADR: views: their source, grid and key-value, columns, filter and sort (item 280; items 99, 204, 206 and 208 later).

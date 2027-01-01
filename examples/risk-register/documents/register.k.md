@@ -82,7 +82,7 @@ sort: [number]
 <!-- keimeno: #rnfm58tge4 -->
 # Owners
 
-The budgets come from the CSV file, written there as `12000,50`; the view writes them as the stylesheet says, with the unit and the two decimals that `stanza.yaml` gives the field.
+The budgets come from the CSV file, written there as `12000,50`; the view writes them as the stylesheet says, with the unit and the two decimals that `keimeno.yaml` gives the field.
 
 <!-- keimeno: #vw5m7r3t8h -->
 ```keimeno-view

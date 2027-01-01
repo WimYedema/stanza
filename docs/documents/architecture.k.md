@@ -142,19 +142,19 @@ Illustrative layout:
 
 ```text
 project-root/
-  stanza.yaml
+  keimeno.yaml
   styles/
     default.yaml
   documents/
-    introduction.stanza.md
-    architecture.stanza.md
-    security.stanza.md
+    introduction.k.md
+    architecture.k.md
+    security.k.md
   assets/
     system-overview.svg
     logo.png
 ```
 
-Documents are `.stanza.md` files in the Markdown dialect of ADR 0001: GitHub Flavored Markdown with YAML front matter, annotation comments carrying IDs, styles and options, and spans for character styles. The project file and the stylesheet format are decided in the backlog items on the metadata model and the typed stylesheet.
+Documents are `.k.md` files in the Markdown dialect of ADR 0001: GitHub Flavored Markdown with YAML front matter, annotation comments carrying IDs, styles and options, and spans for character styles. The project file and the stylesheet format are decided in the backlog items on the metadata model and the typed stylesheet.
 
 Requirements:
 
@@ -215,7 +215,7 @@ Arbitrary CSS is not canonical project data. CSS is generated output. This keeps
 Every referenceable structural object receives an immutable ID when created: ten random base32 characters, unique across the project (ADR 0001). The ID is written in an annotation comment on the line before the block:
 
 ```markdown
-<!-- stanza: #k7m2q9x4zb -->
+<!-- keimeno: #k7m2q9x4zb -->
 ## Authentication
 ```
 
@@ -357,12 +357,12 @@ Because documents may be confidential:
 <!-- keimeno: #pncdj8y56v -->
 ## 16. Delivery order
 
-The delivery order is the backlog, `docs/documents/backlog.stanza.md`. The earlier vertical-slice plan is superseded by it: pipeline and CLI first, then collections and references, then the editor and review. Advanced history UI and paginated preview follow only after those validate the core proposition.
+The delivery order is the backlog, `docs/documents/backlog.k.md`. The earlier vertical-slice plan is superseded by it: pipeline and CLI first, then collections and references, then the editor and review. Advanced history UI and paginated preview follow only after those validate the core proposition.
 
 <!-- keimeno: #85y3csq0sx -->
 ## 17. Decisions to capture as ADRs
 
-Architecture decision records live in `docs/documents/`, as `NNNN-name.stanza.md`.
+Architecture decision records live in `docs/documents/`, as `NNNN-name.k.md`.
 
 The accepted ADRs are listed by topic and package in the document `adr-index`, written from fields on the ADRs (ADR 0119).
 

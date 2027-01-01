@@ -166,7 +166,7 @@ Found on 27-12-2026 in VS Code (code-server), while the pictures of the readme w
 
 - size: S
 
-An empty item of a list in a cell is saved in a way that is refused when the document is opened: "The body of a stanza-table must be one bullet list of rows".
+An empty item of a list in a cell is saved in a way that is refused when the document is opened: "The body of a keimeno-table must be one bullet list of rows".
 
 Found on 27-12-2026 by a stress test of 0.8.0.
 
@@ -202,7 +202,7 @@ Found on 27-12-2026 by a stress test of 0.8.0.
 
 - size: S
 
-A document titled "CON" gets the file `con.stanza.md`, a name that Windows keeps for itself; not checked on Windows. Titles without Latin letters or digits all give `document.stanza.md`, so the second one is refused.
+A document titled "CON" gets the file `con.k.md`, a name that Windows keeps for itself; not checked on Windows. Titles without Latin letters or digits all give `document.k.md`, so the second one is refused.
 
 Found on 27-12-2026 by a stress test of 0.8.0.
 
@@ -226,6 +226,7 @@ What is hard to change once 0.9 is out, from a review of 2026-12-31 asked by the
 
 - size: L
 - release: 0.9.0
+- done: 2027-01-01
 
 The names of ADR 0208: documents are `*.k.md`, the project file is `keimeno.yaml`, and the format key, the annotations, the fences, the links to a value, and the bookmarks and the source stamp in a DOCX say `keimeno`. The command line, the extension and everything in VS Code stay Stanza.
 
@@ -234,6 +235,8 @@ The names of ADR 0208: documents are `*.k.md`, the project file is `keimeno.yaml
 - The comments of a DOCX that was sent out before the rename can still be imported.
 - A `.k.md` file without `keimeno-format` is not changed, and the text editor is offered.
 - The examples, the fixtures and `docs/` are migrated by the command, in a commit of its own. That touches every document, so it is done when few other branches are open.
+
+Design: an author opens a folder with a project of an older version, and its documents open as plain text. A notification says so: "Stanza: the project in handbook is from an older version, so its documents do not open in the editor. Migrating gives its files their new names and changes nothing else in the text." Its button is **Migrate Project**; closing it changes nothing, and it comes back when the folder is opened again. The same is in the Command Palette as **Stanza: Migrate Project**, which asks which project when there are more. **New Project** and **New Document** in such a folder give the same notification and make no second project. With unsaved changes in the project nothing is written, and the message says to save first. When a new name is taken, nothing is written and the message names the file. Afterwards the tabs of the old files close, the one in front opens under its new name, and a message says how many files changed. A `.k.md` file without the format key shows "This file is not a Stanza document" and **Open as text**, and is never changed. The principles that apply are 1, 4, 10, 15, 17 and 19.
 
 <!-- keimeno: #fdhpn2y7qv -->
 ### B-562: A document that describes the Keimeno format
@@ -252,9 +255,9 @@ Its examples are tests: a valid one gives no diagnostic and is in canonical form
 - size: M
 - release: 0.9.0
 
-A setting that this version does not know in `stanza.yaml` gives "Unknown property", and no document of the project is checked. After the release every new setting does that to a colleague who has not updated, and an old version cannot be mended afterwards. ADR first, which decides:
+A setting that this version does not know in `keimeno.yaml` gives "Unknown property", and no document of the project is checked. After the release every new setting does that to a colleague who has not updated, and an old version cannot be mended afterwards. ADR first, which decides:
 
-- when `stanza.yaml` and a stylesheet get a higher `stanza-format`, as documents do (ADR 0176); today both are always 1, and any other number is refused;
+- when `keimeno.yaml` and a stylesheet get a higher `keimeno-format`, as documents do (ADR 0176); today both are always 1, and any other number is refused;
 - what an older Stanza does with a higher number: it says that the project was made with a newer Stanza and asks to update, and it does not write to the files;
 - how an unknown property at a known number stays a typing error, with that message;
 - the same message for a document of a newer format, which now says "Format version 4 is not supported (expected 1 to 3)".
@@ -267,7 +270,7 @@ The words are the same in the editor, the Problems panel and the command line.
 - size: S
 - release: 0.9.0
 
-Without `review-protection` in `stanza.yaml` a DOCX is protected, so that Word for the web cannot comment on it. The product owner wants a file that can be written to as the default (2026-12-31). A new ADR refines ADR 0085, which kept the protection as the default for the sake of existing projects: absent means `none`, and `comments` is the choice of a project that sends its files to Word on the desktop only. The pull lists what reviewers change in the text, as now. A project without the setting gets files without protection after the update, so the changelog says so. B-523 then offers the protection as the choice, instead of the comments in the browser.
+Without `review-protection` in `keimeno.yaml` a DOCX is protected, so that Word for the web cannot comment on it. The product owner wants a file that can be written to as the default (2026-12-31). A new ADR refines ADR 0085, which kept the protection as the default for the sake of existing projects: absent means `none`, and `comments` is the choice of a project that sends its files to Word on the desktop only. The pull lists what reviewers change in the text, as now. A project without the setting gets files without protection after the update, so the changelog says so. B-523 then offers the protection as the choice, instead of the comments in the browser.
 
 <!-- keimeno: #e016r5bbb1 -->
 ### B-539: Adopting a Markdown file says what happens to its footnotes
@@ -383,7 +386,7 @@ From a study of the style editor on 01-01-2027, asked by the product owner.
 - depends-on: B-552
 - release: 0.9.0
 
-A cover, a title block, a header and a footer show their values as `[](stanza:title)`, cut off by the field, and a property of the project is inserted as `field:name`, to be corrected by hand. Design: ADR 0206 and the sketch of B-552.
+A cover, a title block, a header and a footer show their values as `[](keimeno:title)`, cut off by the field, and a property of the project is inserted as `field:name`, to be corrected by hand. Design: ADR 0206 and the sketch of B-552.
 
 From a study of the style editor on 01-01-2027, asked by the product owner.
 
@@ -404,7 +407,7 @@ From a study of the style editor on 01-01-2027, asked by the product owner.
 - size: S
 - release: 0.9.0
 
-An author can push a document to a SharePoint folder from the Review tab, but Word for the web cannot comment on it until `review-protection: none` is written in `stanza.yaml` by hand (ADR 0085). Offer the choice where the author pushes, in words that say what it does: reviewers can comment in the browser, and can then also change the text. The project keeps the choice, so that a save and a build follow it too.
+An author can push a document to a SharePoint folder from the Review tab, but Word for the web cannot comment on it until `review-protection: none` is written in `keimeno.yaml` by hand (ADR 0085). Offer the choice where the author pushes, in words that say what it does: reviewers can comment in the browser, and can then also change the text. The project keeps the choice, so that a save and a build follow it too.
 
 <!-- keimeno: #j3xmx53v4y -->
 ### B-524: Set the column widths of a table in the editor
@@ -444,7 +447,7 @@ The style editor changes the page templates that a stylesheet has, but cannot ad
 - size: M
 - release: 0.9.0
 
-Edit in a form what is now only written in `stanza.yaml`: the title of the project, its stylesheet, the default authors, classification and page layout, the declared document properties (`metadata-fields`) and the link schemes. A change keeps the comments and the layout of the file and can be undone, as in the data editor. The design says where the form is and how it is found from a document. The setting of B-523 is shown there too.
+Edit in a form what is now only written in `keimeno.yaml`: the title of the project, its stylesheet, the default authors, classification and page layout, the declared document properties (`metadata-fields`) and the link schemes. A change keeps the comments and the layout of the file and can be undone, as in the data editor. The design says where the form is and how it is found from a document. The setting of B-523 is shown there too.
 
 <!-- keimeno: #nj5fwy2jfy -->
 ### B-529: Set the levels of checks, and suppress a check where it is found
@@ -534,7 +537,7 @@ The editor formats, assigns IDs, fixes reference paths and lists hints for one d
 
 - size: M
 
-The editor always offers the five kinds of GitHub (ADR 0157), also those the stylesheet has no style for, and never a note style that a project adds. The file and the DOCX already take one: `<!-- stanza: .decision -->` above `> [!NOTE]` gives a note headed "Decision".
+The editor always offers the five kinds of GitHub (ADR 0157), also those the stylesheet has no style for, and never a note style that a project adds. The file and the DOCX already take one: `<!-- keimeno: .decision -->` above `> [!NOTE]` gives a note headed "Decision".
 
 Design, agreed with the product owner on 2027-01-01, for a small ADR that refines ADR 0157:
 
@@ -603,7 +606,7 @@ Link check: an explicit command `stanza check-links` for external addresses and 
 
 - size: L
 
-GitHub issue #62, 2026-12-10. A tool in another repository, with its own VS Code extension, wants to read a project's records through Stanza's own code, so that both agree on what a file means: the record types, records in sections and in tables, their fields, references and diagnostics. The first use is a panel over this repository's backlog and ADRs. `@stanza/core` and `@stanza/format` are private, at version 0.0.0. Publish a small package with a stable surface, such as `loadProject(storage)` and the records of a set, that runs on Node, in an extension host and later in a browser: `core` does no IO and `project` reads through a storage port, so the surface is mostly there. The ADR decides the package and its name, what is public and what stays inside, how its version follows `stanza-format`, and where it is published, since the CLI is not on a registry today. Writing records (setting a field, moving a record between documents) is a later issue, as the issue says.
+GitHub issue #62, 2026-12-10. A tool in another repository, with its own VS Code extension, wants to read a project's records through Stanza's own code, so that both agree on what a file means: the record types, records in sections and in tables, their fields, references and diagnostics. The first use is a panel over this repository's backlog and ADRs. `@stanza/core` and `@stanza/format` are private, at version 0.0.0. Publish a small package with a stable surface, such as `loadProject(storage)` and the records of a set, that runs on Node, in an extension host and later in a browser: `core` does no IO and `project` reads through a storage port, so the surface is mostly there. The ADR decides the package and its name, what is public and what stays inside, how its version follows `keimeno-format`, and where it is published, since the CLI is not on a registry today. Writing records (setting a field, moving a record between documents) is a later issue, as the issue says.
 
 <!-- keimeno: #xg2byvr9d3 -->
 ### B-504: LibreOffice draws the diagrams of a DOCX as black boxes
@@ -619,7 +622,7 @@ Found on 27-12-2026, while the pictures of the readme were taken.
 <!-- keimeno: #3rsa6m95we -->
 ## Theme: Remote areas and review
 
-Documents that may not live in Git, and a review loop through SharePoint, with Git as the truth. A project declares named areas in `stanza.yaml`, each with a SharePoint URL and a use: `reference` (files that documents point to, such as evidence), `exchange` (a DOCX goes out for review and the comments come back) or `publish` (published output). Nothing in Stanza knows what the files are for. The only transport is a folder: an area is mounted at `remote/<name>/`, which is never tracked by Git, and the folder is the one that the OneDrive client has synced for that URL. Command-line tools (`m365`, rclone) were ruled out, since they need an app registration or admin approval, and Stanza holds no credentials. CI only publishes and never pulls. Reviews are ordinary unlisted documents (ADR 0072) with one heading per comment, linked to the block by `#id` (ADR 0068), and the status is plain text until forms exist (items 99 to 103). No new document type.
+Documents that may not live in Git, and a review loop through SharePoint, with Git as the truth. A project declares named areas in `keimeno.yaml`, each with a SharePoint URL and a use: `reference` (files that documents point to, such as evidence), `exchange` (a DOCX goes out for review and the comments come back) or `publish` (published output). Nothing in Stanza knows what the files are for. The only transport is a folder: an area is mounted at `remote/<name>/`, which is never tracked by Git, and the folder is the one that the OneDrive client has synced for that URL. Command-line tools (`m365`, rclone) were ruled out, since they need an app registration or admin approval, and Stanza holds no credentials. CI only publishes and never pulls. Reviews are ordinary unlisted documents (ADR 0072) with one heading per comment, linked to the block by `#id` (ADR 0068), and the status is plain text until forms exist (items 99 to 103). No new document type.
 
 The review loop itself is done (items 138 to 141, 203, 211, 212 and 214), with the checks left from its spike in item 233: it works with file paths first, and the areas below then make a synced SharePoint folder the transport. Items 38 and 39 (importing and showing Word comments) were merged into items 140 and 141.
 
@@ -824,7 +827,7 @@ SharePoint adapter, design first: an optional adapter outside the core (local-fi
 
 - size: M
 
-GitHub navigation: explicit HTML anchors derived from immutable Stanza block IDs, generated and checked rather than separately maintained. Relative file links with ID fragments then work in GitHub as well as Stanza. ADR and dialect decision first (anchors are currently unsupported HTML); settle placement around lists/tables and the limitations of targets inside fenced `stanza-table` content. Low priority, requested by the product owner.
+GitHub navigation: explicit HTML anchors derived from immutable Stanza block IDs, generated and checked rather than separately maintained. Relative file links with ID fragments then work in GitHub as well as Stanza. ADR and dialect decision first (anchors are currently unsupported HTML); settle placement around lists/tables and the limitations of targets inside fenced `keimeno-table` content. Low priority, requested by the product owner.
 
 <!-- keimeno: #ysvj3vhn4h -->
 ### B-157: Verified examples: a code block marked as verified
@@ -943,7 +946,7 @@ Generated blocks in the editor: a block that comes from a source is marked in it
 
 - size: L
 
-Extensions, design and ADR: a program outside the process, declared in `stanza.yaml` with a pinned version, that reads source files (feature files, test results, OpenAPI, a schema, a config file) and writes records, blocks or diagnostics as JSON on stdout. An explicit command (`stanza refresh`, shared with item 180) runs it and stores the output in the project; `build` and the editor read only the stored output and never run an extension. An extension runs only when the person has approved it, never on opening a project or on a build. The ID of generated content comes from a key in the source, and a missing key is a diagnostic; nothing is invented. Output that varies over time, such as test results, carries the run or the tag it comes from, never the clock. Do this only after two or three uses of item 181 show what a script cannot do. Added after the preprocessor discussion of 2026-11-13.
+Extensions, design and ADR: a program outside the process, declared in `keimeno.yaml` with a pinned version, that reads source files (feature files, test results, OpenAPI, a schema, a config file) and writes records, blocks or diagnostics as JSON on stdout. An explicit command (`stanza refresh`, shared with item 180) runs it and stores the output in the project; `build` and the editor read only the stored output and never run an extension. An extension runs only when the person has approved it, never on opening a project or on a build. The ID of generated content comes from a key in the source, and a missing key is a diagnostic; nothing is invented. Output that varies over time, such as test results, carries the run or the tag it comes from, never the clock. Do this only after two or three uses of item 181 show what a script cannot do. Added after the preprocessor discussion of 2026-11-13.
 
 <!-- keimeno: #xp6rezhbta -->
 ### B-184: Traceability from tests, the first extension
@@ -977,7 +980,7 @@ Check the name "Stanza" for trademarks: it is also the name of a well-known loca
 
 - size: M
 
-VS Code document groups and drag-and-drop: add a **New Group** action to the Stanza tree's project and group context menus, prompting for a non-empty name and creating an empty group at the project root or inside the selected group. Support dragging documents and groups to reorder them and move them into or out of groups within the same project; reject moving a group into itself or its descendants and reject cross-project drops explicitly. Change only the document outline in `stanza.yaml`, never filenames, content or block IDs. Reuse item 123's source-preserving, undoable edits against the current buffer, with stale-edit protection and actionable errors. Keep existing keyboard/context-menu move actions available. Test nested and empty groups, reorder/regroup operations, invalid drops and unsaved project settings. Added at the request of the product owner. Moved after the review loop by the product owner, 2026-11-22. Taken out of the current priorities by the product owner, 2026-11-25.
+VS Code document groups and drag-and-drop: add a **New Group** action to the Stanza tree's project and group context menus, prompting for a non-empty name and creating an empty group at the project root or inside the selected group. Support dragging documents and groups to reorder them and move them into or out of groups within the same project; reject moving a group into itself or its descendants and reject cross-project drops explicitly. Change only the document outline in `keimeno.yaml`, never filenames, content or block IDs. Reuse item 123's source-preserving, undoable edits against the current buffer, with stale-edit protection and actionable errors. Keep existing keyboard/context-menu move actions available. Test nested and empty groups, reorder/regroup operations, invalid drops and unsaved project settings. Added at the request of the product owner. Moved after the review loop by the product owner, 2026-11-22. Taken out of the current priorities by the product owner, 2026-11-25.
 
 <!-- keimeno: #4s1a6mghwp -->
 ### B-194: Document-hierarchy authoring UI
@@ -1028,7 +1031,7 @@ Low priority, when Stanza has users (product owner, 2026-11-27): report to VS Co
 
 - size: M
 
-References with computed text to figures and tables in other documents, after item 163 (ADR 0102): today `![figure](stanza:number:<id>)` must point into the same document, and one into another document is the error `number-reference-other-document`. Decide with the product owner whether such a reference shows the number of the figure in its own document ("Figure 3 in Design notes") or waits for numbering across a publication (item 178); then compute it in the project, show it in the editor (the host sends the numbers of other documents) and link to the other DOCX as ordinary references between documents do (ADR 0073). Deferred by the product owner, 2026-11-29.
+References with computed text to figures and tables in other documents, after item 163 (ADR 0102): today `![figure](keimeno:number:<id>)` must point into the same document, and one into another document is the error `number-reference-other-document`. Decide with the product owner whether such a reference shows the number of the figure in its own document ("Figure 3 in Design notes") or waits for numbering across a publication (item 178); then compute it in the project, show it in the editor (the host sends the numbers of other documents) and link to the other DOCX as ordinary references between documents do (ADR 0073). Deferred by the product owner, 2026-11-29.
 
 22-12-2026: isn't this done already?
 
@@ -1039,4 +1042,4 @@ References with computed text to figures and tables in other documents, after it
 
 - size: M
 
-The page number of a heading, figure or table in the text, "see page 12", as `stanza:page:<id>` in the shape of ADR 0133. Stanza does not lay out pages, so it cannot compute the number: in DOCX it is a `PAGEREF` field to the bookmark of the target (ADR 0009) that Word updates, as the table of contents with page numbers is (ADR 0018), and the editor shows a placeholder. That breaks the rule that the text of a reference is computed by Stanza, so ADR first. Proposed with ADR 0133, 2026-12-10.
+The page number of a heading, figure or table in the text, "see page 12", as `keimeno:page:<id>` in the shape of ADR 0133. Stanza does not lay out pages, so it cannot compute the number: in DOCX it is a `PAGEREF` field to the bookmark of the target (ADR 0009) that Word updates, as the table of contents with page numbers is (ADR 0018), and the editor shows a placeholder. That breaks the rule that the text of a reference is computed by Stanza, so ADR first. Proposed with ADR 0133, 2026-12-10.

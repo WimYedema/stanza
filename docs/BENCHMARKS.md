@@ -89,4 +89,4 @@ Notes:
 
 - About 2 s is VS Code and its built-in extensions, before Stanza runs.
 - From the open request to visible now takes about 0.6 s on a first open (about 1 s before items 238 and 243): 0.4 s until the webview has run its script, and 0.2 s for Stanza. A cold open in a window that is already open takes 0.15 to 0.3 s (above).
-- In a new profile, VS Code 1.148.0 opens a `.stanza.md` file as text unless `workbench.editorAssociations` names `stanza.editor`; the script sets it (item 239).
+- In a new profile, VS Code 1.148.0 opens a `.k.md` file as text unless `workbench.editorAssociations` names `stanza.editor`; the script sets it (item 239).

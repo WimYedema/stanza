@@ -8,7 +8,7 @@ title: "ADR index"
 
 Read the ADR for the topic you work on. Later ADRs refine earlier ones, so read the whole chain: each ADR names the ADRs it refines, and its line under the title says how. The tables are views of the fields of the ADRs (ADR 0119), drawn in the editor and the build and not written into this file (ADR 0150); on the command line, `node scripts/docs.mjs --find words` searches them. A new ADR needs a `topic`, a `summary`, its `packages` and what it `refines`.
 
-ADRs are `docs/documents/NNNN-*.stanza.md`. Other documents:
+ADRs are `docs/documents/NNNN-*.k.md`. Other documents:
 
 - `architecture` (boundaries).
 - `product-vision`.
