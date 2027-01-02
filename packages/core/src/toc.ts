@@ -3,7 +3,7 @@ import type { Diagnostic } from './diagnostic.js';
 import type { Block } from './document.js';
 import type { NodeId } from './ids.js';
 import { drawnText, type NumberText } from './captions.js';
-import type { CaptionKind } from './stylesheet.js';
+import type { CaptionKind, Stylesheet } from './stylesheet.js';
 import { isStyleName, type StyleName } from './style-name.js';
 
 /** The kind of the `keimeno-toc` block (ADR 0018). */
@@ -17,6 +17,13 @@ export function tocStyleName(level: number): StyleName {
   const name = `toc-${String(level)}`;
   if (!isStyleName(name)) throw new Error(`Invalid table of contents level ${String(level)}.`);
   return name;
+}
+
+/** The levels of headings down to `depth` whose entries have no style in the stylesheet. */
+export function levelsWithoutTocStyle(stylesheet: Stylesheet, depth: number): readonly number[] {
+  return Array.from({ length: depth }, (_, index) => index + 1).filter(
+    (level) => !stylesheet.paragraphStyles.has(tocStyleName(level)),
+  );
 }
 
 export interface TocOptions {

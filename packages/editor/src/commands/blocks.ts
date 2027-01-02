@@ -3,8 +3,13 @@
  * views and Stanza blocks.
  */
 import {
+  MAX_TOC_DEPTH,
+  TOC_STANZA_KIND,
   breakStyles,
+  levelsWithoutTocStyle,
   maxHeadingLevel,
+  readTocOptions,
+  tocStyleName,
   type ColumnAlign,
   type ColumnFill,
   type HeadingLevel,
@@ -356,6 +361,16 @@ export function planBreak(state: EditorState): Plan {
   return done(tr.scrollIntoView());
 }
 
+/**
+ * How many levels of headings a table of contents lists; undefined for any other block, also for a
+ * list of figures, tables or terms, which has no levels.
+ */
+export function contentsDepthOf(node: EditorNode): number | undefined {
+  if (node.type.name !== 'stanzaBlock' || node.attrs['kind'] !== TOC_STANZA_KIND) return undefined;
+  const { depth, of, terms } = readTocOptions(String(node.attrs['text'])).options;
+  return of === undefined && terms === undefined ? depth : undefined;
+}
+
 /** The view that is selected as a whole (ADR 0111), as the inspector selects it. */
 export function selectedView(state: EditorState): { node: EditorNode; pos: number } | undefined {
   const { selection } = state;
@@ -373,6 +388,37 @@ export function planSetView(state: EditorState, text: string): Plan {
     return refuse('not-applicable', 'The view is unchanged.');
   const tr = state.tr.setNodeMarkup(selected.pos, undefined, { ...selected.node.attrs, text });
   tr.setSelection(NodeSelection.create(tr.doc, selected.pos));
+  return done(tr);
+}
+
+/** Sets how many levels of headings the selected table of contents lists (ADR 0018). */
+export function planContentsDepth(state: EditorState, depth: number, stylesheet: Stylesheet): Plan {
+  const { selection } = state;
+  const node = selection instanceof NodeSelection ? selection.node : undefined;
+  const current = node === undefined ? undefined : contentsDepthOf(node);
+  if (node === undefined || current === undefined) {
+    return refuse('not-applicable', 'Select a table of contents first.');
+  }
+  if (!Number.isInteger(depth) || depth < 1 || depth > MAX_TOC_DEPTH) {
+    return refuse(
+      'invalid-argument',
+      `A table of contents lists 1 to ${String(MAX_TOC_DEPTH)} levels of headings.`,
+    );
+  }
+  const missing = levelsWithoutTocStyle(stylesheet, depth);
+  if (missing.length > 0) {
+    return refuse(
+      'unknown-style',
+      `The stylesheet has no style "${missing.map(tocStyleName).join('", "')}" for a table of contents.`,
+    );
+  }
+  const text = `depth: ${String(depth)}`;
+  if (node.attrs['text'] === text) {
+    return refuse('not-applicable', 'The table of contents lists these levels already.');
+  }
+  const pos = selection.from;
+  const tr = state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, text });
+  tr.setSelection(NodeSelection.create(tr.doc, pos));
   return done(tr);
 }
 

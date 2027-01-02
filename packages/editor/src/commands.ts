@@ -47,6 +47,7 @@ import {
   planMoveLevel,
   planParagraph,
   planSetView,
+  planContentsDepth,
   planColumnAlign,
   planColumnFill,
   planInsertNote,
@@ -177,6 +178,8 @@ export type EditorCommand =
    * The view keeps its ID, style and caption.
    */
   | { readonly type: 'set-view'; readonly text: string }
+  /** How many levels of headings the selected table of contents lists, from 1 to 6 (ADR 0018). */
+  | { readonly type: 'set-contents-depth'; readonly depth: number }
   /** An empty note of a kind after the block at the cursor (ADR 0157). */
   | { readonly type: 'insert-note'; readonly kind: NoteKind }
   /** The kind of the note the cursor is in (ADR 0157). */
@@ -364,6 +367,8 @@ function plan(
       return planSetFigure(state, command);
     case 'set-view':
       return planSetView(state, command.text);
+    case 'set-contents-depth':
+      return planContentsDepth(state, command.depth, stylesheet);
     case 'insert-note':
       return planInsertNote(state, command.kind);
     case 'set-note-kind':

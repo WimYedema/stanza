@@ -35,7 +35,13 @@ import { FollowedEdit, type FiledEdit, type WrittenEdit } from './undone-files.j
 import { applyOwnEdit, isOwnEdit, isSavedRows } from './own-edits.js';
 import { buildHtml } from './html.js';
 import { recordsViews } from './records-views.js';
-import { declareVariantInProject, parseFix, type StylesheetSaves } from './declare-variant.js';
+import {
+  addContentsStylesInProject,
+  declareVariantInProject,
+  parseFix,
+  type DeclareOutcome,
+  type StylesheetSaves,
+} from './declare-variant.js';
 import { FIX_REFERENCE_PATH_COMMAND } from './quick-fix.js';
 import { EDIT_STYLES_COMMAND } from './edit-styles-command.js';
 import { OPEN_DATA_EDITOR_COMMAND } from './open-data-command.js';
@@ -467,6 +473,13 @@ export class EditorSession {
         return;
       case 'declare-variant':
         await this.declareVariant(message.style, message.mark);
+        return;
+      case 'add-contents-styles':
+        await this.stylesheetChanged(
+          this.root === undefined
+            ? { ok: false, message: 'The styles could not be added.' }
+            : await addContentsStylesInProject(this.root, message.depth),
+        );
         return;
       case 'fix-reference-path':
         // The command checks again that the fix applies, as from VS Code's Problems panel.
@@ -1006,16 +1019,21 @@ export class EditorSession {
     });
   }
 
-  /**
-   * Allows a mark in a style by editing the stylesheet, which is saved with this document. The new
-   * stylesheet is sent before the answer, so that the webview can try its command again.
-   */
+  /** Allows a mark in a style by editing the stylesheet. */
   private async declareVariant(style: string, mark: string): Promise<void> {
     const fix = parseFix(style, mark);
-    const outcome =
+    await this.stylesheetChanged(
       fix === undefined || this.root === undefined
-        ? ({ ok: false, message: 'The variant could not be declared.' } as const)
-        : await declareVariantInProject(this.root, fix.style, fix.mark);
+        ? { ok: false, message: 'The variant could not be declared.' }
+        : await declareVariantInProject(this.root, fix.style, fix.mark),
+    );
+  }
+
+  /**
+   * Answers a change of the stylesheet that the webview asked for, which is saved with this document.
+   * The new stylesheet is sent before the answer, so that the webview can try its command again.
+   */
+  private async stylesheetChanged(outcome: DeclareOutcome): Promise<void> {
     if (!outcome.ok) {
       await this.post({ type: 'declared', ok: false, message: outcome.message });
       return;

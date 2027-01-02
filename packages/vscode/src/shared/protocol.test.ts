@@ -124,6 +124,11 @@ describe('parseWebviewMessage', () => {
     );
   });
 
+  it('takes the levels of a table of contents that need styles (B-525)', () => {
+    const message = { type: 'add-contents-styles', depth: 5 };
+    expect(parseWebviewMessage(message)).toEqual(message);
+  });
+
   it.each([
     undefined,
     null,
@@ -138,6 +143,8 @@ describe('parseWebviewMessage', () => {
     { type: 'follow-reference', target: '' },
     { type: 'follow-reference', target: 5 },
     { type: 'declare-variant', style: 'body' },
+    { type: 'add-contents-styles', depth: 7 },
+    { type: 'add-contents-styles', depth: '4' },
     { type: 'declare-variant', style: 5, mark: 'strong' },
     { type: 'declare-variant', style: 'x'.repeat(201), mark: 'strong' },
   ])('refuses %j', (value) => {

@@ -19,6 +19,7 @@ import { PROPERTY_REF_NODE } from './schema.js';
 import { editorHeadingLabels } from './heading-labels.js';
 import { recordsIn } from './records-source.js';
 import { cellText, formOf } from './forms.js';
+import { contentsDepthOf } from './commands/blocks.js';
 import { captionIndex, captionOwners, editorNumbers } from './captions.js';
 import { RECORD_CHOICE_NODE, RECORD_FIELD_NODE, RECORD_FIELDS_NODE, isCaption } from './schema.js';
 
@@ -68,6 +69,8 @@ export interface PathLevel {
   readonly captioned?: boolean;
   /** For a view: the YAML of its block (ADR 0111). */
   readonly view?: { readonly text: string };
+  /** For a table of contents: how many levels of headings it lists (ADR 0018). */
+  readonly contentsDepth?: number;
   /** For a form: its record type, and the label and value of each row (ADR 0113). */
   readonly form?: FormState;
   /** For a table of records: the record type its annotation names (ADR 0108). */
@@ -440,14 +443,17 @@ function nodeLevels(
           level: Number(node.attrs['level']),
         });
         return;
-      default:
+      default: {
+        const contentsDepth = contentsDepthOf(node);
         levels.push({
           kind: 'block',
           label: tagOf(state, pos, node, stylesheet),
           pos,
           chosen: false,
           ...details,
+          ...(contentsDepth !== undefined ? { contentsDepth } : {}),
         });
+      }
     }
   };
 

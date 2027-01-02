@@ -6,7 +6,7 @@ import {
   type StyleName,
   type VariantMark,
 } from '@stanza/core';
-import { declareVariant } from '@stanza/format';
+import { addContentsStyles, declareVariant } from '@stanza/format';
 import { loadProject } from '@stanza/project';
 import { applyOwnEdit } from './own-edits.js';
 import { lineEdit } from './line-diff.js';
@@ -77,14 +77,15 @@ export async function replaceText(
 }
 
 /**
- * Declares a variant in the stylesheet of a project, as an edit of the open document of the file.
- * The edit is not saved: the stylesheet is saved with the document that needed it, and until then
- * everything that reads the project sees the change, because it reads what is open.
+ * Changes the stylesheet of a project, as an edit of the open document of the file. The edit is not
+ * saved: the stylesheet is saved with the document that needed it, and until then everything that
+ * reads the project sees the change, because it reads what is open.
  */
-export async function declareVariantInProject(
+async function editStylesheet(
   root: vscode.Uri,
-  style: StyleName,
-  mark: VariantMark,
+  change: (
+    text: string,
+  ) => { readonly ok: true; readonly text: string } | { readonly ok: false; message: string },
 ): Promise<DeclareOutcome> {
   const loaded = await loadProject(storageOf(root));
   if (loaded.settings === undefined) {
@@ -94,10 +95,23 @@ export async function declareVariantInProject(
     uriInProject(root, loaded.settings.stylesheet),
   );
   const before = normalized(document.getText());
-  const declared = declareVariant(before, style, mark);
-  if (!declared.ok) return { ok: false, message: declared.message };
-  if (!(await replaceText(document, before, declared.text))) {
+  const changed = change(before);
+  if (!changed.ok) return { ok: false, message: changed.message };
+  if (!(await replaceText(document, before, changed.text))) {
     return { ok: false, message: 'The edit of the stylesheet was not applied.' };
   }
   return { ok: true, document };
 }
+
+/** Declares a variant in the stylesheet of a project. */
+export const declareVariantInProject = (
+  root: vscode.Uri,
+  style: StyleName,
+  mark: VariantMark,
+): Promise<DeclareOutcome> => editStylesheet(root, (text) => declareVariant(text, style, mark));
+
+/** Adds the styles that a table of contents of `depth` levels needs to the stylesheet of a project. */
+export const addContentsStylesInProject = (
+  root: vscode.Uri,
+  depth: number,
+): Promise<DeclareOutcome> => editStylesheet(root, (text) => addContentsStyles(text, depth));
