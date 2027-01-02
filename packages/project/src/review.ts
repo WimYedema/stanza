@@ -1,5 +1,5 @@
 import { contentHash, indexReferences, inlineText, type Document, type NodeId } from '@stanza/core';
-import { migrateLegacyDocument, parseDocument } from '@stanza/format';
+import { migrateLegacyDocument, parseDocument, sentSource } from '@stanza/format';
 import {
   readReview,
   type ReviewComment,
@@ -152,7 +152,9 @@ export function inspectReview(
   const hash = reviewedHash(review);
   const current = document === undefined ? undefined : currentText?.(document);
   const sourceChanged =
-    hash === undefined || current === undefined ? undefined : contentHash(current) !== hash;
+    hash === undefined || current === undefined
+      ? undefined
+      : contentHash(sentSource(current)) !== hash;
   let split: { lost: NodeId[]; added: NodeId[] } | undefined;
   if (review.source !== undefined && document !== undefined) {
     const reviewed = new Set(

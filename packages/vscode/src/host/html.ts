@@ -92,7 +92,7 @@ ${CHROME_CSS}
   #references input, #figures input[type="text"] { box-sizing: border-box; width: 100%; padding: 6px 8px;
     font: 13px var(--vscode-font-family, sans-serif); background: var(--vscode-input-background, #3c3c3c);
     color: var(--vscode-input-foreground, #cccccc); border: 0; border-bottom: 1px solid var(--vscode-widget-border, #454545); }
-  :where(#references, #figures, #numbers, #note-kinds) button { padding: 2px 10px; border: 1px solid var(--vscode-button-border, transparent);
+  :where(#references, #figures, #numbers, #note-kinds, #author-comment) button { padding: 2px 10px; border: 1px solid var(--vscode-button-border, transparent);
     border-radius: 2px; background: var(--vscode-button-secondaryBackground, #313131);
     color: var(--vscode-button-secondaryForeground, #cccccc); font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
   #figures .row { display: flex; gap: 8px; align-items: center; padding: 6px 8px; flex-wrap: wrap; }
@@ -107,6 +107,16 @@ ${CHROME_CSS}
     background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc); border: 0;
     border-bottom: 1px solid var(--vscode-widget-border, #454545); }
   #term-prompt .hint { margin: 0; padding: 4px 8px; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
+  /* An author comment, to read and change (ADR 0192). */
+  #author-comment { position: fixed; z-index: 5; box-sizing: border-box; width: 340px; padding: 8px; background: var(--vscode-editorWidget-background, #252526);
+    color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc)); font: 13px var(--vscode-font-family, sans-serif);
+    border: 1px solid var(--vscode-widget-border, #454545); box-shadow: 0 4px 12px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36)); }
+  #author-comment .title { margin: 0 0 6px; font-weight: 600; }
+  #author-comment textarea { display: block; box-sizing: border-box; width: 100%; resize: vertical; padding: 4px 6px; font: 13px var(--vscode-font-family, sans-serif);
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc); border: 1px solid var(--vscode-input-border, transparent); }
+  #author-comment .hint { margin: 6px 0; font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
+  #author-comment .row { display: flex; gap: 6px; }
+  #author-comment .row[hidden] { display: none; }
   /* The source of a diagram, under its drawing in the page (item 268): a panel, not document text. */
   #editor .diagram-source { display: block; margin: 6px 0 0; padding: 6px; text-align: left; line-height: 1.4;
     font: 13px var(--vscode-font-family, sans-serif); background: var(--vscode-editorWidget-background, #252526); color: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #cccccc));
@@ -339,6 +349,16 @@ ${CHROME_CSS}
   .review-marker { position: absolute; right: 6px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 10px;
     background: #d69600; color: #1f1f1f; font: 600 11px/20px sans-serif; cursor: pointer; }
   .review-marker.selected { background: #ffc400; outline: 2px solid var(--stanza-page-selection); }
+  /* Author comments (ADR 0192): beside their block, left of the review markers, in the ink of a pencil. */
+  #author-comments { position: absolute; top: 0; right: 0; bottom: 0; width: 0; z-index: 2; }
+  .author-comment { position: absolute; display: flex; align-items: flex-start; gap: 3px; box-sizing: border-box; padding: 1px;
+    border: 0; border-radius: 2px; background: #ffffff; color: #3d5a80; font: 10px/13px sans-serif; text-align: left; cursor: pointer; }
+  .author-comment[hidden] { display: none; }
+  .author-comment svg { flex: none; width: 14px; height: 14px; }
+  .author-comment span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+  #author-comments.icons .author-comment span { display: none; }
+  .author-comment:hover { background: #e3ebf5; }
+  .author-comment:focus-visible { outline: 2px solid var(--stanza-page-selection); }
   #editor.reference-mode .reference-hover { cursor: pointer; text-decoration: underline; }
   #editor.reference-opening, #editor.reference-opening a { cursor: progress; }
   .sheet { box-sizing: border-box; position: relative; margin: 12px auto; background: #ffffff; }
@@ -363,6 +383,7 @@ ${CHROME_CSS}
   <div id="navigation-status" class="message-bar" role="status"></div>
   <div id="references" hidden></div>
   <div id="term-prompt" hidden></div>
+  <div id="author-comment" hidden></div>
   <div id="figures" hidden></div>
   <div id="numbers" hidden></div>
   <div id="note-kinds" hidden></div>
@@ -379,6 +400,7 @@ ${CHROME_CSS}
         <div id="editor"></div>
         <div id="footer" class="band" hidden></div>
         <div id="markers" hidden></div>
+        <div id="author-comments" hidden></div>
       </div>
     </div>
   </div>

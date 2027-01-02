@@ -35,14 +35,17 @@ describe('the schema against the vocabulary of core', () => {
 
   it('has no other attributes, so nothing can carry formatting', () => {
     // A caption's side is its node (ADR 0137).
-    const structure = ['doc', 'text', 'listItem', 'tableRow', 'captionAbove', 'captionBelow'];
+    const structure = ['text', 'listItem', 'tableRow', 'captionAbove', 'captionBelow'];
     for (const name of structure) expect(attributesOf(name)).toEqual([]);
+    // Author comments that are on no block (ADR 0192), which are text and never drawn in it.
+    expect(attributesOf('doc')).toEqual(['comments', 'endComments']);
     // The table library reads these, and they are always their default value.
     for (const name of ['tableCell', 'tableHeader']) {
       expect(attributesOf(name)).toEqual(['colspan', 'colwidth', 'rowspan']);
     }
     const known = new Set([
       ...structure,
+      'doc',
       'tableCell',
       'tableHeader',
       'heading',

@@ -90,6 +90,8 @@ export type HostMessage =
       readonly dismissedHints?: readonly string[];
       /** Whether this person has Show keys on (ADR 0145). */
       readonly showKeys?: true;
+      /** Whether this person has hidden the author comments (ADR 0192). */
+      readonly hideAuthorComments?: true;
       /** The sections this person folded in the Properties tab, by kind (ADR 0167). */
       readonly foldedSections?: readonly string[];
       /**
@@ -201,6 +203,9 @@ export type HostMessage =
     }
   /** Unlock or lock the view at the cursor, as Stanza: Unlock or Lock Table asks (ADR 0191). */
   | { readonly type: 'toggle-view-lock' }
+  /** Write an author comment on the block at the cursor, or show or hide them all (ADR 0192). */
+  | { readonly type: 'add-author-comment' }
+  | { readonly type: 'toggle-author-comments' }
   /** What would change, or what is in the way: the answer to `plan-record-form` (ADR 0179). */
   | { readonly type: 'record-form-plan'; readonly plan: RecordFormView }
   /** The project's sets of data, read and checked, for the views (ADR 0111); again when they change. */
@@ -270,6 +275,8 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       if (dismissedHints !== undefined && !isStringList(dismissedHints)) return undefined;
       const showKeys: unknown = value['showKeys'];
       if (showKeys !== undefined && showKeys !== true) return undefined;
+      const hideAuthorComments: unknown = value['hideAuthorComments'];
+      if (hideAuthorComments !== undefined && hideAuthorComments !== true) return undefined;
       const foldedSections: unknown = value['foldedSections'];
       if (foldedSections !== undefined && !isStringList(foldedSections)) return undefined;
       const newHints: unknown = value['newHints'];
@@ -297,6 +304,7 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
         ...(records !== undefined ? { records } : {}),
         ...(dismissedHints !== undefined ? { dismissedHints } : {}),
         ...(showKeys === true ? { showKeys } : {}),
+        ...(hideAuthorComments === true ? { hideAuthorComments } : {}),
         ...(foldedSections !== undefined ? { foldedSections } : {}),
         ...(readNewHints !== undefined ? { newHints: readNewHints } : {}),
         ...(otherHeadings !== undefined ? { otherHeadings } : {}),
@@ -476,6 +484,10 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     }
     case 'toggle-view-lock':
       return { type: 'toggle-view-lock' };
+    case 'add-author-comment':
+      return { type: 'add-author-comment' };
+    case 'toggle-author-comments':
+      return { type: 'toggle-author-comments' };
     case 'record-form-plan': {
       const plan = parseRecordFormView(value['plan']);
       return plan === undefined ? undefined : { type: 'record-form-plan', plan };

@@ -134,6 +134,16 @@ describe('setSectionRecord', () => {
     ).toEqual(['-The text.', '+One.', '+- a', '+- *b*']);
   });
 
+  it('keeps the author comments on a text that changes or goes (ADR 0192)', () => {
+    const place = sections(BACKLOG.replace('The text.', '<!-- Why. -->\nThe text.'), 'backlog');
+    expect(textOf(setSectionRecord(place, 'B-1', { text: 'Other words.' }))).toContain(
+      '- note: no field\n\n<!-- Why. -->\nOther words.\n',
+    );
+    expect(textOf(setSectionRecord(place, 'B-1', { text: '' }))).toContain(
+      '<!-- Why. -->\n<!-- keimeno: #bbbbbbbbbb -->\n### B-1',
+    );
+  });
+
   it('finds a record without a key field by the ID of its heading', () => {
     const notes = sections(
       '---\nkeimeno-format: 1\ntype: "notes"\n---\n\n<!-- keimeno: #aaaaaaaaaa -->\n## One\n',

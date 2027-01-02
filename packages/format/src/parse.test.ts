@@ -62,11 +62,11 @@ describe('front matter', () => {
 
   it('says only that a document is of a newer Stanza, and keeps its blocks (ADR 0209)', () => {
     const result = parseDocument(
-      '---\nkeimeno-format: 4\n---\n\n<!-- keimeno: #aaaaaaaaaa later="x" -->\n# One\n\n<div>x</div>\n',
+      '---\nkeimeno-format: 5\n---\n\n<!-- keimeno: #aaaaaaaaaa later="x" -->\n# One\n\n<div>x</div>\n',
     );
     expect(result.diagnostics.map((d) => d.code)).toEqual(['newer-format']);
-    expect(result.diagnostics[0]?.message).toContain('in format 4, and this version reads up to');
-    expect(result.formatVersion).toBe(4);
+    expect(result.diagnostics[0]?.message).toContain('in format 5, and this version reads up to');
+    expect(result.formatVersion).toBe(5);
     expect(result.document.blocks[0]).toMatchObject({ id: 'aaaaaaaaaa' });
   });
 
@@ -219,7 +219,8 @@ describe('unsupported constructs are reported, not dropped silently', () => {
   it.each([
     ['a block quote', '> quoted', ['blockquote-unsupported']],
     ['an HTML block', '<div>x</div>', ['html-unsupported']],
-    ['an ordinary comment', '<!-- note -->', ['html-unsupported']],
+    ['a comment in a list', '- a\n\n  <!-- note -->', ['html-unsupported']],
+    ['a comment before other text', '<!-- note --> text', ['html-unsupported']],
     ['a hard line break', 'one  \ntwo', ['hard-break-unsupported']],
     ['an image within text', 'See ![alt](pic.png) here', ['image-unsupported']],
     ['an image in a list', '- ![alt](pic.png)', ['figure-not-top-level']],

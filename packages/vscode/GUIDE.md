@@ -48,6 +48,8 @@ When a colleague uses something that your version of Stanza does not know yet, t
 | Stanza: Define Term                |                        |
 | Stanza: Open in Word               | editor title bar       |
 | Stanza: Unlock or Lock Table       | on the table           |
+| Stanza: Add Author Comment         | context menu           |
+| Stanza: Show or Hide Author Comments |                      |
 
 Format and Assign IDs change the document in front as `stanza format` and `stanza format --assign-ids` do, as one edit that Undo takes back. Build Project writes one DOCX per document into `build/`, as `stanza build` does, and Validate Project checks the project as `stanza validate` does; both show what they find in the Problems panel.
 
@@ -101,6 +103,14 @@ Problems offers quick fixes to add an unlisted document or, after you confirm, t
 ## Opening documents
 
 A large project opens in two steps: the document is shown read-only at once, and becomes editable when the project-wide checks are done. Opening a document never reformats or rewrites it. The **Stanza** output channel reports how long both steps took from the moment the document was opened, and how long Stanza took to start; the timings stay on your machine.
+
+## Author comments
+
+An author comment is a note for the next author of a document, such as why a paragraph has the words it has. It is in the file and in no Word document, also not in one that you push for review. It is not secret: whoever reads the file sees it.
+
+Put the cursor in a block and choose **Stanza: Add Author Comment** in the context menu or the Command Palette. The comment stands in the right margin beside its block, with its first words, or as an icon where the margin is narrow. Click it to read, change or remove it. It moves and is deleted with its block. One on the first block is about the document, and stands at the top of the page. **Stanza: Show or Hide Author Comments** turns them off for you, not in the file.
+
+In the Markdown it is an ordinary comment above the block, `<!-- text -->`.
 
 ## Reviewing in Word
 

@@ -80,12 +80,27 @@ import {
   REFRESH_CLASSES,
   contextClassesKey,
 } from './context-classes.js';
-import { fromEditorContent, toEditorContent, type FromEditorResult } from './convert.js';
+import {
+  authorComments,
+  findComment,
+  newCommentPlace,
+  writeComment,
+  type AuthorComment,
+  type AuthorCommentBox,
+  type CommentPlace,
+} from './author-comments.js';
+import {
+  documentAttributes,
+  fromEditorContent,
+  toEditorContent,
+  type FromEditorResult,
+} from './convert.js';
 import {
   CAPTION_NUMBER_CLASS,
   CAPTION_PLACEHOLDER_CLASS,
   CaptionNumbers,
   captionPositions,
+  type CaptionPositions,
   editorIndex,
   takeBackCaption,
 } from './captions.js';
@@ -810,6 +825,19 @@ export interface StanzaEditor {
    * range, as it moved while editing, or else its block. An orphaned thread has none.
    */
   reviewThreadBoxes(): readonly ThreadBox[];
+  /** The author comments of the document, in the order of the file (ADR 0192). */
+  authorComments(): readonly AuthorComment[];
+  /**
+   * The author comments that are drawn, with the height of what they are about: no height, minus
+   * infinity, for those about the document, and under the last block for those at the end.
+   */
+  authorCommentBoxes(): readonly AuthorCommentBox[];
+  /** Where a new author comment on the block at the selection goes. */
+  newCommentPlace(): CommentPlace | undefined;
+  /** Where the comment with this text is now, after the document was replaced. */
+  findComment(place: CommentPlace, text: string): CommentPlace | undefined;
+  /** Adds, changes or, with an empty text, removes an author comment. */
+  writeComment(place: CommentPlace, text: string): void;
   /** Marks the range of one thread as selected, or none, and gives its box to scroll to. */
   selectReviewThread(key: string | undefined): ThreadBox | undefined;
   /**
@@ -1162,6 +1190,16 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
   if (records !== undefined)
     editor.view.dispatch(editor.state.tr.setMeta(RECORDS_META, true).setMeta(LEAD_INS_META, true));
 
+  /** Puts another document in the editor; its comments on no block are attributes of the top. */
+  const replaceContent = (document: Document, positions: CaptionPositions): void => {
+    editor.commands.setContent(toEditorContent(document, positions), { emitUpdate: false });
+    const { tr } = editor.state;
+    for (const [name, value] of Object.entries(documentAttributes(document))) {
+      if (editor.state.doc.attrs[name] !== value) tr.setDocAttribute(name, value);
+    }
+    if (tr.docChanged) editor.view.dispatch(tr.setMeta('preventUpdate', true));
+  };
+
   /** Places the review threads in the current text and highlights the ranges found (ADR 0086). */
   let placed: readonly PlacedThread[] = [];
   const placeThreads = (): readonly PlacedThread[] => {
@@ -1315,9 +1353,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
       const { selection } = editor.state;
       replacing = true;
       try {
-        editor.commands.setContent(toEditorContent(document, captionPositions(stylesheet)), {
-          emitUpdate: false,
-        });
+        replaceContent(document, captionPositions(stylesheet));
       } finally {
         replacing = false;
       }
@@ -1356,7 +1392,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         const position = editorPosition(editor.state);
         replacing = true;
         try {
-          editor.commands.setContent(toEditorContent(moved, after), { emitUpdate: false });
+          replaceContent(moved, after);
         } finally {
           replacing = false;
         }
@@ -1381,6 +1417,27 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
     },
     reviewThreadBoxes: () =>
       threadPositions().flatMap(({ key, pos, block }) => boxOf(key, pos, block) ?? []),
+    authorCommentBoxes: () => {
+      const { doc } = editor.state;
+      const starts = blockStarts(doc);
+      return authorComments(doc).flatMap((comment) => {
+        if (comment.about === 'document') return [{ ...comment, top: -Infinity }];
+        const index = comment.about === 'end' ? doc.childCount - 1 : comment.about;
+        const dom = editor.view.nodeDOM(starts[index] ?? 0);
+        if (!(dom instanceof HTMLElement)) return [];
+        // A block of a collapsed section is not drawn, and neither are its comments.
+        if (getComputedStyle(dom).display === 'none') return [];
+        const rect = dom.getBoundingClientRect();
+        return [{ ...comment, top: comment.about === 'end' ? rect.bottom : rect.top }];
+      });
+    },
+    authorComments: () => authorComments(editor.state.doc),
+    newCommentPlace: () => newCommentPlace(editor.state),
+    findComment: (place, text) => findComment(editor.state.doc, place, text),
+    writeComment(place, text) {
+      const tr = editable ? writeComment(editor.state, place, text) : undefined;
+      if (tr !== undefined) editor.view.dispatch(tr);
+    },
     selectReviewThread(key) {
       editor.view.dispatch(selectThread(editor.state, key));
       const found = threadPositions().find((t) => t.key === key);

@@ -219,6 +219,8 @@ export type WebviewMessage =
   | { readonly type: 'new-hints-seen' }
   /** Show keys turned on or off (ADR 0145), which this person's workspace keeps. */
   | { readonly type: 'show-keys'; readonly shown: boolean }
+  /** Whether this person wants the author comments shown (ADR 0192). */
+  | { readonly type: 'show-author-comments'; readonly shown: boolean }
   /** The sections folded in the Properties tab, by kind, kept for this person (ADR 0167). */
   | { readonly type: 'folded-sections'; readonly kinds: readonly string[] }
   /**
@@ -305,6 +307,10 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
     case 'show-keys': {
       const shown = value['shown'];
       return typeof shown === 'boolean' ? { type: 'show-keys', shown } : undefined;
+    }
+    case 'show-author-comments': {
+      const shown = value['shown'];
+      return typeof shown === 'boolean' ? { type: 'show-author-comments', shown } : undefined;
     }
     case 'folded-sections': {
       const kinds: unknown = value['kinds'];

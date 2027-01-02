@@ -606,3 +606,52 @@ describe('making a table data from the Properties tab (ADR 0145)', () => {
     expect(notices?.textContent).toBe('');
   });
 });
+
+describe('author comments (ADR 0192)', () => {
+  const TEXT = `---
+keimeno-format: 1
+title: "T"
+---
+
+First.
+
+Last.
+`;
+  const field = () => document.querySelector<HTMLTextAreaElement>('#author-comment textarea');
+
+  it('are written in the text above their block, which gets their format number', async () => {
+    const { sent, receive, paint } = await startWebview();
+    receive(init(TEXT));
+    paint();
+    // The cursor is in the first block, so the comment is about the document.
+    receive({ type: 'add-author-comment' });
+    const input = field();
+    if (input === null) throw new Error('There is no card.');
+    input.value = 'Keep this short.';
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true }),
+    );
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pagehide'));
+    expect(sent.filter((message) => message.type === 'change').at(-1)).toEqual({
+      type: 'change',
+      text: TEXT.replace('format: 1', 'format: 4').replace(
+        'First.',
+        '<!-- Keep this short. -->\n\nFirst.',
+      ),
+    });
+    expect(document.querySelector('.author-comment')?.textContent).toBe('Keep this short.');
+  });
+
+  it('are hidden when this person hid them, until asked for', async () => {
+    const { sent, receive, paint } = await startWebview();
+    const text = TEXT.replace('format: 1', 'format: 4').replace('Last.', '<!-- Why. -->\nLast.');
+    receive(init(text, { hideAuthorComments: true }));
+    paint();
+    const layer = document.getElementById('author-comments');
+    expect(layer?.hidden).toBe(true);
+    receive({ type: 'toggle-author-comments' });
+    expect(layer?.hidden).toBe(false);
+    expect(sent.at(-1)).toEqual({ type: 'show-author-comments', shown: true });
+  });
+});

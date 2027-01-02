@@ -37,6 +37,7 @@ import {
   PROPERTY_REF_NODE,
   RECORD_FIELDS_NODE,
   isCaption,
+  readComments,
   readHeadingRecords,
   recordLineText,
 } from './schema.js';
@@ -55,12 +56,14 @@ interface BlockBase {
   readonly id?: NodeId;
   readonly style?: StyleName;
   readonly suppress?: readonly BlockSuppression[];
+  readonly comments?: readonly string[];
 }
 
 const attributes = (block: BlockBase, extra: Attrs = {}): Attrs => ({
   ...(block.id !== undefined ? { id: block.id } : {}),
   ...(block.style !== undefined ? { style: block.style } : {}),
   ...(block.suppress !== undefined ? { suppress: block.suppress } : {}),
+  ...(block.comments !== undefined ? { comments: block.comments } : {}),
   ...extra,
 });
 
@@ -222,6 +225,12 @@ function withCaptionJson(block: Block, positions: CaptionPositions): JSONContent
   return side === 'above' ? [caption, own] : [own, caption];
 }
 
+/** What the top node of the editor holds: the author comments that are on no block (ADR 0192). */
+export const documentAttributes = ({ comments, endComments }: Document): Attrs => ({
+  comments: comments ?? null,
+  endComments: endComments ?? null,
+});
+
 /**
  * The content of the editor for a document, with the captions where the stylesheet draws them.
  * The metadata is not part of it.
@@ -232,6 +241,7 @@ export function toEditorContent(
 ): JSONContent {
   return {
     type: 'doc',
+    attrs: documentAttributes(document),
     content: document.blocks.flatMap((block) => withCaptionJson(block, positions)),
   };
 }
@@ -267,11 +277,22 @@ class Reader {
       this.problem(`"${style}" is not a style name.`, path);
     }
     const suppress = this.suppress(node, path);
+    const comments = this.comments(node, 'comments', path);
     return {
       ...(id !== undefined && isNodeId(id) ? { id } : {}),
       ...(style !== undefined && isStyleName(style) ? { style } : {}),
       ...(suppress !== undefined ? { suppress } : {}),
+      ...(comments !== undefined ? { comments } : {}),
     };
+  }
+
+  /** The author comments of a node (ADR 0192); undefined when it has none. */
+  comments(node: EditorNode, name: string, path: string): readonly string[] | undefined {
+    const value: unknown = node.attrs[name] ?? undefined;
+    if (value === undefined) return undefined;
+    const comments = readComments(value);
+    if (comments === undefined) this.problem('Author comments must be a list of texts.', path);
+    return comments === undefined || comments.length === 0 ? undefined : comments;
   }
 
   private suppress(node: EditorNode, path: string): readonly BlockSuppression[] | undefined {
@@ -655,7 +676,15 @@ export function fromEditorContent(root: EditorNode, meta: DocumentMeta): FromEdi
         : block,
     );
   });
+  const comments = reader.comments(root, 'comments', '');
+  const endComments = reader.comments(root, 'endComments', '');
   if (reader.diagnostics.length > 0)
     return { document: undefined, diagnostics: reader.diagnostics };
-  return { document: normalizeDocument({ meta, blocks }), diagnostics: [] };
+  const document = normalizeDocument({
+    meta,
+    ...(comments !== undefined ? { comments } : {}),
+    blocks,
+    ...(endComments !== undefined ? { endComments } : {}),
+  });
+  return { document, diagnostics: [] };
 }

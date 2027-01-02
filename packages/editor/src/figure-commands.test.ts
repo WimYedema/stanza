@@ -71,6 +71,7 @@ describe('inserting a figure (ADR 0102)', () => {
       id: null,
       style: null,
       suppress: null,
+      comments: null,
       src: '../assets/pump.png',
       mermaid: null,
       alt: 'A pump',

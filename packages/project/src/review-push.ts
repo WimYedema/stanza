@@ -1,4 +1,5 @@
 import { contentHash, inlineText, type Block } from '@stanza/core';
+import { sentSource } from '@stanza/format';
 import { readReview } from '@stanza/import-docx';
 import { DOCUMENT_SUFFIX } from './files.js';
 import { documentBytes } from './export-document.js';
@@ -190,7 +191,9 @@ export function reviewRoundStatus(
   if (check.unpulled !== undefined) return { kind: 'unpulled', ...check.unpulled };
   if (check.refusal !== undefined)
     return { kind: 'not-this-document', message: check.refusal.message };
-  return check.contentHash === contentHash(source) ? { kind: 'current' } : { kind: 'changed' };
+  return check.contentHash === contentHash(sentSource(source))
+    ? { kind: 'current' }
+    : { kind: 'changed' };
 }
 
 /**

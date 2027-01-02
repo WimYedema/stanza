@@ -18,7 +18,9 @@ import {
   TARGET_ATTRIBUTE,
   LINK_SOURCE_ATTRIBUTE,
   PREFIX_ATTRIBUTE,
+  COMMENTS_ATTRIBUTE,
   RECORDS_ATTRIBUTE,
+  commentsFromHtml,
   STYLE_ATTRIBUTE,
   recordsFromHtml,
   TEXT_ATTRIBUTE,
@@ -159,6 +161,12 @@ export function normalizePastedHtml(
     copy(from, made);
   };
 
+  /** Keeps the author comments of a block copied from the editor (ADR 0192). */
+  const keepComments = (from: Element, made: Element): void => {
+    const comments = commentsFromHtml(from.getAttribute(COMMENTS_ATTRIBUTE));
+    if (comments !== null) made.setAttribute(COMMENTS_ATTRIBUTE, JSON.stringify(comments));
+  };
+
   const element = (from: Element, into: Node): void => {
     const tag = from.tagName.toLowerCase();
     if (DROPPED.has(tag)) return;
@@ -204,6 +212,7 @@ export function normalizePastedHtml(
       const made = out.createElement('hr');
       const style = styleName(from, breakStyles(stylesheet));
       if (style !== null) made.setAttribute(STYLE_ATTRIBUTE, style);
+      keepComments(from, made);
       into.appendChild(made);
       return;
     }
@@ -217,6 +226,7 @@ export function normalizePastedHtml(
       made.setAttribute(TEXT_ATTRIBUTE, from.getAttribute(TEXT_ATTRIBUTE) ?? '');
       const style = styleName(from, stylesheet.paragraphStyles);
       if (style !== null) made.setAttribute(STYLE_ATTRIBUTE, style);
+      keepComments(from, made);
       into.appendChild(made);
       return;
     }
@@ -284,7 +294,9 @@ export function normalizePastedHtml(
       const records = /^h[1-6]$/.test(tag)
         ? recordsFromHtml(from.getAttribute(RECORDS_ATTRIBUTE))
         : null;
+      const comments = inCell ? null : commentsFromHtml(from.getAttribute(COMMENTS_ATTRIBUTE));
       wrap(from, into, tag, {
+        ...(comments === null ? {} : { [COMMENTS_ATTRIBUTE]: JSON.stringify(comments) }),
         ...(style === null ? {} : { [STYLE_ATTRIBUTE]: style }),
         ...(records === null ? {} : { [RECORDS_ATTRIBUTE]: JSON.stringify(records) }),
       });

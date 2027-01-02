@@ -28,9 +28,11 @@ import {
   type TableCell,
   parsePropertyAtom,
   isScriptMark,
+  withComments,
 } from '@stanza/core';
 import MarkdownIt, { type Token } from 'markdown-it';
 import { parseAnnotation, type Annotation } from './annotation.js';
+import { parseComment } from './author-comment.js';
 import {
   DOCUMENT_FORMAT_VERSION,
   FORMAT_VERSION,
@@ -59,6 +61,8 @@ interface State {
   readonly diagnostics: Diagnostic[];
   /** Number of source lines before the Markdown body, for diagnostics. */
   readonly lineOffset: number;
+  /** Author comments (ADR 0192) with no block to be above, for a body that can have them. */
+  readonly comments?: { readonly first: string[]; readonly last: string[] };
 }
 
 function report(
@@ -120,7 +124,7 @@ export function parseDocument(source: string): ParseResult {
   }
 
   const body = lines.slice(lineCount).join('\n');
-  const blocks = parseMarkdownBlocks(body, markdown, {}, lineCount, diagnostics);
+  const content = parseMarkdownBody(body, markdown, {}, lineCount, diagnostics);
   if (formatVersion !== undefined && formatVersion > DOCUMENT_FORMAT_VERSION) {
     // The blocks are kept, so that references to them are still found; what this version does not
     // know in them is no problem of the document (ADR 0209).
@@ -130,16 +134,35 @@ export function parseDocument(source: string): ParseResult {
       message: newerFormatMessage(formatVersion, DOCUMENT_FORMAT_VERSION),
       line: 1,
     };
-    return { document: { meta, blocks }, diagnostics: [newer], formatVersion };
+    return { document: { meta, ...content }, diagnostics: [newer], formatVersion };
   }
-  return { document: { meta, blocks }, diagnostics, formatVersion };
+  return { document: { meta, ...content }, diagnostics, formatVersion };
 }
 
 /**
- * Reads the Markdown of a body into blocks, adding what it cannot represent to `diagnostics`. The
- * caller chooses the Markdown rules and gets the parser's environment back (ADR 0060).
+ * Reads the Markdown of a body into blocks and author comments, adding what it cannot represent to
+ * `diagnostics`. The caller chooses the Markdown rules and gets the parser's environment back (ADR
+ * 0060).
  */
-export function parseMarkdownBlocks(
+export function parseMarkdownBody(
+  body: string,
+  md: InstanceType<typeof MarkdownIt>,
+  env: Record<string, unknown>,
+  lineOffset: number,
+  diagnostics: Diagnostic[],
+): Omit<Document, 'meta'> {
+  const comments: NonNullable<State['comments']> = { first: [], last: [] };
+  const state: State = { tokens: md.parse(body, env), pos: 0, diagnostics, lineOffset, comments };
+  const blocks = parseBlocks(state, undefined, true);
+  return {
+    ...(comments.first.length > 0 ? { comments: comments.first } : {}),
+    blocks,
+    ...(comments.last.length > 0 ? { endComments: comments.last } : {}),
+  };
+}
+
+/** The same for a value, such as the text of a cell, which has no author comments. */
+function parseMarkdownBlocks(
   body: string,
   md: InstanceType<typeof MarkdownIt>,
   env: Record<string, unknown>,
@@ -161,6 +184,8 @@ export function blockStartLines(source: string): number[] {
   const { lineCount } = splitFrontMatter(text.split('\n'));
   const starts: number[] = [];
   let annotated: number | undefined;
+  // The author comment that the next block starts at (ADR 0192).
+  let commented: number | undefined;
   let caption = false;
   // Whether the block before can take a caption, and has none yet (ADR 0102).
   let captionable = false;
@@ -178,7 +203,7 @@ export function blockStartLines(source: string): number[] {
         annotated = line;
         caption = parsed.annotation.style === CAPTION_STYLE;
         written = parsed.annotation.written === true;
-      }
+      } else if (parseComment(token.content) !== undefined) commented ??= line;
     } else if (
       token.type !== 'hr' &&
       // A block quote is no block, but a note is one (ADR 0157).
@@ -192,7 +217,9 @@ export function blockStartLines(source: string): number[] {
       if (caption && captionable && token.type === 'paragraph_open') captionable = false;
       else if (written && view && table) view = false;
       else {
-        starts.push(annotated ?? line);
+        // A comment above the first block is about the document.
+        const first = starts.length === 0 ? undefined : commented;
+        starts.push(first ?? annotated ?? line);
         captionable =
           token.type === 'table_open' ||
           (token.type === 'fence' &&
@@ -203,6 +230,7 @@ export function blockStartLines(source: string): number[] {
         view = token.type === 'fence' && fenceLanguage(token) === `keimeno-${VIEW_STANZA_KIND}`;
       }
       annotated = undefined;
+      commented = undefined;
       caption = false;
       written = false;
     }
@@ -244,6 +272,23 @@ export function parseRichText(
 function parseBlocks(state: State, closeType: string | undefined, allowHeading: boolean): Block[] {
   const blocks: Block[] = [];
   let pending: { annotation: Annotation; token: Token } | undefined;
+  // The author comments since the last block (ADR 0192): they belong to the next one.
+  let comments: string[] = [];
+  const add = (block: Block): void => {
+    if (blocks.length > 0) blocks.push(withComments(block, comments));
+    else {
+      state.comments?.first.push(...comments);
+      blocks.push(block);
+    }
+    comments = [];
+  };
+  /** What belongs to the block before takes its comments along, which the normal form puts there. */
+  const addToLast = (block: Block): void => {
+    const about = blocks.length === 1 ? [] : [...(block.comments ?? []), ...comments];
+    if (blocks.length === 1) state.comments?.first.push(...comments);
+    blocks[blocks.length - 1] = about.length === 0 ? block : { ...block, comments: about };
+    comments = [];
+  };
 
   const emit = (block: Block): void => {
     // A table marked `written` is the rows of the view before it (ADR 0120), not a block.
@@ -258,7 +303,7 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
         view.written === undefined &&
         view.caption === undefined
       ) {
-        blocks[blocks.length - 1] = { ...view, written: block };
+        addToLast({ ...view, written: block });
         return;
       }
       report(
@@ -268,7 +313,7 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
         'A table marked "written" holds the rows of a view, right after its keimeno-view block.',
         token,
       );
-      blocks.push(block);
+      add(block);
       return;
     }
     const annotated = pending === undefined ? block : annotate(state, block, pending);
@@ -292,8 +337,8 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
           pending?.token,
         );
       }
-      blocks[blocks.length - 1] = { ...previous, caption: annotated.content } as Block;
-    } else blocks.push(annotated);
+      addToLast({ ...previous, caption: annotated.content } as Block);
+    } else add(annotated);
     pending = undefined;
   };
 
@@ -310,7 +355,12 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
       case 'html_block': {
         state.pos += 1;
         const parsed = parseAnnotation(token.content, (token.map?.[0] ?? 0) + state.lineOffset + 1);
-        if (parsed === undefined) {
+        const comment =
+          parsed === undefined && allowHeading && state.comments !== undefined
+            ? parseComment(token.content)
+            : undefined;
+        if (comment !== undefined) comments.push(comment);
+        else if (parsed === undefined) {
           report(state, 'warning', 'html-unsupported', 'HTML blocks are not supported.', token);
         } else {
           state.diagnostics.push(...parsed.diagnostics);
@@ -406,6 +456,9 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
   if (pending !== undefined) {
     report(state, 'warning', 'annotation-unused', 'Annotation without a block.', pending.token);
   }
+  // Those after the last block are at the end; without a block they are about the document.
+  if (blocks.length > 0) state.comments?.last.push(...comments);
+  else state.comments?.first.push(...comments);
   return blocks;
 }
 
