@@ -301,6 +301,7 @@ Chosen for 0.9 by the product owner on 2026-12-31.
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 A Markdown file without a `title` in its front matter gets the name of the file as its title: `plan.md` with `# Project plan` becomes a document called "plan". Take the title from the first heading, when it is at level 1 and nothing stands before it; the front matter goes first, and the name of the file comes last. A small ADR refines ADR 0060, which chose the file name, and decides:
 

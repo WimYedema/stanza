@@ -1,8 +1,10 @@
 import {
   assignMissingIds,
   collectBlockIds,
+  hasTitleMatter,
   nodeIdFromRandomBytes,
   projectIds,
+  resolvePageTemplate,
   withBuiltInStyles,
   type Document,
   type ProjectSettings,
@@ -34,6 +36,18 @@ export async function loadOrderedProject(
   return settings === undefined || stylesheet === undefined
     ? undefined
     : { settings, stylesheet, documents };
+}
+
+/**
+ * Whether the page template of a new document shows its title, in a title block or on a cover (ADR
+ * 0144): the template the project's defaults choose, else `page`.
+ */
+export function showsTitle({
+  settings,
+  stylesheet,
+}: Pick<OrderedProject, 'settings' | 'stylesheet'>): boolean {
+  const template = resolvePageTemplate(stylesheet, settings.defaults.pageTemplate);
+  return template !== undefined && hasTitleMatter(template);
 }
 
 const DOCUMENTS_DIR = 'documents';

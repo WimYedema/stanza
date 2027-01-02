@@ -66,7 +66,7 @@ beforeEach(() => {
 describe('Stanza: Adopt Markdown File', () => {
   it('adds the Markdown as a new document and opens it in the Stanza editor', async () => {
     await run();
-    expect(world.files.get(NEW_DOCUMENT)).toContain('# Scope');
+    expect(world.files.get(NEW_DOCUMENT)).toContain('title: "Scope');
     expect(world.commands).toEqual(['vscode.openWith']);
     const [uri, viewType] = world.commandArgs[0] ?? [];
     expect((uri as { path: string }).path).toBe(NEW_DOCUMENT);
@@ -107,7 +107,7 @@ describe('Stanza: Adopt Markdown File', () => {
     world.dialogFolder = MARKDOWN_FILE;
     await run();
     expect(world.files.get('/w/p/keimeno.yaml')).toContain("title: 'p'");
-    expect(world.files.get(NEW_DOCUMENT)).toContain('# Scope');
+    expect(world.files.get(NEW_DOCUMENT)).toContain('title: "Scope');
     expect(world.commands).toEqual(['vscode.openWith']);
     expect(world.errors).toEqual([]);
   });

@@ -1,4 +1,11 @@
-import type { Diagnostic, Document, DocumentMeta } from '@stanza/core';
+import {
+  inlineText,
+  type Block,
+  type Diagnostic,
+  type Document,
+  type DocumentMeta,
+  type HeadingLevel,
+} from '@stanza/core';
 import MarkdownIt from 'markdown-it';
 import { parseDocument as parseYaml } from 'yaml';
 import { splitFrontMatter } from './front-matter.js';
@@ -68,6 +75,19 @@ const CODES: Readonly<Record<string, { severity: 'info' | 'warning'; message: st
   'heading-in-list': {
     severity: 'info',
     message: 'A heading in a list item became a paragraph.',
+  },
+  'title-from-heading': {
+    severity: 'info',
+    message: 'The first heading became the title of the document.',
+  },
+  'title-heading-left-out': {
+    severity: 'info',
+    message:
+      'The first heading was left out of the text, because the page shows the title of the document already.',
+  },
+  'headings-moved-up': {
+    severity: 'info',
+    message: 'The headings under the title went up a level.',
   },
   'reference-links': {
     severity: 'info',
@@ -141,12 +161,53 @@ function readFrontMatter(
   };
 }
 
+/** The text of the heading at level 1 that the blocks start with, or undefined without one. */
+function titleHeading(blocks: readonly Block[]): string | undefined {
+  const [first] = blocks;
+  if (first?.type !== 'heading' || first.level !== 1) return undefined;
+  const text = first.content.map(inlineText).join('').trim();
+  return text === '' ? undefined : text;
+}
+
+/**
+ * The document with its title from its first heading, unless the front matter gave one (ADR 0219).
+ * Where the page shows the title, a heading that repeats it goes, and when it was the only one at
+ * level 1, the headings under it go up a level.
+ */
+function withTitle(document: Document, titleShown: boolean, collect: Collector): Document {
+  const heading = titleHeading(document.blocks);
+  if (heading === undefined) return document;
+  const title = document.meta.title ?? heading;
+  if (document.meta.title === undefined) collect.add('title-from-heading');
+  const meta = { ...document.meta, title };
+  if (!titleShown || title !== heading) return { ...document, meta };
+
+  collect.add('title-heading-left-out');
+  const rest = document.blocks.slice(1);
+  const headings = rest.filter((block) => block.type === 'heading');
+  if (headings.length === 0 || headings.some((block) => block.level === 1)) {
+    return { meta, blocks: rest };
+  }
+  collect.add('headings-moved-up', headings.length);
+  return {
+    meta,
+    blocks: rest.map((block) =>
+      block.type === 'heading' ? { ...block, level: (block.level - 1) as HeadingLevel } : block,
+    ),
+  };
+}
+
+export interface AdoptOptions {
+  /** Whether the page of the new document shows its title, in a title block or on a cover. */
+  readonly titleShown?: boolean;
+}
+
 /**
  * Reads an ordinary Markdown file as a Stanza document (ADR 0060): the dialect reader with
  * reference links switched on, and a report of what the dialect cannot hold. A file that is
  * already a Stanza document is refused.
  */
-export function adoptMarkdown(source: string): AdoptResult {
+export function adoptMarkdown(source: string, options: AdoptOptions = {}): AdoptResult {
   const text = source.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const lines = text.split('\n');
   const collect = new Collector();
@@ -184,5 +245,6 @@ export function adoptMarkdown(source: string): AdoptResult {
   const definitions = Object.keys(env.references ?? {}).map((label) => label.toLowerCase());
   if (definitions.length > 0) collect.add('reference-links', definitions.length, definitions);
 
-  return { ok: true, document: { meta, blocks }, report: collect.report() };
+  const document = withTitle({ meta, blocks }, options.titleShown === true, collect);
+  return { ok: true, document, report: collect.report() };
 }
