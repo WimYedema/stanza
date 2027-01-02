@@ -61,3 +61,33 @@ character-styles:
     expect(found).toMatchObject([{ code: 'style-id-collision' }]);
   });
 });
+
+describe('subscript and superscript (ADR 0213)', () => {
+  const body = 'body' as StyleName;
+  const { stylesheet } = parseStylesheet(`keimeno-format: 1
+paragraph-styles:
+  body: { variants: { strong: { bold: true } } }
+character-styles:
+  superscript: { italic: true }
+`);
+
+  it('are in the character style of the run, which needs no variant', () => {
+    const runs = new RunStyles(stylesheet, new Set(), []);
+    expect(runs.format(body, [{ type: 'subscript' }])).toEqual({ style: 'NormalSubscript' });
+    expect(runs.format(body, [{ type: 'strong' }, { type: 'superscript' }])).toEqual({
+      style: 'NormalStrongSuperscript',
+    });
+    expect(runs.styles()).toMatchObject([
+      { name: 'Normal Strong Superscript', run: { bold: true, superScript: true } },
+      { name: 'Normal Subscript', run: { subScript: true } },
+    ]);
+  });
+
+  it('are told apart from a character style of the same name', () => {
+    const found: Diagnostic[] = [];
+    const runs = new RunStyles(stylesheet, new Set(), found);
+    runs.format(body, [{ type: 'superscript' }]);
+    runs.format(body, [{ type: 'style', name: 'superscript' as StyleName }]);
+    expect(found.map((each) => each.code)).toEqual(['style-id-collision']);
+  });
+});

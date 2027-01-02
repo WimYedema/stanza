@@ -87,6 +87,7 @@ const CODES = {
   'html-unsupported': reading('warning'),
   'image-title-unsupported': reading('warning'),
   'inline-html-unsupported': reading('warning'),
+  'nested-script': reading('warning'),
   'link-title-unsupported': reading('warning'),
   'list-start-unsupported': reading('warning'),
   'break-in-cell': reading('warning'),

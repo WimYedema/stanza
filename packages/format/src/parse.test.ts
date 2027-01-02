@@ -223,6 +223,7 @@ describe('unsupported constructs are reported, not dropped silently', () => {
     ['a hard line break', 'one  \ntwo', ['hard-break-unsupported']],
     ['an image within text', 'See ![alt](pic.png) here', ['image-unsupported']],
     ['an image in a list', '- ![alt](pic.png)', ['figure-not-top-level']],
+    ['one script inside the other', 'a<sup>b<sub>c</sub></sup>', ['nested-script']],
     ['inline HTML', 'a <b>bold</b> b', ['inline-html-unsupported', 'inline-html-unsupported']],
     ['a link title', '[a](https://x.org "title")', ['link-title-unsupported']],
     ['a heading in a list', '- # Heading', ['heading-in-list']],

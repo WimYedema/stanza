@@ -524,11 +524,11 @@ describe('folding when narrow', () => {
   });
 
   it('folds the rarest actions first, then the insert group, never the block list and the marks', () => {
-    // 1 + 4 + 4 + 3 + 1 + 1 controls: 14.
-    layOut(13 * 60);
+    // 1 + 5 + 4 + 3 + 1 + 1 controls: 15.
+    layOut(14 * 60);
     shown.fit();
     expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'more']);
-    layOut(9 * 60);
+    layOut(10 * 60);
     shown.fit();
     expect(visible()).toEqual(['block', 'marks', 'insert-menu', 'more']);
     layOut(100);
@@ -540,7 +540,7 @@ describe('folding when narrow', () => {
   });
 
   it('offers what folded in the Insert and More menus', () => {
-    layOut(9 * 60);
+    layOut(10 * 60);
     shown.fit();
     expect(menuOf(toolbar, 'Insert').map(labelOf)).toEqual([
       'Empty table',
@@ -573,7 +573,7 @@ describe('folding when narrow', () => {
       'middle',
     );
     shown.addGroup({ name: 'inspector', title: 'Inspector', element: inspector }, 'end');
-    layOut(15 * 60);
+    layOut(16 * 60);
     shown.fit();
     expect(visible()).toEqual(['block', 'marks', 'lists', 'insert', 'app', 'inspector', 'more']);
     layOut(100);
@@ -818,37 +818,44 @@ describe('the labels of styles', () => {
   });
 });
 
-describe('the Character style menu (ADR 0167)', () => {
-  it('stands after Link, and lists the character styles, each on or off', () => {
+describe('the Aa menu (ADRs 0167, 0213)', () => {
+  it('stands after Link, and lists the scripts and the character styles, each on or off', () => {
     editor.setPosition({ block: 1, offset: 2 });
     shown.refresh();
     const marks = [...toolbar.querySelectorAll<HTMLButtonElement>('[data-group="marks"] button')];
     expect(marks.map((b) => b.textContent).slice(-2)).toEqual(['Link', 'Aa ▾']);
-    expect(button('Character style').title).toBe('Character style: apply one to the selection');
-    const entries = menuOf(toolbar, 'Character style');
-    expect(entries.map(labelOf)).toEqual(['marker', 'muted']);
-    expect(entries.map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'false']);
+    expect(button('More marks').title).toBe(
+      'Subscript, superscript and the character styles of the stylesheet',
+    );
+    const entries = menuOf(toolbar, 'More marks');
+    expect(entries.map(labelOf)).toEqual(['Subscript', 'Superscript', 'marker', 'muted']);
+    expect(entries.map((item) => item.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'false',
+      'false',
+      'false',
+    ]);
   });
 
   it('applies a character style to the selection, and shows it on', () => {
     editor.setPosition({ block: 1, offset: 6 });
     editor.selectAt(editor.getPosition().block);
     shown.refresh();
-    entry(menuOf(toolbar, 'Character style'), 'marker').click();
+    entry(menuOf(toolbar, 'More marks'), 'marker').click();
     expect(answered).toHaveBeenCalledWith(
       { type: 'toggle-character-style', style: 'marker' },
       expect.anything(),
     );
   });
 
-  it('is not there when the stylesheet has no character styles', () => {
+  it('has the scripts alone when the stylesheet has no character styles', () => {
     editor.setStylesheet(
       parseStylesheet(
         STYLES_TEXT.replace(/character-styles:[\s\S]*?\n\ntable-styles:/u, 'table-styles:'),
       ).stylesheet,
     );
     shown.refresh();
-    expect(button('Character style').hidden).toBe(true);
+    expect(menuOf(toolbar, 'More marks').map(labelOf)).toEqual(['Subscript', 'Superscript']);
   });
 });
 

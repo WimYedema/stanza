@@ -117,8 +117,11 @@ Hint: paragraphs with several spaces or tabs between parts, in the same columns,
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
 H₂O, m² and x¹ are content, not style: they must survive without a stylesheet, so they are marks of the dialect and need an ADR on their syntax, since Markdown has none: `<sup>`, or a form such as `^2^`. Split from B-348, where the product owner asked for them on 22-12-2026. Proposed on 25-12-2026.
+
+Design: an author who types H₂O or m² needs it now and then, so it is one click away and has a key. The menu Aa after Link is always there and starts with Subscript and Superscript, each with its key and pressed when it is on; the character styles of the stylesheet follow under the heading "Character styles". The tooltip of the menu is "Subscript, superscript and the character styles of the stylesheet", and a screen reader hears "More marks". Ctrl+Shift+, and Ctrl+Shift+. work in the text, in a cell and in a caption; choosing one takes the other off. In a code block both are disabled, with "Code blocks take no marks." The First band of the inspector shows "Subscript: on" with its key while the cursor is in it. Every style offers them, so there is no Declare variant. The file gets `<sub>` or `<sup>` (ADR 0213). Principles 1, 5, 10 and 15.
 
 <!-- keimeno: #72wfsnyq2t -->
 ### B-346: Word import: the habits in the report

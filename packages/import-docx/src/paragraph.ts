@@ -1,6 +1,6 @@
 import { MAX_TOC_DEPTH, type Mark, type Inline, type Paragraph, type Text } from '@stanza/core';
 import type { ImportContext } from './context.js';
-import { isMonospace, toggleOf } from './styles.js';
+import { isMonospace, scriptOf, toggleOf } from './styles.js';
 import { childOf, descendantsOf, elementsOf, plainText, type XmlElement } from './xml.js';
 
 export interface ParagraphContent {
@@ -36,6 +36,7 @@ const READ_OR_NEUTRAL_RUN_PROPERTIES = new Set([
   'bCs',
   'i',
   'iCs',
+  'vertAlign',
   'lang',
   'noProof',
   'webHidden',
@@ -186,6 +187,7 @@ function readRun(run: XmlElement, link: string | undefined, ctx: ImportContext, 
   const style = ctx.styles.runStyle(childOf(properties, 'rStyle')?.attrs['val']);
   const bold = toggleOf(properties, 'b') ?? style.bold ?? false;
   const italic = toggleOf(properties, 'i') ?? style.italic ?? false;
+  const script = scriptOf(properties) ?? style.script ?? 'baseline';
   const fontIsMonospace = isMonospace(properties);
   const code = fontIsMonospace ?? style.monospace ?? false;
   const direct = elementsOf(properties).some(
@@ -202,6 +204,7 @@ function readRun(run: XmlElement, link: string | undefined, ctx: ImportContext, 
     const marks: Mark[] = [];
     if (bold) marks.push({ type: 'strong' });
     if (italic) marks.push({ type: 'emphasis' });
+    if (script !== 'baseline') marks.push({ type: script });
     if (code) marks.push({ type: 'code' });
     const href = link ?? linkOfFields(ctx);
     if (href !== undefined) marks.push({ type: 'link', href });

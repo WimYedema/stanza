@@ -14,6 +14,7 @@ import {
   rowLook,
   validateStylesheet,
   LEAD_IN,
+  SCRIPT_MARKS,
   VARIANT_MARKS,
   type ColorValue,
   type Diagnostic,
@@ -600,6 +601,17 @@ class Compiler {
           ['margin', '0'],
           ['padding', '0'],
         ]),
+      ),
+      // Raised and lowered text as Word draws it, which leaves the height of the line alone (ADR 0213).
+      ...SCRIPT_MARKS.map((mark) =>
+        this.rule(
+          [`.${markClass(mark)}`],
+          new Map([
+            ['font-size', '0.65em'],
+            ['line-height', '0'],
+            ['vertical-align', mark === 'subscript' ? 'sub' : 'super'],
+          ]),
+        ),
       ),
       // A browser draws an `hr` as an inset line; a break draws only what its style says.
       this.rule(

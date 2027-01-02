@@ -538,6 +538,15 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       );
       list.append(item);
     }
+    if (context.script !== undefined) {
+      const subscript = context.script === 'subscript';
+      const item = el('li');
+      item.append(
+        el('span', 'term', subscript ? 'Subscript' : 'Superscript'),
+        el('span', 'value on', `on · ${subscript ? 'Ctrl+Shift+,' : 'Ctrl+Shift+.'}`),
+      );
+      list.append(item);
+    }
     for (const name of context.available.character) {
       const on = context.characterStyles.includes(name);
       const shown = context.labels.character.get(name) ?? name;

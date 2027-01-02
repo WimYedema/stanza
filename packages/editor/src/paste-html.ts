@@ -194,6 +194,10 @@ export function normalizePastedHtml(
       else wrap(from, into, 'em');
       return;
     }
+    if (tag === 'sub' || tag === 'sup') {
+      wrap(from, into, tag);
+      return;
+    }
     if (tag === 'hr' || (tag === 'div' && from.hasAttribute(BREAK_ATTRIBUTE))) {
       // A break, copied from the editor or from a page (ADR 0129); a cell holds none (ADR 0117).
       if (intoCell || from.parentElement?.closest('td, th') != null) return;
@@ -286,12 +290,15 @@ export function normalizePastedHtml(
       });
       return;
     }
-    // Anything else is only a wrapper. Bold and italic written as styles are marks.
+    // Anything else is only a wrapper. Bold, italic and a script written as styles are marks.
     const weight = declared(from, 'font-weight');
     const italic = declared(from, 'font-style');
+    const script = declared(from, 'vertical-align');
     const marks = [
       ...(weight !== undefined && isBold(weight) ? ['strong'] : []),
       ...(italic !== undefined && isItalic(italic) ? ['em'] : []),
+      // Google Docs writes superscript this way; a cell may have `top` or `middle`.
+      ...(script === 'super' ? ['sup'] : script === 'sub' ? ['sub'] : []),
     ];
     let target = into;
     for (const mark of marks) {

@@ -25,6 +25,8 @@ import {
   resolveLink,
   type HeadingRecords,
   type LinkSchemes,
+  SCRIPT_MARKS,
+  type ScriptMarkName,
 } from '@stanza/core';
 import { Plugin } from '@tiptap/pm/state';
 
@@ -741,6 +743,17 @@ const Emphasis = Mark.create({
   renderHTML: () => ['em', { class: markClass('emphasis') }, 0],
 });
 
+/** Subscript and superscript exclude each other (ADR 0213). */
+const scriptMark = (name: ScriptMarkName, tag: string) =>
+  Mark.create({
+    name,
+    excludes: SCRIPT_MARKS.join(' '),
+    parseHTML: () => [{ tag }],
+    renderHTML: () => [tag, { class: markClass(name) }, 0],
+  });
+const Subscript = scriptMark('subscript', 'sub');
+const Superscript = scriptMark('superscript', 'sup');
+
 const Code = Mark.create({
   name: 'code',
   parseHTML: () => [{ tag: 'code' }],
@@ -809,6 +822,8 @@ export function schemaExtensions(
     CharacterStyle,
     Strong,
     Emphasis,
+    Subscript,
+    Superscript,
     Code,
   ];
 }

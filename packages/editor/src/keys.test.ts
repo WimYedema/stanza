@@ -89,6 +89,25 @@ describe('the keys of the editor', () => {
     expect(marked?.marks?.map((mark) => mark.type)).toEqual(['strong', 'emphasis', 'code']);
   });
 
+  it('makes subscript with Mod-Shift-, and superscript with Mod-Shift-., in any style, one at a time', () => {
+    const current = open(paragraph('Some text', { style: 'plain' }));
+    current.commands.setTextSelection({
+      from: positionOf(current, 'text'),
+      to: positionOf(current, 'text') + 4,
+    });
+    const marks = () =>
+      runsOf(current)
+        .find((node) => node.text === 'text')
+        ?.marks?.map((mark) => mark.type);
+    press('<', { ctrlKey: true, shiftKey: true, keyCode: 188 });
+    expect(marks()).toEqual(['subscript']);
+    press('>', { ctrlKey: true, shiftKey: true, keyCode: 190 });
+    expect(marks()).toEqual(['superscript']);
+    press('>', { ctrlKey: true, shiftKey: true, keyCode: 190 });
+    expect(runsOf(current)).toHaveLength(1);
+    expect(notices).toEqual([]);
+  });
+
   it('swallows a mark that the style does not allow, and says why', () => {
     const current = open(paragraph('Some text', { style: 'plain' }));
     current.commands.setTextSelection({

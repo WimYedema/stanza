@@ -308,6 +308,10 @@ function opener(mark: Mark, html: boolean): string {
       return html ? '<strong>' : '**';
     case 'emphasis':
       return html ? '<em>' : '*';
+    case 'subscript':
+      return '<sub>';
+    case 'superscript':
+      return '<sup>';
     case 'code':
       return '';
   }
@@ -323,6 +327,10 @@ function closer(mark: Mark, html: boolean): string {
       return html ? '</strong>' : '**';
     case 'emphasis':
       return html ? '</em>' : '*';
+    case 'subscript':
+      return '</sub>';
+    case 'superscript':
+      return '</sup>';
     case 'code':
       return '';
   }

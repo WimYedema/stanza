@@ -294,7 +294,7 @@ export interface PropertyReference {
 export const inlineText = (inline: Inline): string =>
   inline.type === 'text' ? inline.text : inline.label;
 
-export type Mark = StrongMark | EmphasisMark | CodeMark | LinkMark | StyleMark;
+export type Mark = StrongMark | EmphasisMark | CodeMark | LinkMark | StyleMark | ScriptMark;
 
 export interface StrongMark {
   readonly type: 'strong';
@@ -312,6 +312,20 @@ export interface LinkMark {
   readonly type: 'link';
   readonly href: string;
 }
+
+/**
+ * The place of text against the line: the 2 of H₂O and of m² (ADR 0213). It is part of what the
+ * text says, so no stylesheet offers, refuses or changes it, and text is at most one of the two.
+ */
+export const SCRIPT_MARKS = ['subscript', 'superscript'] as const;
+export type ScriptMarkName = (typeof SCRIPT_MARKS)[number];
+
+export interface ScriptMark {
+  readonly type: ScriptMarkName;
+}
+
+export const isScriptMark = (type: string): type is ScriptMarkName =>
+  (SCRIPT_MARKS as readonly string[]).includes(type);
 
 /** A character style such as a status marker. */
 export interface StyleMark {

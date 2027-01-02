@@ -26,6 +26,7 @@ import {
   type Stylesheet,
   type TitleHintContext,
   type TypedListItem,
+  isScriptMark,
 } from '@stanza/core';
 import { captionOwners, captionPositions } from './captions.js';
 import { blockStarts, diffBlocks } from './change-marks.js';
@@ -106,7 +107,9 @@ export function hintKey(kind: HintKind | `${HintKind}@${string}`, node: EditorNo
 
 function markOf(mark: EditorNode['marks'][number]): Mark | undefined {
   const name = mark.type.name;
-  if (name === 'strong' || name === 'emphasis' || name === 'code') return { type: name };
+  if (name === 'strong' || name === 'emphasis' || name === 'code' || isScriptMark(name)) {
+    return { type: name };
+  }
   const href: unknown = mark.attrs['href'];
   if (name === 'link' && typeof href === 'string') return { type: 'link', href };
   return undefined;

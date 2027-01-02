@@ -1,4 +1,4 @@
-import { NOTE_KINDS, type Mark, type NoteKind } from './document.js';
+import { NOTE_KINDS, isScriptMark, type Mark, type NoteKind } from './document.js';
 import { isStyleName, type StyleName } from './style-name.js';
 import {
   BUILT_IN_BREAK_STYLE,
@@ -362,8 +362,9 @@ export function resolveCellStyle(
   };
 }
 
-function isVariantMark(type: Mark['type']): type is VariantMark {
-  return type !== 'style';
+/** Whether a paragraph style decides about a mark; character styles and scripts are always allowed. */
+export function isVariantMark(type: Mark['type']): type is VariantMark {
+  return type !== 'style' && !isScriptMark(type);
 }
 
 /** Whether a paragraph style offers a mark. The editor must refuse a mark that is not allowed. */

@@ -38,6 +38,8 @@ export type {
   MetaValue,
   Paragraph,
   StanzaBlock,
+  ScriptMark,
+  ScriptMarkName,
   StrongMark,
   StyleMark,
   Table,
@@ -49,7 +51,7 @@ export type {
   TableGroups,
   Text,
 } from './document.js';
-export { NOTE_KINDS, inlineText, isDiagram } from './document.js';
+export { NOTE_KINDS, SCRIPT_MARKS, inlineText, isDiagram, isScriptMark } from './document.js';
 export { documentInlines, hasNumberReference } from './inlines.js';
 export { normalizeDocument, normalizeInlines, tidyBreaks } from './normalize.js';
 export {

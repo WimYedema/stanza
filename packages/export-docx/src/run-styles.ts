@@ -1,6 +1,8 @@
 import {
   LEAD_IN,
+  SCRIPT_MARKS,
   VARIANT_MARKS,
+  isScriptMark,
   resolveParagraphStyle,
   resolveTextProps,
   type Diagnostic,
@@ -29,7 +31,7 @@ interface Canonical {
 const titleCase = (name: string): string => name.split('-').map(capitalized).join(' ');
 
 /**
- * Variant marks in the canonical order, then character styles by name; links lose their target. A
+ * Variant marks in the canonical order, then subscript or superscript, then character styles by name; links lose their target. A
  * character style is shown by its label, when it has one. In a lead-in (ADR 0189) strong is named
  * as the lead-in.
  */
@@ -39,6 +41,7 @@ function canonicalMarks(
   inLeadIn: boolean,
 ): Canonical {
   const variants = VARIANT_MARKS.filter((kind) => marks.some((mark) => mark.type === kind));
+  const scripts = SCRIPT_MARKS.filter((kind) => marks.some((mark) => mark.type === kind));
   const styles = [
     ...new Set(marks.flatMap((mark) => (mark.type === 'style' ? [mark.name] : []))),
   ].sort();
@@ -46,15 +49,17 @@ function canonicalMarks(
     ...variants.map((kind): Mark =>
       kind === 'link' ? { type: 'link', href: '' } : { type: kind },
     ),
+    ...scripts.map((type): Mark => ({ type })),
     ...styles.map((name): Mark => ({ type: 'style', name })),
   ];
   const variantNames = variants.map((kind) => (kind === 'strong' && inLeadIn ? LEAD_IN : kind));
-  const names: readonly string[] = [...variantNames, ...styles];
+  const names: readonly string[] = [...variantNames, ...scripts, ...styles];
   return {
     marks: canonical,
     segments: names.map((name) => name.split('-').map(capitalized).join('')),
     displayNames: [
       ...variantNames.map(titleCase),
+      ...scripts.map(titleCase),
       ...styles.map((name) => labelOf(name) ?? titleCase(name)),
     ],
   };
@@ -148,12 +153,20 @@ export class RunStyles {
 
     const tokens = this.stylesheet.tokens;
     const base = runProps(tokens, { ...paragraph.text, ...context?.base });
-    const { style, direct } = splitToggles(different(runProps(tokens, full), base), base);
+    const { style: look, direct } = splitToggles(different(runProps(tokens, full), base), base);
+    // Word's own raised or lowered text (ADR 0213), in the character style as all else of the run.
+    const style: IRunStylePropertiesOptions = {
+      ...look,
+      ...(marks.some((mark) => mark.type === 'subscript') ? { subScript: true } : {}),
+      ...(marks.some((mark) => mark.type === 'superscript') ? { superScript: true } : {}),
+    };
     if (Object.keys(style).length === 0) return direct;
 
     const id = wordStyleId(paragraphStyle) + (context?.id ?? '') + canonical.segments.join('');
-    // A character style named `lead-in` has the words of a lead-in, and is not the same look.
-    const key = `${paragraphStyle}|${context?.id ?? ''}|${leadIn ? 'lead-in' : ''}|${canonical.segments.join('|')}`;
+    // A character style named `lead-in` has the words of a lead-in, and is not the same look; one
+    // named `superscript` is not the mark either.
+    const script = marks.find((mark) => isScriptMark(mark.type))?.type ?? '';
+    const key = `${paragraphStyle}|${context?.id ?? ''}|${leadIn ? 'lead-in' : ''}|${script}|${canonical.segments.join('|')}`;
     const existing = this.generated.get(id);
     if (existing === undefined) {
       if (this.declaredIds.has(id)) this.collision(id, paragraphStyle);

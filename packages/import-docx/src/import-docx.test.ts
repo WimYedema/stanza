@@ -350,6 +350,31 @@ describe('marks', () => {
     expect(codes(parts)).not.toContain('direct-formatting');
   });
 
+  it('reads subscript and superscript, from the run or its character style (ADR 0213)', () => {
+    const raised = '<w:vertAlign w:val="superscript"/>';
+    const styles =
+      '<w:style w:type="character" w:styleId="Up"><w:name w:val="Up"/><w:rPr>' +
+      `${raised}</w:rPr></w:style>`;
+    const body = para(
+      run('H') +
+        run('2', '<w:vertAlign w:val="subscript"/>') +
+        run('O m') +
+        run('2', raised) +
+        run('3', '<w:rStyle w:val="Up"/>') +
+        run(' x', '<w:rStyle w:val="Up"/><w:vertAlign w:val="baseline"/>'),
+    );
+    expect(imported({ styles, body }).document.blocks[0]).toMatchObject({
+      content: [
+        { text: 'H', marks: [] },
+        { text: '2', marks: [{ type: 'subscript' }] },
+        { text: 'O m', marks: [] },
+        { text: '23', marks: [{ type: 'superscript' }] },
+        { text: ' x', marks: [] },
+      ],
+    });
+    expect(codes({ styles, body })).not.toContain('direct-formatting');
+  });
+
   it('counts another font as direct formatting', () => {
     const body = para(run('serif', '<w:rFonts w:ascii="Georgia"/>'));
     expect(diagnostic({ body }, 'direct-formatting')?.count).toBe(1);

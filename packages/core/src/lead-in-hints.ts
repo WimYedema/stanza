@@ -8,7 +8,7 @@ import { inlineText, type Block, type Inline, type List } from './document.js';
 import type { Hint } from './hints.js';
 import { hasLeadIn, leadInRuns } from './lead-in.js';
 import type { StyleName } from './style-name.js';
-import { resolveParagraphStyle, styleLineage } from './style-resolution.js';
+import { isVariantMark, resolveParagraphStyle, styleLineage } from './style-resolution.js';
 import type { Stylesheet } from './stylesheet.js';
 
 const LISTS: readonly StyleName[] = Object.values(LIST_STYLES);
@@ -45,7 +45,7 @@ function takes(
   return content.every((run, index) =>
     run.marks.every(
       (mark) =>
-        mark.type === 'style' ||
+        !isVariantMark(mark.type) ||
         variants[mark.type] !== undefined ||
         (mark.type === 'strong' && index < leadIn),
     ),

@@ -37,6 +37,7 @@ import {
   noteStyles,
   resolveTableStyle,
   type ResolvedParagraphStyle,
+  isVariantMark,
 } from './style-resolution.js';
 import { LEAD_IN, RESERVED_TABLE_STYLE, type Stylesheet } from './stylesheet.js';
 import { holdsRecords } from './table-rows.js';
@@ -198,6 +199,7 @@ export function validateDocument(
             );
           }
         } else if (
+          isVariantMark(mark.type) &&
           resolvedStyle !== undefined &&
           resolvedStyle.variants[mark.type] === undefined &&
           !(mark.type === 'strong' && index < leadIn) &&
