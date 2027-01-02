@@ -22,6 +22,8 @@ import { checkProperties, projectProperties } from './properties.js';
 import {
   LEGACY_FORMAT_CODE,
   LEGACY_FORMAT_MESSAGE,
+  NEWER_FORMAT_CODE,
+  newerFormatIn,
   checkParsedDocument,
   parseDocument,
   parseStylesheet,
@@ -338,6 +340,16 @@ export async function loadProject(
     diagnostics.push(...inFile(path, checkDocumentViews(document, views, stylesheet.values)));
     // Their written rows are what they give now (ADR 0120).
     diagnostics.push(...inFile(path, checkWrittenViews(document, path, views, stylesheet.values)));
+  }
+  // Of a document of a newer Stanza only that is said: the rest was read by guessing (ADR 0209).
+  const newer = new Set(
+    texts.flatMap(({ path, parsed }) =>
+      newerFormatIn(parsed.diagnostics) === undefined ? [] : [path],
+    ),
+  );
+  if (newer.size > 0) {
+    const kept = diagnostics.filter((d) => !newer.has(d.file) || d.code === NEWER_FORMAT_CODE);
+    diagnostics.splice(0, diagnostics.length, ...kept);
   }
   const outline =
     settings.documents ?? paths.map((path): OutlineEntry => ({ kind: 'document', path }));

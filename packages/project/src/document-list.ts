@@ -1,4 +1,9 @@
-import { editDocumentList, parseProject, type DocumentListEdit } from '@stanza/format';
+import {
+  editDocumentList,
+  newerFormatIn,
+  parseProject,
+  type DocumentListEdit,
+} from '@stanza/format';
 import { findDocuments, PROJECT_FILE } from './files.js';
 import type { ProjectStorage } from './storage.js';
 import { readTypeFiles } from './type-files.js';
@@ -16,6 +21,8 @@ export async function planDocumentAppend(
   const before = await storage.readText(PROJECT_FILE);
   const { types } = await readTypeFiles(storage);
   const parsed = parseProject(before, { types });
+  const newer = newerFormatIn(parsed.diagnostics);
+  if (newer !== undefined) throw new Error(newer.message);
   if (parsed.diagnostics.some((d) => d.severity === 'error')) {
     throw new Error('Fix the errors in keimeno.yaml before adding a document.');
   }

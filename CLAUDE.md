@@ -19,6 +19,7 @@ Stanza is a VS Code editor and toolchain for documents in a Markdown dialect, wi
 
 ## Documentation
 
+- `docs/documents/keimeno-format.k.md` describes the file format, Keimeno, as it is now (ADR 0208). A change to the format changes it too: its examples and its tables of keys are tests (`packages/project/src/format-description.test.ts`).
 - `node scripts/docs.mjs B-277` prints a backlog item with what it depends on and the ADRs that name it; `node scripts/docs.mjs 0126` an ADR with what it refines and what refines it, transitively (`--full` for their text); `node scripts/docs.mjs --find words` searches titles and summaries. Use it before reading the backlog or the index.
 - Change the backlog, the tasks and the fields of an ADR with `node packages/cli/dist/main.js records set <set> <key> docs field=value`, and add to them with `records new <set> docs field=value`; the sets are `backlog`, `tasks`, `adrs` and `acceptance-tests`. `--text-file -` takes the text from standard input, and a new item needs `--into documents/backlog.k.md`. A value that does not fit is reported and nothing is written. `records list` filters and sorts, as in `records list backlog docs --filter release=0.8.0`.
 - `docs/documents/adr-index.k.md` lists the ADRs per topic as views, drawn in the editor and not written into the file (ADR 0150); on the command line use `scripts/docs.mjs`. Later ADRs refine earlier ones; follow the chain.

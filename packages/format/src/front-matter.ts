@@ -14,6 +14,13 @@ export const FIGURE_FORMAT_VERSION = 2;
  */
 export const DOCUMENT_FORMAT_VERSION = 3;
 
+/**
+ * The newest format of `keimeno.yaml`, which counts for the record types in `types/` too, and that of
+ * a stylesheet (ADR 0209). A setting that an older Stanza does not know raises it.
+ */
+export const PROJECT_FORMAT_VERSION = 1;
+export const STYLESHEET_FORMAT_VERSION = 1;
+
 const KEBAB_CASE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const HARDCODED_KEYS = new Set([
   'keimeno-format',

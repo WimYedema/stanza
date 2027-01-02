@@ -60,10 +60,19 @@ describe('front matter', () => {
     expect(result.formatVersion).toBeUndefined();
   });
 
-  it('reports an unsupported format version', () => {
-    const result = parseDocument('---\nkeimeno-format: 4\n---\n');
-    expect(result.diagnostics.map((d) => d.code)).toEqual(['format-version-unsupported']);
+  it('says only that a document is of a newer Stanza, and keeps its blocks (ADR 0209)', () => {
+    const result = parseDocument(
+      '---\nkeimeno-format: 4\n---\n\n<!-- keimeno: #aaaaaaaaaa later="x" -->\n# One\n\n<div>x</div>\n',
+    );
+    expect(result.diagnostics.map((d) => d.code)).toEqual(['newer-format']);
+    expect(result.diagnostics[0]?.message).toContain('in format 4, and this version reads up to');
     expect(result.formatVersion).toBe(4);
+    expect(result.document.blocks[0]).toMatchObject({ id: 'aaaaaaaaaa' });
+  });
+
+  it('reports a format below the first', () => {
+    const result = parseDocument('---\nkeimeno-format: 0\n---\n');
+    expect(result.diagnostics.map((d) => d.code)).toEqual(['format-version-unsupported']);
   });
 
   it('reads format 2, which documents with a figure use (ADR 0102)', () => {
@@ -214,6 +223,7 @@ describe('unsupported constructs are reported, not dropped silently', () => {
     ['a hard line break', 'one  \ntwo', ['hard-break-unsupported']],
     ['an image within text', 'See ![alt](pic.png) here', ['image-unsupported']],
     ['an image in a list', '- ![alt](pic.png)', ['figure-not-top-level']],
+    ['one script inside the other', 'a<sup>b<sub>c</sub></sup>', ['nested-script']],
     ['inline HTML', 'a <b>bold</b> b', ['inline-html-unsupported', 'inline-html-unsupported']],
     ['a link title', '[a](https://x.org "title")', ['link-title-unsupported']],
     ['a heading in a list', '- # Heading', ['heading-in-list']],

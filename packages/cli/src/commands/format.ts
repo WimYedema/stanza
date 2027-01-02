@@ -52,7 +52,10 @@ export async function formatCommand(
     const moved = `${plural(stylesheet.moved, 'value')} to tokens, ${plural(stylesheet.added, 'token')} added`;
     io.stdout(`${word} ${stylesheet.path ?? ''} (${moved})\n`);
   }
-  io.stdout(stylesheet === undefined ? '' : stylesheet.diagnostics.map(formatDiagnostic).join(''));
+  // A project of a newer Stanza stops both, and is said once (ADR 0209).
+  const said = new Set(result.diagnostics.map(formatDiagnostic));
+  const problems = (stylesheet?.diagnostics ?? []).map(formatDiagnostic);
+  io.stdout(problems.filter((line) => !said.has(line)).join(''));
   for (const file of result.files) {
     if (file.status !== 'changed') continue;
     // With --check, an owned data file that is not in normal form is a diagnostic below.

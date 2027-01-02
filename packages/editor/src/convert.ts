@@ -299,6 +299,8 @@ class Reader {
     switch (name) {
       case 'strong':
       case 'emphasis':
+      case 'subscript':
+      case 'superscript':
       case 'code':
         return { type: name };
       case 'link':

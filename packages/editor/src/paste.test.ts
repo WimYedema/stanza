@@ -65,6 +65,14 @@ describe('normalizePastedHtml', () => {
     expect(clean('<p><i style="font-style:normal">a</i><em>b</em></p>')).toBe('<p>a<em>b</em></p>');
   });
 
+  it('keeps subscript and superscript, also written as styles (ADR 0213)', () => {
+    expect(
+      clean(
+        '<p>H<sub class="x">2</sub>O m<span style="font-size:0.6em;vertical-align:super">2</span><span style="vertical-align:baseline">.</span></p>',
+      ),
+    ).toBe('<p>H<sub>2</sub>O m<sup>2</sup>.</p>');
+  });
+
   it('removes scripts, styles, images, frames and every attribute', () => {
     const html =
       '<p class="x" id="k7m2q9x4zb" style="color:red" onclick="alert(1)">Hi<script>alert(1)</script><img src=x onerror=alert(1)><iframe src="https://evil.example"></iframe><style>p{color:red}</style></p>';

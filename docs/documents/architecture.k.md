@@ -154,7 +154,7 @@ project-root/
     logo.png
 ```
 
-Documents are `.k.md` files in the Markdown dialect of ADR 0001: GitHub Flavored Markdown with YAML front matter, annotation comments carrying IDs, styles and options, and spans for character styles. The project file and the stylesheet format are decided in the backlog items on the metadata model and the typed stylesheet.
+[The Keimeno format](keimeno-format.k.md) describes the files for those who write or read them. Documents are `.k.md` files in the Markdown dialect of ADR 0001: GitHub Flavored Markdown with YAML front matter, annotation comments carrying IDs, styles and options, and spans for character styles. The project file and the stylesheet format are decided in the backlog items on the metadata model and the typed stylesheet.
 
 Requirements:
 

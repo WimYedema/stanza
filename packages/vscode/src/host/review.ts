@@ -1,4 +1,4 @@
-import { parseDocument, serializeDocument } from '@stanza/format';
+import { newerFormatIn, parseDocument, serializeDocument } from '@stanza/format';
 import type { Reason } from '../shared/protocol.js';
 
 /** The text of a document as the editor sees it: with `\n`, whatever line ending the file has. */
@@ -14,6 +14,8 @@ export type Review =
       readonly formatted?: string;
       /** The file does not say that it is in the Keimeno format: another tool may own it (ADR 0208). */
       readonly foreign?: true;
+      /** The file is of a newer Stanza (ADR 0209). */
+      readonly newer?: true;
     };
 
 /** What the parser reports when a file does not name its format. */
@@ -44,6 +46,7 @@ export function reviewText(text: string): Review {
   if (parsed.diagnostics.length > 0) {
     return {
       ok: false,
+      ...(newerFormatIn(parsed.diagnostics) === undefined ? {} : { newer: true as const }),
       reasons: parsed.diagnostics.map((diagnostic) => ({
         message: diagnostic.message,
         ...(diagnostic.line !== undefined ? { line: diagnostic.line } : {}),

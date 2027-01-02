@@ -27,6 +27,7 @@ import {
   type Mark,
   type TableCell,
   parsePropertyAtom,
+  isScriptMark,
 } from '@stanza/core';
 import MarkdownIt, { type Token } from 'markdown-it';
 import { parseAnnotation, type Annotation } from './annotation.js';
@@ -37,6 +38,7 @@ import {
   splitFrontMatter,
 } from './front-matter.js';
 import { LEGACY_FORMAT_CODE } from './legacy.js';
+import { NEWER_FORMAT_CODE, newerFormatMessage } from './newer-format.js';
 
 export interface ParseResult {
   readonly document: Document;
@@ -108,20 +110,28 @@ export function parseDocument(source: string): ParseResult {
       });
     }
   }
-  if (
-    formatVersion !== undefined &&
-    (formatVersion < FORMAT_VERSION || formatVersion > DOCUMENT_FORMAT_VERSION)
-  ) {
+  if (formatVersion !== undefined && formatVersion < FORMAT_VERSION) {
     diagnostics.push({
       severity: 'error',
       code: 'format-version-unsupported',
-      message: `Format version ${String(formatVersion)} is not supported (expected ${String(FORMAT_VERSION)} to ${String(DOCUMENT_FORMAT_VERSION)}).`,
+      message: `There is no format ${String(formatVersion)}; the first is ${String(FORMAT_VERSION)}.`,
       line: 1,
     });
   }
 
   const body = lines.slice(lineCount).join('\n');
   const blocks = parseMarkdownBlocks(body, markdown, {}, lineCount, diagnostics);
+  if (formatVersion !== undefined && formatVersion > DOCUMENT_FORMAT_VERSION) {
+    // The blocks are kept, so that references to them are still found; what this version does not
+    // know in them is no problem of the document (ADR 0209).
+    const newer: Diagnostic = {
+      severity: 'error',
+      code: NEWER_FORMAT_CODE,
+      message: newerFormatMessage(formatVersion, DOCUMENT_FORMAT_VERSION),
+      line: 1,
+    };
+    return { document: { meta, blocks }, diagnostics: [newer], formatVersion };
+  }
   return { document: { meta, blocks }, diagnostics, formatVersion };
 }
 
@@ -963,15 +973,22 @@ function inlineRuns(
   return normalizeInlines(runs);
 }
 
-/** `<strong>` and `<em>` are how the serializer writes emphasis that `*` delimiters cannot express. */
+/**
+ * `<strong>` and `<em>` are how the serializer writes emphasis that `*` delimiters cannot express;
+ * `<sub>` and `<sup>` are the one form of subscript and superscript (ADR 0213).
+ */
 const MARK_TAGS: Record<string, { open: Mark; type: Mark['type'] } | undefined> = {
   '<strong>': { open: { type: 'strong' }, type: 'strong' },
   '<em>': { open: { type: 'emphasis' }, type: 'emphasis' },
+  '<sub>': { open: { type: 'subscript' }, type: 'subscript' },
+  '<sup>': { open: { type: 'superscript' }, type: 'superscript' },
 };
 const CLOSING_TAGS: Record<string, Mark['type'] | undefined> = {
   '</span>': 'style',
   '</strong>': 'strong',
   '</em>': 'emphasis',
+  '</sub>': 'subscript',
+  '</sup>': 'superscript',
 };
 
 function inlineHtml(state: State, child: Token, block: Token, marks: Mark[]): void {
@@ -980,6 +997,18 @@ function inlineHtml(state: State, child: Token, block: Token, marks: Mark[]): vo
   const closing = CLOSING_TAGS[child.content];
   if (open !== undefined && isStyleName(open)) {
     marks.push({ type: 'style', name: open });
+  } else if (
+    tag !== undefined &&
+    isScriptMark(tag.type) &&
+    marks.some((mark) => isScriptMark(mark.type) && mark.type !== tag.type)
+  ) {
+    report(
+      state,
+      'warning',
+      'nested-script',
+      `Text is subscript or superscript, not one inside the other; the inner ${child.content} is dropped.`,
+      block,
+    );
   } else if (tag !== undefined) {
     marks.push(tag.open);
   } else if (closing !== undefined) {

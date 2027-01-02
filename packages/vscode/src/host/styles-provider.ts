@@ -25,6 +25,7 @@ import {
   applyCoverPreset,
   placeTitle,
   paragraphStyleValue,
+  newerFormatIn,
   parseStylesheet,
   setBlock,
   setProperty,
@@ -980,6 +981,15 @@ class StylesSession {
         type: 'refused',
         title: 'This file is not the stylesheet of its project',
         reasons: [{ message: `The stylesheet of the project is ${found.path}.` }],
+      });
+      return;
+    }
+    const newer = newerFormatIn(parseStylesheet(this.text()).diagnostics);
+    if (newer !== undefined) {
+      await this.post({
+        type: 'refused',
+        title: 'This stylesheet needs a newer Stanza',
+        reasons: [{ message: newer.message }],
       });
       return;
     }

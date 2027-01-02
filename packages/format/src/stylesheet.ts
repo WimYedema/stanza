@@ -58,6 +58,7 @@ import {
   readString,
   readFormatVersion,
   reportLegacyFormat,
+  reportNewerFormat,
   readName,
   readNumber,
   readSuppress,
@@ -66,6 +67,7 @@ import {
   type Mutable,
   type Report,
 } from './yaml-decode.js';
+import { STYLESHEET_FORMAT_VERSION } from './front-matter.js';
 import { readPageTemplate } from './stylesheet-pages.js';
 import { readValueFormats } from './stylesheet-values.js';
 
@@ -623,7 +625,10 @@ export function parseStylesheet(
 
   const data = readYamlRoot(source, diagnostics);
   if (data === undefined) return { stylesheet: EMPTY, diagnostics, formatVersion: undefined };
-  if (reportLegacyFormat(data, report)) {
+  if (
+    reportLegacyFormat(data, report) ||
+    reportNewerFormat(data, STYLESHEET_FORMAT_VERSION, report)
+  ) {
     return { stylesheet: EMPTY, diagnostics, formatVersion: undefined };
   }
 

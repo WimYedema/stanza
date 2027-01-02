@@ -121,6 +121,26 @@ const MARKS_GROUP: GroupSpec = {
   ],
 };
 
+/** Subscript and superscript, in the menu of the character styles (ADR 0213). */
+const SCRIPTS: readonly ButtonSpec[] = [
+  {
+    text: 'Subscript',
+    label: 'Subscript',
+    title: 'Subscript, as in H₂O',
+    command: { type: 'toggle-mark', mark: 'subscript' },
+    key: 'Ctrl+Shift+,',
+    pressed: (context) => context.script === 'subscript',
+  },
+  {
+    text: 'Superscript',
+    label: 'Superscript',
+    title: 'Superscript, as in m²',
+    command: { type: 'toggle-mark', mark: 'superscript' },
+    key: 'Ctrl+Shift+.',
+    pressed: (context) => context.script === 'superscript',
+  },
+];
+
 const LISTS_GROUP: GroupSpec = {
   name: 'lists',
   title: 'Lists',
@@ -620,6 +640,7 @@ export function describeContext(context: EditorContext): string {
     ...(['strong', 'emphasis', 'code', 'link'] as const).filter(
       (mark) => context.marks[mark].active,
     ),
+    ...(context.script === undefined ? [] : [context.script]),
     ...context.characterStyles.map((name) => context.labels.character.get(name) ?? name),
   ];
   return `${kind}${where} | ${style} | ${on.length === 0 ? 'no marks' : on.join(', ')}`;
@@ -933,16 +954,23 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     });
   };
   // A short form, as B and I are for the marks beside it; the full name for a screen reader.
-  const characterMenu = createMenuButton('Aa ▾', 'Character style', () => [
-    { entries: characterSpecs().map(entry) },
-  ]);
-  characterMenu.button.title = 'Character style: apply one to the selection';
-  characterMenu.button.hidden = true;
+  const characterMenu = createMenuButton('Aa ▾', 'More marks', () => {
+    const styles = characterSpecs().map(entry);
+    return [
+      { entries: SCRIPTS.map(entry) },
+      ...(styles.length > 0 ? [{ label: 'Character styles', entries: styles }] : []),
+    ];
+  });
+  characterMenu.button.title = 'Subscript, superscript and the character styles of the stylesheet';
   markButtons.element.append(characterMenu.button);
   // Folded into More, the marks bring their character styles with them.
   const marks: BuiltGroup = {
     ...markButtons,
-    entries: () => [...markButtons.entries(), ...characterSpecs().map(entry)],
+    entries: () => [
+      ...markButtons.entries(),
+      ...SCRIPTS.map(entry),
+      ...characterSpecs().map(entry),
+    ],
   };
   const lists = build(LISTS_GROUP);
   // A form of each record type of the project (ADR 0113).
@@ -1256,8 +1284,6 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     waiting = undefined;
     const editor = host.editor();
     if (editor === undefined) return;
-    const styled = characterSpecs().length > 0;
-    characterMenu.button.hidden = !styled;
     const [recordSpec] = recordSpecs();
     record.hidden = recordSpec === undefined;
     if (recordSpec !== undefined) {
@@ -1269,7 +1295,6 @@ export function buildToolbar(container: HTMLElement, host: ToolbarHost): Toolbar
     const now =
       barGroups.map((group) => (applies(group) ? '1' : '0')).join('') +
       (partNow() ?? '') +
-      String(styled) +
       String(recordSpec !== undefined);
     if (now !== applying) {
       applying = now;

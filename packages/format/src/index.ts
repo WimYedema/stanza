@@ -34,7 +34,13 @@ export {
   type ProjectFilesEdit,
 } from './edit-project-files.js';
 export { checkDocumentText, checkParsedDocument, type CheckResult } from './check.js';
-export { DOCUMENT_FORMAT_VERSION, FORMAT_VERSION } from './front-matter.js';
+export {
+  DOCUMENT_FORMAT_VERSION,
+  FORMAT_VERSION,
+  PROJECT_FORMAT_VERSION,
+  STYLESHEET_FORMAT_VERSION,
+} from './front-matter.js';
+export { NEWER_FORMAT_CODE, newerFormatIn, newerFormatMessage } from './newer-format.js';
 export {
   LEGACY_FORMAT_CODE,
   LEGACY_FORMAT_MESSAGE,

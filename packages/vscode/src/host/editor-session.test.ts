@@ -345,6 +345,26 @@ describe('starting', () => {
     expect(JSON.stringify(message)).toContain('styles/default.yaml');
   });
 
+  it('says that a project or a document needs a newer Stanza, and offers no format (ADR 0209)', async () => {
+    const newer = (text: string): string => text.replace('keimeno-format: 1', 'keimeno-format: 9');
+    for (const [text, others, title] of [
+      [
+        CANONICAL,
+        { '/w/p/keimeno.yaml': 'keimeno-format: 9\nlater: x\n' },
+        'This project needs a newer Stanza',
+      ],
+      [newer(CANONICAL), {}, 'This document needs a newer Stanza'],
+    ] as const) {
+      open(text, '\n', files(others));
+      fromWebview({ type: 'ready' });
+      await settled(() => {
+        expect(posted()).toHaveLength(1);
+      });
+      expect(posted()[0]).toMatchObject({ type: 'refused', title, canFormat: false });
+      expect(JSON.stringify(posted()[0])).toContain('Update Stanza');
+    }
+  });
+
   it('takes a document with CRLF line endings, and sends it with LF', async () => {
     open(CANONICAL, '\r\n');
     fromWebview({ type: 'ready' });

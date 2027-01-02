@@ -106,9 +106,13 @@ describe('parseProject', () => {
 
   it('reports a missing or unsupported format version', () => {
     expect(codes('stylesheet: s.yaml\n')).toEqual(['format-version-missing@keimeno-format']);
-    expect(codes('keimeno-format: 2\nstylesheet: s.yaml\n')).toEqual([
+    expect(codes('keimeno-format: 0\nstylesheet: s.yaml\n')).toEqual([
       'format-version-unsupported@keimeno-format',
     ]);
+  });
+
+  it('says only that the file is of a newer Stanza, not what it does not know in it (ADR 0209)', () => {
+    expect(codes('keimeno-format: 2\nlater: x\n')).toEqual(['newer-format@keimeno-format']);
   });
 
   it('reports a missing stylesheet and unknown properties', () => {

@@ -16,6 +16,10 @@ The file format of Stanza is called Keimeno, and its files have names of their o
 
 When you open such a project, Stanza offers to migrate it. You can also run **Stanza: Migrate Project** from the Command Palette, or `stanza migrate` on the command line. It gives the files their new names and changes the old names inside them; the text, the IDs and the references stay as they are. Commit or copy the project first. Word files that you sent out for review before can still be imported.
 
+## Projects from a newer version
+
+When a colleague uses something that your version of Stanza does not know yet, the file says so with a higher format number, and Stanza asks you to update. Until then it does not change the file. If it is `keimeno.yaml` or the stylesheet, the whole project waits for the update; if it is a document, only that document does.
+
 ## Commands
 
 | Command                            | Shortcut in the editor |

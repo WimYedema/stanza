@@ -117,8 +117,11 @@ Hint: paragraphs with several spaces or tabs between parts, in the same columns,
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
 H₂O, m² and x¹ are content, not style: they must survive without a stylesheet, so they are marks of the dialect and need an ADR on their syntax, since Markdown has none: `<sup>`, or a form such as `^2^`. Split from B-348, where the product owner asked for them on 22-12-2026. Proposed on 25-12-2026.
+
+Design: an author who types H₂O or m² needs it now and then, so it is one click away and has a key. The menu Aa after Link is always there and starts with Subscript and Superscript, each with its key and pressed when it is on; the character styles of the stylesheet follow under the heading "Character styles". The tooltip of the menu is "Subscript, superscript and the character styles of the stylesheet", and a screen reader hears "More marks". Ctrl+Shift+, and Ctrl+Shift+. work in the text, in a cell and in a caption; choosing one takes the other off. In a code block both are disabled, with "Code blocks take no marks." The First band of the inspector shows "Subscript: on" with its key while the cursor is in it. Every style offers them, so there is no Declare variant. The file gets `<sub>` or `<sup>` (ADR 0213). Principles 1, 5, 10 and 15.
 
 <!-- keimeno: #72wfsnyq2t -->
 ### B-346: Word import: the habits in the report
@@ -251,6 +254,7 @@ Design: an author opens a folder with a project of an older version, and its doc
 - size: L
 - depends-on: B-561
 - release: 0.9.0
+- done: 2027-01-02
 
 The one description of the format (ADR 0208), itself a Keimeno document, for someone who writes a file by hand or a tool that reads it. It covers the files of a project, the front matter, the blocks, annotations and IDs, references, data and views, the stylesheet, the canonical form and the format numbers. It takes over what is now in ADR 0001 and those that refine it, and in the instructions for coding agents.
 
@@ -261,6 +265,7 @@ Its examples are tests: a valid one gives no diagnostic and is in canonical form
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
 A setting that this version does not know in `keimeno.yaml` gives "Unknown property", and no document of the project is checked. After the release every new setting does that to a colleague who has not updated, and an old version cannot be mended afterwards. ADR first, which decides:
 
@@ -270,6 +275,8 @@ A setting that this version does not know in `keimeno.yaml` gives "Unknown prope
 - the same message for a document of a newer format, which now says "Format version 4 is not supported (expected 1 to 3)".
 
 The words are the same in the editor, the Problems panel and the command line.
+
+Design (ADR 0209): an author pulls a project that a colleague changed with a newer version. The screen that is shown in place of the editor has the title "This project needs a newer Stanza", "This stylesheet needs a newer Stanza" or "This document needs a newer Stanza", under it the message "This file was made with a newer version of Stanza: it is in format 4, and this version reads up to format 3. Update Stanza to open it. Until then it is not changed.", and **Open as text**. The Problems panel and the command line give the same message, once per file. The principles that apply are 4, 10, 17 and 18.
 
 <!-- keimeno: #z81qdew6py -->
 ### B-538: A Word file can be changed unless the project protects it

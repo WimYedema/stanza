@@ -1,6 +1,6 @@
 # @stanza/format
 
-Text adapter: the Markdown dialect and the YAML files, to and from `core` types. Depends on `markdown-it` and `yaml`.
+Text adapter: the Keimeno format, which is a Markdown dialect and YAML files, to and from `core` types. The format is described in `docs/documents/keimeno-format.k.md`, whose examples and keys `packages/project/src/format-description.test.ts` checks: a new key, fence or mark goes into it too. Depends on `markdown-it` and `yaml`.
 
 - Documents: `parse.ts` (to the model, with diagnostics; `blockStartLines` gives the line of each block), `adopt.ts` (an ordinary Markdown file as a document, with a report), `serialize.ts` (canonical form), `annotation.ts` (`{...}` attributes), `front-matter.ts`, `check.ts` (is a text canonical), `assign-ids.ts` (IDs in text).
 - Project and stylesheet files: `project.ts`, `stylesheet.ts` (styles, tokens), `stylesheet-pages.ts` (page templates, header/footer slots, cover), `yaml-decode.ts`.
@@ -10,6 +10,7 @@ Text adapter: the Markdown dialect and the YAML files, to and from `core` types.
 - Checks (ADR 0110): `project.ts` reads `checks` in `keimeno.yaml` (`invalid-check` for a code that is no check or a level that is not one of the four); `baseline.ts` reads and writes `keimeno-baseline.yaml` (`parseBaseline`, `serializeBaseline` in its normal form: sorted, one line per code, without dates); `annotation.ts` reads `suppress="code: reason; code: reason"` on any block and writes it back sorted by code.
 - `edit-document-list.ts`: initialize, append, remove, reorder and regroup document entries (ADR 0079). Only the `documents` pair is serialized; comments and unrelated project settings are preserved, unsupported layouts are refused.
 - Comment-preserving stylesheet edits: `edit-stylesheet.ts` (`setProperty`, `unsetProperty`), `declare-variant.ts`, `slot-source.ts`.
+- `newer-format.ts` (ADR 0209): the `newer-format` diagnostic for a file with a higher format number than this version reads, which is not read further and not written.
 - `legacy.ts` (ADRs 0083, 0208): the `legacy-format` diagnostic for files with `stanza-format` or `phrase-format`, and the text rewrites of `stanza migrate`. The place that knows the old names; `import-docx` knows those in a DOCX that was sent out before.
 - `fixtures.test.ts` round-trips `fixtures/format/*.k.md`; add a fixture there for a new dialect feature.
 
