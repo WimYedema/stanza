@@ -28,12 +28,23 @@ export {
   openThreads,
   pushReview,
   removedCommentsNote,
+  reviewFileName,
   reviewRoundStatus,
   type ExistingFile,
   type ReviewRoundStatus,
   type PushOptions,
   type PushResult,
 } from './review-push.js';
+export {
+  documentsInReview,
+  getAllComments,
+  isReviewFileName,
+  titleOf,
+  type DocumentInReview,
+  type GotComments,
+  type ReviewFile,
+  type ReviewFolderContent,
+} from './review-folder.js';
 export type { SourceRevisions } from './revisions.js';
 export {
   readBuildInformation,

@@ -6,7 +6,7 @@ title: "Design: review through SharePoint"
 <!-- keimeno: #n0aj4x8jv9 -->
 # Design: review through SharePoint
 
-For backlog items B-563 and B-564, proposed by the UX designer on 2027-01-02, with ADR 0211. Not agreed yet. It builds on ADR 0088 (pushing for review), ADR 0105 (the Review tab) and ADR 0210 (Word files are open by default). It comes from reading the code and the guide, not from a trial.
+For backlog items B-563 and B-564, proposed by the UX designer on 2027-01-02, with ADR 0211. Agreed by the product owner on 2027-01-02, with the link in the project. It builds on ADR 0088 (pushing for review), ADR 0105 (the Review tab) and ADR 0210 (Word files are open by default). It comes from reading the code and the guide, not from a trial.
 
 <!-- keimeno: #a6nm5gqact -->
 ## Who and when
@@ -98,7 +98,9 @@ Two documents can have the same file name in different folders of the project. T
 
 A line above the list sums up: "5 new comments in 2 documents. 1 file is gone." A file that fails does not stop the others. A document without a new save is not touched, so a second run writes nothing. Word files in the folder that are not of this project are counted in one line under the list.
 
-OneDrive may have to download a file first. The row then says "Reading…", and the editor stays usable.
+A row of a document whose file is gone has "Remove", which takes it off the list.
+
+OneDrive may have to download a file first. The button then says "Getting comments…", and the editor stays usable.
 
 On the command line, `stanza review get <folder> [project]` does the same for a folder, prints a line per document, and ends with exit code 1 when a file could not be read. `stanza review get <file.docx>` stays as it is.
 
@@ -127,6 +129,6 @@ The list is a list of buttons in the order of the document list, reached with Ta
 - Keeping the open comments in the file that is sent again (B-218).
 
 <!-- keimeno: #n02zh2edat -->
-## To decide
+## Decided
 
-Whether the project keeps the link. Without it, everything else works, but a colleague is asked for a folder without being told which, and "Open in SharePoint" is not there. Against it: in a public repository the link shows the name of the organisation. It is optional for that reason.
+The project keeps the link. Without it, everything else works, but a colleague is asked for a folder without being told which, and "Open in SharePoint" is not there. Against it: in a public repository the link shows the name of the organisation. It is optional for that reason.

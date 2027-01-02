@@ -15,6 +15,7 @@ import { registerGoToHeading } from './go-to-heading-command.js';
 import { registerGoToLine } from './go-to-line-command.js';
 import { registerImportWord } from './import-word-command.js';
 import { registerPullReview } from './review-pull-command.js';
+import { registerGetAllComments } from './review-round.js';
 import {
   registerDefineTerm,
   registerMakeReference,
@@ -105,6 +106,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ...registerDocumentListCommands(diagnostics),
     registerImportWord(log, context.globalState),
     registerPullReview(log, context.workspaceState),
+    registerGetAllComments(log, context.workspaceState),
     registerAdoptMarkdown(log, context.globalState),
     registerAddAgentInstructions(),
     vscode.window.registerCustomEditorProvider(

@@ -69,6 +69,7 @@ function setup({ boxes = [], placements = [], atSelection, reattach }: Setup = {
   const tab = createReviewTab({
     panel: get('panel'),
     round,
+    documents: document.createElement('details'),
     page: get('page'),
     markers: get('markers'),
     bar: get('top'),
@@ -225,7 +226,7 @@ describe('the Review tab (ADR 0105, item 254)', () => {
   it('says what to do when there are no comments', () => {
     const { tab, get } = setup();
     tab.setThreads([]);
-    expect(get('panel').textContent).toContain('No review comments.');
+    expect(get('panel').textContent).toContain('No comments of reviewers yet.');
     expect(get('markers').hidden).toBe(true);
   });
 });

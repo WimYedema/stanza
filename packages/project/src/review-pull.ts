@@ -23,6 +23,7 @@ import { loadProject, type LoadedProject } from './load.js';
 import { withoutOwnKeys } from './record-drawing.js';
 import { referenceTargets } from './reference-links.js';
 import { inspectReview, stampedDocument, type ReviewInspection } from './review.js';
+import { reviewThreads } from './review-threads.js';
 import type { ProjectStorage } from './storage.js';
 import { NO_PROJECT_MESSAGE, storeNewDocument } from './store-document.js';
 import { DEFAULT_BUILD_DATE } from './build.js';
@@ -49,6 +50,10 @@ export type PullReviewResult =
       readonly document: string;
       /** The document that was reviewed. */
       readonly reviewed: string;
+      /** The comments and replies that no earlier review document of the document has. */
+      readonly newComments: number;
+      /** The changes to the text that the file holds, tracked or not: listed, never applied. */
+      readonly changes: number;
       /** What the pull found, as lines for the command line and the output channel. */
       readonly lines: readonly string[];
       /** What checking the review document against the project found. */
@@ -393,6 +398,30 @@ function pulledBefore(loaded: LoadedProject, reviewed: string): Map<string, Set<
   return found;
 }
 
+/**
+ * How many comments and replies of a reviewed file the review documents of its document do not have
+ * yet. A review document names a thread by the Word comment that starts it, so a reply is new when
+ * the thread has more comments in the file than where it was pulled last.
+ */
+export function newCommentsIn(
+  loaded: LoadedProject,
+  reviewed: string,
+  review: ReviewReading,
+): number {
+  const known = new Map<string, number>();
+  for (const { path, document } of loaded.documents) {
+    if (document.meta.reviews !== reviewed) continue;
+    for (const { wordComment, comments } of reviewThreads(path, document)) {
+      if (wordComment === undefined) continue;
+      known.set(wordComment, Math.max(known.get(wordComment) ?? 0, comments.length));
+    }
+  }
+  return threadsOf(review.comments).reduce((sum, [top, replies]) => {
+    const before = top.durableId === undefined ? 0 : (known.get(top.durableId) ?? 0);
+    return sum + Math.max(0, 1 + replies.length - before);
+  }, 0);
+}
+
 interface Built {
   readonly document: Document;
   readonly lines: string[];
@@ -717,6 +746,8 @@ export async function pullReview(
     ok: true,
     document: stored.document,
     reviewed,
+    newComments: newCommentsIn(loaded, reviewed, review),
+    changes: (typeof edits === 'string' ? 0 : edits.length) + review.trackedChanges.length,
     lines: built.lines,
     diagnostics: stored.diagnostics,
   };

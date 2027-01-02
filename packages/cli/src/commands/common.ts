@@ -56,16 +56,19 @@ Commands:
                        list each one by document and heading, through the bookmarks of the
                        block IDs. Comments that cannot be placed and blocks without a bookmark
                        are reported. Nothing is changed.
-  review pull <file.docx> [project]
+  review get <file.docx> [project]
                        Write the comments of a reviewed DOCX into a new review document in
                        reviews/: one heading per thread, linked to its block, with replies,
                        status and reactions. Changes to the text found in the file are listed,
                        never applied. The reviewed document and earlier reviews do not change.
-  review push <document> <destination> [project]
+  review get <folder> [project]
+                       The same for every document of the project that has a Word file in the
+                       folder and was saved by a reviewer since, with a line for each.
+  review send <document> <destination> [project]
                        Build one document and write it for review to a folder, as
                        <name>.docx, or to a .docx file, outside the project. A file that is
-                       there is replaced, unless it was saved in Word since it was pushed and
-                       that version was not pulled, or it is of another document.
+                       there is replaced, unless it was saved in Word since it was sent and
+                       its comments were not brought in, or it is of another document.
   diagrams [project]   Draw every Mermaid diagram whose stored picture is missing or out of
                        date, with Microsoft Edge or Google Chrome as installed (or the
                        browser in STANZA_BROWSER), and store it in assets/diagrams/ as SVG
@@ -101,7 +104,7 @@ Options for records:
                        with - from the standard input. <field>=<path> names the field when the
                        type has more than one of rich text.
 
-Options for review push:
+Options for review send:
   --new                Write a new file beside the one that is there, named with the day,
                        instead of replacing it.
   --force              Replace the file that is there, whatever it holds.

@@ -41,7 +41,7 @@ export interface ReviewThread {
   readonly quote?: ThreadQuote;
   readonly status: 'open' | 'resolved';
   /**
-   * A change made in the file in Word, which `review pull` lists and never applies (ADR 0084):
+   * A change made in the file in Word, which `review get` lists and never applies (ADR 0084):
    * changed text or a tracked change, with no comment.
    */
   readonly change?: true;
@@ -97,7 +97,7 @@ export function quoteOf(sentence: string): ThreadQuote | undefined {
 }
 
 /**
- * The label of a comment as `review pull` writes it: the author, then the time in one of the forms
+ * The label of a comment as `review get` writes it: the author, then the time in one of the forms
  * of ADR 0084 ("Times"). Only those forms, so that a comment's own paragraph that starts in bold
  * (item 214) is not taken for a new comment, and an author is never cut at a comma of the time.
  */
@@ -182,7 +182,7 @@ const ordinal = (n: number): string => {
 };
 
 /**
- * The sentence of a place in the forms that `review pull` writes (ADR 0084), so that a thread that
+ * The sentence of a place in the forms that `review get` writes (ADR 0084), so that a thread that
  * was attached again reads as any other. `href` is the document from the review document.
  */
 export function placeSentence(place: NewThreadPlace, href: string): Inline[] {
@@ -214,7 +214,7 @@ export function placeSentence(place: NewThreadPlace, href: string): Inline[] {
 
 /**
  * The edit that puts a thread on a new place (item 254): the place paragraph under the heading
- * with the ID, which `review pull` writes on one line before the status. Undefined when the text
+ * with the ID, which `review get` writes on one line before the status. Undefined when the text
  * has no such heading or paragraph, or the place is that already.
  */
 export function threadPlaceEdit(
@@ -237,7 +237,7 @@ export function threadPlaceEdit(
     const line = lines[i] ?? '';
     if (line.trim() === '') continue;
     if (/^#{1,6}\s|^Status: |^<!--/.test(line)) return undefined;
-    // One line, as `review pull` writes it; a paragraph the author wrapped is left alone.
+    // One line, as `review get` writes it; a paragraph the author wrapped is left alone.
     if ((lines[i + 1] ?? '').trim() !== '') return undefined;
     if (line === serialized) return undefined;
     return { line: i, start: 0, end: line.length, text: serialized };
@@ -253,7 +253,7 @@ const lastTime = (thread: ReviewThread): string =>
 
 /**
  * Whether thread `a` is a later copy than `b` of the same Word comment: the one with the latest
- * comment, else the one in the review document that was written after, which `review pull` names
+ * comment, else the one in the review document that was written after, which `review get` names
  * by date and then by number (`…-2026-11-24` before `…-2026-11-24-2`).
  */
 function isLater(a: ReviewThread, b: ReviewThread): boolean {
@@ -287,7 +287,7 @@ export function latestThreads<T extends ReviewThread>(threads: readonly T[]): T[
 
 /**
  * The threads of a review document (ADR 0086): one per level-2 heading, read by the layout that
- * `review pull` writes (ADR 0084). What cannot be read is left out of the thread rather than
+ * `review get` writes (ADR 0084). What cannot be read is left out of the thread rather than
  * refused, so that a review document that the author has edited still shows.
  */
 export function reviewThreads(review: string, document: Document): ReviewThread[] {

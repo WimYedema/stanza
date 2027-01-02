@@ -59,7 +59,7 @@ import { chunkUris } from './webview-chunks.js';
 import type { OpenTimer } from './startup-times.js';
 import { reasonOf } from './errors.js';
 import { WorkQueue } from './work-queue.js';
-import { watchFiles } from './watch-files.js';
+import { projectFilesPattern, watchFiles } from './watch-files.js';
 import {
   addRecordField,
   createDataSet,
@@ -495,6 +495,8 @@ export class EditorSession {
       case 'review-push':
       case 'review-pull':
       case 'open-review-folder':
+      case 'review-action':
+      case 'review-document':
         // Outside the queue: the dialogs of a push or a pull wait for the person, and edits that
         // come meanwhile go on.
         void this.round.act(message);
@@ -1199,12 +1201,9 @@ export class EditorSession {
     if (this.watched === root.toString()) return;
     this.watched = root.toString();
     this.disposables.push(
-      watchFiles(
-        new vscode.RelativePattern(root, '**/*.{yaml,yml,stanza.md,csv,json,png,jpg,jpeg,svg}'),
-        () => {
-          this.scheduleRefresh();
-        },
-      ),
+      watchFiles(projectFilesPattern(root), () => {
+        this.scheduleRefresh();
+      }),
     );
   }
 

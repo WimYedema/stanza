@@ -2,7 +2,13 @@
 
 ## Unreleased
 
-**Before you update:** Word files are no longer protected, so that reviewers can comment in the browser, in SharePoint or OneDrive. Reviewers can now also change the text; **Pull** lists those changes and never applies them. To keep the protection, for reviewers who use Word on the desktop, add `review-protection: comments` to the project file.
+**Before you update:** Word files are no longer protected, so that reviewers can comment in the browser, in SharePoint or OneDrive. Reviewers can now also change the text; **Get comments** lists those changes and never applies them. To keep the protection, for reviewers who use Word on the desktop, add `review-protection: comments` to the project file.
+
+**Push** and **Pull** are now called **Send for review** and **Get comments**. On the command line, `stanza review push` and `stanza review pull` are now `stanza review send` and `stanza review get`; the old words are refused with the new ones in the message.
+
+- **Review through SharePoint.** A project has one review folder, which Stanza asks for once. The Review tab explains what to choose, and says what to do after sending. With the SharePoint link of the folder in the project, colleagues see which folder to choose. The guide has the whole review in five steps.
+- **Documents in review.** The Review tab lists every document of the project that is in the review folder, and gets the comments of all of them with one button. `stanza review get <folder>` does the same on the command line.
+- **Only new comments are counted.** The status in the Review tab no longer counts comments that came in before.
 
 ## 0.8.0
 

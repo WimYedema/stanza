@@ -323,6 +323,7 @@ Proposed on 01-01-2027, for the beta test.
 - size: M
 - depends-on: B-538
 - release: 0.9.0
+- done: 2027-01-02
 
 Once a review is running, the Review tab is easy to follow, but starting one is hard to find. The readme only says "Review in Word". The first push asks for a folder and does not say that it should be one that OneDrive syncs with SharePoint; only the guide does, in one long paragraph. "Push" and "Pull" are words of Git. After a push Stanza says that it wrote the file, and not what to do next. The folder is kept per document and on one computer, so the author chooses it again for each new document, and so does a colleague.
 
@@ -333,7 +334,7 @@ Once a review is running, the Review tab is easy to follow, but starting one is 
 
 Asked by the product owner on 02-01-2027, from reading the code and the guide, not from a trial in VS Code. Needs a design before it is built. Uploading to SharePoint without a synced folder is B-210.
 
-Design: `design-review-through-sharepoint`, with ADR 0211, proposed on 02-01-2027 and not agreed yet.
+Design: `design-review-through-sharepoint`, with ADR 0211, agreed on 02-01-2027.
 
 <!-- keimeno: #ds38taanjy -->
 ### B-564: Get the comments of every document that is out for review
@@ -341,6 +342,7 @@ Design: `design-review-through-sharepoint`, with ADR 0211, proposed on 02-01-202
 - size: M
 - depends-on: B-563
 - release: 0.9.0
+- done: 2027-01-02
 
 The Review tab brings in the comments of the open document only, and `stanza review pull` takes one Word file. With several documents out for review, the author opens each one to see whether there are new comments. One action on the project looks at the Word file of every document that was sent for review, brings in the new comments, and says for each document what it found: how many new comments, nothing new, or why it could not be read, such as a file that is gone or that was not sent from this project. A file that fails does not stop the others, and a second run without new comments writes nothing.
 

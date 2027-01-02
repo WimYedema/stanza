@@ -42,14 +42,14 @@ describe('the review round (ADR 0088)', () => {
     world.binary.set(PUSHED, zipSync(unpacked));
   };
 
-  it('says that a document without a review folder is not pushed', async () => {
+  it('says that a document without a review folder is not sent', async () => {
     fromWebview({ type: 'ready' });
     await settled(() => {
       expect(rounds().at(-1)).toEqual({ type: 'review-round', status: { kind: 'not-pushed' } });
     });
   });
 
-  it('pushes to the remembered folder, is current, and sees a save in Word through the watcher', async () => {
+  it('sends to the folder of the document, is current, and sees a save in Word through the watcher', async () => {
     open(CANONICAL, '\n', files({ [`${FOLDER}/notes.txt`]: 'A folder that exists.' }));
     workspaceState.set(`stanza.pushFolder:file://${DOCUMENT}`, `file://${FOLDER}`);
     fromWebview({ type: 'ready' });
@@ -87,6 +87,55 @@ describe('the review round (ADR 0088)', () => {
     fromWebview({ type: 'open-review-folder' });
     await settled(() => {
       expect(world.commands).toContain('revealFileInOS');
+    });
+  });
+
+  const lists = (): Extract<HostMessage, { type: 'review-documents' }>[] =>
+    (world.posted as HostMessage[]).filter(
+      (message): message is Extract<HostMessage, { type: 'review-documents' }> =>
+        message.type === 'review-documents',
+    );
+
+  it('says that the review folder is not there any more', async () => {
+    workspaceState.set(`stanza.pushFolder:file://${DOCUMENT}`, 'file:///w/moved');
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(rounds().at(-1)?.missing).toBe(true);
+    });
+  });
+
+  it('lists the documents in review, gets the comments of all, and misses a file', async () => {
+    open(CANONICAL, '\n', files({ [`${FOLDER}/notes.txt`]: 'A folder that exists.' }));
+    world.dialogFolder = FOLDER;
+    fromWebview({ type: 'ready' });
+    fromWebview({ type: 'review-push', mode: 'remembered' });
+    await settled(() => {
+      expect(world.binary.has(PUSHED)).toBe(true);
+    });
+    fromWebview({ type: 'review-action', action: 'list' });
+    await settled(() => {
+      expect(
+        lists()
+          .at(-1)
+          ?.documents.map((entry) => entry.state),
+      ).toEqual([{ kind: 'current' }]);
+    });
+    fromWebview({ type: 'review-action', action: 'get-all' });
+    await settled(() => {
+      expect(lists().at(-1)?.summary).toBe('No new comments.');
+      expect(lists().at(-1)?.documents[0]?.state).toEqual({ kind: 'nothing-new' });
+    });
+
+    world.binary.delete(PUSHED);
+    world.files.delete(PUSHED);
+    fromWebview({ type: 'review-action', action: 'list' });
+    await settled(() => {
+      expect(lists().at(-1)?.documents[0]?.state).toEqual({ kind: 'gone' });
+    });
+    const path = lists().at(-1)?.documents[0]?.path ?? '';
+    fromWebview({ type: 'review-document', path, action: 'forget' });
+    await settled(() => {
+      expect(lists().at(-1)?.documents).toEqual([]);
     });
   });
 });

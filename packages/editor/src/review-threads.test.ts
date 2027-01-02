@@ -36,7 +36,7 @@ const doc = docOf(SOURCE);
 const textOf = (placement: Placement): string =>
   placement.kind === 'range' ? doc.textBetween(placement.from, placement.to, ' ') : placement.kind;
 
-/** The threads that `review pull` wrote for `web-replies-resolved-reaction.docx`. */
+/** The threads that `review get` wrote for `web-replies-resolved-reaction.docx`. */
 const thread = (place: Omit<ThreadPlace, 'key'>): ThreadPlace => ({ key: 'k', ...place });
 
 describe('placeThread (ADR 0086)', () => {
@@ -274,7 +274,7 @@ describe('reattachPlace (item 254)', () => {
     });
   });
 
-  it('quotes a passage as review pull does', () => {
+  it('quotes a passage as review get does', () => {
     expect(quoteOfPassage('  a\n  b ')).toBe('a b');
     expect(quoteOfPassage('x'.repeat(250))).toBe(`${'x'.repeat(100)}…${'x'.repeat(100)}`);
   });

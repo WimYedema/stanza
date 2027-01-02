@@ -53,6 +53,11 @@ export interface ProjectSettings {
   readonly linkSchemes?: LinkSchemes;
   /** Absent means `DEFAULT_REVIEW_PROTECTION`. */
   readonly reviewProtection?: ReviewProtection;
+  /**
+   * The address of the review folder in SharePoint, `review-folder` (ADR 0211): opened when asked,
+   * never fetched. Where the folder is on a computer is not in the project.
+   */
+  readonly reviewFolder?: string;
   readonly title?: string;
   /** Path of the stylesheet, relative to the project root. */
   readonly stylesheet: string;

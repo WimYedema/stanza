@@ -20,7 +20,7 @@ You write on the page, with its styles, numbering, header and footer. The file u
 - **Numbers and references that stay right.** Headings, figures and tables are numbered for you. Type `@` to refer to one; the reference follows when things move.
 - **Tables, figures, notes and diagrams.** Add rows and columns on the table itself, put in a picture, or draw a flowchart from Mermaid text.
 - **Tables from data.** Keep risks, actions or requirements as records in a file or a table, and show them in any document, filtered, sorted and grouped.
-- **Review in Word.** Reviewers comment in Word as they always do. Stanza brings the comments back to the text they are about.
+- **Review in Word, through SharePoint.** Put the Word file in a SharePoint folder with one button. Reviewers comment in Word or in the browser, as they always do, and Stanza brings the comments back to the text they are about.
 - **Your existing documents.** Import a Word document, or start from a Markdown file. The cover of a Word template can be imported too, with the command line.
 
 Everything runs on your machine. You need no account and no network connection.
@@ -61,7 +61,7 @@ The document in the pictures is the example [`pump-replacement`](https://github.
 - Version, date and revision from Git are shown as unavailable in the document properties until they are generated.
 - **Open in Word** is not available in remote or web sessions.
 - The first time VS Code starts with a `.k.md` file after Stanza is installed, it may show the file as text, because VS Code does not know Stanza's editor yet at that moment. Right-click the tab and choose **Reopen Editor With...** and then **Stanza Editor**. From the next start on, the file opens in Stanza.
-- The text of a pulled comment is plain text; its bold, italic and links are not kept yet.
+- The text of a reviewer's comment is plain text; its bold, italic and links are not kept yet.
 
 ## License
 
