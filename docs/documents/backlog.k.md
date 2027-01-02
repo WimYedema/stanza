@@ -289,6 +289,7 @@ Without `review-protection` in `keimeno.yaml` a DOCX is protected, so that Word 
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 `stanza adopt` and "Adopt Markdown File" do not know footnotes, and do not say so. `[^1]` and `[^1]: The note.` stay in the document as plain text, and a footnote of one word even becomes a link to that word. A link definition on the line right after a footnote is lost with it, so its links become plain text too.
 

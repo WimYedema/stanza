@@ -8,6 +8,7 @@ import {
 } from '@stanza/core';
 import MarkdownIt from 'markdown-it';
 import { parseDocument as parseYaml } from 'yaml';
+import { FOOTNOTE_START, footnotes, type FootnoteEnv } from './footnotes.js';
 import { splitFrontMatter } from './front-matter.js';
 import { LEGACY_FORMAT_KEYS } from './legacy.js';
 import { parseMarkdownBlocks } from './parse.js';
@@ -30,8 +31,8 @@ export type AdoptResult =
   | { readonly ok: true; readonly document: Document; readonly report: AdoptReport }
   | { readonly ok: false; readonly reason: 'already-stanza'; readonly message: string };
 
-// Unlike the dialect reader, reference links are on: they become ordinary links.
-const markdown = new MarkdownIt('commonmark', { html: true }).enable('table');
+// Unlike the dialect reader, reference links are on: they become ordinary links. So are footnotes.
+const markdown = new MarkdownIt('commonmark', { html: true }).enable('table').use(footnotes);
 
 const MAX_PLACES = 10;
 
@@ -48,6 +49,11 @@ const CODES: Readonly<Record<string, { severity: 'info' | 'warning'; message: st
   'inline-html-unsupported': {
     severity: 'warning',
     message: 'Raw inline HTML tags were left out; the text between them was kept.',
+  },
+  footnote: {
+    severity: 'warning',
+    message:
+      'A footnote became text in brackets at its place, which starts with [Footnote:. Move it into the sentence, or leave it out.',
   },
   'unsupported-block': {
     severity: 'warning',
@@ -161,12 +167,16 @@ function readFrontMatter(
   };
 }
 
-/** The text of the heading at level 1 that the blocks start with, or undefined without one. */
-function titleHeading(blocks: readonly Block[]): string | undefined {
+/** The title in the heading at level 1 that the blocks start with, or undefined without one. */
+function titleHeading(
+  blocks: readonly Block[],
+): { readonly title: string; readonly whole: boolean } | undefined {
   const [first] = blocks;
   if (first?.type !== 'heading' || first.level !== 1) return undefined;
-  const text = first.content.map(inlineText).join('').trim();
-  return text === '' ? undefined : text;
+  const text = first.content.map(inlineText).join('');
+  // A footnote is not part of the title. The heading then says more, and stays.
+  const title = text.split(FOOTNOTE_START)[0]?.trim() ?? '';
+  return title === '' ? undefined : { title, whole: title === text.trim() };
 }
 
 /**
@@ -177,10 +187,10 @@ function titleHeading(blocks: readonly Block[]): string | undefined {
 function withTitle(document: Document, titleShown: boolean, collect: Collector): Document {
   const heading = titleHeading(document.blocks);
   if (heading === undefined) return document;
-  const title = document.meta.title ?? heading;
+  const title = document.meta.title ?? heading.title;
   if (document.meta.title === undefined) collect.add('title-from-heading');
   const meta = { ...document.meta, title };
-  if (!titleShown || title !== heading) return { ...document, meta };
+  if (!titleShown || title !== heading.title || !heading.whole) return { ...document, meta };
 
   collect.add('title-heading-left-out');
   const rest = document.blocks.slice(1);
@@ -231,7 +241,7 @@ export function adoptMarkdown(source: string, options: AdoptOptions = {}): Adopt
   }
 
   const diagnostics: Diagnostic[] = [];
-  const env: { references?: Record<string, unknown> } = {};
+  const env: FootnoteEnv & { references?: Record<string, unknown> } = {};
   const blocks = parseMarkdownBlocks(
     lines.slice(lineCount).join('\n'),
     markdown,
@@ -241,6 +251,9 @@ export function adoptMarkdown(source: string, options: AdoptOptions = {}): Adopt
   );
   for (const d of diagnostics) {
     collect.add(d.code, 1, d.line === undefined ? [] : [`line ${String(d.line)}`], d);
+  }
+  for (const line of env.footnoteLines ?? []) {
+    collect.add('footnote', 1, [`line ${String(line + lineCount + 1)}`]);
   }
   const definitions = Object.keys(env.references ?? {}).map((label) => label.toLowerCase());
   if (definitions.length > 0) collect.add('reference-links', definitions.length, definitions);
