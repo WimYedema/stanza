@@ -261,6 +261,7 @@ Its examples are tests: a valid one gives no diagnostic and is in canonical form
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
 A setting that this version does not know in `keimeno.yaml` gives "Unknown property", and no document of the project is checked. After the release every new setting does that to a colleague who has not updated, and an old version cannot be mended afterwards. ADR first, which decides:
 
@@ -270,6 +271,8 @@ A setting that this version does not know in `keimeno.yaml` gives "Unknown prope
 - the same message for a document of a newer format, which now says "Format version 4 is not supported (expected 1 to 3)".
 
 The words are the same in the editor, the Problems panel and the command line.
+
+Design (ADR 0209): an author pulls a project that a colleague changed with a newer version. The screen that is shown in place of the editor has the title "This project needs a newer Stanza", "This stylesheet needs a newer Stanza" or "This document needs a newer Stanza", under it the message "This file was made with a newer version of Stanza: it is in format 4, and this version reads up to format 3. Update Stanza to open it. Until then it is not changed.", and **Open as text**. The Problems panel and the command line give the same message, once per file. The principles that apply are 4, 10, 17 and 18.
 
 <!-- keimeno: #z81qdew6py -->
 ### B-538: A Word file can be changed unless the project protects it

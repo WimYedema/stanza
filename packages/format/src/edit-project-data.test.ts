@@ -710,6 +710,9 @@ describe('the file', () => {
 
   it('refuses a text that is not YAML, and leaves the text alone for a change that changes nothing', () => {
     expect(failure(editProjectData('a: [', RISK, { kind: 'remove' }))).toBe('invalid-project');
+    // Nor is a file of a newer Stanza written (ADR 0209).
+    const newer = PROJECT.replace('keimeno-format: 1', 'keimeno-format: 2');
+    expect(failure(editProjectData(newer, OWNER, { kind: 'move', to: 2 }))).toBe('invalid-project');
     expect(editProjectData(PROJECT, OWNER, { kind: 'move', to: 1 })).toEqual({
       ok: true,
       text: PROJECT,

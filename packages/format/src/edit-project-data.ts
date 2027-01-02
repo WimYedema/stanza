@@ -11,6 +11,8 @@ import {
 } from 'yaml';
 import { validateProjectSettings, type Diagnostic, type ProjectSettings } from '@stanza/core';
 import { parseRecordTypeFile } from './data-settings.js';
+import { PROJECT_FORMAT_VERSION } from './front-matter.js';
+import { notWrittenAsNewer } from './newer-format.js';
 import { parseProject, type ProjectParseOptions } from './project.js';
 
 /**
@@ -803,6 +805,9 @@ function editSteps(source: string, steps: readonly DataStep[], target: Target): 
       }
       const map = document.contents;
       if (!isMap(map) || map.flow === true) throw layout();
+      // A type in a file of its own has no number; that of `keimeno.yaml` counts for it (ADR 0209).
+      const newer = notWrittenAsNewer(map.get('keimeno-format'), PROJECT_FORMAT_VERSION);
+      if (newer !== undefined) throw new Refusal('invalid-project', newer);
       const edits = plan(next, { map, base: target.base }, part, change);
       if (edits.length > 0) next = applyEdits(next, edits);
     }

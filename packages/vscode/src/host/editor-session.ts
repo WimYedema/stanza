@@ -12,7 +12,7 @@ import {
   newHintKinds,
   type ImageAsset,
 } from '@stanza/core';
-import { parseDocument, serializeDocument, setNameOf } from '@stanza/format';
+import { newerFormatIn, parseDocument, serializeDocument, setNameOf } from '@stanza/format';
 import { plainDataSets, recordTypeUses, type LoadedProject } from '@stanza/project';
 import {
   MAX_TEXT_LENGTH,
@@ -1000,7 +1000,9 @@ export class EditorSession {
       title:
         review.foreign === true
           ? 'This file is not a Stanza document'
-          : 'This file cannot be edited visually',
+          : review.newer === true
+            ? 'This document needs a newer Stanza'
+            : 'This file cannot be edited visually',
       reasons: review.reasons,
       canFormat: review.formatted !== undefined,
     });
@@ -1053,7 +1055,11 @@ export class EditorSession {
         .filter((diagnostic) => diagnostic.severity === 'error')
         .slice(0, 10)
         .map((diagnostic) => ({ message: `${diagnostic.file}: ${diagnostic.message}` }));
-      await this.refuse('The project has errors', reasons);
+      const newer = newerFormatIn(configuration.diagnostics) !== undefined;
+      await this.refuse(
+        newer ? 'This project needs a newer Stanza' : 'The project has errors',
+        reasons,
+      );
       return;
     }
     const review = reviewText(this.text());

@@ -37,6 +37,7 @@ import {
   splitFrontMatter,
 } from './front-matter.js';
 import { LEGACY_FORMAT_CODE } from './legacy.js';
+import { NEWER_FORMAT_CODE, newerFormatMessage } from './newer-format.js';
 
 export interface ParseResult {
   readonly document: Document;
@@ -108,20 +109,28 @@ export function parseDocument(source: string): ParseResult {
       });
     }
   }
-  if (
-    formatVersion !== undefined &&
-    (formatVersion < FORMAT_VERSION || formatVersion > DOCUMENT_FORMAT_VERSION)
-  ) {
+  if (formatVersion !== undefined && formatVersion < FORMAT_VERSION) {
     diagnostics.push({
       severity: 'error',
       code: 'format-version-unsupported',
-      message: `Format version ${String(formatVersion)} is not supported (expected ${String(FORMAT_VERSION)} to ${String(DOCUMENT_FORMAT_VERSION)}).`,
+      message: `There is no format ${String(formatVersion)}; the first is ${String(FORMAT_VERSION)}.`,
       line: 1,
     });
   }
 
   const body = lines.slice(lineCount).join('\n');
   const blocks = parseMarkdownBlocks(body, markdown, {}, lineCount, diagnostics);
+  if (formatVersion !== undefined && formatVersion > DOCUMENT_FORMAT_VERSION) {
+    // The blocks are kept, so that references to them are still found; what this version does not
+    // know in them is no problem of the document (ADR 0209).
+    const newer: Diagnostic = {
+      severity: 'error',
+      code: NEWER_FORMAT_CODE,
+      message: newerFormatMessage(formatVersion, DOCUMENT_FORMAT_VERSION),
+      line: 1,
+    };
+    return { document: { meta, blocks }, diagnostics: [newer], formatVersion };
+  }
   return { document: { meta, blocks }, diagnostics, formatVersion };
 }
 

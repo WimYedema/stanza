@@ -1,7 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { collectBlockIds, nodeIdFromRandomBytes, parseDataSource } from '@stanza/core';
-import { dataFileFormat, editProjectFiles, type DataStep, type ProjectFiles } from '@stanza/format';
+import {
+  dataFileFormat,
+  editProjectFiles,
+  newerFormatIn,
+  type DataStep,
+  type ProjectFiles,
+} from '@stanza/format';
 import {
   addRecord,
   changeRecord,
@@ -377,7 +383,10 @@ class DataSession {
       );
       await this.post({
         type: 'refused',
-        title: `${PROJECT_FILE} has errors`,
+        title:
+          newerFormatIn(errors) === undefined
+            ? `${PROJECT_FILE} has errors`
+            : 'This project needs a newer Stanza',
         reasons: errors.slice(0, 10).map((error) => {
           const file = error.file === PROJECT_FILE ? '' : `${error.file}: `;
           const path = error.path === undefined ? '' : `${error.path}: `;

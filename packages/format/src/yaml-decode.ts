@@ -8,6 +8,7 @@ import {
 import { parseDocument } from 'yaml';
 import { FORMAT_VERSION } from './front-matter.js';
 import { LEGACY_FORMAT_CODE, LEGACY_FORMAT_KEYS, LEGACY_FORMAT_MESSAGE } from './legacy.js';
+import { NEWER_FORMAT_CODE, newerFormatMessage } from './newer-format.js';
 
 /** Shared helpers for reading the YAML files of a project (stylesheet, project file). */
 
@@ -140,7 +141,18 @@ export function reportLegacyFormat(data: Data, report: Report): boolean {
   return true;
 }
 
-/** Reads and checks the `keimeno-format` property. */
+/**
+ * Reports a file of a newer Stanza (ADR 0209), which is not read further: what this version does not
+ * know in it is no typing error.
+ */
+export function reportNewerFormat(data: Data, newest: number, report: Report): boolean {
+  const version = data['keimeno-format'];
+  if (typeof version !== 'number' || !Number.isInteger(version) || version <= newest) return false;
+  report(NEWER_FORMAT_CODE, newerFormatMessage(version, newest), 'keimeno-format');
+  return true;
+}
+
+/** Reads and checks the `keimeno-format` property; `reportNewerFormat` comes before it. */
 export function readFormatVersion(data: Data, report: Report): number | undefined {
   const version = data['keimeno-format'];
   const formatVersion =
@@ -151,10 +163,10 @@ export function readFormatVersion(data: Data, report: Report): number | undefine
       'The file must contain a whole number "keimeno-format".',
       'keimeno-format',
     );
-  } else if (formatVersion !== FORMAT_VERSION) {
+  } else if (formatVersion < FORMAT_VERSION) {
     report(
       'format-version-unsupported',
-      `Format version ${String(formatVersion)} is not supported (expected ${String(FORMAT_VERSION)}).`,
+      `There is no format ${String(formatVersion)}; the first is ${String(FORMAT_VERSION)}.`,
       'keimeno-format',
     );
   }

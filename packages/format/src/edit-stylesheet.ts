@@ -8,6 +8,8 @@ import {
   type Pair,
   type YAMLMap,
 } from 'yaml';
+import { STYLESHEET_FORMAT_VERSION } from './front-matter.js';
+import { notWrittenAsNewer } from './newer-format.js';
 import { parseStylesheet } from './stylesheet.js';
 
 /**
@@ -363,6 +365,8 @@ function edit(
     }
     const root = document.contents;
     if (!isMap(root)) throw layout();
+    const newer = notWrittenAsNewer(root.get('keimeno-format'), STYLESHEET_FORMAT_VERSION);
+    if (newer !== undefined) throw new Refusal('invalid-stylesheet', newer);
     const edits = plan(text, root);
     if (edits.length === 0) return { ok: true, text: source };
     const next = applyEdits(text, edits);

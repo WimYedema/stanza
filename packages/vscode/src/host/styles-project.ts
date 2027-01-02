@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { newerFormatIn } from '@stanza/format';
 import { PROJECT_FILE, parseProjectWithTypes } from '@stanza/project';
 import type { Reason } from '../shared/protocol.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
@@ -34,7 +35,10 @@ export async function locateStylesheet(file: vscode.Uri): Promise<StylesheetLoca
   if (errors.length > 0) {
     return {
       ok: false,
-      title: 'The project has errors',
+      title:
+        newerFormatIn(errors) === undefined
+          ? 'The project has errors'
+          : 'This project needs a newer Stanza',
       reasons: errors.slice(0, 10).map((error) => ({ message: `${error.file}: ${error.message}` })),
     };
   }

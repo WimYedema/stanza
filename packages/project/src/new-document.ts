@@ -12,9 +12,9 @@ import {
   type NodeId,
   type RawValue,
 } from '@stanza/core';
-import { serializeDocument } from '@stanza/format';
+import { newerFormatIn, serializeDocument } from '@stanza/format';
 import { DOCUMENT_SUFFIX } from './files.js';
-import { loadProject, type LoadedProject } from './load.js';
+import { loadProject, loadProjectConfiguration, type LoadedProject } from './load.js';
 import { firstDocument, names, slugOf, type NewProjectOptions } from './new-project.js';
 import type { ProjectStorage } from './storage.js';
 import { applyDocumentListPlan, planDocumentAppend } from './document-list.js';
@@ -133,6 +133,15 @@ export async function addDocument(
   const title = options.title.trim().replace(/\s+/g, ' ');
   if (title === '') return { ok: false, reason: 'empty-title' };
   const newId = (): NodeId => nodeIdFromRandomBytes(options.randomBytes());
+
+  // Nothing is added to a project that cannot be read, such as one of a newer Stanza (ADR 0209).
+  const configuration = await loadProjectConfiguration(storage);
+  if (
+    configuration.settings === undefined ||
+    newerFormatIn(configuration.diagnostics) !== undefined
+  ) {
+    return { ok: false, reason: 'project' };
+  }
 
   let path: string;
   let text: string;

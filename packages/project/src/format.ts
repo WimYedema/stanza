@@ -21,6 +21,7 @@ import {
   completeRecordTables,
   dataFileFormat,
   decodeUtf8,
+  newerFormatIn,
   parseDocument,
   serializeDocument,
   readDataFile,
@@ -29,7 +30,7 @@ import {
 } from '@stanza/format';
 import { inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { DOCUMENT_SUFFIX, PROJECT_FILE, findDocuments, readText } from './files.js';
-import { loadProject } from './load.js';
+import { loadProject, loadProjectConfiguration } from './load.js';
 import { areasOf } from './record-areas.js';
 import type { ProjectStorage } from './storage.js';
 import { parseProjectWithTypes } from './type-files.js';
@@ -271,12 +272,15 @@ function sortedTermsDocument(document: Document, recordTypes: readonly RecordTyp
 
 /**
  * Formats project documents, or the selected ones, and, when no document is selected, the data
- * files that Stanza owns (ADR 0112). The project file need not be in order.
+ * files that Stanza owns (ADR 0112). The project file need not be in order, but nothing is written in
+ * a project of a newer Stanza (ADR 0209).
  */
 export async function formatProject(
   storage: ProjectStorage,
   options: FormatOptions,
 ): Promise<FormatResult> {
+  const newer = newerFormatIn((await loadProjectConfiguration(storage)).diagnostics);
+  if (newer !== undefined) return { files: [], diagnostics: [newer] };
   const settings = await projectSettings(storage);
   const paths = await findDocuments(storage);
   const format = async (views: FormatOptions['views'], first = true): Promise<FormatResult> => {
