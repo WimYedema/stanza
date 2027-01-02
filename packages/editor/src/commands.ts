@@ -16,6 +16,7 @@ import {
 } from '@stanza/core';
 import { liftListItem, sinkListItem } from '@tiptap/pm/schema-list';
 import type { EditorState, Transaction } from '@tiptap/pm/state';
+import { planColumnWidths } from './column-widths.js';
 import { introducedViolations } from './block-styles.js';
 import { planPropertyReference, planReferenceShows, type ReferenceShows } from './property-refs.js';
 import { recordsIn } from './records-source.js';
@@ -48,6 +49,7 @@ import {
   planMoveLevel,
   planParagraph,
   planSetView,
+  planContentsDepth,
   planColumnAlign,
   planColumnFill,
   planInsertNote,
@@ -178,6 +180,8 @@ export type EditorCommand =
    * The view keeps its ID, style and caption.
    */
   | { readonly type: 'set-view'; readonly text: string }
+  /** How many levels of headings the selected table of contents lists, from 1 to 6 (ADR 0018). */
+  | { readonly type: 'set-contents-depth'; readonly depth: number }
   /** An empty note of a kind after the block at the cursor (ADR 0157). */
   | { readonly type: 'insert-note'; readonly kind: NoteKind }
   /** The kind of the note the cursor is in (ADR 0157). */
@@ -188,6 +192,16 @@ export type EditorCommand =
       readonly table: string;
       readonly column: number;
       readonly align: ColumnAlign;
+    }
+  /**
+   * The widths of the shown columns of the table at a position, in percent, or none, so that they
+   * fit their text (ADR 0221); the editor gives the record types.
+   */
+  | {
+      readonly type: 'set-column-widths';
+      readonly at: number;
+      readonly widths: readonly number[] | null;
+      readonly recordTypes?: readonly RecordType[];
     }
   /** Whether a column of the table with an ID is space to fill in by hand, from its menu (ADR 0172). */
   | {
@@ -365,12 +379,16 @@ function plan(
       return planSetFigure(state, command);
     case 'set-view':
       return planSetView(state, command.text);
+    case 'set-contents-depth':
+      return planContentsDepth(state, command.depth, stylesheet);
     case 'insert-note':
       return planInsertNote(state, command.kind);
     case 'set-note-kind':
       return planNoteKind(state, command.kind);
     case 'set-column-align':
       return planColumnAlign(state, command.table, command.column, command.align);
+    case 'set-column-widths':
+      return planColumnWidths(state, command.at, command.widths, command.recordTypes ?? []);
     case 'set-column-fill':
       return planColumnFill(state, command.table, command.column, command.byHand);
     case 'move-column':

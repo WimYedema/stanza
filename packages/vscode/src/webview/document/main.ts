@@ -216,6 +216,7 @@ const {
   tell,
   offer,
   answered: answeredAtCursor,
+  addContentsStyles,
   declared,
 } = createNotices(notices, send, (command) => editor?.run(command), {
   root: element('variant-note'),
@@ -814,6 +815,7 @@ const objectTab = createObjectTab(objectPanel, {
     say(`Declaring ${mark} in the style ${style}...`);
     send({ type: 'declare-variant', style, mark });
   },
+  addContentsStyles,
   editStyle: (kind, name, mark) => {
     const text = (editor === undefined ? undefined : chosenStyle(editor))?.text;
     send({

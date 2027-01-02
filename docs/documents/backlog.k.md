@@ -483,16 +483,20 @@ Design: in the Review tab of such a project, before the first time and beside "N
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
-The `widths` of a table are only set in its annotation. The editor keeps them when columns are added, moved or removed, but has no way to set them. Give the columns their widths on the table itself, with the exact numbers and a way back to automatic widths in the Properties tab. Widths stay shares of the table, as in the file.
+The `widths` of a table are only set in its annotation. The editor keeps them when columns are added, moved or removed, but has no way to set them. Give the columns their widths on the table itself, with the exact numbers and a way back to automatic widths in the Properties tab. Widths stay shares of the table, as in the file. Design: ADR 0221.
 
 <!-- keimeno: #x1zmsr47ge -->
 ### B-525: Choose the depth of a table of contents
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 Table of contents always inserts one with `depth: 2`, and the Properties tab only shows its source. Choose there how many levels of headings it lists, from 1 to 6.
+
+Design: with a table of contents selected, the Properties tab starts with Contents: Lists, from "Heading 1" to "Heading 1 to 6". A choice is written as the `depth` at once. A level needs a style in the stylesheet, and a new project has those of three. For a level without one nothing changes yet: the section says which levels have no style, and Add the styles adds them, each like the level above it and indented one step further. The stylesheet is saved with the document, as for Declare variant (ADR 0026). Lists of figures, tables and terms have no levels and no Contents section.
 
 <!-- keimeno: #47by0xkj3b -->
 ### B-526: Add, rename and remove page layouts in the style editor

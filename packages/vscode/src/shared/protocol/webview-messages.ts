@@ -41,6 +41,9 @@ import {
   isZoomSetting,
 } from './document.js';
 
+/** How many levels of headings there are, and so the most a table of contents lists. */
+const HEADING_LEVELS = 6;
+
 /** The kinds of style that the document editor opens the style editor at. */
 export type EditedStyleKind = 'paragraph-style' | 'table-style' | 'break-style' | 'note-style';
 
@@ -181,6 +184,8 @@ export type WebviewMessage =
   | { readonly type: 'fix-reference-path'; readonly href: string }
   /** The person editing allows a mark in a paragraph style (ADR 0026). The host checks both. */
   | { readonly type: 'declare-variant'; readonly style: string; readonly mark: string }
+  /** Adds the styles that a table of contents of `depth` levels needs to the stylesheet (ADR 0018). */
+  | { readonly type: 'add-contents-styles'; readonly depth: number }
   /**
    * Opens the style editor on the stylesheet of the project, at a style when one is given, and at
    * the cell of a mark of that style in the marks grid when a mark is given (ADR 0107).
@@ -617,6 +622,15 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
       if (typeof style !== 'string' || typeof mark !== 'string') return undefined;
       if (style.length > MAX_NAME_LENGTH || mark.length > MAX_NAME_LENGTH) return undefined;
       return { type: 'declare-variant', style, mark };
+    }
+    case 'add-contents-styles': {
+      const { depth } = value;
+      return typeof depth === 'number' &&
+        Number.isInteger(depth) &&
+        depth >= 1 &&
+        depth <= HEADING_LEVELS
+        ? { type: 'add-contents-styles', depth }
+        : undefined;
     }
     default:
       return undefined;

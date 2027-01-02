@@ -55,6 +55,7 @@ const properties = document.createElement('section');
 const host = {
   answered: vi.fn(),
   declareVariant: vi.fn(),
+  addContentsStyles: vi.fn(),
   editStyle: vi.fn(),
   replaceImage: vi.fn(),
   editDiagram: vi.fn(),
@@ -556,10 +557,131 @@ describe('the Properties tab (ADR 0105)', () => {
     // The table of contents is the second block, right after the heading.
     at(1);
     expect(editor.getSelectionPath().at(-1)?.source).toBeDefined();
-    expect(headings()[0]).toBe('Source');
+    expect(headings().slice(0, 2)).toEqual(['Contents', 'Source']);
     expect(root.querySelector('.drawn-value')?.textContent).toMatch(
       /^A table of contents, drawn from the headings down to level 1\./,
     );
+  });
+
+  describe('the levels of a table of contents (B-525)', () => {
+    const contents = (body: string): void => {
+      editor.setDocument(
+        parseDocument(
+          TEXT.replace('# Design\n', `# Design\n\n\`\`\`keimeno-toc\n${body}\n\`\`\`\n`),
+        ).document,
+      );
+      at(1);
+    };
+    const choice = (): HTMLSelectElement => {
+      const found = root.querySelector('select');
+      if (found === null) throw new Error('No choice of levels.');
+      return found;
+    };
+    const choose = (depth: number): void => {
+      choice().value = String(depth);
+      choice().dispatchEvent(new Event('change'));
+      tab.refresh();
+    };
+    const depthNow = (): number | undefined => editor.getSelectionPath().at(-1)?.contentsDepth;
+
+    it('are chosen from 1 to 6, and written as the depth', () => {
+      contents('depth: 2');
+      expect([...choice().options].map((each) => each.text)).toEqual([
+        'Heading 1',
+        'Heading 1 to 2',
+        'Heading 1 to 3',
+        'Heading 1 to 4',
+        'Heading 1 to 5',
+        'Heading 1 to 6',
+      ]);
+      expect(choice().value).toBe('2');
+      choose(3);
+      const command = { type: 'set-contents-depth', depth: 3 };
+      expect(host.answered).toHaveBeenCalledWith(command, { ok: true });
+      expect(depthNow()).toBe(3);
+      expect(choice().value).toBe('3');
+    });
+
+    it('change nothing when the stylesheet has no style for one, and offer to add it', () => {
+      contents('depth: 2');
+      choose(5);
+      expect(depthNow()).toBe(2);
+      expect(root.textContent).toContain(
+        'The stylesheet has no style for levels 4 and 5 of a table of contents, so nothing was changed.',
+      );
+      button('Add the styles').click();
+      expect(host.addContentsStyles).toHaveBeenCalledWith(5, {
+        type: 'set-contents-depth',
+        depth: 5,
+      });
+      // Back to the levels it has.
+      choose(2);
+      expect(root.textContent).not.toContain('has no style');
+    });
+
+    it('offer the style that a depth written by hand lacks', () => {
+      contents('depth: 4');
+      expect(root.textContent).toContain('no style for level 4 of a table of contents.');
+      button('Add the style').click();
+      expect(host.addContentsStyles).toHaveBeenCalledWith(4, undefined);
+    });
+
+    it('are not offered for a list of figures', () => {
+      contents('of: figures');
+      expect(headings()).not.toContain('Contents');
+    });
+  });
+
+  describe('the widths of the columns (ADR 0221)', () => {
+    const inputs = (): HTMLInputElement[] => [
+      ...root.querySelectorAll<HTMLInputElement>('.inspector-width input'),
+    ];
+    const written = (): unknown => {
+      const pos = level('table').pos;
+      return pos === undefined ? undefined : editor.getColumnWidths(pos)?.widths;
+    };
+    const give = async (column: number, value: string): Promise<void> => {
+      const input = inputs()[column];
+      if (input === undefined) throw new Error('No such column.');
+      input.value = value;
+      input.dispatchEvent(new Event('change'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    beforeEach(() => {
+      // In the table, then the table itself in the path.
+      at(2, 1);
+      editor.choosePathLevel(level('table'));
+      tab.refresh();
+    });
+
+    it('are first for the table, and under More for a cell', () => {
+      expect(first()).toContain('Column widths');
+      at(2, 1);
+      expect(first()).not.toContain('Column widths');
+      expect(more()).toContain('Column widths');
+    });
+
+    it('are set from automatic, changed by number and taken away again', async () => {
+      expect(inputs()).toHaveLength(0);
+      button('Set widths').click();
+      expect(written()).toEqual([50, 50]);
+      // The table is still what the tab shows.
+      expect(first()).toContain('Column widths');
+      await give(0, '30');
+      expect(written()).toEqual([30, 70]);
+      expect(inputs().map((each) => each.value)).toEqual(['30', '70']);
+      button('Automatic widths').click();
+      expect(written()).toBeUndefined();
+      expect(button('Set widths')).toBeDefined();
+    });
+
+    it('say what a column can be when the number leaves no room', async () => {
+      button('Set widths').click();
+      await give(0, '100');
+      expect(written()).toEqual([50, 50]);
+      expect(root.textContent).toContain('A can be 1 to 99 percent.');
+      expect(inputs()[0]?.value).toBe('50');
+    });
   });
 
   it('has a way up to the document at the top, which shows its properties (item 257)', () => {

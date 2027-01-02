@@ -99,6 +99,16 @@ describe('the notices', () => {
     expect(button()).not.toBeNull();
   });
 
+  it('ask for the styles of a table of contents, and run its command when they are there (B-525)', () => {
+    const { sent, run, notices } = setup();
+    const deeper: EditorCommand = { type: 'set-contents-depth', depth: 4 };
+    notices.addContentsStyles(4, deeper);
+    expect(sent).toEqual([{ type: 'add-contents-styles', depth: 4 }]);
+    expect(run).not.toHaveBeenCalled();
+    notices.declared(true, '');
+    expect(run).toHaveBeenCalledExactlyOnceWith(deeper);
+  });
+
   it('say why when the variant could not be declared, and do not try again', () => {
     const { root, run, notices, button } = setup();
     notices.answered(command, refusal);

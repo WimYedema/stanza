@@ -6,6 +6,7 @@ export {
 } from './adopt.js';
 export { assignMissingIdsInText, type AssignIdsInTextResult } from './assign-ids.js';
 export { formatAnnotation, parseAnnotation, type Annotation } from './annotation.js';
+export { addContentsStyles } from './contents-styles.js';
 export { DEFAULT_VARIANTS, declareVariant, type DeclareVariantResult } from './declare-variant.js';
 export {
   copyPart,

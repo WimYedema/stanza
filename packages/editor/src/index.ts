@@ -22,6 +22,7 @@ export {
 } from './editor.js';
 export { NOT_SEARCHED, type SectionAction } from './sections.js';
 export type { DiagramPanel } from './figure-view.js';
+export { mostFor, withWidth, type ColumnWidths } from './column-widths.js';
 export type { Notice } from './notice.js';
 export type { NumberSuggestion, NumberSuggestions } from './number-suggestions.js';
 export type { EditorPosition } from './position.js';

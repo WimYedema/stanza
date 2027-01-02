@@ -41,7 +41,7 @@ import {
 } from './style-resolution.js';
 import { LEAD_IN, RESERVED_TABLE_STYLE, type Stylesheet } from './stylesheet.js';
 import { holdsRecords } from './table-rows.js';
-import { TOC_STANZA_KIND, readTocOptions, tocStyleName } from './toc.js';
+import { TOC_STANZA_KIND, levelsWithoutTocStyle, readTocOptions, tocStyleName } from './toc.js';
 import {
   findTypedReferences,
   typedTarget,
@@ -400,17 +400,14 @@ export function validateDocument(
       }
       return;
     }
-    for (let level = 1; level <= options.depth; level += 1) {
-      const style = tocStyleName(level);
-      if (!stylesheet.paragraphStyles.has(style)) {
-        report(
-          'error',
-          'missing-toc-style',
-          `The stylesheet needs the paragraph style "${style}" for a table of contents of depth ${String(options.depth)}.`,
-          path,
-          block.id,
-        );
-      }
+    for (const level of levelsWithoutTocStyle(stylesheet, options.depth)) {
+      report(
+        'error',
+        'missing-toc-style',
+        `The stylesheet needs the paragraph style "${tocStyleName(level)}" for a table of contents of depth ${String(options.depth)}.`,
+        path,
+        block.id,
+      );
     }
     if (!document.blocks.some((b) => b.type === 'heading' && b.level <= options.depth)) {
       report(

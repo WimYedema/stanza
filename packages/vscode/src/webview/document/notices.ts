@@ -15,7 +15,12 @@ export interface Notices {
   readonly offer: (text: string, label: string, title: string, act: () => void) => void;
   /** Shows what a command answered. A refusal that a variant would remove offers to declare it. */
   readonly answered: (command: EditorCommand, result: CommandResult) => void;
-  /** The host has answered `declare-variant`. On success the refused command is tried again. */
+  /**
+   * Asks the host for the styles of a table of contents of `depth` levels; the command that needs
+   * them, if there is one, runs when they are there.
+   */
+  readonly addContentsStyles: (depth: number, command?: EditorCommand) => void;
+  /** The host has changed the stylesheet, or not. On success the refused command is tried again. */
   readonly declared: (ok: boolean, message: string) => void;
 }
 
@@ -241,6 +246,11 @@ export function createNotices(
     tell,
     offer,
     answered,
+    addContentsStyles(depth, command) {
+      retry = command;
+      say('Adding the styles to the stylesheet...');
+      send({ type: 'add-contents-styles', depth });
+    },
     declared(ok, message) {
       const command = retry;
       retry = undefined;
