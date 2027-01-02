@@ -350,7 +350,7 @@ ${CHROME_CSS}
     background: #d69600; color: #1f1f1f; font: 600 11px/20px sans-serif; cursor: pointer; }
   .review-marker.selected { background: #ffc400; outline: 2px solid var(--stanza-page-selection); }
   /* Author comments (ADR 0192): beside their block, left of the review markers, in the ink of a pencil. */
-  #author-comments { position: absolute; top: 0; right: 0; bottom: 0; width: 0; z-index: 2; }
+  #author-comments { position: absolute; top: 0; right: 0; bottom: 0; width: 0; z-index: 1; }
   .author-comment { position: absolute; display: flex; align-items: flex-start; gap: 3px; box-sizing: border-box; padding: 1px;
     border: 0; border-radius: 2px; background: #ffffff; color: #3d5a80; font: 10px/13px sans-serif; text-align: left; cursor: pointer; }
   .author-comment[hidden] { display: none; }
