@@ -18,7 +18,7 @@ changes.
 <!-- keimeno: #a1b2c3d4e5 -->
 ## Scope
 
-- Documents are `.stanza.md` files.
+- Documents are `.k.md` files.
 - The stylesheet decides how they look.
   - Nested items work too.
 
