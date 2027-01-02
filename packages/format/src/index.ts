@@ -44,7 +44,12 @@ export {
   type LegacyRewrite,
 } from './legacy.js';
 export { blockStartLines, parseCellMarkdown, parseDocument, type ParseResult } from './parse.js';
-export { parseProject, type ProjectParseOptions, type ProjectParseResult } from './project.js';
+export {
+  isReviewFolderLink,
+  parseProject,
+  type ProjectParseOptions,
+  type ProjectParseResult,
+} from './project.js';
 export {
   completeRecordTable,
   completeRecordTables,
@@ -80,6 +85,7 @@ export {
   type DocumentListChange,
   type DocumentListEdit,
 } from './edit-document-list.js';
+export { editReviewFolder, type ReviewFolderEdit } from './edit-review-folder.js';
 export { serializeDocument } from './serialize.js';
 export { slotParts, slotSource } from './slot-source.js';
 export { coverSource, entriesSource, headerFooterSource } from './cover-source.js';

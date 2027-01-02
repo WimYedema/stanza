@@ -363,14 +363,14 @@ describe('stanza build', () => {
     expect(existsSync(join(work, 'project', 'build', 'documents', 'reference.docx'))).toBe(true);
   });
 
-  it('builds without the protection with --protection none, and refuses other values', async () => {
-    expect((await stanza('build', 'project', '--protection', 'none')).code).toBe(0);
+  it('protects for comments with --protection comments, and refuses other values', async () => {
+    expect((await stanza('build', 'project', '--protection', 'comments')).code).toBe(0);
     const settings = strFromU8(
       unzipSync(bytesOf('project', 'build', 'documents', 'introduction.docx'))[
         'word/settings.xml'
       ] ?? new Uint8Array(),
     );
-    expect(settings).not.toContain('documentProtection');
+    expect(settings).toContain('documentProtection');
     const wrong = await stanza('build', 'project', '--protection', 'read-only');
     expect(wrong.code).toBe(2);
     expect(wrong.err).toContain('--protection must be comments or none.');
@@ -1005,7 +1005,7 @@ describe.each(['stanza', 'phrase'])('stanza migrate on a project of %s', (old) =
   });
 });
 
-describe('stanza review push (ADR 0088)', () => {
+describe('stanza review send (ADR 0088)', () => {
   const DOCUMENT = 'project/documents/introduction.k.md';
   const pushed = (): string => join(work, 'review', 'introduction.docx');
   /** The pushed file as Word leaves it after a save: only the modified time changes. */
@@ -1023,34 +1023,34 @@ describe('stanza review push (ADR 0088)', () => {
 
   it('writes the document to a folder, replaces it, and refuses a save that was not pulled', async () => {
     mkdirSync(join(work, 'review'));
-    const first = await stanza('review', 'push', DOCUMENT, 'review', 'project');
+    const first = await stanza('review', 'send', DOCUMENT, 'review', 'project');
     expect(first.err).toBe('');
     expect(first.code).toBe(0);
     expect(first.out).toBe(
       'Wrote review/introduction.docx, built from documents/introduction.k.md.\n',
     );
-    const again = await stanza('review', 'push', DOCUMENT, 'review', 'project');
+    const again = await stanza('review', 'send', DOCUMENT, 'review', 'project');
     expect(again.out).toBe(
       'Replaced review/introduction.docx, built from documents/introduction.k.md.\n',
     );
 
     saveInWord();
     const saved = readFileSync(pushed());
-    const refused = await stanza('review', 'push', DOCUMENT, 'review', 'project');
+    const refused = await stanza('review', 'send', DOCUMENT, 'review', 'project');
     expect(refused.code).toBe(2);
     expect(refused.err).toContain(
-      'review/introduction.docx was saved in Word on 2026-11-24 17:37 UTC, after it was pushed, and that version has not been pulled.',
+      'review/introduction.docx was saved in Word on 2026-11-24 17:37 UTC, after it was sent, and the comments of that version were not brought in.',
     );
     expect(readFileSync(pushed())).toEqual(saved);
 
-    const forced = await stanza('review', 'push', DOCUMENT, 'review', 'project', '--force');
+    const forced = await stanza('review', 'send', DOCUMENT, 'review', 'project', '--force');
     expect(forced.out).toContain('Replaced review/introduction.docx');
     expect(readFileSync(pushed())).not.toEqual(saved);
   });
 
   it('says that the comments of a file it replaces are no longer in it', async () => {
     mkdirSync(join(work, 'review'));
-    await stanza('review', 'push', DOCUMENT, 'review', 'project');
+    await stanza('review', 'send', DOCUMENT, 'review', 'project');
     const files = unzipSync(readFileSync(pushed()));
     files['word/comments.xml'] = strToU8(
       '<w:comments xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
@@ -1058,7 +1058,7 @@ describe('stanza review push (ADR 0088)', () => {
         '</w:comments>',
     );
     writeFileSync(pushed(), zipSync(files));
-    const again = await stanza('review', 'push', DOCUMENT, 'review', 'project');
+    const again = await stanza('review', 'send', DOCUMENT, 'review', 'project');
     expect(again.out).toContain(
       '  review/introduction.docx had 1 comment. The new file is a clean copy of the document, so they are no longer in it; they stay in the review documents, where none of their threads is open.\n',
     );
@@ -1066,24 +1066,73 @@ describe('stanza review push (ADR 0088)', () => {
 
   it('writes a new file beside it with --new, and to a path that is given', async () => {
     mkdirSync(join(work, 'review'));
-    await stanza('review', 'push', DOCUMENT, 'review', 'project');
-    const fresh = await stanza('review', 'push', DOCUMENT, 'review', 'project', '--new');
+    await stanza('review', 'send', DOCUMENT, 'review', 'project');
+    const fresh = await stanza('review', 'send', DOCUMENT, 'review', 'project', '--new');
     expect(fresh.code).toBe(0);
     expect(fresh.out).toMatch(/^Wrote review\/introduction-\d{4}-\d{2}-\d{2}\.docx, /);
-    const named = await stanza('review', 'push', DOCUMENT, 'review/for-anna.docx', 'project');
+    const named = await stanza('review', 'send', DOCUMENT, 'review/for-anna.docx', 'project');
     expect(named.out).toContain('Wrote review/for-anna.docx');
     expect(existsSync(join(work, 'review', 'for-anna.docx'))).toBe(true);
   });
 
   it('says what is wrong with the arguments', async () => {
-    expect((await stanza('review', 'push', DOCUMENT, 'nowhere', 'project')).err).toContain(
+    expect((await stanza('review', 'send', DOCUMENT, 'nowhere', 'project')).err).toContain(
       'the destination nowhere must be a folder that exists, or a .docx file.',
     );
-    expect((await stanza('review', 'push', 'elsewhere/a.k.md', '.', 'project')).err).toContain(
+    expect((await stanza('review', 'send', 'elsewhere/a.k.md', '.', 'project')).err).toContain(
       'elsewhere/a.k.md is not in the project project.',
     );
     expect((await stanza('build', 'project', '--new')).err).toContain(
-      '--new and --force apply to review push only.',
+      '--new and --force apply to review send only.',
+    );
+  });
+});
+
+describe('stanza review get <folder> (ADR 0211)', () => {
+  const DOCUMENT = 'project/documents/introduction.k.md';
+
+  it('brings in the comments of every document in the folder, and nothing the second time', async () => {
+    const folder = join(work, 'review');
+    mkdirSync(folder);
+    await stanza('review', 'send', DOCUMENT, 'review', 'project');
+    await stanza('review', 'send', 'project/documents/reference.k.md', 'review', 'project');
+    const files = unzipSync(readFileSync(join(folder, 'introduction.docx')));
+    files['docProps/core.xml'] = strToU8(
+      strFromU8(files['docProps/core.xml'] ?? new Uint8Array()).replace(
+        /(<dcterms:modified\b[^>]*>)[^<]*/,
+        (_match, open: string) => `${open}2027-01-02T10:00:00Z`,
+      ),
+    );
+    files['word/comments.xml'] = strToU8(
+      '<w:comments xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+        '<w:comment w:id="0" w:author="Ada"><w:p><w:r><w:t>Why?</w:t></w:r></w:p></w:comment>' +
+        '</w:comments>',
+    );
+    writeFileSync(join(folder, 'introduction.docx'), zipSync(files));
+    writeFileSync(join(folder, '~$introduction.docx'), 'The lock file of Word.');
+
+    const first = await stanza('review', 'get', 'review', 'project');
+    expect(first.out).toBe(
+      'documents/introduction.k.md (introduction.docx): 1 new comment, in reviews/introduction-2027-01-02.k.md\n' +
+        'documents/reference.k.md (reference.docx): nothing new\n' +
+        '1 new comment in 1 document.\n',
+    );
+    expect(first.code).toBe(0);
+
+    writeFileSync(join(folder, 'broken.docx'), 'no file of Word');
+    const second = await stanza('review', 'get', 'review', 'project');
+    expect(second.out).toContain('documents/introduction.k.md (introduction.docx): nothing new\n');
+    expect(second.out).toContain('broken.docx: could not be read.');
+    expect(second.out).toContain('No new comments.\n');
+    expect(second.code).toBe(1);
+  });
+
+  it('names the new words for the old ones', async () => {
+    expect((await stanza('review', 'pull', 'a.docx')).err).toContain(
+      'review pull is now called review get.',
+    );
+    expect((await stanza('review', 'push', DOCUMENT, '.')).err).toContain(
+      'review push is now called review send.',
     );
   });
 });
@@ -1127,15 +1176,15 @@ describe('stanza review inspect', () => {
     );
   });
 
-  it('needs inspect or pull and a Word file', async () => {
+  it('needs inspect or get and a Word file', async () => {
     const result = await stanza('review', 'reviewed.docx');
     expect(result.code).toBe(2);
-    expect(result.err).toContain('review needs inspect or pull and a Word file');
+    expect(result.err).toContain('review needs inspect or get and a Word file');
   });
 
   it('pulls the comments into a new review document, and keeps it out of the build', async () => {
     writeReviewed();
-    const result = await stanza('review', 'pull', 'reviewed.docx', 'project');
+    const result = await stanza('review', 'get', 'reviewed.docx', 'project');
     expect(result.code).toBe(0);
     expect(result.out).toContain(
       'Wrote reviews/introduction-undated.k.md, the review of documents/introduction.k.md.',

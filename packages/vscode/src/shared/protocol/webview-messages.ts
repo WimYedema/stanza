@@ -4,7 +4,12 @@
  */
 import { BASE64, MAX_NAME_LENGTH, NODE_ID, isRecord } from './checks.js';
 import { parseFieldType, type FieldDraft } from '../data-protocol.js';
-import { type ThreadPlaceView, parseThreadPlace } from './review.js';
+import {
+  type ReviewAction,
+  type ThreadPlaceView,
+  isReviewAction,
+  parseThreadPlace,
+} from './review.js';
 import {
   FIELD_GUESSES,
   type FieldGuess,
@@ -209,6 +214,14 @@ export type WebviewMessage =
   | { readonly type: 'review-pull' }
   /** Show the review folder in the system's file manager. */
   | { readonly type: 'open-review-folder' }
+  /** The other actions of the Review tab (ADR 0211). */
+  | { readonly type: 'review-action'; readonly action: ReviewAction }
+  /** Open a document of the list of those in review, or take one whose file is gone off it. */
+  | {
+      readonly type: 'review-document';
+      readonly path: string;
+      readonly action: 'open' | 'forget';
+    }
   /** Ask for a PNG or JPEG for a new figure, or for the selected one (ADR 0102). */
   | { readonly type: 'pick-figure-image'; readonly purpose: FigurePurpose }
   /** The zoom the page is shown at, for the status bar (ADR 0106): the setting and its percent. */
@@ -332,6 +345,16 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
         text(png) &&
         BASE64.test(png)
         ? { type: 'diagram-drawn', id, source, config, svg, png }
+        : undefined;
+    }
+    case 'review-action': {
+      const action = value['action'];
+      return isReviewAction(action) ? { type: 'review-action', action } : undefined;
+    }
+    case 'review-document': {
+      const { path, action } = value;
+      return typeof path === 'string' && (action === 'open' || action === 'forget')
+        ? { type: 'review-document', path, action }
         : undefined;
     }
     case 'review-push': {

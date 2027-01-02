@@ -1,5 +1,6 @@
 import { referredRows, tableRows } from './row-references.js';
 import {
+  DEFAULT_REVIEW_PROTECTION,
   applyDefaults,
   indexProjectReferences,
   indexReferences,
@@ -159,7 +160,7 @@ export async function documentBytes(
     diagrams: loaded.diagramPictures,
     documentPath,
     ...(source !== undefined ? { source } : {}),
-    protection: options.protection ?? settings.reviewProtection ?? 'comments',
+    protection: options.protection ?? settings.reviewProtection ?? DEFAULT_REVIEW_PROTECTION,
     otherTargets: referenceTargets(loaded.documents)(documentPath),
     referredRows: withGlossaryRows(
       referredRows(withRecordLinks(loaded, views), tableRows(loaded.data)),

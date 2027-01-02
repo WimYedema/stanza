@@ -142,11 +142,15 @@
       },
       {
         "command": "stanza.pullReview",
-        "title": "Stanza: Pull Review Comments"
+        "title": "Stanza: Get Review Comments"
+      },
+      {
+        "command": "stanza.getAllComments",
+        "title": "Stanza: Get Comments of All Documents"
       },
       {
         "command": "stanza.pushReview",
-        "title": "Stanza: Push for Review"
+        "title": "Stanza: Send for Review"
       },
       {
         "command": "stanza.adoptMarkdown",
@@ -455,6 +459,11 @@
           "command": "stanza.pullReview",
           "when": "activeCustomEditorId == stanza.editor",
           "group": "1_review@2"
+        },
+        {
+          "command": "stanza.getAllComments",
+          "when": "activeCustomEditorId == stanza.editor",
+          "group": "1_review@3"
         }
       ]
     }

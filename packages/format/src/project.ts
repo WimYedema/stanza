@@ -166,8 +166,24 @@ function readReviewProtection(data: Data, report: Report): ReviewProtection | un
   if ((REVIEW_PROTECTIONS as readonly string[]).includes(value)) return value as ReviewProtection;
   report(
     'invalid-review-protection',
-    '"review-protection" must be "comments" (reviewers can only comment) or "none" (for Word for the web).',
+    '"review-protection" must be "none" (reviewers can comment in Word for the web too) or "comments" (they can only comment, in Word on the desktop).',
     'review-protection',
+  );
+  return undefined;
+}
+
+/** Whether a text is the address of a review folder (ADR 0211): an `https` address. */
+export const isReviewFolderLink = (value: string): boolean =>
+  /^https:\/\/[^\s/?#@]+([/?#]\S*)?$/i.test(value);
+
+/** The address of the review folder, `review-folder` (ADR 0211). */
+function readReviewFolder(data: Data, report: Report): string | undefined {
+  const value = readString(data, 'review-folder', '', report);
+  if (value === undefined || isReviewFolderLink(value)) return value;
+  report(
+    'invalid-review-folder',
+    '"review-folder" must be the address of the folder in the browser, starting with "https://". Its place on a computer is not in the project.',
+    'review-folder',
   );
   return undefined;
 }
@@ -258,6 +274,7 @@ export function parseProject(
       'documents',
       'link-schemes',
       'review-protection',
+      'review-folder',
       'record-types',
       'data',
       'document-types',
@@ -277,6 +294,7 @@ export function parseProject(
   const documents = readDocuments(data, report);
   const linkSchemes = readLinkSchemes(data, report);
   const reviewProtection = readReviewProtection(data, report);
+  const reviewFolder = readReviewFolder(data, report);
   const recordTypes = withTypeFiles(readRecordTypes(data, report), options.types ?? [], report);
   const catalogue = readCatalogue(data, report);
   const documentTypes = readDocumentTypes(data, report);
@@ -291,6 +309,7 @@ export function parseProject(
     ...(documents !== undefined ? { documents } : {}),
     ...(linkSchemes !== undefined ? { linkSchemes } : {}),
     ...(reviewProtection !== undefined ? { reviewProtection } : {}),
+    ...(reviewFolder !== undefined ? { reviewFolder } : {}),
     ...(recordTypes !== undefined ? { recordTypes } : {}),
     ...(catalogue !== undefined ? { data: catalogue } : {}),
     ...(documentTypes !== undefined ? { documentTypes } : {}),

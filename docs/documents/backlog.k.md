@@ -276,6 +276,7 @@ The words are the same in the editor, the Problems panel and the command line.
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 Without `review-protection` in `keimeno.yaml` a DOCX is protected, so that Word for the web cannot comment on it. The product owner wants a file that can be written to as the default (2026-12-31). A new ADR refines ADR 0085, which kept the protection as the default for the sake of existing projects: absent means `none`, and `comments` is the choice of a project that sends its files to Word on the desktop only. The pull lists what reviewers change in the text, as now. A project without the setting gets files without protection after the update, so the changelog says so. B-523 then offers the protection as the choice, instead of the comments in the browser.
 
@@ -322,6 +323,7 @@ Proposed on 01-01-2027, for the beta test.
 - size: M
 - depends-on: B-538
 - release: 0.9.0
+- done: 2027-01-02
 
 Once a review is running, the Review tab is easy to follow, but starting one is hard to find. The readme only says "Review in Word". The first push asks for a folder and does not say that it should be one that OneDrive syncs with SharePoint; only the guide does, in one long paragraph. "Push" and "Pull" are words of Git. After a push Stanza says that it wrote the file, and not what to do next. The folder is kept per document and on one computer, so the author chooses it again for each new document, and so does a colleague.
 
@@ -332,18 +334,23 @@ Once a review is running, the Review tab is easy to follow, but starting one is 
 
 Asked by the product owner on 02-01-2027, from reading the code and the guide, not from a trial in VS Code. Needs a design before it is built. Uploading to SharePoint without a synced folder is B-210.
 
+Design: `design-review-through-sharepoint`, with ADR 0211, agreed on 02-01-2027.
+
 <!-- keimeno: #ds38taanjy -->
 ### B-564: Get the comments of every document that is out for review
 
 - size: M
 - depends-on: B-563
 - release: 0.9.0
+- done: 2027-01-02
 
 The Review tab brings in the comments of the open document only, and `stanza review pull` takes one Word file. With several documents out for review, the author opens each one to see whether there are new comments. One action on the project looks at the Word file of every document that was sent for review, brings in the new comments, and says for each document what it found: how many new comments, nothing new, or why it could not be read, such as a file that is gone or that was not sent from this project. A file that fails does not stop the others, and a second run without new comments writes nothing.
 
 It has to know which documents are out for review and where their files are. That is now kept per document on one computer, so it follows the review folder of B-563. The command line gets the same.
 
 Asked by the product owner on 02-01-2027. Needs a design before it is built.
+
+Design: `design-review-through-sharepoint`, together with B-563.
 
 <!-- keimeno: #1s0jw11489 -->
 ### B-550: A tutorial that is a document you edit

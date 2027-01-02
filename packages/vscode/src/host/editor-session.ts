@@ -501,6 +501,8 @@ export class EditorSession {
       case 'review-push':
       case 'review-pull':
       case 'open-review-folder':
+      case 'review-action':
+      case 'review-document':
         // Outside the queue: the dialogs of a push or a pull wait for the person, and edits that
         // come meanwhile go on.
         void this.round.act(message);

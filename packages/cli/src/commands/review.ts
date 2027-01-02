@@ -1,6 +1,6 @@
 /**
- * `stanza review push`, `inspect` and `pull` (ADRs 0084, 0088): a document out to its reviewers
- * and their comments back in.
+ * `stanza review send`, `inspect` and `get` (ADRs 0084, 0088, 0211): a document out to its
+ * reviewers and their comments back in, for one document or for all in a review folder.
  */
 import { randomBytes } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
@@ -8,15 +8,19 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import {
   DEFAULT_BUILD_DATE,
   DOCUMENT_SUFFIX,
+  documentsInReview,
+  getAllComments,
   hasErrors,
   inspectReviewFile,
+  isReviewFileName,
   newPushFileName,
   pullReview,
-  pushFileName,
+  reviewFileName,
   pushReview,
   removedCommentsNote,
   loadProject,
   type ReviewComment,
+  type ReviewFile,
   type ReviewInspection,
 } from '@stanza/project';
 import { gitRevisions, gitSource } from '../git-revisions.js';
@@ -162,7 +166,7 @@ function reportReview(io: Io, file: string, inspection: ReviewInspection): numbe
   return unplaced.length > 0 || bookmarks === 0 ? 1 : 0;
 }
 
-const PUSH_OPTIONS = ['new', 'force', 'date', 'protection'];
+const SEND_OPTIONS = ['new', 'force', 'date', 'protection'];
 
 /** The day of the clock, for the name of a new file. */
 const today = (): string => {
@@ -172,11 +176,11 @@ const today = (): string => {
 };
 
 /**
- * `stanza review push <document> <destination> [project]` (ADR 0088): builds one document and
+ * `stanza review send <document> <destination> [project]` (ADR 0088): builds one document and
  * writes it to a folder or a `.docx` outside the project, replacing a file that is there unless it
  * was saved in Word and not pulled.
  */
-export async function reviewPush(
+export async function reviewSend(
   io: Io,
   args: readonly string[],
   values: Readonly<Record<string, unknown>>,
@@ -189,13 +193,13 @@ export async function reviewPush(
     destination === undefined
   ) {
     return usage(
-      `review push needs a document and a destination, as in: stanza review push documents/plan${DOCUMENT_SUFFIX} ../Review [project].`,
+      `review send needs a document and a destination, as in: stanza review send documents/plan${DOCUMENT_SUFFIX} ../Review [project].`,
     );
   }
   if (more.length > 0) return usage(`unexpected argument "${more.join(' ')}".`);
-  const others = Object.keys(values).filter((key) => !PUSH_OPTIONS.includes(key));
+  const others = Object.keys(values).filter((key) => !SEND_OPTIONS.includes(key));
   if (others.length > 0)
-    return usage('review push takes only --new, --force, --date and --protection.');
+    return usage('review send takes only --new, --force, --date and --protection.');
   const fresh = values['new'] === true;
   const force = values['force'] === true;
   if (fresh && force) return usage('--new writes a new file, so --force has nothing to replace.');
@@ -225,6 +229,13 @@ export async function reviewPush(
     io.stderr(`stanza: the folder of ${destination} does not exist.\n`);
     return 2;
   }
+  const storage = (io.openStorage ?? nodeStorage)(root);
+  const loaded = await loadProject(storage);
+  if (loaded.settings === undefined || loaded.stylesheet === undefined) {
+    io.stdout(loaded.diagnostics.map(formatDiagnostic).join(''));
+    io.stdout('The project cannot be read, so nothing was sent.\n');
+    return exitCode(loaded.diagnostics);
+  }
   let file = target;
   if (toFolder) {
     const names = new Set(await readdir(target));
@@ -232,20 +243,15 @@ export async function reviewPush(
       target,
       fresh
         ? newPushFileName(documentPath, today(), (name) => names.has(name))
-        : pushFileName(documentPath),
+        : await reviewFileName(loaded, documentPath, (name) =>
+            (io.readBytes ?? readFile)(join(target, name)).catch(() => undefined),
+          ),
     );
   }
   // Relative to where the command runs, unless the file is outside it.
   const near = relative(io.cwd, file);
   const shown = (near.startsWith('..') || isAbsolute(near) ? file : near).split(sep).join('/');
 
-  const storage = (io.openStorage ?? nodeStorage)(root);
-  const loaded = await loadProject(storage);
-  if (loaded.settings === undefined || loaded.stylesheet === undefined) {
-    io.stdout(loaded.diagnostics.map(formatDiagnostic).join(''));
-    io.stdout('The project cannot be read, so nothing was pushed.\n');
-    return exitCode(loaded.diagnostics);
-  }
   let existing: Uint8Array | undefined;
   try {
     existing = await (io.readBytes ?? readFile)(file);
@@ -275,7 +281,7 @@ export async function reviewPush(
     const code = (error as { code?: unknown }).code;
     const reason =
       code === 'EBUSY' || code === 'EPERM'
-        ? 'it is open in Word or another program. Close it and push again.'
+        ? 'it is open in Word or another program. Close it and send again.'
         : error instanceof Error
           ? error.message
           : String(error);
@@ -289,7 +295,66 @@ export async function reviewPush(
   return 0;
 }
 
-/** `stanza review inspect|pull <file.docx> [project]` (ADR 0084): reads a reviewed DOCX. */
+/**
+ * `stanza review get <folder> [project]` (ADR 0211): the comments of every document that has a file
+ * in the folder, a line for each. Returns 1 when a file could not be read.
+ */
+async function getFolder(io: Io, folder: string, root: string): Promise<number> {
+  const storage = (io.openStorage ?? nodeStorage)(root);
+  const loaded = await loadProject(storage);
+  if (loaded.settings === undefined || loaded.stylesheet === undefined) {
+    io.stdout(loaded.diagnostics.map(formatDiagnostic).join(''));
+    io.stdout('The project cannot be read, so no comments were brought in.\n');
+    return exitCode(loaded.diagnostics);
+  }
+  const names = (await readdir(folder)).filter(isReviewFileName).sort();
+  const files: ReviewFile[] = [];
+  for (const name of names) {
+    const bytes = await (io.readBytes ?? readFile)(join(folder, name)).catch(() => undefined);
+    files.push({ key: name, name, bytes });
+  }
+  const content = await documentsInReview(loaded, files, (path) => storage.readText(path));
+  const results = await getAllComments(storage, content, ({ name }) => ({
+    fileName: name,
+    randomBytes: () => randomBytes(10),
+    sourceAt: (io.sourceAt ?? gitSource)(root),
+  }));
+  let failed = content.unreadable.length;
+  for (const { of, got } of results) {
+    let found = 'nothing new';
+    if (got.kind === 'failed') {
+      failed++;
+      found = `could not be read. ${got.message}`;
+    } else if (got.kind === 'got') {
+      const changes =
+        got.changes === 0 ? '' : `, ${plural(got.changes, 'change')} to the text, not applied`;
+      found = `${plural(got.comments, 'new comment')}${changes}, in ${got.review}`;
+    }
+    io.stdout(`${of.document} (${of.file.name}): ${found}\n`);
+  }
+  for (const { file, message } of content.unreadable) {
+    io.stdout(`${file.name}: could not be read. ${message}\n`);
+  }
+  if (content.foreign > 0) {
+    io.stdout(
+      `${plural(content.foreign, 'Word file')} in the folder ${content.foreign === 1 ? 'is' : 'are'} not of this project.\n`,
+    );
+  }
+  const got = results.flatMap((r) => (r.got.kind === 'got' ? [r.got] : []));
+  const comments = got.reduce((sum, one) => sum + one.comments, 0);
+  const withComments = got.filter((one) => one.comments > 0).length;
+  io.stdout(
+    comments === 0
+      ? 'No new comments.\n'
+      : `${plural(comments, 'new comment')} in ${plural(withComments, 'document')}.\n`,
+  );
+  return failed > 0 ? 1 : 0;
+}
+
+/**
+ * `stanza review inspect <file.docx>|get <file.docx or folder> [project]` (ADRs 0084, 0211): reads
+ * a reviewed DOCX, or every one in a folder.
+ */
 export async function reviewCommand(
   io: Io,
   args: readonly string[],
@@ -297,15 +362,22 @@ export async function reviewCommand(
 ): Promise<number> {
   const usage = (message: string): number => usageError(io, message);
   const [action, file, folder = '.', ...more] = args;
-  if ((action !== 'inspect' && action !== 'pull') || file === undefined || !isWordFile(file)) {
+  const folderGiven =
+    action === 'get' && file !== undefined && (await isDirectory(resolve(io.cwd, file)));
+  if (
+    (action !== 'inspect' && action !== 'get') ||
+    file === undefined ||
+    !(folderGiven || isWordFile(file))
+  ) {
     return usage(
-      'review needs inspect or pull and a Word file, as in: stanza review pull reviewed.docx [project].',
+      'review needs inspect or get and a Word file, or get and a folder, as in: stanza review get ../Review [project].',
     );
   }
   if (more.length > 0) return usage(`unexpected argument "${more.join(' ')}".`);
   if (Object.keys(values).length > 0) {
     return usage(`review ${action} takes no options.`);
   }
+  if (folderGiven) return getFolder(io, resolve(io.cwd, file), resolve(io.cwd, folder));
   let bytes: Uint8Array;
   try {
     bytes = await (io.readBytes ?? readFile)(resolve(io.cwd, file));
@@ -316,7 +388,7 @@ export async function reviewCommand(
   }
   const reviewRoot = resolve(io.cwd, folder);
   const reviewStorage = (io.openStorage ?? nodeStorage)(reviewRoot);
-  if (action === 'pull') {
+  if (action === 'get') {
     const pulled = await pullReview(reviewStorage, bytes, {
       fileName: basename(file),
       randomBytes: () => randomBytes(10),

@@ -187,7 +187,7 @@ Status: open. Word comment 2E3C8848.
     expect(file.text).toContain('Status: open.');
   });
 
-  it('reattaches a thread by writing its place again, as review pull writes it (item 254)', async () => {
+  it('reattaches a thread by writing its place again, as review get writes it (item 254)', async () => {
     await withReview();
     fromWebview({
       type: 'reattach-thread',

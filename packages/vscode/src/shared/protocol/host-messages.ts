@@ -6,8 +6,12 @@ import { type Reason, isReason } from '../common-protocol.js';
 import { NODE_ID, isPositive, isRecord, isStringList } from './checks.js';
 import { type DroppedImage, parseDropped, parseImages } from './images.js';
 import {
+  type InReviewView,
+  type ReviewPlaceView,
   type ReviewRoundView,
   type ReviewThreadView,
+  parseInReview,
+  parseReviewPlace,
   parseReviewRound,
   parseReviewThread,
 } from './review.js';
@@ -222,11 +226,15 @@ export type HostMessage =
   /** A resolve or reopen of the thread is over, whether it was made or not. */
   | { readonly type: 'thread-status-done'; readonly key: string }
   /** Where the review round of the document stands (ADR 0088), sent again when that changes. */
+  | ({ readonly type: 'review-round'; readonly status: ReviewRoundView } & ReviewPlaceView)
+  /** The documents of the project that are in review (ADR 0211), once the Review tab asked. */
   | {
-      readonly type: 'review-round';
-      readonly status: ReviewRoundView;
-      /** The review folder, as the person reads it; absent when none is remembered. */
-      readonly folder?: string;
+      readonly type: 'review-documents';
+      readonly documents: readonly InReviewView[];
+      /** How many Word files of the review folder are not of this project. */
+      readonly foreign: number;
+      /** What getting the comments of all found, in a line. */
+      readonly summary?: string;
     }
   /** A push or pull that the review buttons asked for is over, whether it was made or not. */
   | { readonly type: 'review-done' }
@@ -521,11 +529,24 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
     }
     case 'review-round': {
       const status = parseReviewRound(value['status']);
-      const folder = value['folder'];
-      if (status === undefined || (folder !== undefined && typeof folder !== 'string')) {
-        return undefined;
-      }
-      return { type: 'review-round', status, ...(folder !== undefined ? { folder } : {}) };
+      const place = parseReviewPlace(value);
+      return status === undefined || place === undefined
+        ? undefined
+        : { type: 'review-round', status, ...place };
+    }
+    case 'review-documents': {
+      const { documents: list, foreign, summary } = value;
+      if (!Array.isArray(list) || typeof foreign !== 'number') return undefined;
+      if (summary !== undefined && typeof summary !== 'string') return undefined;
+      const documents = list.map(parseInReview);
+      return documents.some((entry) => entry === undefined)
+        ? undefined
+        : {
+            type: 'review-documents',
+            documents: documents.filter((entry) => entry !== undefined),
+            foreign,
+            ...(summary !== undefined ? { summary } : {}),
+          };
     }
     case 'review-done':
       return { type: 'review-done' };

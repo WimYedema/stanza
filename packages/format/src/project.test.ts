@@ -25,6 +25,20 @@ describe('parseProject', () => {
     ]);
   });
 
+  it('reads review-folder, an address in the browser and no path (ADR 0211)', () => {
+    const base = 'keimeno-format: 1\nstylesheet: s.yaml\n';
+    const link = 'https://example.sharepoint.com/sites/team/Review';
+    expect(parseProject(`${base}review-folder: ${link}\n`)).toMatchObject({
+      settings: { reviewFolder: link },
+      diagnostics: [],
+    });
+    for (const wrong of ['C:/Review', '../Review', 'http://example.org/a', 'https://a b']) {
+      expect(codes(`${base}review-folder: '${wrong}'\n`)).toEqual([
+        'invalid-review-folder@review-folder',
+      ]);
+    }
+  });
+
   it('reads link templates without changing the existing format version', () => {
     const result = parseProject(
       'keimeno-format: 1\nstylesheet: s.yaml\nlink-schemes:\n  jira: https://example.org/browse/{id}\n',

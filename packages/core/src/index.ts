@@ -291,6 +291,7 @@ export {
   type ImageInfo,
 } from './image-info.js';
 export {
+  DEFAULT_REVIEW_PROTECTION,
   HARDCODED_FIELD_NAMES,
   REVIEW_PROTECTIONS,
   applyDefaults,

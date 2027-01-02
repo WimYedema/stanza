@@ -1,11 +1,12 @@
 import { contentHash, inlineText, type Block } from '@stanza/core';
-import { readReview } from '@stanza/import-docx';
+import { readReview, type ReadReviewResult } from '@stanza/import-docx';
 import { DOCUMENT_SUFFIX } from './files.js';
 import { documentBytes } from './export-document.js';
 import { hasErrors, type ProjectDiagnostic } from './diagnostics.js';
 import type { BuildOptions } from './build.js';
 import type { LoadedProject } from './load.js';
 import { inspectReview, reviewedHash } from './review.js';
+import { newCommentsIn } from './review-pull.js';
 import { latestThreads, reviewThreads } from './review-threads.js';
 import type { ProjectStorage } from './storage.js';
 
@@ -69,6 +70,38 @@ export function newPushFileName(
   return name;
 }
 
+const baseName = (path: string): string => path.split(/[\\/]/).pop() ?? path;
+
+/**
+ * The name of the file of a document in a review folder (ADR 0211), which all documents of the
+ * project share: `<name>.docx`, or with the folder of the document in front when another document
+ * has the same name and its file is there. `read` gives a file of the folder by its name.
+ */
+export async function reviewFileName(
+  loaded: LoadedProject,
+  documentPath: string,
+  read: (name: string) => Promise<Uint8Array | undefined>,
+): Promise<string> {
+  const name = pushFileName(documentPath);
+  const shared = loaded.documents.some(
+    (entry) =>
+      entry.path !== documentPath && pushFileName(entry.path).toLowerCase() === name.toLowerCase(),
+  );
+  if (!shared) return name;
+  const folders = documentPath.split('/').slice(0, -1);
+  const below = folders[0] === 'documents' && folders.length > 1 ? folders.slice(1) : folders;
+  const long = [...below, name].join('-');
+  const file = await read(name);
+  if (file === undefined) return (await read(long)) === undefined ? name : long;
+  const owner = documentOf(loaded, readReview(file));
+  return owner === undefined || owner === documentPath ? name : long;
+}
+
+/** The document of the project that a Word file was built from, if it is one of them. */
+export function documentOf(loaded: LoadedProject, read: ReadReviewResult): string | undefined {
+  return read.ok ? inspectReview(loaded, read.review, () => undefined).document : undefined;
+}
+
 const plain = (block: Block | undefined): string =>
   block?.type === 'paragraph' ? block.content.map(inlineText).join('') : '';
 
@@ -78,15 +111,28 @@ const minuteOf = (time: string): string | undefined => {
   return Number.isNaN(at) ? undefined : new Date(at).toISOString().slice(0, 16).replace('T', ' ');
 };
 
+/** The name of a file without the day that "Send as a new file" gives it. */
+const withoutDay = (name: string): string =>
+  name.replace(/-\d{4}-\d{2}-\d{2}(-\d+)?(?=\.docx$)/i, '').toLowerCase();
+
 /**
  * The latest save of a reviewed file that a review document of the document was pulled from, by
- * the opening paragraph that `review pull` writes (ADR 0084).
+ * the opening paragraph that `review get` writes (ADR 0084). A document can have two files out, one
+ * named with the day: the comments of one say nothing about those of the other.
  */
-function latestPull(loaded: LoadedProject, documentPath: string): string | undefined {
+function latestPull(
+  loaded: LoadedProject,
+  documentPath: string,
+  fileName: string,
+): string | undefined {
   let latest: string | undefined;
   for (const { document } of loaded.documents) {
     if (document.meta.reviews !== documentPath) continue;
     const opening = plain(document.blocks.find((block) => block.type === 'paragraph'));
+    const from = /^Comments from (.*?\.docx), /i.exec(opening)?.[1];
+    if (from !== undefined && from !== fileName && withoutDay(from) === withoutDay(fileName)) {
+      continue;
+    }
     const saved = /\blast saved (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) UTC\b/.exec(opening)?.[1];
     if (saved !== undefined && (latest === undefined || saved > latest)) latest = saved;
   }
@@ -109,9 +155,9 @@ function checkExisting(
   loaded: LoadedProject,
   documentPath: string,
   existing: ExistingFile,
+  read = readReview(existing.bytes),
 ): FileCheck {
-  const force = 'or push with --force to replace it';
-  const read = readReview(existing.bytes);
+  const force = 'or send with --force to replace it';
   if (!read.ok) {
     return {
       refusal: {
@@ -145,18 +191,18 @@ function checkExisting(
   // The exporter writes one time as both; a save in Word changes only the modified time.
   if (created === undefined || saved === undefined || created === saved) return ours;
   const savedMinute = minuteOf(review.savedAt ?? '');
-  const pulled = latestPull(loaded, documentPath);
+  const pulled = latestPull(loaded, documentPath, baseName(existing.name));
   if (savedMinute !== undefined && pulled !== undefined && pulled >= savedMinute) return ours;
-  const comments = review.comments.length;
+  const comments = newCommentsIn(loaded, documentPath, review);
   const holding =
     comments === 0
-      ? 'It has no comments, but may have changes.'
-      : `It has ${String(comments)} ${comments === 1 ? 'comment' : 'comments'}.`;
+      ? 'It has no new comments, but may have changes.'
+      : `It has ${String(comments)} ${comments === 1 ? 'new comment' : 'new comments'}.`;
   return {
     ...ours,
     refusal: {
       reason: 'unpulled',
-      message: `${existing.name} was saved in Word on ${savedMinute ?? 'an unknown time'} UTC, after it was pushed, and that version has not been pulled. ${holding} Pull it first (stanza review pull), ${force}.`,
+      message: `${existing.name} was saved in Word on ${savedMinute ?? 'an unknown time'} UTC, after it was sent, and the comments of that version were not brought in. ${holding} Get them first (stanza review get), ${force}.`,
     },
     unpulled: { comments, savedAt: savedMinute ?? '' },
   };
@@ -168,7 +214,7 @@ export type ReviewRoundStatus =
   | { readonly kind: 'not-pushed' }
   /** The file there is not of this document, or cannot be read. */
   | { readonly kind: 'not-this-document'; readonly message: string }
-  /** Reviewers saved the file since it was pushed, and that save was not pulled. */
+  /** Reviewers saved the file since it was pushed, and that save was not pulled: its new comments. */
   | { readonly kind: 'unpulled'; readonly comments: number; readonly savedAt: string }
   /** The document changed since the version that the file was built from. */
   | { readonly kind: 'changed' }
@@ -185,8 +231,20 @@ export function reviewRoundStatus(
   existing: ExistingFile | undefined,
   source: string,
 ): ReviewRoundStatus {
-  if (existing === undefined) return { kind: 'not-pushed' };
-  const check = checkExisting(loaded, documentPath, existing);
+  return existing === undefined
+    ? { kind: 'not-pushed' }
+    : existingStatus(loaded, documentPath, existing, source);
+}
+
+/** Where the round of a document stands by a file that is there, which may have been read before. */
+export function existingStatus(
+  loaded: LoadedProject,
+  documentPath: string,
+  existing: ExistingFile,
+  source: string,
+  read?: ReadReviewResult,
+): Exclude<ReviewRoundStatus, { kind: 'not-pushed' }> {
+  const check = checkExisting(loaded, documentPath, existing, read);
   if (check.unpulled !== undefined) return { kind: 'unpulled', ...check.unpulled };
   if (check.refusal !== undefined)
     return { kind: 'not-this-document', message: check.refusal.message };
@@ -210,7 +268,7 @@ export async function pushReview(
       ok: false,
       reason: 'blocked',
       message: loaded.documents.some((entry) => entry.path === documentPath)
-        ? `${documentPath} cannot be pushed while the project file, the stylesheet or the document has errors.`
+        ? `${documentPath} cannot be sent while the project file, the stylesheet or the document has errors.`
         : `${documentPath} is not a document of this project.`,
       diagnostics: made.diagnostics,
     };
@@ -219,7 +277,7 @@ export async function pushReview(
     return {
       ok: false,
       reason: 'errors',
-      message: `${documentPath} has errors, so it was not pushed.`,
+      message: `${documentPath} has errors, so it was not sent.`,
       diagnostics: made.diagnostics,
     };
   }

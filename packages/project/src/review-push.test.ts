@@ -84,7 +84,7 @@ describe('pushReview (ADR 0088)', () => {
     expect(refused).toMatchObject({ ok: false, reason: 'unpulled' });
     if (!refused.ok) {
       expect(refused.message).toBe(
-        'review/file.docx was saved in Word on 2026-11-21 16:09 UTC, after it was pushed, and that version has not been pulled. It has 7 comments. Pull it first (stanza review pull), or push with --force to replace it.',
+        'review/file.docx was saved in Word on 2026-11-21 16:09 UTC, after it was sent, and the comments of that version were not brought in. It has 7 new comments. Get them first (stanza review get), or send with --force to replace it.',
       );
     }
     let counter = 0;

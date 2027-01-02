@@ -653,6 +653,35 @@ describe('the messages of review threads (ADR 0086)', () => {
     ).toBeUndefined();
     expect(parseHostMessage({ type: 'review-round', status: { kind: 'gone' } })).toBeUndefined();
     expect(parseHostMessage({ type: 'review-done' })).toEqual({ type: 'review-done' });
+    const placed = {
+      type: 'review-round',
+      status: { kind: 'current' },
+      folder: 'Review',
+      file: 'one.docx',
+      link: 'https://example.com/r',
+    };
+    expect(parseHostMessage(placed)).toEqual(placed);
+    const list = {
+      type: 'review-documents',
+      documents: [
+        { path: 'one.k.md', title: 'One', state: { kind: 'got', comments: 2, changes: 0 } },
+        { title: 'broken.docx', state: { kind: 'unreadable', message: 'Why.' } },
+      ],
+      foreign: 1,
+      summary: 'Two.',
+    };
+    expect(parseHostMessage(list)).toEqual(list);
+    expect(
+      parseHostMessage({ ...list, documents: [{ title: 'One', state: { kind: 'lost' } }] }),
+    ).toBeUndefined();
+    expect(parseWebviewMessage({ type: 'review-action', action: 'get-all' })).toEqual({
+      type: 'review-action',
+      action: 'get-all',
+    });
+    expect(parseWebviewMessage({ type: 'review-action', action: 'other' })).toBeUndefined();
+    const forget = { type: 'review-document', path: 'one.k.md', action: 'forget' };
+    expect(parseWebviewMessage(forget)).toEqual(forget);
+    expect(parseWebviewMessage({ ...forget, action: 'delete' })).toBeUndefined();
   });
 
   it('takes the end of a resolve from the host', () => {

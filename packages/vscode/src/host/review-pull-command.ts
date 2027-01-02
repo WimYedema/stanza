@@ -6,7 +6,7 @@ import { chooseReviewedFile, pullDocument, pullFile } from './review-round.js';
 export const PULL_REVIEW_COMMAND = 'stanza.pullReview';
 
 /**
- * "Stanza: Pull Review Comments" writes the comments of a reviewed DOCX into a new review document
+ * "Stanza: Get Review Comments" writes the comments of a reviewed DOCX into a new review document
  * in `reviews/` (ADR 0084). From the palette it asks for the file and opens the review document in
  * the Stanza editor. On a document, as the title bar of the editor gives it, it pulls from the file
  * that was pushed to the review folder of that document (ADR 0088), and stays in the document,

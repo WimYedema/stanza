@@ -297,21 +297,21 @@ describe('buildProject, the protection of the packages (ADR 0085)', () => {
     strFromU8(unzipSync(bytes ?? new Uint8Array())['word/settings.xml'] ?? new Uint8Array());
   const introduction = 'build/documents/introduction.docx';
 
-  it('protects for comments by default, and follows review-protection in the project file', async () => {
-    const protectedStorage = memoryStorage(exampleProject());
-    await buildProject(protectedStorage, options);
-    expect(settingsOf(protectedStorage.written.get(introduction))).toContain('documentProtection');
-
-    const files = exampleProject();
-    files['keimeno.yaml'] = `${files['keimeno.yaml'] ?? ''}review-protection: none\n`;
-    const open = memoryStorage(files);
+  it('leaves the files open by default, and follows review-protection in the project file (ADR 0210)', async () => {
+    const open = memoryStorage(exampleProject());
     await buildProject(open, options);
     expect(settingsOf(open.written.get(introduction))).not.toContain('documentProtection');
+
+    const files = exampleProject();
+    files['keimeno.yaml'] = `${files['keimeno.yaml'] ?? ''}review-protection: comments\n`;
+    const guarded = memoryStorage(files);
+    await buildProject(guarded, options);
+    expect(settingsOf(guarded.written.get(introduction))).toContain('documentProtection');
   });
 
   it('takes the protection of the build in place of the project file', async () => {
     const storage = memoryStorage(exampleProject());
-    await buildProject(storage, { ...options, protection: 'none' });
-    expect(settingsOf(storage.written.get(introduction))).not.toContain('documentProtection');
+    await buildProject(storage, { ...options, protection: 'comments' });
+    expect(settingsOf(storage.written.get(introduction))).toContain('documentProtection');
   });
 });
