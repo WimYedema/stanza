@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+**Before you update:** Word files are no longer protected, so that reviewers can comment in the browser, in SharePoint or OneDrive. Reviewers can now also change the text; **Pull** lists those changes and never applies them. To keep the protection, for reviewers who use Word on the desktop, add `review-protection: comments` to the project file.
+
 ## 0.8.0
 
 Data takes the shape you need: sections with properties, groups in tables, numbers with units, and views you can change the data from. Also a simpler top bar, and hints for habits people bring from Word.

@@ -276,6 +276,7 @@ The words are the same in the editor, the Problems panel and the command line.
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 Without `review-protection` in `keimeno.yaml` a DOCX is protected, so that Word for the web cannot comment on it. The product owner wants a file that can be written to as the default (2026-12-31). A new ADR refines ADR 0085, which kept the protection as the default for the sake of existing projects: absent means `none`, and `comments` is the choice of a project that sends its files to Word on the desktop only. The pull lists what reviewers change in the text, as now. A project without the setting gets files without protection after the update, so the changelog says so. B-523 then offers the protection as the choice, instead of the comments in the browser.
 

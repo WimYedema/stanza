@@ -166,7 +166,7 @@ function readReviewProtection(data: Data, report: Report): ReviewProtection | un
   if ((REVIEW_PROTECTIONS as readonly string[]).includes(value)) return value as ReviewProtection;
   report(
     'invalid-review-protection',
-    '"review-protection" must be "comments" (reviewers can only comment) or "none" (for Word for the web).',
+    '"review-protection" must be "none" (reviewers can comment in Word for the web too) or "comments" (they can only comment, in Word on the desktop).',
     'review-protection',
   );
   return undefined;

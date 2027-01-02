@@ -41,15 +41,17 @@ export function outlinePaths(entries: readonly OutlineEntry[]): readonly string[
 }
 
 /**
- * How an exported DOCX is protected (ADR 0085, refining ADR 0030): `comments` lets a reviewer only
- * comment, `none` lets Word for the web open it for comments at all.
+ * How an exported DOCX is protected (ADR 0085): `none` leaves it open, so that Word for the web can
+ * comment on it; `comments` lets a reviewer only comment, in Word on the desktop.
  */
 export type ReviewProtection = 'comments' | 'none';
 export const REVIEW_PROTECTIONS: readonly ReviewProtection[] = ['comments', 'none'];
+/** The protection of a project that does not set one (ADR 0210). */
+export const DEFAULT_REVIEW_PROTECTION: ReviewProtection = 'none';
 
 export interface ProjectSettings {
   readonly linkSchemes?: LinkSchemes;
-  /** Absent means `comments`, as before ADR 0085. */
+  /** Absent means `DEFAULT_REVIEW_PROTECTION`. */
   readonly reviewProtection?: ReviewProtection;
   readonly title?: string;
   /** Path of the stylesheet, relative to the project root. */

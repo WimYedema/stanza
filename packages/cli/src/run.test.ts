@@ -363,14 +363,14 @@ describe('stanza build', () => {
     expect(existsSync(join(work, 'project', 'build', 'documents', 'reference.docx'))).toBe(true);
   });
 
-  it('builds without the protection with --protection none, and refuses other values', async () => {
-    expect((await stanza('build', 'project', '--protection', 'none')).code).toBe(0);
+  it('protects for comments with --protection comments, and refuses other values', async () => {
+    expect((await stanza('build', 'project', '--protection', 'comments')).code).toBe(0);
     const settings = strFromU8(
       unzipSync(bytesOf('project', 'build', 'documents', 'introduction.docx'))[
         'word/settings.xml'
       ] ?? new Uint8Array(),
     );
-    expect(settings).not.toContain('documentProtection');
+    expect(settings).toContain('documentProtection');
     const wrong = await stanza('build', 'project', '--protection', 'read-only');
     expect(wrong.code).toBe(2);
     expect(wrong.err).toContain('--protection must be comments or none.');
