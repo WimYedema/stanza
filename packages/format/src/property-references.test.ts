@@ -20,22 +20,22 @@ const { stylesheet } = parseStylesheet(
 );
 
 const SOURCE = `---
-stanza-format: 3
+keimeno-format: 3
 title: "Note"
 version: "2"
 ---
 
-<!-- stanza: #hh00000001 -->
+<!-- keimeno: #hh00000001 -->
 # REQ-1: Sign in
 
-Version ![version](stanza:field:version) of **![title](stanza:title)**, see ![title](stanza:title:hh00000001).
+Version ![version](keimeno:field:version) of **![title](keimeno:title)**, see ![title](keimeno:title:hh00000001).
 
-- ![owner](stanza:field:owner:hh00000001), ![level](stanza:field:level:tt00000001/R%201)
+- ![owner](keimeno:field:owner:hh00000001), ![level](keimeno:field:level:tt00000001/R%201)
 
-<!-- stanza: #tt00000001 -->
+<!-- keimeno: #tt00000001 -->
 | Id | Level |
 | --- | --- |
-| ![title](stanza:title) | high |
+| ![title](keimeno:title) | high |
 `;
 
 const text = (name: string) => ({
@@ -58,7 +58,7 @@ const SETS: readonly PlainDataSet[] = [
       {
         key: 'REQ-1',
         values: { title: 'Sign in', owner: 'Ann' },
-        source: { path: 'a.stanza.md', nodeId: 'hh00000001' },
+        source: { path: 'a.k.md', nodeId: 'hh00000001' },
       },
     ],
   },
@@ -79,7 +79,7 @@ const SETS: readonly PlainDataSet[] = [
       {
         key: 'R 1',
         values: { level: 'high', due: '2026-12-24' },
-        source: { path: 'a.stanza.md', nodeId: 'tt00000001', row: 'R 1' },
+        source: { path: 'a.k.md', nodeId: 'tt00000001', row: 'R 1' },
       },
     ],
   },
@@ -121,17 +121,17 @@ describe('a reference that shows a property', () => {
 
   it('keeps its words, with a warning, when it names nothing Stanza knows', () => {
     const parsed = parseDocument(
-      SOURCE.replace('stanza:title:hh00000001', 'stanza:page:hh00000001'),
+      SOURCE.replace('keimeno:title:hh00000001', 'keimeno:page:hh00000001'),
     );
     expect(parsed.diagnostics.map((each) => each.code)).toEqual(['computed-value-unsupported']);
   });
 
   it('is wrong with a target that is not there, and in a heading', () => {
     expect(codes(SOURCE)).toEqual([]);
-    expect(codes(SOURCE.replace('stanza:title:hh00000001', 'stanza:title:nn00000001'))).toEqual([
+    expect(codes(SOURCE.replace('keimeno:title:hh00000001', 'keimeno:title:nn00000001'))).toEqual([
       'property-reference-unknown',
     ]);
-    expect(codes(SOURCE.replace('# REQ-1: Sign in', '# REQ-1: ![title](stanza:title)'))).toEqual([
+    expect(codes(SOURCE.replace('# REQ-1: Sign in', '# REQ-1: ![title](keimeno:title)'))).toEqual([
       'property-reference-place',
     ]);
   });

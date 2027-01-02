@@ -151,14 +151,14 @@ export class StanzaTree implements vscode.TreeDataProvider<Node>, vscode.Disposa
       }
       case 'none': {
         const item = new vscode.TreeItem('No Stanza project in the workspace');
-        item.description = 'a folder with a stanza.yaml file';
+        item.description = 'a folder with a keimeno.yaml file';
         return item;
       }
     }
   }
 
   private async projects(): Promise<Node[]> {
-    const found = await vscode.workspace.findFiles('**/stanza.yaml', '**/node_modules/**', 20);
+    const found = await vscode.workspace.findFiles('**/keimeno.yaml', '**/node_modules/**', 20);
     const roots = found
       .map((file) => vscode.Uri.joinPath(file, '..'))
       .sort((a, b) => a.path.localeCompare(b.path));
@@ -245,7 +245,7 @@ export class RecordDrag implements vscode.TreeDragAndDropController<Node> {
 }
 
 const isProjectFile = (fileName: string): boolean =>
-  fileName.endsWith('.stanza.md') || fileName.endsWith('.yaml');
+  fileName.endsWith('.k.md') || fileName.endsWith('.yaml');
 
 /** Shows the tree in the Explorer, keeps it up to date, and opens a document where it is clicked. */
 export function registerStanzaTree(
@@ -260,7 +260,7 @@ export function registerStanzaTree(
       tree.refresh();
     }, REFRESH_DELAY_MS);
   };
-  const watchers = ['**/*.stanza.md', '**/*.yaml'].map((pattern) =>
+  const watchers = ['**/*.k.md', '**/*.yaml'].map((pattern) =>
     vscode.workspace.createFileSystemWatcher(pattern),
   );
   const parts: vscode.Disposable[] = [

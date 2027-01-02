@@ -21,26 +21,26 @@ const stylesheet = parseStylesheet(
 
 const SOURCE = [
   '---',
-  'stanza-format: 2',
+  'keimeno-format: 2',
   '---',
   '',
-  'See ![figure](stanza:number:k7m2q9x4zb) and ![table](stanza:number:b2c3d4e5f6).',
+  'See ![figure](keimeno:number:k7m2q9x4zb) and ![table](keimeno:number:b2c3d4e5f6).',
   '',
-  '<!-- stanza: #b2c3d4e5f6 -->',
+  '<!-- keimeno: #b2c3d4e5f6 -->',
   '| A |',
   '| --- |',
   '| 1 |',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'Measurements.',
   '',
-  '<!-- stanza: #k7m2q9x4zb -->',
+  '<!-- keimeno: #k7m2q9x4zb -->',
   '![A pump](p.png)',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'The pump house.',
   '',
-  '<!-- stanza: #a1b2c3d4e5 -->',
+  '<!-- keimeno: #a1b2c3d4e5 -->',
   '# After',
   '',
 ].join('\n');
@@ -109,7 +109,7 @@ describe('references with computed text in the editor (ADR 0102)', () => {
 
   it('show their label, marked, when the target has no number', () => {
     open(
-      SOURCE.replace('stanza:number:b2c3d4e5f6', 'stanza:number:a1b2c3d4e5').replace(
+      SOURCE.replace('keimeno:number:b2c3d4e5f6', 'keimeno:number:a1b2c3d4e5').replace(
         '# After',
         'After.',
       ),
@@ -121,8 +121,8 @@ describe('references with computed text in the editor (ADR 0102)', () => {
   it('show only the number of a numbered heading, which follows the headings (ADR 0133)', () => {
     const api = open(
       SOURCE.replace(
-        '![table](stanza:number:b2c3d4e5f6)',
-        'section ![number](stanza:number:a1b2c3d4e5)',
+        '![table](keimeno:number:b2c3d4e5f6)',
+        'section ![number](keimeno:number:a1b2c3d4e5)',
       ),
     );
     expect(shown()).toEqual(['figure 1', '1']);
@@ -171,7 +171,7 @@ describe('references with computed text in the editor (ADR 0102)', () => {
     view.pasteHTML(dom.innerHTML, new Event('paste') as unknown as ClipboardEvent);
     const { document } = api.getDocument();
     const text = document === undefined ? '' : serializeDocument(document);
-    expect(text.match(/stanza:number:k7m2q9x4zb/g)).toHaveLength(2);
+    expect(text.match(/keimeno:number:k7m2q9x4zb/g)).toHaveLength(2);
   });
 
   it('give the editor block of a document block, counting a block and its caption as one', () => {

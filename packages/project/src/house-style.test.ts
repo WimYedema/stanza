@@ -7,7 +7,7 @@ import { memoryStorage } from './memory-storage.testing.js';
 const docs = (path: string) =>
   readFileSync(fileURLToPath(new URL(`../../../docs/${path}`, import.meta.url)));
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'House style'
 stylesheet: 'styles/stanza.yaml'
 metadata-fields:
@@ -17,14 +17,14 @@ metadata-fields:
 `;
 
 const DOCUMENT = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Using Stanza"
 subtitle: "Write on the page, keep the text"
 version: "0.9.0"
 audience: "authors who work in Git"
 ---
 
-<!-- stanza: #hs7k2m9qxa -->
+<!-- keimeno: #hs7k2m9qxa -->
 # Getting started
 
 Run \`stanza build\` to get the Word file.
@@ -38,9 +38,9 @@ describe('the house style', () => {
   it('builds a document with its cover and header, without findings', async () => {
     const storage = memoryStorage(
       {
-        'stanza.yaml': PROJECT,
+        'keimeno.yaml': PROJECT,
         'styles/stanza.yaml': docs('styles/stanza.yaml').toString('utf8').replace(/\r\n/g, '\n'),
-        'documents/using-stanza.stanza.md': DOCUMENT,
+        'documents/using-stanza.k.md': DOCUMENT,
       },
       [],
       {

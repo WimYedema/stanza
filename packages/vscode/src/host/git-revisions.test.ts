@@ -38,35 +38,35 @@ describe('vscodeGitRevisions', () => {
     withRepository(
       {
         HEAD: { commit: 'abc123' },
-        workingTreeChanges: [change('documents/b.stanza.md')],
+        workingTreeChanges: [change('documents/b.k.md')],
         indexChanges: [],
-        untrackedChanges: [change('documents/c.stanza.md')],
+        untrackedChanges: [change('documents/c.k.md')],
       },
       refreshed,
     );
     const revisions = await vscodeGitRevisions(ROOT)([
-      'documents/a.stanza.md',
-      'documents/b.stanza.md',
-      'documents/c.stanza.md',
+      'documents/a.k.md',
+      'documents/b.k.md',
+      'documents/c.k.md',
     ]);
     expect(refreshed).toEqual(['status']);
     expect(Object.fromEntries(revisions)).toEqual({
-      'documents/a.stanza.md': { commit: 'abc123', dirty: false },
-      'documents/b.stanza.md': { commit: 'abc123', dirty: true },
-      'documents/c.stanza.md': { commit: 'abc123', dirty: true },
+      'documents/a.k.md': { commit: 'abc123', dirty: false },
+      'documents/b.k.md': { commit: 'abc123', dirty: true },
+      'documents/c.k.md': { commit: 'abc123', dirty: true },
     });
   });
 
   it('gives nothing without the Git extension, a repository or a commit', async () => {
     git.extension = undefined;
-    expect((await vscodeGitRevisions(ROOT)(['a.stanza.md'])).size).toBe(0);
+    expect((await vscodeGitRevisions(ROOT)(['a.k.md'])).size).toBe(0);
     git.extension = {
       isActive: true,
       exports: { getAPI: () => ({ getRepository: () => null }) },
     };
-    expect((await vscodeGitRevisions(ROOT)(['a.stanza.md'])).size).toBe(0);
+    expect((await vscodeGitRevisions(ROOT)(['a.k.md'])).size).toBe(0);
     withRepository({ workingTreeChanges: [], indexChanges: [] });
-    expect((await vscodeGitRevisions(ROOT)(['a.stanza.md'])).size).toBe(0);
+    expect((await vscodeGitRevisions(ROOT)(['a.k.md'])).size).toBe(0);
   });
 });
 
@@ -99,7 +99,7 @@ describe('vscodeGitBuildState (ADR 0153)', () => {
     withRepository(
       {
         HEAD: { commit: 'abc123' },
-        workingTreeChanges: [change('documents/a.stanza.md')],
+        workingTreeChanges: [change('documents/a.k.md')],
         indexChanges: [],
       },
       [],

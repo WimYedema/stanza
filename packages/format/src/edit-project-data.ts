@@ -14,7 +14,7 @@ import { parseRecordTypeFile } from './data-settings.js';
 import { parseProject, type ProjectParseOptions } from './project.js';
 
 /**
- * Edits of the text of the data part of `stanza.yaml` (ADR 0114): record types, their fields and
+ * Edits of the text of the data part of `keimeno.yaml` (ADR 0114): record types, their fields and
  * the values of a choice, document types and their sections, the sets of the catalogue and the
  * levels of `checks`, each added, changed, moved and removed. As with the stylesheet (ADR 0035),
  * the text is edited where the part is, using the positions that the `yaml` library gives for the
@@ -22,11 +22,11 @@ import { parseProject, type ProjectParseOptions } from './project.js';
  * an error that the text did not have.
  */
 
-/** A value of `stanza.yaml`: a word, a number, a flag, a list or a mapping of these. */
+/** A value of `keimeno.yaml`: a word, a number, a flag, a list or a mapping of these. */
 export type DataValue =
   string | number | boolean | readonly DataValue[] | { readonly [key: string]: DataValue };
 
-/** A part of the data in `stanza.yaml`. A section is named by its place in its type's list. */
+/** A part of the data in `keimeno.yaml`. A section is named by its place in its type's list. */
 export type DataPart =
   | { readonly part: 'record-type'; readonly recordType: string }
   | { readonly part: 'field'; readonly recordType: string; readonly field: string }
@@ -98,7 +98,7 @@ interface Edit {
 const layout = (): Refusal =>
   new Refusal(
     'unsupported-layout',
-    'stanza.yaml is laid out in a way that cannot be edited here. Edit it in text.',
+    'keimeno.yaml is laid out in a way that cannot be edited here. Edit it in text.',
   );
 
 // ---- Positions ------------------------------------------------------------------------------
@@ -301,9 +301,9 @@ function childOf(parent: unknown, segment: Segment): Found | undefined {
 }
 
 /**
- * The top of the text being edited: the mapping of `stanza.yaml`, or that of a record type in a
- * file of its own (ADR 0151), which stands at `base`, its path in `stanza.yaml`. Paths are written
- * as in `stanza.yaml` either way.
+ * The top of the text being edited: the mapping of `keimeno.yaml`, or that of a record type in a
+ * file of its own (ADR 0151), which stands at `base`, its path in `keimeno.yaml`. Paths are written
+ * as in `keimeno.yaml` either way.
  */
 interface Root {
   readonly map: YAMLMap;
@@ -708,7 +708,7 @@ export interface DataStep {
 }
 
 /**
- * Changes a part of the data in `stanza.yaml` and gives the new text back. The lines that are not
+ * Changes a part of the data in `keimeno.yaml` and gives the new text back. The lines that are not
  * about the change stay as they are, with their comments; the line ending of the file is kept. A
  * change that would give the file an error it did not have is refused (`invalid-result`), as are a
  * text that is not YAML, a part that is not there or is there already, and a layout that cannot be
@@ -734,7 +734,7 @@ export function editProjectDataSteps(
   options: ProjectParseOptions = {},
 ): DataEdit {
   return editSteps(source, steps, {
-    file: 'stanza.yaml',
+    file: 'keimeno.yaml',
     base: [],
     problems: (text) => problemsOf(parseProject(text, options).diagnostics),
   });
@@ -748,7 +748,7 @@ export type TypeFileContext = ProjectSettings;
 
 /**
  * Changes a record type in a file of its own, `types/<name>.yaml` (ADR 0151), as
- * {@link editProjectDataSteps} changes one in `stanza.yaml`: the steps name its parts as there.
+ * {@link editProjectDataSteps} changes one in `keimeno.yaml`: the steps name its parts as there.
  * A change that would give the type, or the project with it, an error it did not have is refused.
  */
 export function editRecordTypeFile(

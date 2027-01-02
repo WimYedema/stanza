@@ -13,13 +13,13 @@ function png(width: number): Uint8Array {
   return bytes;
 }
 
-const DOCUMENT = 'docs/report.stanza.md';
+const DOCUMENT = 'docs/report.k.md';
 
 describe('the src of a figure', () => {
   it('leads from the document to the file, with escapes that read back', () => {
     expect(figureSrc(DOCUMENT, 'assets/pump.png')).toBe('../assets/pump.png');
     expect(figureSrc(DOCUMENT, 'docs/pump.png')).toBe('pump.png');
-    expect(figureSrc('report.stanza.md', 'docs/img/pump.png')).toBe('docs/img/pump.png');
+    expect(figureSrc('report.k.md', 'docs/img/pump.png')).toBe('docs/img/pump.png');
     for (const path of ['assets/pump house.png', 'assets/a,b#c?.png', 'assets/café.jpg']) {
       expect(resolveFigurePath(DOCUMENT, figureSrc(DOCUMENT, path))).toBe(path);
     }

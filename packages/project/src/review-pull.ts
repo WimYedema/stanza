@@ -9,7 +9,7 @@ import {
   type NodeId,
 } from '@stanza/core';
 import { exportDocx } from '@stanza/export-docx';
-import { parseDocument } from '@stanza/format';
+import { migrateLegacyDocument, parseDocument } from '@stanza/format';
 import {
   readBodyText,
   readReview,
@@ -22,7 +22,7 @@ import { DOCUMENT_SUFFIX } from './files.js';
 import { loadProject, type LoadedProject } from './load.js';
 import { withoutOwnKeys } from './record-drawing.js';
 import { referenceTargets } from './reference-links.js';
-import { inspectReview, type ReviewInspection } from './review.js';
+import { inspectReview, stampedDocument, type ReviewInspection } from './review.js';
 import type { ProjectStorage } from './storage.js';
 import { NO_PROJECT_MESSAGE, storeNewDocument } from './store-document.js';
 import { DEFAULT_BUILD_DATE } from './build.js';
@@ -644,7 +644,7 @@ export async function pullReview(
   if (!read.ok) return read;
   const review = read.review;
 
-  const stamped = review.stamp?.document;
+  const stamped = stampedDocument(loaded, review);
   let current: string | undefined;
   if (stamped !== undefined) {
     try {
@@ -671,7 +671,9 @@ export async function pullReview(
   if (source.text === undefined) {
     edits = source.why;
   } else {
-    const built = await builtParagraphs(loaded, reviewed, source.text);
+    // A file from before the format was named Keimeno holds the old names (ADR 0208).
+    const text = migrateLegacyDocument(source.text).text;
+    const built = await builtParagraphs(loaded, reviewed, text);
     edits = typeof built === 'string' ? built : editsBetween(built, review.paragraphs);
   }
   const built = reviewDocument(

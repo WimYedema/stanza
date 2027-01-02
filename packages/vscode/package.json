@@ -31,7 +31,9 @@
   },
   "main": "./dist/extension.cjs",
   "activationEvents": [
-    "workspaceContains:stanza.yaml"
+    "workspaceContains:keimeno.yaml",
+    "workspaceContains:**/stanza.yaml",
+    "workspaceContains:**/phrase.yaml"
   ],
   "categories": [
     "Other"
@@ -58,7 +60,7 @@
         "displayName": "Stanza Editor",
         "selector": [
           {
-            "filenamePattern": "*.stanza.md"
+            "filenamePattern": "*.k.md"
           }
         ],
         "priority": "default"
@@ -68,7 +70,7 @@
         "displayName": "Stanza Data",
         "selector": [
           {
-            "filenamePattern": "stanza.yaml"
+            "filenamePattern": "keimeno.yaml"
           }
         ],
         "priority": "option"
@@ -190,6 +192,10 @@
       {
         "command": "stanza.assignIds",
         "title": "Stanza: Assign IDs"
+      },
+      {
+        "command": "stanza.migrateProject",
+        "title": "Stanza: Migrate Project"
       },
       {
         "command": "stanza.buildProject",

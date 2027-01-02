@@ -744,7 +744,7 @@ describe('a table of contents', () => {
     para(end, '<w:pStyle w:val="TOC1"/>');
   const toBlock = (text: string): Block => ({ type: 'stanza', kind: 'toc', text });
 
-  it('becomes a stanza-toc block with the depth of the field, and drops the entries', () => {
+  it('becomes a keimeno-toc block with the depth of the field, and drops the entries', () => {
     const parts = { body: text('Before') + toc('TOC \\o "1-2" \\h \\z \\u') + text('After') };
     expect(imported(parts).document.blocks).toEqual([P('Before'), toBlock('depth: 2'), P('After')]);
     expect(diagnostic(parts, 'toc-field')?.count).toBe(1);

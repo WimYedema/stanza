@@ -19,7 +19,7 @@ const baseAt = args.indexOf('--base');
 const base = baseAt >= 0 ? args[baseAt + 1] : 'origin/master';
 const git = (...words) => execFileSync('git', words, { cwd: root, encoding: 'utf8' });
 const DOCUMENTS = 'docs/documents';
-const adrNumber = (file) => /^(\d{4})-.*\.stanza\.md$/.exec(file)?.[1];
+const adrNumber = (file) => /^(\d{4})-.*\.k\.md$/.exec(file)?.[1];
 
 const fork = git('merge-base', 'HEAD', base).trim();
 const baseFiles = git('ls-tree', '--name-only', `${base}:${DOCUMENTS}`).split('\n').filter(Boolean);

@@ -4,7 +4,7 @@ import { parseStylesheet } from '@stanza/format';
 import type { LoadedDocument } from './load.js';
 import { styleUsage } from './style-usage.js';
 
-const stylesheet = parseStylesheet(`stanza-format: 1
+const stylesheet = parseStylesheet(`keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: { based-on: body }
@@ -76,10 +76,10 @@ describe('styleUsage', () => {
       kind,
       blocks: [paragraph('P') as never, paragraph('Q', { style: 'warning-note' }) as never],
     });
-    const documents = [doc('a.stanza.md', note('warning'), note('tip'))];
-    const at = 'a.stanza.md:blocks[0]';
+    const documents = [doc('a.k.md', note('warning'), note('tip'))];
+    const at = 'a.k.md:blocks[0]';
     expect(usesOf('noteStyles', documents, 'warning')).toEqual([`default ${at}`]);
-    expect(usesOf('noteStyles', documents, 'tip')).toEqual(['default a.stanza.md:blocks[1]']);
+    expect(usesOf('noteStyles', documents, 'tip')).toEqual(['default a.k.md:blocks[1]']);
     expect(usesOf('noteStyles', documents, 'note')).toHaveLength(2);
     expect(usesOf('characterStyles', documents, 'status')).toEqual([`default ${at}`]);
     expect(usesOf('paragraphStyles', documents, 'table-text')).toEqual([`default ${at}.blocks[0]`]);
@@ -90,32 +90,30 @@ describe('styleUsage', () => {
 
   it('counts a block without a style as a default use of the style of its kind', () => {
     const documents = [
-      doc('a.stanza.md', { type: 'heading', level: 2, content: [text('H')] }, paragraph('P'), {
+      doc('a.k.md', { type: 'heading', level: 2, content: [text('H')] }, paragraph('P'), {
         type: 'code',
         text: 'x',
       }),
     ];
-    expect(usesOf('paragraphStyles', documents, 'heading-2')).toEqual([
-      'default a.stanza.md:blocks[0]',
-    ]);
-    expect(usesOf('paragraphStyles', documents, 'code')).toEqual(['default a.stanza.md:blocks[2]']);
+    expect(usesOf('paragraphStyles', documents, 'heading-2')).toEqual(['default a.k.md:blocks[0]']);
+    expect(usesOf('paragraphStyles', documents, 'code')).toEqual(['default a.k.md:blocks[2]']);
     expect(usesOf('paragraphStyles', documents, 'body')).toEqual([
-      'inherited a.stanza.md:blocks[0] via heading-2',
-      'default a.stanza.md:blocks[1]',
-      'inherited a.stanza.md:blocks[2] via code',
+      'inherited a.k.md:blocks[0] via heading-2',
+      'default a.k.md:blocks[1]',
+      'inherited a.k.md:blocks[2] via code',
     ]);
   });
 
   it('counts a style that a block names as direct, and its bases as inherited', () => {
-    const documents = [doc('a.stanza.md', paragraph('P', { style: 'warning-note' }))];
+    const documents = [doc('a.k.md', paragraph('P', { style: 'warning-note' }))];
     expect(usesOf('paragraphStyles', documents, 'warning-note')).toEqual([
-      'direct a.stanza.md:blocks[0]',
+      'direct a.k.md:blocks[0]',
     ]);
     expect(usesOf('paragraphStyles', documents, 'note')).toEqual([
-      'inherited a.stanza.md:blocks[0] via warning-note',
+      'inherited a.k.md:blocks[0] via warning-note',
     ]);
     expect(usesOf('paragraphStyles', documents, 'body')).toEqual([
-      'inherited a.stanza.md:blocks[0] via warning-note',
+      'inherited a.k.md:blocks[0] via warning-note',
     ]);
   });
 
@@ -128,12 +126,12 @@ describe('styleUsage', () => {
         { blocks: [paragraph('three', { style: 'note' })] },
       ],
     } as Block;
-    const documents = [doc('a.stanza.md', list)];
+    const documents = [doc('a.k.md', list)];
     expect(usesOf('paragraphStyles', documents, 'list-bulleted')).toEqual([
-      'default a.stanza.md:blocks[0]',
+      'default a.k.md:blocks[0]',
     ]);
     expect(usesOf('paragraphStyles', documents, 'note')).toEqual([
-      'direct a.stanza.md:blocks[0].items[1].blocks[0]',
+      'direct a.k.md:blocks[0].items[1].blocks[0]',
     ]);
   });
 
@@ -142,12 +140,12 @@ describe('styleUsage', () => {
       type: 'paragraph',
       content: [text('High', [{ type: 'style', name: 'status-high' as never }])],
     };
-    const documents = [doc('a.stanza.md', marked)];
+    const documents = [doc('a.k.md', marked)];
     expect(usesOf('characterStyles', documents, 'status-high')).toEqual([
-      'direct a.stanza.md:blocks[0]',
+      'direct a.k.md:blocks[0]',
     ]);
     expect(usesOf('characterStyles', documents, 'status')).toEqual([
-      'inherited a.stanza.md:blocks[0] via status-high',
+      'inherited a.k.md:blocks[0] via status-high',
     ]);
   });
 
@@ -159,61 +157,55 @@ describe('styleUsage', () => {
       rows: [[cell]],
       ...extra,
     });
-    const documents = [doc('a.stanza.md', table(), table({ style: 'table-grid' }))];
+    const documents = [doc('a.k.md', table(), table({ style: 'table-grid' }))];
     expect(usesOf('tableStyles', documents, 'table')).toEqual([
-      'default a.stanza.md:blocks[0]',
-      'inherited a.stanza.md:blocks[1] via table-grid',
+      'default a.k.md:blocks[0]',
+      'inherited a.k.md:blocks[1] via table-grid',
     ]);
-    expect(usesOf('tableStyles', documents, 'table-grid')).toEqual([
-      'direct a.stanza.md:blocks[1]',
-    ]);
+    expect(usesOf('tableStyles', documents, 'table-grid')).toEqual(['direct a.k.md:blocks[1]']);
     expect(usesOf('paragraphStyles', documents, 'table-text')).toEqual([
-      'default a.stanza.md:blocks[1]',
+      'default a.k.md:blocks[1]',
     ]);
   });
 
   it('counts breaks, the built-in break too, and the paragraph style of their line (ADR 0117)', () => {
     const documents = [
-      doc('a.stanza.md', paragraph('a'), { type: 'break' }, paragraph('b'), {
+      doc('a.k.md', paragraph('a'), { type: 'break' }, paragraph('b'), {
         type: 'break',
         style: 'scene',
       } as Block),
     ];
-    expect(usesOf('breakStyles', documents, 'break')).toEqual(['default a.stanza.md:blocks[1]']);
-    expect(usesOf('breakStyles', documents, 'scene')).toEqual(['direct a.stanza.md:blocks[3]']);
-    expect(usesOf('paragraphStyles', documents, 'note')).toEqual(['default a.stanza.md:blocks[3]']);
+    expect(usesOf('breakStyles', documents, 'break')).toEqual(['default a.k.md:blocks[1]']);
+    expect(usesOf('breakStyles', documents, 'scene')).toEqual(['direct a.k.md:blocks[3]']);
+    expect(usesOf('paragraphStyles', documents, 'note')).toEqual(['default a.k.md:blocks[3]']);
   });
 
   it('counts a table of contents as a default use of the styles of its levels', () => {
     const toc: Block = { type: 'stanza', kind: 'toc', text: 'depth: 2' };
-    const documents = [doc('a.stanza.md', toc)];
-    expect(usesOf('paragraphStyles', documents, 'toc-1')).toEqual([
-      'default a.stanza.md:blocks[0]',
-    ]);
-    expect(usesOf('paragraphStyles', documents, 'toc-2')).toEqual([
-      'default a.stanza.md:blocks[0]',
-    ]);
+    const documents = [doc('a.k.md', toc)];
+    expect(usesOf('paragraphStyles', documents, 'toc-1')).toEqual(['default a.k.md:blocks[0]']);
+    expect(usesOf('paragraphStyles', documents, 'toc-2')).toEqual(['default a.k.md:blocks[0]']);
   });
 
   it('counts a list of figures as a use of its own style, not of the toc styles (ADR 0103)', () => {
     const list: Block = { type: 'stanza', kind: 'toc', text: 'of: figures' };
-    const documents = [doc('a.stanza.md', list)];
+    const documents = [doc('a.k.md', list)];
     expect(usesOf('paragraphStyles', documents, 'toc-1')).toEqual([]);
     expect(usesOf('paragraphStyles', documents, 'table-of-figures')).toEqual([
-      'default a.stanza.md:blocks[0]',
+      'default a.k.md:blocks[0]',
     ]);
   });
 
   it('reads the documents in the order given, and does not count a use twice', () => {
-    const documents = [doc('b.stanza.md', paragraph('x')), doc('a.stanza.md', paragraph('y'))];
+    const documents = [doc('b.k.md', paragraph('x')), doc('a.k.md', paragraph('y'))];
     expect(usesOf('paragraphStyles', documents, 'body')).toEqual([
-      'default b.stanza.md:blocks[0]',
-      'default a.stanza.md:blocks[0]',
+      'default b.k.md:blocks[0]',
+      'default a.k.md:blocks[0]',
     ]);
   });
 
   it('leaves out a style that the stylesheet does not have', () => {
-    const documents = [doc('a.stanza.md', paragraph('P', { style: 'missing' }))];
+    const documents = [doc('a.k.md', paragraph('P', { style: 'missing' }))];
     expect(usesOf('paragraphStyles', documents, 'missing')).toEqual([]);
   });
 });

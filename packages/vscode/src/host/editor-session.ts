@@ -59,7 +59,7 @@ import { chunkUris } from './webview-chunks.js';
 import type { OpenTimer } from './startup-times.js';
 import { reasonOf } from './errors.js';
 import { WorkQueue } from './work-queue.js';
-import { watchFiles } from './watch-files.js';
+import { projectFilesPattern, watchFiles } from './watch-files.js';
 import {
   addRecordField,
   createDataSet,
@@ -91,8 +91,7 @@ type Shown = 'nothing' | 'editor' | 'refused';
  * The files that the project is made of, which can change without being saved: documents, the
  * project file and stylesheets, and data files (ADR 0112), whose views are drawn again.
  */
-const isProjectFile = (fileName: string): boolean =>
-  /\.(?:stanza\.md|ya?ml|csv|json)$/.test(fileName);
+const isProjectFile = (fileName: string): boolean => /\.(?:k\.md|ya?ml|csv|json)$/.test(fileName);
 
 /** One editor on one document. Everything that happens to it goes through one queue, in order. */
 export class EditorSession {
@@ -354,7 +353,7 @@ export class EditorSession {
         } else {
           await vscode.commands.executeCommand(
             'vscode.open',
-            vscode.Uri.joinPath(this.root, 'stanza.yaml'),
+            vscode.Uri.joinPath(this.root, 'keimeno.yaml'),
           );
         }
         return;
@@ -536,7 +535,7 @@ export class EditorSession {
   }): Promise<void> {
     const root = this.root;
     if (root === undefined) return;
-    if (source.path.endsWith('.stanza.md')) {
+    if (source.path.endsWith('.k.md')) {
       const own = posix.dirname(posix.relative(root.path, this.document.uri.path));
       const file = posix.relative(own, source.path);
       try {
@@ -998,7 +997,10 @@ export class EditorSession {
     this.shown = 'refused';
     await this.post({
       type: 'refused',
-      title: 'This file cannot be edited visually',
+      title:
+        review.foreign === true
+          ? 'This file is not a Stanza document'
+          : 'This file cannot be edited visually',
       reasons: review.reasons,
       canFormat: review.formatted !== undefined,
     });
@@ -1030,7 +1032,7 @@ export class EditorSession {
       await this.refuse('This file is not in a Stanza project', [
         {
           message:
-            'No stanza.yaml was found in the folder of this file or in a folder above it, inside the workspace folder.',
+            'No keimeno.yaml was found in the folder of this file or in a folder above it, inside the workspace folder.',
         },
       ]);
       return;
@@ -1197,12 +1199,9 @@ export class EditorSession {
     if (this.watched === root.toString()) return;
     this.watched = root.toString();
     this.disposables.push(
-      watchFiles(
-        new vscode.RelativePattern(root, '**/*.{yaml,yml,stanza.md,csv,json,png,jpg,jpeg,svg}'),
-        () => {
-          this.scheduleRefresh();
-        },
-      ),
+      watchFiles(projectFilesPattern(root), () => {
+        this.scheduleRefresh();
+      }),
     );
   }
 

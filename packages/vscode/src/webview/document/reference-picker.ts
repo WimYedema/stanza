@@ -290,7 +290,7 @@ export function createReferencePicker(
   /** The place that a link goes to, or its address when it is not a place that is listed. */
   function whereItGoes(link: string): Entry {
     // A place in another document has its file before the ID once the link is formatted.
-    const target = /^(?:[^#]*\.stanza\.md)?#(.+)$/.exec(link)?.[1];
+    const target = /^(?:[^#]*\.k\.md)?#(.+)$/.exec(link)?.[1];
     if (target === undefined) return { kind: 'address', href: link };
     const term = termSuggestions(terms, '').find((each) => each.target === target);
     if (term !== undefined) return { kind: 'term', suggestion: term };
@@ -318,7 +318,7 @@ export function createReferencePicker(
     const result = editor.check({ type: 'set-link', href: typed, text: typed });
     // Another refusal is about the place of the link, and is shown when the address is chosen.
     if (result.ok || result.reason !== 'invalid-argument') {
-      return /^#|^[a-z][a-z0-9+.-]*:|\.stanza\.md/i.test(typed) ? { href: typed } : undefined;
+      return /^#|^[a-z][a-z0-9+.-]*:|\.k\.md/i.test(typed) ? { href: typed } : undefined;
     }
     return /^[a-z][a-z0-9+.-]*:/i.test(typed) ? { refused: result.message } : undefined;
   }

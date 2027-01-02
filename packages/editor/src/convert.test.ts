@@ -23,10 +23,10 @@ const formats = new URL('../../../fixtures/format/', import.meta.url);
 const project = new URL('../../../fixtures/example-project/documents/', import.meta.url);
 const fixtures = [
   ...readdirSync(formats)
-    .filter((name) => name.endsWith('.stanza.md'))
+    .filter((name) => name.endsWith('.k.md'))
     .map((name) => [`format/${name}`, new URL(name, formats)] as const),
   ...readdirSync(project)
-    .filter((name) => name.endsWith('.stanza.md'))
+    .filter((name) => name.endsWith('.k.md'))
     .map((name) => [`example-project/${name}`, new URL(name, project)] as const),
 ];
 
@@ -46,14 +46,14 @@ describe('conversion of the fixtures', () => {
 });
 
 function parse(body: string): Document {
-  const parsed = parseDocument(`---\nstanza-format: 1\n---\n\n${body}`);
+  const parsed = parseDocument(`---\nkeimeno-format: 1\n---\n\n${body}`);
   expect(parsed.diagnostics).toEqual([]);
   return parsed.document;
 }
 
 describe('toEditorContent', () => {
   it('keeps the set of a typed table both ways (ADR 0151)', () => {
-    const text = '<!-- stanza: type="risk" set="old-risks" -->\n| A | B |\n| - | - |\n| 1 | 2 |\n';
+    const text = '<!-- keimeno: type="risk" set="old-risks" -->\n| A | B |\n| - | - |\n| 1 | 2 |\n';
     const document = parse(text);
     const content = toEditorContent(document);
     expect(content.content?.[0]?.attrs).toEqual({ recordType: 'risk', set: 'old-risks' });
@@ -62,7 +62,7 @@ describe('toEditorContent', () => {
 
   it('writes a heading, a table and a code block with their attributes', () => {
     const document = parse(
-      '<!-- stanza: #k7m2q9x4zb .note -->\n## Title\n\n<!-- stanza: type="risk" widths="30 70" -->\n| A | B |\n| - | - |\n| 1 | 2 |\n\n```ts\nlet x;\n```\n',
+      '<!-- keimeno: #k7m2q9x4zb .note -->\n## Title\n\n<!-- keimeno: type="risk" widths="30 70" -->\n| A | B |\n| - | - |\n| 1 | 2 |\n\n```ts\nlet x;\n```\n',
     );
     const content = toEditorContent(document);
     expect(content.content?.[0]).toEqual({
@@ -84,7 +84,7 @@ describe('toEditorContent', () => {
 
   it('keeps the record type of a form through the editor (ADR 0113)', () => {
     const document = parse(
-      '<!-- stanza: #k7m2q9x4zb form="supplier" -->\n| Name | Kestrel |\n| --- | --- |\n| Country | Nordland |\n',
+      '<!-- keimeno: #k7m2q9x4zb form="supplier" -->\n| Name | Kestrel |\n| --- | --- |\n| Country | Nordland |\n',
     );
     expect(toEditorContent(document).content?.[0]?.attrs).toEqual({
       id: 'k7m2q9x4zb',
@@ -111,13 +111,13 @@ describe('fromEditorContent', () => {
   it('keeps the suppressions of blocks (ADR 0110)', () => {
     const text = [
       '---',
-      'stanza-format: 1',
+      'keimeno-format: 1',
       '---',
       '',
-      '<!-- stanza: #k7m2q9x4zb suppress="heading-level-skipped: a quoted outline" -->',
+      '<!-- keimeno: #k7m2q9x4zb suppress="heading-level-skipped: a quoted outline" -->',
       '### A heading',
       '',
-      '<!-- stanza: #a1b2c3d4e5 suppress="broken-reference: an example; raw-color" -->',
+      '<!-- keimeno: #a1b2c3d4e5 suppress="broken-reference: an example; raw-color" -->',
       'A paragraph.',
       '',
     ].join('\n');
@@ -173,21 +173,21 @@ describe('fromEditorContent', () => {
   it('keeps the rows written under a view, and its caption (ADR 0120)', () => {
     const text = [
       '---',
-      'stanza-format: 1',
+      'keimeno-format: 1',
       'title: "T"',
       '---',
       '',
-      '<!-- stanza: #v4k8p2m7qa -->',
-      '```stanza-view',
+      '<!-- keimeno: #v4k8p2m7qa -->',
+      '```keimeno-view',
       'data: risks',
       '```',
       '',
-      '<!-- stanza: written -->',
+      '<!-- keimeno: written -->',
       '| Risk | Owner |',
       '| --- | --- |',
-      '| Flood | [Ann](people.stanza.md#p000000001) |',
+      '| Flood | [Ann](people.k.md#p000000001) |',
       '',
-      '<!-- stanza: .caption -->',
+      '<!-- keimeno: .caption -->',
       'The risks',
       '',
     ].join('\n');

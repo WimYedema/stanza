@@ -25,7 +25,7 @@ import {
 } from './yaml-decode.js';
 
 /**
- * Reading `record-types` and `data` in `stanza.yaml` (ADR 0108). What is written wrongly is
+ * Reading `record-types` and `data` in `keimeno.yaml` (ADR 0108). What is written wrongly is
  * reported here and left out; what is written well but means nothing, such as a reference to no
  * record type, is for `validateProjectSettings` in `core`.
  */

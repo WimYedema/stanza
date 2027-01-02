@@ -1,5 +1,5 @@
 /**
- * The glossary of a document in the build (ADR 0158): the `stanza-toc` with `of: terms` drawn as a
+ * The glossary of a document in the build (ADR 0158): the `keimeno-toc` with `of: terms` drawn as a
  * table of the terms the document uses, the uses linked to it, and the checks of the list of terms.
  */
 import {
@@ -34,7 +34,7 @@ import type { LoadedDataSet } from './data.js';
 import { PROJECT_FILE } from './files.js';
 import type { ProjectDiagnostic } from './diagnostics.js';
 
-/** Whether a block is a glossary: a `stanza-toc` with `of: terms`. */
+/** Whether a block is a glossary: a `keimeno-toc` with `of: terms`. */
 export const isGlossary = (block: Block | ListItemBlock): block is StanzaBlock =>
   block.type === 'stanza' &&
   block.kind === TOC_STANZA_KIND &&
@@ -88,7 +88,7 @@ export function checkGlossaries(
             severity: 'warning',
             code: 'toc-empty',
             message:
-              'The project names no list of terms ("terms" in stanza.yaml), so this glossary lists nothing. Define term makes one.',
+              'The project names no list of terms ("terms" in keimeno.yaml), so this glossary lists nothing. Define term makes one.',
             path: `blocks[${String(index)}]`,
             ...(block.id !== undefined ? { nodeId: block.id } : {}),
           },

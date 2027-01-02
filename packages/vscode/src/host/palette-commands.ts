@@ -58,11 +58,11 @@ async function documentInFront(): Promise<
 > {
   const uri = activeFile();
   if (uri === undefined || !uri.path.endsWith(DOCUMENT_SUFFIX)) {
-    return 'open a Stanza document (.stanza.md) first.';
+    return 'open a Stanza document (.k.md) first.';
   }
   const root = await findRoot(uri);
   if (root === undefined)
-    return 'this document is not in a project. Add a stanza.yaml file above it.';
+    return 'this document is not in a project. Add a keimeno.yaml file above it.';
   const document = await vscode.workspace.openTextDocument(uri);
   return { document, root, path: posix.relative(root.path, uri.path) };
 }
@@ -154,7 +154,7 @@ async function buildInFront(diagnostics: ProjectDiagnostics, log: vscode.OutputC
   const root = await projectRoot();
   if (root === undefined) {
     void vscode.window.showErrorMessage(
-      'Stanza: open a file of a project, or a stanza.yaml, first.',
+      'Stanza: open a file of a project, or a keimeno.yaml, first.',
     );
     return;
   }
@@ -213,7 +213,7 @@ async function validateInFront(diagnostics: ProjectDiagnostics): Promise<void> {
   const root = await projectRoot();
   if (root === undefined) {
     void vscode.window.showErrorMessage(
-      'Stanza: open a file of a project, or a stanza.yaml, first.',
+      'Stanza: open a file of a project, or a keimeno.yaml, first.',
     );
     return;
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { migrateLegacyDocument, migrateLegacyYaml } from './legacy.js';
+import { isLegacyYaml, migrateLegacyDocument, migrateLegacyYaml } from './legacy.js';
 import { parseDocument } from './parse.js';
 import { parseProject } from './project.js';
 import { serializeDocument } from './serialize.js';
@@ -36,13 +36,13 @@ phrase-format: 1
 describe('migrateLegacyDocument', () => {
   it('rewrites the format key, annotations, semantic fences and document links', () => {
     const { text, changes } = migrateLegacyDocument(LEGACY_DOCUMENT);
-    expect(text).toContain('stanza-format: 1\n');
-    expect(text).toContain('<!-- stanza: #k7m2q9x4zb -->\n# Heading');
-    expect(text).toContain('[the other](other.stanza.md#a1b2c3d4e5)');
+    expect(text).toContain('keimeno-format: 1\n');
+    expect(text).toContain('<!-- keimeno: #k7m2q9x4zb -->\n# Heading');
+    expect(text).toContain('[the other](other.k.md#a1b2c3d4e5)');
     expect(text).toContain('[this](#k7m2q9x4zb)');
-    expect(text).toContain('<!-- stanza: .table -->\n```stanza-table');
-    expect(text).toContain('[a link](../x.stanza.md#a1b2c3d4e5 "title")');
-    expect(text).toContain('```stanza-toc\ndepth: 2');
+    expect(text).toContain('<!-- keimeno: .table -->\n```keimeno-table');
+    expect(text).toContain('[a link](../x.k.md#a1b2c3d4e5 "title")');
+    expect(text).toContain('```keimeno-toc\ndepth: 2');
     expect(changes).toBe(7);
   });
 
@@ -54,7 +54,7 @@ describe('migrateLegacyDocument', () => {
     );
   });
 
-  it('gives a canonical Stanza document that keeps its IDs', () => {
+  it('gives a canonical Keimeno document that keeps its IDs', () => {
     const source =
       '---\nphrase-format: 1\ntitle: "Old"\n---\n\n<!-- phrase: #k7m2q9x4zb -->\n# Heading\n\nText.\n';
     const { text } = migrateLegacyDocument(source);
@@ -64,7 +64,7 @@ describe('migrateLegacyDocument', () => {
     expect(serializeDocument(parsed.document)).toBe(text);
   });
 
-  it('changes nothing in a Stanza document, so a second run is a no-op', () => {
+  it('changes nothing in a Keimeno document, so a second run is a no-op', () => {
     const once = migrateLegacyDocument(LEGACY_DOCUMENT).text;
     expect(migrateLegacyDocument(once)).toEqual({ text: once, changes: 0 });
   });
@@ -83,15 +83,52 @@ footer:
 `;
     const { text, changes } = migrateLegacyYaml(source);
     expect(text).toBe(`# The project
-stanza-format: 1
+keimeno-format: 1
 title: 'Old'
 documents:
-  - documents/a.stanza.md # first
+  - documents/a.k.md # first
 footer:
-  left: '[](stanza:title)'
-  right: 'Page [1](stanza:page) of [1](stanza:pages)'
+  left: '[](keimeno:title)'
+  right: 'Page [1](keimeno:page) of [1](keimeno:pages)'
 `);
     expect(changes).toBe(5);
+  });
+});
+
+describe('files of Stanza (ADR 0208)', () => {
+  const stanza = (text: string): string => text.replaceAll('phrase', 'stanza');
+
+  it('get the same names as those of Phrase', () => {
+    const old = stanza(LEGACY_DOCUMENT);
+    const { text, changes } = migrateLegacyDocument(old);
+    expect(changes).toBe(7);
+    // The examples in code keep the name that they show.
+    expect(text.replaceAll('stanza', 'phrase')).toBe(migrateLegacyDocument(LEGACY_DOCUMENT).text);
+  });
+
+  it('get new names for computed references, a path with spaces and a reviewed document', () => {
+    const source =
+      '---\nstanza-format: 2\nreviews: "documents/a.stanza.md"\n---\n\n![1](stanza:number:k7m2q9x4zb) and [b](<a b.stanza.md#k7m2q9x4zb>).\n\n[c]: c.stanza.md\n';
+    expect(migrateLegacyDocument(source).text).toBe(
+      '---\nkeimeno-format: 2\nreviews: "documents/a.k.md"\n---\n\n![1](keimeno:number:k7m2q9x4zb) and [b](<a b.k.md#k7m2q9x4zb>).\n\n[c]: c.k.md\n',
+    );
+  });
+
+  it('are told from other YAML files by their format key', () => {
+    expect(isLegacyYaml('# A style\nstanza-format: 1\n')).toBe(true);
+    expect(isLegacyYaml('keimeno-format: 1\n')).toBe(false);
+    expect(isLegacyYaml("text: 'stanza-format: 1'\n")).toBe(false);
+  });
+
+  it('are reported with one error that names both ways to migrate', () => {
+    for (const parsed of [
+      parseDocument('---\nstanza-format: 3\ntitle: "Old"\n---\n\nText.\n'),
+      parseProject('stanza-format: 1\ntitle: Old\n'),
+      parseStylesheet('stanza-format: 1\n'),
+    ]) {
+      expect(parsed.diagnostics.map((d) => d.code)).toEqual(['legacy-format']);
+      expect(parsed.diagnostics[0]?.message).toContain('Stanza: Migrate Project');
+    }
   });
 });
 

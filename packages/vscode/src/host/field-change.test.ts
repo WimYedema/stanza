@@ -82,7 +82,7 @@ const storage: ProjectStorage = {
 
 async function example(): Promise<{ project: LoadedProject; text: string }> {
   const project = await loadProject(storage);
-  const text = (await readFile(join(EXAMPLE, 'stanza.yaml'), 'utf8')).replaceAll('\r\n', '\n');
+  const text = (await readFile(join(EXAMPLE, 'keimeno.yaml'), 'utf8')).replaceAll('\r\n', '\n');
   return { project, text };
 }
 
@@ -183,7 +183,7 @@ describe('fieldEffect', () => {
     expect(effect.refused).toBeUndefined();
   });
 
-  it('finds nothing for a new label, and refuses a change that makes stanza.yaml invalid', async () => {
+  it('finds nothing for a new label, and refuses a change that makes keimeno.yaml invalid', async () => {
     expect(await effectOf('status', { ...STATUS, label: 'State' })).toEqual({
       sets: [],
       views: [],
@@ -194,7 +194,7 @@ describe('fieldEffect', () => {
 });
 
 describe('a field added from a line of a record (ADR 0127)', () => {
-  const text = `stanza-format: 1
+  const text = `keimeno-format: 1
 stylesheet: styles/register.yaml
 # The items.
 record-types:
@@ -226,7 +226,7 @@ record-types:
 
   it('adds the field to the file of a type of its own (ADR 0151)', () => {
     const files = {
-      project: 'stanza-format: 1\nstylesheet: styles/default.yaml\n',
+      project: 'keimeno-format: 1\nstylesheet: styles/default.yaml\n',
       types: new Map([['item', '# An item.\nfields:\n  title: { type: text }\n']]),
     };
     const edit = editProjectFiles(
@@ -242,12 +242,12 @@ record-types:
 });
 
 describe('Create data set (ADR 0127)', () => {
-  const settings = `stanza-format: 1
+  const settings = `keimeno-format: 1
 # The look.
 stylesheet: styles/register.yaml
 `;
   const document = `---
-stanza-format: 1
+keimeno-format: 1
 title: Plans
 ---
 
@@ -275,7 +275,7 @@ The north wall first.
       createDataSetSteps({ name: 'plans', level: 2, prefix: 'T-', fields: plan.fields }),
     );
     expect(edit.project).toContain('# The look.');
-    // The type is a file of its own; the document type and set are in stanza.yaml (ADR 0151).
+    // The type is a file of its own; the document type and set are in keimeno.yaml (ADR 0151).
     expect([...edit.created]).toEqual(['plans']);
     expect(edit.project).not.toContain('record-types');
     const type = typeIn('plans', edit.types.get('plans'));
@@ -288,9 +288,9 @@ The north wall first.
       'text',
     ]);
     const files = new Map([
-      ['stanza.yaml', edit.project],
+      ['keimeno.yaml', edit.project],
       ['types/plans.yaml', edit.types.get('plans') ?? ''],
-      ['plans.stanza.md', serializeDocument(plan.document)],
+      ['plans.k.md', serializeDocument(plan.document)],
       ['styles/register.yaml', await readFile(join(EXAMPLE, 'styles/register.yaml'), 'utf8')],
     ]);
     const project = await loadProject(memoryOf(files));
@@ -307,14 +307,14 @@ async function tableProject(rows: string): Promise<{
   typed: string;
 }> {
   const document = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Plan"
 ---
 
-<!-- stanza: #hd00000001 -->
+<!-- keimeno: #hd00000001 -->
 # Risks
 
-<!-- stanza: #tb00000001 -->
+<!-- keimeno: #tb00000001 -->
 ${rows}
 `;
   const parsed = parseDocument(document).document;
@@ -323,7 +323,7 @@ ${rows}
   const plan = planTableData(table, { heading: 'Risks', taken: new Set() });
   if ('refused' in plan) throw new Error(plan.refused);
   const settings =
-    'stanza-format: 1\nstylesheet: styles/register.yaml\ndocuments:\n  - plan.stanza.md\n';
+    'keimeno-format: 1\nstylesheet: styles/register.yaml\ndocuments:\n  - plan.k.md\n';
   const edit = applied(settings, tableDataSteps(plan));
   const keys = ['k1', 'k2', 'k3', 'k4'];
   const typed = serializeDocument({
@@ -339,9 +339,9 @@ ${rows}
     ),
   });
   const files = new Map([
-    ['stanza.yaml', edit.project],
+    ['keimeno.yaml', edit.project],
     ...[...edit.types].map(([name, text]): [string, string] => [`types/${name}.yaml`, text]),
-    ['plan.stanza.md', typed],
+    ['plan.k.md', typed],
     ['styles/register.yaml', await readFile(join(EXAMPLE, 'styles/register.yaml'), 'utf8')],
   ]);
   return { project: await loadProject(memoryOf(files)), plan, typed };
@@ -349,7 +349,7 @@ ${rows}
 
 describe('the edit of a table that becomes data (ADR 0145)', () => {
   it('writes the record type with its label, key and fields to its own file, and no set', () => {
-    const settings = 'stanza-format: 1\nstylesheet: styles/default.yaml\n';
+    const settings = 'keimeno-format: 1\nstylesheet: styles/default.yaml\n';
     const edit = applied(
       settings,
       tableDataSteps({
@@ -368,7 +368,7 @@ describe('the edit of a table that becomes data (ADR 0145)', () => {
         ],
       }),
     );
-    // The type is a file of its own, and the table names its set by its type: stanza.yaml is as it
+    // The type is a file of its own, and the table names its set by its type: keimeno.yaml is as it
     // was (ADR 0151).
     expect(edit.project).toBe(settings);
     expect([...edit.created]).toEqual(['risks']);
@@ -392,7 +392,7 @@ describe('the edit of a table that becomes data (ADR 0145)', () => {
     const set = project.data.find((each) => each.name === 'risks')?.set;
     expect(set?.records.map(({ key }) => key)).toEqual(['R-1', 'R-2', 'R-3', 'R-4']);
     expect(plan.fields[2]?.type).toEqual({ kind: 'choice', values: ['open', 'closed'] });
-    expect(typed).toContain('<!-- stanza: #tb00000001 type="risks" -->');
+    expect(typed).toContain('<!-- keimeno: #tb00000001 type="risks" -->');
   });
 
   it("gives a project that reads the table as records, with Stanza's own keys", async () => {
@@ -407,7 +407,7 @@ describe('the edit of a table that becomes data (ADR 0145)', () => {
 
   it("writes no key for a type with Stanza's own key", () => {
     const edit = applied(
-      'stanza-format: 1\nstylesheet: styles/default.yaml\n',
+      'keimeno-format: 1\nstylesheet: styles/default.yaml\n',
       tableDataSteps({
         name: 'notes',
         label: 'Notes',

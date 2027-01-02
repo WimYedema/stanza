@@ -1,6 +1,7 @@
 /** Where a new project goes when a command needs one and there is none (ADR 0196). */
 import * as vscode from 'vscode';
-import { LEGACY_PROJECT_FILE, PROJECT_FILE } from '@stanza/project';
+import { LEGACY_PROJECT_FILES, PROJECT_FILE } from '@stanza/project';
+import { offerMigration } from './migrate-project-command.js';
 import { folderName, storageOf } from './project-files.js';
 
 /** The folder of a project, and whether the project is still to be made there. */
@@ -32,13 +33,12 @@ async function namesIn(folder: vscode.Uri): Promise<readonly string[]> {
   }
 }
 
-/** A folder with a project from before the rename (ADR 0083) gets no second one; this says so. */
+/** A folder with a project of an older format (ADR 0208) gets no second one; this offers to migrate. */
 export async function refuseOldProject(folder: vscode.Uri): Promise<boolean> {
   const inFolder = await namesIn(folder);
-  if (!inFolder.includes(LEGACY_PROJECT_FILE) || inFolder.includes(PROJECT_FILE)) return false;
-  void vscode.window.showErrorMessage(
-    `Stanza: ${folderName(folder)} has a project from before Phrase was renamed to Stanza. Run "stanza migrate" in that folder first.`,
-  );
+  if (inFolder.includes(PROJECT_FILE)) return false;
+  if (!LEGACY_PROJECT_FILES.some((name) => inFolder.includes(name))) return false;
+  void offerMigration(folder);
   return true;
 }
 

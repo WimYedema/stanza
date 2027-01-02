@@ -4,7 +4,7 @@ import { parseStylesheet } from './stylesheet.js';
 
 /** The cell styles of a stylesheet (ADR 0181), read from the file and checked. */
 
-const sheet = (cells: string): string => `stanza-format: 1
+const sheet = (cells: string): string => `keimeno-format: 1
 tokens:
   colors: { alarm: '#F9DEDA' }
 paragraph-styles:

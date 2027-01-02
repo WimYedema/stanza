@@ -20,10 +20,10 @@ const STYLESHEET_TEXT = readFileSync(
 const stylesheet = parseStylesheet(STYLESHEET_TEXT).stylesheet;
 
 const TIMESTAMP = new Date('2026-03-04T05:06:07Z');
-const HEADER = '---\nstanza-format: 1\n---\n\n';
+const HEADER = '---\nkeimeno-format: 1\n---\n\n';
 
 function read(body: string, front = '') {
-  const source = front === '' ? HEADER + body : `---\nstanza-format: 1\n${front}---\n\n${body}`;
+  const source = front === '' ? HEADER + body : `---\nkeimeno-format: 1\n${front}---\n\n${body}`;
   const parsed = parseDocument(source);
   expect(parsed.diagnostics).toEqual([]);
   return parsed.document;
@@ -50,7 +50,7 @@ async function build(body: string, sheet = stylesheet, front = '') {
   };
 }
 
-const heading = (text: string): string => `<!-- stanza: #k7m2q9x4zb -->\n# ${text}\n\n`;
+const heading = (text: string): string => `<!-- keimeno: #k7m2q9x4zb -->\n# ${text}\n\n`;
 const partOf = (result: Awaited<ReturnType<typeof build>>, kind: 'header' | 'footer'): string => {
   const name = result.names.find((n) => new RegExp(`^word/${kind}\\d*\\.xml$`).test(n));
   return name === undefined ? '' : result.part(name);
@@ -97,7 +97,7 @@ describe('exportDocx', () => {
 
   it('exports resolved scheme destinations deterministically, leaving source links unchanged', async () => {
     const document = read(
-      '- [ticket](jira://PROJ-123)\n\n<!-- stanza: #aaaaaaaaaa -->\n| H |\n| --- |\n| [item](jira://PROJ-456) |\n',
+      '- [ticket](jira://PROJ-123)\n\n<!-- keimeno: #aaaaaaaaaa -->\n| H |\n| --- |\n| [item](jira://PROJ-456) |\n',
     );
     const before = JSON.stringify(document);
     const options = {
@@ -162,14 +162,14 @@ describe('exportDocx', () => {
   it('writes no character style when a mark changes nothing', async () => {
     // heading-4 is italic already, so emphasis adds nothing.
     const { documentXml } = await build(
-      '<!-- stanza: #k7m2q9x4zb -->\n#### Four with *emphasis*\n',
+      '<!-- keimeno: #k7m2q9x4zb -->\n#### Four with *emphasis*\n',
     );
     expect(documentXml).not.toContain('<w:rStyle');
   });
 
   it('applies character styles without the toggle problem in a bold heading', async () => {
     const { documentXml, stylesXml } = await build(
-      '<!-- stanza: #k7m2q9x4zb -->\n# Heading with <span class="marker">marked</span> text\n',
+      '<!-- keimeno: #k7m2q9x4zb -->\n# Heading with <span class="marker">marked</span> text\n',
     );
     expect(documentXml).toContain('<w:rStyle w:val="Heading1Marker"/>');
     const style = /<w:style [^>]*w:styleId="Heading1Marker".*?<\/w:style>/s.exec(stylesXml)?.[0];
@@ -190,12 +190,12 @@ describe('exportDocx', () => {
 
   it('writes a link to a block as an internal hyperlink to its bookmark', async () => {
     const { documentXml, relsXml } = await build(
-      '<!-- stanza: #k7m2q9x4zb -->\n# Target\n\nSee [the **big** part](#k7m2q9x4zb) and [a cell](#k7m2q9x4zb).\n\n| H |\n| --- |\n| [in a cell](#k7m2q9x4zb) |\n',
+      '<!-- keimeno: #k7m2q9x4zb -->\n# Target\n\nSee [the **big** part](#k7m2q9x4zb) and [a cell](#k7m2q9x4zb).\n\n| H |\n| --- |\n| [in a cell](#k7m2q9x4zb) |\n',
     );
-    expect(documentXml.match(/<w:hyperlink [^>]*w:anchor="_stanza_k7m2q9x4zb"/g)).toHaveLength(3);
+    expect(documentXml.match(/<w:hyperlink [^>]*w:anchor="_keimeno_k7m2q9x4zb"/g)).toHaveLength(3);
     expect(documentXml).not.toMatch(/<w:hyperlink [^>]*r:id=/);
     expect(relsXml).not.toContain('Target="#');
-    expect(documentXml).toContain('<w:bookmarkStart w:name="_stanza_k7m2q9x4zb"');
+    expect(documentXml).toContain('<w:bookmarkStart w:name="_keimeno_k7m2q9x4zb"');
     expect(documentXml).toContain('<w:rStyle w:val="NormalLink"/>');
   });
 
@@ -209,7 +209,7 @@ describe('exportDocx', () => {
 
   describe('a link to a block of another document of the project', () => {
     const body = 'See [the other](#a1b2c3d4e5) and [this](#k7m2q9x4zb).\n';
-    const own = '<!-- stanza: #k7m2q9x4zb -->\n# Own\n\n';
+    const own = '<!-- keimeno: #k7m2q9x4zb -->\n# Own\n\n';
     const exportWith = (otherTargets?: ReadonlyMap<string, { href: string; built: boolean }>) =>
       exportDocx(read(own + body), stylesheet, {
         timestamp: TIMESTAMP,
@@ -230,8 +230,8 @@ describe('exportDocx', () => {
       const xml = strFromU8(
         unzipSync(result.bytes ?? new Uint8Array())['word/document.xml'] ?? new Uint8Array(),
       );
-      expect(xml).toContain('w:anchor="_stanza_k7m2q9x4zb">');
-      expect(xml).toMatch(/w:anchor="_stanza_a1b2c3d4e5" r:id="rId\d+"/);
+      expect(xml).toContain('w:anchor="_keimeno_k7m2q9x4zb">');
+      expect(xml).toMatch(/w:anchor="_keimeno_a1b2c3d4e5" r:id="rId\d+"/);
       expect(xml.match(/<w:hyperlink /g)).toHaveLength(2);
     });
 
@@ -278,7 +278,10 @@ describe('exportDocx', () => {
         'keep-with-next: true\n    page-break-before: true',
       ),
     ).stylesheet;
-    const { documentXml, stylesXml } = await build('<!-- stanza: .cover-title -->\nCover\n', sheet);
+    const { documentXml, stylesXml } = await build(
+      '<!-- keimeno: .cover-title -->\nCover\n',
+      sheet,
+    );
     expect(documentXml).not.toContain('pageBreakBefore');
     expect(styleXml(stylesXml, 'CoverTitle')).toMatch(/<w:pPr><w:pageBreakBefore\/>/);
     expect(styleXml(stylesXml, 'Heading1')).toMatch(
@@ -291,19 +294,19 @@ describe('exportDocx', () => {
   it('wraps the content of a block that has an ID in a bookmark named after it', async () => {
     const { documentXml } = await build(`${heading('Title')}Text.\n`);
     expect(documentXml).toMatch(
-      /<w:p><w:pPr><w:pStyle w:val="Heading1"\/><\/w:pPr><w:bookmarkStart [^>]*w:name="_stanza_k7m2q9x4zb"[^>]*w:id="1"[^>]*\/><w:r>.*<\/w:r><w:bookmarkEnd w:id="1"\/><\/w:p>/,
+      /<w:p><w:pPr><w:pStyle w:val="Heading1"\/><\/w:pPr><w:bookmarkStart [^>]*w:name="_keimeno_k7m2q9x4zb"[^>]*w:id="1"[^>]*\/><w:r>.*<\/w:r><w:bookmarkEnd w:id="1"\/><\/w:p>/,
     );
     expect(documentXml.match(/<w:bookmarkStart /g)).toHaveLength(1);
   });
 
   it('names bookmarks so that they start with a letter, and numbers them in document order', async () => {
     const { documentXml } = await build(
-      '<!-- stanza: #0123456789 -->\n# First\n\n<!-- stanza: #a1b2c3d4e5 -->\nA paragraph.\n\n<!-- stanza: #zzzzzzzzzz -->\n## Third\n',
+      '<!-- keimeno: #0123456789 -->\n# First\n\n<!-- keimeno: #a1b2c3d4e5 -->\nA paragraph.\n\n<!-- keimeno: #zzzzzzzzzz -->\n## Third\n',
     );
     const starts = [...documentXml.matchAll(/<w:bookmarkStart [^>]*>/g)].map((m) => m[0]);
     expect(starts).toHaveLength(3);
-    expect(starts[0]).toContain('w:name="_stanza_0123456789"');
-    expect(starts[1]).toContain('w:name="_stanza_a1b2c3d4e5"');
+    expect(starts[0]).toContain('w:name="_keimeno_0123456789"');
+    expect(starts[1]).toContain('w:name="_keimeno_a1b2c3d4e5"');
     expect(starts.map((tag) => /w:id="(\d+)"/.exec(tag)?.[1])).toEqual(['1', '2', '3']);
     expect(documentXml.match(/<w:bookmarkEnd w:id="[123]"\/>/g)).toHaveLength(3);
   });
@@ -321,7 +324,7 @@ describe('exportDocx', () => {
 
   it('aligns the paragraphs of the cells of a column (ADR 0154)', async () => {
     const { documentXml } = await build(
-      '<!-- stanza: align="- right" -->\n| Name | Cost |\n| --- | --- |\n| Fire | 12 |\n',
+      '<!-- keimeno: align="- right" -->\n| Name | Cost |\n| --- | --- |\n| Fire | 12 |\n',
     );
     const cells = [...documentXml.matchAll(/<w:tc>.*?<\/w:tc>/gs)].map((match) => match[0]);
     expect(cells).toHaveLength(4);
@@ -335,7 +338,7 @@ describe('exportDocx', () => {
 
   it('gives a row with space to fill in by hand the fill height, at least (ADR 0172)', async () => {
     const text =
-      '<!-- stanza: fill="- by-hand" -->\n| Name | Signature |\n| --- | --- |\n| Ada |  |\n| Bo | signed |\n';
+      '<!-- keimeno: fill="- by-hand" -->\n| Name | Signature |\n| --- | --- |\n| Ada |  |\n| Bo | signed |\n';
     const rows = (xml: string): string[] =>
       [...xml.matchAll(/<w:tr>.*?<\/w:tr>|<w:tr .*?<\/w:tr>/gs)].map((match) => match[0]);
     const plain = rows((await build(text)).documentXml);
@@ -483,7 +486,7 @@ describe('exportDocx heading numbers', () => {
   it('puts the number inside the bookmark of the heading', async () => {
     const { documentXml } = await build(heading('Title'));
     expect(documentXml).toMatch(
-      /<w:bookmarkStart [^>]*_stanza_k7m2q9x4zb[^>]*\/><w:r><w:t xml:space="preserve">1 <\/w:t><\/w:r>/,
+      /<w:bookmarkStart [^>]*_keimeno_k7m2q9x4zb[^>]*\/><w:r><w:t xml:space="preserve">1 <\/w:t><\/w:r>/,
     );
   });
 
@@ -580,7 +583,7 @@ describe('exportDocx tables', () => {
 
     it('come to a derived table style through its base', async () => {
       const { stylesXml } = await build(
-        '<!-- stanza: .table-grid -->\n| A |\n| --- |\n| b |\n',
+        '<!-- keimeno: .table-grid -->\n| A |\n| --- |\n| b |\n',
         banded,
       );
       expect(styleXml(stylesXml, 'TableGrid')).toContain('w:type="band1Horz"');
@@ -590,7 +593,7 @@ describe('exportDocx tables', () => {
 
   it('writes group rows across the table and the footer in the look of the last row (ADR 0184)', async () => {
     const { stylesXml, documentXml } = await build(
-      '<!-- stanza: group-rows footer-row -->\n| A | B |\n| --- | --- |\n| Design **now** |  |\n| b | 1 |\n| Total | 1 |\n',
+      '<!-- keimeno: group-rows footer-row -->\n| A | B |\n| --- | --- |\n| Design **now** |  |\n| b | 1 |\n| Total | 1 |\n',
     );
     expect(documentXml).toMatch(/<w:tblLook [^>]*w:lastRow="true"/);
     expect(documentXml).toContain('<w:gridSpan w:val="2"/>');
@@ -606,7 +609,7 @@ describe('exportDocx tables', () => {
 
   it('writes inherited properties into the derived table style and keeps it independent', async () => {
     const { stylesXml, documentXml } = await build(
-      '<!-- stanza: .table-grid -->\n| A |\n| --- |\n| b |\n',
+      '<!-- keimeno: .table-grid -->\n| A |\n| --- |\n| b |\n',
     );
     const grid = styleXml(stylesXml, 'TableGrid');
     expect(grid).toContain('insideV');
@@ -620,7 +623,7 @@ describe('exportDocx tables', () => {
 
   it('writes relative widths as percentages, and none for an autofit table', async () => {
     const weighted = await build(
-      '<!-- stanza: widths="30 70" -->\n| A | B |\n| - | - |\n| 1 | 2 |\n',
+      '<!-- keimeno: widths="30 70" -->\n| A | B |\n| - | - |\n| 1 | 2 |\n',
     );
     expect(weighted.documentXml.match(/<w:tcW [^>]*w:w="30%"/g)).toHaveLength(2);
     expect(weighted.documentXml.match(/<w:tcW [^>]*w:w="70%"/g)).toHaveLength(2);
@@ -645,10 +648,10 @@ describe('exportDocx tables', () => {
   });
 
   it('puts the ID of a table in a bookmark around the first header cell', async () => {
-    const { documentXml } = await build(`<!-- stanza: #k7m2q9x4zb -->\n${TABLE}`);
+    const { documentXml } = await build(`<!-- keimeno: #k7m2q9x4zb -->\n${TABLE}`);
     expect(documentXml.match(/<w:bookmarkStart /g)).toHaveLength(1);
     expect(documentXml).toMatch(
-      /<w:bookmarkStart [^>]*_stanza_k7m2q9x4zb[^>]*\/><w:r><w:t[^>]*>Name<\/w:t><\/w:r><w:bookmarkEnd/,
+      /<w:bookmarkStart [^>]*_keimeno_k7m2q9x4zb[^>]*\/><w:r><w:t[^>]*>Name<\/w:t><\/w:r><w:bookmarkEnd/,
     );
   });
 
@@ -690,7 +693,7 @@ describe('exportDocx tables', () => {
 
     it('goes under a caption below the table', async () => {
       const { documentXml } = await build(
-        `${TABLE}\n<!-- stanza: .caption -->\nMeasurements.\n\nAfter.\n`,
+        `${TABLE}\n<!-- keimeno: .caption -->\nMeasurements.\n\nAfter.\n`,
         {
           ...spaced,
           captions: {
@@ -824,9 +827,9 @@ describe('exportDocx headers and footers', () => {
 
   it('leaves out a slot line that has no tabs when only the left slot is used', async () => {
     const sheetText = STYLESHEET_TEXT.replace(
-      "      right: '[](stanza:classification)'\r\n",
+      "      right: '[](keimeno:classification)'\r\n",
       '',
-    ).replace("      right: '[](stanza:classification)'\n", '');
+    ).replace("      right: '[](keimeno:classification)'\n", '');
     const result = await build('Text.\n', parseStylesheet(sheetText).stylesheet, 'title: "T"\n');
     const header = partOf(result, 'header');
     expect(header).toContain('>T<');
@@ -845,7 +848,7 @@ describe('exportDocx headers and footers', () => {
 
 describe('exportDocx diagnostics', () => {
   it('refuses a document that does not validate', async () => {
-    const result = await exportDocx(read('<!-- stanza: .missing -->\nText.\n'), stylesheet, {
+    const result = await exportDocx(read('<!-- keimeno: .missing -->\nText.\n'), stylesheet, {
       timestamp: TIMESTAMP,
     });
     expect(result.bytes).toBeUndefined();
@@ -1006,9 +1009,9 @@ describe('exportDocx lists', () => {
   });
 
   it('puts the ID of a list in a bookmark on its first paragraph only', async () => {
-    const { documentXml } = await build('<!-- stanza: #k7m2q9x4zb -->\n- one\n- two\n');
+    const { documentXml } = await build('<!-- keimeno: #k7m2q9x4zb -->\n- one\n- two\n');
     expect(documentXml.match(/<w:bookmarkStart /g)).toHaveLength(1);
-    expect(documentXml).toMatch(/<w:numPr>.*?<\/w:pPr><w:bookmarkStart [^>]*_stanza_k7m2q9x4zb/);
+    expect(documentXml).toMatch(/<w:numPr>.*?<\/w:pPr><w:bookmarkStart [^>]*_keimeno_k7m2q9x4zb/);
   });
 
   it('indents a code block in a list item under the text, in the style of the block', async () => {
@@ -1033,7 +1036,7 @@ describe('exportDocx lists', () => {
   });
 
   it('indents a further paragraph with its own style under the text of the item', async () => {
-    const { documentXml } = await build('- one\n\n  <!-- stanza: .cover-title -->\n  Title\n');
+    const { documentXml } = await build('- one\n\n  <!-- keimeno: .cover-title -->\n  Title\n');
     expect(documentXml).toContain('<w:pStyle w:val="CoverTitleInListBulleted1"/>');
   });
 
@@ -1073,8 +1076,8 @@ describe('exportDocx lists', () => {
 
 describe('exportDocx table of contents', () => {
   const body = (toc: string): string =>
-    `${toc}\n\n<!-- stanza: #k7m2q9x4zb -->\n# One\n\n<!-- stanza: #a1b2c3d4e5 -->\n## Two\n\n### Three\n\n`;
-  const TOC = '```stanza-toc\ndepth: 2\n```';
+    `${toc}\n\n<!-- keimeno: #k7m2q9x4zb -->\n# One\n\n<!-- keimeno: #a1b2c3d4e5 -->\n## Two\n\n### Three\n\n`;
+  const TOC = '```keimeno-toc\ndepth: 2\n```';
   const noPageNumbers = { ...stylesheet, tableOfContents: { pageNumbers: false } };
 
   it('writes a Word field that Word fills in on opening, with the entries as its cache', async () => {
@@ -1097,9 +1100,9 @@ describe('exportDocx table of contents', () => {
     // Word deletes the bookmarks that a table of contents links to when it updates it.
     expect(documentXml).toContain('w:anchor="_Toc_k7m2q9x4zb"');
     expect(documentXml).toContain('w:anchor="_Toc_a1b2c3d4e5"');
-    expect(documentXml).not.toContain('w:anchor="_stanza_k7m2q9x4zb"');
+    expect(documentXml).not.toContain('w:anchor="_keimeno_k7m2q9x4zb"');
     expect(documentXml).toContain(
-      '<w:bookmarkStart w:name="_stanza_k7m2q9x4zb" w:id="1"/><w:bookmarkStart w:name="_Toc_k7m2q9x4zb" w:id="2"/>',
+      '<w:bookmarkStart w:name="_keimeno_k7m2q9x4zb" w:id="1"/><w:bookmarkStart w:name="_Toc_k7m2q9x4zb" w:id="2"/>',
     );
   });
 
@@ -1116,7 +1119,7 @@ describe('exportDocx table of contents', () => {
   });
 
   it('reads the depth from the block, and defaults to 3', async () => {
-    const { documentXml } = await build(body('```stanza-toc\n```'));
+    const { documentXml } = await build(body('```keimeno-toc\n```'));
     expect(documentXml).toContain('\\o &quot;1-3&quot;');
     expect(documentXml.match(/<w:pStyle w:val="TOC\d"\/>/g)).toHaveLength(3);
   });
@@ -1135,7 +1138,7 @@ describe('exportDocx table of contents', () => {
     expect(documentXml).not.toContain('TOC \\h');
     expect(documentXml).not.toContain('<w:tab ');
     expect(documentXml).toContain('<w:pStyle w:val="TOC2"/>');
-    expect(documentXml).toContain('w:anchor="_stanza_a1b2c3d4e5"');
+    expect(documentXml).toContain('w:anchor="_keimeno_a1b2c3d4e5"');
     expect(documentXml).toContain('1.1 Two');
   });
 
@@ -1163,7 +1166,7 @@ describe('exportDocx cover page', () => {
   const FRONT =
     'page-template: "page-letter"\ntitle: "My Doc"\nauthors:\n  - "Ann"\n  - "Bob"\nclassification: "Internal"\ndocument-number: "D-1"\nreviewers:\n  - "Cy"\n  - "Di"\n';
   const sections = (xml: string): string[] => xml.match(/<w:sectPr>.*?<\/w:sectPr>/gs) ?? [];
-  const body = '<!-- stanza: #k7m2q9x4zb -->\n# One\n\nText.\n';
+  const body = '<!-- keimeno: #k7m2q9x4zb -->\n# One\n\nText.\n';
 
   it('writes the cover with the metadata filled in, before the body', async () => {
     const { documentXml, result } = await build(body, stylesheet, FRONT);
@@ -1221,14 +1224,14 @@ describe('exportDocx cover page', () => {
 
   it('shows the label of a missing value, and writes no cover when nothing is left', async () => {
     const withLabels = parseStylesheet(
-      STYLESHEET_TEXT.replace("'[](stanza:authors)'", "'by [anyone](stanza:authors)'"),
+      STYLESHEET_TEXT.replace("'[](keimeno:authors)'", "'by [anyone](keimeno:authors)'"),
     ).stylesheet;
     const labelled = await build(body, withLabels, 'page-template: "page-letter"\n');
     expect(labelled.documentXml).toContain('>by anyone<');
     expect(labelled.documentXml).toContain('>Untitled<');
     const emptied = parseStylesheet(
-      STYLESHEET_TEXT.replace("'[Untitled](stanza:title)'", "''").replace(
-        "'[](stanza:authors)'",
+      STYLESHEET_TEXT.replace("'[Untitled](keimeno:title)'", "''").replace(
+        "'[](keimeno:authors)'",
         "''",
       ),
     ).stylesheet;
@@ -1253,7 +1256,7 @@ describe('exportDocx cover page', () => {
   });
 
   it('puts a table of contents after the cover', async () => {
-    const { documentXml } = await build(`\`\`\`stanza-toc\n\`\`\`\n\n${body}`, stylesheet, FRONT);
+    const { documentXml } = await build(`\`\`\`keimeno-toc\n\`\`\`\n\n${body}`, stylesheet, FRONT);
     expect(documentXml.indexOf('Table of Contents')).toBeGreaterThan(
       documentXml.indexOf('</w:sectPr>'),
     );
@@ -1336,7 +1339,7 @@ describe('exportDocx cover of rows (ADR 0089)', () => {
     '        - height: 2fr',
     '          valign: bottom',
     '          content:',
-    "            - { style: cover-title, text: '[Untitled](stanza:title)' }",
+    "            - { style: cover-title, text: '[Untitled](keimeno:title)' }",
     '        - height: 1fr',
     '',
   ].join('\n');
@@ -1345,7 +1348,7 @@ describe('exportDocx cover of rows (ADR 0089)', () => {
     `${STYLESHEET_TEXT.slice(0, at)}\n${ROWS}${STYLESHEET_TEXT.slice(at)}`,
   ).stylesheet;
   const FRONT = 'page-template: "page-rows"\ntitle: "My Doc"\n';
-  const body = '<!-- stanza: #k7m2q9x4zb -->\n# One\n\nText.\n';
+  const body = '<!-- keimeno: #k7m2q9x4zb -->\n# One\n\nText.\n';
 
   /** The start of a PNG of 480 by 160 pixels: enough for the exporter, which embeds it as it is. */
   const logo = new Uint8Array(33);
@@ -1435,13 +1438,13 @@ describe('exportDocx title block (ADR 0090)', () => {
     const lines = [
       '    title-block:',
       '      - { image: assets/logo.png, width: 900, style: cover-meta }',
-      "      - { style: cover-title, text: '[Untitled](stanza:title)' }",
+      "      - { style: cover-title, text: '[Untitled](keimeno:title)' }",
       '      - table:',
       '          style: table-grid',
       '          rows:',
-      "            - { label: 'Number', value: '[](stanza:field:document-number)' }",
-      "            - { label: 'Empty', value: '[](stanza:field:nothing)' }",
-      "      - { style: cover-meta, text: '[](stanza:field:nothing)' }",
+      "            - { label: 'Number', value: '[](keimeno:field:document-number)' }",
+      "            - { label: 'Empty', value: '[](keimeno:field:nothing)' }",
+      "      - { style: cover-meta, text: '[](keimeno:field:nothing)' }",
       '',
     ].join('\n');
     const header = `  ${template}:\n`;
@@ -1457,7 +1460,7 @@ describe('exportDocx title block (ADR 0090)', () => {
   const images = new Map([
     ['assets/logo.png', { format: 'png' as const, widthPx: 300, heightPx: 100, bytes: logo }],
   ]);
-  const body = '<!-- stanza: #k7m2q9x4zb -->\n# One\n\n```stanza-toc\ndepth: 1\n```\n\nText.\n';
+  const body = '<!-- keimeno: #k7m2q9x4zb -->\n# One\n\n```keimeno-toc\ndepth: 1\n```\n\nText.\n';
 
   async function exportWith(template: string, front: string) {
     const result = await exportDocx(read(body, front), withTitleBlock(template), {
@@ -1514,7 +1517,7 @@ describe('exportDocx title block (ADR 0090)', () => {
     const parsed = parseStylesheet(
       STYLESHEET_TEXT.replace(
         '  page:\n',
-        "  page:\n    title-block:\n      - { style: cover-meta, text: '[](stanza:field:nothing)' }\n",
+        "  page:\n    title-block:\n      - { style: cover-meta, text: '[](keimeno:field:nothing)' }\n",
       ),
     );
     const result = await exportDocx(read(body, 'title: "T"\n'), parsed.stylesheet, {

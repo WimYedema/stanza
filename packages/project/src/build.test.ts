@@ -8,8 +8,8 @@ const options = { outDir: 'build', timestamp: TIMESTAMP };
 
 describe('outputPath', () => {
   it('mirrors the document path under the output directory', () => {
-    expect(outputPath('build', 'documents/a.stanza.md')).toBe('build/documents/a.docx');
-    expect(outputPath('out/x', 'b.stanza.md')).toBe('out/x/b.docx');
+    expect(outputPath('build', 'documents/a.k.md')).toBe('build/documents/a.docx');
+    expect(outputPath('out/x', 'b.k.md')).toBe('out/x/b.docx');
   });
 });
 
@@ -31,7 +31,7 @@ describe('buildProject', () => {
 
   describe('a reference to a block of another document', () => {
     const NOTES =
-      '---\nstanza-format: 1\ntitle: "Notes"\ndocument-number: "N-2"\n---\n\nSee [the introduction](#k7m2q9x4zb).\n';
+      '---\nkeimeno-format: 1\ntitle: "Notes"\ndocument-number: "N-2"\n---\n\nSee [the introduction](#k7m2q9x4zb).\n';
     const relsOf = (storage: ReturnType<typeof memoryStorage>, path: string): string =>
       strFromU8(
         unzipSync(storage.written.get(path) ?? new Uint8Array())['word/_rels/document.xml.rels'] ??
@@ -40,19 +40,19 @@ describe('buildProject', () => {
 
     it('exports filename hints by definitive ID and file-only links as DOCX paths without modifying source', async () => {
       const source =
-        NOTES.replace('#k7m2q9x4zb', 'stale.stanza.md#k7m2q9x4zb') +
-        '\nSee [reference](documents/reference.stanza.md).\n';
-      const storage = memoryStorage({ ...exampleProject(), 'notes.stanza.md': source });
+        NOTES.replace('#k7m2q9x4zb', 'stale.k.md#k7m2q9x4zb') +
+        '\nSee [reference](documents/reference.k.md).\n';
+      const storage = memoryStorage({ ...exampleProject(), 'notes.k.md': source });
       const result = await buildProject(storage, options);
       expect(result.diagnostics.map((d) => d.code)).toEqual(['stale-reference-path']);
       expect(relsOf(storage, 'build/notes.docx')).toContain('Target="documents/introduction.docx"');
       expect(relsOf(storage, 'build/notes.docx')).toContain('Target="documents/reference.docx"');
-      expect(relsOf(storage, 'build/notes.docx')).not.toContain('.stanza.md');
+      expect(relsOf(storage, 'build/notes.docx')).not.toContain('.k.md');
       expect(storage.texts.size).toBe(0);
     });
 
     it('becomes a link to the file of that document', async () => {
-      const storage = memoryStorage({ ...exampleProject(), 'notes.stanza.md': NOTES });
+      const storage = memoryStorage({ ...exampleProject(), 'notes.k.md': NOTES });
       const result = await buildProject(storage, options);
       expect(result.diagnostics).toEqual([]);
       expect(relsOf(storage, 'build/notes.docx')).toContain(
@@ -61,22 +61,22 @@ describe('buildProject', () => {
     });
 
     it('is written with a warning when that document is not built', async () => {
-      const files: Record<string, string> = { ...exampleProject(), 'notes.stanza.md': NOTES };
-      files['stanza.yaml'] = `${files['stanza.yaml'] ?? ''}documents:\n  - notes.stanza.md\n`;
+      const files: Record<string, string> = { ...exampleProject(), 'notes.k.md': NOTES };
+      files['keimeno.yaml'] = `${files['keimeno.yaml'] ?? ''}documents:\n  - notes.k.md\n`;
       const storage = memoryStorage(files);
       const result = await buildProject(storage, options);
       expect(result.written).toEqual(['build/notes.docx']);
       expect(result.diagnostics.map((d) => [d.file, d.code])).toEqual([
-        ['documents/introduction.stanza.md', 'unlisted-document'],
-        ['documents/reference.stanza.md', 'unlisted-document'],
-        ['notes.stanza.md', 'reference-to-unbuilt-document'],
+        ['documents/introduction.k.md', 'unlisted-document'],
+        ['documents/reference.k.md', 'unlisted-document'],
+        ['notes.k.md', 'reference-to-unbuilt-document'],
       ]);
     });
 
     it('stops the build when the block is gone', async () => {
       const files = {
         ...exampleProject(),
-        'notes.stanza.md': NOTES.replace('k7m2q9x4zb', 'zzzzzzzzzz'),
+        'notes.k.md': NOTES.replace('k7m2q9x4zb', 'zzzzzzzzzz'),
       };
       const result = await buildProject(memoryStorage(files), options);
       expect(result.written).toEqual([]);
@@ -86,15 +86,15 @@ describe('buildProject', () => {
 
   it('builds only the documents of the list, and says that the others are not built', async () => {
     const files = exampleProject();
-    files['stanza.yaml'] =
-      `${files['stanza.yaml'] ?? ''}documents:\n  - documents/reference.stanza.md\n`;
+    files['keimeno.yaml'] =
+      `${files['keimeno.yaml'] ?? ''}documents:\n  - documents/reference.k.md\n`;
     const storage = memoryStorage(files);
     const result = await buildProject(storage, options);
     expect(result.documents).toBe(1);
     expect(result.written).toEqual(['build/documents/reference.docx']);
     expect(result.diagnostics).toEqual([
       expect.objectContaining({
-        file: 'documents/introduction.stanza.md',
+        file: 'documents/introduction.k.md',
         severity: 'warning',
         code: 'unlisted-document',
       }),
@@ -132,11 +132,11 @@ describe('buildProject', () => {
 
   it('uses the default page template of the project, unless a document selects another', async () => {
     const files = exampleProject();
-    files['stanza.yaml'] = (files['stanza.yaml'] ?? '').replace(
+    files['keimeno.yaml'] = (files['keimeno.yaml'] ?? '').replace(
       "  classification: 'Internal'",
       "  classification: 'Internal'\n  page-template: 'page-letter'",
     );
-    files['documents/reference.stanza.md'] = (files['documents/reference.stanza.md'] ?? '').replace(
+    files['documents/reference.k.md'] = (files['documents/reference.k.md'] ?? '').replace(
       'document-number: "EX-002"',
       'document-number: "EX-002"\npage-template: "page"',
     );
@@ -158,24 +158,24 @@ describe('buildProject', () => {
   it('writes nothing when a document has an error', async () => {
     const files = {
       ...exampleProject(),
-      'documents/bad.stanza.md':
-        '---\nstanza-format: 1\ndocument-number: "N"\n---\n\n<!-- stanza: .missing -->\nText\n',
+      'documents/bad.k.md':
+        '---\nkeimeno-format: 1\ndocument-number: "N"\n---\n\n<!-- keimeno: .missing -->\nText\n',
     };
     const storage = memoryStorage(files);
     const result = await buildProject(storage, options);
     expect(result.written).toEqual([]);
     expect(storage.written.size).toBe(0);
     expect(result.diagnostics).toEqual([
-      expect.objectContaining({ file: 'documents/bad.stanza.md', code: 'unknown-style' }),
+      expect.objectContaining({ file: 'documents/bad.k.md', code: 'unknown-style' }),
     ]);
   });
 
   it('builds a document whose errors the baseline accepts (ADR 0110, B-392)', async () => {
     const files = {
       ...exampleProject(),
-      'documents/bad.stanza.md':
-        '---\nstanza-format: 1\ndocument-number: "N"\n---\n\n<!-- stanza: .caption -->\nA caption of nothing.\n',
-      'stanza-baseline.yaml': 'documents/bad.stanza.md:\n  caption-without-block: 1\n',
+      'documents/bad.k.md':
+        '---\nkeimeno-format: 1\ndocument-number: "N"\n---\n\n<!-- keimeno: .caption -->\nA caption of nothing.\n',
+      'keimeno-baseline.yaml': 'documents/bad.k.md:\n  caption-without-block: 1\n',
     };
     const storage = memoryStorage(files);
     const result = await buildProject(storage, options);
@@ -185,7 +185,7 @@ describe('buildProject', () => {
   });
 
   it('writes nothing when the project file has an error', async () => {
-    const storage = memoryStorage({ ...exampleProject(), 'stanza.yaml': 'stanza-format: 1\n' });
+    const storage = memoryStorage({ ...exampleProject(), 'keimeno.yaml': 'keimeno-format: 1\n' });
     const result = await buildProject(storage, options);
     expect(result.written).toEqual([]);
     expect(result.documents).toBe(0);
@@ -195,14 +195,13 @@ describe('buildProject', () => {
   it('reports each problem once, although the exporter checks the document again', async () => {
     const files = {
       ...exampleProject(),
-      'documents/heading.stanza.md':
-        '---\nstanza-format: 1\ndocument-number: "N"\n---\n\n# No ID\n',
+      'documents/heading.k.md': '---\nkeimeno-format: 1\ndocument-number: "N"\n---\n\n# No ID\n',
     };
     const result = await buildProject(memoryStorage(files), options);
     expect(result.written).toHaveLength(3);
     expect(
       result.diagnostics.filter(
-        (d) => d.code === 'missing-id' && d.file === 'documents/heading.stanza.md',
+        (d) => d.code === 'missing-id' && d.file === 'documents/heading.k.md',
       ),
     ).toHaveLength(1);
   });
@@ -240,18 +239,18 @@ describe('the revision stamp (ADR 0084)', () => {
       revisions: (paths) => {
         asked.push([...paths]);
         return Promise.resolve(
-          new Map([['documents/introduction.stanza.md', { commit: 'abc123', dirty: true }]]),
+          new Map([['documents/introduction.k.md', { commit: 'abc123', dirty: true }]]),
         );
       },
     });
-    expect(asked).toEqual([['documents/introduction.stanza.md', 'documents/reference.stanza.md']]);
+    expect(asked).toEqual([['documents/introduction.k.md', 'documents/reference.k.md']]);
     expect(propertiesOf(storage.written.get(introduction))).toMatchObject({
-      'stanza-document': 'documents/introduction.stanza.md',
-      'stanza-commit': 'abc123',
-      'stanza-dirty': 'true',
+      'keimeno-document': 'documents/introduction.k.md',
+      'keimeno-commit': 'abc123',
+      'keimeno-dirty': 'true',
     });
     expect(propertiesOf(storage.written.get('build/documents/reference.docx'))).not.toHaveProperty(
-      'stanza-commit',
+      'keimeno-commit',
     );
   });
 
@@ -262,8 +261,8 @@ describe('the revision stamp (ADR 0084)', () => {
       revisions: () => Promise.reject(new Error('git not found')),
     });
     expect(result.written).toHaveLength(2);
-    expect(propertiesOf(storage.written.get(introduction))).not.toHaveProperty('stanza-commit');
-    expect(propertiesOf(storage.written.get(introduction))).toHaveProperty('stanza-content-hash');
+    expect(propertiesOf(storage.written.get(introduction))).not.toHaveProperty('keimeno-commit');
+    expect(propertiesOf(storage.written.get(introduction))).toHaveProperty('keimeno-content-hash');
   });
 });
 
@@ -304,7 +303,7 @@ describe('buildProject, the protection of the packages (ADR 0085)', () => {
     expect(settingsOf(protectedStorage.written.get(introduction))).toContain('documentProtection');
 
     const files = exampleProject();
-    files['stanza.yaml'] = `${files['stanza.yaml'] ?? ''}review-protection: none\n`;
+    files['keimeno.yaml'] = `${files['keimeno.yaml'] ?? ''}review-protection: none\n`;
     const open = memoryStorage(files);
     await buildProject(open, options);
     expect(settingsOf(open.written.get(introduction))).not.toContain('documentProtection');

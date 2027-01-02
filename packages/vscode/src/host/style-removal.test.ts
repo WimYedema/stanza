@@ -6,7 +6,7 @@ import { removalBlockers } from './style-removal.js';
 
 const n = (value: string): StyleName => value as StyleName;
 
-const stylesheet = parseStylesheet(`stanza-format: 1
+const stylesheet = parseStylesheet(`keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: { based-on: body }
@@ -92,18 +92,18 @@ describe('removalBlockers', () => {
 
   it('names the documents and the number of blocks that use the style', () => {
     const uses = [
-      use('a.stanza.md', 'blocks[0]'),
-      use('a.stanza.md', 'blocks[0]', 'default'),
-      use('a.stanza.md', 'blocks[3]'),
-      use('b.stanza.md', 'blocks[1]'),
+      use('a.k.md', 'blocks[0]'),
+      use('a.k.md', 'blocks[0]', 'default'),
+      use('a.k.md', 'blocks[3]'),
+      use('b.k.md', 'blocks[1]'),
     ];
     expect(removalBlockers(stylesheet, 'paragraph', n('unused'), uses)).toEqual([
-      'The documents use it: a.stanza.md (2 blocks), b.stanza.md (1 block).',
+      'The documents use it: a.k.md (2 blocks), b.k.md (1 block).',
     ]);
   });
 
   it('does not count an inherited use, which a style based on it explains', () => {
-    const uses = [use('a.stanza.md', 'blocks[0]', 'inherited')];
+    const uses = [use('a.k.md', 'blocks[0]', 'inherited')];
     expect(removalBlockers(stylesheet, 'paragraph', n('unused'), uses)).toEqual([]);
   });
 
@@ -117,9 +117,9 @@ describe('removalBlockers', () => {
   });
 
   it('shortens a long list of documents', () => {
-    const uses = Array.from({ length: 7 }, (_, index) => use(`d${String(index)}.stanza.md`, 'b'));
+    const uses = Array.from({ length: 7 }, (_, index) => use(`d${String(index)}.k.md`, 'b'));
     expect(removalBlockers(stylesheet, 'paragraph', n('unused'), uses)[0]).toMatch(
-      /d4\.stanza\.md \(1 block\) and 2 more\.$/,
+      /d4\.k\.md \(1 block\) and 2 more\.$/,
     );
   });
 });

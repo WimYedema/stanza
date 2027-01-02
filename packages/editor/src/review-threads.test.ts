@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { getSchema } from '@tiptap/core';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
 import { describe, expect, it } from 'vitest';
-import { parseDocument } from '@stanza/format';
+import { migrateLegacyDocument, parseDocument } from '@stanza/format';
 import { toEditorContent } from './convert.js';
 import {
   highlightThreads,
@@ -20,13 +20,15 @@ import { schemaExtensions } from './schema.js';
 const schema = getSchema(schemaExtensions());
 
 /** The document that the review fixtures of item 203 were made from (ADR 0084). */
-const SOURCE = readFileSync(
-  new URL(
-    '../../import-docx/fixtures/review-round-trip/0002-host-and-dependencies.stanza.md',
-    import.meta.url,
+const SOURCE = migrateLegacyDocument(
+  readFileSync(
+    new URL(
+      '../../import-docx/fixtures/review-round-trip/0002-host-and-dependencies.stanza.md',
+      import.meta.url,
+    ),
+    'utf8',
   ),
-  'utf8',
-);
+).text;
 const docOf = (source: string) =>
   schema.nodeFromJSON(toEditorContent(parseDocument(source).document));
 const doc = docOf(SOURCE);
@@ -117,16 +119,16 @@ describe('placeThread (ADR 0086)', () => {
     const lead = docOf(
       [
         '---',
-        'stanza-format: 1',
+        'keimeno-format: 1',
         'title: "Lead"',
         '---',
         '',
-        '<!-- stanza: #aaaaaaaaaa -->',
+        '<!-- keimeno: #aaaaaaaaaa -->',
         '# Title',
         '',
         'Status: Accepted. Builds on ADR 0009.',
         '',
-        '<!-- stanza: #bbbbbbbbbb -->',
+        '<!-- keimeno: #bbbbbbbbbb -->',
         '## Context',
         '',
         'Reviewers comment on a generated DOCX.',
@@ -176,7 +178,7 @@ describe('ReviewHighlights', () => {
   it('keeps a highlight on its text while the text before it changes', () => {
     let state = EditorState.create({
       schema,
-      doc: docOf('---\nstanza-format: 1\n---\n\nAlpha beta gamma.\n'),
+      doc: docOf('---\nkeimeno-format: 1\n---\n\nAlpha beta gamma.\n'),
       plugins: ReviewHighlights.config.addProseMirrorPlugins?.call({} as never) ?? [],
     });
     const from = 1 + 'Alpha '.length;

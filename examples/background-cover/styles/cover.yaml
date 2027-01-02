@@ -1,4 +1,4 @@
-stanza-format: 1
+keimeno-format: 1
 
 # A cover on a background image (ADR 0097): a picture of a gradient with a slanted facet and a thin
 # line fills the whole cover page behind everything, stretched to it, and the title and the authors
@@ -145,7 +145,7 @@ page-templates:
     margins: { top: 72, right: 72, bottom: 72, left: 72 }
     footer:
       style: header-footer
-      center: '[1](stanza:page)'
+      center: '[1](keimeno:page)'
     cover:
       margins: { top: 96, right: 64, bottom: 64, left: 64 }
       background-image: 'assets/cover.png'
@@ -154,16 +154,16 @@ page-templates:
           valign: bottom
           content:
             - style: cover-title
-              text: '[Untitled](stanza:title)'
+              text: '[Untitled](keimeno:title)'
             - style: cover-subtitle
-              text: '[](stanza:field:subtitle)'
+              text: '[](keimeno:field:subtitle)'
         - height: 2fr
           valign: bottom
           content:
             - style: cover-authors
-              text: '[](stanza:authors)'
+              text: '[](keimeno:authors)'
             - style: cover-organisation
-              text: '[](stanza:field:organisation)'
+              text: '[](keimeno:field:organisation)'
 
 table-of-contents:
   page-numbers: false

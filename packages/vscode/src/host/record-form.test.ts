@@ -15,11 +15,11 @@ vi.mock('vscode', async () => {
 
 const ROOT = '/w/p';
 const root = vscode.Uri.file(ROOT);
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 stylesheet: styles/default.yaml
 documents:
-  - documents/risks.stanza.md
-  - documents/note.stanza.md
+  - documents/risks.k.md
+  - documents/note.k.md
 `;
 const TYPE = `label: Risk
 key: id
@@ -29,39 +29,39 @@ fields:
   measure: { type: text }
 `;
 const RISKS = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Risks"
 ---
 
-<!-- stanza: #aa00000001 -->
+<!-- keimeno: #aa00000001 -->
 # Risks
 
 See [the first](#tt00000001/R-1).
 
-<!-- stanza: #tt00000001 type="risk" -->
+<!-- keimeno: #tt00000001 type="risk" -->
 | ID | Name | Measure |
 | --- | --- | --- |
 | R-1 | Late | Order early. |
 | R-2 | Fire |  |
 `;
 const NOTE = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Note"
 ---
 
 See [it](#tt00000001/R-2) and [all](#tt00000001).
 `;
 const FILES = {
-  [`${ROOT}/stanza.yaml`]: PROJECT,
+  [`${ROOT}/keimeno.yaml`]: PROJECT,
   [`${ROOT}/styles/default.yaml`]: readFileSync(
     new URL('../../../../fixtures/example-project/styles/default.yaml', import.meta.url),
     'utf8',
   ),
   [`${ROOT}/types/risk.yaml`]: TYPE,
-  [`${ROOT}/documents/risks.stanza.md`]: RISKS,
-  [`${ROOT}/documents/note.stanza.md`]: NOTE,
+  [`${ROOT}/documents/risks.k.md`]: RISKS,
+  [`${ROOT}/documents/note.k.md`]: NOTE,
 };
-const PATH = 'documents/risks.stanza.md';
+const PATH = 'documents/risks.k.md';
 const request = {
   into: 'sections',
   id: 'tt00000001',
@@ -80,7 +80,7 @@ const edited = (start = RISKS) => {
   };
 };
 const project = () => loadProject(storageOf(root));
-const note = (): string | undefined => world.files.get(`${ROOT}/documents/note.stanza.md`);
+const note = (): string | undefined => world.files.get(`${ROOT}/documents/note.k.md`);
 const done = () => Promise.resolve();
 
 beforeEach(() => {
@@ -97,7 +97,7 @@ describe('what the form shows', () => {
       body: 'measure',
       records: 2,
       references: 1,
-      others: [{ path: 'documents/note.stanza.md', count: 1 }],
+      others: [{ path: 'documents/note.k.md', count: 1 }],
       heading: 'Risk',
       added: true,
       moved: 0,
@@ -133,27 +133,27 @@ describe('turning a table into sections', () => {
     expect(await changeRecordForm(root, await project(), PATH, document, request, done)).toBe(true);
     expect(world.warnings).toEqual([]);
     const text = document.text();
-    expect(text).toContain('<!-- stanza: #tt00000001 records="risk" title="name" -->\n## Risk\n');
+    expect(text).toContain('<!-- keimeno: #tt00000001 records="risk" title="name" -->\n## Risk\n');
     expect(text).toMatch(/### R-1: Late\n\nOrder early\.\n/);
     const [, first, second] = [...text.matchAll(/#([0-9a-z]{10}) -->/g)].map((each) => each[1]);
     expect(text).toContain(`See [the first](#${first ?? ''}).`);
     expect(note()).toContain(`See [it](#${second ?? ''}) and [all](#tt00000001).`);
     expect(world.files.get(`${ROOT}/types/risk.yaml`)).toContain('measure: { type: rich-text }');
     expect(world.infos.at(-1)).toBe(
-      'Stanza: "Risk" has 2 sections now, one for each row. The 2 references to them follow. Changed and saved types/risk.yaml and documents/note.stanza.md too.',
+      'Stanza: "Risk" has 2 sections now, one for each row. The 2 references to them follow. Changed and saved types/risk.yaml and documents/note.k.md too.',
     );
   });
 
   it('does nothing while another document has unsaved changes', async () => {
     const loaded = await project();
     const other = (await vscode.workspace.openTextDocument(
-      uriInProject(root, 'documents/note.stanza.md'),
+      uriInProject(root, 'documents/note.k.md'),
     )) as unknown as { isDirty: boolean };
     other.isDirty = true;
     const document = edited();
     expect(await changeRecordForm(root, loaded, PATH, document, request, done)).toBe(false);
     expect(world.warnings.at(-1)).toBe(
-      'Stanza: the table was not turned into sections. documents/note.stanza.md has references to them and changes that are not saved. Save or undo them first.',
+      'Stanza: the table was not turned into sections. documents/note.k.md has references to them and changes that are not saved. Save or undo them first.',
     );
     expect(document.text()).toBe(RISKS);
     expect(world.files.get(`${ROOT}/types/risk.yaml`)).toBe(TYPE);
@@ -195,7 +195,7 @@ describe('turning sections into a table', () => {
     expect(document.text()).toContain('## Risk\n');
     expect(note()).toMatch(/See \[it\]\(#[0-9a-z]{10}\/R-2\) and \[all\]\(#tt00000001\)\./);
     expect(world.infos.at(-1)).toBe(
-      'Stanza: the 2 sections are one table now. The 2 references to them follow. Changed and saved documents/note.stanza.md too.',
+      'Stanza: the 2 sections are one table now. The 2 references to them follow. Changed and saved documents/note.k.md too.',
     );
   });
 });

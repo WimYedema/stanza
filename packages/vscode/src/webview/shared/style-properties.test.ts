@@ -16,7 +16,7 @@ import {
   valueText,
 } from './style-properties.js';
 
-const stylesheet = parseStylesheet(`stanza-format: 1
+const stylesheet = parseStylesheet(`keimeno-format: 1
 tokens:
   colors:
     brand: '#2E75B6'

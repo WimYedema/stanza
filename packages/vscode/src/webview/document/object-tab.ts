@@ -206,7 +206,7 @@ export function referenceTo(level: PathLevel): { text: string; html: string } | 
   if (level.kind === 'figure' || level.kind === 'table') {
     const kind = level.kind;
     return {
-      text: `![${kind}](stanza:number:${id})`,
+      text: `![${kind}](keimeno:number:${id})`,
       html: `<span data-stanza-number="${escapeHtml(id)}" data-stanza-label="${kind}">${kind}</span>`,
     };
   }
@@ -642,7 +642,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     const input = el('input');
     input.type = 'text';
     input.value = href;
-    input.placeholder = 'https://…, mailto:…, #id, document.stanza.md#id or scheme://id';
+    input.placeholder = 'https://…, mailto:…, #id, document.k.md#id or scheme://id';
     const hint = el('p', 'inspector-hint');
     hint.setAttribute('role', 'status');
     const apply = (): void => {

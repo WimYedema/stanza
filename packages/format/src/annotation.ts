@@ -51,12 +51,12 @@ export interface ParsedAnnotation {
   readonly diagnostics: readonly Diagnostic[];
 }
 
-const COMMENT = /^<!--\s*stanza:\s*(.*?)\s*-->$/;
+const COMMENT = /^<!--\s*keimeno:\s*(.*?)\s*-->$/;
 const TOKEN = /#\S+|\.\S+|[A-Za-z][\w-]*="[^"]*"|\S+/g;
 const KEY_VALUE = /^([A-Za-z][\w-]*)="([^"]*)"$/;
 
 /**
- * Parses a block annotation such as `<!-- stanza: #k7m2q9x4zb .cover-title widths="30 70" -->`.
+ * Parses a block annotation such as `<!-- keimeno: #k7m2q9x4zb .cover-title widths="30 70" -->`.
  * Returns undefined when the line is not an annotation.
  */
 export function parseAnnotation(line: string, lineNumber: number): ParsedAnnotation | undefined {
@@ -240,7 +240,7 @@ export function formatAnnotation(annotation: Annotation): string | undefined {
   if (annotation.suppress !== undefined && annotation.suppress.length > 0) {
     parts.push(`suppress="${escapeValue(formatSuppress(annotation.suppress))}"`);
   }
-  return parts.length === 0 ? undefined : `<!-- stanza: ${parts.join(' ')} -->`;
+  return parts.length === 0 ? undefined : `<!-- keimeno: ${parts.join(' ')} -->`;
 }
 
 const CODE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;

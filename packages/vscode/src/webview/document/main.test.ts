@@ -14,7 +14,7 @@ const STYLESHEET = readFileSync(
   ),
   'utf8',
 );
-const SOURCE = '---\nstanza-format: 1\n---\n\n<!-- stanza: #aaaaaaaaaa -->\n# Heading\n';
+const SOURCE = '---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #aaaaaaaaaa -->\n# Heading\n';
 
 /** Removes what a loaded webview script listens to, so that the next test's page is its own. */
 const cleanups: (() => void)[] = [];
@@ -221,7 +221,7 @@ describe('the title matter on the page (ADR 0143)', () => {
     ),
     'utf8',
   );
-  const COVERED = SOURCE.replace('stanza-format: 1\n', 'stanza-format: 1\ntitle: "Old"\n');
+  const COVERED = SOURCE.replace('keimeno-format: 1\n', 'keimeno-format: 1\ntitle: "Old"\n');
   const field = (property: string): HTMLElement => {
     const found = document.querySelector<HTMLElement>(`.title-field[data-property="${property}"]`);
     if (found === null) throw new Error(`No field ${property}.`);
@@ -336,8 +336,8 @@ describe('typing that the host does not have yet (B-509)', () => {
 });
 
 describe('what the host sends about the project', () => {
-  const FIGURE = `${SOURCE}\n<!-- stanza: #fffffffff1 -->\n![Pump](p.png)\n`;
-  const VIEW = `${SOURCE}\n<!-- stanza: #vvvvvvvvv1 .table-grid -->\n\`\`\`stanza-view\ndata: risks\n\`\`\`\n`;
+  const FIGURE = `${SOURCE}\n<!-- keimeno: #fffffffff1 -->\n![Pump](p.png)\n`;
+  const VIEW = `${SOURCE}\n<!-- keimeno: #vvvvvvvvv1 .table-grid -->\n\`\`\`keimeno-view\ndata: risks\n\`\`\`\n`;
   const RISK_TYPE = {
     name: 'risk',
     label: 'Risk',
@@ -392,7 +392,7 @@ describe('what the host sends about the project', () => {
   it('draws records in sections for the type of the document, and not after the type changes', async () => {
     const { receive } = await startWebview();
     const typed = (type: string): string =>
-      `---\nstanza-format: 1\ntype: "${type}"\n---\n\n<!-- stanza: #aaaaaaaaaa -->\n## First item\n\n<!-- stanza: #aaaaaaaab1 -->\n- size: M\n`;
+      `---\nkeimeno-format: 1\ntype: "${type}"\n---\n\n<!-- keimeno: #aaaaaaaaaa -->\n## First item\n\n<!-- keimeno: #aaaaaaaab1 -->\n- size: M\n`;
     const ITEM_TYPE = {
       name: 'item',
       label: 'Item',
@@ -431,7 +431,7 @@ describe('what the host sends about the project', () => {
         {
           key: 'weir',
           values: { term: 'weir', definition: 'A low dam.' },
-          source: { path: 'documents/terms.stanza.md', nodeId: 'ttttttttt1', row: 0 },
+          source: { path: 'documents/terms.k.md', nodeId: 'ttttttttt1', row: 0 },
         },
       ],
     };
@@ -477,7 +477,7 @@ describe('+ New property on a heading of prose (ADR 0177)', () => {
   it('asks the host, and puts the cursor in the property once the project has it', async () => {
     const { sent, receive } = await startWebview();
     const note = (records: string): string =>
-      `---\nstanza-format: ${records === '' ? '1' : '3'}\n---\n\n<!-- stanza: #tt00000000 -->\n# Note\n\n<!-- stanza: #rr00000000${records} -->\n## Needs\n\n<!-- stanza: #ff00000001 -->\n### First\n`;
+      `---\nkeimeno-format: ${records === '' ? '1' : '3'}\n---\n\n<!-- keimeno: #tt00000000 -->\n# Note\n\n<!-- keimeno: #rr00000000${records} -->\n## Needs\n\n<!-- keimeno: #ff00000001 -->\n### First\n`;
     receive(init(note(''), { recordTypes: [], dataSets: [], records: [] }));
     receive({ type: 'reveal', block: 2 });
     const button = (words: string): HTMLButtonElement | undefined =>
@@ -523,7 +523,7 @@ describe('the + at the properties of a section (ADR 0204)', () => {
     type: { kind: 'text' as const },
     required: false,
   });
-  const NOTE = `---\nstanza-format: 3\n---\n\n<!-- stanza: #rr00000000 records="needs" -->\n## Needs\n\n<!-- stanza: #ff00000001 -->\n### First\n\n<!-- stanza: #ff00000002 -->\n- owner: Ann\n`;
+  const NOTE = `---\nkeimeno-format: 3\n---\n\n<!-- keimeno: #rr00000000 records="needs" -->\n## Needs\n\n<!-- keimeno: #ff00000001 -->\n### First\n\n<!-- keimeno: #ff00000002 -->\n- owner: Ann\n`;
   const started = async () => {
     const webview = await startWebview();
     const types = [
@@ -589,7 +589,7 @@ describe('making a table data from the Properties tab (ADR 0145)', () => {
     Range.prototype.getBoundingClientRect = () => new DOMRect();
     const { sent, receive } = await startWebview();
     const table = (type: string): string =>
-      `---\nstanza-format: 1\n---\n\n<!-- stanza: #tb00000001${type} -->\n| Name | Flow |\n| --- | --- |\n| P1 | 4 |\n`;
+      `---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #tb00000001${type} -->\n| Name | Flow |\n| --- | --- |\n| P1 | 4 |\n`;
     receive(init(table(''), { recordTypes: [], dataSets: [], records: [] }));
     receive({ type: 'reveal', block: 0 });
     document.querySelector<HTMLElement>('#inspector-tab-object')?.click();

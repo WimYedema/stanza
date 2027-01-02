@@ -13,7 +13,7 @@ const comment = (text: string, author = 'Ada Reviewer') => ({
 
 const thread = (key: string, more: Partial<ReviewThreadView> = {}): ReviewThreadView => ({
   key,
-  review: 'reviews/0002-host-2026-11-21.stanza.md',
+  review: 'reviews/0002-host-2026-11-21.k.md',
   headingId: 'k7m2q9x4zb',
   title: `Thread ${key}`,
   anchor: 'aaaaaaaaaa',
@@ -262,6 +262,6 @@ describe('the layout of the markers', () => {
   });
 
   it('names a review by its file', () => {
-    expect(reviewName('reviews/0002-host-2026-11-21.stanza.md')).toBe('0002-host-2026-11-21');
+    expect(reviewName('reviews/0002-host-2026-11-21.k.md')).toBe('0002-host-2026-11-21');
   });
 });

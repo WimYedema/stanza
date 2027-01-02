@@ -12,12 +12,12 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'Project'
 stylesheet: 'styles/default.yaml'
 `;
-const DOCUMENT = '/w/p/documents/one.stanza.md';
-const TEXT = '---\nstanza-format: 1\ntitle: "T"\n---\n\nText.\n';
+const DOCUMENT = '/w/p/documents/one.k.md';
+const TEXT = '---\nkeimeno-format: 1\ntitle: "T"\n---\n\nText.\n';
 
 async function run(): Promise<void> {
   const handler = world.commandHandlers.get(ADD_AGENT_INSTRUCTIONS_COMMAND);
@@ -26,7 +26,7 @@ async function run(): Promise<void> {
 }
 
 function open(extra: Record<string, string> = {}): void {
-  reset({ '/w/p/stanza.yaml': PROJECT, [DOCUMENT]: TEXT, ...extra }, DOCUMENT, TEXT);
+  reset({ '/w/p/keimeno.yaml': PROJECT, [DOCUMENT]: TEXT, ...extra }, DOCUMENT, TEXT);
   world.activeTab = {
     input: new vscode.TabInputCustom(vscode.Uri.file(DOCUMENT), 'stanza.editor'),
   };

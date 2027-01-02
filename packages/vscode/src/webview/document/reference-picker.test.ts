@@ -6,20 +6,20 @@ import { parseDocument, parseStylesheet } from '@stanza/format';
 import { createReferencePicker, type ReferencePicker } from './reference-picker.js';
 
 const TEXT = `---
-stanza-format: 1
+keimeno-format: 1
 title: "T"
 ---
 
-<!-- stanza: #aaaaaaaaaa -->
+<!-- keimeno: #aaaaaaaaaa -->
 # Threat Model
 
-<!-- stanza: #bbbbbbbbbb -->
+<!-- keimeno: #bbbbbbbbbb -->
 ## S1 \u2014 Unauthorised sign-in
 
-<!-- stanza: #cccccccccc -->
+<!-- keimeno: #cccccccccc -->
 ## I5 \u2014 Secrets exposed in documents
 
-<!-- stanza: #dddddddddd -->
+<!-- keimeno: #dddddddddd -->
 ## T6 \u2014 Pipeline changes
 
 See I5.
@@ -121,7 +121,7 @@ describe('opening', () => {
     document_ = undefined;
     picker.open();
     expect(hint()).toContain('cannot be read');
-    document_ = parseDocument('---\nstanza-format: 1\n---\n\nJust text.\n').document;
+    document_ = parseDocument('---\nkeimeno-format: 1\n---\n\nJust text.\n').document;
     picker.open();
     expect(hint()).toContain('no headings');
   });
@@ -143,7 +143,7 @@ describe('looking for a heading', () => {
 
   it('shows the numbers of numbered headings, finds them by number, and keeps them out of the reference (item 326)', () => {
     stylesheet_ = parseStylesheet(
-      'stanza-format: 1\nparagraph-styles:\n  body: {}\n  heading-1:\n    numbered: true\n  heading-2:\n    based-on: heading-1\n' +
+      'keimeno-format: 1\nparagraph-styles:\n  body: {}\n  heading-1:\n    numbered: true\n  heading-2:\n    based-on: heading-1\n' +
         [
           'heading-3',
           'heading-4',
@@ -207,7 +207,7 @@ describe('opened by typing @', () => {
   });
 
   it('does not open when there is no heading to offer, so the @ is only text', () => {
-    document_ = parseDocument('---\nstanza-format: 1\n---\n\nJust text.\n').document;
+    document_ = parseDocument('---\nkeimeno-format: 1\n---\n\nJust text.\n').document;
     picker.open({ replaces: '@' });
     expect(root.hidden).toBe(true);
     document_ = undefined;
@@ -306,13 +306,13 @@ describe('a numbered figure or table (ADR 0102)', () => {
     document_ = parseDocument(
       [
         '---',
-        'stanza-format: 2',
+        'keimeno-format: 2',
         '---',
         '',
-        '<!-- stanza: #eeeeeeeeee -->',
+        '<!-- keimeno: #eeeeeeeeee -->',
         '![A pump](p.png)',
         '',
-        '<!-- stanza: .caption -->',
+        '<!-- keimeno: .caption -->',
         'The pump house.',
         '',
       ].join('\n'),
@@ -391,7 +391,7 @@ describe('rows of tables of record types (item 322)', () => {
 describe('the headings of the other documents (B-125)', () => {
   const others: OtherDocumentHeadings[] = [
     {
-      path: 'documents/design.stanza.md',
+      path: 'documents/design.k.md',
       title: 'Design',
       headings: [
         { id: 'eeeeeeeeee' as NodeId, kind: 'heading', level: 1, text: 'Pumps' },
@@ -479,7 +479,7 @@ describe('the headings of the other documents (B-125)', () => {
   });
 
   it('opens for @ in a document with no headings when another document has some', () => {
-    document_ = parseDocument('---\nstanza-format: 1\n---\n\nText.\n').document;
+    document_ = parseDocument('---\nkeimeno-format: 1\n---\n\nText.\n').document;
     withOthers().open({ replaces: '@' });
     expect(root.hidden).toBe(false);
     expect(items()).toEqual(['Design', 'Pumps', 'Secrets of the pumps']);
@@ -679,7 +679,7 @@ describe('the list of Link (ADR 0201)', () => {
   it('shows where a link to a term, to the web and to a missing place goes', () => {
     for (const [href, text] of [
       ['#tm1a2b3c4d/Pump', 'Pump'],
-      ['terms.stanza.md#tm1a2b3c4d/Pump', 'Pump'],
+      ['terms.k.md#tm1a2b3c4d/Pump', 'Pump'],
       ['https://example.org/a', 'https://example.org/a'],
       ['#zzzzzzzzzz', '#zzzzzzzzzz'],
     ] as const) {
@@ -705,7 +705,7 @@ describe('the list of Link (ADR 0201)', () => {
 
   it('keeps the selected text for a figure, where nothing selected gets its number', () => {
     document_ = parseDocument(
-      '---\nstanza-format: 2\n---\n\n<!-- stanza: #eeeeeeeeee -->\n![A pump](p.png)\n\n<!-- stanza: .caption -->\nThe pump house.\n',
+      '---\nkeimeno-format: 2\n---\n\n<!-- keimeno: #eeeeeeeeee -->\n![A pump](p.png)\n\n<!-- keimeno: .caption -->\nThe pump house.\n',
     ).document;
     selected = 'pump house';
     link.open();

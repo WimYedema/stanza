@@ -17,12 +17,12 @@ const read = (path: string): string =>
 const stylesheet = parseStylesheet(read('example-project/styles/default.yaml')).stylesheet;
 
 function documentOf(body: string): Document {
-  const parsed = parseDocument(`---\nstanza-format: 1\ntitle: "T"\n---\n\n${body}`);
+  const parsed = parseDocument(`---\nkeimeno-format: 1\ntitle: "T"\n---\n\n${body}`);
   expect(parsed.diagnostics).toEqual([]);
   return parsed.document;
 }
 
-const SAMPLE = `<!-- stanza: #k7m2q9x4zb -->
+const SAMPLE = `<!-- keimeno: #k7m2q9x4zb -->
 # Title
 
 Some **strong** and *emphasis* text with <span class="marker">marked</span> words.
@@ -34,7 +34,7 @@ Some **strong** and *emphasis* text with <span class="marker">marked</span> word
 
   - nested
 
-<!-- stanza: .note -->
+<!-- keimeno: .note -->
 A note.
 
 \`\`\`ts
@@ -45,7 +45,7 @@ let x = 1;
 | - | - |
 | 1 | 2 |
 
-\`\`\`stanza-toc
+\`\`\`keimeno-toc
 depth: 2
 \`\`\`
 `;
@@ -139,7 +139,7 @@ describe('createStanzaEditor', () => {
     editor = createStanzaEditor({
       element,
       stylesheet,
-      document: documentOf('<!-- stanza: #aaaaaaaaaa -->\n# Heading\n'),
+      document: documentOf('<!-- keimeno: #aaaaaaaaaa -->\n# Heading\n'),
       editable: false,
       newId: ids,
       onChange: changed,
@@ -275,7 +275,7 @@ describe('createStanzaEditor', () => {
 
   describe('a table of contents', () => {
     const TOC = (depth: number): string =>
-      `# One\n\nText\n\n\`\`\`stanza-toc\ndepth: ${String(depth)}\n\`\`\`\n`;
+      `# One\n\nText\n\n\`\`\`keimeno-toc\ndepth: ${String(depth)}\n\`\`\`\n`;
     const entries = (): (string | null)[] =>
       [...element.querySelectorAll('.stanza-block p')].map((p) => p.textContent);
 
@@ -296,7 +296,7 @@ describe('createStanzaEditor', () => {
     });
 
     it('says when there is nothing to list', () => {
-      open('Text\n\n```stanza-toc\n```\n');
+      open('Text\n\n```keimeno-toc\n```\n');
       expect(entries()).toEqual([]);
       expect(element.querySelector('.stanza-block-empty')?.textContent).toBe('No headings yet.');
     });
@@ -315,7 +315,7 @@ describe('createStanzaEditor', () => {
     });
 
     it('names any other kind of block as it is', () => {
-      open('Text\n\n```stanza-foo\nbody\n```\n');
+      open('Text\n\n```keimeno-foo\nbody\n```\n');
       expect(element.querySelector('.stanza-block')?.textContent).toBe('Stanza block "foo"');
     });
   });
@@ -482,7 +482,7 @@ describe('createStanzaEditor', () => {
   });
 
   describe('the state at the cursor', () => {
-    const TEXT = `<!-- stanza: #k7m2q9x4zb -->
+    const TEXT = `<!-- keimeno: #k7m2q9x4zb -->
 # Title
 
 Some **strong** text.

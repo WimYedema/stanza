@@ -29,10 +29,10 @@ const RISKS = `- number: R-1
   status: closed
 `;
 const RISKS_FILE = '/w/p/data/risks.yaml';
-const VIEW = '```stanza-view\ndata: risks\n```\n';
+const VIEW = '```keimeno-view\ndata: risks\n```\n';
 // A reference that shows a property needs format 3 (ADR 0178).
-const TEXT = `${FRONT.replace('stanza-format: 1', 'stanza-format: 3')}<!-- stanza: #k7m2q9x4zb -->\n${VIEW}\n<!-- stanza: #rk7c2m9x4a type="action" set="actions" -->\n| Number | Done |\n| --- | --- |\n| A-1 | no |\n\n<!-- stanza: #vw4k8p2m7q -->\n\`\`\`stanza-view\ndata: actions\n\`\`\`\n\n<!-- stanza: #b2c3d4e5f6 -->\nIs it done: ![done](stanza:field:done:rk7c2m9x4a/A-1).\n`;
-const PLAN = `${FRONT}<!-- stanza: #a1b2c3d4e5 -->\n# The plan\n\n<!-- stanza: #f1e2d3c4b5 -->\n${VIEW}`;
+const TEXT = `${FRONT.replace('keimeno-format: 1', 'keimeno-format: 3')}<!-- keimeno: #k7m2q9x4zb -->\n${VIEW}\n<!-- keimeno: #rk7c2m9x4a type="action" set="actions" -->\n| Number | Done |\n| --- | --- |\n| A-1 | no |\n\n<!-- keimeno: #vw4k8p2m7q -->\n\`\`\`keimeno-view\ndata: actions\n\`\`\`\n\n<!-- keimeno: #b2c3d4e5f6 -->\nIs it done: ![done](keimeno:field:done:rk7c2m9x4a/A-1).\n`;
+const PLAN = `${FRONT}<!-- keimeno: #a1b2c3d4e5 -->\n# The plan\n\n<!-- keimeno: #f1e2d3c4b5 -->\n${VIEW}`;
 
 const answers = (): Extract<HostMessage, { type: 'record-value-changed' }>[] =>
   posted().filter((message) => message.type === 'record-value-changed');
@@ -56,9 +56,9 @@ beforeEach(async () => {
     TEXT,
     '\n',
     files({
-      '/w/p/stanza.yaml': DATA,
+      '/w/p/keimeno.yaml': DATA,
       [RISKS_FILE]: RISKS,
-      '/w/p/documents/plan.stanza.md': PLAN,
+      '/w/p/documents/plan.k.md': PLAN,
     }),
   );
   fromWebview({ type: 'ready' });
@@ -69,7 +69,7 @@ beforeEach(async () => {
 
 describe('a value changed in an unlocked view (ADR 0191)', () => {
   it('is written and saved where its record is, and nothing else is', async () => {
-    const plan = world.files.get('/w/p/documents/plan.stanza.md');
+    const plan = world.files.get('/w/p/documents/plan.k.md');
     expect(await change({ field: 'status', value: 'closed', seen: 'open' })).toEqual({
       outcome: 'changed',
       path: 'data/risks.yaml',
@@ -80,7 +80,7 @@ describe('a value changed in an unlocked view (ADR 0191)', () => {
     expect(world.files.get(RISKS_FILE)).toBe(RISKS.replace('open', 'closed'));
     expect(world.saved).toEqual([RISKS_FILE]);
     expect(world.text).toBe(TEXT);
-    expect(world.files.get('/w/p/documents/plan.stanza.md')).toBe(plan);
+    expect(world.files.get('/w/p/documents/plan.k.md')).toBe(plan);
     // The page has the new data before the answer.
     const types = posted().map((message) => message.type);
     expect(types.lastIndexOf('data-sets')).toBeLessThan(types.indexOf('record-value-changed'));
@@ -102,7 +102,7 @@ describe('a value changed in an unlocked view (ADR 0191)', () => {
     const asked = { set: 'actions', record: { key: 'A-1', place: 1, of: 1 }, field: 'done' };
     expect(await change({ ...asked, value: 'yes', seen: 'no' })).toMatchObject({
       outcome: 'changed',
-      path: 'documents/one.stanza.md',
+      path: 'documents/one.k.md',
       own: true,
       saved: false,
     });
@@ -140,7 +140,7 @@ describe('the other places that show the data of a view', () => {
       places: [
         {
           kind: 'view',
-          path: 'documents/plan.stanza.md',
+          path: 'documents/plan.k.md',
           nodeId: 'f1e2d3c4b5',
           name: 'The plan',
         },
@@ -154,7 +154,7 @@ describe('the other places that show the data of a view', () => {
       expect(posted().at(-1)?.type).toBe('data-places');
     });
     expect(posted().at(-1)).toMatchObject({
-      places: [{ kind: 'reference', path: 'documents/one.stanza.md', nodeId: 'b2c3d4e5f6' }],
+      places: [{ kind: 'reference', path: 'documents/one.k.md', nodeId: 'b2c3d4e5f6' }],
     });
   });
 });

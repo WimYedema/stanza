@@ -15,7 +15,7 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const DOCUMENT = '/w/p/documents/one.stanza.md';
+const DOCUMENT = '/w/p/documents/one.k.md';
 const request = vi.fn<(document: vscode.Uri) => void>();
 const defined = vi.fn<(document: vscode.Uri) => void>();
 

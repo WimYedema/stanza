@@ -15,14 +15,14 @@ const { stylesheet } = parseStylesheet(
 );
 
 const { settings } = parseProject(
-  readFileSync(new URL('../../../fixtures/example-project/stanza.yaml', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../fixtures/example-project/keimeno.yaml', import.meta.url), 'utf8'),
 );
 
-const HEADER = '---\nstanza-format: 1\n---\n\n';
+const HEADER = '---\nkeimeno-format: 1\n---\n\n';
 
 describe('checkDocumentText', () => {
   it('checks configured schemes in nested content while keeping short links deterministic', () => {
-    const source = `${HEADER}- [ticket](jira://PROJ-123)\n\n<!-- stanza: #aaaaaaaaaa -->\n| H |\n| --- |\n| [missing](jira://) |\n\n[unknown](other://x)\n`;
+    const source = `${HEADER}- [ticket](jira://PROJ-123)\n\n<!-- keimeno: #aaaaaaaaaa -->\n| H |\n| --- |\n| [missing](jira://) |\n\n[unknown](other://x)\n`;
     const project = {
       ...settings,
       fields: undefined,
@@ -39,10 +39,10 @@ describe('checkDocumentText', () => {
 
   it('counts the headings as the document numbers them, without those of records (B-469)', () => {
     const { recordTypes } = parseProject(
-      'stanza-format: 1\nstylesheet: s.yaml\nrecord-types:\n  need:\n    fields:\n      title: { type: text }\n',
+      'keimeno-format: 1\nstylesheet: s.yaml\nrecord-types:\n  need:\n    fields:\n      title: { type: text }\n',
     ).settings;
     const text = (typed: string): string =>
-      `---\nstanza-format: 3\n---\n\n<!-- stanza: #rr00000000 -->\n# Note\n\n<!-- stanza: #rr00000001 records="need" -->\n## Needs\n\n<!-- stanza: #rr00000002 -->\n### First\n\n<!-- stanza: #rr00000003 -->\n## Rest\n\nSee section ${typed}.\n`;
+      `---\nkeimeno-format: 3\n---\n\n<!-- keimeno: #rr00000000 -->\n# Note\n\n<!-- keimeno: #rr00000001 records="need" -->\n## Needs\n\n<!-- keimeno: #rr00000002 -->\n### First\n\n<!-- keimeno: #rr00000003 -->\n## Rest\n\nSee section ${typed}.\n`;
     const codes = (typed: string): string[] =>
       checkDocumentText(text(typed), withBuiltInStyles(stylesheet), {
         ...settings,
@@ -54,24 +54,24 @@ describe('checkDocumentText', () => {
   });
 
   it('warns about a figure in a document of format 1, which formatting upgrades (ADR 0102)', () => {
-    const figure = '<!-- stanza: #k7m2q9x4zb -->\n![A pump](pump.png)\n';
+    const figure = '<!-- keimeno: #k7m2q9x4zb -->\n![A pump](pump.png)\n';
     expect(checkDocumentText(`${HEADER}${figure}`, stylesheet).diagnostics).toMatchObject([
       { severity: 'warning', code: 'format-version-figure', line: 1 },
     ]);
     const formatted = serializeDocument(parseDocument(`${HEADER}${figure}`).document);
-    expect(formatted).toBe(`---\nstanza-format: 2\n---\n\n${figure}`);
+    expect(formatted).toBe(`---\nkeimeno-format: 2\n---\n\n${figure}`);
     expect(checkDocumentText(formatted, stylesheet).diagnostics).toEqual([]);
   });
 
   it('finds nothing wrong with a clean document', () => {
-    const text = `${HEADER}<!-- stanza: #k7m2q9x4zb -->\n# Title\n\nSome **strong** text.\n`;
+    const text = `${HEADER}<!-- keimeno: #k7m2q9x4zb -->\n# Title\n\nSome **strong** text.\n`;
     expect(checkDocumentText(text, stylesheet).diagnostics).toEqual([]);
   });
 
   it('reports unsupported constructs, then problems against the stylesheet', () => {
     const text =
-      `${HEADER}<!-- stanza: #k7m2q9x4zb -->\n# A **bold** title\n\n` +
-      `<div>raw</div>\n\n<!-- stanza: .missing -->\nText.\n`;
+      `${HEADER}<!-- keimeno: #k7m2q9x4zb -->\n# A **bold** title\n\n` +
+      `<div>raw</div>\n\n<!-- keimeno: .missing -->\nText.\n`;
     expect(checkDocumentText(text, stylesheet).diagnostics.map((d) => d.code)).toEqual([
       'html-unsupported',
       'mark-not-allowed',

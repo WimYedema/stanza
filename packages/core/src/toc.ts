@@ -6,7 +6,7 @@ import { drawnText, type NumberText } from './captions.js';
 import type { CaptionKind } from './stylesheet.js';
 import { isStyleName, type StyleName } from './style-name.js';
 
-/** The kind of the `stanza-toc` block (ADR 0018). */
+/** The kind of the `keimeno-toc` block (ADR 0018). */
 export const TOC_STANZA_KIND = 'toc';
 
 export const DEFAULT_TOC_DEPTH = 3;
@@ -28,7 +28,7 @@ export interface TocOptions {
 }
 
 /**
- * Reads the body of a `stanza-toc` block: empty, a line `depth: N` with N from 1 to 6, or a line
+ * Reads the body of a `keimeno-toc` block: empty, a line `depth: N` with N from 1 to 6, or a line
  * `of: figures` or `of: tables` for a list of figures or tables (ADR 0103), or `of: terms` for the
  * glossary (ADR 0158), which take no depth.
  * The options are returned with the default depth wherever a problem was found.

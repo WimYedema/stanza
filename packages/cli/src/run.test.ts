@@ -26,10 +26,10 @@ beforeEach(() => {
   cpSync(EXAMPLE, project, { recursive: true, filter: (source) => basename(source) !== 'build' });
   // A working copy on Windows may have CRLF, and a canonical project has LF.
   for (const file of [
-    'stanza.yaml',
+    'keimeno.yaml',
     'styles/default.yaml',
-    'documents/introduction.stanza.md',
-    'documents/reference.stanza.md',
+    'documents/introduction.k.md',
+    'documents/reference.k.md',
   ]) {
     const path = join(project, ...file.split('/'));
     writeFileSync(path, readFileSync(path, 'utf8').replace(/\r\n/g, '\n'));
@@ -54,36 +54,31 @@ const bytesOf = (...path: string[]): Buffer => readFileSync(join(work, ...path))
 
 describe('stanza validate', () => {
   it('suggests explicit list repairs without changing the project', async () => {
-    const file = join(work, 'project', 'stanza.yaml');
-    const before = `${readFileSync(file, 'utf8')}documents: [documents/introduction.stanza.md, gone.stanza.md]\n`;
+    const file = join(work, 'project', 'keimeno.yaml');
+    const before = `${readFileSync(file, 'utf8')}documents: [documents/introduction.k.md, gone.k.md]\n`;
     writeFileSync(file, before);
     const result = await stanza('validate', 'project');
     expect(result.code).toBe(1);
     expect(result.out).toContain(
-      'Suggestion: remove "gone.stanza.md" from the documents list in stanza.yaml.',
+      'Suggestion: remove "gone.k.md" from the documents list in keimeno.yaml.',
     );
     expect(result.out).toContain(
-      'Suggestion: add "documents/reference.stanza.md" to the documents list in stanza.yaml.',
+      'Suggestion: add "documents/reference.k.md" to the documents list in keimeno.yaml.',
     );
     expect(readFileSync(file, 'utf8')).toBe(before);
   });
   it('validates selected files with cross-document reference context and writes nothing', async () => {
-    const first = join(work, 'project', 'documents', 'introduction.stanza.md');
-    const second = join(work, 'project', 'documents', 'reference.stanza.md');
-    const target = /<!-- stanza: #([0-9a-z]+)(?: | -->)/.exec(readFileSync(second, 'utf8'))?.[1];
+    const first = join(work, 'project', 'documents', 'introduction.k.md');
+    const second = join(work, 'project', 'documents', 'reference.k.md');
+    const target = /<!-- keimeno: #([0-9a-z]+)(?: | -->)/.exec(readFileSync(second, 'utf8'))?.[1];
     expect(target).toBeDefined();
     writeFileSync(second, `${readFileSync(second, 'utf8')}\n[Unrelated](#zzzzzzzzzz)\n`);
     writeFileSync(
       first,
-      `---\nstanza-format: 1\ndocument-number: "EX-001"\n---\n\n[Other](#${target ?? ''})\n`,
+      `---\nkeimeno-format: 1\ndocument-number: "EX-001"\n---\n\n[Other](#${target ?? ''})\n`,
     );
     const before = readFileSync(first);
-    const result = await stanza(
-      'validate',
-      'project',
-      '--file',
-      'documents\\introduction.stanza.md',
-    );
+    const result = await stanza('validate', 'project', '--file', 'documents\\introduction.k.md');
     expect(result.code).toBe(0);
     expect(result.out).toContain('Checked 1 document: 0 errors, 0 warnings.');
     expect(result.out).toContain('not a full-project check');
@@ -93,8 +88,8 @@ describe('stanza validate', () => {
 
   it('bounds displayed diagnostics without hiding the failure or total counts', async () => {
     writeFileSync(
-      join(work, 'project', 'documents', 'bad.stanza.md'),
-      '---\nstanza-format: 1\ndocument-number: "EX-003"\n---\n\n> unsupported quote\n\n[Missing](#aaaaaaaaaa) and [Missing too](#bbbbbbbbbb)\n',
+      join(work, 'project', 'documents', 'bad.k.md'),
+      '---\nkeimeno-format: 1\ndocument-number: "EX-003"\n---\n\n> unsupported quote\n\n[Missing](#aaaaaaaaaa) and [Missing too](#bbbbbbbbbb)\n',
     );
     const result = await stanza('validate', 'project', '--max-diagnostics', '1');
     expect(result.code).toBe(1);
@@ -105,7 +100,7 @@ describe('stanza validate', () => {
   });
 
   it('suggests a declared mark variant without changing the document or stylesheet', async () => {
-    const file = join(work, 'project', 'documents', 'reference.stanza.md');
+    const file = join(work, 'project', 'documents', 'reference.k.md');
     const text = readFileSync(file, 'utf8').replace('# Reference', '# **Reference**');
     writeFileSync(file, text);
     // No style of the chain of heading-1 says anything about strong.
@@ -127,7 +122,7 @@ describe('stanza validate', () => {
   });
 
   it('suggests nothing for a mark that a style leaves off on purpose (ADR 0107)', async () => {
-    const file = join(work, 'project', 'documents', 'reference.stanza.md');
+    const file = join(work, 'project', 'documents', 'reference.k.md');
     writeFileSync(file, readFileSync(file, 'utf8').replace('# Reference', '# **Reference**'));
     const result = await stanza('validate', 'project');
     expect(result.code).toBe(1);
@@ -135,25 +130,17 @@ describe('stanza validate', () => {
     expect(result.out).not.toContain('Suggestion: declare');
   });
   it('keeps global duplicate-ID errors even when the later duplicate is unselected', async () => {
-    const first = readFileSync(
-      join(work, 'project', 'documents', 'introduction.stanza.md'),
-      'utf8',
-    );
-    writeFileSync(join(work, 'project', 'documents', 'zz-duplicate.stanza.md'), first);
-    const result = await stanza(
-      'validate',
-      'project',
-      '--file',
-      'documents/introduction.stanza.md',
-    );
+    const first = readFileSync(join(work, 'project', 'documents', 'introduction.k.md'), 'utf8');
+    writeFileSync(join(work, 'project', 'documents', 'zz-duplicate.k.md'), first);
+    const result = await stanza('validate', 'project', '--file', 'documents/introduction.k.md');
     expect(result.code).toBe(1);
-    expect(result.out).toContain('zz-duplicate.stanza.md: error duplicate-id:');
+    expect(result.out).toContain('zz-duplicate.k.md: error duplicate-id:');
   });
 
   it('reports an unknown selected file instead of succeeding with an empty selection', async () => {
-    const result = await stanza('validate', 'project', '--file', 'missing.stanza.md');
+    const result = await stanza('validate', 'project', '--file', 'missing.k.md');
     expect(result.code).toBe(1);
-    expect(result.out).toContain('missing.stanza.md: error invalid-selection:');
+    expect(result.out).toContain('missing.k.md: error invalid-selection:');
   });
 
   it('accepts the example project', async () => {
@@ -175,28 +162,26 @@ describe('stanza validate', () => {
 
   it('prints the problems of a document with file and line, and exits with 1', async () => {
     writeFileSync(
-      join(work, 'project', 'documents', 'bad.stanza.md'),
-      '---\nstanza-format: 1\ndocument-number: "N"\n---\n\n<div>x</div>\n\n<!-- stanza: .missing -->\nText\n',
+      join(work, 'project', 'documents', 'bad.k.md'),
+      '---\nkeimeno-format: 1\ndocument-number: "N"\n---\n\n<div>x</div>\n\n<!-- keimeno: .missing -->\nText\n',
     );
     const result = await stanza('validate', 'project');
     expect(result.code).toBe(1);
-    expect(result.out).toContain('documents/bad.stanza.md:6: warning html-unsupported: ');
-    expect(result.out).toMatch(
-      /documents\/bad\.stanza\.md: error unknown-style: .* \[blocks\[0\]\]/,
-    );
+    expect(result.out).toContain('documents/bad.k.md:6: warning html-unsupported: ');
+    expect(result.out).toMatch(/documents\/bad\.k\.md: error unknown-style: .* \[blocks\[0\]\]/);
     expect(result.out).toContain('Checked 3 documents: 1 error, 1 warning.');
   });
 
   it('exits with 2 when the project cannot be read', async () => {
     const result = await stanza('validate', 'nowhere');
     expect(result.code).toBe(2);
-    expect(result.out).toContain('stanza.yaml: error file-unreadable: ');
+    expect(result.out).toContain('keimeno.yaml: error file-unreadable: ');
   });
 });
 
 describe('check levels, the baseline and suppressions (ADR 0110)', () => {
-  const doc = (): string => join(work, 'project', 'documents', 'introduction.stanza.md');
-  const baselineFile = (): string => join(work, 'project', 'stanza-baseline.yaml');
+  const doc = (): string => join(work, 'project', 'documents', 'introduction.k.md');
+  const baselineFile = (): string => join(work, 'project', 'keimeno-baseline.yaml');
   const addBrokenLink = (annotation = ''): void => {
     writeFileSync(doc(), `${readFileSync(doc(), 'utf8')}\n${annotation}[Missing](#aaaaaaaaaa)\n`);
   };
@@ -207,12 +192,12 @@ describe('check levels, the baseline and suppressions (ADR 0110)', () => {
 
     const updated = await stanza('validate', 'project', '--update-baseline');
     expect(updated.code).toBe(0);
-    expect(updated.out).toContain('Wrote stanza-baseline.yaml with 1 entry.');
+    expect(updated.out).toContain('Wrote keimeno-baseline.yaml with 1 entry.');
     expect(updated.out).toContain('0 errors, 0 warnings; 1 accepted by the baseline.');
     expect(readFileSync(baselineFile(), 'utf8')).toBe(
       [
         '# Written by "stanza validate --update-baseline". Accepted diagnostics, one per entry.',
-        'documents/introduction.stanza.md:',
+        'documents/introduction.k.md:',
         '  broken-reference: 1',
         '',
       ].join('\n'),
@@ -237,7 +222,7 @@ describe('check levels, the baseline and suppressions (ADR 0110)', () => {
     writeFileSync(doc(), original.replace('[Missing](#aaaaaaaaaa)\n', ''));
     const fixed = await stanza('validate', 'project');
     expect(fixed.code).toBe(0);
-    expect(fixed.out).toContain('stanza-baseline.yaml: info stale-baseline: ');
+    expect(fixed.out).toContain('keimeno-baseline.yaml: info stale-baseline: ');
     expect(fixed.out).toContain('1 information, 1 stale baseline entry.');
 
     writeFileSync(doc(), `${original}\n[Missing too](#bbbbbbbbbb)\n`);
@@ -253,9 +238,9 @@ describe('check levels, the baseline and suppressions (ADR 0110)', () => {
     expect(existsSync(baselineFile())).toBe(false);
   });
 
-  it('uses the levels of stanza.yaml, and --max-warnings', async () => {
+  it('uses the levels of keimeno.yaml, and --max-warnings', async () => {
     addBrokenLink();
-    const project = join(work, 'project', 'stanza.yaml');
+    const project = join(work, 'project', 'keimeno.yaml');
     writeFileSync(
       project,
       `${readFileSync(project, 'utf8')}checks:\n  broken-reference: warning\n`,
@@ -272,7 +257,7 @@ describe('check levels, the baseline and suppressions (ADR 0110)', () => {
   });
 
   it('suppresses a check on a block with a reason', async () => {
-    addBrokenLink('<!-- stanza: #m4n8p2r6t9 suppress="broken-reference: an example link" -->\n');
+    addBrokenLink('<!-- keimeno: #m4n8p2r6t9 suppress="broken-reference: an example link" -->\n');
     const result = await stanza('validate', 'project');
     expect(result.code).toBe(0);
     expect(result.out).toContain('0 errors, 0 warnings; 1 suppressed.');
@@ -282,7 +267,7 @@ describe('check levels, the baseline and suppressions (ADR 0110)', () => {
     [['build', '--max-warnings', '1'], '--max-warnings applies to validate only'],
     [['validate', '--max-warnings', '1.5'], '--max-warnings must be 0 or a positive'],
     [['format', '--update-baseline'], '--update-baseline applies to validate only'],
-    [['validate', 'a.stanza.md', '--update-baseline'], '--update-baseline needs a project'],
+    [['validate', 'a.k.md', '--update-baseline'], '--update-baseline needs a project'],
   ])('refuses %j', async (argv, message) => {
     const result = await stanza(...argv);
     expect(result.code).toBe(2);
@@ -292,7 +277,7 @@ describe('check levels, the baseline and suppressions (ADR 0110)', () => {
 
 describe('stanza new document (ADRs 0044, 0109)', () => {
   const addTypes = (): void => {
-    const file = join(work, 'project', 'stanza.yaml');
+    const file = join(work, 'project', 'keimeno.yaml');
     writeFileSync(
       file,
       `${readFileSync(file, 'utf8')}${[
@@ -314,17 +299,17 @@ describe('stanza new document (ADRs 0044, 0109)', () => {
   it('adds a document named after its title', async () => {
     const result = await stanza('new', 'document', 'Meeting notes', 'project');
     expect(result.code).toBe(0);
-    expect(result.out).toBe('Wrote documents/meeting-notes.stanza.md.\n');
-    expect(existsSync(join(work, 'project', 'documents', 'meeting-notes.stanza.md'))).toBe(true);
+    expect(result.out).toBe('Wrote documents/meeting-notes.k.md.\n');
+    expect(existsSync(join(work, 'project', 'documents', 'meeting-notes.k.md'))).toBe(true);
   });
 
   it('adds a numbered document of a type, with its sections', async () => {
     addTypes();
     const first = await stanza('new', 'document', 'First', 'project', '--type', 'adr');
-    expect(first.out).toBe('Wrote documents/0001-first.stanza.md, number 0001.\n');
+    expect(first.out).toBe('Wrote documents/0001-first.k.md, number 0001.\n');
     const second = await stanza('new', 'document', 'Second', 'project', '--type', 'adr');
-    expect(second.out).toBe('Wrote documents/0002-second.stanza.md, number 0002.\n');
-    const text = readFileSync(join(work, 'project', 'documents', '0002-second.stanza.md'), 'utf8');
+    expect(second.out).toBe('Wrote documents/0002-second.k.md, number 0002.\n');
+    const text = readFileSync(join(work, 'project', 'documents', '0002-second.k.md'), 'utf8');
     expect(text).toContain('type: "adr"\nnumber: "0002"\n');
     expect(text).toContain('## Context');
   });
@@ -337,7 +322,7 @@ describe('stanza new document (ADRs 0044, 0109)', () => {
     await stanza('new', 'document', 'Notes', 'project');
     const taken = await stanza('new', 'document', 'Notes', 'project');
     expect(taken.code).toBe(1);
-    expect(taken.out).toContain('documents/notes.stanza.md exists already');
+    expect(taken.out).toContain('documents/notes.k.md exists already');
   });
 
   it.each([
@@ -436,8 +421,8 @@ describe('stanza build', () => {
 
   it('writes nothing when the project has errors', async () => {
     writeFileSync(
-      join(work, 'project', 'documents', 'bad.stanza.md'),
-      '---\nstanza-format: 1\ndocument-number: "N"\n---\n\n<!-- stanza: .missing -->\nText\n',
+      join(work, 'project', 'documents', 'bad.k.md'),
+      '---\nkeimeno-format: 1\ndocument-number: "N"\n---\n\n<!-- keimeno: .missing -->\nText\n',
     );
     const result = await stanza('build', 'project');
     expect(result.code).toBe(1);
@@ -449,23 +434,23 @@ describe('stanza build', () => {
 describe('stanza format', () => {
   it('reports stale paths read-only, dry-runs and fixes only selected reference hints', async () => {
     const source =
-      '---\nstanza-format: 1\ndocument-number: "N-3"\n---\n\n[Introduction](old.stanza.md#k7m2q9x4zb)\n';
-    const selected = join(work, 'project', 'notes.stanza.md');
-    const unselected = join(work, 'project', 'unselected.stanza.md');
+      '---\nkeimeno-format: 1\ndocument-number: "N-3"\n---\n\n[Introduction](old.k.md#k7m2q9x4zb)\n';
+    const selected = join(work, 'project', 'notes.k.md');
+    const unselected = join(work, 'project', 'unselected.k.md');
     writeFileSync(selected, source);
     writeFileSync(unselected, source.replace('N-3', 'N-4'));
     const before = readFileSync(unselected);
-    const validate = await stanza('validate', 'project', '--file', 'notes.stanza.md');
+    const validate = await stanza('validate', 'project', '--file', 'notes.k.md');
     expect(validate.code).toBe(0);
     expect(validate.out).toContain('stale-reference-path');
-    expect(validate.out).toContain('documents/introduction.stanza.md#k7m2q9x4zb');
+    expect(validate.out).toContain('documents/introduction.k.md#k7m2q9x4zb');
     expect(readFileSync(selected, 'utf8')).toBe(source);
-    const args = ['format', 'project', '--file', 'notes.stanza.md', '--fix-references'];
+    const args = ['format', 'project', '--file', 'notes.k.md', '--fix-references'];
     expect((await stanza(...args, '--check')).code).toBe(1);
     expect(readFileSync(selected, 'utf8')).toBe(source);
     expect((await stanza(...args)).code).toBe(0);
     expect(readFileSync(selected, 'utf8')).toBe(
-      source.replace('old.stanza.md', 'documents/introduction.stanza.md'),
+      source.replace('old.k.md', 'documents/introduction.k.md'),
     );
     expect(readFileSync(unselected).equals(before)).toBe(true);
     expect((await stanza(...args, '--check')).code).toBe(0);
@@ -476,12 +461,12 @@ describe('stanza format', () => {
     const file = join(work, ...path);
     writeFileSync(file, readFileSync(file, 'utf8').replace(/\n/g, '\r\n'));
   };
-  const introduction = join('project', 'documents', 'introduction.stanza.md');
+  const introduction = join('project', 'documents', 'introduction.k.md');
 
   it('checks and formats repeated selected files without touching an unselected document', async () => {
-    const selected = ['documents/introduction.stanza.md', 'documents/reference.stanza.md'];
-    const unselected = join(work, 'project', 'documents', 'unselected.stanza.md');
-    const untouched = '---\nstanza-format: 1\n---\n\n* keep this\n';
+    const selected = ['documents/introduction.k.md', 'documents/reference.k.md'];
+    const unselected = join(work, 'project', 'documents', 'unselected.k.md');
+    const untouched = '---\nkeimeno-format: 1\n---\n\n* keep this\n';
     writeFileSync(unselected, untouched);
     crlf(introduction);
     const before = bytesOf(introduction);
@@ -505,7 +490,7 @@ describe('stanza format', () => {
   });
 
   it('checks and writes a data file that Stanza owns (ADR 0112)', async () => {
-    const settings = join(work, 'project', 'stanza.yaml');
+    const settings = join(work, 'project', 'keimeno.yaml');
     writeFileSync(
       settings,
       `${readFileSync(settings, 'utf8')}record-types:
@@ -534,7 +519,7 @@ data:
     crlf(introduction);
     const result = await stanza('format', 'project');
     expect(result.code).toBe(0);
-    expect(result.out).toContain('reformatted documents/introduction.stanza.md\n');
+    expect(result.out).toContain('reformatted documents/introduction.k.md\n');
     expect(result.out).toContain('Checked 2 documents: 1 reformatted, 0 refused.');
     expect(bytesOf(introduction).equals(canonical)).toBe(true);
     expect((await stanza('format', 'project')).out).toContain('0 reformatted');
@@ -545,7 +530,7 @@ data:
     const before = bytesOf(introduction);
     const result = await stanza('format', 'project', '--check');
     expect(result.code).toBe(1);
-    expect(result.out).toContain('not canonical documents/introduction.stanza.md\n');
+    expect(result.out).toContain('not canonical documents/introduction.k.md\n');
     expect(result.out).toContain('Checked 2 documents: 1 not canonical, 0 refused.');
     expect(bytesOf(introduction).equals(before)).toBe(true);
     expect((await stanza('format', 'project', '--check')).code).toBe(1);
@@ -556,29 +541,29 @@ data:
   });
 
   it('refuses a document with something the model cannot keep, and leaves it as it was', async () => {
-    const file = join(work, 'project', 'documents', 'html.stanza.md');
-    writeFileSync(file, '---\nstanza-format: 1\n---\n\n<div>raw</div>\n');
+    const file = join(work, 'project', 'documents', 'html.k.md');
+    writeFileSync(file, '---\nkeimeno-format: 1\n---\n\n<div>raw</div>\n');
     const before = readFileSync(file);
     const result = await stanza('format', 'project');
     expect(result.code).toBe(1);
-    expect(result.out).toContain('documents/html.stanza.md:5: warning html-unsupported: ');
+    expect(result.out).toContain('documents/html.k.md:5: warning html-unsupported: ');
     expect(result.out).toContain('Checked 3 documents: 0 reformatted, 1 refused.');
     expect(readFileSync(file).equals(before)).toBe(true);
   });
 
   it('formats a single document, which needs no project file', async () => {
-    const file = join(work, 'solo.stanza.md');
-    writeFileSync(file, '---\r\nstanza-format: 1\r\n---\r\n\r\n* one\r\n');
-    const result = await stanza('format', 'solo.stanza.md');
+    const file = join(work, 'solo.k.md');
+    writeFileSync(file, '---\r\nkeimeno-format: 1\r\n---\r\n\r\n* one\r\n');
+    const result = await stanza('format', 'solo.k.md');
     expect(result.code).toBe(0);
-    expect(result.out).toContain('reformatted solo.stanza.md\n');
-    expect(readFileSync(file, 'utf8')).toBe('---\nstanza-format: 1\n---\n\n- one\n');
+    expect(result.out).toContain('reformatted solo.k.md\n');
+    expect(readFileSync(file, 'utf8')).toBe('---\nkeimeno-format: 1\n---\n\n- one\n');
   });
 
   it('exits with 2 when the document cannot be read', async () => {
-    const result = await stanza('format', 'missing.stanza.md');
+    const result = await stanza('format', 'missing.k.md');
     expect(result.code).toBe(2);
-    expect(result.out).toContain('missing.stanza.md: error file-unreadable: ');
+    expect(result.out).toContain('missing.k.md: error file-unreadable: ');
   });
 });
 
@@ -607,14 +592,11 @@ describe('stanza usage', () => {
     ],
     [['build', '--check'], '--check applies to format, migrate and diagrams only'],
     [['validate', '--check'], '--check applies to format, migrate and diagrams only'],
-    [['build', '--file', 'a.stanza.md'], '--file applies to validate, hints and format only'],
-    [['validate', '--file', '../a.stanza.md'], '--file must name a relative'],
+    [['build', '--file', 'a.k.md'], '--file applies to validate, hints and format only'],
+    [['validate', '--file', '../a.k.md'], '--file must name a relative'],
     [['validate', '--file', 'styles/default.yaml'], '--file must name a relative'],
-    [['format', 'a.stanza.md', '--file', 'a.stanza.md'], '--file needs a project directory'],
-    [
-      ['format', '--file', 'a.stanza.md', '--fix-stylesheet'],
-      '--fix-stylesheet cannot be combined',
-    ],
+    [['format', 'a.k.md', '--file', 'a.k.md'], '--file needs a project directory'],
+    [['format', '--file', 'a.k.md', '--fix-stylesheet'], '--fix-stylesheet cannot be combined'],
     [['format', '--max-diagnostics', '1'], '--max-diagnostics applies to validate only'],
     [['validate', '--max-diagnostics', '0'], '--max-diagnostics must be a positive safe integer'],
     [['validate', '--max-diagnostics', '1.5'], '--max-diagnostics must be a positive safe integer'],
@@ -716,10 +698,10 @@ describe('stanza import', () => {
     const result = await stanza('import', 'Meeting notes.docx', 'plain');
     expect(result.code).toBe(0);
     expect(result.out).toContain(
-      'Imported Meeting notes.docx as documents/meeting-notes.stanza.md (1 ID assigned).',
+      'Imported Meeting notes.docx as documents/meeting-notes.k.md (1 ID assigned).',
     );
     expect(result.out).toContain('info: Direct formatting');
-    const text = readFileSync(documentsOf('meeting-notes.stanza.md'), 'utf8');
+    const text = readFileSync(documentsOf('meeting-notes.k.md'), 'utf8');
     expect(text).toContain('# Scope');
     expect(text).toContain('Some text.');
     expect((await stanza('validate', 'plain')).out).toBe(
@@ -732,7 +714,7 @@ describe('stanza import', () => {
     const result = await stanza('import', 'Meeting notes.docx', 'project');
     expect(result.code).toBe(1);
     expect(result.out).toContain('missing-field');
-    expect(existsSync(join(work, 'project', 'documents', 'meeting-notes.stanza.md'))).toBe(true);
+    expect(existsSync(join(work, 'project', 'documents', 'meeting-notes.k.md'))).toBe(true);
   });
 
   it('uses the current directory by default', async () => {
@@ -744,17 +726,17 @@ describe('stanza import', () => {
       stderr: () => undefined,
     });
     expect(code).toBe(0);
-    expect(out).toContain('documents/meeting-notes.stanza.md');
+    expect(out).toContain('documents/meeting-notes.k.md');
   });
 
   it('never writes over a document: a second import gets a number', async () => {
     writeWord();
     await stanza('import', 'Meeting notes.docx', 'plain');
-    const first = readFileSync(documentsOf('meeting-notes.stanza.md'), 'utf8');
+    const first = readFileSync(documentsOf('meeting-notes.k.md'), 'utf8');
     const again = await stanza('import', 'Meeting notes.docx', 'plain');
-    expect(again.out).toContain('documents/meeting-notes-2.stanza.md');
-    expect(readFileSync(documentsOf('meeting-notes.stanza.md'), 'utf8')).toBe(first);
-    expect(existsSync(documentsOf('meeting-notes-2.stanza.md'))).toBe(true);
+    expect(again.out).toContain('documents/meeting-notes-2.k.md');
+    expect(readFileSync(documentsOf('meeting-notes.k.md'), 'utf8')).toBe(first);
+    expect(existsSync(documentsOf('meeting-notes-2.k.md'))).toBe(true);
   });
 
   it('says so, with exit code 2, when the Word file cannot be read', async () => {
@@ -768,7 +750,7 @@ describe('stanza import', () => {
     const result = await stanza('import', 'old.docx', 'plain');
     expect(result.code).toBe(2);
     expect(result.err).toContain('old Word file');
-    expect(existsSync(documentsOf('old.stanza.md'))).toBe(false);
+    expect(existsSync(documentsOf('old.k.md'))).toBe(false);
   });
 
   it('refuses a folder that is not a project', async () => {
@@ -798,11 +780,11 @@ describe('stanza adopt', () => {
     const result = await stanza('adopt', 'Meeting notes.md', 'plain');
     expect(result.code).toBe(0);
     expect(result.out).toContain(
-      'Adopted Meeting notes.md as documents/meeting-notes.stanza.md (1 ID assigned).',
+      'Adopted Meeting notes.md as documents/meeting-notes.k.md (1 ID assigned).',
     );
     expect(result.out).toContain('warning: Raw HTML blocks, comments included, were left out.');
     expect(result.out).toContain('info: Block quotes were written as ordinary blocks.');
-    const text = readFileSync(documentsOf('meeting-notes.stanza.md'), 'utf8');
+    const text = readFileSync(documentsOf('meeting-notes.k.md'), 'utf8');
     expect(text).toContain('# Meeting notes');
     expect(text).toContain('Some *text*.');
     expect(readFileSync(join(work, 'Meeting notes.md'), 'utf8')).toBe(MARKDOWN);
@@ -816,16 +798,16 @@ describe('stanza adopt', () => {
     const result = await stanza('adopt', 'Meeting notes.md', 'project');
     expect(result.code).toBe(1);
     expect(result.out).toContain('missing-field');
-    expect(existsSync(join(work, 'project', 'documents', 'meeting-notes.stanza.md'))).toBe(true);
+    expect(existsSync(join(work, 'project', 'documents', 'meeting-notes.k.md'))).toBe(true);
   });
 
   it('never writes over a document: a second adoption gets a number', async () => {
     writeMarkdown();
     await stanza('adopt', 'Meeting notes.md', 'plain');
-    const first = readFileSync(documentsOf('meeting-notes.stanza.md'), 'utf8');
+    const first = readFileSync(documentsOf('meeting-notes.k.md'), 'utf8');
     const again = await stanza('adopt', 'Meeting notes.md', 'plain');
-    expect(again.out).toContain('documents/meeting-notes-2.stanza.md');
-    expect(readFileSync(documentsOf('meeting-notes.stanza.md'), 'utf8')).toBe(first);
+    expect(again.out).toContain('documents/meeting-notes-2.k.md');
+    expect(readFileSync(documentsOf('meeting-notes.k.md'), 'utf8')).toBe(first);
   });
 
   it('says so, with exit code 2, when the file cannot be read', async () => {
@@ -835,11 +817,11 @@ describe('stanza adopt', () => {
   });
 
   it('refuses a file that is a Stanza document already, and writes nothing', async () => {
-    writeMarkdown('doc.md', '---\nstanza-format: 1\ntitle: T\n---\n\nText\n');
+    writeMarkdown('doc.md', '---\nkeimeno-format: 1\ntitle: T\n---\n\nText\n');
     const result = await stanza('adopt', 'doc.md', 'plain');
     expect(result.code).toBe(2);
     expect(result.err).toContain('is a Stanza document');
-    expect(existsSync(documentsOf('doc.stanza.md'))).toBe(false);
+    expect(existsSync(documentsOf('doc.k.md'))).toBe(false);
   });
 
   it('refuses a folder that is not a project', async () => {
@@ -864,11 +846,11 @@ describe('stanza format --assign-ids', () => {
     });
     return { code, out, err };
   }
-  const reference = (): string => join(work, 'project', 'documents', 'reference.stanza.md');
+  const reference = (): string => join(work, 'project', 'documents', 'reference.k.md');
   const withoutIds = (): void => {
     writeFileSync(
       reference(),
-      readFileSync(reference(), 'utf8').replace(/<!-- stanza: #\w+ -->\n(?=#)/g, ''),
+      readFileSync(reference(), 'utf8').replace(/<!-- keimeno: #\w+ -->\n(?=#)/g, ''),
     );
   };
 
@@ -877,9 +859,9 @@ describe('stanza format --assign-ids', () => {
     expect((await stanza('validate', 'project')).out).toContain('warning missing-id');
     const result = await assign('format', 'project', '--assign-ids');
     expect(result.code).toBe(0);
-    expect(result.out).toMatch(/reformatted documents\/reference\.stanza\.md \(\d IDs? assigned\)/);
+    expect(result.out).toMatch(/reformatted documents\/reference\.k\.md \(\d IDs? assigned\)/);
     expect(result.out).toMatch(/Checked 2 documents: 1 reformatted, 0 refused, \d IDs? assigned\./);
-    expect(readFileSync(reference(), 'utf8')).toContain('<!-- stanza: #aaaaaaaaaa -->');
+    expect(readFileSync(reference(), 'utf8')).toContain('<!-- keimeno: #aaaaaaaaaa -->');
     const again = await assign('format', 'project', '--assign-ids');
     expect(again.out).toBe('Checked 2 documents: 0 reformatted, 0 refused, 0 IDs assigned.\n');
   });
@@ -889,14 +871,12 @@ describe('stanza format --assign-ids', () => {
     const before = readFileSync(reference(), 'utf8');
     const result = await assign('format', 'project', '--assign-ids', '--check');
     expect(result.code).toBe(1);
-    expect(result.out).toMatch(
-      /not canonical documents\/reference\.stanza\.md \(\d IDs? missing\)/,
-    );
+    expect(result.out).toMatch(/not canonical documents\/reference\.k\.md \(\d IDs? missing\)/);
     expect(readFileSync(reference(), 'utf8')).toBe(before);
   });
 
   it('needs a project, and belongs to format', async () => {
-    const single = await assign('format', 'project/documents/reference.stanza.md', '--assign-ids');
+    const single = await assign('format', 'project/documents/reference.k.md', '--assign-ids');
     expect(single.code).toBe(2);
     expect(single.err).toContain('--assign-ids needs a project directory');
     const other = await assign('build', 'project', '--assign-ids');
@@ -908,7 +888,7 @@ describe('stanza format --assign-ids', () => {
     withoutIds();
     const result = await stanza('format', 'project', '--assign-ids');
     expect(result.code).toBe(0);
-    expect(readFileSync(reference(), 'utf8')).toMatch(/<!-- stanza: #[0-9a-hjkmnp-tv-z]{10} -->/);
+    expect(readFileSync(reference(), 'utf8')).toMatch(/<!-- keimeno: #[0-9a-hjkmnp-tv-z]{10} -->/);
     expect((await stanza('validate', 'project')).out).toBe(
       'Checked 2 documents: 0 errors, 0 warnings.\n',
     );
@@ -958,11 +938,7 @@ describe('stanza format --fix-stylesheet', () => {
   });
 
   it('needs a project, and belongs to format', async () => {
-    const single = await stanza(
-      'format',
-      'project/documents/reference.stanza.md',
-      '--fix-stylesheet',
-    );
+    const single = await stanza('format', 'project/documents/reference.k.md', '--fix-stylesheet');
     expect(single.code).toBe(2);
     expect(single.err).toContain('--fix-stylesheet needs a project directory');
     const other = await stanza('validate', 'project', '--fix-stylesheet');
@@ -971,31 +947,31 @@ describe('stanza format --fix-stylesheet', () => {
   });
 });
 
-describe('stanza migrate', () => {
-  /** Turns the copied example project back into a Phrase project, as it was before the rename. */
+describe.each(['stanza', 'phrase'])('stanza migrate on a project of %s', (old) => {
+  /** Turns the copied example project back into a project of an older format (ADR 0208). */
   function makeLegacy(): void {
     const project = join(work, 'project');
     const files = [
-      ['stanza.yaml', 'phrase.yaml'],
+      ['keimeno.yaml', `${old}.yaml`],
       ['styles/default.yaml', 'styles/default.yaml'],
-      ['documents/introduction.stanza.md', 'documents/introduction.phrase.md'],
-      ['documents/reference.stanza.md', 'documents/reference.phrase.md'],
+      ['documents/introduction.k.md', `documents/introduction.${old}.md`],
+      ['documents/reference.k.md', `documents/reference.${old}.md`],
     ];
     for (const [from = '', to = ''] of files) {
       const text = readFileSync(join(project, ...from.split('/')), 'utf8')
-        .replace(/^stanza-format:/gm, 'phrase-format:')
-        .replace(/^<!-- stanza:/gm, '<!-- phrase:')
-        .replace(/\(stanza:/g, '(phrase:');
+        .replace(/^keimeno-format:/gm, `${old}-format:`)
+        .replace(/^<!-- keimeno:/gm, `<!-- ${old}:`)
+        .replace(/\(keimeno:/g, `(${old}:`);
       rmSync(join(project, ...from.split('/')));
       writeFileSync(join(project, ...to.split('/')), text);
     }
   }
 
-  it('reports a Phrase project in validate and names the fix', async () => {
+  it('reports the project in validate and names the fix', async () => {
     makeLegacy();
     const result = await stanza('validate', 'project');
     expect(result.code).toBe(1);
-    expect(result.out).toContain('phrase.yaml: error legacy-format:');
+    expect(result.out).toContain(`${old}.yaml: error legacy-format:`);
     expect(result.out).toContain('stanza migrate');
   });
 
@@ -1003,12 +979,12 @@ describe('stanza migrate', () => {
     makeLegacy();
     const result = await stanza('migrate', 'project', '--check');
     expect(result.code).toBe(1);
-    expect(result.out).toContain('to migrate phrase.yaml -> stanza.yaml');
+    expect(result.out).toContain(`to migrate ${old}.yaml -> keimeno.yaml`);
     expect(result.out).toContain(
-      'to migrate documents/introduction.phrase.md -> documents/introduction.stanza.md',
+      `to migrate documents/introduction.${old}.md -> documents/introduction.k.md`,
     );
-    expect(existsSync(join(work, 'project', 'phrase.yaml'))).toBe(true);
-    expect(existsSync(join(work, 'project', 'stanza.yaml'))).toBe(false);
+    expect(existsSync(join(work, 'project', `${old}.yaml`))).toBe(true);
+    expect(existsSync(join(work, 'project', 'keimeno.yaml'))).toBe(false);
   });
 
   it('migrates the files, after which the project validates and a second run does nothing', async () => {
@@ -1016,11 +992,11 @@ describe('stanza migrate', () => {
     const result = await stanza('migrate', 'project');
     expect(result.code).toBe(0);
     expect(result.out).toContain('Migrated 4 files; IDs are unchanged.');
-    for (const file of ['phrase.yaml', 'documents/introduction.phrase.md']) {
+    for (const file of [`${old}.yaml`, `documents/introduction.${old}.md`]) {
       expect(existsSync(join(work, 'project', ...file.split('/')))).toBe(false);
     }
-    expect(readFileSync(join(work, 'project', 'stanza.yaml'), 'utf8')).toContain(
-      'stanza-format: 1',
+    expect(readFileSync(join(work, 'project', 'keimeno.yaml'), 'utf8')).toContain(
+      'keimeno-format: 1',
     );
     expect((await stanza('validate', 'project')).code).toBe(0);
     const again = await stanza('migrate', 'project');
@@ -1030,7 +1006,7 @@ describe('stanza migrate', () => {
 });
 
 describe('stanza review push (ADR 0088)', () => {
-  const DOCUMENT = 'project/documents/introduction.stanza.md';
+  const DOCUMENT = 'project/documents/introduction.k.md';
   const pushed = (): string => join(work, 'review', 'introduction.docx');
   /** The pushed file as Word leaves it after a save: only the modified time changes. */
   const saveInWord = (): void => {
@@ -1051,11 +1027,11 @@ describe('stanza review push (ADR 0088)', () => {
     expect(first.err).toBe('');
     expect(first.code).toBe(0);
     expect(first.out).toBe(
-      'Wrote review/introduction.docx, built from documents/introduction.stanza.md.\n',
+      'Wrote review/introduction.docx, built from documents/introduction.k.md.\n',
     );
     const again = await stanza('review', 'push', DOCUMENT, 'review', 'project');
     expect(again.out).toBe(
-      'Replaced review/introduction.docx, built from documents/introduction.stanza.md.\n',
+      'Replaced review/introduction.docx, built from documents/introduction.k.md.\n',
     );
 
     saveInWord();
@@ -1103,8 +1079,8 @@ describe('stanza review push (ADR 0088)', () => {
     expect((await stanza('review', 'push', DOCUMENT, 'nowhere', 'project')).err).toContain(
       'the destination nowhere must be a folder that exists, or a .docx file.',
     );
-    expect((await stanza('review', 'push', 'elsewhere/a.stanza.md', '.', 'project')).err).toContain(
-      'elsewhere/a.stanza.md is not in the project project.',
+    expect((await stanza('review', 'push', 'elsewhere/a.k.md', '.', 'project')).err).toContain(
+      'elsewhere/a.k.md is not in the project project.',
     );
     expect((await stanza('build', 'project', '--new')).err).toContain(
       '--new and --force apply to review push only.',
@@ -1137,9 +1113,9 @@ describe('stanza review inspect', () => {
     const result = await stanza('review', 'inspect', 'reviewed.docx', 'project');
     expect(result.code).toBe(1);
     expect(result.out).toContain(
-      'reviewed.docx: 1 bookmark, 2 comments, built from documents/introduction.stanza.md.',
+      'reviewed.docx: 1 bookmark, 2 comments, built from documents/introduction.k.md.',
     );
-    expect(result.out).toContain('documents/introduction.stanza.md: ');
+    expect(result.out).toContain('documents/introduction.k.md: ');
     // Without commentsExtensible.xml, `w:date` is local time whatever its `Z` says (ADR 0084).
     expect(result.out).toContain(
       '(#k7m2q9x4zb)\n    Manager, 2026-11-21 10:00 (time zone unknown): Why?',
@@ -1162,14 +1138,14 @@ describe('stanza review inspect', () => {
     const result = await stanza('review', 'pull', 'reviewed.docx', 'project');
     expect(result.code).toBe(0);
     expect(result.out).toContain(
-      'Wrote reviews/introduction-undated.stanza.md, the review of documents/introduction.stanza.md.',
+      'Wrote reviews/introduction-undated.k.md, the review of documents/introduction.k.md.',
     );
     expect(result.out).toContain('Edits not checked: the file has no revision stamp.');
     const written = readFileSync(
-      join(work, 'project', 'reviews', 'introduction-undated.stanza.md'),
+      join(work, 'project', 'reviews', 'introduction-undated.k.md'),
       'utf8',
     );
-    expect(written).toContain('reviews: "documents/introduction.stanza.md"');
+    expect(written).toContain('reviews: "documents/introduction.k.md"');
     expect(written).toContain('Status: open.');
     const built = await stanza('build', 'project');
     expect(built.out).toContain('Wrote 2 files to build/.');
@@ -1178,20 +1154,20 @@ describe('stanza review inspect', () => {
 
 describe('stanza hints (ADR 0152)', () => {
   it('lists the hints of each document with its line, and exits 0 whatever it finds', async () => {
-    const file = join(work, 'project', 'documents', 'introduction.stanza.md');
+    const file = join(work, 'project', 'documents', 'introduction.k.md');
     writeFileSync(file, `${readFileSync(file, 'utf8')}\n**A bold line**\n`);
     const before = readFileSync(file, 'utf8');
     const result = await stanza('hints', 'project');
     expect(result.code).toBe(0);
     expect(result.out).toMatch(
-      /^documents\/introduction\.stanza\.md:\d+: bold-line-heading: Make heading/m,
+      /^documents\/introduction\.k\.md:\d+: bold-line-heading: Make heading/m,
     );
     expect(result.out).toMatch(/\d+ hints? in \d+ documents?\. Use them in the Hints tab/);
     expect(readFileSync(file, 'utf8')).toBe(before);
   });
 
   it('narrows to the files named, and says when there are none', async () => {
-    const result = await stanza('hints', 'project', '--file', 'documents/reference.stanza.md');
+    const result = await stanza('hints', 'project', '--file', 'documents/reference.k.md');
     expect(result.code).toBe(0);
     expect(result.out).not.toContain('introduction');
   });

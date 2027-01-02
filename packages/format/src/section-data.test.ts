@@ -14,21 +14,21 @@ import {
 /** The sections under a heading get properties (ADR 0177). */
 
 const NOTE = `---
-stanza-format: 1
+keimeno-format: 1
 ---
 
-<!-- stanza: #tt00000000 -->
+<!-- keimeno: #tt00000000 -->
 # Design note
 
-<!-- stanza: #bb00000000 -->
+<!-- keimeno: #bb00000000 -->
 ## Background
 
-<!-- stanza: #rr00000000 -->
+<!-- keimeno: #rr00000000 -->
 ## Requirements
 
 Agreed on 12 May.
 
-<!-- stanza: #ff00000001 -->
+<!-- keimeno: #ff00000001 -->
 ### Single sign-on
 
 - priority: high
@@ -36,15 +36,15 @@ Agreed on 12 May.
 
 A user signs in once.
 
-<!-- stanza: #ff00000002 -->
+<!-- keimeno: #ff00000002 -->
 ### Audit log
 
 - priority: low
 
-<!-- stanza: #ff00000003 -->
+<!-- keimeno: #ff00000003 -->
 ### Offline
 
-<!-- stanza: #dd00000000 -->
+<!-- keimeno: #dd00000000 -->
 #### Detail
 `;
 
@@ -105,7 +105,7 @@ describe('offerSectionData', () => {
   });
 
   it('is with questions directly under the title of a document with a type', () => {
-    const typed = NOTE.replace('stanza-format: 1\n', 'stanza-format: 1\ntype: "note"\n');
+    const typed = NOTE.replace('keimeno-format: 1\n', 'keimeno-format: 1\ntype: "note"\n');
     expect(offer(typed, 'bb00000000')).toMatchObject({
       kind: 'chapters',
       plan: { under: 'tt00000000', sections: 2 },
@@ -115,7 +115,7 @@ describe('offerSectionData', () => {
   });
 
   it('takes the level 1 headings of a document with several as chapters, not as its title', () => {
-    const text = `${NOTE}\n<!-- stanza: #annex00000 -->\n# Annex\n`;
+    const text = `${NOTE}\n<!-- keimeno: #annex00000 -->\n# Annex\n`;
     expect(offer(text, 'bb00000000')).toMatchObject({
       kind: 'sections',
       plan: { title: 'Design note' },
@@ -123,7 +123,7 @@ describe('offerSectionData', () => {
   });
 
   it('is nothing for a record, a heading in one, and one that skips a level', () => {
-    const made = NOTE.replace('stanza-format: 1', 'stanza-format: 3').replace(
+    const made = NOTE.replace('keimeno-format: 1', 'keimeno-format: 3').replace(
       '#rr00000000 -->',
       '#rr00000000 records="requirement" -->',
     );
@@ -136,7 +136,7 @@ describe('offerSectionData', () => {
   });
 
   it('says why not, where a section has properties already', () => {
-    const inside = NOTE.replace('stanza-format: 1', 'stanza-format: 3').replace(
+    const inside = NOTE.replace('keimeno-format: 1', 'keimeno-format: 3').replace(
       '#ff00000003 -->',
       '#ff00000003 records="need" -->',
     );
@@ -232,7 +232,7 @@ describe('withSectionData and withoutSectionData', () => {
     });
     expect(made?.ids).toEqual([]);
     expect(made && serializeDocument(made.document)).toBe(
-      NOTE.replace('stanza-format: 1', 'stanza-format: 3').replace(
+      NOTE.replace('keimeno-format: 1', 'keimeno-format: 3').replace(
         '#rr00000000 -->',
         '#rr00000000 records="requirements" set="needs" -->',
       ),

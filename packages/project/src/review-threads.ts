@@ -155,7 +155,7 @@ export function threadStatusEdit(
 /** The line of the `##` heading with an ID, under its annotation, or -1. */
 function headingLine(lines: readonly string[], headingId: NodeId): number {
   const annotation = new RegExp(
-    `^<!--\\s*stanza:.*#${escapeRegExp(headingId)}(?![a-z0-9]).*-->\\s*$`,
+    `^<!--\\s*keimeno:.*#${escapeRegExp(headingId)}(?![a-z0-9]).*-->\\s*$`,
   );
   const at = lines.findIndex((line) => annotation.test(line));
   return at < 0 || !/^##\s/.test(lines[at + 1] ?? '') ? -1 : at + 1;
@@ -259,7 +259,7 @@ const lastTime = (thread: ReviewThread): string =>
 function isLater(a: ReviewThread, b: ReviewThread): boolean {
   const byTime = lastTime(a).localeCompare(lastTime(b));
   if (byTime !== 0) return byTime > 0;
-  const name = (thread: ReviewThread): string => thread.review.replace(/\.stanza\.md$/, '');
+  const name = (thread: ReviewThread): string => thread.review.replace(/\.k\.md$/, '');
   return name(a).localeCompare(name(b), 'en', { numeric: true }) > 0;
 }
 

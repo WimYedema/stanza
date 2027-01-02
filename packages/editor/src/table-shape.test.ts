@@ -8,9 +8,9 @@ import { parseDocument, serializeDocument } from '@stanza/format';
 import { createStanzaEditor, type StanzaEditor } from './editor.js';
 import { COMMANDS_STYLESHEET } from './styles.testing.js';
 
-const FRONT = '---\nstanza-format: 3\ntitle: "T"\n---\n\n';
+const FRONT = '---\nkeimeno-format: 3\ntitle: "T"\n---\n\n';
 const table = (attrs = ''): string =>
-  `Above the table.\n\n<!-- stanza: #aaaaaaaaaa${attrs} -->\n| Item | Cost |\n| --- | --- |\n| Pump | 12 |\n| Pipe | 3 |\n\nBelow.\n`;
+  `Above the table.\n\n<!-- keimeno: #aaaaaaaaaa${attrs} -->\n| Item | Cost |\n| --- | --- |\n| Pump | 12 |\n| Pipe | 3 |\n\nBelow.\n`;
 
 let editor: StanzaEditor;
 let view: EditorView;

@@ -22,8 +22,8 @@ const PLAN: RecordFormView = {
   records: 5,
   references: 1,
   others: [
-    { path: 'documents/a.stanza.md', count: 2 },
-    { path: 'documents/b.stanza.md', count: 1 },
+    { path: 'documents/a.k.md', count: 2 },
+    { path: 'documents/b.k.md', count: 1 },
   ],
   label: 'Risk',
   set: 'risk-sections',
@@ -57,7 +57,7 @@ describe('the form', () => {
       'The table becomes the heading "Risks" with a section for each of its 5 rows. What follows the table comes before that heading.',
       'Measure becomes "Text with paragraphs" in the type Risk, which is saved.',
       '1 reference here follows.',
-      '3 references follow in documents/a.stanza.md and documents/b.stanza.md, which are saved.',
+      '3 references follow in documents/a.k.md and documents/b.k.md, which are saved.',
       'They become a set of their own, "risk sections": a view of "risk" does not show them any more.',
     ]);
     expect(

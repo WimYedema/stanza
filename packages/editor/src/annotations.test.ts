@@ -20,7 +20,7 @@ const stylesheet = parseStylesheet(
     .replace('  heading-4:\n', '  heading-4:\n    numbered: false\n'),
 ).stylesheet;
 
-const BODY = `<!-- stanza: #k7m2q9x4zb -->
+const BODY = `<!-- keimeno: #k7m2q9x4zb -->
 # One
 
 Text.
@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 function open(body = BODY): StanzaEditor {
-  const parsed = parseDocument(`---\nstanza-format: 1\ntitle: "T"\n---\n\n${body}`);
+  const parsed = parseDocument(`---\nkeimeno-format: 1\ntitle: "T"\n---\n\n${body}`);
   editor = createStanzaEditor({ element, stylesheet, document: parsed.document });
   return editor;
 }
@@ -94,7 +94,7 @@ describe('the numbers of the headings', () => {
     const api = open();
     api.setDocument(
       parseDocument(
-        `---\nstanza-format: 1\ntitle: "T"\n---\n\n# Zero\n\n${BODY.replace('<!-- stanza: #k7m2q9x4zb -->\n', '')}`,
+        `---\nkeimeno-format: 1\ntitle: "T"\n---\n\n# Zero\n\n${BODY.replace('<!-- keimeno: #k7m2q9x4zb -->\n', '')}`,
       ).document,
     );
     expect(numbers()).toEqual(['1', '2', '2.1', '2.2', '3', null]);

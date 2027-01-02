@@ -7,7 +7,7 @@ import {
 } from '@stanza/core';
 import { parseDocument } from 'yaml';
 import { FORMAT_VERSION } from './front-matter.js';
-import { LEGACY_FORMAT_CODE, LEGACY_FORMAT_KEY, LEGACY_FORMAT_MESSAGE } from './legacy.js';
+import { LEGACY_FORMAT_CODE, LEGACY_FORMAT_KEYS, LEGACY_FORMAT_MESSAGE } from './legacy.js';
 
 /** Shared helpers for reading the YAML files of a project (stylesheet, project file). */
 
@@ -130,31 +130,32 @@ export function readYamlRoot(source: string, diagnostics: Diagnostic[]): Data | 
 }
 
 /**
- * Reports a file from before the rename to Stanza (ADR 0083), which has `phrase-format` and no
- * `stanza-format`. Such a file is not read further, so its other keys give no diagnostics.
+ * Reports a file from before the format was named Keimeno (ADR 0208), which has `stanza-format` or
+ * `phrase-format` and no `keimeno-format`. Such a file is not read further, so its other keys give no diagnostics.
  */
 export function reportLegacyFormat(data: Data, report: Report): boolean {
-  if (data['stanza-format'] !== undefined || data[LEGACY_FORMAT_KEY] === undefined) return false;
-  report(LEGACY_FORMAT_CODE, LEGACY_FORMAT_MESSAGE, LEGACY_FORMAT_KEY);
+  const key = LEGACY_FORMAT_KEYS.find((old) => data[old] !== undefined);
+  if (data['keimeno-format'] !== undefined || key === undefined) return false;
+  report(LEGACY_FORMAT_CODE, LEGACY_FORMAT_MESSAGE, key);
   return true;
 }
 
-/** Reads and checks the `stanza-format` property. */
+/** Reads and checks the `keimeno-format` property. */
 export function readFormatVersion(data: Data, report: Report): number | undefined {
-  const version = data['stanza-format'];
+  const version = data['keimeno-format'];
   const formatVersion =
     typeof version === 'number' && Number.isInteger(version) ? version : undefined;
   if (formatVersion === undefined) {
     report(
       'format-version-missing',
-      'The file must contain a whole number "stanza-format".',
-      'stanza-format',
+      'The file must contain a whole number "keimeno-format".',
+      'keimeno-format',
     );
   } else if (formatVersion !== FORMAT_VERSION) {
     report(
       'format-version-unsupported',
       `Format version ${String(formatVersion)} is not supported (expected ${String(FORMAT_VERSION)}).`,
-      'stanza-format',
+      'keimeno-format',
     );
   }
   return formatVersion;

@@ -39,7 +39,7 @@ function targetKey(target: string): string {
   return row === undefined ? target : `${row.table}/${row.key}`;
 }
 
-/** What an atom such as `title:<id>` or `field:owner:<id>` names, after `stanza:`; else undefined. */
+/** What an atom such as `title:<id>` or `field:owner:<id>` names, after `keimeno:`; else undefined. */
 export function parsePropertyAtom(atom: string): PropertyTarget | undefined {
   if (OWN.test(atom)) return { property: atom as PropertyName };
   const [kind, ...rest] = atom.split(':');
@@ -54,7 +54,7 @@ export function parsePropertyAtom(atom: string): PropertyTarget | undefined {
   return isTarget(target) ? { property: `field:${name}`, target } : undefined;
 }
 
-/** The atom of a reference, as the file writes it after `stanza:`. */
+/** The atom of a reference, as the file writes it after `keimeno:`. */
 export const propertyAtom = ({ property, target }: PropertyTarget): string =>
   target === undefined ? property : `${property}:${target}`;
 

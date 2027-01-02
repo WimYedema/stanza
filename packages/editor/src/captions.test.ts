@@ -21,27 +21,27 @@ const stylesheet = parseStylesheet(
 
 const SOURCE = [
   '---',
-  'stanza-format: 2',
+  'keimeno-format: 2',
   '---',
   '',
-  '<!-- stanza: #k7m2q9x4zb -->',
+  '<!-- keimeno: #k7m2q9x4zb -->',
   '![A pump](p.png)',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'The pump house.',
   '',
-  '<!-- stanza: #b2c3d4e5f6 -->',
+  '<!-- keimeno: #b2c3d4e5f6 -->',
   '| A |',
   '| --- |',
   '| 1 |',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'Measurements.',
   '',
-  '<!-- stanza: #c3d4e5f6a7 -->',
+  '<!-- keimeno: #c3d4e5f6a7 -->',
   '![Another](q.png)',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'The intake.',
   '',
   'After.',
@@ -144,10 +144,10 @@ describe('captions in the editor (ADR 0102)', () => {
     const api = open(
       [
         '---',
-        'stanza-format: 1',
+        'keimeno-format: 1',
         '---',
         '',
-        '<!-- stanza: #b2c3d4e5f6 -->',
+        '<!-- keimeno: #b2c3d4e5f6 -->',
         '| A |',
         '| --- |',
         '| 1 |',
@@ -168,8 +168,8 @@ describe('a list of figures or tables in the editor (ADR 0103)', () => {
   it('shows the captions of its kind as they are drawn, and follows the document', () => {
     const api = open(
       SOURCE.replace(
-        '<!-- stanza: #k7m2q9x4zb -->',
-        '```stanza-toc\nof: figures\n```\n\n<!-- stanza: #k7m2q9x4zb -->',
+        '<!-- keimeno: #k7m2q9x4zb -->',
+        '```keimeno-toc\nof: figures\n```\n\n<!-- keimeno: #k7m2q9x4zb -->',
       ),
     );
     const list = (): string[] =>
@@ -368,7 +368,7 @@ describe('taking back a caption that was just added (B-542)', () => {
     const element = document.createElement('div');
     document.body.append(element);
     const { document: parsed } = parseDocument(
-      '---\nstanza-format: 1\n---\n\nBefore.\n\n<!-- stanza: #b2c3d4e5f6 -->\n| A |\n| --- |\n| 1 |\n\nAfter.\n',
+      '---\nkeimeno-format: 1\n---\n\nBefore.\n\n<!-- keimeno: #b2c3d4e5f6 -->\n| A |\n| --- |\n| 1 |\n\nAfter.\n',
     );
     const made = createStanzaEditor({ element, document: parsed, stylesheet });
     made.setPosition({ block: 1, offset: 0 });

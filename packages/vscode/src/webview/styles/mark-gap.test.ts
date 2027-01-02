@@ -7,7 +7,7 @@ import { createGapPanel, type GapPanel } from './mark-gap.js';
 import { gridRows, type GridCell } from './marks-grid.js';
 
 const stylesheet = withBuiltInStyles(
-  parseStylesheet(`stanza-format: 1
+  parseStylesheet(`keimeno-format: 1
 paragraph-styles:
   body:
     variants:

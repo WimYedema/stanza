@@ -48,7 +48,7 @@ import {
 /**
  * The webview of the data editor (ADR 0114): a top bar with three views, the view in the centre,
  * and the inspector on the right, as in the style editor. The host sends what the project holds;
- * the page sends back what the person asked for, and the host edits `stanza.yaml` as text.
+ * the page sends back what the person asked for, and the host edits `keimeno.yaml` as text.
  */
 
 const api = acquireVsCodeApi();

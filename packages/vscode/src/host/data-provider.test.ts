@@ -15,7 +15,7 @@ const read = (path: string): string =>
     new URL(`../../../../examples/risk-register/${path}`, import.meta.url),
     'utf8',
   ).replaceAll('\r\n', '\n');
-const PROJECT = read('stanza.yaml');
+const PROJECT = read('keimeno.yaml');
 const RISKS = read('data/risks.yaml');
 const FILE = '/w/p/data/risks.yaml';
 
@@ -37,12 +37,12 @@ const risk = (place: number, of = 4): ShownRecord => ({ key: `R-00${String(place
 beforeEach(async () => {
   reset(
     {
-      '/w/p/stanza.yaml': PROJECT,
+      '/w/p/keimeno.yaml': PROJECT,
       '/w/p/styles/register.yaml': read('styles/register.yaml'),
       [FILE]: RISKS,
       '/w/p/data/owners.csv': read('data/owners.csv'),
     },
-    '/w/p/stanza.yaml',
+    '/w/p/keimeno.yaml',
     PROJECT,
   );
   new DataEditorProvider(
@@ -125,12 +125,12 @@ describe('records in the data editor', () => {
 });
 
 describe('moving the records of a document (ADR 0185)', () => {
-  const PATH = '/w/p/documents/backlog.stanza.md';
-  const FRONT = '---\nstanza-format: 1\ntype: "backlog"\n---\n\n';
-  const ONE = '<!-- stanza: #aaaaaaaaaa -->\n## B-1: One\n\nText.\n';
-  const TWO = '<!-- stanza: #bbbbbbbbbb -->\n## B-2: Two\n';
+  const PATH = '/w/p/documents/backlog.k.md';
+  const FRONT = '---\nkeimeno-format: 1\ntype: "backlog"\n---\n\n';
+  const ONE = '<!-- keimeno: #aaaaaaaaaa -->\n## B-1: One\n\nText.\n';
+  const TWO = '<!-- keimeno: #bbbbbbbbbb -->\n## B-2: Two\n';
   const BACKLOG = `${FRONT}${ONE}\n${TWO}`;
-  const TYPES = `stanza-format: 1
+  const TYPES = `keimeno-format: 1
 title: 'P'
 stylesheet: 'styles/register.yaml'
 record-types:
@@ -159,11 +159,11 @@ data:
   beforeEach(async () => {
     reset(
       {
-        '/w/p/stanza.yaml': TYPES,
+        '/w/p/keimeno.yaml': TYPES,
         '/w/p/styles/register.yaml': read('styles/register.yaml'),
         [PATH]: BACKLOG,
       },
-      '/w/p/stanza.yaml',
+      '/w/p/keimeno.yaml',
       TYPES,
     );
     new DataEditorProvider(
@@ -202,7 +202,7 @@ data:
     move();
     await vi.waitFor(() => {
       expect(posted('edit-refused').at(-1)?.message).toBe(
-        'documents/backlog.stanza.md has changes that are not saved. Save or undo them first.',
+        'documents/backlog.k.md has changes that are not saved. Save or undo them first.',
       );
     });
     expect(open.text).toBe(BACKLOG);

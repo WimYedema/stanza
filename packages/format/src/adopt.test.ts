@@ -72,8 +72,10 @@ describe('adoptMarkdown', () => {
     });
 
     it('refuses a file that is a Stanza document already', () => {
-      const result = adoptMarkdown('---\nstanza-format: 1\ntitle: T\n---\n\nText\n');
-      expect(result).toMatchObject({ ok: false, reason: 'already-stanza' });
+      for (const key of ['keimeno-format', 'stanza-format']) {
+        const result = adoptMarkdown(`---\n${key}: 1\ntitle: T\n---\n\nText\n`);
+        expect(result).toMatchObject({ ok: false, reason: 'already-stanza' });
+      }
     });
   });
 
@@ -163,7 +165,7 @@ describe('adoptMarkdown', () => {
 
   it('does not change how the dialect reader treats reference links', () => {
     const parsed = parseDocument(
-      '---\nstanza-format: 1\n---\n\nSee [docs].\n\n[docs]: https://example.com\n',
+      '---\nkeimeno-format: 1\n---\n\nSee [docs].\n\n[docs]: https://example.com\n',
     );
     expect(textOf(parsed.document.blocks[0])).toBe('See [docs].');
   });

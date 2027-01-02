@@ -12,7 +12,7 @@ fields:
   status: { type: choice, values: [open, done] }
 `;
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 stylesheet: 'styles/house.yaml'
 record-types:
   risk:
@@ -75,7 +75,7 @@ describe('record types in files of their own (ADR 0151)', () => {
     expect(parseRecordTypeFile('action', text).diagnostics).toEqual([]);
   });
 
-  it('changes a type in its file as in stanza.yaml, and keeps its comments', () => {
+  it('changes a type in its file as in keimeno.yaml, and keeps its comments', () => {
     const context = parseProject(PROJECT, { types: [action()] }).settings;
     const edit = editRecordTypeFile(
       ACTION,
@@ -142,7 +142,7 @@ fields:
 describe('editProjectFiles (ADR 0151)', () => {
   const files = { project: PROJECT, types: new Map([['action', ACTION]]) };
 
-  it('writes a new type to a file of its own, and the rest to stanza.yaml', () => {
+  it('writes a new type to a file of its own, and the rest to keimeno.yaml', () => {
     const edit = editProjectFiles(files, [
       {
         part: { part: 'record-type', recordType: 'owner' },
@@ -160,7 +160,7 @@ describe('editProjectFiles (ADR 0151)', () => {
     expect(edit.project).not.toContain('  owner:\n');
   });
 
-  it('changes a type where it is: in its file, or in stanza.yaml', () => {
+  it('changes a type where it is: in its file, or in keimeno.yaml', () => {
     const edit = editProjectFiles(files, [
       {
         part: { part: 'field', recordType: 'action', field: 'due' },

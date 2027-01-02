@@ -45,7 +45,7 @@ export function registerWriteViews(diagnostics: ProjectDiagnostics): vscode.Disp
   return [
     vscode.workspace.onWillSaveTextDocument((event) => {
       const { document } = event;
-      if (!document.uri.path.endsWith('.stanza.md') || !document.getText().includes('stanza-view'))
+      if (!document.uri.path.endsWith('.k.md') || !document.getText().includes('keimeno-view'))
         return;
       event.waitUntil(
         (async (): Promise<vscode.TextEdit[]> => {

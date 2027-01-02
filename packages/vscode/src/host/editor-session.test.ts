@@ -113,7 +113,7 @@ describe('starting', () => {
       CANONICAL,
       '\n',
       files({
-        '/w/p/stanza.yaml': `${PROJECT}link-schemes:\n  jira: https://example.org/{id}\n`,
+        '/w/p/keimeno.yaml': `${PROJECT}link-schemes:\n  jira: https://example.org/{id}\n`,
       }),
     );
     fromWebview({ type: 'ready' });
@@ -131,10 +131,10 @@ describe('starting', () => {
       ['', {}],
     ] as const) {
       const text = PROJECT + definition;
-      world.files.set('/w/p/stanza.yaml', text);
+      world.files.set('/w/p/keimeno.yaml', text);
       const document = {
-        uri: new FakeUri('/w/p/stanza.yaml'),
-        fileName: '/w/p/stanza.yaml',
+        uri: new FakeUri('/w/p/keimeno.yaml'),
+        fileName: '/w/p/keimeno.yaml',
         getText: () => text,
       };
       for (const listener of world.changeListeners) listener({ document, contentChanges: [{}] });
@@ -156,7 +156,7 @@ describe('starting', () => {
     });
     const spy = vi.spyOn(vscode.workspace.fs, 'readFile').mockImplementation(async (uri) => {
       const bytes = await read(uri);
-      if (uri.path.endsWith('/other.stanza.md')) await gate;
+      if (uri.path.endsWith('/other.k.md')) await gate;
       return bytes;
     });
     try {
@@ -179,7 +179,7 @@ describe('starting', () => {
           // The headings of the other document, for the list of references (B-125).
           otherHeadings: [
             {
-              path: 'documents/other.stanza.md',
+              path: 'documents/other.k.md',
               title: 'T',
               headings: [{ id: 'a1b2c3d4e5', kind: 'heading', level: 1, text: 'Other' }],
             },
@@ -251,9 +251,7 @@ describe('starting', () => {
       const spy = vi
         .spyOn(vscode.workspace.fs, 'readFile')
         .mockImplementation((uri) =>
-          uri.path.endsWith('/other.stanza.md')
-            ? Promise.reject(new Error('Access denied'))
-            : read(uri),
+          uri.path.endsWith('/other.k.md') ? Promise.reject(new Error('Access denied')) : read(uri),
         );
       try {
         if (cached) await diagnostics.load(new FakeUri('/w/p') as unknown as vscode.Uri);
@@ -303,7 +301,7 @@ describe('starting', () => {
         // The headings of the other document, for the list of references (B-125).
         otherHeadings: [
           {
-            path: 'documents/other.stanza.md',
+            path: 'documents/other.k.md',
             title: 'T',
             headings: [{ id: 'a1b2c3d4e5', kind: 'heading', level: 1, text: 'Other' }],
           },
@@ -328,7 +326,7 @@ describe('starting', () => {
   });
 
   it('refuses a file with no project, with the way out', async () => {
-    open(CANONICAL, '\n', { '/w/p/documents/other.stanza.md': OTHER });
+    open(CANONICAL, '\n', { '/w/p/documents/other.k.md': OTHER });
     fromWebview({ type: 'ready' });
     await settled(() => {
       expect(posted()).toHaveLength(1);
@@ -337,7 +335,7 @@ describe('starting', () => {
   });
 
   it('refuses a project with an error in its stylesheet, and says which', async () => {
-    open(CANONICAL, '\n', files({ '/w/p/styles/default.yaml': 'stanza-format: 1\nbad: [' }));
+    open(CANONICAL, '\n', files({ '/w/p/styles/default.yaml': 'keimeno-format: 1\nbad: [' }));
     fromWebview({ type: 'ready' });
     await settled(() => {
       expect(posted()).toHaveLength(1);
@@ -361,7 +359,7 @@ describe('the defaults of the project', () => {
   const WITH_DEFAULTS = `${PROJECT}defaults:\n  classification: 'Internal'\n  authors:\n    - 'A'\n  page-template: 'page'\n`;
 
   it('sends them with the document, for the values of the header and the cover', async () => {
-    open(CANONICAL, '\n', files({ '/w/p/stanza.yaml': WITH_DEFAULTS }));
+    open(CANONICAL, '\n', files({ '/w/p/keimeno.yaml': WITH_DEFAULTS }));
     fromWebview({ type: 'ready' });
     await settled(() => {
       expect(posted()).toHaveLength(1);
@@ -378,14 +376,14 @@ describe('the defaults of the project', () => {
       expect(posted()).toHaveLength(1);
     });
     const changeProject = (): void => {
-      const document = { uri: { toString: () => 'project' }, fileName: '/w/p/stanza.yaml' };
+      const document = { uri: { toString: () => 'project' }, fileName: '/w/p/keimeno.yaml' };
       for (const listener of world.changeListeners) listener({ document } as never);
     };
     changeProject();
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(posted()).toHaveLength(1);
 
-    world.files.set('/w/p/stanza.yaml', WITH_DEFAULTS);
+    world.files.set('/w/p/keimeno.yaml', WITH_DEFAULTS);
     changeProject();
     await settled(() => {
       expect(posted()).toHaveLength(2);
@@ -579,17 +577,17 @@ describe('document properties', () => {
 
   it('sends declared fields initially and refreshes empty/removed declarations; opening their definition does not edit it', async () => {
     const declared = `${PROJECT}metadata-fields:\n  doc-no:\n    type: string\n    required: true\n    label: Document number\n`;
-    open(CANONICAL, '\n', files({ '/w/p/stanza.yaml': declared }));
+    open(CANONICAL, '\n', files({ '/w/p/keimeno.yaml': declared }));
     await started();
     expect(posted()[0]).toMatchObject({
       type: 'init',
       fields: [{ name: 'doc-no', type: 'string', required: true, label: 'Document number' }],
     });
     const changeProject = (text: string): void => {
-      world.files.set('/w/p/stanza.yaml', text);
+      world.files.set('/w/p/keimeno.yaml', text);
       const document = {
-        uri: new FakeUri('/w/p/stanza.yaml'),
-        fileName: '/w/p/stanza.yaml',
+        uri: new FakeUri('/w/p/keimeno.yaml'),
+        fileName: '/w/p/keimeno.yaml',
         getText: () => text,
       };
       for (const listener of world.changeListeners) listener({ document, contentChanges: [{}] });
@@ -606,9 +604,9 @@ describe('document properties', () => {
     await settled(() => {
       expect(world.commands).toContain('vscode.open');
     });
-    expect(world.commandArgs.at(-1)).toEqual([new FakeUri('/w/p/stanza.yaml')]);
+    expect(world.commandArgs.at(-1)).toEqual([new FakeUri('/w/p/keimeno.yaml')]);
     expect(world.edits).toEqual([]);
-    expect(world.files.get('/w/p/stanza.yaml')).toBe(PROJECT);
+    expect(world.files.get('/w/p/keimeno.yaml')).toBe(PROJECT);
   });
 });
 
@@ -889,7 +887,7 @@ describe('the diagnostics of the document', () => {
   });
 
   it('leaves out what the checks say about the other documents of the project', async () => {
-    open(CANONICAL, '\n', files({ '/w/p/documents/other.stanza.md': `${FRONT}# No ID\n` }));
+    open(CANONICAL, '\n', files({ '/w/p/documents/other.k.md': `${FRONT}# No ID\n` }));
     fromWebview({ type: 'ready' });
     await settled(() => {
       expect(diagnosticsPosted()).toHaveLength(1);
@@ -905,7 +903,7 @@ describe('the diagnostics of the document', () => {
     const changeOther = (): void => {
       const document = {
         uri: { toString: () => 'other' },
-        fileName: '/w/p/documents/other.stanza.md',
+        fileName: '/w/p/documents/other.k.md',
       };
       for (const listener of world.changeListeners) listener({ document } as never);
     };
@@ -948,7 +946,7 @@ data:
       ?.records.map((record) => record.values['title']);
   };
   const start = async (): Promise<void> => {
-    open(CANONICAL, '\n', files({ '/w/p/stanza.yaml': WITH_DATA, [RISKS]: 'title\nFlood\n' }));
+    open(CANONICAL, '\n', files({ '/w/p/keimeno.yaml': WITH_DATA, [RISKS]: 'title\nFlood\n' }));
     fromWebview({ type: 'ready' });
     await settled(() => {
       expect(titles()).toEqual(['Flood']);
@@ -968,10 +966,10 @@ data:
       return sent.at(-1)?.map((type) => type.name);
     };
     expect(typeNames()).toEqual(['risk']);
-    world.files.set('/w/p/stanza.yaml', PROJECT);
+    world.files.set('/w/p/keimeno.yaml', PROJECT);
     const document = {
-      uri: new FakeUri('/w/p/stanza.yaml'),
-      fileName: '/w/p/stanza.yaml',
+      uri: new FakeUri('/w/p/keimeno.yaml'),
+      fileName: '/w/p/keimeno.yaml',
       getText: () => PROJECT,
     };
     for (const listener of world.changeListeners) listener({ document, contentChanges: [{}] });
@@ -1005,13 +1003,13 @@ data:
 });
 
 describe('sections that get properties from the page (ADR 0177)', () => {
-  const NOTE = `${FRONT}<!-- stanza: #k7m2q9x4zb -->
+  const NOTE = `${FRONT}<!-- keimeno: #k7m2q9x4zb -->
 # Note
 
-<!-- stanza: #rr00000000 -->
+<!-- keimeno: #rr00000000 -->
 ## Requirements
 
-<!-- stanza: #ff00000001 -->
+<!-- keimeno: #ff00000001 -->
 ### Single sign-on
 
 - owner: Ann
@@ -1055,7 +1053,7 @@ describe('sections that get properties from the page (ADR 0177)', () => {
 
   it('puts them in a set of their own beside a data file of the type', async () => {
     await started({
-      '/w/p/stanza.yaml': `${PROJECT}record-types:
+      '/w/p/keimeno.yaml': `${PROJECT}record-types:
   need:
     fields:
       title: { type: text, required: true }
@@ -1077,7 +1075,7 @@ describe('undo of a new property of the sections (ADR 0204)', () => {
   const TYPE = '/w/p/types/need.yaml';
   const NEED = 'fields:\n  title: { type: text, required: true }\n  owner: { type: text }\n';
   const note = (lines: string): string =>
-    `${FRONT.replace('stanza-format: 1', 'stanza-format: 3')}<!-- stanza: #rr00000000 records="need" -->\n## Needs\n\n<!-- stanza: #ff00000001 -->\n### First\n\n<!-- stanza: #ff00000002 -->\n- owner: Ann\n${lines}`;
+    `${FRONT.replace('keimeno-format: 1', 'keimeno-format: 3')}<!-- keimeno: #rr00000000 records="need" -->\n## Needs\n\n<!-- keimeno: #ff00000001 -->\n### First\n\n<!-- keimeno: #ff00000002 -->\n- owner: Ann\n${lines}`;
   const add = {
     type: 'add-record-field',
     recordType: 'need',
@@ -1133,7 +1131,7 @@ describe('undo of a new property of the sections (ADR 0204)', () => {
     expect(has()).toBe(true);
     changeDocument(note('- reviewer:\n'), 1);
     world.files.set(
-      '/w/p/documents/other.stanza.md',
+      '/w/p/documents/other.k.md',
       note('- reviewer: Ben\n').replace(/#(rr|ff)0/g, '#$11'),
     );
     changeDocument(note(''), 1);
@@ -1156,7 +1154,7 @@ describe('undo of a new property of the sections (ADR 0204)', () => {
 });
 
 describe('undo of a table that became data (B-489)', () => {
-  const TABLE = `${FRONT}<!-- stanza: #tb00000001 -->\n| Name | Flow |\n| --- | --- |\n| P1 | 4 |\n`;
+  const TABLE = `${FRONT}<!-- keimeno: #tb00000001 -->\n| Name | Flow |\n| --- | --- |\n| P1 | 4 |\n`;
   const TYPE = '/w/p/types/pump.yaml';
   const make = {
     type: 'make-table-data',
@@ -1230,8 +1228,8 @@ describe('undo of a table that became data (B-489)', () => {
     changeDocument(`${typed}\nMore.\n`);
     changeDocument(typed, 1);
     world.files.set(
-      '/w/p/documents/other.stanza.md',
-      `${FRONT}<!-- stanza: #tb00000002 type="pump" -->\n| Name | Flow |\n| --- | --- |\n| P2 | 5 |\n`,
+      '/w/p/documents/other.k.md',
+      `${FRONT}<!-- keimeno: #tb00000002 type="pump" -->\n| Name | Flow |\n| --- | --- |\n| P2 | 5 |\n`,
     );
     changeDocument(TABLE, 1);
     await settled(() => {

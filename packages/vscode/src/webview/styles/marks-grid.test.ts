@@ -25,7 +25,7 @@ const RESERVED = [
   .join('');
 
 const stylesheet = parseStylesheet(
-  `stanza-format: 1
+  `keimeno-format: 1
 paragraph-styles:
   body:
     variants:
@@ -164,7 +164,7 @@ describe('the marks grid', () => {
   it('keeps the selected cell with its new state when the stylesheet changes', () => {
     grid.select(n('note'), 'code');
     const declared = parseStylesheet(
-      `stanza-format: 1
+      `keimeno-format: 1
 paragraph-styles:
   body: {}
 ${RESERVED}  note:

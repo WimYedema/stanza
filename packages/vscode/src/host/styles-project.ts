@@ -19,7 +19,7 @@ export async function locateStylesheet(file: vscode.Uri): Promise<StylesheetLoca
   if (root === undefined) {
     return no(
       'This file is not in a Stanza project',
-      'No stanza.yaml was found in the folder of this file or in a folder above it, inside the workspace folder.',
+      'No keimeno.yaml was found in the folder of this file or in a folder above it, inside the workspace folder.',
     );
   }
   let text: string;

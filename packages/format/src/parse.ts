@@ -41,7 +41,7 @@ import { LEGACY_FORMAT_CODE } from './legacy.js';
 export interface ParseResult {
   readonly document: Document;
   readonly diagnostics: readonly Diagnostic[];
-  /** The `stanza-format` value found in the file, when there was one. */
+  /** The `keimeno-format` value found in the file, when there was one. */
   readonly formatVersion: number | undefined;
 }
 
@@ -89,7 +89,7 @@ export function parseDocument(source: string): ParseResult {
     diagnostics.push({
       severity: 'error',
       code: 'front-matter-missing',
-      message: 'The file must start with front matter containing "stanza-format".',
+      message: 'The file must start with front matter containing "keimeno-format".',
       line: 1,
     });
   } else {
@@ -103,7 +103,7 @@ export function parseDocument(source: string): ParseResult {
       diagnostics.push({
         severity: 'error',
         code: 'format-version-missing',
-        message: 'Front matter must contain "stanza-format".',
+        message: 'Front matter must contain "keimeno-format".',
         line: 1,
       });
     }
@@ -176,7 +176,7 @@ export function blockStartLines(source: string): number[] {
     ) {
       const table =
         token.type === 'table_open' ||
-        (token.type === 'fence' && token.info.trim().startsWith('stanza-table'));
+        (token.type === 'fence' && token.info.trim().startsWith('keimeno-table'));
       // The caption of a figure or table belongs to it, as `parseDocument` reads it, and so do
       // the written rows of a view.
       if (caption && captionable && token.type === 'paragraph_open') captionable = false;
@@ -186,11 +186,11 @@ export function blockStartLines(source: string): number[] {
         captionable =
           token.type === 'table_open' ||
           (token.type === 'fence' &&
-            (token.info.trim().startsWith('stanza-table') ||
-              fenceLanguage(token) === `stanza-${VIEW_STANZA_KIND}` ||
+            (token.info.trim().startsWith('keimeno-table') ||
+              fenceLanguage(token) === `keimeno-${VIEW_STANZA_KIND}` ||
               fenceLanguage(token) === MERMAID_LANGUAGE)) ||
           (token.type === 'paragraph_open' && loneImage(tokens[index + 1]) !== undefined);
-        view = token.type === 'fence' && fenceLanguage(token) === `stanza-${VIEW_STANZA_KIND}`;
+        view = token.type === 'fence' && fenceLanguage(token) === `keimeno-${VIEW_STANZA_KIND}`;
       }
       annotated = undefined;
       caption = false;
@@ -202,7 +202,7 @@ export function blockStartLines(source: string): number[] {
 
 /**
  * The Markdown of a rich-text value (ADR 0108) as the blocks of a table cell: its paragraphs and
- * lists, as a cell of a `stanza-table` holds them (ADR 0048). Anything else is left out.
+ * lists, as a cell of a `keimeno-table` holds them (ADR 0048). Anything else is left out.
  */
 export function parseCellMarkdown(text: string): CellBlock[] {
   const blocks = parseMarkdownBlocks(text.replace(/\r\n?/g, '\n'), markdown, {}, 0, []);
@@ -255,7 +255,7 @@ function parseBlocks(state: State, closeType: string | undefined, allowHeading: 
         state,
         'error',
         'written-table-alone',
-        'A table marked "written" holds the rows of a view, right after its stanza-view block.',
+        'A table marked "written" holds the rows of a view, right after its keimeno-view block.',
         token,
       );
       blocks.push(block);
@@ -429,10 +429,10 @@ function loneImage(inline: Token | undefined): Token | undefined {
 }
 
 /** The prefix of the target of an atom whose value Stanza computes (ADR 0081, ADR 0102). */
-const STANZA_ATOM = 'stanza:';
-const NUMBER_ATOM = 'stanza:number:';
+const STANZA_ATOM = 'keimeno:';
+const NUMBER_ATOM = 'keimeno:number:';
 
-/** The target of an image that is an atom: what follows `stanza:`; undefined for an image. */
+/** The target of an image that is an atom: what follows `keimeno:`; undefined for an image. */
 function computedTarget(image: Token): string | undefined {
   const src = String(image.attrGet('src') ?? '');
   return src.startsWith(STANZA_ATOM) ? src : undefined;
@@ -455,7 +455,7 @@ function altText(image: Token): string {
   return text(image.children ?? []);
 }
 
-/** The first word of a fence's info string: its language or `stanza-` kind. */
+/** The first word of a fence's info string: its language or `keimeno-` kind. */
 const fenceLanguage = (token: Token): string => token.info.trim().split(/\s+/)[0] ?? '';
 
 /**
@@ -764,11 +764,11 @@ function fenceBlock(state: State, token: Token): Block {
       token,
     );
   }
-  if (first === 'stanza-table') return parseStanzaTable(state, token, text);
-  if (first.startsWith('stanza-')) {
-    const kind = first.slice('stanza-'.length);
+  if (first === 'keimeno-table') return parseStanzaTable(state, token, text);
+  if (first.startsWith('keimeno-')) {
+    const kind = first.slice('keimeno-'.length);
     if (kind === '')
-      report(state, 'error', 'stanza-block-kind-missing', 'A stanza block needs a kind.', token);
+      report(state, 'error', 'keimeno-block-kind-missing', 'A keimeno block needs a kind.', token);
     return { type: 'stanza', kind, text };
   }
   return first === '' ? { type: 'code', text } : { type: 'code', language: first, text };
@@ -808,7 +808,7 @@ function cellOf(state: State, fence: Token, blocks: readonly ListItemBlock[]): T
 }
 
 /**
- * The body of a `stanza-table` (ADR 0048): a bullet list of rows, each a bullet list of cells, each
+ * The body of a `keimeno-table` (ADR 0048): a bullet list of rows, each a bullet list of cells, each
  * cell holding blocks. The first row is the header. The levels count by position, so a list in a
  * cell does not clash with the rows and cells. Rows of different length are left for the checks of
  * the document to report.
@@ -827,7 +827,7 @@ function parseStanzaTable(state: State, fence: Token, text: string): Block {
   const [rowList, ...others] = parseBlocks(body, undefined, false);
   if (!isPlainBulletList(rowList) || others.length > 0) {
     return invalid(
-      'The body of a stanza-table must be one bullet list of rows, as in "- - first cell".',
+      'The body of a keimeno-table must be one bullet list of rows, as in "- - first cell".',
     );
   }
   const rows: TableCell[][] = [];
@@ -835,7 +835,7 @@ function parseStanzaTable(state: State, fence: Token, text: string): Block {
     const [cells, ...more] = row.blocks;
     if (!isPlainBulletList(cells) || more.length > 0) {
       return invalid(
-        `Row ${String(index + 1)} of a stanza-table must be a bullet list of cells, as in "- - first cell".`,
+        `Row ${String(index + 1)} of a keimeno-table must be a bullet list of cells, as in "- - first cell".`,
       );
     }
     rows.push(cells.items.map((item) => cellOf(state, fence, item.blocks)));

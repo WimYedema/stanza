@@ -56,8 +56,8 @@ afterEach(() => {
 /** An editor with a view of the risks, with these lines of YAML after its set. */
 function open(...yaml: string[]): void {
   const source = [
-    ...['---', 'stanza-format: 1', '---', '', 'Before.', '', '<!-- stanza: #v4k8p2m7qa -->'],
-    ...['```stanza-view', 'data: risks', ...yaml, '```', ''],
+    ...['---', 'keimeno-format: 1', '---', '', 'Before.', '', '<!-- keimeno: #v4k8p2m7qa -->'],
+    ...['```keimeno-view', 'data: risks', ...yaml, '```', ''],
   ].join('\n');
   const element = document.createElement('div');
   document.body.append(element);

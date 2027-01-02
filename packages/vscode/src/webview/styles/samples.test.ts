@@ -6,7 +6,7 @@ import { createAddForm } from './add.js';
 import { createSamples, type Samples } from './samples.js';
 import type { Sample, SampleGroup } from './style-groups.js';
 
-const SOURCE = `stanza-format: 1
+const SOURCE = `keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: { based-on: body }
@@ -312,7 +312,7 @@ describe('the parts of a table style in its sample (ADR 0107)', () => {
 
 describe('the sample of a style with lead-ins (ADR 0189)', () => {
   it('starts with a lead-in', () => {
-    const { stylesheet: sheet } = parseStylesheet(`stanza-format: 1
+    const { stylesheet: sheet } = parseStylesheet(`keimeno-format: 1
 paragraph-styles:
   body: {}
   list-bulleted: { based-on: body, variants: { lead-in: { bold: true } } }

@@ -6,7 +6,7 @@ const A = 'aaaaaaaaaa';
 const B = 'bbbbbbbbbb';
 
 /** A paragraph inside the bookmark of a block, as the exporter writes it (ADR 0009). */
-const block = (wid: number, id: string, content: string, prefix = 'stanza'): string =>
+const block = (wid: number, id: string, content: string, prefix = '_keimeno'): string =>
   para(
     `<w:bookmarkStart w:id="${String(wid)}" w:name="${prefix}_${id}"/>${content}<w:bookmarkEnd w:id="${String(wid)}"/>`,
   );
@@ -156,7 +156,7 @@ describe('readReview', () => {
     const bytes = buildDocx({
       body:
         para(
-          `<w:bookmarkStart w:id="1" w:name="stanza_${A}"/><w:commentRangeStart w:id="0"/>` +
+          `<w:bookmarkStart w:id="1" w:name="_keimeno_${A}"/><w:commentRangeStart w:id="0"/>` +
             `${run('Start')}<w:bookmarkEnd w:id="1"/>`,
         ) + block(2, B, run('End') + '<w:commentRangeEnd w:id="0"/>'),
       comments: comment(0, 'Across a heading.'),
@@ -165,23 +165,14 @@ describe('readReview', () => {
     expect(read.ok && read.review.comments[0]).toMatchObject({ block: A, blocks: [A, B] });
   });
 
-  it('reads the hidden _stanza_ bookmarks that a build writes (ADR 0140)', () => {
+  // The names of files exported under an older format, visible and hidden (ADR 0140, ADR 0208).
+  it.each(['_keimeno', '_stanza', 'stanza', 'phrase'])('reads the %s_ bookmarks', (prefix) => {
     const bytes = buildDocx({
-      body: block(1, A, range(0, run('Kept')), '_stanza') + block(2, B, run('Old'), 'stanza'),
-      comments: comment(0, 'Placed by the hidden bookmark.'),
+      body: block(1, A, range(0, run('Kept')), prefix) + block(2, B, run('Next'), prefix),
+      comments: comment(0, 'Placed by the bookmark.'),
     });
     const read = readReview(bytes);
     expect(read.ok && read.review.bookmarks).toEqual([A, B]);
-    expect(read.ok && read.review.comments[0]?.block).toBe(A);
-  });
-
-  it('reads phrase_ bookmarks of files exported before the rename', () => {
-    const bytes = buildDocx({
-      body: block(1, A, range(0, run('Old')), 'phrase'),
-      comments: comment(0, 'Still placed.'),
-    });
-    const read = readReview(bytes);
-    expect(read.ok && read.review.bookmarks).toEqual([A]);
     expect(read.ok && read.review.comments[0]?.block).toBe(A);
   });
 

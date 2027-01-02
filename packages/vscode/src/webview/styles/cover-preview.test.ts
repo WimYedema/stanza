@@ -21,7 +21,7 @@ const RESERVED = [
 
 const stylesheet = parseStylesheet(
   [
-    'stanza-format: 1',
+    'keimeno-format: 1',
     'paragraph-styles:',
     RESERVED,
     'table-styles:',
@@ -31,10 +31,10 @@ const stylesheet = parseStylesheet(
     '    size: Letter',
     '    margins: { top: 50, right: 60, bottom: 70, left: 80 }',
     '    cover:',
-    "      - text: '[Untitled](stanza:title) for [](stanza:field:client)'",
+    "      - text: '[Untitled](keimeno:title) for [](keimeno:field:client)'",
     '    title-block:',
     '      - image: assets/logo.png',
-    "      - text: '[](stanza:authors)'",
+    "      - text: '[](keimeno:authors)'",
     '  bare:',
     '    size: A4',
     '',
@@ -105,7 +105,7 @@ describe('the cover preview', () => {
 describe('the preview of grids while they are edited (ADR 0096)', () => {
   const grids = parseStylesheet(
     [
-      'stanza-format: 1',
+      'keimeno-format: 1',
       'paragraph-styles:',
       RESERVED,
       'table-styles:',
@@ -181,7 +181,7 @@ describe('the background image of the cover (ADR 0097)', () => {
   it('fills the cover sheet, stretched, once the image is known', () => {
     const sheet = parseStylesheet(
       [
-        'stanza-format: 1',
+        'keimeno-format: 1',
         'paragraph-styles:',
         RESERVED,
         'table-styles:',
@@ -192,7 +192,7 @@ describe('the background image of the cover (ADR 0097)', () => {
         '    cover:',
         '      background-image: assets/cover.png',
         '      rows:',
-        "        - content: [{ text: '[Untitled](stanza:title)' }]",
+        "        - content: [{ text: '[Untitled](keimeno:title)' }]",
         '',
       ].join('\n'),
     ).stylesheet;

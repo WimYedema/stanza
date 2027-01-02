@@ -113,7 +113,7 @@ function newFieldRows(record: RecordView, host: DataSectionsHost): HTMLElement[]
     el(
       'p',
       'muted',
-      `Add property sets it up for every ${typeLabel(host, record.recordType)} in the file its type is in, stanza.yaml or types/, and saves the file.`,
+      `Add property sets it up for every ${typeLabel(host, record.recordType)} in the file its type is in, keimeno.yaml or types/, and saves the file.`,
     ),
   );
   return parts;
@@ -595,7 +595,7 @@ export function keyPrefix(heading: string, name: string): string {
  * Create data set (ADR 0127), on a heading of a document without a type, as a section or as the
  * block at the cursor: the headings at its
  * level become records, with a key before each title. It asks for the name and the prefix, says
- * what it will do in `stanza.yaml` and in the document, and refuses a name that is taken. Not in a
+ * what it will do in `keimeno.yaml` and in the document, and refuses a name that is taken. Not in a
  * document with a heading whose sections are records (ADR 0176), which a type would refuse.
  */
 export function createDataSetSection(
@@ -622,7 +622,7 @@ export function createDataSetSection(
   const said = el('p', 'muted');
   const go = button(
     'Add properties to these sections',
-    'Set up a type for these sections in a file of its own and in stanza.yaml, and save them',
+    'Set up a type for these sections in a file of its own and in keimeno.yaml, and save them',
     () => {
       create({ name: name.value.trim(), level, prefix: prefix.value.trim() });
     },
@@ -649,7 +649,7 @@ export function createDataSetSection(
         ? ''
         : `, and gives ${count(plan.keys.length, 'heading')} an ID, from ${plan.keys[0] ?? ''}`;
     said.textContent =
-      `Sets up the type ${wanted} in types/${wanted}.yaml, and its sections and set in stanza.yaml, and saves them. ` +
+      `Sets up the type ${wanted} in types/${wanted}.yaml, and its sections and set in keimeno.yaml, and saves them. ` +
       `In this document, sets its type to ${wanted}${given}. ` +
       `${count(plan.headings, 'section')} at level ${String(level)} get properties.`;
   };
@@ -687,7 +687,7 @@ export function ownData(
 /**
  * Set column types (ADR 0145), for a table without a type: the plan of the table as data, to be
  * changed before anything is written. A type for each column, and whether it is required; the
- * name; and which column is the ID, or Stanza's own, hidden. Says what it writes to `stanza.yaml`.
+ * name; and which column is the ID, or Stanza's own, hidden. Says what it writes to `keimeno.yaml`.
  * A record type of the project whose fields the headers name is offered first, in place of a new
  * one: then only a set is written.
  */
@@ -847,7 +847,7 @@ export function tableSetUpSection(
     useProblem.hidden = bad === undefined;
     use.disabled = bad !== undefined;
     ownRow.hidden = !asked || goes.value !== '';
-    useSaid.textContent = `The headers are the properties of ${type.label}, which the project has. The rows are in the set ${set.name}${set.written ? `, which the table names with set="${set.name}"` : ''}; nothing is written to stanza.yaml.`;
+    useSaid.textContent = `The headers are the properties of ${type.label}, which the project has. The rows are in the set ${set.name}${set.written ? `, which the table names with set="${set.name}"` : ''}; nothing is written to keimeno.yaml.`;
   };
   goes.addEventListener('change', explain);
   ownName.addEventListener('input', explain);

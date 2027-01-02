@@ -263,7 +263,7 @@ function fire(document: FakeDocument | undefined = world.document, reason?: numb
 
 /**
  * The person saves the document, which VS Code tells the extension about; or, given its path,
- * another file of the project, such as `stanza.yaml`, whose text is then the file's.
+ * another file of the project, such as `keimeno.yaml`, whose text is then the file's.
  */
 export function saveDocument(path?: string): void {
   const document: FakeDocument | undefined =
@@ -581,6 +581,10 @@ export function createFakeVscode(): Record<string, unknown> {
         return {
           activeTabGroup: { activeTab: world.activeTab },
           all: [{ tabs: world.openTabs }],
+          close: (tabs: readonly unknown[]) => {
+            world.openTabs = world.openTabs.filter((tab) => !tabs.includes(tab));
+            return Promise.resolve(true);
+          },
           onDidChangeTabs: (listener: () => void) => {
             world.tabListeners.push(listener);
             return disposable(() => undefined);

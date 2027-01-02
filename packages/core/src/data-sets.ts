@@ -23,7 +23,7 @@ export interface CsvReadOptions {
 
 export const DEFAULT_CSV_READ: CsvReadOptions = { delimiter: ',', decimal: '.' };
 
-/** An entry of the catalogue, `data` in `stanza.yaml`, as written. */
+/** An entry of the catalogue, `data` in `keimeno.yaml`, as written. */
 export interface DataSetEntry {
   readonly name: string;
   /**

@@ -10,11 +10,11 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'Project'
 stylesheet: 'styles/default.yaml'
 `;
-const STYLESHEET = `stanza-format: 1
+const STYLESHEET = `keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: {}
@@ -29,18 +29,18 @@ paragraph-styles:
 table-styles:
   table: {}
 `;
-const FRONT = '---\nstanza-format: 1\ntitle: "T"\n---\n\n';
-const GOOD = `${FRONT}<!-- stanza: #k7m2q9x4zb -->\n# One\n\nSome text.\n`;
-const BAD = `${FRONT}<!-- stanza: .missing -->\nText\n`;
+const FRONT = '---\nkeimeno-format: 1\ntitle: "T"\n---\n\n';
+const GOOD = `${FRONT}<!-- keimeno: #k7m2q9x4zb -->\n# One\n\nSome text.\n`;
+const BAD = `${FRONT}<!-- keimeno: .missing -->\nText\n`;
 
-const DOCUMENT = '/w/p/documents/one.stanza.md';
+const DOCUMENT = '/w/p/documents/one.k.md';
 const OUTPUT = '/w/p/build/documents/one.docx';
 const log = { appendLine: () => undefined } as unknown as vscode.OutputChannel;
 
 function open(openText = GOOD, project = true): void {
   reset(
     {
-      ...(project ? { '/w/p/stanza.yaml': PROJECT, '/w/p/styles/default.yaml': STYLESHEET } : {}),
+      ...(project ? { '/w/p/keimeno.yaml': PROJECT, '/w/p/styles/default.yaml': STYLESHEET } : {}),
       [DOCUMENT]: GOOD,
     },
     DOCUMENT,

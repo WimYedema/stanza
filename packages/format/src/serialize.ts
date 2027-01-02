@@ -34,7 +34,7 @@ type Context = 'paragraph' | 'heading' | 'cell';
 export function serializeDocument(document: Document): string {
   const normalized = normalizeDocument(document);
   const lines = serializeFrontMatter(normalized.meta, documentFormatVersion(normalized));
-  // The tables of a terms document are always a `stanza-table` (ADR 0159).
+  // The tables of a terms document are always a `keimeno-table` (ADR 0159).
   const tables: TableForm = holdsTerms(normalized.meta) ? 'blocks' : 'content';
   const body = serializeBlocks(normalized.blocks, () => true, tables);
   if (body.length > 0) lines.push('', ...body);
@@ -60,7 +60,7 @@ export function documentFormatVersion(document: Document): number {
 
 /**
  * How a table is written: from its content, a pipe table when every cell is plain text (ADR 0048),
- * or always as a `stanza-table`, as in a terms document (ADR 0159).
+ * or always as a `keimeno-table`, as in a terms document (ADR 0159).
  */
 type TableForm = 'content' | 'blocks';
 
@@ -179,7 +179,7 @@ function serializeBlockContent(
     case 'code':
       return fence(block.text, block.language ?? '');
     case 'stanza':
-      return fence(block.text, `stanza-${block.kind}`);
+      return fence(block.text, `keimeno-${block.kind}`);
     case 'break':
       // A break between parts (ADR 0117), written one way whichever way it was read.
       return ['***'];
@@ -238,7 +238,7 @@ const isPlain = (table: Table): boolean =>
 
 /**
  * A pipe table when every cell is plain text, which GitHub shows as a table; otherwise a
- * `stanza-table` block (ADR 0048). The form follows from the content alone.
+ * `keimeno-table` block (ADR 0048). The form follows from the content alone.
  */
 function serializeTable(table: Table, form: TableForm): string[] {
   return form === 'content' && isPlain(table)
@@ -256,7 +256,7 @@ function serializePipeTable(table: Table): string[] {
   ];
 }
 
-/** The Markdown of what a cell holds, as a `stanza-table` writes it without its indentation. */
+/** The Markdown of what a cell holds, as a `keimeno-table` writes it without its indentation. */
 export function serializeCellMarkdown(cell: TableCell): string {
   return serializeBlocks(cell.blocks, itemBlank).join('\n');
 }
@@ -276,7 +276,7 @@ function serializeStanzaTable(table: Table): string[] {
       });
     });
   }
-  return fence(lines.join('\n'), 'stanza-table');
+  return fence(lines.join('\n'), 'keimeno-table');
 }
 
 function fence(text: string, info: string): string[] {
@@ -328,7 +328,7 @@ function closer(mark: Mark, html: boolean): string {
   }
 }
 
-/** What a reference with computed text names, after `stanza:` (ADRs 0102, 0178). */
+/** What a reference with computed text names, after `keimeno:` (ADRs 0102, 0178). */
 const atomOf = (run: Exclude<Inline, { type: 'text' }>): string =>
   run.type === 'number' ? `number:${run.target}` : propertyAtom(run);
 
@@ -390,8 +390,8 @@ function renderInlines(runs: readonly Inline[], context: Context, html: boolean)
       stack.push(mark);
     }
     if (run.type !== 'text') {
-      // `![label](stanza:number:id)`, in the notation of ADR 0081 (ADR 0102).
-      out += `![${escapeText(run.label, context, false, true)}](stanza:${atomOf(run)})`;
+      // `![label](keimeno:number:id)`, in the notation of ADR 0081 (ADR 0102).
+      out += `![${escapeText(run.label, context, false, true)}](keimeno:${atomOf(run)})`;
       continue;
     }
     out += run.marks.some((mark) => mark.type === 'code')

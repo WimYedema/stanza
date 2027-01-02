@@ -5,7 +5,7 @@ import { addTitleBlock, parseStylesheet, setBlock } from '@stanza/format';
 import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { createCoverEditor, heightText, parseHeight, type CoverEditor } from './cover.js';
 
-const BASE = `stanza-format: 1
+const BASE = `keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: {}
@@ -36,7 +36,7 @@ const ROWS = `${BASE}    cover:
           valign: bottom
           content:
             - style: cover-title
-              text: '[Untitled](stanza:title)'
+              text: '[Untitled](keimeno:title)'
         - height: 1fr
 `;
 
@@ -59,7 +59,7 @@ const GRID = `${BASE}    cover:
           valign: bottom
           content:
             - style: cover-title
-              text: '[Untitled](stanza:title)'
+              text: '[Untitled](keimeno:title)'
 `;
 
 let text = BASE;
@@ -167,7 +167,7 @@ describe('the cover editor', () => {
     applyLast();
     const input = editor.element.querySelector<HTMLInputElement>('.cover-entry input');
     if (input === null) throw new Error('No text.');
-    change(input, 'By [](stanza:authors)');
+    change(input, 'By [](keimeno:authors)');
     applyLast();
     const cover = templateOf(stylesheetOf(text)).cover;
     expect(cover?.kind === 'list' && cover.entries[0]).toEqual({
@@ -284,8 +284,8 @@ describe('the cover editor', () => {
   it('sets and clears the background of a row from the color tokens (ADR 0093)', () => {
     show(
       ROWS.replace(
-        'stanza-format: 1\n',
-        "stanza-format: 1\ntokens:\n  colors:\n    band: '#17607F'\n",
+        'keimeno-format: 1\n',
+        "keimeno-format: 1\ntokens:\n  colors:\n    band: '#17607F'\n",
       ),
     );
     const background = [

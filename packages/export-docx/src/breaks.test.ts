@@ -16,7 +16,7 @@ async function partsOf(
   body: string,
   sheet = stylesheet,
 ): Promise<{ document: string; styles: string }> {
-  const parsed = parseDocument(`---\nstanza-format: 1\n---\n\n${body}\n`);
+  const parsed = parseDocument(`---\nkeimeno-format: 1\n---\n\n${body}\n`);
   expect(parsed.diagnostics).toEqual([]);
   const result = await exportDocx(parsed.document, sheet, {
     timestamp: new Date('2026-03-04T05:06:07Z'),
@@ -60,7 +60,7 @@ describe('breaks in DOCX (ADR 0117)', () => {
     const sheet = parseStylesheet(
       `${source}\nbreak-styles:\n  scene:\n    label: Scene break\n    paragraph-style: code\n    rule: { width: 1, color: ${firstColorToken(source)} }\n`,
     ).stylesheet;
-    const { document, styles } = await partsOf('A\n\n<!-- stanza: .scene -->\n***\n\nB', sheet);
+    const { document, styles } = await partsOf('A\n\n<!-- keimeno: .scene -->\n***\n\nB', sheet);
     expect(paragraphs(document)).toEqual(['Normal: A', 'Scene: ', 'Normal: B']);
     const style = styleXml(styles, 'Scene');
     expect(style).toContain('<w:name w:val="Scene break"/>');

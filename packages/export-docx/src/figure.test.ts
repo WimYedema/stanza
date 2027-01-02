@@ -23,7 +23,7 @@ const PNG: ImageAsset = {
 
 function documentWith(annotation: string, image = '![A pump](../assets/pump.png)') {
   const parsed = parseDocument(
-    `---\nstanza-format: 2\n---\n\n<!-- stanza: #k7m2q9x4zb${annotation} -->\n${image}\n`,
+    `---\nkeimeno-format: 2\n---\n\n<!-- keimeno: #k7m2q9x4zb${annotation} -->\n${image}\n`,
   );
   expect(parsed.diagnostics).toEqual([]);
   return parsed.document;
@@ -33,7 +33,7 @@ async function exportFigure(annotation = '', images = new Map([['assets/pump.png
   return exportDocx(documentWith(annotation), stylesheet, {
     timestamp: TIMESTAMP,
     images,
-    documentPath: 'docs/report.stanza.md',
+    documentPath: 'docs/report.k.md',
   });
 }
 
@@ -46,7 +46,7 @@ describe('a figure in DOCX (ADR 0102)', () => {
     expect(result.diagnostics).toEqual([]);
     const xml = documentXml(result.bytes);
     expect(xml).toContain('<w:pStyle w:val="Figure"/>');
-    expect(xml).toContain('w:name="_stanza_k7m2q9x4zb"');
+    expect(xml).toContain('w:name="_keimeno_k7m2q9x4zb"');
     expect(xml).toContain('<wp:inline');
     expect(xml).not.toContain('<wp:anchor');
     expect(xml).toContain('descr="A pump"');
@@ -73,7 +73,7 @@ describe('a figure in DOCX (ADR 0102)', () => {
       {
         timestamp: TIMESTAMP,
         images: new Map([['assets/pump.png', PNG]]),
-        documentPath: 'docs/r.stanza.md',
+        documentPath: 'docs/r.k.md',
       },
     );
     const xml = documentXml(result.bytes);

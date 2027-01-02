@@ -189,7 +189,7 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
         const token = SLOT_TOKENS.find((candidate) => candidate === insert.value);
         insert.value = '';
         if (token === undefined) return;
-        const link = `[${PLACEHOLDER_LABEL[token] ?? ''}](stanza:${token})`;
+        const link = `[${PLACEHOLDER_LABEL[token] ?? ''}](keimeno:${token})`;
         const start = input.selectionStart ?? input.value.length;
         const end = input.selectionEnd ?? start;
         input.value = input.value.slice(0, start) + link + input.value.slice(end);
@@ -256,7 +256,7 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
     const hint = el(
       'p',
       'hint',
-      'Values the program fills in are written as links, such as [](stanza:title). Empty all three slots to leave the line blank.',
+      'Values the program fills in are written as links, such as [](keimeno:title). Empty all three slots to leave the line blank.',
     );
     updates.push((template) => {
       const isGrid = template[band]?.grid !== undefined;

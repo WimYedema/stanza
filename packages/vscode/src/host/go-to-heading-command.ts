@@ -19,7 +19,7 @@ export function registerGoToHeading(
   return vscode.commands.registerCommand(GO_TO_HEADING_COMMAND, async () => {
     const file = activeFile();
     if (file === undefined || !file.path.endsWith(DOCUMENT_SUFFIX)) {
-      void vscode.window.showErrorMessage('Stanza: open a Stanza document (.stanza.md) first.');
+      void vscode.window.showErrorMessage('Stanza: open a Stanza document (.k.md) first.');
       return;
     }
     // The text as it is in the editor, saved or not.

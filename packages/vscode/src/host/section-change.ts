@@ -14,7 +14,7 @@ import type {
 
 /**
  * A change of the rule of a section of a document type in the data editor (ADR 0114): the rule as
- * the inspector proposes it, written as `stanza.yaml` declares a section (ADR 0109), and what the
+ * the inspector proposes it, written as `keimeno.yaml` declares a section (ADR 0109), and what the
  * change does to the documents of the type before it is kept.
  */
 
@@ -25,7 +25,7 @@ function contentItem(content: SectionContentView): DataValue {
 }
 
 /**
- * The declaration of a section, as `stanza.yaml` writes it: the level only when it is not 2,
+ * The declaration of a section, as `keimeno.yaml` writes it: the level only when it is not 2,
  * `required` only when it is not, and the content as one item or a list.
  */
 export function sectionDeclaration(draft: SectionDraft): Record<string, DataValue> {
@@ -64,7 +64,7 @@ export function changedDocumentType(
   return { ...type, sections };
 }
 
-/** The edit of `stanza.yaml` that makes the change to the section at `index`. */
+/** The edit of `keimeno.yaml` that makes the change to the section at `index`. */
 export function sectionSteps(type: DocumentType, index: number, change: SectionChange): DataStep[] {
   const part = { part: 'section', documentType: type.name, index } as const;
   switch (change.kind) {
@@ -80,7 +80,7 @@ export function sectionSteps(type: DocumentType, index: number, change: SectionC
 /**
  * What the change does: the documents of the type that would no longer fit, with the problems
  * they would have, and those that would come to fit; and why it cannot be kept, when it would make
- * `stanza.yaml` invalid.
+ * `keimeno.yaml` invalid.
  */
 export function sectionEffect(
   files: ProjectFiles,

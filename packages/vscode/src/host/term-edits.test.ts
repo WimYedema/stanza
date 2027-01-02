@@ -6,13 +6,13 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const text = (body: string) => `---\nstanza-format: 1\ntitle: "Report"\n---\n\n${body}\n`;
+const text = (body: string) => `---\nkeimeno-format: 1\ntitle: "Report"\n---\n\n${body}\n`;
 
 describe('the Undo of Define term (ADR 0159)', () => {
   it('takes the reference to the term off and keeps its text', () => {
-    const href = 'terms.stanza.md#tm1a2b3c4d/weir';
-    expect(withoutLinks(text(`A [weir](${href}) and a [pump](other.stanza.md).`), href)).toBe(
-      text('A weir and a [pump](other.stanza.md).'),
+    const href = 'terms.k.md#tm1a2b3c4d/weir';
+    expect(withoutLinks(text(`A [weir](${href}) and a [pump](other.k.md).`), href)).toBe(
+      text('A weir and a [pump](other.k.md).'),
     );
   });
 

@@ -1,16 +1,20 @@
 /**
- * Files from before Phrase was renamed to Stanza (ADR 0083). They are not read as documents,
- * project files or stylesheets: they get the `legacy-format` diagnostic, and `stanza migrate`
- * rewrites them with the functions here. Nothing else may use the old names.
+ * Files from before the format was named Keimeno: those of Phrase (ADR 0083) and those of Stanza
+ * (ADR 0208). They are not read as documents, project files or stylesheets: they get the
+ * `legacy-format` diagnostic, and `stanza migrate` rewrites them with the functions here. Nothing
+ * else may use the old names.
  */
 
-/** The front matter and YAML key of the old files. */
-export const LEGACY_FORMAT_KEY = 'phrase-format';
+/** The names the format had, the latest first. */
+const OLD = '(?:stanza|phrase)';
+
+/** The front matter and YAML keys of the old files. */
+export const LEGACY_FORMAT_KEYS: readonly string[] = ['stanza-format', 'phrase-format'];
 
 export const LEGACY_FORMAT_CODE = 'legacy-format';
 
 export const LEGACY_FORMAT_MESSAGE =
-  'The file is from before Phrase was renamed to Stanza. Run "stanza migrate" on its project (ADR 0083).';
+  'The file is from before the file format was renamed to Keimeno. Run "stanza migrate" on its project, or "Stanza: Migrate Project" in VS Code (ADR 0208).';
 
 /** The result of rewriting one file: the new text and how many places changed. */
 export interface LegacyRewrite {
@@ -18,14 +22,24 @@ export interface LegacyRewrite {
   readonly changes: number;
 }
 
-const FORMAT_LINE = /^phrase-format(\s*:)/;
-const ANNOTATION = /^(\s*<!--\s*)phrase:(.*-->\s*)$/;
+const FORMAT_LINE = new RegExp(`^${OLD}-format(\\s*:)`);
+const ANNOTATION = new RegExp(`^(\\s*<!--\\s*)${OLD}:(.*-->\\s*)$`);
+const OLD_FENCE = new RegExp(`^${OLD}-`);
 const FENCE = /^(\s{0,3})(`{3,}|~{3,})(.*)$/;
 /** A link destination that names a document file, with an optional fragment and title. */
-const DOCUMENT_LINK = /\]\(([^()\s]*?)\.phrase\.md((?:#[^()\s]*)?(?:\s+"[^"]*")?)\)/g;
-/** A slot or metadata link, `[label](phrase:token)`. */
-const TOKEN_LINK = /\]\(phrase:/g;
-const LINK_DEFINITION = /^(\s{0,3}\[[^\]]+\]:\s*)(\S*?)\.phrase\.md(#\S*)?(\s|$)/;
+const DOCUMENT_LINK = new RegExp(
+  `\\]\\(([^()\\s]*?)\\.${OLD}\\.md((?:#[^()\\s]*)?(?:\\s+"[^"]*")?)\\)`,
+  'g',
+);
+/** The same in angle brackets, which a path with spaces needs. */
+const BRACKETED_LINK = new RegExp(`\\]\\(<([^<>]*?)\\.${OLD}\\.md(#[^<>]*)?>`, 'g');
+/** A slot or metadata link, `[label](stanza:token)`. */
+const TOKEN_LINK = new RegExp(`\\]\\(${OLD}:`, 'g');
+const LINK_DEFINITION = new RegExp(
+  `^(\\s{0,3}\\[[^\\]]+\\]:\\s*)(\\S*?)\\.${OLD}\\.md(#\\S*)?(\\s|$)`,
+);
+/** The document that a review document is of, in its front matter. */
+const REVIEWS_LINE = new RegExp(`^(reviews\\s*:.*)\\.${OLD}\\.md\\b`);
 
 /** Applies `rewrite` to the parts of a line outside inline code spans. */
 function outsideCode(line: string, rewrite: (part: string) => string): string {
@@ -49,25 +63,28 @@ function rewriteLinks(line: string, count: () => void): string {
   if (definition !== null) {
     count();
     const [whole, lead = '', path = '', fragment = '', end = ''] = definition;
-    return `${lead}${path}.stanza.md${fragment}${end}${line.slice(whole.length)}`;
+    return `${lead}${path}.k.md${fragment}${end}${line.slice(whole.length)}`;
   }
   return outsideCode(line, (part) =>
     part
       .replace(DOCUMENT_LINK, (_whole, path: string, rest: string) => {
         count();
-        return `](${path}.stanza.md${rest})`;
+        return `](${path}.k.md${rest})`;
+      })
+      .replace(BRACKETED_LINK, (_whole, path: string, fragment = '') => {
+        count();
+        return `](<${path}.k.md${String(fragment)}>`;
       })
       .replace(TOKEN_LINK, () => {
         count();
-        return '](stanza:';
+        return '](keimeno:';
       }),
   );
 }
 
 /**
- * Rewrites a Phrase document as a Stanza document: the format key in the front matter, block
- * annotations, the names of semantic fences, and links to `.phrase.md` files or `phrase:`
- * tokens. Ordinary code fences and inline code are left as they are, so examples of the old
+ * Rewrites a document of Stanza or Phrase as a Keimeno document: the format key in the front matter,
+ * block annotations, the names of semantic fences, and links to old document files or tokens. Ordinary code fences and inline code are left as they are, so examples of the old
  * syntax stay intact. IDs and everything else are unchanged.
  */
 export function migrateLegacyDocument(source: string): LegacyRewrite {
@@ -85,7 +102,10 @@ export function migrateLegacyDocument(source: string): LegacyRewrite {
         break;
       }
       if (FORMAT_LINE.test(line)) {
-        lines[index] = line.replace(FORMAT_LINE, 'stanza-format$1');
+        lines[index] = line.replace(FORMAT_LINE, 'keimeno-format$1');
+        count();
+      } else if (REVIEWS_LINE.test(line)) {
+        lines[index] = line.replace(REVIEWS_LINE, '$1.k.md');
         count();
       }
     }
@@ -106,9 +126,9 @@ export function migrateLegacyDocument(source: string): LegacyRewrite {
     }
     if (opening !== null) {
       const [, indent = '', marker = '', info = ''] = opening;
-      const semantic = info.startsWith('phrase-');
+      const semantic = OLD_FENCE.test(info);
       if (semantic) {
-        lines[index] = `${indent}${marker}stanza-${info.slice('phrase-'.length)}`;
+        lines[index] = `${indent}${marker}keimeno-${info.replace(OLD_FENCE, '')}`;
         count();
       }
       fence = { marker, semantic };
@@ -124,29 +144,37 @@ function rewriteBodyLine(line: string, count: () => void): string {
   const annotation = ANNOTATION.exec(line);
   if (annotation === null) return rewriteLinks(line, count);
   count();
-  return `${annotation[1] ?? ''}stanza:${annotation[2] ?? ''}`;
+  return `${annotation[1] ?? ''}keimeno:${annotation[2] ?? ''}`;
 }
 
+/** Whether a YAML file has the format key of an old file. */
+export function isLegacyYaml(source: string): boolean {
+  return source.split('\n').some((line) => FORMAT_LINE.test(line));
+}
+
+const YAML_TOKEN = new RegExp(`\\(${OLD}:`, 'g');
+const YAML_PATH = new RegExp(`\\.${OLD}\\.md\\b`, 'g');
+
 /**
- * Rewrites a Phrase project file or stylesheet: the top-level format key, `phrase:` token links
- * in slots, and `.phrase.md` paths, such as those of the document list. Comments and layout stay.
+ * Rewrites an old project file, stylesheet, type or baseline: the top-level format key, token links
+ * in slots, and paths of documents, such as those of the document list. Comments and layout stay.
  */
 export function migrateLegacyYaml(source: string): LegacyRewrite {
   let changes = 0;
   const lines = source.split('\n').map((line) => {
     let next = line;
     if (FORMAT_LINE.test(next)) {
-      next = next.replace(FORMAT_LINE, 'stanza-format$1');
+      next = next.replace(FORMAT_LINE, 'keimeno-format$1');
       changes += 1;
     }
     return next
-      .replace(/\(phrase:/g, () => {
+      .replace(YAML_TOKEN, () => {
         changes += 1;
-        return '(stanza:';
+        return '(keimeno:';
       })
-      .replace(/\.phrase\.md\b/g, () => {
+      .replace(YAML_PATH, () => {
         changes += 1;
-        return '.stanza.md';
+        return '.k.md';
       });
   });
   return { text: lines.join('\n'), changes };

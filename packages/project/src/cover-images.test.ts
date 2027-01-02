@@ -13,15 +13,15 @@ function png(width: number, height: number): Uint8Array {
   return bytes;
 }
 
-const PROJECT = "stanza-format: 1\ntitle: 'P'\nstylesheet: 'styles.yaml'\n";
+const PROJECT = "keimeno-format: 1\ntitle: 'P'\nstylesheet: 'styles.yaml'\n";
 
 /** A stylesheet whose default page template has the given cover, indented as its value. */
 const styles = (cover: string): string =>
-  `stanza-format: 1\n${RESERVED_TOKENS}\n${RESERVED_STYLES}\ntable-styles:\n  table: { header-row: { bold: true } }\npage-templates:\n  page:\n    cover:\n${cover}\n`;
+  `keimeno-format: 1\n${RESERVED_TOKENS}\n${RESERVED_STYLES}\ntable-styles:\n  table: { header-row: { bold: true } }\npage-templates:\n  page:\n    cover:\n${cover}\n`;
 
 async function load(cover: string, binary: Record<string, Uint8Array>) {
   const storage = memoryStorage(
-    { 'stanza.yaml': PROJECT, 'styles.yaml': styles(cover) },
+    { 'keimeno.yaml': PROJECT, 'styles.yaml': styles(cover) },
     [],
     binary,
   );
@@ -177,7 +177,7 @@ describe('the images of a cover', () => {
   it('reads the images of a title block, which may be as wide as the body text', async () => {
     const storage = memoryStorage(
       {
-        'stanza.yaml': PROJECT,
+        'keimeno.yaml': PROJECT,
         'styles.yaml': styles('      - text: x').replace(
           '    cover:\n      - text: x\n',
           '    title-block:\n      - { image: assets/mark.png, width: 500 }\n',

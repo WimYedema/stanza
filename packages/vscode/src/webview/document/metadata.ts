@@ -320,12 +320,12 @@ export function createMetadataPanel(
     if (Object.keys(draft).length === 0)
       own.append(el('p', undefined, 'No explicit document values.'));
     const inheritedValues = section('Inherited values');
-    inheritedValues.append(el('small', 'metadata-origin', 'From stanza.yaml defaults'));
+    inheritedValues.append(el('small', 'metadata-origin', 'From keimeno.yaml defaults'));
     for (const [name, value] of Object.entries(defaults)) {
       if (Object.hasOwn(draft, name)) continue;
       const property = row(name);
       const shown = el('div', 'metadata-value');
-      shown.title = 'From stanza.yaml defaults';
+      shown.title = 'From keimeno.yaml defaults';
       shown.append(showValue(value));
       property.append(
         shown,
@@ -405,7 +405,7 @@ export function createMetadataPanel(
     };
     system.append(
       drawn(
-        'stanza-format: 1',
+        'keimeno-format: 1',
         'Written by Stanza; it says which version of the format the file has.',
       ),
       drawn(

@@ -18,9 +18,9 @@ const answers: Readonly<Record<string, string | undefined>> = {
   'rev-parse --show-prefix': 'docs/\n',
   'rev-parse --verify HEAD': `${COMMIT}\n`,
   'ls-files -z --full-name -- .':
-    'docs/stanza.yaml\0docs/documents/a.stanza.md\0docs/documents/b.stanza.md\0',
+    'docs/keimeno.yaml\0docs/documents/a.k.md\0docs/documents/b.k.md\0',
   'status --porcelain=v1 -z --untracked-files=all -- .':
-    ' M docs/documents/b.stanza.md\0?? docs/documents/c.stanza.md\0',
+    ' M docs/documents/b.k.md\0?? docs/documents/c.k.md\0',
 };
 
 describe('gitRevisions', () => {
@@ -28,27 +28,27 @@ describe('gitRevisions', () => {
     const revisions = await gitRevisions(
       '/repo/docs',
       fakeGit(answers),
-    )(['documents/a.stanza.md', 'documents/b.stanza.md', 'documents/c.stanza.md']);
+    )(['documents/a.k.md', 'documents/b.k.md', 'documents/c.k.md']);
     expect(Object.fromEntries(revisions)).toEqual({
-      'documents/a.stanza.md': { commit: COMMIT, dirty: false },
-      'documents/b.stanza.md': { commit: COMMIT, dirty: true },
-      'documents/c.stanza.md': { commit: COMMIT, dirty: true },
+      'documents/a.k.md': { commit: COMMIT, dirty: false },
+      'documents/b.k.md': { commit: COMMIT, dirty: true },
+      'documents/c.k.md': { commit: COMMIT, dirty: true },
     });
   });
 
   it('gives nothing outside a repository or without a commit', async () => {
     const outside = { ...answers, 'rev-parse --show-prefix': undefined };
-    expect((await gitRevisions('/x', fakeGit(outside))(['a.stanza.md'])).size).toBe(0);
+    expect((await gitRevisions('/x', fakeGit(outside))(['a.k.md'])).size).toBe(0);
     const empty = { ...answers, 'rev-parse --verify HEAD': undefined };
-    expect((await gitRevisions('/x', fakeGit(empty))(['a.stanza.md'])).size).toBe(0);
+    expect((await gitRevisions('/x', fakeGit(empty))(['a.k.md'])).size).toBe(0);
   });
 });
 
 describe('changedPaths', () => {
   it('takes both paths of a rename', () => {
-    expect([...changedPaths('R  new.stanza.md\0old.stanza.md\0 M other.md\0')]).toEqual([
-      'new.stanza.md',
-      'old.stanza.md',
+    expect([...changedPaths('R  new.k.md\0old.k.md\0 M other.md\0')]).toEqual([
+      'new.k.md',
+      'old.k.md',
       'other.md',
     ]);
   });

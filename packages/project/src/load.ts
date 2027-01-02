@@ -36,7 +36,7 @@ import { loadFigureImages } from './figure-images.js';
 import { applyProjectChecks, checkOptions, readBaseline, type ProjectChecks } from './checks.js';
 import { hasErrors, inFile, type ProjectDiagnostic } from './diagnostics.js';
 import { DOCUMENT_SUFFIX, PROJECT_FILE, findDocuments, readText } from './files.js';
-import { LEGACY_PROJECT_FILE } from './migrate.js';
+import { LEGACY_PROJECT_FILES } from './migrate.js';
 import type { ProjectStorage } from './storage.js';
 import { checkCellStyles } from './cell-style-uses.js';
 import { parseProjectWithTypes } from './type-files.js';
@@ -369,24 +369,23 @@ export async function loadProject(
 }
 
 /**
- * A folder with `phrase.yaml` and no `stanza.yaml` is a project from before the rename (ADR
- * 0083): the unreadable project file becomes the `legacy-format` error, which names the fix.
+ * A folder with an old project file and no `keimeno.yaml` is a project from before the format was
+ * named Keimeno (ADR 0208): the unreadable project file becomes the `legacy-format` error, which
+ * names the fix.
  */
 async function explainLegacyProject(
   storage: ProjectStorage,
   diagnostics: ProjectDiagnostic[],
 ): Promise<void> {
-  try {
-    await storage.readText(LEGACY_PROJECT_FILE);
-  } catch {
-    return;
-  }
+  const files = await storage.list('').catch(() => []);
+  const legacy = LEGACY_PROJECT_FILES.find((name) => files.some((file) => file.name === name));
+  if (legacy === undefined) return;
   const index = diagnostics.findIndex(
     (d) => d.file === PROJECT_FILE && d.code === 'file-unreadable',
   );
   if (index === -1) return;
   diagnostics[index] = {
-    file: LEGACY_PROJECT_FILE,
+    file: legacy,
     severity: 'error',
     code: LEGACY_FORMAT_CODE,
     message: LEGACY_FORMAT_MESSAGE,

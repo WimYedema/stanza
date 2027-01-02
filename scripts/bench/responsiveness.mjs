@@ -1,7 +1,7 @@
 // Measures the budgets of ADR 0101 inside VS Code: cold and warm opens and the actions, for the
 // shortest, a typical and the longest document of a project.
 //
-//   node scripts/bench/responsiveness.mjs <document.stanza.md> [--code code] [--out file.json]
+//   node scripts/bench/responsiveness.mjs <document.k.md> [--code code] [--out file.json]
 //
 // Starts the installed `code` once, with a new profile and Stanza from packages/vscode (build it
 // first), on the project of the document. STANZA_MEASURE_RESULTS makes Stanza run "Stanza: Measure
@@ -34,7 +34,7 @@ for (let i = 0; i < argv.length; i++) {
 }
 if (document === undefined || !existsSync(document)) {
   console.error(
-    'Usage: node scripts/bench/responsiveness.mjs <document.stanza.md> [--code code] [--out file.json]',
+    'Usage: node scripts/bench/responsiveness.mjs <document.k.md> [--code code] [--out file.json]',
   );
   process.exit(2);
 }

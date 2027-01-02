@@ -5,7 +5,7 @@ import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { entriesOf, type Entry } from './families.js';
 import { createPagePanel, type PagePanel } from './pages.js';
 
-const stylesheet = parseStylesheet(`stanza-format: 1
+const stylesheet = parseStylesheet(`keimeno-format: 1
 paragraph-styles:
   body: {}
   header-footer:
@@ -16,8 +16,8 @@ page-templates:
     margins: { top: 54, right: 90 }
     header:
       style: header-footer
-      left: '[](stanza:title)'
-      right: 'Page [1](stanza:page) of [1](stanza:pages)'
+      left: '[](keimeno:title)'
+      right: 'Page [1](keimeno:page) of [1](keimeno:pages)'
   plain:
     size: Letter
 `).stylesheet;
@@ -99,11 +99,11 @@ describe('the page panel', () => {
     expect(layout.value).toBe('page');
     change(layout, 'plain');
     expect(selectOf('Page', 'Size').value).toBe('Letter');
-    panel.setDocumentLayout('page', 'memo.stanza.md');
+    panel.setDocumentLayout('page', 'memo.k.md');
     expect(layout.value).toBe('page');
-    expect(root.querySelector('.layout-box')?.textContent).toContain('memo.stanza.md uses it.');
+    expect(root.querySelector('.layout-box')?.textContent).toContain('memo.k.md uses it.');
     change(layout, 'plain');
-    expect(root.querySelector('.layout-box')?.textContent).not.toContain('memo.stanza.md');
+    expect(root.querySelector('.layout-box')?.textContent).not.toContain('memo.k.md');
   });
 
   it('shows the checks of the layout in hand, and not those of another (B-480)', () => {
@@ -130,9 +130,9 @@ describe('the page panel', () => {
     expect(inputOf('Margins', 'Top').value).toBe('54');
     expect(inputOf('Margins', 'Left').value).toBe('72');
     expect(selectOf('Header', 'Style').value).toBe('header-footer');
-    expect(inputOf('Header', 'Left').value).toBe('[](stanza:title)');
+    expect(inputOf('Header', 'Left').value).toBe('[](keimeno:title)');
     expect(inputOf('Header', 'Center').value).toBe('');
-    expect(inputOf('Header', 'Right').value).toBe('Page [1](stanza:page) of [1](stanza:pages)');
+    expect(inputOf('Header', 'Right').value).toBe('Page [1](keimeno:page) of [1](keimeno:pages)');
     const layout = root.querySelector<HTMLSelectElement>('.layout-box select');
     if (layout === null) throw new Error('No layout.');
     change(layout, 'plain');
@@ -200,13 +200,13 @@ describe('the page panel', () => {
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: ['page-templates', 'page', 'footer', 'right'],
-      value: 'Page [1](stanza:page) of',
+      value: 'Page [1](keimeno:page) of',
     });
     change(selectOf('Footer', 'Left'), 'title');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: ['page-templates', 'page', 'footer', 'left'],
-      value: '[](stanza:title)',
+      value: '[](keimeno:title)',
     });
   });
 
@@ -235,7 +235,7 @@ describe('the page panel', () => {
   });
 
   it('asks before a header grid becomes slots, which cannot hold its areas (ADR 0096)', () => {
-    const withGrid = parseStylesheet(`stanza-format: 1
+    const withGrid = parseStylesheet(`keimeno-format: 1
 paragraph-styles:
   body: {}
 page-templates:

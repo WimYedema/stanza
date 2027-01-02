@@ -66,9 +66,9 @@ const codes = (s: RecordSet) =>
 describe('parseDataSource', () => {
   it('reads a file and a table of a document', () => {
     expect(parseDataSource('data/regions.csv')).toEqual({ kind: 'file', path: 'data/regions.csv' });
-    expect(parseDataSource('documents/risks.stanza.md#rk7c2m9x4a')).toEqual({
+    expect(parseDataSource('documents/risks.k.md#rk7c2m9x4a')).toEqual({
       kind: 'table',
-      document: 'documents/risks.stanza.md',
+      document: 'documents/risks.k.md',
       id: 'rk7c2m9x4a',
     });
   });
@@ -76,7 +76,7 @@ describe('parseDataSource', () => {
   it('refuses paths out of the project and IDs that are no IDs', () => {
     expect(parseDataSource('../x.csv')).toBeUndefined();
     expect(parseDataSource('/x.csv')).toBeUndefined();
-    expect(parseDataSource('a.stanza.md#table-1')).toBeUndefined();
+    expect(parseDataSource('a.k.md#table-1')).toBeUndefined();
     expect(parseDataSource('')).toBeUndefined();
   });
 });
@@ -108,7 +108,7 @@ describe('validateCatalogue', () => {
   it('accepts files with a type and tables without one', () => {
     expect(
       check(
-        { name: 'risks', source: 'risks.stanza.md#rk7c2m9x4a' },
+        { name: 'risks', source: 'risks.k.md#rk7c2m9x4a' },
         { name: 'regions', source: 'data/regions.csv', type: 'region', read: { delimiter: ';' } },
       ),
     ).toEqual([]);
@@ -117,11 +117,11 @@ describe('validateCatalogue', () => {
   it('reports bad names, sources and types', () => {
     expect(
       check(
-        { name: 'Risks', source: 'risks.stanza.md#rk7c2m9x4a' },
+        { name: 'Risks', source: 'risks.k.md#rk7c2m9x4a' },
         { name: 'a', source: '../a.csv', type: 'region' },
         { name: 'b', source: 'b.csv', type: 'nothing' },
         { name: 'c', source: 'c.csv' },
-        { name: 'd', source: 'd.stanza.md#rk7c2m9x4a', read: { decimal: ',' } },
+        { name: 'd', source: 'd.k.md#rk7c2m9x4a', read: { decimal: ',' } },
       ),
     ).toEqual([
       ['invalid-data-set', 'data.Risks'],
@@ -137,7 +137,7 @@ describe('validateCatalogue', () => {
       check(
         { name: 'a', source: 'data/a.yaml', type: 'region', owned: true },
         { name: 'b', source: 'data/b.csv', type: 'region', owned: false, read: { decimal: ',' } },
-        { name: 'c', source: 'c.stanza.md#rk7c2m9x4a', owned: true },
+        { name: 'c', source: 'c.k.md#rk7c2m9x4a', owned: true },
         { name: 'd', source: 'data/d.csv', type: 'region', owned: true, read: { delimiter: ';' } },
         { name: 'e', source: 'data/e.json', type: 'region', owned: true, records: 'items' },
       ),

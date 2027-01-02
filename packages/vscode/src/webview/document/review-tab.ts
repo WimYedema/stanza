@@ -37,7 +37,7 @@ export function stackTops(
 
 /** The name of a review document as the tab shows it: its file name without the extension. */
 export const reviewName = (path: string): string =>
-  (path.split('/').at(-1) ?? path).replace(/\.stanza\.md$/, '');
+  (path.split('/').at(-1) ?? path).replace(/\.k\.md$/, '');
 
 /** The quote of a thread as one line, with the ellipsis between the ends of a long one. */
 const quoteLine = (quote: ReviewThreadView['quote']): string =>

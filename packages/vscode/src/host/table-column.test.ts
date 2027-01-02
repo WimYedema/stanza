@@ -5,11 +5,11 @@ import type { LoadedProject } from '@stanza/project';
 import { newColumnProperty, otherUsesOfType, withColumn } from './table-column.js';
 
 const TEXT = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Pumps"
 ---
 
-<!-- stanza: #aaaaaaaaa1 type="pump" -->
+<!-- keimeno: #aaaaaaaaa1 type="pump" -->
 | Name | Flow | key |
 | --- | --- | --- |
 | P1 | 4 | k1 |
@@ -70,20 +70,20 @@ describe('+ Column on a table of data (ADR 0160)', () => {
     const loaded = (documents: number, data: readonly object[] = []): LoadedProject =>
       ({
         documents: [
-          { path: 'documents/pumps.stanza.md', document },
+          { path: 'documents/pumps.k.md', document },
           ...Array.from({ length: documents }, (_, at) => ({
-            path: `documents/other-${String(at)}.stanza.md`,
+            path: `documents/other-${String(at)}.k.md`,
             document,
           })),
         ],
         settings: { recordTypes: [PUMP], data },
       }) as unknown as LoadedProject;
-    const own = { path: 'documents/pumps.stanza.md', document, table: 'aaaaaaaaa1' };
+    const own = { path: 'documents/pumps.k.md', document, table: 'aaaaaaaaa1' };
     expect(otherUsesOfType(loaded(0), 'pump', own)).toBe(0);
     expect(otherUsesOfType(loaded(2), 'pump', own)).toBe(2);
     // The entry ADR 0145 wrote for the table itself is no other use; a file of data is.
     const entries = [
-      { name: 'pump', type: 'pump', source: 'documents/pumps.stanza.md#aaaaaaaaa1' },
+      { name: 'pump', type: 'pump', source: 'documents/pumps.k.md#aaaaaaaaa1' },
       { name: 'spares', type: 'pump', source: 'data/pumps.csv' },
     ];
     expect(otherUsesOfType(loaded(0, entries), 'pump', own)).toBe(1);

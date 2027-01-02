@@ -5,7 +5,7 @@ import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { entriesOf, type Entry } from './families.js';
 import { createThemePanel, placeText, type ThemePanel } from './theme.js';
 
-const stylesheet = parseStylesheet(`stanza-format: 1
+const stylesheet = parseStylesheet(`keimeno-format: 1
 tokens:
   colors:
     brand: '#2E75B6'

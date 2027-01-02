@@ -8,7 +8,7 @@ import {
 } from './edit-project-data.js';
 import { parseProject } from './project.js';
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'Register'
 stylesheet: 'styles/house.yaml'
 
@@ -114,7 +114,7 @@ describe('record types', () => {
   });
 
   it('makes `record-types` when the project has none', () => {
-    const source = 'stanza-format: 1\nstylesheet: house.yaml # the look\n';
+    const source = 'keimeno-format: 1\nstylesheet: house.yaml # the look\n';
     expect(
       edit(
         source,
@@ -676,7 +676,7 @@ describe('checks', () => {
   });
 
   it('adds a level, and makes `checks` when there is none', () => {
-    const source = 'stanza-format: 1\nstylesheet: house.yaml\n';
+    const source = 'keimeno-format: 1\nstylesheet: house.yaml\n';
     const first = edit(source, CHECK, { kind: 'add', value: 'off' });
     expect(first).toBe(`${source}checks:\n  missing-section: 'off'\n`);
     expect(
@@ -781,7 +781,7 @@ describe('the set of terms (ADR 0158)', () => {
 
   it('names a set with what a term needs', () => {
     const typed = editProjectData(
-      'stanza-format: 1\nstylesheet: house.yaml\nrecord-types:\n  t:\n    fields:\n      term: { type: text }\ndata:\n  words: { source: words.csv, type: t }\n',
+      'keimeno-format: 1\nstylesheet: house.yaml\nrecord-types:\n  t:\n    fields:\n      term: { type: text }\ndata:\n  words: { source: words.csv, type: t }\n',
       TERMS,
       { kind: 'add', value: 'words' },
     );

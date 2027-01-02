@@ -241,7 +241,11 @@ function recordTypeDetail(
     );
   } else {
     root.append(
-      el('p', 'muted', 'The fields of every document, metadata-fields, are edited in stanza.yaml.'),
+      el(
+        'p',
+        'muted',
+        'The fields of every document, metadata-fields, are edited in keimeno.yaml.',
+      ),
     );
   }
   root.append(el('h2', undefined, 'Used by'), ...usedBy(type, actions));

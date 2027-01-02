@@ -9,22 +9,22 @@ vi.mock('vscode', async () => {
 describe('pickDocuments', () => {
   it('takes the shortest, the median and the longest document by blocks', () => {
     const documents = [
-      { path: 'c.stanza.md', blocks: 30 },
-      { path: 'a.stanza.md', blocks: 3 },
-      { path: 'e.stanza.md', blocks: 3000 },
-      { path: 'b.stanza.md', blocks: 12 },
-      { path: 'd.stanza.md', blocks: 80 },
+      { path: 'c.k.md', blocks: 30 },
+      { path: 'a.k.md', blocks: 3 },
+      { path: 'e.k.md', blocks: 3000 },
+      { path: 'b.k.md', blocks: 12 },
+      { path: 'd.k.md', blocks: 80 },
     ];
     expect(pickDocuments(documents)).toEqual([
-      { label: 'short', path: 'a.stanza.md', blocks: 3 },
-      { label: 'typical', path: 'c.stanza.md', blocks: 30 },
-      { label: 'long', path: 'e.stanza.md', blocks: 3000 },
+      { label: 'short', path: 'a.k.md', blocks: 3 },
+      { label: 'typical', path: 'c.k.md', blocks: 30 },
+      { label: 'long', path: 'e.k.md', blocks: 3000 },
     ]);
   });
 
   it('measures a document once when the project has fewer than three', () => {
-    expect(pickDocuments([{ path: 'only.stanza.md', blocks: 4 }])).toEqual([
-      { label: 'short', path: 'only.stanza.md', blocks: 4 },
+    expect(pickDocuments([{ path: 'only.k.md', blocks: 4 }])).toEqual([
+      { label: 'short', path: 'only.k.md', blocks: 4 },
     ]);
     expect(pickDocuments([])).toEqual([]);
   });
@@ -41,7 +41,7 @@ describe('spread', () => {
 describe('the report', () => {
   const result = {
     label: 'short' as const,
-    path: 'a.stanza.md',
+    path: 'a.k.md',
     blocks: 3,
     cold: [
       { visible: 400, editable: 900 },
@@ -54,7 +54,7 @@ describe('the report', () => {
 
   it('says each part against its budget', () => {
     expect(reportLines([result])).toEqual([
-      'short: a.stanza.md (3 blocks)',
+      'short: a.k.md (3 blocks)',
       '  cold open, visible:  p50 400 ms, p95 600 ms (over 500 ms)',
       '  cold open, editable: p50 900 ms, p95 2500 ms (over 2000 ms)',
       '  warm open, editable: p50 120 ms, p95 120 ms (within 300 ms)',

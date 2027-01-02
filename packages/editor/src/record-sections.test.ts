@@ -38,34 +38,34 @@ const LIST: RecordList = {
 
 const RECORDS: EditorRecords = { document: LIST };
 
-const FRONT = '---\nstanza-format: 1\n---\n\n';
+const FRONT = '---\nkeimeno-format: 1\n---\n\n';
 
 const BODY = [
-  '<!-- stanza: #a000000001 -->',
+  '<!-- keimeno: #a000000001 -->',
   '# Editor',
   '',
-  '<!-- stanza: #a000000002 -->',
+  '<!-- keimeno: #a000000002 -->',
   '## First item',
   '',
-  '<!-- stanza: #a000000003 -->',
+  '<!-- keimeno: #a000000003 -->',
   '- number: 3',
   '- size: M',
   '- estimate: many',
   '',
-  '<!-- stanza: #a000000004 -->',
+  '<!-- keimeno: #a000000004 -->',
   'The text of the first item.',
   '',
-  '<!-- stanza: #a000000005 -->',
+  '<!-- keimeno: #a000000005 -->',
   '## Second item',
   '',
-  '<!-- stanza: #a000000006 -->',
+  '<!-- keimeno: #a000000006 -->',
   '- number: 4',
   '- size:',
   '',
-  '<!-- stanza: #a000000007 -->',
+  '<!-- keimeno: #a000000007 -->',
   '## Notes',
   '',
-  '<!-- stanza: #a000000008 -->',
+  '<!-- keimeno: #a000000008 -->',
   '- a list that is no record',
   '',
 ].join('\n');
@@ -174,10 +174,10 @@ describe('records in sections in the editor (ADR 0118)', () => {
   it('marks a line that is no field, and a field the heading gives', () => {
     open(
       [
-        '<!-- stanza: #a000000002 -->',
+        '<!-- keimeno: #a000000002 -->',
         '## Item',
         '',
-        '<!-- stanza: #a000000003 -->',
+        '<!-- keimeno: #a000000003 -->',
         '- colour: blue',
         '- title: Item',
         '- just text',
@@ -252,7 +252,7 @@ describe('records in sections in the editor (ADR 0118)', () => {
     expect(text(api)).toContain('- number: 13\n');
     // Backspace there does not join the line with the heading or another line.
     key('Backspace');
-    expect(text(api)).toContain('## First item\n\n<!-- stanza: #a000000003 -->\n- number: 13\n');
+    expect(text(api)).toContain('## First item\n\n<!-- keimeno: #a000000003 -->\n- number: 13\n');
     // Enter goes to the next line and adds none.
     key('Enter');
     expect(text(api)).toContain('- number: 13\n- size: M\n- estimate: many\n\n');
@@ -260,7 +260,7 @@ describe('records in sections in the editor (ADR 0118)', () => {
     // Delete at the end of a value does not take the next line.
     api.selectAt(linePos('estimate') + 1 + 'many'.length);
     key('Delete');
-    expect(text(api)).toContain('- estimate: many\n\n<!-- stanza: #a000000004 -->\nThe text');
+    expect(text(api)).toContain('- estimate: many\n\n<!-- keimeno: #a000000004 -->\nThe text');
     // Enter in the last line goes to the text after the list.
     key('Enter');
     expect(view.state.selection.$from.parent.textContent).toBe('The text of the first item.');
@@ -303,16 +303,16 @@ describe('records in sections in the editor (ADR 0118)', () => {
     view.dispatch(view.state.tr.delete(number + 1, number + 2));
     api.selectAt(number + 1);
     key('Backspace');
-    expect(text(api)).toContain('## Second item\n\n<!-- stanza: #a000000006 -->\n- size:\n');
+    expect(text(api)).toContain('## Second item\n\n<!-- keimeno: #a000000006 -->\n- size:\n');
   });
 
   it('turns a line typed into a field into one when the cursor leaves it, and keeps a list a list', () => {
     const api = open(
       [
-        '<!-- stanza: #a000000002 -->',
+        '<!-- keimeno: #a000000002 -->',
         '## Item',
         '',
-        '<!-- stanza: #a000000003 -->',
+        '<!-- keimeno: #a000000003 -->',
         '- numbr: 9',
         '',
         'Text.',
@@ -360,8 +360,8 @@ describe('records in sections in the editor (ADR 0118)', () => {
       },
     };
     const body = BODY.replace(
-      '## First item\n\n<!-- stanza: #a000000003 -->\n- number: 3\n',
-      '## B-12: First item\n\n<!-- stanza: #a000000003 -->\n',
+      '## First item\n\n<!-- keimeno: #a000000003 -->\n- number: 3\n',
+      '## B-12: First item\n\n<!-- keimeno: #a000000003 -->\n',
     );
     const api = open(body, keyed);
     api.selectAt(lineStart(api, 'The text of the first item.'));
@@ -432,17 +432,17 @@ describe('keys in reference fields (ADR 0142)', () => {
     places: (type, key) =>
       type === 'boundary' && (key === 'TB1' || key === 'TB2')
         ? {
-            source: { path: 'documents/model.stanza.md', nodeId: 'tb00000001' },
+            source: { path: 'documents/model.k.md', nodeId: 'tb00000001' },
             ...(key === 'TB1' ? { title: 'Public interface' } : {}),
           }
         : undefined,
   };
   const body = (lines: readonly string[]): string =>
     [
-      '<!-- stanza: #s000000001 -->',
+      '<!-- keimeno: #s000000001 -->',
       '## S1: Example',
       '',
-      '<!-- stanza: #s000000002 -->',
+      '<!-- keimeno: #s000000002 -->',
       ...lines,
       '',
     ].join('\n');
@@ -479,9 +479,9 @@ describe('keys in reference fields (ADR 0142)', () => {
     const links = all(`.${RECORD_LINK_CLASS}`);
     expect(links.map((link) => link.textContent)).toEqual(['TB1', 'TB2']);
     expect(links[0]?.title).toBe(
-      'TB1: Public interface. Ctrl+click to open it in documents/model.stanza.md.',
+      'TB1: Public interface. Ctrl+click to open it in documents/model.k.md.',
     );
-    expect(links[1]?.title).toBe('TB2. Ctrl+click to open it in documents/model.stanza.md.');
+    expect(links[1]?.title).toBe('TB2. Ctrl+click to open it in documents/model.k.md.');
   });
 
   it('draws a key being typed as a link only when the word is done (B-439)', () => {
@@ -530,8 +530,6 @@ describe('keys in reference fields (ADR 0142)', () => {
     expect(press(false)).toBe(false);
     expect(opened).toEqual([]);
     expect(press(true)).toBe(true);
-    expect(opened).toEqual([
-      { type: 'open', path: 'documents/model.stanza.md', nodeId: 'tb00000001' },
-    ]);
+    expect(opened).toEqual([{ type: 'open', path: 'documents/model.k.md', nodeId: 'tb00000001' }]);
   });
 });

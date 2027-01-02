@@ -3,7 +3,7 @@ import { blockStartLines, parseDocument } from './parse.js';
 import { serializeDocument } from './serialize.js';
 import { readViewBlock, writeViewBlock } from './view-block.js';
 
-describe('the body of a stanza-view block (ADR 0111)', () => {
+describe('the body of a keimeno-view block (ADR 0111)', () => {
   it('is read from YAML, in flow or block style', () => {
     const read = readViewBlock(
       'data: risks\nfields: [title, likelihood]\nfilter: { status: open }\nsort:\n  - -likelihood\n  - title\n',
@@ -35,10 +35,10 @@ describe('the body of a stanza-view block (ADR 0111)', () => {
 });
 
 describe('the caption of a view (ADRs 0102, 0111)', () => {
-  const VIEW = '<!-- stanza: #v4k8p2m7qa .table-grid -->\n```stanza-view\ndata: risks\n```';
-  const CAPTION = '<!-- stanza: .caption -->\nThe open risks';
+  const VIEW = '<!-- keimeno: #v4k8p2m7qa .table-grid -->\n```keimeno-view\ndata: risks\n```';
+  const CAPTION = '<!-- keimeno: .caption -->\nThe open risks';
   const text = (...blocks: string[]) =>
-    `---\nstanza-format: 1\ntitle: "A"\n---\n\n${blocks.join('\n\n')}\n`;
+    `---\nkeimeno-format: 1\ntitle: "A"\n---\n\n${blocks.join('\n\n')}\n`;
 
   it('is the paragraph of the style caption after it, and is written back there', () => {
     const source = text(VIEW, CAPTION);
@@ -59,18 +59,18 @@ describe('the caption of a view (ADRs 0102, 0111)', () => {
   });
 
   it('is not taken by another stanza block', () => {
-    const parsed = parseDocument(text('```stanza-toc\n```', CAPTION));
+    const parsed = parseDocument(text('```keimeno-toc\n```', CAPTION));
     expect(parsed.document.blocks.map((block) => block.type)).toEqual(['stanza', 'paragraph']);
   });
 });
 
 describe('the written rows of a view (ADR 0120)', () => {
-  const VIEW = '<!-- stanza: #v4k8p2m7qa .table-grid -->\n```stanza-view\ndata: risks\n```';
+  const VIEW = '<!-- keimeno: #v4k8p2m7qa .table-grid -->\n```keimeno-view\ndata: risks\n```';
   const WRITTEN =
-    '<!-- stanza: written -->\n| Title | Owner |\n| --- | --- |\n| Flood | [Ann](people.stanza.md#p000000001) |';
-  const CAPTION = '<!-- stanza: .caption -->\nThe open risks';
+    '<!-- keimeno: written -->\n| Title | Owner |\n| --- | --- |\n| Flood | [Ann](people.k.md#p000000001) |';
+  const CAPTION = '<!-- keimeno: .caption -->\nThe open risks';
   const text = (...blocks: string[]) =>
-    `---\nstanza-format: 1\ntitle: "A"\n---\n\n${blocks.join('\n\n')}\n`;
+    `---\nkeimeno-format: 1\ntitle: "A"\n---\n\n${blocks.join('\n\n')}\n`;
 
   it('are the table marked written right after the view, before its caption', () => {
     const source = text(VIEW, WRITTEN, CAPTION, 'After.');
@@ -95,7 +95,7 @@ describe('the written rows of a view (ADR 0120)', () => {
   });
 });
 
-describe('writing the body of a stanza-view block (ADR 0111)', () => {
+describe('writing the body of a keimeno-view block (ADR 0111)', () => {
   it('writes a view in a fixed order, which reads back as the same view', () => {
     const view = {
       data: 'risks',

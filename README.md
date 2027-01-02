@@ -59,14 +59,14 @@ Already have content? Run **Stanza: Import Word Document** or **Stanza: Adopt Ma
 
 ## Command line
 
-Build first (`npm run build`), then run the tool on a project, a directory with a `stanza.yaml`:
+Build first (`npm run build`), then run the tool on a project, a directory with a `keimeno.yaml`:
 
 ```text
 node packages/cli/dist/main.js validate fixtures/example-project
 node packages/cli/dist/main.js build fixtures/example-project --date 2026-03-04
 ```
 
-`validate` checks the project file, the stylesheet, and every `.stanza.md` document. `build` checks first and then writes one DOCX per document into `build/` in the project. Add `build/` to the `.gitignore` of a project. The date written into the files comes from `--date` and never from the clock, so the same project and date always give the same files. `stanza --help` lists the options and the exit codes.
+`validate` checks the project file, the stylesheet, and every `.k.md` document. `build` checks first and then writes one DOCX per document into `build/` in the project. Add `build/` to the `.gitignore` of a project. The date written into the files comes from `--date` and never from the clock, so the same project and date always give the same files. `stanza --help` lists the options and the exit codes.
 
 The extension does not install a CLI on PATH. After building, optionally run `npm link --workspace @stanza/cli` in this checkout to make `stanza` available, or invoke Node with the absolute path to `packages/cli/dist/main.js` from any project folder. These local invocations need no network after setup; do not fetch a similarly named package from a registry.
 
@@ -101,7 +101,7 @@ npm run package
 code --install-extension packages/vscode/stanza.vsix --force
 ```
 
-This builds everything and writes `packages/vscode/stanza.vsix` (ignored by Git). `*.stanza.md` files then open in the Stanza editor, and "Open With" on a project's stylesheet offers Stanza Styles. Reload the window after installing a new version.
+This builds everything and writes `packages/vscode/stanza.vsix` (ignored by Git). `*.k.md` files then open in the Stanza editor, and "Open With" on a project's stylesheet offers Stanza Styles. Reload the window after installing a new version.
 
 ### Publishing a version
 
@@ -109,11 +109,11 @@ To publish a new version, bump `version` in `packages/vscode/package.json`, add 
 
 ### Where things are
 
-- `docs/documents/product-vision.stanza.md` explains the product problem, vision, principles, target users, scope, and non-goals.
-- `docs/documents/architecture.stanza.md` defines the proposed technical boundaries, domain model, storage, rendering, publication, testing, and initial vertical slices.
-- `docs/documents/backlog.stanza.md` lists the prioritized work items with relative sizes.
-- `docs/documents/spike-findings.stanza.md` records what the DOCX round-trip and TOC spikes showed (the throwaway tooling is in Git history only).
-- `docs/documents/adr-index.stanza.md` lists the ADRs by topic and package.
+- `docs/documents/product-vision.k.md` explains the product problem, vision, principles, target users, scope, and non-goals.
+- `docs/documents/architecture.k.md` defines the proposed technical boundaries, domain model, storage, rendering, publication, testing, and initial vertical slices.
+- `docs/documents/backlog.k.md` lists the prioritized work items with relative sizes.
+- `docs/documents/spike-findings.k.md` records what the DOCX round-trip and TOC spikes showed (the throwaway tooling is in Git history only).
+- `docs/documents/adr-index.k.md` lists the ADRs by topic and package.
 - `docs/` is a Stanza project: the vision, the architecture, the spike findings and the ADRs are Stanza documents in `docs/documents/` (ADR 0064).
 
 ## License

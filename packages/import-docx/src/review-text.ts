@@ -26,7 +26,19 @@ export interface BodyText {
   readonly trackedChanges: readonly TrackedChange[];
 }
 
-const BOOKMARK = /^(?:stanza|phrase)_(.+)$/;
+/**
+ * Bookmarks are `_keimeno_<id>`, hidden so that Word keeps them when it updates a table of contents
+ * (ADR 0140). Those of files sent out for review earlier are read too: `_stanza_<id>` from before
+ * the format was named Keimeno (ADR 0208), `stanza_<id>` from before they were hidden, and
+ * `phrase_<id>` from before the rename to Stanza (ADR 0083).
+ */
+const BOOKMARK = /^_?(?:keimeno|stanza|phrase)_(.+)$/;
+
+/** The block a bookmark is of, or undefined for a bookmark of someone else. */
+export function blockOfBookmark(name: string | undefined): NodeId | undefined {
+  const id = BOOKMARK.exec(name ?? '')?.[1];
+  return id !== undefined && isNodeId(id) ? id : undefined;
+}
 
 const stringsOf = (element: XmlElement): string =>
   element.children.filter((child): child is string => typeof child === 'string').join('');
@@ -57,8 +69,7 @@ export function bodyText(document: XmlElement): BodyText {
       if (typeof child === 'string') continue;
       switch (child.name) {
         case 'bookmarkStart': {
-          const id = BOOKMARK.exec(child.attrs['name'] ?? '')?.[1];
-          if (id !== undefined && isNodeId(id)) last = id;
+          last = blockOfBookmark(child.attrs['name']) ?? last;
           break;
         }
         case 'fldChar': {

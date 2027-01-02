@@ -3,7 +3,7 @@ import { loadProject } from './load.js';
 import { exampleProject, memoryStorage } from './memory-storage.testing.js';
 import { readTypeFiles } from './type-files.js';
 
-const settings = `stanza-format: 1
+const settings = `keimeno-format: 1
 stylesheet: styles/default.yaml
 record-types:
   risk:
@@ -12,11 +12,11 @@ record-types:
 `;
 
 const document = `---
-stanza-format: 1
+keimeno-format: 1
 title: Plan
 ---
 
-<!-- stanza: #ac7k2m9x4b type="action" -->
+<!-- keimeno: #ac7k2m9x4b type="action" -->
 | Action | Risk | key |
 | --- | --- | --- |
 | Raise the wall | r7k2 | a1 |
@@ -26,10 +26,10 @@ title: Plan
 function project(files: Record<string, string>) {
   const kept = Object.fromEntries(
     Object.entries(exampleProject()).filter(
-      ([path]) => !path.endsWith('.stanza.md') && path !== 'stanza.yaml',
+      ([path]) => !path.endsWith('.k.md') && path !== 'keimeno.yaml',
     ),
   );
-  return memoryStorage({ ...kept, 'stanza.yaml': settings, ...files });
+  return memoryStorage({ ...kept, 'keimeno.yaml': settings, ...files });
 }
 
 const ACTION = 'fields:\n  action: { type: text }\n  risk: { type: text }\n';
@@ -59,11 +59,11 @@ describe('record types in files of their own (ADR 0151)', () => {
 
   it('loads a project whose tables are of a type in its own file', async () => {
     const loaded = await loadProject(
-      project({ 'types/action.yaml': ACTION, 'plan.stanza.md': document }),
+      project({ 'types/action.yaml': ACTION, 'plan.k.md': document }),
     );
     expect(loaded.settings?.recordTypes?.map((type) => type.name)).toEqual(['risk', 'action']);
     expect(loaded.data.find((set) => set.name === 'action')?.set.records).toHaveLength(1);
-    expect(await problems({ 'types/action.yaml': ACTION, 'plan.stanza.md': document })).toEqual([]);
+    expect(await problems({ 'types/action.yaml': ACTION, 'plan.k.md': document })).toEqual([]);
   });
 
   it('reports the problems of a type in its file, and a type in both places at both', async () => {
@@ -75,7 +75,7 @@ describe('record types in files of their own (ADR 0151)', () => {
     ]);
     expect(await problems({ 'types/risk.yaml': ACTION })).toEqual([
       'types/risk.yaml: duplicate-record-type',
-      'stanza.yaml: duplicate-record-type record-types.risk',
+      'keimeno.yaml: duplicate-record-type record-types.risk',
     ]);
   });
 });

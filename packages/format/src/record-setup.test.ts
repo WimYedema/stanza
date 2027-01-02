@@ -6,7 +6,7 @@ import { serializeDocument } from './serialize.js';
 /** Create data set (ADR 0127): what it does to the document it starts from. */
 
 const source = `---
-stanza-format: 1
+keimeno-format: 1
 title: Plans
 ---
 

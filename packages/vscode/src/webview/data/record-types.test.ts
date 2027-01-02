@@ -48,7 +48,7 @@ const RISK: RecordTypeView = {
         { value: 'closed', count: 0, allowed: true },
         { value: 'wilted', count: 1, allowed: false },
       ],
-      views: [{ document: 'register.stanza.md', nodeId: 'v1abcdefgh', layout: 'grid' }],
+      views: [{ document: 'register.k.md', nodeId: 'v1abcdefgh', layout: 'grid' }],
     },
     {
       name: 'owner',
@@ -62,8 +62,8 @@ const RISK: RecordTypeView = {
   records: 3,
   sets: ['risks'],
   referredBy: [{ type: 'action', field: 'risk' }],
-  forms: [{ document: 'form.stanza.md', nodeId: 'f1abcdefgh' }],
-  views: [{ document: 'register.stanza.md', nodeId: 'v1abcdefgh', layout: 'grid', data: 'risks' }],
+  forms: [{ document: 'form.k.md', nodeId: 'f1abcdefgh' }],
+  views: [{ document: 'register.k.md', nodeId: 'v1abcdefgh', layout: 'grid', data: 'risks' }],
   documentTypes: ['report'],
 };
 
@@ -157,14 +157,14 @@ describe('recordTypesView', () => {
     expect([...root.querySelectorAll('.used-by li')].map((li) => li.textContent)).toEqual([
       'Set risks',
       'Referred to by action.risk',
-      'Form in form.stanza.md',
-      'View of risks in register.stanza.md (grid)',
+      'Form in form.k.md',
+      'View of risks in register.k.md (grid)',
       'Metadata of report',
     ]);
     byText('action.risk').click();
     expect(spies.selectRecordType).toHaveBeenCalledWith('action');
-    byText('form.stanza.md').click();
-    expect(spies.open).toHaveBeenCalledWith({ path: 'form.stanza.md', nodeId: 'f1abcdefgh' });
+    byText('form.k.md').click();
+    expect(spies.open).toHaveBeenCalledWith({ path: 'form.k.md', nodeId: 'f1abcdefgh' });
   });
 
   it('shows metadata-fields read only', () => {
@@ -386,9 +386,9 @@ describe('fieldInspector', () => {
   it('shows where the field is used', () => {
     root.append(fieldInspector(RISK, STATUS, undefined, undefined, TYPES, CELLS, fieldAct));
     expect(root.textContent).toContain('3 of 3 records have a value.');
-    byText('register.stanza.md (grid)').click();
+    byText('register.k.md (grid)').click();
     expect(fieldSpies.open).toHaveBeenCalledWith({
-      path: 'register.stanza.md',
+      path: 'register.k.md',
       nodeId: 'v1abcdefgh',
     });
   });
@@ -413,7 +413,7 @@ describe('a change not kept yet', () => {
     ],
     views: [
       {
-        document: 'register.stanza.md',
+        document: 'register.k.md',
         nodeId: 'v1abcdefgh',
         data: 'risks',
         problems: ['The filter names "closed", which status does not have.'],
@@ -435,7 +435,7 @@ describe('a change not kept yet', () => {
     expect([...root.querySelectorAll('.effect > li')].map((li) => li.textContent)).toEqual([
       '1 record of risks would no longer fitR-2: Status "closed" is not one of open.',
       '1 record of risks would come to fit',
-      'The view of risks in register.stanza.md3 rows, then 2; The filter names "closed", which status does not have.',
+      'The view of risks in register.k.md3 rows, then 2; The filter names "closed", which status does not have.',
     ]);
     byText('R-2').click();
     expect(fieldSpies.open).toHaveBeenCalledWith({ path: 'data/risks.yaml', line: 4 });
@@ -443,7 +443,7 @@ describe('a change not kept yet', () => {
     expect(fieldSpies.keep).toHaveBeenCalled();
   });
 
-  it('cannot keep a change that stanza.yaml refuses, and says when nothing changes', () => {
+  it('cannot keep a change that keimeno.yaml refuses, and says when nothing changes', () => {
     root.append(
       fieldInspector(
         RISK,

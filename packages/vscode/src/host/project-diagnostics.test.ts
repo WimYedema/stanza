@@ -11,11 +11,11 @@ vi.mock('vscode', async () => {
 });
 
 const ROOT = new FakeUri('/w/p') as unknown as vscode.Uri;
-const SOURCE = '/w/p/documents/one.stanza.md';
-const TARGET = '/w/p/documents/two.stanza.md';
-const FRONT = '---\nstanza-format: 1\n---\n\n';
-const ONE = `${FRONT}<!-- stanza: #aaaaaaaaaa -->\n# One\n`;
-const TWO = `${FRONT}<!-- stanza: #bbbbbbbbbb -->\n# Two\n`;
+const SOURCE = '/w/p/documents/one.k.md';
+const TARGET = '/w/p/documents/two.k.md';
+const FRONT = '---\nkeimeno-format: 1\n---\n\n';
+const ONE = `${FRONT}<!-- keimeno: #aaaaaaaaaa -->\n# One\n`;
+const TWO = `${FRONT}<!-- keimeno: #bbbbbbbbbb -->\n# Two\n`;
 const STYLESHEET = readFileSync(
   new URL('../../../../fixtures/example-project/styles/default.yaml', import.meta.url),
   'utf8',
@@ -25,7 +25,7 @@ let diagnostics: ProjectDiagnostics;
 beforeEach(() => {
   reset(
     {
-      '/w/p/stanza.yaml': 'stanza-format: 1\ntitle: P\nstylesheet: styles/default.yaml\n',
+      '/w/p/keimeno.yaml': 'keimeno-format: 1\ntitle: P\nstylesheet: styles/default.yaml\n',
       '/w/p/styles/default.yaml': STYLESHEET,
       [SOURCE]: ONE,
       [TARGET]: TWO,
@@ -66,8 +66,8 @@ describe('shared project snapshots', () => {
     const after = await diagnostics.load(ROOT);
     expect(after).not.toBe(before);
     expect(
-      after.documents.find((document) => document.path === 'documents/one.stanza.md')?.document
-        .blocks[0]?.id,
+      after.documents.find((document) => document.path === 'documents/one.k.md')?.document.blocks[0]
+        ?.id,
     ).toBe('cccccccccc');
     for (const listener of world.closeListeners) listener(world.document as never);
     expect(diagnostics.current(ROOT)).toBeUndefined();
@@ -89,18 +89,16 @@ describe('shared project snapshots', () => {
       await diagnostics.load(ROOT);
       const watcher = world.fileWatchers[0];
       if (watcher === undefined) throw new Error('No snapshot watcher was installed.');
-      if (event === 'create') world.files.set('/w/p/new.stanza.md', `${FRONT}New\n`);
+      if (event === 'create') world.files.set('/w/p/new.k.md', `${FRONT}New\n`);
       if (event === 'delete') world.files.delete(TARGET);
-      if (event === 'change') world.files.set('/w/p/stanza.yaml', 'stanza-format: 1\n');
+      if (event === 'change') world.files.set('/w/p/keimeno.yaml', 'keimeno-format: 1\n');
       for (const listener of watcher[event]) listener(new FakeUri(TARGET));
       expect(diagnostics.current(ROOT)).toBeUndefined();
       const loaded = await diagnostics.load(ROOT);
       if (event === 'create')
-        expect(loaded.documents.some((entry) => entry.path === 'new.stanza.md')).toBe(true);
+        expect(loaded.documents.some((entry) => entry.path === 'new.k.md')).toBe(true);
       if (event === 'delete')
-        expect(loaded.documents.some((entry) => entry.path === 'documents/two.stanza.md')).toBe(
-          false,
-        );
+        expect(loaded.documents.some((entry) => entry.path === 'documents/two.k.md')).toBe(false);
       if (event === 'change') expect(loaded.settings).toBeUndefined();
     },
   );
@@ -132,7 +130,7 @@ describe('shared project snapshots', () => {
     expect(await first).toBe(latest);
     expect(diagnostics.current(ROOT)).toBe(latest);
     expect(
-      latest.documents.find((document) => document.path === 'documents/two.stanza.md')?.document
+      latest.documents.find((document) => document.path === 'documents/two.k.md')?.document
         .blocks[0]?.id,
     ).toBe('dddddddddd');
   });
@@ -156,7 +154,7 @@ describe('shared project snapshots', () => {
 
 describe('the levels in VS Code (ADR 0110)', () => {
   it('gives each level its own severity in the Problems panel', () => {
-    const entry = { file: 'a.stanza.md', line: 2, code: 'x', message: 'Something.' } as const;
+    const entry = { file: 'a.k.md', line: 2, code: 'x', message: 'Something.' } as const;
     expect(
       (['error', 'warning', 'info'] as const).map(
         (severity) => toDiagnostic({ ...entry, severity }).severity,

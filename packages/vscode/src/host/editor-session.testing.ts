@@ -11,11 +11,11 @@ import { StanzaEditorProvider } from './provider.js';
 import { ProjectDiagnostics } from './project-diagnostics.js';
 import { fakePanel, reset, world } from './vscode-fake.testing.js';
 
-export const PROJECT = `stanza-format: 1
+export const PROJECT = `keimeno-format: 1
 title: 'Project'
 stylesheet: 'styles/default.yaml'
 `;
-export const STYLESHEET = `stanza-format: 1
+export const STYLESHEET = `keimeno-format: 1
 tokens:
   fonts:
     mono: ['Consolas']
@@ -33,19 +33,19 @@ paragraph-styles:
 table-styles:
   table: { header-row: { bold: true } }
 `;
-export const FRONT = '---\nstanza-format: 1\ntitle: "T"\n---\n\n';
-export const CANONICAL = `${FRONT}<!-- stanza: #k7m2q9x4zb -->\n# One\n\nSome text.\n`;
-export const OTHER = `${FRONT}<!-- stanza: #a1b2c3d4e5 -->\n# Other\n`;
-export const OTHER_WITH_TARGET_AFTER_FIRST = `${FRONT}<!-- stanza: #a1b2c3d4e5 -->\n# First\n\n<!-- stanza: #f1e2d3c4b5 -->\n# Target\n`;
+export const FRONT = '---\nkeimeno-format: 1\ntitle: "T"\n---\n\n';
+export const CANONICAL = `${FRONT}<!-- keimeno: #k7m2q9x4zb -->\n# One\n\nSome text.\n`;
+export const OTHER = `${FRONT}<!-- keimeno: #a1b2c3d4e5 -->\n# Other\n`;
+export const OTHER_WITH_TARGET_AFTER_FIRST = `${FRONT}<!-- keimeno: #a1b2c3d4e5 -->\n# First\n\n<!-- keimeno: #f1e2d3c4b5 -->\n# Target\n`;
 
 export const files = (extra: Record<string, string> = {}): Record<string, string> => ({
-  '/w/p/stanza.yaml': PROJECT,
+  '/w/p/keimeno.yaml': PROJECT,
   '/w/p/styles/default.yaml': STYLESHEET,
-  '/w/p/documents/other.stanza.md': OTHER,
+  '/w/p/documents/other.k.md': OTHER,
   ...extra,
 });
 
-export const DOCUMENT = '/w/p/documents/one.stanza.md';
+export const DOCUMENT = '/w/p/documents/one.k.md';
 
 export const log = { appendLine: () => undefined } as unknown as vscode.OutputChannel;
 

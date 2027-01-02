@@ -18,15 +18,15 @@ const stylesheet = parseStylesheet(
 ).stylesheet;
 
 function documentOf(front: string, body = '# Introduction\n'): ReturnType<typeof parseDocument> {
-  return parseDocument(`---\nstanza-format: 1\n${front}---\n\n${body}`);
+  return parseDocument(`---\nkeimeno-format: 1\n${front}---\n\n${body}`);
 }
 
-const BODY = `<!-- stanza: #k7m2q9x4zb -->
+const BODY = `<!-- keimeno: #k7m2q9x4zb -->
 # Introduction
 
 Text.
 
-<!-- stanza: #a1b2c3d4e5 -->
+<!-- keimeno: #a1b2c3d4e5 -->
 ## Scope
 `;
 
@@ -163,7 +163,7 @@ describe('createSheet', () => {
         .replaceAll('\r\n', '\n')
         .replace(
           '  page:\n',
-          "  page:\n    title-block:\n      - { image: assets/logo.png }\n      - { style: cover-title, text: '[Untitled](stanza:title)' }\n",
+          "  page:\n    title-block:\n      - { image: assets/logo.png }\n      - { style: cover-title, text: '[Untitled](keimeno:title)' }\n",
         ),
     ).stylesheet;
     const titleBlock = document.createElement('div');
@@ -208,7 +208,7 @@ describe('createSheet', () => {
       '        - height: 2fr',
       '          valign: bottom',
       '          content:',
-      "            - { style: cover-title, text: '[Untitled](stanza:title)' }",
+      "            - { style: cover-title, text: '[Untitled](keimeno:title)' }",
       '        - height: 1fr',
       '',
     ].join('\n');

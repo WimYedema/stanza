@@ -5,10 +5,10 @@ import { formatProject } from './format.js';
 import { loadProject } from './load.js';
 import { exampleProject, memoryStorage } from './memory-storage.testing.js';
 
-const SETTINGS = `stanza-format: 1
+const SETTINGS = `keimeno-format: 1
 stylesheet: styles/default.yaml
 documents:
-  - documents/supplier.stanza.md
+  - documents/supplier.k.md
 record-types:
   supplier:
     fields:
@@ -16,28 +16,28 @@ record-types:
       country: { type: text }
       certified: { type: yes-no }
 data:
-  kestrel: { source: 'documents/supplier.stanza.md#fm7c2m9x4a' }
+  kestrel: { source: 'documents/supplier.k.md#fm7c2m9x4a' }
 `;
 
-const FORM = `<!-- stanza: #fm7c2m9x4a form="supplier" -->
+const FORM = `<!-- keimeno: #fm7c2m9x4a form="supplier" -->
 | Name | Kestrel Metals |
 | --- | --- |
 | Country | Nordland |
 | Certified | yes |`;
 
 const document = (...blocks: string[]) =>
-  `---\nstanza-format: 1\ntitle: "Supplier"\n---\n\n${blocks.join('\n\n')}\n`;
+  `---\nkeimeno-format: 1\ntitle: "Supplier"\n---\n\n${blocks.join('\n\n')}\n`;
 
 function project(text: string, settings = SETTINGS) {
   const kept = Object.fromEntries(
     Object.entries(exampleProject()).filter(
-      ([path]) => !path.endsWith('.stanza.md') && path !== 'stanza.yaml',
+      ([path]) => !path.endsWith('.k.md') && path !== 'keimeno.yaml',
     ),
   );
   return memoryStorage({
     ...kept,
-    'stanza.yaml': settings,
-    'documents/supplier.stanza.md': text,
+    'keimeno.yaml': settings,
+    'documents/supplier.k.md': text,
   });
 }
 
@@ -85,7 +85,7 @@ describe('forms in a project (ADR 0113)', () => {
       - { heading: 'Details', level: 1, content: [{ form: supplier }] }
 `;
     const text = (block: string) =>
-      document('<!-- stanza: #hd7c2m9x4a -->\n# Details', block).replace(
+      document('<!-- keimeno: #hd7c2m9x4a -->\n# Details', block).replace(
         'title: "Supplier"',
         'title: "Supplier"\ntype: "sheet"',
       );
@@ -97,7 +97,7 @@ describe('forms in a project (ADR 0113)', () => {
   it('is written by format with every row in order, and with its labels', async () => {
     const storage = project(document(FORM.replace('| Country | Nordland |\n', '')));
     await formatProject(storage, { check: false });
-    expect(storage.texts.get('documents/supplier.stanza.md')).toContain(
+    expect(storage.texts.get('documents/supplier.k.md')).toContain(
       '| Name | Kestrel Metals |\n| --- | --- |\n| Country |  |\n| Certified | yes |',
     );
   });

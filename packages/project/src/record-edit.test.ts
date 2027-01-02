@@ -18,7 +18,7 @@ const example = (path: string): string =>
   ).replaceAll('\r\n', '\n');
 
 const RISKS = example('data/risks.yaml');
-const RISK = parseProject(example('stanza.yaml')).settings.recordTypes?.find(
+const RISK = parseProject(example('keimeno.yaml')).settings.recordTypes?.find(
   (type) => type.name === 'risk',
 );
 if (RISK === undefined) throw new Error('No type risk.');

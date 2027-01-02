@@ -22,12 +22,12 @@ function png(width: number): Uint8Array {
 const pick = () =>
   pickFigureImage(
     new FakeUri(ROOT) as never,
-    new FakeUri(`${ROOT}/docs/report.stanza.md`) as never,
+    new FakeUri(`${ROOT}/docs/report.k.md`) as never,
     'insert',
   );
 
 beforeEach(() => {
-  reset({}, `${ROOT}/docs/report.stanza.md`, '');
+  reset({}, `${ROOT}/docs/report.k.md`, '');
 });
 
 describe('picking the image of a figure (ADR 0102)', () => {

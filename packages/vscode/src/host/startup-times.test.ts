@@ -10,7 +10,7 @@ describe('OpenTimer', () => {
     const lines: string[] = [];
     const marks: unknown[] = [];
     const timer = new OpenTimer(
-      'a.stanza.md',
+      'a.k.md',
       (line) => lines.push(line),
       (mark, at, file) => marks.push([mark, at, file]),
       () => now,
@@ -31,18 +31,18 @@ describe('OpenTimer', () => {
     expect(timer.painted('editable', 1600)).toBe(false);
     expect(lines).toEqual([
       'Stanza host: find project 30 ms, until sent 50 ms.',
-      'Stanza startup: visible after 300 ms (webview ready after 120 ms, document sent after 200 ms) (a.stanza.md).',
+      'Stanza startup: visible after 300 ms (webview ready after 120 ms, document sent after 200 ms) (a.k.md).',
       'Stanza webview: editor 70 ms.',
-      'Stanza startup: editable after 500 ms, the host heard of it 900 ms later (a.stanza.md).',
+      'Stanza startup: editable after 500 ms, the host heard of it 900 ms later (a.k.md).',
     ]);
     expect(marks).toEqual([
-      ['open', 1000, 'a.stanza.md'],
-      ['webview-ready', 1120, 'a.stanza.md'],
-      ['init-sent', 1200, 'a.stanza.md'],
-      ['visible', 1300, 'a.stanza.md'],
-      ['visible-received', 1300, 'a.stanza.md'],
-      ['editable', 1500, 'a.stanza.md'],
-      ['editable-received', 2400.4, 'a.stanza.md'],
+      ['open', 1000, 'a.k.md'],
+      ['webview-ready', 1120, 'a.k.md'],
+      ['init-sent', 1200, 'a.k.md'],
+      ['visible', 1300, 'a.k.md'],
+      ['visible-received', 1300, 'a.k.md'],
+      ['editable', 1500, 'a.k.md'],
+      ['editable-received', 2400.4, 'a.k.md'],
     ]);
   });
 });
@@ -52,7 +52,7 @@ describe('a paint time that cannot be right', () => {
     let now = 1000;
     const marks: unknown[] = [];
     const timer = new OpenTimer(
-      'a.stanza.md',
+      'a.k.md',
       () => undefined,
       (mark, at) => marks.push([mark, at]),
       () => now,
@@ -77,7 +77,7 @@ describe('timingFile', () => {
     try {
       const record = timingFile(join(folder, 'missing', 'marks.jsonl'));
       expect(() => record?.('loaded', 5)).not.toThrow();
-      expect(() => record?.('open', 6, 'a.stanza.md')).not.toThrow();
+      expect(() => record?.('open', 6, 'a.k.md')).not.toThrow();
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
@@ -91,9 +91,9 @@ describe('timingFile', () => {
       const path = join(folder, 'marks.jsonl');
       const record = timingFile(path);
       record?.('loaded', 5);
-      record?.('open', 7.5, 'b.stanza.md');
+      record?.('open', 7.5, 'b.k.md');
       expect(readFileSync(path, 'utf8')).toBe(
-        '{"mark":"loaded","at":5}\n{"mark":"open","at":7.5,"file":"b.stanza.md"}\n',
+        '{"mark":"loaded","at":5}\n{"mark":"open","at":7.5,"file":"b.k.md"}\n',
       );
     } finally {
       rmSync(folder, { recursive: true, force: true });

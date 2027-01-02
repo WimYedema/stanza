@@ -27,7 +27,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const FRONT = '---\nstanza-format: 1\n---\n\n';
+const FRONT = '---\nkeimeno-format: 1\n---\n\n';
 
 function open(text: string): StanzaEditor {
   editor = createStanzaEditor({

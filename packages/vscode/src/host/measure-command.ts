@@ -176,7 +176,7 @@ async function open(editors: StanzaEditorProvider, uri: vscode.Uri): Promise<Ope
 function activeDocument(): vscode.Uri | undefined {
   const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
   if (input instanceof vscode.TabInputCustom || input instanceof vscode.TabInputText) {
-    return input.uri.path.endsWith('.stanza.md') ? input.uri : undefined;
+    return input.uri.path.endsWith('.k.md') ? input.uri : undefined;
   }
   return undefined;
 }

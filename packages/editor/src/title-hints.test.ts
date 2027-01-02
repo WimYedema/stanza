@@ -56,7 +56,7 @@ const CONTEXT = { showsTitle: true, quiet: false, properties: new Map() };
 
 describe('the hints of title matter in the editor', () => {
   it("makes a typed title the document's title and takes the heading out, in one change", () => {
-    const api = open('---\nstanza-format: 1\n---\n\n# Pump test\n\nText.\n', CONTEXT);
+    const api = open('---\nkeimeno-format: 1\n---\n\n# Pump test\n\nText.\n', CONTEXT);
     touch(0);
     const hint = api.hints().find((each) => each.kind === 'typed-title');
     expect(hint?.label).toBe("Make this the document's title");
@@ -68,7 +68,7 @@ describe('the hints of title matter in the editor', () => {
   });
 
   it('keeps the heading where the template shows no title, and still writes the title', () => {
-    const api = open('---\nstanza-format: 1\n---\n\n# Pump test\n\nText.\n', {
+    const api = open('---\nkeimeno-format: 1\n---\n\n# Pump test\n\nText.\n', {
       ...CONTEXT,
       showsTitle: false,
     });
@@ -82,7 +82,7 @@ describe('the hints of title matter in the editor', () => {
 
   it('moves typed lines into the properties and takes them out', () => {
     const api = open(
-      '---\nstanza-format: 1\ntitle: "Pump test"\n---\n\nAuthor: Ann, Bo\n\nClassification: Internal\n\n# Introduction\n\nText.\n',
+      '---\nkeimeno-format: 1\ntitle: "Pump test"\n---\n\nAuthor: Ann, Bo\n\nClassification: Internal\n\n# Introduction\n\nText.\n',
       CONTEXT,
     );
     touch(1);
@@ -96,7 +96,7 @@ describe('the hints of title matter in the editor', () => {
   });
 
   it('points to the Properties tab where the template shows no title', () => {
-    const api = open('---\nstanza-format: 1\n---\n\nText.\n', { ...CONTEXT, showsTitle: false });
+    const api = open('---\nkeimeno-format: 1\n---\n\nText.\n', { ...CONTEXT, showsTitle: false });
     touch(0);
     const hint = api.hints().find((each) => each.kind === 'no-title-matter');
     expect(hint?.conversion).toEqual({ type: 'open', action: 'document-properties' });

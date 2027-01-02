@@ -21,11 +21,11 @@ export const FIX_DOCUMENT_LIST_COMMAND = 'stanza.fixDocumentList';
 
 async function offerSave(document: vscode.TextDocument): Promise<void> {
   const choice = await vscode.window.showInformationMessage(
-    'Stanza: document list updated in stanza.yaml. Save the project file to keep this change.',
+    'Stanza: document list updated in keimeno.yaml. Save the project file to keep this change.',
     'Save project file',
   );
   if (choice === 'Save project file' && !(await document.save())) {
-    throw new Error('stanza.yaml was edited but could not be saved.');
+    throw new Error('keimeno.yaml was edited but could not be saved.');
   }
 }
 
@@ -47,7 +47,7 @@ export async function documentListStorage(root: vscode.Uri): Promise<ProjectStor
     writeText: async (path, text) => {
       if (path !== PROJECT_FILE) return storage.writeText(path, text);
       const before = normalized(document.getText());
-      if (before !== seen) throw new Error('stanza.yaml changed. Request the edit again.');
+      if (before !== seen) throw new Error('keimeno.yaml changed. Request the edit again.');
       if (!(await replaceText(document, before, text))) {
         throw new Error('The document-list edit was not applied.');
       }
@@ -108,14 +108,14 @@ async function changeList(
   const storage = await documentListStorage(root);
   const before = await storage.readText(PROJECT_FILE);
   if (expected !== undefined && before !== expected) {
-    throw new Error('stanza.yaml changed. Choose the destination group again.');
+    throw new Error('keimeno.yaml changed. Choose the destination group again.');
   }
   // The record types in files of their own are read with the project file (ADR 0151).
   const { types } = await readTypeFiles(storage);
   const edit = editDocumentList(before, change, { types });
   if (!edit.ok) throw new Error(edit.message);
   if ((await storage.readText(PROJECT_FILE)) !== before) {
-    throw new Error('stanza.yaml changed. Request the edit again.');
+    throw new Error('keimeno.yaml changed. Request the edit again.');
   }
   await storage.writeText(PROJECT_FILE, edit.text);
   await diagnostics.refresh(root);
@@ -147,7 +147,7 @@ export function registerDocumentListCommands(diagnostics: ProjectDiagnostics): v
         } else {
           throw new Error('Choose a project in the Stanza view.');
         }
-        if (root === undefined) throw new Error('Open a folder with a stanza.yaml project file.');
+        if (root === undefined) throw new Error('Open a folder with a keimeno.yaml project file.');
         const result = await initializeDocumentList(await documentListStorage(root));
         if (!result.ok) throw new Error(result.message);
         await diagnostics.refresh(root);
@@ -164,7 +164,8 @@ export function registerDocumentListCommands(diagnostics: ProjectDiagnostics): v
         const storage = storageOf(target.root);
         const before = await storage.readText(PROJECT_FILE);
         const project = parseProject(before, { types: (await readTypeFiles(storage)).types });
-        if (project.diagnostics.length > 0) throw new Error('Fix the errors in stanza.yaml first.');
+        if (project.diagnostics.length > 0)
+          throw new Error('Fix the errors in keimeno.yaml first.');
         if (project.settings.documents === undefined) {
           throw new Error('Initialize the document list before editing it.');
         }
@@ -173,7 +174,7 @@ export function registerDocumentListCommands(diagnostics: ProjectDiagnostics): v
         });
         if (picked === undefined) return;
         if ((await storage.readText(PROJECT_FILE)) !== before) {
-          throw new Error('stanza.yaml changed. Choose the destination group again.');
+          throw new Error('keimeno.yaml changed. Choose the destination group again.');
         }
         await changeList(
           target.root,

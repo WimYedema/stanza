@@ -36,7 +36,7 @@ function withGrid(background = false): ReturnType<typeof parseStylesheet>['style
     '        title:',
     '          valign: center',
     '          content:',
-    "            - { style: cover-title, text: '[Untitled](stanza:title)' }",
+    "            - { style: cover-title, text: '[Untitled](keimeno:title)' }",
     '',
   ].join('\n');
   const at = STYLESHEET_TEXT.indexOf('\ntable-of-contents:');
@@ -56,7 +56,7 @@ const images = new Map([
 
 async function coverXml(background = false): Promise<string> {
   const document = parseDocument(
-    '---\nstanza-format: 1\npage-template: "page-grid"\ntitle: "My Doc"\n---\n\n<!-- stanza: #k7m2q9x4zb -->\n# One\n',
+    '---\nkeimeno-format: 1\npage-template: "page-grid"\ntitle: "My Doc"\n---\n\n<!-- keimeno: #k7m2q9x4zb -->\n# One\n',
   ).document;
   const result = await exportDocx(document, withGrid(background), {
     timestamp: new Date('2026-03-04T05:06:07Z'),

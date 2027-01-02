@@ -16,11 +16,11 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'Example'
 stylesheet: 'styles/default.yaml'
 `;
-const STYLESHEET = `stanza-format: 1
+const STYLESHEET = `keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1:
@@ -37,15 +37,15 @@ paragraph-styles:
 table-styles:
   table: {}
 `;
-const FRONT = (title: string): string => `---\nstanza-format: 1\ntitle: "${title}"\n---\n\n`;
+const FRONT = (title: string): string => `---\nkeimeno-format: 1\ntitle: "${title}"\n---\n\n`;
 const INTRO = `${FRONT('Introduction')}# Scope\n\nText.\n\n## Aim\n\n# Method\n`;
 const REFERENCE = `${FRONT('Reference')}# Terms\n`;
 
 const files = (extra: Record<string, string> = {}): Record<string, string> => ({
-  '/w/p/stanza.yaml': PROJECT,
+  '/w/p/keimeno.yaml': PROJECT,
   '/w/p/styles/default.yaml': STYLESHEET,
-  '/w/p/documents/introduction.stanza.md': INTRO,
-  '/w/p/documents/reference.stanza.md': REFERENCE,
+  '/w/p/documents/introduction.k.md': INTRO,
+  '/w/p/documents/reference.k.md': REFERENCE,
   ...extra,
 });
 
@@ -56,7 +56,7 @@ let registered: vscode.Disposable | undefined;
 let diagnostics: ProjectDiagnostics | undefined;
 
 function show(projectFiles = files()): StanzaTree {
-  reset(projectFiles, '/w/p/documents/introduction.stanza.md', INTRO);
+  reset(projectFiles, '/w/p/documents/introduction.k.md', INTRO);
   diagnostics = new ProjectDiagnostics();
   registered = registerStanzaTree({ open } as unknown as StanzaEditorProvider, diagnostics);
   return world.treeProviders.get(OUTLINE_VIEW) as StanzaTree;
@@ -93,8 +93,8 @@ describe('the Stanza tree', () => {
     const project = only(await tree.getChildren());
     expect(tree.getTreeItem(project).label).toBe('Example');
     expect(await listing(tree, project)).toEqual([
-      expect.objectContaining({ label: 'Introduction', description: 'introduction.stanza.md' }),
-      expect.objectContaining({ label: 'Reference', description: 'reference.stanza.md' }),
+      expect.objectContaining({ label: 'Introduction', description: 'introduction.k.md' }),
+      expect.objectContaining({ label: 'Reference', description: 'reference.k.md' }),
     ]);
     const introduction = only(await tree.getChildren(project));
     expect(await listing(tree, introduction)).toEqual([
@@ -108,7 +108,7 @@ describe('the Stanza tree', () => {
   it('shows the groups and the order of the list of documents, and the documents it leaves out last', async () => {
     const tree = show(
       files({
-        '/w/p/stanza.yaml': `${PROJECT}documents:\n  - group: Part one\n    items:\n      - documents/reference.stanza.md\n`,
+        '/w/p/keimeno.yaml': `${PROJECT}documents:\n  - group: Part one\n    items:\n      - documents/reference.k.md\n`,
       }),
     );
     const project = only(await tree.getChildren());
@@ -116,13 +116,13 @@ describe('the Stanza tree', () => {
       expect.objectContaining({ label: 'Part one' }),
       expect.objectContaining({
         label: 'Introduction',
-        description: 'introduction.stanza.md (not listed)',
+        description: 'introduction.k.md (not listed)',
       }),
     ]);
     const group = only(await tree.getChildren(project));
     expect(tree.getTreeItem(group).id).toContain('group:0');
     expect(await listing(tree, group)).toEqual([
-      expect.objectContaining({ label: 'Reference', description: 'reference.stanza.md' }),
+      expect.objectContaining({ label: 'Reference', description: 'reference.k.md' }),
     ]);
   });
 
@@ -135,9 +135,7 @@ describe('the Stanza tree', () => {
     const method = tree.getTreeItem(only(await tree.getChildren(introduction), 1)).command;
     expect(method?.command).toBe(OPEN_AT_COMMAND);
     expect(method?.arguments?.[1]).toBe(3);
-    expect((method?.arguments?.[0] as vscode.Uri).path).toBe(
-      '/w/p/documents/introduction.stanza.md',
-    );
+    expect((method?.arguments?.[0] as vscode.Uri).path).toBe('/w/p/documents/introduction.k.md');
   });
 
   it('runs the command by asking the editors to open the document at the block', async () => {
@@ -146,7 +144,7 @@ describe('the Stanza tree', () => {
       uri: vscode.Uri,
       block?: number,
     ) => Promise<void>;
-    const uri = { path: '/w/p/documents/introduction.stanza.md' } as vscode.Uri;
+    const uri = { path: '/w/p/documents/introduction.k.md' } as vscode.Uri;
     await handler(uri, 4);
     await handler(uri);
     expect(open.mock.calls).toEqual([
@@ -164,7 +162,7 @@ describe('the Stanza tree', () => {
   });
 
   it('marks a project that has errors, and shows no documents for it', async () => {
-    const tree = show(files({ '/w/p/styles/default.yaml': 'stanza-format: 1\nbad: [' }));
+    const tree = show(files({ '/w/p/styles/default.yaml': 'keimeno-format: 1\nbad: [' }));
     const project = only(await tree.getChildren());
     expect(tree.getTreeItem(project).description).toBe('has errors');
     expect(await tree.getChildren(project)).toEqual([]);
@@ -177,11 +175,11 @@ describe('the Stanza tree', () => {
     tree.onDidChangeTreeData(changed);
     for (const listener of world.changeListeners) {
       listener({
-        document: { fileName: '/w/p/documents/introduction.stanza.md' } as never,
+        document: { fileName: '/w/p/documents/introduction.k.md' } as never,
         contentChanges: [],
       });
       listener({
-        document: { fileName: '/w/p/documents/introduction.stanza.md' } as never,
+        document: { fileName: '/w/p/documents/introduction.k.md' } as never,
         contentChanges: [],
       });
     }
@@ -205,30 +203,30 @@ describe('the Stanza tree', () => {
 
 describe('dragging the heading of a record (ADR 0185)', () => {
   const BACKLOG = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Backlog"
 type: "backlog"
 ---
 
-<!-- stanza: #aaaaaaaaaa -->
+<!-- keimeno: #aaaaaaaaaa -->
 ## Now
 
-<!-- stanza: #bbbbbbbbbb -->
+<!-- keimeno: #bbbbbbbbbb -->
 ### B-1: One
 
-<!-- stanza: #cccccccccc -->
+<!-- keimeno: #cccccccccc -->
 ### B-2: Two
 
-<!-- stanza: #dddddddddd -->
+<!-- keimeno: #dddddddddd -->
 ### B-3: Three
 
-<!-- stanza: #eeeeeeeeee -->
+<!-- keimeno: #eeeeeeeeee -->
 ## Later
 
-<!-- stanza: #ffffffffff -->
+<!-- keimeno: #ffffffffff -->
 ### B-4: Four
 `;
-  const PATH = '/w/p/documents/backlog.stanza.md';
+  const PATH = '/w/p/documents/backlog.k.md';
   const TYPES = `record-types:
   item:
     key: number
@@ -249,7 +247,7 @@ data:
 
   /** Drags the heading with a key to another, and gives the keys as the document then has them. */
   async function drag(from: string, to: string): Promise<string[]> {
-    const tree = show(files({ '/w/p/stanza.yaml': PROJECT + TYPES, [PATH]: BACKLOG }));
+    const tree = show(files({ '/w/p/keimeno.yaml': PROJECT + TYPES, [PATH]: BACKLOG }));
     const document = only(await tree.getChildren(only(await tree.getChildren())));
     const groups = await tree.getChildren(document);
     const records = (await Promise.all(groups.map((group) => tree.getChildren(group)))).flat();

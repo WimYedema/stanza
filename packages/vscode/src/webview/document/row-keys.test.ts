@@ -17,14 +17,14 @@ const types: readonly RecordType[] = [
 
 function documentOf(...tables: string[]): Document {
   const parsed = parseDocument(
-    ['---', 'stanza-format: 1', '---', '', ...tables.flatMap((table) => [table, ''])].join('\n'),
+    ['---', 'keimeno-format: 1', '---', '', ...tables.flatMap((table) => [table, ''])].join('\n'),
   );
   return parsed.document;
 }
 
 const table = (id: string, ...keys: string[]): string =>
   [
-    `<!-- stanza: #${id} type="tank" -->`,
+    `<!-- keimeno: #${id} type="tank" -->`,
     '| No. | Name |',
     '| --- | --- |',
     ...keys.map((key) => `| ${key} | A tank |`),

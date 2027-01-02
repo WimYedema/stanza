@@ -42,7 +42,7 @@ const IDEA: RecordType = {
 };
 
 const document = (blocks: string) => {
-  const parsed = parseDocument(`---\nstanza-format: 1\n---\n\n${blocks}`);
+  const parsed = parseDocument(`---\nkeimeno-format: 1\n---\n\n${blocks}`);
   expect(parsed.diagnostics).toEqual([]);
   return parsed.document;
 };
@@ -69,20 +69,20 @@ const body = (result: object): string =>
         .trim()
     : String(refusal(result));
 
-const RISKS = `<!-- stanza: #aa00000000 -->
+const RISKS = `<!-- keimeno: #aa00000000 -->
 # Risks
 
-<!-- stanza: #bb00000000 type="risk" -->
+<!-- keimeno: #bb00000000 type="risk" -->
 | ID | Name | Owner | Tags | Measure |
 | --- | --- | --- | --- | --- |
 | R-1 | Late delivery | **Ann** | plan, cost | Order early. |
 | R-2 | Fire |  |  | See [the plan](#bb00000000/R-1). |
 `;
 
-const AS_SECTIONS = `<!-- stanza: #aa00000000 records="risk" title="name" -->
+const AS_SECTIONS = `<!-- keimeno: #aa00000000 records="risk" title="name" -->
 # Risks
 
-<!-- stanza: #gg00000001 -->
+<!-- keimeno: #gg00000001 -->
 ## R-1: Late delivery
 
 - owner: **Ann**
@@ -90,7 +90,7 @@ const AS_SECTIONS = `<!-- stanza: #aa00000000 records="risk" title="name" -->
 
 Order early.
 
-<!-- stanza: #gg00000002 -->
+<!-- keimeno: #gg00000002 -->
 ## R-2: Fire
 
 See [the plan](#bb00000000/R-1).`;
@@ -117,13 +117,13 @@ describe('a table as sections', () => {
 
   it('gives the table a heading of its own beside other text, which stays before it', () => {
     const made = turn(
-      `<!-- stanza: #aa00000000 -->
+      `<!-- keimeno: #aa00000000 -->
 # Project
 
-Before ![table](stanza:number:bb00000000).
+Before ![table](keimeno:number:bb00000000).
 
-<!-- stanza: #bb00000000 type="idea" set="plans" -->
-\`\`\`stanza-table
+<!-- keimeno: #bb00000000 type="idea" set="plans" -->
+\`\`\`keimeno-table
 - - Name
   - Text
   - key
@@ -136,30 +136,30 @@ Before ![table](stanza:number:bb00000000).
 
 After.
 
-<!-- stanza: #dd00000000 -->
+<!-- keimeno: #dd00000000 -->
 ## Next
 `,
       { title: 'name', body: 'text' },
       { set: 'plans' },
     );
-    expect(body(made)).toBe(`<!-- stanza: #aa00000000 -->
+    expect(body(made)).toBe(`<!-- keimeno: #aa00000000 -->
 # Project
 
-Before ![table](stanza:number:bb00000000).
+Before ![table](keimeno:number:bb00000000).
 
 After.
 
-<!-- stanza: #bb00000000 records="idea" set="plans" title="name" -->
+<!-- keimeno: #bb00000000 records="idea" set="plans" title="name" -->
 ## Idea
 
-<!-- stanza: #cc00000000 -->
+<!-- keimeno: #cc00000000 -->
 ### Trains
 
 First.
 
 Second.
 
-<!-- stanza: #dd00000000 -->
+<!-- keimeno: #dd00000000 -->
 ## Next`);
     expect(made).toMatchObject({ added: true, moved: 1, heading: 'Idea' });
     // The heading has the ID of the table, but no number.
@@ -188,11 +188,11 @@ Second.
     expect(refusal(turn(RISKS.replace('Owner', 'Boss'), { title: 'name' }))).toBe(
       'The column "Boss" is no property of Risk.',
     );
-    const list = `<!-- stanza: #aa00000000 -->
+    const list = `<!-- keimeno: #aa00000000 -->
 # Ideas
 
-<!-- stanza: #bb00000000 type="idea" -->
-\`\`\`stanza-table
+<!-- keimeno: #bb00000000 type="idea" -->
+\`\`\`keimeno-table
 - - Name
   - Owner
   - Text
@@ -214,7 +214,7 @@ Second.
     expect(refusal(turn(RISKS.replace('# Risks', '###### Risks'), { title: 'name' }))).toContain(
       'level 6',
     );
-    const deeper = `${RISKS}\n<!-- stanza: #dd00000000 -->\n### Details\n`;
+    const deeper = `${RISKS}\n<!-- keimeno: #dd00000000 -->\n### Details\n`;
     expect(refusal(turn(deeper, { title: 'name' }))).toBe(
       '"Details" comes after the table, and would be in the last of the sections. Give it a higher level first.',
     );
@@ -253,7 +253,7 @@ describe('the columns to start with', () => {
   it('take a column with paragraphs as the text', () => {
     expect(
       columns(
-        '<!-- stanza: #bb00000000 type="idea" -->\n| Name | Text |\n| --- | --- |\n| A | B |\n',
+        '<!-- keimeno: #bb00000000 type="idea" -->\n| Name | Text |\n| --- | --- |\n| A | B |\n',
         IDEA,
       ),
     ).toMatchObject({ start: { title: 'name', body: 'text' }, bodyOptional: false });
@@ -280,22 +280,22 @@ describe('sections as a table', () => {
   });
 
   it('keeps the bookmark of each heading as the key of its row', () => {
-    const made = back(`<!-- stanza: #aa00000000 records="idea" title="name" -->
+    const made = back(`<!-- keimeno: #aa00000000 records="idea" title="name" -->
 # Ideas
 
 What we could do.
 
-<!-- stanza: #cc00000000 -->
+<!-- keimeno: #cc00000000 -->
 ## Trains
 
 - owner: Ann
 `);
-    expect(body(made)).toBe(`<!-- stanza: #aa00000000 -->
+    expect(body(made)).toBe(`<!-- keimeno: #aa00000000 -->
 # Ideas
 
 What we could do.
 
-<!-- stanza: #gg00000001 type="idea" -->
+<!-- keimeno: #gg00000001 type="idea" -->
 | Name | Owner | key |
 | --- | --- | --- |
 | Trains | Ann | cc00000000 |`);
@@ -304,10 +304,10 @@ What we could do.
   it('says which section is in the way, and what', () => {
     const under = (more: string) =>
       refusal(
-        back(`<!-- stanza: #aa00000000 records="idea" title="name" -->
+        back(`<!-- keimeno: #aa00000000 records="idea" title="name" -->
 # Ideas
 
-<!-- stanza: #cc00000000 -->
+<!-- keimeno: #cc00000000 -->
 ## Trains
 
 ${more}
@@ -319,14 +319,14 @@ ${more}
     expect(under('```\ncode\n```')).toBe(
       '"Trains" has a block of code under it, which a cell cannot hold.',
     );
-    expect(under('<!-- stanza: #dd00000000 -->\n### Costs')).toBe(
+    expect(under('<!-- keimeno: #dd00000000 -->\n### Costs')).toBe(
       '"Trains" has the heading "Costs" under it, which a row cannot hold.',
     );
     expect(under('- price: 3')).toBe('"Trains" has the property price, which Idea does not have.');
     expect(under('- a loose line')).toBe(
       '"Trains" has the line "a loose line", which is no property.',
     );
-    expect(refusal(back('<!-- stanza: #aa00000000 -->\n# Ideas\n'))).toBe(
+    expect(refusal(back('<!-- keimeno: #aa00000000 -->\n# Ideas\n'))).toBe(
       'The sections under this heading have no properties.',
     );
   });
@@ -341,7 +341,7 @@ describe('title="…" on a heading', () => {
   };
 
   it('is read, written and needs records="…"', () => {
-    const text = `---\nstanza-format: 3\n---\n\n${AS_SECTIONS}\n`;
+    const text = `---\nkeimeno-format: 3\n---\n\n${AS_SECTIONS}\n`;
     expect(serializeDocument(parseDocument(text).document)).toBe(text);
     expect(
       parseDocument(text.replace('records="risk" ', '')).diagnostics.map((each) => each.message),

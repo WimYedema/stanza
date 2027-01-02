@@ -150,7 +150,11 @@ export function setList(
     list.append(section);
   }
   if (sets.length === 0) list.append(el('p', 'muted', 'No data set matches.'));
-  const add = button('+ New data set', 'Add a set to the catalogue in stanza.yaml', actions.newSet);
+  const add = button(
+    '+ New data set',
+    'Add a set to the catalogue in keimeno.yaml',
+    actions.newSet,
+  );
   add.classList.add('add-set');
   list.append(add);
   return list;

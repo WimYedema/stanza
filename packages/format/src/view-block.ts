@@ -2,7 +2,7 @@ import { readView, type Diagnostic, type ViewDefinition } from '@stanza/core';
 import { isMap, isScalar, parseDocument } from 'yaml';
 
 /**
- * Reads the body of a `stanza-view` block (ADR 0111): YAML, which `core` then reads as a view.
+ * Reads the body of a `keimeno-view` block (ADR 0111): YAML, which `core` then reads as a view.
  * A body that is not YAML is an `invalid-view` error. A key written as digits, such as `0108`,
  * keeps the text it was written with rather than becoming a number.
  */
@@ -50,7 +50,7 @@ function scalar(value: string | boolean): string {
 const flowList = (items: readonly string[]): string => `[${items.join(', ')}]`;
 
 /**
- * The body of a `stanza-view` block for a view (ADR 0111), in a fixed order and in flow style, as
+ * The body of a `keimeno-view` block for a view (ADR 0111), in a fixed order and in flow style, as
  * the inspector writes it: `data`, `layout` when it is not a grid, `fields`, `filter`, `group`,
  * `sort`, `key` and `written` when it is false. It reads back as the same view.
  */

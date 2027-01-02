@@ -56,50 +56,50 @@ const NUMBERED = COMMANDS_STYLESHEET_TEXT.replace(
 );
 
 const TEXT = `---
-stanza-format: 3
+keimeno-format: 3
 ---
 
-<!-- stanza: #a000000001 -->
+<!-- keimeno: #a000000001 -->
 # Design note
 
-<!-- stanza: #a000000002 -->
+<!-- keimeno: #a000000002 -->
 ## Background
 
-<!-- stanza: #a000000003 -->
+<!-- keimeno: #a000000003 -->
 ### Why
 
-<!-- stanza: #a000000004 -->
+<!-- keimeno: #a000000004 -->
 - priority: high
 
-<!-- stanza: #a000000005 records="requirement" set="needs" -->
+<!-- keimeno: #a000000005 records="requirement" set="needs" -->
 ## Requirements
 
-<!-- stanza: #a000000006 -->
+<!-- keimeno: #a000000006 -->
 Agreed on 12 May.
 
-<!-- stanza: #a000000007 -->
+<!-- keimeno: #a000000007 -->
 ### REQ-1: Single sign-on
 
-<!-- stanza: #a000000008 -->
+<!-- keimeno: #a000000008 -->
 - priority: high
 - owner: Ann
 
-<!-- stanza: #a000000009 -->
+<!-- keimeno: #a000000009 -->
 A user signs in once.
 
-<!-- stanza: #a000000010 records="risk" -->
+<!-- keimeno: #a000000010 records="risk" -->
 ## Risks
 
-<!-- stanza: #a000000011 -->
+<!-- keimeno: #a000000011 -->
 ### Late
 
-<!-- stanza: #a000000012 -->
+<!-- keimeno: #a000000012 -->
 - priority: 2
 
-<!-- stanza: #a000000013 -->
+<!-- keimeno: #a000000013 -->
 ## Closing
 
-<!-- stanza: #a000000014 -->
+<!-- keimeno: #a000000014 -->
 ### Next steps
 `;
 
@@ -248,7 +248,7 @@ describe('records under a heading that says so (ADR 0176)', () => {
   });
 
   it('are left out of the contents, as in the DOCX, till they are records no more', () => {
-    const contents = TEXT.replace('## Closing', '## Closing\n\n```stanza-toc\n```');
+    const contents = TEXT.replace('## Closing', '## Closing\n\n```keimeno-toc\n```');
     const parsed = parseDocument(contents);
     const api = open();
     api.setStylesheet(parseStylesheet(NUMBERED).stylesheet);
@@ -274,7 +274,7 @@ describe('records under a heading that says so (ADR 0176)', () => {
 
 describe('a heading that says so (ADR 0176)', () => {
   const heading = (api: StanzaEditor): string | undefined =>
-    /<!-- stanza: #\w+ (records="requirement"[^>]*) -->\n#+ Requirements/.exec(text(api))?.[1];
+    /<!-- keimeno: #\w+ (records="requirement"[^>]*) -->\n#+ Requirements/.exec(text(api))?.[1];
 
   it('keeps its record type when its level changes, with its section', () => {
     const api = open();

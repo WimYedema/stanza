@@ -165,7 +165,7 @@ export function registerDeclareVariant(
       },
     ),
     vscode.languages.registerCodeActionsProvider(
-      [{ pattern: '**/*.stanza.md' }, { pattern: '**/*.{yaml,yml}' }],
+      [{ pattern: '**/*.k.md' }, { pattern: '**/*.{yaml,yml}' }],
       new FixActions(diagnostics),
       { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] },
     ),

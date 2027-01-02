@@ -33,10 +33,10 @@ const PART: RecordType = {
 };
 
 const TABLE = (mass: string, more = ''): string => `---
-stanza-format: 1
+keimeno-format: 1
 ---
 
-<!-- stanza: #tb00000001 type="part"${more} -->
+<!-- keimeno: #tb00000001 type="part"${more} -->
 | Name | Mass | Price |
 | --- | --- | --- |
 | A | ${mass} | 2.5 |
@@ -150,10 +150,10 @@ describe('numbers with units in the editor (ADR 0188)', () => {
 
   it('draws the unit after the value of a form', () => {
     const api = open(`---
-stanza-format: 1
+keimeno-format: 1
 ---
 
-<!-- stanza: #fm00000001 form="part" -->
+<!-- keimeno: #fm00000001 form="part" -->
 | Name | A |
 | --- | --- |
 | Mass | 12.5 |

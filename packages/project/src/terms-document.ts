@@ -26,8 +26,8 @@ import { DOCUMENT_SUFFIX } from './files.js';
 export const TERMS_HEADERS: readonly string[] = ['Term', 'Definition', 'Forms'];
 
 /**
- * Where the first Define term makes the terms document: `terms.stanza.md` in the folder of the
- * first document, or `terms-2.stanza.md` and so on when a document has that name.
+ * Where the first Define term makes the terms document: `terms.k.md` in the folder of the
+ * first document, or `terms-2.k.md` and so on when a document has that name.
  */
 export function termsDocumentPath(documents: readonly string[]): string {
   const first = documents[0];

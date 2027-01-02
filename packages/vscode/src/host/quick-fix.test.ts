@@ -11,7 +11,7 @@ vi.mock('vscode', async () => {
 });
 
 const SHEET = '/w/p/styles/default.yaml';
-const STYLESHEET = `stanza-format: 1
+const STYLESHEET = `keimeno-format: 1
 tokens:
   fonts:
     mono: ['Consolas']
@@ -29,9 +29,9 @@ paragraph-styles:
 table-styles:
   table: { header-row: { bold: true } }
 `;
-const FRONT = '---\nstanza-format: 1\ntitle: "T"\n---\n\n';
-const DOCUMENT = '/w/p/documents/one.stanza.md';
-const MARKED = `${FRONT}<!-- stanza: #k7m2q9x4zb -->\n# One\n\nSome **strong** text.\n`;
+const FRONT = '---\nkeimeno-format: 1\ntitle: "T"\n---\n\n';
+const DOCUMENT = '/w/p/documents/one.k.md';
+const MARKED = `${FRONT}<!-- keimeno: #k7m2q9x4zb -->\n# One\n\nSome **strong** text.\n`;
 
 const log = { appendLine: () => undefined } as unknown as vscode.OutputChannel;
 const diagnostics = new ProjectDiagnostics();
@@ -46,7 +46,7 @@ const command = (): Handler => {
 beforeEach(async () => {
   reset(
     {
-      '/w/p/stanza.yaml': "stanza-format: 1\ntitle: 'P'\nstylesheet: 'styles/default.yaml'\n",
+      '/w/p/keimeno.yaml': "keimeno-format: 1\ntitle: 'P'\nstylesheet: 'styles/default.yaml'\n",
       [SHEET]: STYLESHEET,
       [DOCUMENT]: MARKED,
     },
@@ -66,19 +66,16 @@ function actions() {
 
 describe('the quick fix', () => {
   it('updates stale destinations in the unsaved buffer without changing labels or saving', async () => {
-    const before = `${FRONT}[See **the heading**](old.stanza.md#bbbbbbbbbb)\n`;
-    const after = before.replace('old.stanza.md', 'two.stanza.md');
-    world.files.set(
-      '/w/p/documents/two.stanza.md',
-      `${FRONT}<!-- stanza: #bbbbbbbbbb -->\n# Target\n`,
-    );
+    const before = `${FRONT}[See **the heading**](old.k.md#bbbbbbbbbb)\n`;
+    const after = before.replace('old.k.md', 'two.k.md');
+    world.files.set('/w/p/documents/two.k.md', `${FRONT}<!-- keimeno: #bbbbbbbbbb -->\n# Target\n`);
     changeDocument(before);
     await diagnostics.refresh(new FakeUri('/w/p') as never);
     const remaining = (world.diagnostics.get(DOCUMENT) as vscode.Diagnostic[]).filter(
       (diagnostic) => diagnostic.code !== 'stale-reference-path',
     );
     const action = actions().find((action) => action.command.command === 'stanza.fixReferencePath');
-    expect(action?.title).toContain('two.stanza.md#bbbbbbbbbb');
+    expect(action?.title).toContain('two.k.md#bbbbbbbbbb');
     const handler = world.commandHandlers.get('stanza.fixReferencePath') as unknown as Handler;
     await handler(...(action?.command.arguments ?? []));
     expect(world.text).toBe(after);
@@ -91,14 +88,11 @@ describe('the quick fix', () => {
   });
 
   it('refuses to canonicalize unrelated source as part of a path quick fix', async () => {
-    world.files.set(
-      '/w/p/documents/two.stanza.md',
-      `${FRONT}<!-- stanza: #bbbbbbbbbb -->\n# Target\n`,
-    );
-    const before = `${FRONT}[See](old.stanza.md#bbbbbbbbbb)\n\n\n`;
+    world.files.set('/w/p/documents/two.k.md', `${FRONT}<!-- keimeno: #bbbbbbbbbb -->\n# Target\n`);
+    const before = `${FRONT}[See](old.k.md#bbbbbbbbbb)\n\n\n`;
     changeDocument(before);
     const handler = world.commandHandlers.get('stanza.fixReferencePath') as unknown as Handler;
-    await handler(world.document?.uri, 'old.stanza.md#bbbbbbbbbb');
+    await handler(world.document?.uri, 'old.k.md#bbbbbbbbbb');
     expect(world.errors.at(-1)).toContain('format this document');
     expect(world.text).toBe(before);
   });
@@ -155,7 +149,7 @@ describe('the quick fix for a color that is not a token (ADR 0074)', () => {
   beforeEach(async () => {
     reset(
       {
-        '/w/p/stanza.yaml': "stanza-format: 1\ntitle: 'P'\nstylesheet: 'styles/default.yaml'\n",
+        '/w/p/keimeno.yaml': "keimeno-format: 1\ntitle: 'P'\nstylesheet: 'styles/default.yaml'\n",
         [SHEET]: RAW,
         [DOCUMENT]: MARKED,
       },

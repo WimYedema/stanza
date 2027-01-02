@@ -9,7 +9,7 @@ import { linesOf, recordFieldsCard } from './record-fields.js';
 const RESERVED = ['body', 1, 2, 3, 4, 5, 6, 'list-bulleted', 'list-numbered', 'code'].map((name) =>
   typeof name === 'number' ? `heading-${String(name)}` : name,
 );
-const SOURCE = `stanza-format: 1
+const SOURCE = `keimeno-format: 1
 paragraph-styles:
 ${RESERVED.map((name) => `  ${name}: {}\n`).join('')}table-styles:
   table: {}

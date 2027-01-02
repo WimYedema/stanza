@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseStylesheet } from '@stanza/format';
 import { matches, paragraphGroup, samplesOf } from './style-groups.js';
 
-const SOURCE = `stanza-format: 1
+const SOURCE = `keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: { based-on: body }

@@ -9,7 +9,7 @@ import {
 import { asMap, checkKeys, describe, join, readYamlRoot, type Report } from './yaml-decode.js';
 
 /**
- * The baseline, `stanza-baseline.yaml` (ADR 0110): the diagnostics of checks that a project
+ * The baseline, `keimeno-baseline.yaml` (ADR 0110): the diagnostics of checks that a project
  * accepts, by file and code. Each code has a count, a list of block IDs, or a mapping with
  * `count`, `ids` and a `reason`. The file is only written by `stanza validate --update-baseline`,
  * in one normal form: sorted, without dates, so that the same diagnostics give the same bytes.

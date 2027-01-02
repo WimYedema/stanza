@@ -65,7 +65,7 @@ const RISKS: DataSetView = {
       source: { path: 'data/risks.yaml', line: 1 },
     },
   ],
-  views: [{ document: 'register.stanza.md', nodeId: 'v1abcdefgh', layout: 'grid' }],
+  views: [{ document: 'register.k.md', nodeId: 'v1abcdefgh', layout: 'grid' }],
   referredBy: [{ set: 'actions', field: 'risk', records: 3 }],
 };
 
@@ -73,7 +73,7 @@ const ACTIONS: DataSetView = {
   name: 'actions',
   group: 'tables',
   catalogued: true,
-  source: 'register.stanza.md#t1abcdefgh',
+  source: 'register.k.md#t1abcdefgh',
   type: 'action',
   typeFrom: 'annotation',
   fields: RISKS.fields,
@@ -179,7 +179,7 @@ describe('setList', () => {
 });
 
 describe('moving records (ADR 0185)', () => {
-  const record = (place: number, room: string, path = 'backlog.stanza.md') => ({
+  const record = (place: number, room: string, path = 'backlog.k.md') => ({
     place,
     key: `B-${String(place)}`,
     values: {},
@@ -403,12 +403,10 @@ describe('setInspector', () => {
     expect(root.querySelector('.problem.accepted .code')?.textContent).toBe(
       'unknown-field (accepted)',
     );
-    expect(root.querySelector('.shown-in')?.textContent).toBe(
-      'register.stanza.md: the view (grid)',
-    );
+    expect(root.querySelector('.shown-in')?.textContent).toBe('register.k.md: the view (grid)');
     byText(root, 'the view (grid)').click();
     expect(spies.open).toHaveBeenLastCalledWith({
-      path: 'register.stanza.md',
+      path: 'register.k.md',
       nodeId: 'v1abcdefgh',
     });
     byText(root, 'actions').click();
@@ -419,17 +417,17 @@ describe('setInspector', () => {
 describe('Shown in (B-366)', () => {
   it('lists the views by document, each named by its caption or section', () => {
     const views = [
-      { document: 'index.stanza.md', nodeId: 'v1abcdefgh', name: 'Proposed', layout: 'table' },
-      { document: 'index.stanza.md', nodeId: 'v2abcdefgh', name: 'Format', layout: 'table' },
-      { document: 'other.stanza.md', layout: 'grid' },
+      { document: 'index.k.md', nodeId: 'v1abcdefgh', name: 'Proposed', layout: 'table' },
+      { document: 'index.k.md', nodeId: 'v2abcdefgh', name: 'Format', layout: 'table' },
+      { document: 'other.k.md', layout: 'grid' },
     ];
     root.append(setInspector({ ...RISKS, views }, act));
     expect([...root.querySelectorAll('.shown-in li')].map((li) => li.textContent)).toEqual([
-      'index.stanza.md: Proposed (table), Format (table)',
-      'other.stanza.md: the view (grid)',
+      'index.k.md: Proposed (table), Format (table)',
+      'other.k.md: the view (grid)',
     ]);
     byText(root, 'Format (table)').click();
-    expect(spies.open).toHaveBeenLastCalledWith({ path: 'index.stanza.md', nodeId: 'v2abcdefgh' });
+    expect(spies.open).toHaveBeenLastCalledWith({ path: 'index.k.md', nodeId: 'v2abcdefgh' });
   });
 });
 

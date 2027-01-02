@@ -25,7 +25,7 @@ describe('splitToggles', () => {
 });
 
 describe('a lead-in (ADR 0189)', () => {
-  const { stylesheet } = parseStylesheet(`stanza-format: 1
+  const { stylesheet } = parseStylesheet(`keimeno-format: 1
 paragraph-styles:
   body: { variants: { strong: { bold: true, italic: true } } }
   list-terms: { based-on: body, variants: { lead-in: { bold: true, color: "#aa0000" } } }

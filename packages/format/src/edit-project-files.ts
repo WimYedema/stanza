@@ -1,7 +1,7 @@
 /**
  * Edits of the data of a project over its files (ADR 0151): the steps about a record type in a file
  * of its own change that file, a new record type is a new file, and the other steps change
- * `stanza.yaml`, each checked with the others.
+ * `keimeno.yaml`, each checked with the others.
  */
 import type { RecordType } from '@stanza/core';
 import { parseRecordTypeFile } from './data-settings.js';
@@ -16,13 +16,13 @@ import {
 } from './edit-project-data.js';
 import { parseProject } from './project.js';
 
-/** The text of `stanza.yaml` and of the files of `types/`, by the name of their type. */
+/** The text of `keimeno.yaml` and of the files of `types/`, by the name of their type. */
 export interface ProjectFiles {
   readonly project: string;
   readonly types: ReadonlyMap<string, string>;
 }
 
-/** What changed: the new text of `stanza.yaml`, and of each type file changed or made. */
+/** What changed: the new text of `keimeno.yaml`, and of each type file changed or made. */
 export type ProjectFilesEdit =
   | {
       readonly ok: true;
@@ -57,9 +57,9 @@ const readTypes = (texts: ReadonlyMap<string, string>): RecordType[] =>
 
 /**
  * Makes the steps over the files of a project, as {@link editProjectDataSteps} makes them in
- * `stanza.yaml` alone: a step about a record type that is in a file of its own changes that file;
+ * `keimeno.yaml` alone: a step about a record type that is in a file of its own changes that file;
  * a record type that is added is written to a file of its own (ADR 0151); the other steps change
- * `stanza.yaml`. Nothing is changed when one of them is refused.
+ * `keimeno.yaml`. Nothing is changed when one of them is refused.
  */
 export function editProjectFiles(
   files: ProjectFiles,

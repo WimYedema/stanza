@@ -117,7 +117,7 @@ function topBlockOf(project: LoadedProject, path: string, nodeId: string): numbe
   return index === undefined ? undefined : Number(index);
 }
 
-/** The value of a new set in the catalogue, as `stanza.yaml` writes it (ADR 0108). */
+/** The value of a new set in the catalogue, as `keimeno.yaml` writes it (ADR 0108). */
 const setValue = (set: NewSet): Record<string, string> => ({
   ...(set.source !== undefined ? { source: set.source } : {}),
   ...(set.documents !== undefined ? { documents: set.documents } : {}),
@@ -125,7 +125,7 @@ const setValue = (set: NewSet): Record<string, string> => ({
 });
 
 /**
- * The data editor (ADR 0114): a custom editor of the data part of `stanza.yaml`, bound to the text
+ * The data editor (ADR 0114): a custom editor of the data part of `keimeno.yaml`, bound to the text
  * of the file. Every change is a text edit of the file that keeps its comments (ADR 0035), so it is
  * saved, undone and shown in Diff as any edit. It is opened on purpose, never by default.
  */
@@ -779,7 +779,7 @@ class DataSession {
     const root = await findRoot(this.document.uri);
     if (root === undefined) return;
     const uri = uriInProject(root, source.path);
-    if (source.path.endsWith('.stanza.md')) {
+    if (source.path.endsWith('.k.md')) {
       const block =
         source.nodeId === undefined || this.project === undefined
           ? undefined

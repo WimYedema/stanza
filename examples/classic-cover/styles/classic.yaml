@@ -1,4 +1,4 @@
-stanza-format: 1
+keimeno-format: 1
 
 # A classic centred cover on Letter paper: the title a third of the way down, the authors in the
 # middle, and an emblem with the organisation at the bottom (ADR 0089). Everything is centred by
@@ -155,21 +155,21 @@ page-templates:
     margins: { top: 72, right: 90, bottom: 72, left: 90 }
     footer:
       style: header-footer
-      center: '[1](stanza:page)'
+      center: '[1](keimeno:page)'
     cover:
       rows:
         - height: 2fr
           valign: bottom
           content:
             - style: cover-title
-              text: '[Untitled](stanza:title)'
+              text: '[Untitled](keimeno:title)'
             - style: cover-subtitle
-              text: '[](stanza:field:subtitle)'
+              text: '[](keimeno:field:subtitle)'
         - height: 1fr
           valign: center
           content:
             - style: cover-authors
-              text: '[](stanza:authors)'
+              text: '[](keimeno:authors)'
         - height: 2fr
           valign: bottom
           content:
@@ -177,7 +177,7 @@ page-templates:
               width: 96
               style: cover-emblem
             - style: cover-organisation
-              text: '[](stanza:field:organisation)'
+              text: '[](keimeno:field:organisation)'
 
 table-of-contents:
   page-numbers: false

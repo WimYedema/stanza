@@ -4,7 +4,7 @@ import { parseProject } from './project.js';
 import { serializeDocument } from './serialize.js';
 
 const BASE = [
-  'stanza-format: 1',
+  'keimeno-format: 1',
   'stylesheet: s.yaml',
   'record-types:',
   '  adr:',
@@ -21,7 +21,7 @@ const BASE = [
 const codes = (source: string): string[] =>
   parseProject(source).diagnostics.map((d) => `${d.code}@${d.path ?? ''}`);
 
-describe('document-types in stanza.yaml (ADR 0109)', () => {
+describe('document-types in keimeno.yaml (ADR 0109)', () => {
   it('reads the record, the file name and the sections, with their defaults', () => {
     const result = parseProject(
       `${BASE}${[
@@ -94,7 +94,7 @@ describe('document-types in stanza.yaml (ADR 0109)', () => {
 });
 
 describe('the built-in field type (ADR 0109)', () => {
-  const text = (front: string): string => `---\nstanza-format: 1\n${front}---\n\nText.\n`;
+  const text = (front: string): string => `---\nkeimeno-format: 1\n${front}---\n\nText.\n`;
 
   it('is read into the metadata and written back in its place', () => {
     const source = text('title: "A decision"\ntype: "adr"\nnumber: "0001"\n');
@@ -123,7 +123,7 @@ describe('the built-in field type (ADR 0109)', () => {
 
   it('cannot be declared in metadata-fields', () => {
     expect(
-      codes('stanza-format: 1\nstylesheet: s.yaml\nmetadata-fields:\n  type: { type: string }\n'),
+      codes('keimeno-format: 1\nstylesheet: s.yaml\nmetadata-fields:\n  type: { type: string }\n'),
     ).toEqual(['reserved-field-name@metadata-fields.type']);
   });
 });

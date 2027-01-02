@@ -75,7 +75,7 @@ const markdown = (state: EditorState): string => {
 describe('Define term (ADR 0158)', () => {
   it('makes the selection a reference to a term kept in another document (ADR 0159)', () => {
     const state = select(build(paragraph(text('The weir holds water.'))), 'weir');
-    const href = 'terms.stanza.md#tm1a2b3c4d/weir';
+    const href = 'terms.k.md#tm1a2b3c4d/weir';
     const { result, next } = run(state, {
       type: 'define-term',
       list: { kind: 'reference', href },
@@ -162,7 +162,7 @@ describe('the terms in the editor', () => {
 
   it('say the definition on hover of a use', () => {
     const titles = termTitles(terms);
-    expect(titles('other.stanza.md#tm1a2b3c4d/weir')).toBe('weir: A low dam.');
+    expect(titles('other.k.md#tm1a2b3c4d/weir')).toBe('weir: A low dam.');
     expect(titles('#tm1a2b3c4d/Pump')).toBe('Pump');
     expect(titles('https://example.com')).toBeUndefined();
   });

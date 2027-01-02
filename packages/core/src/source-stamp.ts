@@ -8,17 +8,17 @@
 /** The names of the custom file properties of the stamp, in the order they are written. */
 export const SOURCE_STAMP_PROPERTIES = {
   /** The path of the document, relative to the project root. */
-  document: 'stanza-document',
+  document: 'keimeno-document',
   /** The Git commit the document was built from, when it is known. */
-  commit: 'stanza-commit',
+  commit: 'keimeno-commit',
   /** `true` when the document had changes that were not committed, `false` when it had none. */
-  dirty: 'stanza-dirty',
+  dirty: 'keimeno-dirty',
   /** The content hash of the source, as given by `contentHash`. */
-  contentHash: 'stanza-content-hash',
+  contentHash: 'keimeno-content-hash',
 } as const;
 
 /** The namespace of the custom XML part that holds the source text in a DOCX. */
-export const SOURCE_PART_NAMESPACE = 'urn:stanza:source:1';
+export const SOURCE_PART_NAMESPACE = 'urn:keimeno:source:1';
 
 /** Where a source file stands in version control, as a host finds it. */
 export interface SourceRevision {

@@ -1,4 +1,4 @@
-stanza-format: 1
+keimeno-format: 1
 
 # A memo without a cover: the body starts on the first page, under a title block that the template
 # writes from the metadata: a small logo, the title and a table of who, when and how classified
@@ -147,28 +147,28 @@ page-templates:
     margins: { top: 64, right: 72, bottom: 64, left: 72 }
     header:
       style: header-footer
-      left: '[](stanza:title)'
-      right: '[](stanza:classification)'
+      left: '[](keimeno:title)'
+      right: '[](keimeno:classification)'
     footer:
       style: header-footer
-      right: '[1](stanza:page) / [1](stanza:pages)'
+      right: '[1](keimeno:page) / [1](keimeno:pages)'
     title-block:
       - image: assets/mark.png
         width: 90
         style: title-logo
       - style: title-main
-        text: '[Untitled](stanza:title)'
+        text: '[Untitled](keimeno:title)'
       - table:
           style: title-table
           rows:
             - label: 'From'
-              value: '[](stanza:authors)'
+              value: '[](keimeno:authors)'
             - label: 'To'
-              value: '[](stanza:field:recipients)'
+              value: '[](keimeno:field:recipients)'
             - label: 'Date'
-              value: '[](stanza:field:date)'
+              value: '[](keimeno:field:date)'
             - label: 'Classification'
-              value: '[](stanza:classification)'
+              value: '[](keimeno:classification)'
 
 table-of-contents:
   page-numbers: false

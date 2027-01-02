@@ -15,7 +15,7 @@ async function run(toggled: boolean): Promise<void> {
 }
 
 beforeEach(() => {
-  reset({}, '/w/p/documents/one.stanza.md', '');
+  reset({}, '/w/p/documents/one.k.md', '');
 });
 
 describe('Stanza: Unlock or Lock Table', () => {

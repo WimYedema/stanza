@@ -191,12 +191,12 @@ describe('the fields of the title matter', () => {
 
 describe('the sheet with fields', () => {
   it('keeps the empty entries of the title block, so that they can be filled (ADR 0143)', () => {
-    const { stylesheet } = parseStylesheet(`stanza-format: 1
+    const { stylesheet } = parseStylesheet(`keimeno-format: 1
 page-templates:
   page:
     title-block:
-      - text: '[Untitled](stanza:title)'
-      - text: 'Site: [](stanza:field:site)'
+      - text: '[Untitled](keimeno:title)'
+      - text: 'Site: [](keimeno:field:site)'
 `);
     const cover = document.createElement('div');
     const titleBlock = document.createElement('div');

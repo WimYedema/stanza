@@ -13,7 +13,7 @@ import { OpenTimer, type OpenDurations, type RecordMark } from './startup-times.
 import { ZoomStatus, type ZoomShown, type ZoomTarget } from './zoom-status.js';
 import type { StyleTarget } from './style-commands.js';
 
-/** Opens `*.stanza.md` in the visual editor, bound to the text of the file (ADR 0025). */
+/** Opens `*.k.md` in the visual editor, bound to the text of the file (ADR 0025). */
 export class StanzaEditorProvider
   implements vscode.CustomTextEditorProvider, ZoomTarget, StyleTarget, vscode.Disposable
 {

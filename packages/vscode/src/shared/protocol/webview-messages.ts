@@ -98,7 +98,7 @@ export type WebviewMessage =
     }
   /**
    * Create data set (ADR 0127): makes a record type, document type and set of the name in
-   * `stanza.yaml`, saves it, then gives the document its type and the headings their keys.
+   * `keimeno.yaml`, saves it, then gives the document its type and the headings their keys.
    */
   | {
       readonly type: 'create-data-set';
@@ -108,7 +108,7 @@ export type WebviewMessage =
     }
   /**
    * Makes a table data (ADR 0145): the record type and its fields as planned, and the set of the
-   * table, in `stanza.yaml`, and the type in the table's annotation.
+   * table, in `keimeno.yaml`, and the type in the table's annotation.
    */
   | {
       readonly type: 'make-table-data';

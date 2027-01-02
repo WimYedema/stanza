@@ -1,7 +1,7 @@
 import { parseStylesheet } from '@stanza/format';
 
 /** A stylesheet for tests of the commands: styles that offer marks, and some that offer none. */
-export const COMMANDS_STYLESHEET_TEXT = `stanza-format: 1
+export const COMMANDS_STYLESHEET_TEXT = `keimeno-format: 1
 paragraph-styles:
   body:
     variants:

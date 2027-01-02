@@ -5,10 +5,10 @@ import { parseDocument } from './parse.js';
 import { serializeDocument } from './serialize.js';
 import { parseStylesheet } from './stylesheet.js';
 
-const FRONT = '---\nstanza-format: 2\ntitle: "T"\n---\n\n';
+const FRONT = '---\nkeimeno-format: 2\ntitle: "T"\n---\n\n';
 
 const SOURCE = [
-  '<!-- stanza: #p4c8w2m7ra size="half" alt="An order goes from placed to paid." -->',
+  '<!-- keimeno: #p4c8w2m7ra size="half" alt="An order goes from placed to paid." -->',
   '```mermaid',
   'stateDiagram-v2',
   '  [*] --> Placed',
@@ -16,7 +16,7 @@ const SOURCE = [
   '  Placed --> Paid',
   '```',
   '',
-  '<!-- stanza: .caption -->',
+  '<!-- keimeno: .caption -->',
   'The states of an order.',
   '',
 ].join('\n');
@@ -62,22 +62,22 @@ describe('a Mermaid diagram in the file (ADR 0104)', () => {
   });
 
   it('makes a document of format 1 need format 2', () => {
-    const text = '---\nstanza-format: 1\n---\n\n```mermaid\nflowchart LR\n```\n';
+    const text = '---\nkeimeno-format: 1\n---\n\n```mermaid\nflowchart LR\n```\n';
     const { document } = parseDocument(text);
     expect(document.blocks[0]).toMatchObject({ type: 'figure', mermaid: 'flowchart LR' });
-    expect(serializeDocument(document)).toContain('stanza-format: 2');
+    expect(serializeDocument(document)).toContain('keimeno-format: 2');
   });
 
   it('reports alt on an image, whose alt text is in its brackets', () => {
     const { diagnostics } = parseDocument(
-      `${FRONT}<!-- stanza: #p4c8w2m7ra alt="x" -->\n![Pump](pump.png)\n`,
+      `${FRONT}<!-- keimeno: #p4c8w2m7ra alt="x" -->\n![Pump](pump.png)\n`,
     );
     expect(diagnostics.map((d) => d.code)).toEqual(['alt-not-diagram']);
   });
 });
 
 describe('the diagrams section of a stylesheet', () => {
-  const base = `stanza-format: 1
+  const base = `keimeno-format: 1
 tokens:
   colors:
     ink: '#1F2933'

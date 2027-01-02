@@ -26,11 +26,11 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'Project'
 stylesheet: 'styles/default.yaml'
 `;
-const STYLESHEET = 'stanza-format: 1\nparagraph-styles:\n  body: {}\n';
+const STYLESHEET = 'keimeno-format: 1\nparagraph-styles:\n  body: {}\n';
 const SHEET = '/w/p/styles/default.yaml';
 const log = { appendLine: () => undefined } as unknown as vscode.OutputChannel;
 
@@ -67,7 +67,7 @@ const settled = async (check: () => void): Promise<void> => {
   await vi.waitFor(check);
 };
 const project = (extra: Record<string, string> = {}): Record<string, string> => ({
-  '/w/p/stanza.yaml': PROJECT,
+  '/w/p/keimeno.yaml': PROJECT,
   [SHEET]: STYLESHEET,
   ...extra,
 });
@@ -96,9 +96,9 @@ describe('starting', () => {
   });
 
   it('refuses a file that is not the stylesheet of its project, and says which is', async () => {
-    panel = open('/w/p/styles/other.yaml', 'stanza-format: 1\n', {
+    panel = open('/w/p/styles/other.yaml', 'keimeno-format: 1\n', {
       ...project(),
-      '/w/p/styles/other.yaml': 'stanza-format: 1\n',
+      '/w/p/styles/other.yaml': 'keimeno-format: 1\n',
     });
     fromWebview({ type: 'ready' });
     await settled(() => {
@@ -112,7 +112,7 @@ describe('starting', () => {
   });
 
   it('refuses the project file itself', async () => {
-    open('/w/p/stanza.yaml', PROJECT, project());
+    open('/w/p/keimeno.yaml', PROJECT, project());
     fromWebview({ type: 'ready' });
     await settled(() => {
       expect(posted()).toHaveLength(1);
@@ -133,13 +133,13 @@ describe('starting', () => {
   });
 
   it('refuses a project with an error in its project file, and says which', async () => {
-    open(SHEET, STYLESHEET, project({ '/w/p/stanza.yaml': 'stanza-format: 1\n' }));
+    open(SHEET, STYLESHEET, project({ '/w/p/keimeno.yaml': 'keimeno-format: 1\n' }));
     fromWebview({ type: 'ready' });
     await settled(() => {
       expect(posted()).toHaveLength(1);
     });
     expect(posted()[0]).toMatchObject({ type: 'refused', title: 'The project has errors' });
-    expect(JSON.stringify(posted()[0])).toContain('stanza.yaml');
+    expect(JSON.stringify(posted()[0])).toContain('keimeno.yaml');
   });
 });
 
@@ -158,7 +158,7 @@ describe('changes from the page', () => {
     await ready();
     fromWebview({ type: 'set', path: SIZE, value: 12 });
     await settled(() => {
-      expect(world.text).toBe('stanza-format: 1\nparagraph-styles:\n  body:\n    size: 12\n');
+      expect(world.text).toBe('keimeno-format: 1\nparagraph-styles:\n  body:\n    size: 12\n');
     });
     expect(world.edits).toHaveLength(1);
     // The page is told of the new text by the change of the document, as for any change.
@@ -169,7 +169,7 @@ describe('changes from the page', () => {
 
   it('writes a block, such as a cover that the panel wrote, in place of the lines it had (ADR 0091)', async () => {
     const before =
-      'stanza-format: 1\nparagraph-styles:\n  body: {}\npage-templates:\n  page:\n    size: A4\n';
+      'keimeno-format: 1\nparagraph-styles:\n  body: {}\npage-templates:\n  page:\n    size: A4\n';
     open(SHEET, before, project());
     await ready();
     fromWebview({
@@ -188,7 +188,7 @@ describe('changes from the page', () => {
 
   it('makes a cover preset the cover of a template, with the styles it uses (ADR 0100)', async () => {
     const before = [
-      'stanza-format: 1',
+      'keimeno-format: 1',
       'paragraph-styles:',
       ...['body', 'heading-1', 'heading-2', 'heading-3', 'heading-4', 'heading-5', 'heading-6']
         .concat(['code', 'list-bulleted', 'list-numbered'])
@@ -215,7 +215,7 @@ describe('changes from the page', () => {
     logo.set([
       137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 4, 0, 0, 0, 2,
     ]);
-    open(SHEET, 'stanza-format: 1\nparagraph-styles:\n  body: {}\n', {
+    open(SHEET, 'keimeno-format: 1\nparagraph-styles:\n  body: {}\n', {
       ...project(),
       '/w/p/assets/logo.png': '',
     });
@@ -233,11 +233,11 @@ describe('changes from the page', () => {
   });
 
   it('removes a property, and writes a style that has nothing left as {}', async () => {
-    open(SHEET, 'stanza-format: 1\nparagraph-styles:\n  body:\n    size: 12\n', project());
+    open(SHEET, 'keimeno-format: 1\nparagraph-styles:\n  body:\n    size: 12\n', project());
     await ready();
     fromWebview({ type: 'unset', path: SIZE });
     await settled(() => {
-      expect(world.text).toBe('stanza-format: 1\nparagraph-styles:\n  body: {}\n');
+      expect(world.text).toBe('keimeno-format: 1\nparagraph-styles:\n  body: {}\n');
     });
   });
 
@@ -256,9 +256,9 @@ describe('changes from the page', () => {
 
   it('does not change a file that has not been shown to be the stylesheet of its project', async () => {
     fromWebview({ type: 'set', path: SIZE, value: 12 });
-    open('/w/p/styles/other.yaml', 'stanza-format: 1\n', {
+    open('/w/p/styles/other.yaml', 'keimeno-format: 1\n', {
       ...project(),
-      '/w/p/styles/other.yaml': 'stanza-format: 1\n',
+      '/w/p/styles/other.yaml': 'keimeno-format: 1\n',
     });
     fromWebview(READY);
     await settled(() => {
@@ -277,13 +277,13 @@ describe('while it is open', () => {
     await settled(() => {
       expect(posted()).toHaveLength(1);
     });
-    changeDocument('stanza-format: 1\nparagraph-styles:\n  body:\n    size: 11\n');
+    changeDocument('keimeno-format: 1\nparagraph-styles:\n  body:\n    size: 11\n');
     await settled(() => {
       expect(posted()).toHaveLength(2);
     });
     expect(posted()[1]).toEqual({
       type: 'text',
-      text: 'stanza-format: 1\nparagraph-styles:\n  body:\n    size: 11\n',
+      text: 'keimeno-format: 1\nparagraph-styles:\n  body:\n    size: 11\n',
     });
   });
 
@@ -305,7 +305,7 @@ describe('while it is open', () => {
 
 describe('adding and deleting styles', () => {
   const READY = { type: 'ready' };
-  const FULL = `stanza-format: 1
+  const FULL = `keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: { based-on: body }
@@ -326,7 +326,7 @@ table-styles:
   table: {}
 `;
   const DOCUMENT =
-    '---\nstanza-format: 1\ntitle: "Doc"\n---\n\n<!-- stanza: #efwkbkgsbr .loose -->\nText.\n';
+    '---\nkeimeno-format: 1\ntitle: "Doc"\n---\n\n<!-- keimeno: #efwkbkgsbr .loose -->\nText.\n';
 
   async function ready(extra: Record<string, string> = {}): Promise<void> {
     open(SHEET, FULL, project({ [SHEET]: FULL, ...extra }));
@@ -397,9 +397,9 @@ table-styles:
   });
 
   it('refuses to delete a style that a document uses, and says where', async () => {
-    await ready({ '/w/p/documents/a.stanza.md': DOCUMENT });
+    await ready({ '/w/p/documents/a.k.md': DOCUMENT });
     fromWebview({ type: 'delete-style', kind: 'paragraph-style', name: 'loose' });
-    expect(await refusal()).toContain('The documents use it: documents/a.stanza.md (1 block).');
+    expect(await refusal()).toContain('The documents use it: documents/a.k.md (1 block).');
     expect(world.warnings).toEqual([]);
     expect(world.edits).toEqual([]);
   });
@@ -417,7 +417,7 @@ table-styles:
   });
 
   it('refuses when the project has errors, since the documents cannot be known', async () => {
-    await ready({ '/w/p/stanza.yaml': `${PROJECT}defaults:\n  page-template: nowhere\n` });
+    await ready({ '/w/p/keimeno.yaml': `${PROJECT}defaults:\n  page-template: nowhere\n` });
     fromWebview({ type: 'delete-style', kind: 'paragraph-style', name: 'loose' });
     expect(await refusal()).toContain('cannot be known');
   });
@@ -472,9 +472,9 @@ describe('selecting a style on request', () => {
   });
 
   it('does not select anything in an editor that was refused', async () => {
-    panel = open('/w/p/styles/other.yaml', 'stanza-format: 1\n', {
+    panel = open('/w/p/styles/other.yaml', 'keimeno-format: 1\n', {
       ...project(),
-      '/w/p/styles/other.yaml': 'stanza-format: 1\n',
+      '/w/p/styles/other.yaml': 'keimeno-format: 1\n',
     });
     requestStyleSelection(uri(), selection);
     fromWebview({ type: 'ready' });
@@ -501,9 +501,9 @@ describe('the Styles view (ADR 0107)', () => {
   ]
     .map((style) => `  ${style}: {}\n`)
     .join('');
-  const FULL = `stanza-format: 1\nparagraph-styles:\n${RESERVED}table-styles:\n  table: {}\n`;
+  const FULL = `keimeno-format: 1\nparagraph-styles:\n${RESERVED}table-styles:\n  table: {}\n`;
   const DOCUMENT =
-    '---\nstanza-format: 1\ntitle: "Doc"\n---\n\n# Harbour pump station\n\nThe new intake.\n';
+    '---\nkeimeno-format: 1\ntitle: "Doc"\n---\n\n# Harbour pump station\n\nThe new intake.\n';
 
   async function ready(extra: Record<string, string> = {}): Promise<void> {
     open(SHEET, FULL, project({ [SHEET]: FULL, ...extra }));
@@ -514,7 +514,7 @@ describe('the Styles view (ADR 0107)', () => {
   }
 
   it('sends the text of the samples from the documents of the project', async () => {
-    await ready({ '/w/p/documents/a.stanza.md': DOCUMENT });
+    await ready({ '/w/p/documents/a.k.md': DOCUMENT });
     await settled(() => {
       expect(sentOf('samples')).toHaveLength(1);
     });
@@ -525,7 +525,7 @@ describe('the Styles view (ADR 0107)', () => {
   });
 
   it('sends how often each style is used in the project', async () => {
-    await ready({ '/w/p/documents/a.stanza.md': DOCUMENT });
+    await ready({ '/w/p/documents/a.k.md': DOCUMENT });
     await settled(() => {
       expect(sentOf('usage')).toHaveLength(1);
     });
@@ -548,8 +548,8 @@ describe('the Styles view (ADR 0107)', () => {
       FULL,
       project({
         [SHEET]: FULL,
-        '/w/p/stanza.yaml': `${PROJECT}checks:\n  heading-like-body: 'off'\n`,
-        '/w/p/documents/a.stanza.md': DOCUMENT,
+        '/w/p/keimeno.yaml': `${PROJECT}checks:\n  heading-like-body: 'off'\n`,
+        '/w/p/documents/a.k.md': DOCUMENT,
       }),
     );
     fromWebview(READY);
@@ -558,9 +558,9 @@ describe('the Styles view (ADR 0107)', () => {
         { type: 'check-levels', levels: { 'heading-like-body': 'off' } },
       ]);
     });
-    // A level changed in stanza.yaml reaches the open Style editor once that file is saved.
-    world.files.set('/w/p/stanza.yaml', `${PROJECT}checks:\n  heading-like-body: error\n`);
-    saveDocument('/w/p/stanza.yaml');
+    // A level changed in keimeno.yaml reaches the open Style editor once that file is saved.
+    world.files.set('/w/p/keimeno.yaml', `${PROJECT}checks:\n  heading-like-body: error\n`);
+    saveDocument('/w/p/keimeno.yaml');
     await settled(() => {
       expect(sentOf('check-levels').at(-1)).toEqual({
         type: 'check-levels',
@@ -580,11 +580,11 @@ describe('the Styles view (ADR 0107)', () => {
         [
           'body' as StyleName,
           [
-            use('direct', 'a.stanza.md', 'blocks[0]'),
-            use('default', 'a.stanza.md', 'blocks[1]'),
-            use('default', 'b.stanza.md', 'blocks[0]'),
-            use('inherited', 'a.stanza.md', 'blocks[0]'),
-            use('inherited', 'a.stanza.md', 'blocks[4]'),
+            use('direct', 'a.k.md', 'blocks[0]'),
+            use('default', 'a.k.md', 'blocks[1]'),
+            use('default', 'b.k.md', 'blocks[0]'),
+            use('inherited', 'a.k.md', 'blocks[0]'),
+            use('inherited', 'a.k.md', 'blocks[4]'),
           ],
         ],
       ]),
@@ -593,7 +593,7 @@ describe('the Styles view (ADR 0107)', () => {
   });
 
   it('sends every use of a style when asked, with the text of its block', async () => {
-    await ready({ '/w/p/documents/a.stanza.md': DOCUMENT });
+    await ready({ '/w/p/documents/a.k.md': DOCUMENT });
     fromWebview({ type: 'request-uses', kind: 'paragraph-style', name: 'heading-1' });
     await settled(() => {
       expect(sentOf('uses')).toHaveLength(1);
@@ -604,7 +604,7 @@ describe('the Styles view (ADR 0107)', () => {
       name: 'heading-1',
       uses: [
         {
-          file: 'documents/a.stanza.md',
+          file: 'documents/a.k.md',
           block: 0,
           kind: 'default',
           text: 'Harbour pump station',
@@ -616,7 +616,7 @@ describe('the Styles view (ADR 0107)', () => {
   it('lists a block and kind of use once, at its top-level block', () => {
     const use = (kind: StyleUse['kind'], path: string, via?: string): StyleUse => ({
       kind,
-      file: 'a.stanza.md',
+      file: 'a.k.md',
       path,
       ...(via === undefined ? {} : { via: via as StyleName }),
     });
@@ -629,8 +629,8 @@ describe('the Styles view (ADR 0107)', () => {
       [],
     );
     expect(views).toEqual([
-      { file: 'a.stanza.md', block: 3, kind: 'direct', text: '' },
-      { file: 'a.stanza.md', block: 4, kind: 'inherited', via: 'note', text: '' },
+      { file: 'a.k.md', block: 3, kind: 'direct', text: '' },
+      { file: 'a.k.md', block: 4, kind: 'inherited', via: 'note', text: '' },
     ]);
   });
 
@@ -641,22 +641,22 @@ describe('the Styles view (ADR 0107)', () => {
     await settled(() => {
       expect(posted()).toHaveLength(1);
     });
-    fromWebview({ type: 'open-use', file: 'documents/a.stanza.md', block: 4 });
-    fromWebview({ type: 'open-use', file: '../out.stanza.md', block: 1 });
+    fromWebview({ type: 'open-use', file: 'documents/a.k.md', block: 4 });
+    fromWebview({ type: 'open-use', file: '../out.k.md', block: 1 });
     await settled(() => {
       expect(openDocument).toHaveBeenCalledOnce();
     });
-    expect(openDocument.mock.calls[0]?.[0].path).toBe('/w/p/documents/a.stanza.md');
+    expect(openDocument.mock.calls[0]?.[0].path).toBe('/w/p/documents/a.k.md');
     expect(openDocument.mock.calls[0]?.[1]).toBe(4);
   });
 
   it('offers Back to document while that document editor is open, and brings it to the front', async () => {
     await ready();
-    const from = vscode.Uri.file('/w/p/documents/a.stanza.md');
+    const from = vscode.Uri.file('/w/p/documents/a.k.md');
     world.openTabs = [{ input: new vscode.TabInputCustom(from, 'stanza.editor') }];
     requestOrigin(world.document?.uri as unknown as vscode.Uri, from);
     await settled(() => {
-      expect(sentOf('origin')).toEqual([{ type: 'origin', document: 'a.stanza.md' }]);
+      expect(sentOf('origin')).toEqual([{ type: 'origin', document: 'a.k.md' }]);
     });
     fromWebview({ type: 'back-to-document' });
     await settled(() => {

@@ -68,7 +68,7 @@ export async function validateCommand(
           file,
           severity: 'error',
           code: 'invalid-selection',
-          message: 'Select an existing .stanza.md document inside this project.',
+          message: 'Select an existing .k.md document inside this project.',
         });
       }
     }

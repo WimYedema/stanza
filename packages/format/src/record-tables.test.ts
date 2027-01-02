@@ -32,7 +32,7 @@ const region: RecordType = {
 };
 
 function parse(body: string) {
-  return parseDocument(`---\nstanza-format: 1\n---\n\n${body}\n`).document;
+  return parseDocument(`---\nkeimeno-format: 1\n---\n\n${body}\n`).document;
 }
 
 function table(body: string): Table {
@@ -54,7 +54,7 @@ function counter(): () => string {
 describe('headerMismatches', () => {
   it('warns about a header that is a field name or another case of the label', () => {
     const t = table(
-      '<!-- stanza: #rk7c2m9x4a type="risk" -->\n| title | OWNER | key | Colour |\n| --- | --- | --- | --- |\n| A | B | k | c |',
+      '<!-- keimeno: #rk7c2m9x4a type="risk" -->\n| title | OWNER | key | Colour |\n| --- | --- | --- | --- |\n| A | B | k | c |',
     );
     expect(headerMismatches(t, risk).map((d) => [d.code, d.severity, d.nodeId, d.message])).toEqual(
       [
@@ -158,7 +158,7 @@ describe('completeRecordTable', () => {
 describe('completeRecordTables', () => {
   it('completes the typed tables of a document, also in a list, and leaves other tables', () => {
     const document = parse(
-      '<!-- stanza: #rk7c2m9x4a type="risk" -->\n| title |\n| --- |\n| A |\n\n- Item\n\n  <!-- stanza: #rk7c2m9x4b type="risk" -->\n  | Risk |\n  | --- |\n  | B |\n\n<!-- stanza: #rk7c2m9x4c type="nothing" -->\n| title |\n| --- |\n| C |\n\n<!-- stanza: #rk7c2m9x4d -->\n| title |\n| --- |\n| D |',
+      '<!-- keimeno: #rk7c2m9x4a type="risk" -->\n| title |\n| --- |\n| A |\n\n- Item\n\n  <!-- keimeno: #rk7c2m9x4b type="risk" -->\n  | Risk |\n  | --- |\n  | B |\n\n<!-- keimeno: #rk7c2m9x4c type="nothing" -->\n| title |\n| --- |\n| C |\n\n<!-- keimeno: #rk7c2m9x4d -->\n| title |\n| --- |\n| D |',
     );
     const done = completeRecordTables(document, [risk], { generateKey: counter() });
     expect(done.keys).toBe(2);

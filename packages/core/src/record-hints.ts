@@ -6,7 +6,7 @@ import type { Hint } from './hints.js';
  * The hints of records written by hand (ADR 0134, item 360): a heading with a key, or `name: value`
  * lists under headings, offers Create records; a line of a record's
  * fields that names no field of its type offers Add field. Both open the Properties tab, since they
- * write `stanza.yaml` and ask for something first.
+ * write `keimeno.yaml` and ask for something first.
  */
 
 /** What the record hints need to know of the document besides its blocks. */

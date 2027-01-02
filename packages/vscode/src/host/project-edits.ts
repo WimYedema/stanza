@@ -123,7 +123,7 @@ export interface EditedText {
 }
 
 /**
- * Create data set (ADR 0127): the record type, document type and set in `stanza.yaml`, saved, then
+ * Create data set (ADR 0127): the record type, document type and set in `keimeno.yaml`, saved, then
  * the document's type and the keys of its headings, as one edit that can be undone. Says whether
  * the data set was created.
  */
@@ -202,7 +202,7 @@ function withTableType(
 }
 
 /**
- * A table becomes data (ADR 0145): the record type in `stanza.yaml`, saved, then `type="…"` in the
+ * A table becomes data (ADR 0145): the record type in `keimeno.yaml`, saved, then `type="…"` in the
  * table's annotation, which names its set (ADR 0151), as one edit of the document. A message says
  * what was written, with Undo, which takes back both while neither changed since. Says whether it
  * did.
@@ -234,7 +234,7 @@ export async function makeTableData(
 /**
  * A table becomes data of a record type that exists, whose fields its headers name (ADR 0145):
  * the type in its annotation, and the set its rows join, or one of their own, which `set="…"`
- * names (ADR 0151). Nothing is written to `stanza.yaml`. A message offers Undo.
+ * names (ADR 0151). Nothing is written to `keimeno.yaml`. A message offers Undo.
  */
 export async function useTableType(
   root: vscode.Uri,

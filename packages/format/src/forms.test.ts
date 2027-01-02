@@ -20,14 +20,14 @@ const SUPPLIER: RecordType = {
   ],
 };
 
-const FRONT = '---\nstanza-format: 1\ntitle: "T"\n---\n\n';
+const FRONT = '---\nkeimeno-format: 1\ntitle: "T"\n---\n\n';
 
 /** The form of a document with these rows, the first in the header row. */
 function form(...rows: [string, string][]): Table {
   const [first, ...rest] = rows;
   const line = ([label, value]: [string, string]) => `| ${label} | ${value} |`;
   const text = [
-    '<!-- stanza: #k7m2q9x4zb form="supplier" -->',
+    '<!-- keimeno: #k7m2q9x4zb form="supplier" -->',
     line(first ?? ['', '']),
     '| --- | --- |',
     ...rest.map(line),

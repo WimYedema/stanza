@@ -24,26 +24,26 @@ const stylesheet = parseStylesheet(
 ).stylesheet;
 
 const TEXT = `---
-stanza-format: 1
+keimeno-format: 1
 title: "T"
 ---
 
-<!-- stanza: #aaaaaaaaaa -->
+<!-- keimeno: #aaaaaaaaaa -->
 # Intro
 
 Before.
 
-<!-- stanza: #bbbbbbbbbb -->
+<!-- keimeno: #bbbbbbbbbb -->
 # Design
 
 First.
 
-<!-- stanza: #cccccccccc -->
+<!-- keimeno: #cccccccccc -->
 ## Storage
 
 Kept.
 
-<!-- stanza: #dddddddddd -->
+<!-- keimeno: #dddddddddd -->
 # End
 
 Last.

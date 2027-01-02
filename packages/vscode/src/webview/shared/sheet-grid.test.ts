@@ -20,7 +20,7 @@ const RESERVED = [
 
 const stylesheet = parseStylesheet(
   [
-    'stanza-format: 1',
+    'keimeno-format: 1',
     'tokens:',
     '  colors:',
     "    band: '#17607F'",
@@ -48,7 +48,7 @@ const stylesheet = parseStylesheet(
     '        title:',
     '          valign: center',
     '          content:',
-    "            - text: '[Untitled](stanza:title)'",
+    "            - text: '[Untitled](keimeno:title)'",
     '',
   ].join('\n'),
 ).stylesheet;
@@ -67,7 +67,7 @@ describe('the sheet of a cover grid (ADR 0092)', () => {
     createSheet({ cover, header, footer }).update({
       stylesheet,
       defaults: {},
-      document: parseDocument('---\nstanza-format: 1\ntitle: "My Doc"\n---\n\nText.\n').document,
+      document: parseDocument('---\nkeimeno-format: 1\ntitle: "My Doc"\n---\n\nText.\n').document,
     });
     expect(cover.hidden).toBe(false);
     expect(cover.style.padding).toBe('36pt 48pt 48pt');
@@ -94,7 +94,7 @@ describe('the sheet of a cover grid (ADR 0092)', () => {
 describe('the sheet of a header that is a grid (ADR 0095)', () => {
   it('draws the grid in the band at its distance, with the labels of the page fields', () => {
     const text = [
-      'stanza-format: 1',
+      'keimeno-format: 1',
       'paragraph-styles:',
       RESERVED,
       'table-styles:',
@@ -110,7 +110,7 @@ describe('the sheet of a header that is a grid (ADR 0095)', () => {
       '        - logo text',
       '      area:',
       '        text:',
-      "          content: [{ text: '[](stanza:title), page [1](stanza:page)' }]",
+      "          content: [{ text: '[](keimeno:title), page [1](keimeno:page)' }]",
       '',
     ].join('\n');
     const withHeader = parseStylesheet(text).stylesheet;
@@ -121,7 +121,7 @@ describe('the sheet of a header that is a grid (ADR 0095)', () => {
     createSheet({ cover, header, footer }).update({
       stylesheet: withHeader,
       defaults: {},
-      document: parseDocument('---\nstanza-format: 1\ntitle: "My Doc"\n---\n\nText.\n').document,
+      document: parseDocument('---\nkeimeno-format: 1\ntitle: "My Doc"\n---\n\nText.\n').document,
     });
     expect(header.hidden).toBe(false);
     const areas = [...header.querySelectorAll<HTMLElement>('.cover-area')];

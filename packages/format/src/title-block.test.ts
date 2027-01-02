@@ -4,7 +4,7 @@ import { TITLE_BLOCK_STYLES, addTitleBlock } from './title-block.js';
 
 /** Add title block (ADR 0144): the title block of a new project, written into a template. */
 
-const SHEET = `stanza-format: 1
+const SHEET = `keimeno-format: 1
 paragraph-styles:
   body: { space-after: 6 }
   title: { based-on: body, size: 30 }
@@ -13,7 +13,7 @@ page-templates:
     size: A4
   covered:
     cover:
-      - text: '[](stanza:title)'
+      - text: '[](keimeno:title)'
 `;
 
 describe('addTitleBlock', () => {

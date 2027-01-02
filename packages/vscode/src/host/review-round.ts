@@ -103,7 +103,7 @@ export async function pushDocument(
   const root = await findRoot(document);
   if (root === undefined) {
     void vscode.window.showErrorMessage(
-      'Stanza: this document is not in a project. Add a stanza.yaml file above it.',
+      'Stanza: this document is not in a project. Add a keimeno.yaml file above it.',
     );
     return false;
   }

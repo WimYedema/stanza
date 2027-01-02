@@ -1,4 +1,4 @@
-stanza-format: 1
+keimeno-format: 1
 
 # The stylesheet of the example before its cover came from Word: the body styles and a plain page
 # template. `stanza import cover` added the page template `report` from template/report-template.docx,
@@ -177,11 +177,11 @@ page-templates:
     margins: { top: 64, right: 72, bottom: 64, left: 72 }
     header:
       style: header-footer
-      left: '[](stanza:title)'
-      right: '[](stanza:classification)'
+      left: '[](keimeno:title)'
+      right: '[](keimeno:classification)'
     footer:
       style: header-footer
-      right: '[1](stanza:page) / [1](stanza:pages)'
+      right: '[1](keimeno:page) / [1](keimeno:pages)'
     suppress:
       no-title-matter: 'Not used by the document, whose template report has a cover.'
   report:
@@ -202,11 +202,11 @@ page-templates:
         area-2:
           content:
             - style: report-meta-2
-              text: '[Title](stanza:title) – rev. [](stanza:version)'
+              text: '[Title](keimeno:title) – rev. [](keimeno:version)'
         area-3:
           content:
             - style: report-meta-3
-              text: '[Date](stanza:field:date)'
+              text: '[Date](keimeno:field:date)'
     footer:
       distance: 28.35
       columns: [1fr]
@@ -217,7 +217,7 @@ page-templates:
         area-1:
           content:
             - style: report-meta
-              text: '[1](stanza:page) / [1](stanza:pages)'
+              text: '[1](keimeno:page) / [1](keimeno:pages)'
     cover:
       margins: { top: 28.35, bottom: 28.35 }
       columns: [225, 1fr]
@@ -257,16 +257,16 @@ page-templates:
         area-5:
           content:
             - style: report-doctitle
-              text: '[Document title](stanza:title)'
+              text: '[Document title](keimeno:title)'
         area-6:
           content:
             - table:
                 style: report-table
                 rows:
                   - label: 'Author(s):'
-                    value: '[Author name(s)](stanza:authors)'
+                    value: '[Author name(s)](keimeno:authors)'
                   - label: 'Date:'
-                    value: '[Date](stanza:field:date) Doc. No: [Document number](stanza:field:document-number)'
+                    value: '[Date](keimeno:field:date) Doc. No: [Document number](keimeno:field:document-number)'
         area-7:
           content:
             - style: report-footline

@@ -17,7 +17,7 @@ export async function planDocumentAppend(
   const { types } = await readTypeFiles(storage);
   const parsed = parseProject(before, { types });
   if (parsed.diagnostics.some((d) => d.severity === 'error')) {
-    throw new Error('Fix the errors in stanza.yaml before adding a document.');
+    throw new Error('Fix the errors in keimeno.yaml before adding a document.');
   }
   if (parsed.settings.documents === undefined) return { before, after: before };
   const edit = editDocumentList(before, { kind: 'append', path }, { types });
@@ -32,7 +32,7 @@ export async function applyDocumentListPlan(
   if (plan.before === plan.after) return;
   if ((await storage.readText(PROJECT_FILE)) !== plan.before) {
     throw new Error(
-      'stanza.yaml changed while updating its document list. Any new file may exist; check its entry before retrying.',
+      'keimeno.yaml changed while updating its document list. Any new file may exist; check its entry before retrying.',
     );
   }
   try {

@@ -21,7 +21,7 @@ const read = (path: string): string =>
   ).replaceAll('\r\n', '\n');
 const RISKS = read('data/risks.yaml');
 const files = {
-  'stanza.yaml': read('stanza.yaml'),
+  'keimeno.yaml': read('keimeno.yaml'),
   'styles/register.yaml': read('styles/register.yaml'),
   'data/risks.yaml': RISKS,
   'data/owners.csv': read('data/owners.csv'),
@@ -171,8 +171,8 @@ describe('a list field', () => {
   it('takes an array, or text with commas, in place of what was there', async () => {
     const people = memoryStorage({
       ...files,
-      'stanza.yaml':
-        `${files['stanza.yaml']}  people: { source: 'people.yaml', type: person, owned: true }\n`.replace(
+      'keimeno.yaml':
+        `${files['keimeno.yaml']}  people: { source: 'people.yaml', type: person, owned: true }\n`.replace(
           'record-types:\n',
           'record-types:\n  person:\n    key: name\n    fields:\n      name: { type: text, required: true }\n      tags: { type: list, of: text }\n',
         ),
@@ -253,8 +253,8 @@ describe('moveRecord (ADR 0185)', () => {
 
 describe('records in documents', () => {
   const head = (type?: string, more = ''): string =>
-    `---\nstanza-format: 1\n${type === undefined ? '' : `type: "${type}"\n`}${more}---\n\n`;
-  const PROJECT = `stanza-format: 1
+    `---\nkeimeno-format: 1\n${type === undefined ? '' : `type: "${type}"\n`}${more}---\n\n`;
+  const PROJECT = `keimeno-format: 1
 title: 'P'
 stylesheet: 's.yaml'
 record-types:
@@ -289,17 +289,17 @@ data:
   items: { sections: [open, done] }
   decisions: { documents: decision }
 `;
-  const OPEN = `${head('open')}<!-- stanza: #aaaaaaaaaa -->\n## B-1: One\n\n- size: S\n\n<!-- stanza: #bbbbbbbbbb -->\n## B-2: Two\n\n- size: M\n- needs: B-1\n`;
-  const DONE = `${head('done')}<!-- stanza: #cccccccccc -->\n## B-7: Old\n\n- size: S\n`;
-  const NOTE = `${head()}<!-- stanza: #dddddddddd type="part" -->\n| Name | Item | key |\n| --- | --- | --- |\n| Lid | B-1 | eeeeeeeeee |\n\n\`\`\`stanza-view\ndata: items\nfields: [number, size]\n\`\`\`\n\n<!-- stanza: written -->\n| Number | Size |\n| --- | --- |\n| [B-7](done.stanza.md#cccccccccc) | S |\n| [B-1](open.stanza.md#aaaaaaaaaa) | S |\n| [B-2](open.stanza.md#bbbbbbbbbb) | M |\n`;
-  const DECISION = `${head('decision', 'number: "0004"\nstatus: "open"\n')}<!-- stanza: #ffffffffff -->\n# Four\n\n<!-- stanza: #gggggggggg -->\n## Why\n`;
+  const OPEN = `${head('open')}<!-- keimeno: #aaaaaaaaaa -->\n## B-1: One\n\n- size: S\n\n<!-- keimeno: #bbbbbbbbbb -->\n## B-2: Two\n\n- size: M\n- needs: B-1\n`;
+  const DONE = `${head('done')}<!-- keimeno: #cccccccccc -->\n## B-7: Old\n\n- size: S\n`;
+  const NOTE = `${head()}<!-- keimeno: #dddddddddd type="part" -->\n| Name | Item | key |\n| --- | --- | --- |\n| Lid | B-1 | eeeeeeeeee |\n\n\`\`\`keimeno-view\ndata: items\nfields: [number, size]\n\`\`\`\n\n<!-- keimeno: written -->\n| Number | Size |\n| --- | --- |\n| [B-7](done.k.md#cccccccccc) | S |\n| [B-1](open.k.md#aaaaaaaaaa) | S |\n| [B-2](open.k.md#bbbbbbbbbb) | M |\n`;
+  const DECISION = `${head('decision', 'number: "0004"\nstatus: "open"\n')}<!-- keimeno: #ffffffffff -->\n# Four\n\n<!-- keimeno: #gggggggggg -->\n## Why\n`;
   const all = {
-    'stanza.yaml': PROJECT,
+    'keimeno.yaml': PROJECT,
     's.yaml': MINIMAL_STYLESHEET,
-    'documents/open.stanza.md': OPEN,
-    'documents/done.stanza.md': DONE,
-    'documents/note.stanza.md': NOTE,
-    'documents/0004-four.stanza.md': DECISION,
+    'documents/open.k.md': OPEN,
+    'documents/done.k.md': DONE,
+    'documents/note.k.md': NOTE,
+    'documents/0004-four.k.md': DECISION,
   };
   const change = async (
     set: string,
@@ -341,9 +341,9 @@ data:
     expect(answer).toMatchObject({
       outcome: 'changed',
       key: 'B-7',
-      path: 'documents/done.stanza.md',
+      path: 'documents/done.k.md',
     });
-    expect(paths(answer)).toEqual(['documents/done.stanza.md', 'documents/note.stanza.md']);
+    expect(paths(answer)).toEqual(['documents/done.k.md', 'documents/note.k.md']);
     if (answer.outcome !== 'changed') throw new Error();
     expect(answer.files[0]?.text).toBe(DONE.replace('size: S', 'size: M'));
     expect(answer.files[1]?.text).toBe(NOTE.replace('#cccccccccc) | S', '#cccccccccc) | M'));
@@ -367,7 +367,7 @@ data:
       });
     const answer = await move('B-2', 'B-1');
     expect(answer).toMatchObject({ outcome: 'changed', key: 'B-2', place: 2 });
-    expect(paths(answer)).toEqual(['documents/open.stanza.md', 'documents/note.stanza.md']);
+    expect(paths(answer)).toEqual(['documents/open.k.md', 'documents/note.k.md']);
     expect(textOf(answer).match(/^## B-\d/gm)).toEqual(['## B-2', '## B-1']);
     expect(messageOf(await move('B-1', 'B-7'))).toMatch(/B-7 is in another document/);
     expect(messageOf(await move('B-1', 'B-9'))).toMatch(/no record B-9/);
@@ -379,8 +379,8 @@ data:
     if (answer.outcome !== 'unfit') throw new Error(answer.outcome);
     expect(answer.key).toBe('B-3');
     expect(answer.problems.map((each) => `${each.file} ${each.code}`).sort()).toEqual([
-      'documents/note.stanza.md unknown-reference',
-      'documents/open.stanza.md unknown-reference',
+      'documents/note.k.md unknown-reference',
+      'documents/open.k.md unknown-reference',
     ]);
   });
 
@@ -391,7 +391,7 @@ data:
       { size: 'M' },
       {
         ...all,
-        'documents/done.stanza.md': DONE.replaceAll('\n', '\r\n'),
+        'documents/done.k.md': DONE.replaceAll('\n', '\r\n'),
       },
     );
     expect(textOf(answer)).toBe(DONE.replace('size: S', 'size: M').replaceAll('\n', '\r\n'));
@@ -404,7 +404,7 @@ data:
       { size: 'M' },
       {
         ...all,
-        'documents/open.stanza.md': OPEN.replace('- needs: B-1', '* needs: B-1'),
+        'documents/open.k.md': OPEN.replace('- needs: B-1', '* needs: B-1'),
       },
     );
     expect(messageOf(answer)).toMatch(/not in its normal form.*run stanza format first/);
@@ -412,16 +412,16 @@ data:
 
   it('adds a section with the next key of the whole set, into the document that is named', async () => {
     const values = { title: 'New', size: 'S', needs: 'B-1, B-2', text: 'Why *so*.' };
-    const answer = await add('items', values, 'documents/open.stanza.md');
+    const answer = await add('items', values, 'documents/open.k.md');
     expect(answer).toMatchObject({ outcome: 'changed', key: 'B-8', place: 4 });
     expect(textOf(answer)).toMatch(
-      /\n\n<!-- stanza: #n\d{9} -->\n## B-8: New\n\n- size: S\n- needs: B-1, B-2\n\nWhy \*so\*\.\n$/,
+      /\n\n<!-- keimeno: #n\d{9} -->\n## B-8: New\n\n- size: S\n- needs: B-1, B-2\n\nWhy \*so\*\.\n$/,
     );
     expect(messageOf(await add('items', values))).toMatch(
-      /in more than one document.*documents\/done.stanza.md, documents\/open.stanza.md/,
+      /in more than one document.*documents\/done.k.md, documents\/open.k.md/,
     );
-    expect(messageOf(await add('items', values, 'documents/note.stanza.md'))).toMatch(/is not in/);
-    expect((await add('items', { title: 'A' }, 'documents/open.stanza.md')).outcome).toBe('unfit');
+    expect(messageOf(await add('items', values, 'documents/note.k.md'))).toMatch(/is not in/);
+    expect((await add('items', { title: 'A' }, 'documents/open.k.md')).outcome).toBe('unfit');
   });
 
   it('changes and adds rows of a typed table that the catalogue does not name', async () => {
@@ -434,8 +434,8 @@ data:
   });
 
   it('changes and adds records under a heading, in the set that the heading names', async () => {
-    const design = `${head().replace('stanza-format: 1', 'stanza-format: 3')}<!-- stanza: #hhhhhhhhhh -->\n# Design\n\n<!-- stanza: #jjjjjjjjjj records="item" set="needs" -->\n## Needs\n\nProse.\n\n<!-- stanza: #kkkkkkkkkk -->\n### B-1: One\n\n- size: S\n\n<!-- stanza: #mmmmmmmmmm -->\n## Rest\n`;
-    const path = 'documents/design.stanza.md';
+    const design = `${head().replace('keimeno-format: 1', 'keimeno-format: 3')}<!-- keimeno: #hhhhhhhhhh -->\n# Design\n\n<!-- keimeno: #jjjjjjjjjj records="item" set="needs" -->\n## Needs\n\nProse.\n\n<!-- keimeno: #kkkkkkkkkk -->\n### B-1: One\n\n- size: S\n\n<!-- keimeno: #mmmmmmmmmm -->\n## Rest\n`;
+    const path = 'documents/design.k.md';
     const with_ = { ...all, [path]: design };
     const answer = await change('needs', 'B-1', { size: 'M' }, with_);
     expect(answer).toMatchObject({ outcome: 'changed', key: 'B-1', place: 1, path });
@@ -443,13 +443,13 @@ data:
     const added = await add('needs', { title: 'Two', size: 'S' }, undefined, with_);
     expect(added).toMatchObject({ outcome: 'changed', key: 'B-2', place: 2, path });
     expect(textOf(added)).toMatch(
-      /- size: S\n\n<!-- stanza: #n\d{9} -->\n### B-2: Two\n\n- size: S\n\n<!-- stanza: #mmmm/,
+      /- size: S\n\n<!-- keimeno: #n\d{9} -->\n### B-2: Two\n\n- size: S\n\n<!-- keimeno: #mmmm/,
     );
   });
 
   it('changes the front matter of a document that is a record, and makes a new one', async () => {
     const answer = await change('decisions', '0004', { status: 'done' });
-    expect(answer).toMatchObject({ outcome: 'changed', path: 'documents/0004-four.stanza.md' });
+    expect(answer).toMatchObject({ outcome: 'changed', path: 'documents/0004-four.k.md' });
     expect(textOf(answer)).toBe(DECISION.replace('status: "open"', 'status: "done"'));
     expect((await change('decisions', '0004', { status: 'never' })).outcome).toBe('unfit');
 
@@ -458,13 +458,13 @@ data:
       outcome: 'changed',
       key: '0005',
       place: 2,
-      path: 'documents/0005-five-things.stanza.md',
+      path: 'documents/0005-five-things.k.md',
     });
     expect(textOf(added)).toMatch(
       /number: "0005"\nstatus: "open"\n---\n\n.*\n# Five things\n\n.*\n## Why\n$/,
     );
     expect(messageOf(await add('decisions', { status: 'open' }))).toMatch(/needs a title/);
-    expect(messageOf(await add('decisions', { title: 'A' }, 'documents/x.stanza.md'))).toMatch(
+    expect(messageOf(await add('decisions', { title: 'A' }, 'documents/x.k.md'))).toMatch(
       /does not go into a document/,
     );
   });
@@ -472,12 +472,12 @@ data:
   it('lists a new document in a project that lists its documents', async () => {
     const listed = PROJECT.replace(
       "stylesheet: 's.yaml'\n",
-      "stylesheet: 's.yaml'\ndocuments:\n  - documents/open.stanza.md\n",
+      "stylesheet: 's.yaml'\ndocuments:\n  - documents/open.k.md\n",
     );
     const answer = await add('decisions', { title: 'Five', status: 'open' }, undefined, {
       ...all,
-      'stanza.yaml': listed,
+      'keimeno.yaml': listed,
     });
-    expect(paths(answer)).toEqual(['documents/0005-five.stanza.md', 'stanza.yaml']);
+    expect(paths(answer)).toEqual(['documents/0005-five.k.md', 'keimeno.yaml']);
   });
 });

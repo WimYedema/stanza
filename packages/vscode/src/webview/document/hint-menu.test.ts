@@ -95,7 +95,7 @@ describe('the menu of a hint (ADR 0132)', () => {
     expect(root.hidden).toBe(true);
   });
 
-  it('opens the Properties tab for a hint that writes stanza.yaml, and changes nothing (ADR 0134)', () => {
+  it('opens the Properties tab for a hint that writes keimeno.yaml, and changes nothing (ADR 0134)', () => {
     const records: EditorHint = {
       ...hint,
       kind: 'create-records',

@@ -39,19 +39,19 @@ const terms = (document: string): string[] => {
 
 describe('the terms document (ADR 0159)', () => {
   it('is made next to the first document, under a name no document has', () => {
-    expect(termsDocumentPath(['documents/report.stanza.md'])).toBe('documents/terms.stanza.md');
-    expect(termsDocumentPath(['report.stanza.md'])).toBe('terms.stanza.md');
-    expect(termsDocumentPath([])).toBe('terms.stanza.md');
-    expect(termsDocumentPath(['documents/report.stanza.md', 'documents/terms.stanza.md'])).toBe(
-      'documents/terms-2.stanza.md',
+    expect(termsDocumentPath(['documents/report.k.md'])).toBe('documents/terms.k.md');
+    expect(termsDocumentPath(['report.k.md'])).toBe('terms.k.md');
+    expect(termsDocumentPath([])).toBe('terms.k.md');
+    expect(termsDocumentPath(['documents/report.k.md', 'documents/terms.k.md'])).toBe(
+      'documents/terms-2.k.md',
     );
   });
 
-  it('holds terms, in a stanza-table with the first term', () => {
+  it('holds terms, in a keimeno-table with the first term', () => {
     const text = newTermsDocument(TABLE, 'weir');
     expect(text).toContain('holds: "terms"');
-    expect(text).toContain('<!-- stanza: #tm1a2b3c4d type="term" set="terms" -->');
-    expect(text).toContain('```stanza-table');
+    expect(text).toContain('<!-- keimeno: #tm1a2b3c4d type="term" set="terms" -->');
+    expect(text).toContain('```keimeno-table');
     expect(text).not.toContain('| --- |');
     expect(terms(text)).toEqual(['weir']);
   });
@@ -111,9 +111,9 @@ describe('the terms document (ADR 0159)', () => {
 
   it('is sorted by stanza format', async () => {
     const kept = Object.fromEntries(
-      Object.entries(exampleProject()).filter(([path]) => !path.endsWith('.stanza.md')),
+      Object.entries(exampleProject()).filter(([path]) => !path.endsWith('.k.md')),
     );
-    const project = `${kept['stanza.yaml'] ?? ''}record-types:
+    const project = `${kept['keimeno.yaml'] ?? ''}record-types:
   term:
     key: term
     fields:
@@ -122,12 +122,12 @@ describe('the terms document (ADR 0159)', () => {
 terms: terms
 `;
     const unsorted = `---
-stanza-format: 1
+keimeno-format: 1
 title: "Terms"
 holds: "terms"
 ---
 
-<!-- stanza: #tm1a2b3c4d type="term" set="terms" -->
+<!-- keimeno: #tm1a2b3c4d type="term" set="terms" -->
 | Term | Definition |
 | --- | --- |
 | weir | A low dam. |
@@ -135,12 +135,12 @@ holds: "terms"
 `;
     const storage = memoryStorage({
       ...kept,
-      'stanza.yaml': project,
-      'documents/terms.stanza.md': unsorted,
+      'keimeno.yaml': project,
+      'documents/terms.k.md': unsorted,
     });
     await formatProject(storage, { check: false });
-    const text = storage.texts.get('documents/terms.stanza.md') ?? '';
+    const text = storage.texts.get('documents/terms.k.md') ?? '';
     expect(terms(text)).toEqual(['Pump', 'weir']);
-    expect(text).toContain('```stanza-table');
+    expect(text).toContain('```keimeno-table');
   });
 });

@@ -51,7 +51,7 @@ const MODEL: DataModel = {
   documentTypes: [
     {
       name: 'note',
-      example: 'a-new-document.stanza.md',
+      example: 'a-new-document.k.md',
       documents: 0,
       sections: [
         { heading: 'Context', level: 2, required: true, breaks: [] },

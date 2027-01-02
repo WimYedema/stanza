@@ -12,7 +12,7 @@ import { normalized } from './review.js';
 
 /**
  * Records set up from the document (ADR 0127): Add field, Create data set and Set column types
- * write `stanza.yaml` and the files of record types of their own (ADR 0151) with the text edits of
+ * write `keimeno.yaml` and the files of record types of their own (ADR 0151) with the text edits of
  * ADR 0114, and save them, since the project is read from the files on disk. They refuse while a
  * file they change has unsaved changes, which saving would keep along with theirs.
  */
@@ -20,7 +20,7 @@ import { normalized } from './review.js';
 const SUFFIX = '.yaml';
 
 /**
- * The text of `stanza.yaml` and of the type files of a project: as `open` gives it, such as a
+ * The text of `keimeno.yaml` and of the type files of a project: as `open` gives it, such as a
  * file open with changes, or else as it is on disk.
  */
 export async function readProjectFiles(
@@ -56,7 +56,7 @@ export interface WrittenFile {
   readonly after: string;
 }
 
-/** The files an edit changes or makes: `stanza.yaml` first, then the type files. */
+/** The files an edit changes or makes: `keimeno.yaml` first, then the type files. */
 export function changedFiles(
   files: ProjectFiles,
   edit: Extract<ProjectFilesEdit, { ok: true }>,

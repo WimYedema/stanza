@@ -20,11 +20,11 @@ const stylesheet = parseStylesheet(
 ).stylesheet;
 
 const TEXT = `---
-stanza-format: 2
+keimeno-format: 2
 title: "Harbour"
 ---
 
-<!-- stanza: #k7m2q9x4zb -->
+<!-- keimeno: #k7m2q9x4zb -->
 # Design
 
 First paragraph.

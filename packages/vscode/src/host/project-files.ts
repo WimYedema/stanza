@@ -40,7 +40,7 @@ export function activeFile(): vscode.Uri | undefined {
 }
 
 const projectFilesOfWorkspace = (): Thenable<vscode.Uri[]> =>
-  vscode.workspace.findFiles('**/stanza.yaml', '**/node_modules/**', 20);
+  vscode.workspace.findFiles('**/keimeno.yaml', '**/node_modules/**', 20);
 
 /** The project file to start from when no file is in front: the only one, or the one that is picked. */
 export async function pickedProjectFile(): Promise<vscode.Uri | undefined> {

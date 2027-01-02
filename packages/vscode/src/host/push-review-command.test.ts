@@ -9,11 +9,11 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const PROJECT = `stanza-format: 1
+const PROJECT = `keimeno-format: 1
 title: 'Project'
 stylesheet: 'styles/default.yaml'
 `;
-const STYLESHEET = `stanza-format: 1
+const STYLESHEET = `keimeno-format: 1
 paragraph-styles:
   body: {}
   heading-1: {}
@@ -28,8 +28,8 @@ paragraph-styles:
 table-styles:
   table: {}
 `;
-const DOCUMENT = '/w/p/documents/one.stanza.md';
-const FIRST = `---\nstanza-format: 1\ntitle: "T"\n---\n\n<!-- stanza: #k7m2q9x4zb -->\n# One\n\nSome text.\n`;
+const DOCUMENT = '/w/p/documents/one.k.md';
+const FIRST = `---\nkeimeno-format: 1\ntitle: "T"\n---\n\n<!-- keimeno: #k7m2q9x4zb -->\n# One\n\nSome text.\n`;
 const FOLDER = '/w/review';
 const PUSHED = `${FOLDER}/one.docx`;
 
@@ -75,7 +75,7 @@ function saveInWord(): void {
 beforeEach(() => {
   reset(
     {
-      '/w/p/stanza.yaml': PROJECT,
+      '/w/p/keimeno.yaml': PROJECT,
       '/w/p/styles/default.yaml': STYLESHEET,
       [DOCUMENT]: FIRST,
       [`${FOLDER}/notes.txt`]: 'A folder that exists.',

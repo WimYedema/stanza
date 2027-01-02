@@ -237,7 +237,7 @@ const Break = Node.create({
   ],
 });
 
-/** A `stanza-<kind>` block, kept as it is and shown as a labelled box. */
+/** A `keimeno-<kind>` block, kept as it is and shown as a labelled box. */
 export const STANZA_BLOCK_CLASS = 'stanza-block';
 
 /** The kind and the body of a stanza block, as they travel in the clipboard HTML. */

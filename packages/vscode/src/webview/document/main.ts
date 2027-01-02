@@ -395,7 +395,7 @@ function takenNames(): ReadonlySet<string> {
 
 /**
  * Makes a table data (ADR 0145): the plan with the choice made, or as it was set up in the
- * Properties tab, sent to the host, which writes `stanza.yaml` and the table's annotation.
+ * Properties tab, sent to the host, which writes `keimeno.yaml` and the table's annotation.
  */
 function makeTableData(id: string, choice?: ColumnChoice, given?: TableDataPlan): void {
   const found = tableOf(id);
@@ -503,7 +503,7 @@ function defineTerm(): void {
   const elsewhere =
     set === undefined ||
     source === undefined ||
-    (source.row !== undefined && source.path.endsWith('.stanza.md'));
+    (source.row !== undefined && source.path.endsWith('.k.md'));
   if (!elsewhere) {
     say(`The terms are kept in ${source.path}. Add the term there, then link to it.`);
     outgoing.flush();

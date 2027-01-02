@@ -8,11 +8,11 @@ vi.mock('vscode', async () => {
   return fake.createFakeVscode();
 });
 
-const FRONT = '---\nstanza-format: 1\ntitle: "T"\n---\n\n';
+const FRONT = '---\nkeimeno-format: 1\ntitle: "T"\n---\n\n';
 // Lines: 6 "# One", 8 "Some text.", 10 "## Two", 12 "# Three".
 const TEXT = `${FRONT}# One\n\nSome text.\n\n## Two\n\n# Three\n`;
 
-const DOCUMENT = '/w/p/documents/one.stanza.md';
+const DOCUMENT = '/w/p/documents/one.k.md';
 const reveal = vi.fn<(document: vscode.Uri, block: number) => void>();
 
 function open(text = TEXT): void {
@@ -41,7 +41,7 @@ describe('Stanza: Go to Line', () => {
     ['8', 1],
     ['9', 1],
     ['10', 2],
-    ['documents/one.stanza.md#L12', 3],
+    ['documents/one.k.md#L12', 3],
     ['500', 3],
   ])('reveals the block that holds %j', async (typed, block) => {
     await run(typed);

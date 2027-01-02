@@ -23,15 +23,15 @@ afterEach(() => {
 });
 
 const TABLES = `---
-stanza-format: 1
+keimeno-format: 1
 ---
 
-<!-- stanza: #tb00000001 -->
+<!-- keimeno: #tb00000001 -->
 | Name | Status |
 | --- | --- |
 | Fire | open |
 
-<!-- stanza: #tb00000002 type="risk" -->
+<!-- keimeno: #tb00000002 type="risk" -->
 | Name | Status |
 | --- | --- |
 | Flood | closed |

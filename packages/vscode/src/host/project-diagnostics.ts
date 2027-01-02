@@ -6,6 +6,7 @@ import {
   type LoadedProject,
   type ProjectConfiguration,
 } from '@stanza/project';
+import { projectFilesPattern } from './watch-files.js';
 import { groupByFile, type DiagnosticEntry } from './diagnostics.js';
 import { storageOf, uriInProject } from './project-files.js';
 
@@ -62,7 +63,7 @@ export class ProjectDiagnostics implements vscode.Disposable {
 
   private bufferChanged(document: vscode.TextDocument): void {
     // Data files (ADR 0112) are checked with the project, so their buffers count too.
-    if (!/\.(?:stanza\.md|ya?ml|csv|json)$/.test(document.fileName)) return;
+    if (!/\.(?:k\.md|ya?ml|csv|json)$/.test(document.fileName)) return;
     const path = vscode.Uri.file(document.fileName).path;
     for (const state of this.projects.values()) {
       if (path.startsWith(`${state.root.path}/`)) this.invalidate(state.root);
@@ -72,9 +73,7 @@ export class ProjectDiagnostics implements vscode.Disposable {
   private state(root: vscode.Uri): ProjectState {
     const known = this.projects.get(root.toString());
     if (known !== undefined) return known;
-    const watcher = vscode.workspace.createFileSystemWatcher(
-      new vscode.RelativePattern(root, '**/*.{yaml,yml,stanza.md,csv,json,png,jpg,jpeg,svg}'),
-    );
+    const watcher = vscode.workspace.createFileSystemWatcher(projectFilesPattern(root));
     const invalidate = (): void => {
       this.invalidate(root);
     };
