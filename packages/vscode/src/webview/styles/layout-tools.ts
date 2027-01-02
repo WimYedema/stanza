@@ -5,7 +5,7 @@ import { button, confirmBox } from './entries.js';
 import { el, option } from '../shared/dom.js';
 
 /**
- * The buttons under the picker of page layouts, which add, rename and remove one (ADR 0217), with
+ * The buttons under the picker of page layouts, which add, rename and remove one (ADR 0217) or import one (B-527), with
  * the small form or the question that each opens in the panel. The host does the work, since a
  * name is also in the documents and the project file.
  */
@@ -42,6 +42,14 @@ export function renameReach(layouts: LayoutsView | undefined, name: string): str
   const text = parts.join(' and ');
   return `${text.charAt(0).toUpperCase()}${text.slice(1)} ${one ? 'changes' : 'change'} with it. All files that change are saved.`;
 }
+
+/** Asks the host for a Word template whose cover becomes a page layout (B-527). */
+export const importButton = (click: () => void): HTMLButtonElement =>
+  button(
+    'Import from Word…',
+    'Add a page layout with the cover of a Word template or document',
+    click,
+  );
 
 export function createLayoutTools({ send, made }: LayoutToolsOptions): LayoutTools {
   const element = el('div', 'layout-tools');
@@ -190,7 +198,11 @@ export function createLayoutTools({ send, made }: LayoutToolsOptions): LayoutToo
     say = undefined;
   });
   const bar = el('div', 'layout-actions');
-  bar.append(add, rename, remove);
+  const bring = importButton(() => {
+    close();
+    send({ type: 'import-cover' });
+  });
+  bar.append(add, bring, rename, remove);
   element.append(bar, place);
 
   return {

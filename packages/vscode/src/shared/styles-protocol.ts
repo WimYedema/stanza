@@ -42,7 +42,8 @@ export type StylesHostMessage =
   | {
       readonly type: 'document-layout';
       readonly name: string;
-      readonly document: string;
+      /** Absent for a layout that no document has led to, such as one just imported. */
+      readonly document?: string;
       /** Opens the Title part of the layout, as Edit layout of a document asks (ADR 0207). */
       readonly open?: boolean;
     }
@@ -179,6 +180,8 @@ export type StylesWebviewMessage =
   | { readonly type: 'rename-layout'; readonly name: string; readonly to: string }
   /** Removes a page layout that nothing uses. */
   | { readonly type: 'remove-layout'; readonly name: string }
+  /** Asks for a Word template, and adds its cover as a page layout (B-527). */
+  | { readonly type: 'import-cover' }
   /** Declares a property that the stylesheet shows already (ADR 0206). */
   | { readonly type: 'declare-property'; readonly property: NewProperty }
   /** Makes a cover preset the cover of a page template, with what it uses (ADR 0100). */
@@ -314,6 +317,7 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
   if (!isRecord(value)) return undefined;
   switch (value['type']) {
     case 'ready':
+    case 'import-cover':
     case 'open-as-text':
     case 'diff':
     case 'back-to-document':
@@ -491,9 +495,15 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
     }
     case 'document-layout': {
       const { name, document, open } = value;
-      return isName(name) && typeof document === 'string'
-        ? { type: 'document-layout', name, document, ...(open === true ? { open } : {}) }
-        : undefined;
+      if (!isName(name) || (document !== undefined && typeof document !== 'string')) {
+        return undefined;
+      }
+      return {
+        type: 'document-layout',
+        name,
+        ...(document === undefined ? {} : { document }),
+        ...(open === true ? { open } : {}),
+      };
     }
     case 'samples': {
       const { paragraphStyles, characterStyles } = value;

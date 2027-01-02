@@ -123,6 +123,7 @@ export {
   type CharacterSample,
   type StyleSamples,
 } from './style-samples.js';
+export { stagedStorage, type StagedStorage } from './staged-storage.js';
 export type { DirectoryEntry, ProjectStorage } from './storage.js';
 export type { ReviewComment } from '@stanza/import-docx';
 export {
@@ -164,6 +165,7 @@ export {
 } from './figure-place.js';
 export { MAX_PROJECT_IMAGE_BYTES, MAX_PROJECT_IMAGES, projectImages } from './project-images.js';
 export {
+  coverTemplateName,
   describeCoverImport,
   importCover,
   type ImportCoverOptions,

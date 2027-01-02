@@ -31,13 +31,33 @@ export type ImportCoverResult =
       readonly written: readonly string[];
       readonly result: CoverTemplateImport;
     }
-  | { readonly ok: false; readonly message: string };
+  | {
+      readonly ok: false;
+      readonly message: string;
+      /** Another name for the page template would do. */
+      readonly nameTaken?: true;
+    };
 
 const kebab = (text: string): string =>
   text
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
+
+/**
+ * A name for the page template of a Word file, from the name of the file without its extension:
+ * in small letters, and `-2`, `-3` after one that is taken.
+ */
+export function coverTemplateName(
+  fileName: string,
+  taken: { has(name: string): boolean } = new Set<string>(),
+): string {
+  const words = kebab(fileName.normalize('NFD').replace(/\p{M}/gu, '')) || 'imported';
+  const name = /^[a-z]/.test(words) ? words : `layout-${words}`;
+  let free = name;
+  for (let count = 2; taken.has(free); count += 1) free = `${name}-${String(count)}`;
+  return free;
+}
 
 const quoted = (text: string): string => `'${text.replaceAll("'", "''")}'`;
 const indent = (lines: readonly string[]): string[] =>
@@ -142,14 +162,15 @@ export async function importCover(
       message: 'The project file or the stylesheet cannot be read or has errors; fix them first.',
     };
   }
-  const name = options.name ?? (kebab(options.fileName) || 'imported');
+  const name = options.name ?? coverTemplateName(options.fileName);
   if (!isStyleName(name)) {
     return { ok: false, message: `"${name}" is not a name for a page template: use kebab-case.` };
   }
   if (stylesheet.pageTemplates.has(name)) {
     return {
       ok: false,
-      message: `The stylesheet has a page template "${name}" already; give another with --name.`,
+      message: `The stylesheet has a page template "${name}" already; give another name.`,
+      nameTaken: true,
     };
   }
   const imported = importCoverTemplate(bytes, {
@@ -171,7 +192,8 @@ export async function importCover(
   if (taken !== undefined) {
     return {
       ok: false,
-      message: `The stylesheet has a style "${taken}" already; give another name with --name.`,
+      message: `The stylesheet has a style "${taken}" already; give another name.`,
+      nameTaken: true,
     };
   }
   const template = templateLines(result).join('\n');

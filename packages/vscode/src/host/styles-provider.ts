@@ -107,7 +107,8 @@ const requested = new Map<string, StyleSelection>();
 /** The page layout of a document that the style editor was opened from (ADR 0096). */
 export interface DocumentLayout {
   readonly name: string;
-  readonly document: string;
+  /** The file name of the document; absent for a layout that was just imported. */
+  readonly document?: string;
   /** The document, relative to the project root, whose text the samples show first (ADR 0107). */
   readonly path?: string;
   /** Shows the layout, in place of only starting on it once its view is opened (ADR 0207). */
@@ -560,7 +561,7 @@ class StylesSession {
       await this.post({
         type: 'document-layout',
         name: layout.name,
-        document: layout.document,
+        ...(layout.document === undefined ? {} : { document: layout.document }),
         ...(layout.open === true ? { open: true } : {}),
       });
       if (layout.path !== undefined && layout.path !== this.origin) {
@@ -793,6 +794,12 @@ class StylesSession {
         return;
       case 'add-layout':
         if (this.accepted) await this.addLayout(message.name, message.from);
+        return;
+      case 'import-cover':
+        if (this.accepted) {
+          // The dialogs take as long as the author does, and changes go on in the meantime.
+          void vscode.commands.executeCommand('stanza.importCover', this.document.uri);
+        }
         return;
       case 'rename-layout':
         if (this.accepted) await this.renameLayout(message.name, message.to);

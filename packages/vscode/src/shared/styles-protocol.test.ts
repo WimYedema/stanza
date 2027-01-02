@@ -266,7 +266,7 @@ describe('parseStylesHostMessage', () => {
     { type: 'select-style', kind: 'table-style' },
     { type: 'select-style', name: 'table' },
     { type: 'select-style', kind: 'paragraph-style', name: 'body', mark: 'bold' },
-    { type: 'document-layout', name: 'report' },
+    { type: 'document-layout', name: 'report', document: 5 },
     { type: 'document-layout', name: '', document: 'a.k.md' },
   ])('refuses %j', (value) => {
     expect(parseStylesHostMessage(value)).toBeUndefined();

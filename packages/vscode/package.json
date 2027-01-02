@@ -141,6 +141,10 @@
         "title": "Stanza: Import Word Document"
       },
       {
+        "command": "stanza.importCover",
+        "title": "Stanza: Import Cover from Word Template"
+      },
+      {
         "command": "stanza.pullReview",
         "title": "Stanza: Pull Review Comments"
       },
