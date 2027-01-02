@@ -22,13 +22,13 @@ Without a global link, run \`node "<absolute path to the checkout's packages/cli
 
 ## Rules for a document
 
-- Keep the front matter (\`keimeno-format\`, \`title\`, and the keys that are there) in its order. \`keimeno-format\` is 1, or 2 for a document with a figure or a reference with computed text; the formatter writes it.
+- Keep the front matter (\`keimeno-format\`, \`title\`, and the keys that are there) in its order. \`keimeno-format\` is the lowest number that covers the document, from 1 to 3; the formatter writes it. A file with a higher number needs a newer Stanza: do not change it.
 - A block can have an annotation on the line before it: \`<!-- keimeno: #k7m2q9x4zb .style-name -->\`. \`#k7m2q9x4zb\` is the ID of the block and \`.style-name\` its style.
 - IDs are immutable and unique across the whole project. A moved or renamed block keeps its annotation, even across files. The same semantic block may change kind (for example a heading becomes a paragraph or table) and keep its ID; an unrelated replacement must not inherit it. Deleting a block deletes its annotation; never reuse that ID or silently remove references to it. Do not invent IDs: \`stanza format . --assign-ids\` gives missing IDs to headings, figures and tables only, not paragraphs or lists.
 - References are inline links to immutable IDs: \`[label](#k7m2q9x4zb)\` or \`[label](other.k.md#k7m2q9x4zb)\`. The ID is definitive across the project; a relative filename is a checked location hint. Encode path segments (for example \`other%20file.k.md\`). Renaming or moving a target keeps navigation and DOCX links valid but a stale filename warns; explicitly update hints with \`stanza format . --fix-references\` (supports \`--file\` and \`--check\`). A file-only \`[label](other.k.md)\` opens that document and has no stable block identity. Paths must stay inside the project. Missing and duplicate IDs are errors, never guesses; Markdown title fragments such as \`#my-heading\` are unsupported. Link labels stay as written.
 - Choose styles by name from the stylesheet. A character style is \`<span class="style-name">text</span>\`. Do not use a style name that the stylesheet does not have; add the style to the stylesheet first.
-- No direct formatting: no HTML other than those spans, no colors, sizes or fonts in a document. Change the look in the stylesheet.
-- Use only: headings, paragraphs, figures, bulleted and numbered lists, pipe tables, code fences, fences that start with \`stanza-\`, and breaks: \`***\` on a line of its own between two parts, such as scenes or stanzas, never for space. A line of a poem is a paragraph. Block quotes, images within text or lists, raw HTML and hard line breaks are not supported.
+- No direct formatting: no HTML other than those spans, \`<sub>\` and \`<sup>\`, no colors, sizes or fonts in a document. Change the look in the stylesheet.
+- Use only: headings, paragraphs, figures, bulleted and numbered lists, pipe tables, code fences, fences that start with \`keimeno-\`, and breaks: \`***\` on a line of its own between two parts, such as scenes or stanzas, never for space. A line of a poem is a paragraph. Block quotes, images within text or lists, raw HTML and hard line breaks are not supported.
 - Heading numbers are made from the stylesheet. Do not type them.
 - See the [small syntax reference](#syntax-reference) below before using a construct.
 
@@ -45,7 +45,7 @@ Fix problems introduced by the edits. Record and report unrelated pre-existing f
 
 ## Syntax reference
 
-Examples illustrate syntax, not IDs to copy or styles to invent. Only use styles and mark variants declared in the active stylesheet.
+Examples illustrate syntax, not IDs to copy or styles to invent. Only use styles and mark variants declared in the active stylesheet. This is the part that most edits need. The whole format, called Keimeno, with data, views, \`keimeno.yaml\` and the stylesheet, is described in https://github.com/WimYedema/stanza/blob/master/docs/documents/keimeno-format.k.md.
 
 - Inline marks: \`*emphasis*\`, \`**strong**\`, and backtick code. Underscore emphasis is also read, but the formatter writes asterisks. Subscript and superscript are \`<sub>\` and \`<sup>\`, as in \`H<sub>2</sub>O\` and \`m<sup>2</sup>\`; they need no declaration in the stylesheet. Strikethrough is unsupported.
 - A link inside a character style: \`<span class="marker">[label](#k7m2q9x4zb)</span>\`.
@@ -71,7 +71,7 @@ Examples illustrate syntax, not IDs to copy or styles to invent. Only use styles
 \`\`\`
 \`\`\`\`
 
-The other supported semantic fence is \`keimeno-toc\`: an empty body or \`depth: 3\` (1 to 6), at document top level, with the corresponding \`toc-1\` through \`toc-N\` styles declared. Unknown \`stanza-*\` kinds are diagnostics, not extensibility points. Ordinary code fences are literal code and may name a language.
+Two other semantic fences are supported. \`keimeno-view\` shows records of a set of data (see the description of the format). \`keimeno-toc\` is a list of contents: an empty body or \`depth: 3\` (1 to 6), at document top level, with the corresponding \`toc-1\` through \`toc-N\` styles declared. Unknown \`keimeno-*\` kinds are diagnostics, not extensibility points. Ordinary code fences are literal code and may name a language.
 `;
 
 export type AddAgentInstructionsResult =

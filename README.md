@@ -89,7 +89,7 @@ npm test         tests only
 npm run docs:fix canonical form and IDs for the documents in docs/documents/
 ```
 
-Packages live in `packages/`. Architecture decisions are recorded in `docs/documents/`.
+Packages live in `packages/`. Architecture decisions are recorded in `docs/documents/`. The file format has a name of its own, Keimeno, and is described in [`docs/documents/keimeno-format.k.md`](docs/documents/keimeno-format.k.md), for those who write such files by hand or make a tool that reads them.
 
 On Windows, run the tests from a path with an uppercase drive letter (`C:\...`). The VS Code terminal can start in `c:\...`, and Vitest then loads itself twice and every test file fails with `Cannot read properties of undefined (reading 'config')`. `cd C:\path\to\stanza` first.
 
