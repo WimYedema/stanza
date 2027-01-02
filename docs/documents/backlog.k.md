@@ -19,7 +19,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- keimeno: #7m45jphkp1 -->
 ## Current priorities
 
-The goal of release 0.9.0, set by the product owner on 2027-01-01: ready for a beta test, so that a proper release can follow and Stanza can go public. An item belongs in it when someone new would get stuck, lose work or lose trust without it. Its content is the items with `release: 0.9.0`. A proposed order: the first run of B-549, a test by someone new, since it may change the rest; what is hard to change later, B-561 first, since it changes every document, then B-562, B-537, B-538 and B-197; B-539 and B-540, for those who come with a Markdown file; the style editor, B-552 to B-556, where the sketch comes first; B-551, the house style and the logo, and then B-550, the tutorial, which is drawn in it; the gaps in the editor, B-523 to B-528. B-546 may move to a later release. Charts (B-185) and PDF (B-159) come after 0.9.
+The goal of release 0.9.0, set by the product owner on 2027-01-01: ready for a beta test, so that a proper release can follow and Stanza can go public. An item belongs in it when someone new would get stuck, lose work or lose trust without it. Its content is the items with `release: 0.9.0`, settled by the product owner on 2027-01-02. A proposed order: the first run of B-549, a test by someone new, since it may change the rest; what is hard to change later, B-561 first, since it changes every document, then B-490, which adds to the format, and B-562, B-537, B-538 and B-197; the bugs of the stress test, B-515 to B-519, which stop a save or make a file refused; B-539 and B-540, for those who come with a Markdown file, and B-353, for those who come with a Word file; the style editor, B-552 to B-556, where the sketch comes first; B-551, the house style and the logo, and then B-550, the tutorial, which is drawn in it; B-339, the warning for fonts that Word may not have; the gaps in the editor, B-523 to B-528; and B-546, page breaks drawn as separate sheets. Charts (B-185) and PDF (B-159) come after 0.9.
 
 The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Then what the acceptance test found, B-436 to B-455, all before the release (product owner, 2026-12-20), and B-461, a less crowded Properties tab (product owner, 2026-12-21). What the second run found, B-476 to B-486 and B-489, and B-488 of GitHub issue #112, before the release too (product owner, 2026-12-24). Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
@@ -116,6 +116,7 @@ Hint: paragraphs with several spaces or tabs between parts, in the same columns,
 ### B-490: Subscript and superscript
 
 - size: M
+- release: 0.9.0
 
 H₂O, m² and x¹ are content, not style: they must survive without a stylesheet, so they are marks of the dialect and need an ADR on their syntax, since Markdown has none: `<sup>`, or a form such as `^2^`. Split from B-348, where the product owner asked for them on 22-12-2026. Proposed on 25-12-2026.
 
@@ -135,6 +136,7 @@ Word import: the import of ADR 0043 finds the habits that the hints find in the 
 ### B-353: Word import: cross-references become references
 
 - size: M
+- release: 0.9.0
 
 Word import: cross-references become references. Word writes a cross-reference as a `REF` field to a bookmark (`REF _Ref123 \h`) on a heading, a caption or a numbered paragraph. The import keeps the text that the field shows and leaves the bookmark out ("Bookmarks were left out."), so every cross-reference of a Word document becomes plain text. Where the bookmark is on a heading or on the caption of a figure or a table, the field becomes a reference to that block: a number reference (ADR 0102) when the field shows a number (`\r`, `\n`, or the `SEQ` number of a caption), a link to the heading otherwise. This is certain, so it converts with no hint. Other fields, and a bookmark on a block that has no place in Stanza, keep their text and get a line in the report. `PAGEREF` keeps its text, with a line in the report, since a page number has no place in the body. A typed "figure 3" with no field gets the hint of item 352 after the import. Asked for by the product owner on 2026-12-09.
 
@@ -165,6 +167,7 @@ Found on 27-12-2026 in VS Code (code-server), while the pictures of the readme w
 ### B-515: An empty list item in a table cell makes the file refused
 
 - size: S
+- release: 0.9.0
 
 An empty item of a list in a cell is saved in a way that is refused when the document is opened: "The body of a keimeno-table must be one bullet list of rows".
 
@@ -174,6 +177,7 @@ Found on 27-12-2026 by a stress test of 0.8.0.
 ### B-516: A link directly after an exclamation mark is read as an image
 
 - size: S
+- release: 0.9.0
 
 `Stop!` followed at once by a link is written as `Stop![see](address)`, which is the Markdown of an image. The file is then refused. The `!` has to be escaped.
 
@@ -183,6 +187,7 @@ Found on 27-12-2026 by a stress test of 0.8.0.
 ### B-517: A web address with a quote, a bar or a backslash is not written in normal form
 
 - size: S
+- release: 0.9.0
 
 An address with `"`, `|`, `<` or a backquote is saved as typed, and as `%22` and so on by the next format, so the document is offered "Format and open". One that ends in a backslash breaks its link.
 
@@ -192,6 +197,7 @@ Found on 27-12-2026 by a stress test of 0.8.0.
 ### B-518: A code block in a table cell stops every save
 
 - size: S
+- release: 0.9.0
 
 A code block can still come into a cell, through a list with one in it. The page then says that a table cell holds no code blocks, and does not save. Code block can also fail without a message on a paragraph that holds more than text.
 
@@ -201,6 +207,7 @@ Found on 27-12-2026 by a stress test of 0.8.0.
 ### B-519: A document titled CON, or in another script, gets a file name that does not work
 
 - size: S
+- release: 0.9.0
 
 A document titled "CON" gets the file `con.k.md`, a name that Windows keeps for itself; not checked on Windows. Titles without Latin letters or digits all give `document.k.md`, so the second one is refused.
 
@@ -736,6 +743,7 @@ Stylesheet checks: readability. Contrast between text and background below the u
 ### B-339: Stylesheet checks: fonts that a Word reader may not have
 
 - size: S
+- release: 0.9.0
 
 Stylesheet checks: fonts that a Word reader may not have. Readers open the DOCX in Word, which substitutes a font it does not have and changes the layout. A table in the source lists the fonts that ship with Word on Windows and macOS; a font outside it is a warning. The check fetches nothing. Only the first font of a token reaches the DOCX (`export-docx/src/docx-props.ts`); the others serve the preview. So the check is of the first font, and a warning says that the fallbacks are not used by Word. Proposed 2026-12-09 after a look at research on how people use word processors.
 
