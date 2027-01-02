@@ -113,6 +113,18 @@ describe('the review buttons (ADRs 0088, 0211)', () => {
     expect(notes()).toBe('');
   });
 
+  it('say that a protected file needs Word on the computer, and offer the browser', () => {
+    const { made, sent, named, notes } = bar();
+    made.show({ kind: 'not-pushed' }, { protected: true });
+    expect(notes()).not.toContain('or in the browser');
+    expect(notes()).toContain('Reviewers need Word on their computer');
+    made.show({ kind: 'current' }, { folder: 'Review', file: 'one.docx', protected: true });
+    named('Allow comments in the browser…').click();
+    expect(sent).toEqual([{ type: 'review-action', action: 'allow-browser' }]);
+    made.show({ kind: 'current' }, { folder: 'Review', file: 'one.docx' });
+    expect(notes()).not.toContain('Word on their computer');
+  });
+
   it('offer to choose the folder again when it is not there', () => {
     const { made, sent, named, notes, status } = bar();
     made.show({ kind: 'not-pushed' }, { folder: 'Review', missing: true });

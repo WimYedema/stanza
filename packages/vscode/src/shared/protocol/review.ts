@@ -65,6 +65,8 @@ export interface ReviewPlaceView {
   readonly file?: string;
   /** The address of the review folder in SharePoint, from the project file. */
   readonly link?: string;
+  /** The project protects its Word files, so nobody can comment in the browser (ADR 0085). */
+  readonly protected?: true;
 }
 
 export function parseReviewPlace(value: Record<string, unknown>): ReviewPlaceView | undefined {
@@ -72,11 +74,13 @@ export function parseReviewPlace(value: Record<string, unknown>): ReviewPlaceVie
   const text = (part: unknown): part is string | undefined => part === undefined || isString(part);
   if (!text(folder) || !text(file) || !text(link)) return undefined;
   if (missing !== undefined && missing !== true) return undefined;
+  if (value['protected'] !== undefined && value['protected'] !== true) return undefined;
   return {
     ...(folder !== undefined ? { folder } : {}),
     ...(missing === true ? { missing } : {}),
     ...(file !== undefined ? { file } : {}),
     ...(link !== undefined ? { link } : {}),
+    ...(value['protected'] === true ? { protected: true } : {}),
   };
 }
 
@@ -139,6 +143,8 @@ export const REVIEW_ACTIONS = [
   /** Write the address of the folder in SharePoint into the project file. */
   'add-link',
   'open-link',
+  /** Stop protecting the Word files of the project, so that the browser can comment (B-523). */
+  'allow-browser',
   /** Open the guide at "Review through SharePoint". */
   'help',
   /** List the documents in review, and keep the list up to date. */

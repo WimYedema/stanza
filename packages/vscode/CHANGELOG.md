@@ -8,6 +8,7 @@
 
 - **Review through SharePoint.** A project has one review folder, which Stanza asks for once. The Review tab explains what to choose, and says what to do after sending. With the SharePoint link of the folder in the project, colleagues see which folder to choose. The guide has the whole review in five steps.
 - **Documents in review.** The Review tab lists every document of the project that is in the review folder, and gets the comments of all of them with one button. `stanza review get <folder>` does the same on the command line.
+- **Comments in the browser, from the Review tab.** A project that protects its Word files says in the Review tab that reviewers need Word on their computer, and **Allow comments in the browser…** changes that.
 - **Only new comments are counted.** The status in the Review tab no longer counts comments that came in before.
 
 ## 0.8.0

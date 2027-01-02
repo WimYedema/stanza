@@ -5,7 +5,13 @@
  */
 import { posix } from 'node:path';
 import * as vscode from 'vscode';
-import { editReviewFolder, isReviewFolderLink } from '@stanza/format';
+import {
+  editReviewFolder,
+  editReviewProtection,
+  isReviewFolderLink,
+  type ProjectParseOptions,
+  type SettingEdit,
+} from '@stanza/format';
 import {
   PROJECT_FILE,
   isReviewFileName,
@@ -178,10 +184,7 @@ export const isThere = (uri: vscode.Uri): Promise<boolean> =>
     ),
   );
 
-/**
- * Asks for the address of the review folder in SharePoint and writes it into the project file, as
- * an edit that can be undone. The file is saved, unless it had changes of its own.
- */
+/** Asks for the address of the review folder in SharePoint and writes it into the project file. */
 export async function addReviewLink(root: vscode.Uri, current: string | undefined): Promise<void> {
   const answer = await vscode.window.showInputBox({
     title: 'SharePoint link of the review folder',
@@ -197,24 +200,62 @@ export async function addReviewLink(root: vscode.Uri, current: string | undefine
   });
   const link = answer?.trim();
   if (link === undefined || link === '' || link === current) return;
+  await writeSetting(root, 'the link', (source, options) =>
+    editReviewFolder(source, link, options),
+  );
+}
+
+/**
+ * Asks whether reviewers may comment in the browser, which takes the protection of the Word files
+ * of the project away (ADR 0085), and writes that into the project file. Returns whether it did.
+ */
+export async function allowBrowserComments(root: vscode.Uri): Promise<boolean> {
+  const choice = await vscode.window.showWarningMessage(
+    'Allow comments in the browser?',
+    {
+      modal: true,
+      detail:
+        'Reviewers can then comment in Word for the web, and can also change the text. Stanza lists those changes and never applies them.\n\nThis is saved in keimeno.yaml and holds for every document of the project. Files that were sent before change when you send them again.',
+    },
+    ALLOW,
+  );
+  if (choice !== ALLOW) return false;
+  return writeSetting(root, 'the setting', (source, options) =>
+    editReviewProtection(source, 'none', options),
+  );
+}
+
+const ALLOW = 'Allow';
+
+/**
+ * Writes a setting into the project file, as an edit that can be undone. The file is saved, unless
+ * it had changes of its own. Returns whether the setting is in the file on the disk.
+ */
+async function writeSetting(
+  root: vscode.Uri,
+  what: string,
+  editText: (source: string, options: ProjectParseOptions) => SettingEdit,
+): Promise<boolean> {
   const file = await vscode.workspace.openTextDocument(uriInProject(root, PROJECT_FILE));
   const hadChanges = file.isDirty;
   const before = normalized(file.getText());
   const { types } = await readTypeFiles(storageOf(root));
-  const edit = editReviewFolder(before, link, { types });
+  const edit = editText(before, { types });
   if (!edit.ok) {
-    void vscode.window.showErrorMessage(`Stanza: the link was not added. ${edit.message}`);
-    return;
+    void vscode.window.showErrorMessage(`Stanza: ${what} was not written. ${edit.message}`);
+    return false;
   }
   if (!(await replaceText(file, before, edit.text))) {
     void vscode.window.showErrorMessage(
-      'Stanza: the link was not added, since keimeno.yaml changed meanwhile. Try again.',
+      `Stanza: ${what} was not written, since keimeno.yaml changed meanwhile. Try again.`,
     );
-    return;
+    return false;
   }
   if (hadChanges || !(await file.save())) {
     void vscode.window.showInformationMessage(
-      'Stanza: the link is in keimeno.yaml, which has changes that are not saved. Save it to keep them.',
+      `Stanza: ${what} is in keimeno.yaml, which has changes that are not saved. Save it to keep them.`,
     );
+    return false;
   }
+  return true;
 }
