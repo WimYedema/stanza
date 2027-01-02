@@ -1,4 +1,5 @@
 import { Extension, getChangedRanges } from '@tiptap/core';
+import type { Slice } from '@tiptap/pm/model';
 import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import {
@@ -16,7 +17,7 @@ import { normalizePastedHtml } from './paste-html.js';
 import { tellLargerLines, type LargerTexts } from './hints.js';
 import { largerLines, type LargerLines } from './larger-lines.js';
 import { pastedTable, placeTable } from './paste-table.js';
-import { cellPlace } from './selection.js';
+import { cellPlace, inNote } from './selection.js';
 
 export interface StanzaPasteOptions {
   readonly schemes: () => LinkSchemes;
@@ -41,6 +42,16 @@ function levelsOf({ ranks, headings }: LargerLines, before: EditorState): Larger
       headings ? {} : { level: Math.min(above + rank, 6) as HeadingLevel },
     ]),
   );
+}
+
+/** What an item of a list holds where a list in a table cell or a note may not (ADRs 0048, 0157). */
+function outOfPlace(slice: Slice): boolean {
+  let found = false;
+  slice.content.descendants((node, _pos, parent) => {
+    if (parent?.type.name === 'listItem' && !node.type.isInGroup('cellBlock')) found = true;
+    return !found;
+  });
+  return found;
 }
 
 /** The editors in which text is being pasted as it is. */
@@ -90,6 +101,20 @@ export const StanzaPaste = Extension.create<StanzaPasteOptions>({
             const intoCell = cellPlace(view.state.selection.$from) !== undefined;
             larger = intoCell ? undefined : largerLines(html);
             return normalizePastedHtml(html, stylesheet(), intoCell, schemes(), notice);
+          },
+          // Dragged content is not cleaned as a paste is, so a list with a code block would come
+          // into a cell, where it cannot be saved (B-518).
+          handleDrop: (view, event, slice) => {
+            const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+            if (at === null || !outOfPlace(slice)) return false;
+            const $at = view.state.doc.resolve(at.pos);
+            const note = inNote($at);
+            if (!note && cellPlace($at) === undefined) return false;
+            notice({
+              code: 'drop-refused',
+              message: `A ${note ? 'note' : 'table cell'} holds paragraphs and lists only, and this list holds more. Nothing was moved.`,
+            });
+            return true;
           },
           handlePaste: (view, _event, slice) => {
             const table =

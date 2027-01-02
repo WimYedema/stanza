@@ -28,7 +28,9 @@ describe('slugOf', () => {
   it.each([
     ['My Report', 'my-report'],
     ['  Café: Menü & more!  ', 'cafe-menu-more'],
-    ['日本語', 'document'],
+    ['日本語', '日本語'],
+    ['!?', 'document'],
+    ['CON', 'con-document'],
     ['', 'document'],
     ['A'.repeat(60), 'a'.repeat(40)],
   ])('makes %j into %j', (title, slug) => {

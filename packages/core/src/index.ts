@@ -566,6 +566,7 @@ export {
   withRecordHeadingStyles,
   withStyledRecordHeadings,
   titleSlug,
+  usableFileName,
   validateDocumentTypes,
   type DocumentSection,
   type DocumentType,
