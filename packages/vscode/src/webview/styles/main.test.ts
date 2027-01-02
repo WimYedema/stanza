@@ -117,6 +117,23 @@ describe('the page of the style editor', () => {
     expect(panel?.querySelector('.style-checks')?.textContent).toContain('Set size.');
     expect(problems?.classList.contains('warning')).toBe(true);
 
+    // A font that does not come with Word is shown at its token in the Theme view (B-339).
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: 'text', text: text.replace("body: ['", "body: ['Made Up Sans', '") },
+      }),
+    );
+    const font = [...(problems?.querySelectorAll<HTMLButtonElement>('.problem-link') ?? [])].find(
+      (each) => each.title === 'font-not-with-word',
+    );
+    expect(font?.textContent).toMatch(/^body: "Made Up Sans" does not come with Word/);
+    font?.click();
+    expect(document.querySelector('#theme .style-checks')?.textContent).toContain(
+      'font-not-with-word',
+    );
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'text', text } }));
+    link?.click();
+
     // A project that makes the check an error sees it as one, in the bar and the inspector (B-406).
     window.dispatchEvent(
       new MessageEvent('message', {
