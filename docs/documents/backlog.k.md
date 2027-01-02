@@ -333,6 +333,8 @@ Once a review is running, the Review tab is easy to follow, but starting one is 
 
 Asked by the product owner on 02-01-2027, from reading the code and the guide, not from a trial in VS Code. Needs a design before it is built. Uploading to SharePoint without a synced folder is B-210.
 
+Design: `design-review-through-sharepoint`, with ADR 0211, proposed on 02-01-2027 and not agreed yet.
+
 <!-- keimeno: #ds38taanjy -->
 ### B-564: Get the comments of every document that is out for review
 
@@ -345,6 +347,8 @@ The Review tab brings in the comments of the open document only, and `stanza rev
 It has to know which documents are out for review and where their files are. That is now kept per document on one computer, so it follows the review folder of B-563. The command line gets the same.
 
 Asked by the product owner on 02-01-2027. Needs a design before it is built.
+
+Design: `design-review-through-sharepoint`, together with B-563.
 
 <!-- keimeno: #1s0jw11489 -->
 ### B-550: A tutorial that is a document you edit
