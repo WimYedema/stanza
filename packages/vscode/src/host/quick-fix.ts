@@ -58,7 +58,7 @@ class FixActions implements vscode.CodeActionProvider {
           ? `Allow ${fix.mark} in the style "${fix.style}"`
           : fix.kind === 'reference-path'
             ? `Update reference path to "${fix.replacement}"`
-            : 'Move the colors and fonts of the styles into tokens';
+            : 'Move the colors and fonts of the styles into the theme';
       const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix);
       action.diagnostics = [diagnostic];
       action.command =

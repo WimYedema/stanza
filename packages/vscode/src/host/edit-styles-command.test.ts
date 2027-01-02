@@ -47,6 +47,12 @@ describe('Stanza: Edit Styles', () => {
     expect(viewType).toBe('stanza.styles');
   });
 
+  it('opens the stylesheet for the layout of a document (ADR 0207)', async () => {
+    await run({ layout: 'page-cover', from: vscode.Uri.file(DOCUMENT).toString() });
+    expect(world.commands).toEqual(['vscode.openWith']);
+    expect(world.errors).toEqual([]);
+  });
+
   it('works from a text editor too', async () => {
     world.activeTab = {
       input: new vscode.TabInputText(vscode.Uri.file('/w/p/styles/default.yaml')),

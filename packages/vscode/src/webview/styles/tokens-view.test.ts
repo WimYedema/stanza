@@ -48,7 +48,7 @@ const token = (key: string): HTMLButtonElement => {
 describe('the tokens of the Theme view (ADR 0107)', () => {
   it('lists the colours and the fonts, each with its value', () => {
     expect([...root.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
-      'Colours · 2',
+      'Colors · 2',
       'Fonts · 1',
     ]);
     expect(token('color:harbour').textContent).toBe('harbour#2F4F6F1 style');
@@ -82,19 +82,21 @@ describe('the tokens of the Theme view (ADR 0107)', () => {
 
 describe('how much each token is used, and new tokens (ADR 0107)', () => {
   const form = (): HTMLFormElement => {
-    const found = root.querySelector('form.new-token');
+    const found = root.querySelector('form');
     if (found === null) throw new Error('No form.');
-    return found as HTMLFormElement;
+    return found;
   };
-  const fields = (): HTMLInputElement[] => [...form().querySelectorAll('input')];
+  const field = (title: string): HTMLInputElement => {
+    const found = form().querySelector<HTMLInputElement>(`input[aria-label="${title}"]`);
+    if (found === null) throw new Error(`No field ${title}.`);
+    return found;
+  };
   const open = (kind: 'color' | 'font'): void => {
     root.querySelector<HTMLButtonElement>(`[data-new-token="${kind}"]`)?.click();
   };
-  const fill = (name: string, value: string): void => {
-    const [nameField, valueField] = fields();
-    if (nameField === undefined || valueField === undefined) throw new Error('No fields.');
-    nameField.value = name;
-    valueField.value = value;
+  const fill = (name: string, title: 'Hex code' | 'Families', value: string): void => {
+    field('Name').value = name;
+    field(title).value = value;
     form().requestSubmit();
   };
   const status = (): string => form().querySelector('.status')?.textContent ?? '';
@@ -112,54 +114,62 @@ describe('how much each token is used, and new tokens (ADR 0107)', () => {
     const groups = [...root.querySelectorAll<HTMLElement>('.token-group')];
     expect(
       groups.map((group) => group.querySelector('.token-list')?.lastElementChild?.textContent),
-    ).toEqual(['+ New colour', '+ New font']);
+    ).toEqual(['+ New color', '+ New font']);
     open('font');
     expect(form().closest<HTMLElement>('.token-group')?.dataset['kind']).toBe('font');
-    expect(fields()[1]?.placeholder).toBe('Calibri, Arial');
+    expect(field('Families').placeholder).toBe('Calibri, Arial');
     form().querySelector<HTMLButtonElement>('button[type="button"]')?.click();
-    expect(root.querySelector('form.new-token')).toBeNull();
+    expect(root.querySelector('form')).toBeNull();
   });
 
-  it('adds a colour in capitals and a font as a list', () => {
+  it('adds a colour in capitals and a font as a list, with names typed as people write them', () => {
     open('color');
-    fill('accent', '#abcdef');
+    fill('Warning background', 'Hex code', '#abcdef');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
-      path: ['tokens', 'colors', 'accent'],
+      path: ['tokens', 'colors', 'warning-background'],
       value: '#ABCDEF',
     });
     open('font');
-    fill('mono', 'Consolas, Courier New');
+    fill('Code', 'Families', 'Consolas, Courier New');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
-      path: ['tokens', 'fonts', 'mono'],
+      path: ['tokens', 'fonts', 'code'],
       value: ['Consolas', 'Courier New'],
     });
   });
 
-  it('refuses a name that is not kebab-case, one that is taken, and a missing value', () => {
+  it('gives a name that is taken a number', () => {
     open('color');
-    fill('Not Kebab', '#000000');
-    expect(status()).toContain('kebab-case');
-    fill('ink', '#000000');
-    expect(status()).toBe('There is a color token ink already.');
-    fill('accent', '');
-    expect(status()).toBe('A color is written as #RRGGBB.');
+    fill('Ink', 'Hex code', '#000000');
+    expect(send).toHaveBeenLastCalledWith(
+      expect.objectContaining({ path: ['tokens', 'colors', 'ink-2'] }),
+    );
+  });
+
+  it('asks for a missing name or value', () => {
+    open('color');
+    fill(' ', 'Hex code', '#000000');
+    expect(status()).toBe('Give the color a name, such as Warning background.');
+    fill('Accent', 'Hex code', 'blue');
+    expect(status()).toContain('Write a color as # and six digits');
     open('font');
-    fill('mono', ' , ');
+    fill('', 'Families', 'Arial');
+    expect(status()).toBe('Give the font a name, such as Body text.');
+    fill('Code', 'Families', ' , ');
     expect(status()).toBe('A font needs at least one family.');
     expect(send).not.toHaveBeenCalled();
   });
 
   it('closes the form and selects the token once it is in the stylesheet', () => {
     open('color');
-    fill('accent', '#abcdef');
+    fill('accent', 'Hex code', '#abcdef');
     view.show(
       parseStylesheet(
         SOURCE.replace("    ink: '#1F2328'\n", "    ink: '#1F2328'\n    accent: '#ABCDEF'\n"),
       ).stylesheet,
     );
-    expect(root.querySelector('form.new-token')).toBeNull();
+    expect(root.querySelector('form')).toBeNull();
     expect(view.selected()?.name).toBe('accent');
     expect(select).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'accent' }));
   });

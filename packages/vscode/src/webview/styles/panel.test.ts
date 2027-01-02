@@ -99,6 +99,23 @@ const control = <K extends keyof Controls>(title: string, selector: K): Controls
   if (found === null) throw new Error(`No ${selector} in ${title}.`);
   return found as Controls[K];
 };
+/** The color a property shows, and the picking of another from its list (ADR 0205). */
+const colorButton = (title: string): HTMLButtonElement => {
+  const found = rowOf(title).querySelector<HTMLButtonElement>('.color-button');
+  if (found === null) throw new Error(`No color in ${title}.`);
+  return found;
+};
+const colorText = (title: string): string =>
+  colorButton(title).querySelector('.color-text')?.textContent ?? '';
+const colorOptions = (title: string): HTMLButtonElement[] => {
+  if (colorButton(title).getAttribute('aria-expanded') !== 'true') colorButton(title).click();
+  return [...rowOf(title).querySelectorAll<HTMLButtonElement>('.color-option')];
+};
+const pickColor = (title: string, name: string | undefined): void => {
+  const found = colorOptions(title).find((option) => option.dataset['color'] === name);
+  if (found === undefined) throw new Error(`No color ${String(name)} in ${title}.`);
+  found.click();
+};
 const change = (node: HTMLInputElement | HTMLSelectElement, value: string): void => {
   node.value = value;
   node.dispatchEvent(new Event('change'));
@@ -147,10 +164,13 @@ describe('showing a paragraph style', () => {
   });
 
   it('offers the tokens of the theme for colors and fonts, and says where they come from', () => {
-    const options = (title: string): (string | undefined)[] =>
-      [...control(title, 'select').options].slice(1).map((o) => o.value);
-    expect(options('Color')).toEqual(['brand', 'rule', 'pale']);
-    expect(options('Font')).toEqual(['body']);
+    expect(
+      colorOptions('Color')
+        .slice(1)
+        .map((o) => o.dataset['color'])
+        .sort(),
+    ).toEqual(['brand', 'pale', 'rule']);
+    expect([...control('Font', 'select').options].slice(1).map((o) => o.value)).toEqual(['body']);
   });
 
   it('shows a font token with a sample in its families, and the token it comes from', () => {
@@ -217,9 +237,8 @@ describe('showing a character style', () => {
 
 describe('showing a table style', () => {
   const path = (name: string, ...keys: string[]): string[] => ['table-styles', name, ...keys];
-  const inputs = (title: string): (HTMLInputElement | HTMLSelectElement)[] => [
-    ...rowOf(title).querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select'),
-  ];
+  const width = (title: string): HTMLInputElement => control(title, 'input');
+  const border = (title: string): string[] => [width(title).value, colorText(title)];
 
   beforeEach(() => {
     panel.show(entry('table'), stylesheet);
@@ -248,9 +267,9 @@ describe('showing a table style', () => {
     expect(control('Cell style', 'select').value).toBe('body');
     expect(control('Cell padding', 'input').value).toBe('4');
     panel.show(entry('table'), stylesheet, { part: 'borders' });
-    expect(inputs('Outer').map((input) => input.value)).toEqual(['0.75', 'brand']);
-    expect(inputs('Inside horizontal').map((input) => input.value)).toEqual(['0.5', 'rule']);
-    expect(inputs('Inside vertical').map((input) => input.value)).toEqual(['', '']);
+    expect(border('Outer')).toEqual(['0.75', 'brand']);
+    expect(border('Inside horizontal')).toEqual(['0.5', 'rule']);
+    expect(border('Inside vertical')).toEqual(['', '(not set)']);
   });
 
   it('shows the header row properties', () => {
@@ -262,20 +281,19 @@ describe('showing a table style', () => {
 
   it('shows the colors of the banded rows, and where the even one comes from', () => {
     panel.show(entry('table'), stylesheet, { part: 'banded-rows' });
-    expect(control('Odd', 'select').value).toBe('pale');
+    expect(colorText('Odd')).toBe('pale');
     expect(rowOf('Odd').querySelector<HTMLElement>('.swatch')?.style.background).toBe(
       'rgb(242, 242, 242)',
     );
-    expect(control('Even', 'select').value).toBe('');
+    expect(colorText('Even')).toBe('(not set)');
     panel.show(entry('table-grid'), stylesheet, { part: 'banded-rows' });
-    expect(control('Odd', 'select').value).toBe('');
-    expect(control('Odd', 'select').options[0]?.textContent).toBe('(from base: pale)');
+    expect(colorText('Odd')).toBe('(from base: pale)');
     expect(rowOf('Odd').textContent).toContain('from table');
   });
 
   it('sends changes of the banded rows and takes one off', () => {
     panel.show(entry('table'), stylesheet, { part: 'banded-rows' });
-    change(control('Even', 'select'), 'brand');
+    pickColor('Even', 'brand');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: path('table', 'banded-rows', 'even'),
@@ -298,29 +316,23 @@ describe('showing a table style', () => {
 
   it('shows a border from the base as a whole, with where it comes from', () => {
     panel.show(entry('table-grid'), stylesheet, { part: 'borders' });
-    const [width, color] = inputs('Outer');
-    expect(width?.value).toBe('');
-    expect((width as HTMLInputElement | undefined)?.placeholder).toBe('0.75');
-    expect((color as HTMLSelectElement | undefined)?.options[0]?.textContent).toBe(
-      '(from base: brand)',
-    );
+    expect(border('Outer')).toEqual(['', '(from base: brand)']);
+    expect(width('Outer').placeholder).toBe('0.75');
     expect(rowOf('Outer').querySelector('.note')?.textContent).toBe('from table');
-    expect(inputs('Inside vertical').map((input) => input.value)).toEqual(['0.5', 'brand']);
+    expect(border('Inside vertical')).toEqual(['0.5', 'brand']);
     panel.show(entry('table-grid'), stylesheet);
     expect(control('Cell padding', '.reset').hidden).toBe(true);
   });
 
   it('sends the whole border when the width or the color changes', () => {
     panel.show(entry('table'), stylesheet, { part: 'borders' });
-    const [width, color] = inputs('Outer');
-    if (width === undefined || color === undefined) throw new Error('No inputs.');
-    change(width, '1');
+    change(width('Outer'), '1');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: path('table', 'border', 'outer'),
       value: { width: 1, color: 'brand' },
     });
-    change(color, 'rule');
+    pickColor('Outer', 'rule');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: path('table', 'border', 'outer'),
@@ -330,17 +342,13 @@ describe('showing a table style', () => {
 
   it('fills the other half of a border from its base, or from a default', () => {
     panel.show(entry('table-grid'), stylesheet, { part: 'borders' });
-    const [width] = inputs('Outer');
-    if (width === undefined) throw new Error('No input.');
-    change(width, '2');
+    change(width('Outer'), '2');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: path('table-grid', 'border', 'outer'),
       value: { width: 2, color: 'brand' },
     });
-    const [, color] = inputs('Inside horizontal');
-    if (color === undefined) throw new Error('No input.');
-    change(color, 'brand');
+    pickColor('Inside horizontal', 'brand');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: path('table-grid', 'border', 'inside-horizontal'),
@@ -350,16 +358,20 @@ describe('showing a table style', () => {
 
   it('takes a border that the style has off when a field is emptied or the width is 0', () => {
     const outer = path('table', 'border', 'outer');
-    for (const [which, value] of [
-      [0, ''],
-      [0, '0'],
-      [1, ''],
-    ] as const) {
+    for (const take of [
+      () => {
+        change(width('Outer'), '');
+      },
+      () => {
+        change(width('Outer'), '0');
+      },
+      () => {
+        pickColor('Outer', undefined);
+      },
+    ]) {
       panel.show(entry('table'), stylesheet, { part: 'borders' });
       send.mockClear();
-      const field = inputs('Outer')[which];
-      if (field === undefined) throw new Error('No input.');
-      change(field, value);
+      take();
       expect(send).toHaveBeenCalledOnce();
       expect(send).toHaveBeenLastCalledWith({ type: 'unset', path: outer });
     }
@@ -367,10 +379,8 @@ describe('showing a table style', () => {
 
   it('takes a border off when both are emptied, and with the button', () => {
     panel.show(entry('table'), stylesheet, { part: 'borders' });
-    const [width, color] = inputs('Outer');
-    if (width === undefined || color === undefined) throw new Error('No inputs.');
-    width.value = '';
-    change(color, '');
+    width('Outer').value = '';
+    pickColor('Outer', undefined);
     expect(send).toHaveBeenLastCalledWith({
       type: 'unset',
       path: path('table', 'border', 'outer'),
@@ -802,10 +812,32 @@ describe('changes from the page', () => {
   });
 
   it('sets a color and a font by picking a token', () => {
-    change(control('Color', 'select'), 'brand');
+    pickColor('Color', 'brand');
     expect(send).toHaveBeenLastCalledWith({ type: 'set', path: path('color'), value: 'brand' });
     change(control('Font', 'select'), 'body');
     expect(send).toHaveBeenLastCalledWith({ type: 'set', path: path('font'), value: 'body' });
+  });
+
+  it('adds a new color and uses it, in one change (ADR 0205)', () => {
+    colorOptions('Color');
+    const action = [...rowOf('Color').querySelectorAll<HTMLButtonElement>('.color-action')].find(
+      (button) => button.textContent === 'New color…',
+    );
+    action?.click();
+    const code = rowOf('Color').querySelector<HTMLInputElement>('.color-code');
+    const name = rowOf('Color').querySelector<HTMLInputElement>('.color-name');
+    const form = rowOf('Color').querySelector<HTMLFormElement>('form');
+    if (code === null || name === null || form === null) throw new Error('No form.');
+    code.value = '#abcdef';
+    name.value = 'Soft Blue';
+    form.requestSubmit();
+    expect(send).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenLastCalledWith({
+      type: 'set',
+      path: path('color'),
+      value: 'soft-blue',
+      color: { name: 'soft-blue', hex: '#ABCDEF' },
+    });
   });
 
   it('shows a value that is not a token as Custom, with a warning, until a token is picked', () => {
@@ -816,11 +848,10 @@ describe('changes from the page', () => {
       entriesOf(custom).find((candidate) => candidate.name === 'body'),
       custom,
     );
-    const select = control('Color', 'select');
-    expect(select.selectedOptions[0]?.textContent).toBe('Custom');
+    expect(colorText('Color')).toBe('Custom');
     expect(rowOf('Color').querySelector<HTMLElement>('.warning')?.hidden).toBe(false);
     expect(rowOf('Color').querySelector('.note')?.textContent).toBe('');
-    change(select, 'brand');
+    pickColor('Color', 'brand');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: ['paragraph-styles', 'body', 'color'],
@@ -840,7 +871,7 @@ describe('changes from the page', () => {
       return found;
     };
     expect(link('Font').hidden).toBe(false);
-    expect(link('Font').title).toBe('Show the token body in the Theme tab');
+    expect(link('Font').title).toBe('Show body in the Theme tab');
     link('Font').click();
     expect(openToken).toHaveBeenLastCalledWith('font', 'body');
     panel.show(entry('table-grid'), stylesheet, { part: 'banded-rows' });
@@ -1142,5 +1173,22 @@ describe('a cell style (ADR 0181)', () => {
     expect(root.querySelector('.uses')?.textContent).toBe(
       'Values that have it: risk › status: high.',
     );
+  });
+
+  it('links the text style to the character style that has the text color (B-553)', () => {
+    const { stylesheet: cells } = parseStylesheet(
+      `keimeno-format: 1\nparagraph-styles:\n  body: {}\ncharacter-styles:\n  strong-text: { bold: true }\ncell-styles:\n  alarm: { text: strong-text }\n`,
+    );
+    const selectStyle = vi.fn();
+    root.replaceChildren();
+    panel = createPanel({ root, send, openToken, selectStyle });
+    panel.show(
+      { family: 'cells', kind: 'cell-style', name: 'alarm', label: undefined, basedOn: undefined },
+      cells,
+    );
+    const link = rowOf('Text style').querySelector<HTMLButtonElement>('.token-link');
+    expect(link?.title).toBe('Show the style strong-text');
+    link?.click();
+    expect(selectStyle).toHaveBeenCalledWith('character-style', 'strong-text');
   });
 });

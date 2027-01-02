@@ -7,14 +7,18 @@ import type {
   Tokens,
   LabelWidth,
 } from '@stanza/core';
-import type { Value } from '../../shared/styles-protocol.js';
+import type { NewColor, Value } from '../../shared/styles-protocol.js';
 import { el, option } from '../shared/dom.js';
+import { createColorPicker, type ColorPickerOptions } from './color-picker.js';
 import { LINE_SPACING_RULES, colorText, numberFrom, titleOf } from '../shared/style-properties.js';
 
 /** The controls of the style panel (ADR 0037), one for each type of property. */
 
-/** A change of a value, or `null` to take the property off. */
-export type Commit = (value: Value | null) => void;
+/**
+ * A change of a value, or `null` to take the property off; `added` is a color that the value names
+ * and that the theme gets in the same change (ADR 0205).
+ */
+export type Commit = (value: Value | null, added?: NewColor) => void;
 
 export interface Control {
   readonly node: HTMLElement;
@@ -125,85 +129,137 @@ const CUSTOM = '\u0000custom';
 const cssFamilies = (families: readonly string[]): string =>
   families.map((family) => JSON.stringify(family)).join(', ');
 
+/** What the list of colors of a property needs beside what it is set to (ADR 0205). */
+export type ColorContext = Omit<ColorPickerOptions, 'pick'>;
+
 interface TokenPicker {
   readonly node: HTMLElement;
   show(own: unknown, inherited: string | undefined): void;
 }
 
-/**
- * A list of the theme's tokens with a swatch or a font sample. A value that is not a token of the
- * theme is shown as "Custom" with a warning, until a token is picked (ADR 0066).
- */
-function tokenPicker(
+/** The name of the token a value is, or undefined for a raw value or none. */
+const tokenName = (value: unknown): string | undefined => {
+  const token = value as { kind?: unknown; name?: unknown } | string | undefined;
+  if (typeof token === 'string') return token;
+  return token?.kind === 'token' && typeof token.name === 'string' ? token.name : undefined;
+};
+
+/** The link from a property to the token it names in the Theme tab (ADR 0067), and a warning. */
+function tokenLink(
   kind: TokenKind,
-  tokens: () => Tokens,
-  pick: (name: string | null) => void,
   open: OpenToken,
-): TokenPicker {
-  const select = el('select');
-  const sample = kind === 'color' ? el('span', 'swatch') : el('span', 'sample', 'Aa');
+): {
+  readonly link: HTMLElement;
+  readonly warning: HTMLElement;
+  readonly show: (target: string | undefined, custom: boolean) => void;
+} {
   const link = el('button', 'token-link', '\u2192');
   link.type = 'button';
   let target: string | undefined;
   link.addEventListener('click', () => {
     if (target !== undefined) open(kind, target);
   });
-  const warning = el('span', 'warning', 'Not a token of the theme. Pick one.');
+  const warning = el('span', 'warning', `Not a ${kind} of the theme. Pick one.`);
+  return {
+    link,
+    warning,
+    show(next, custom) {
+      target = next;
+      warning.hidden = !custom;
+      link.hidden = target === undefined;
+      link.title = target === undefined ? '' : `Show ${target} in the Theme tab`;
+      link.setAttribute('aria-label', link.title);
+    },
+  };
+}
+
+/**
+ * The list of colors with the link to the theme. A value that is not a color of the theme is shown
+ * as "Custom" with a warning, until one is picked (ADR 0066).
+ */
+function colorPicker(
+  context: ColorContext,
+  tokens: () => Tokens,
+  pick: (name: string | null, added?: NewColor) => void,
+  open: OpenToken,
+): TokenPicker {
+  const picker = createColorPicker({ ...context, pick });
+  const { link, warning, show } = tokenLink('color', open);
+  const node = el('span', 'control tokens');
+  node.append(picker.node, link, warning);
+  return {
+    node,
+    show(own, inherited) {
+      const known = tokens().colors;
+      const chosen = tokenName(own);
+      const custom = own !== undefined && (chosen === undefined || !known.has(chosen));
+      const hex = (own as { hex?: unknown } | undefined)?.hex;
+      picker.show(
+        chosen ?? (typeof hex === 'string' ? hex : undefined),
+        inheritedLabel(inherited),
+        inherited,
+      );
+      const shown = own === undefined ? inherited : chosen;
+      show(shown !== undefined && known.has(shown) ? shown : undefined, custom);
+    },
+  };
+}
+
+/**
+ * A list of the theme's fonts with a sample. A value that is not a token of the
+ * theme is shown as "Custom" with a warning, until a token is picked (ADR 0066).
+ */
+function fontPicker(
+  tokens: () => Tokens,
+  pick: (name: string | null) => void,
+  open: OpenToken,
+): TokenPicker {
+  const select = el('select');
+  const sample = el('span', 'sample', 'Aa');
+  const { link, warning, show } = tokenLink('font', open);
   const node = el('span', 'control tokens');
   node.append(select, sample, link, warning);
   select.addEventListener('change', () => {
     if (select.value !== CUSTOM) pick(select.value === '' ? null : select.value);
   });
-  const names = (): readonly string[] => [
-    ...tokens()[kind === 'color' ? 'colors' : 'fonts'].keys(),
-  ];
-  const tokenName = (value: unknown): string | undefined => {
-    const token = value as { kind?: unknown; name?: unknown } | string | undefined;
-    if (typeof token === 'string') return token;
-    return token?.kind === 'token' && typeof token.name === 'string' ? token.name : undefined;
-  };
   return {
     node,
     show(own, inherited) {
-      const known = names();
+      const known = tokens().fonts;
       const chosen = tokenName(own);
-      const custom = own !== undefined && (chosen === undefined || !known.includes(chosen));
+      const custom = own !== undefined && (chosen === undefined || !known.has(chosen));
       select.replaceChildren(
         option('', inheritedLabel(inherited)),
         ...(custom ? [option(CUSTOM, 'Custom')] : []),
-        ...known.map((name) => option(name, name)),
+        ...[...known.keys()].map((name) => option(name, name)),
       );
       select.value = own === undefined ? '' : custom ? CUSTOM : (chosen ?? '');
-      warning.hidden = !custom;
       const shown = own === undefined ? inherited : chosen;
-      target = shown !== undefined && !custom && known.includes(shown) ? shown : undefined;
-      link.hidden = target === undefined;
-      link.title = target === undefined ? '' : `Show the token ${target} in the Theme tab`;
-      link.setAttribute('aria-label', link.title);
-      if (kind === 'color') {
-        sample.style.background = shown === undefined ? '' : (tokens().colors.get(shown) ?? '');
-      } else {
-        const families = shown === undefined ? undefined : tokens().fonts.get(shown);
-        sample.style.fontFamily = families === undefined ? '' : cssFamilies(families);
-      }
+      const families = shown === undefined ? undefined : known.get(shown);
+      show(families === undefined ? undefined : shown, custom);
+      sample.style.fontFamily = families === undefined ? '' : cssFamilies(families);
     },
   };
 }
 
+/** A color of the theme, or a font when there is no context of a color. */
 export function tokenControl(
-  kind: TokenKind,
   tokens: () => Tokens,
   commit: Commit,
   open: OpenToken,
+  color?: ColorContext,
 ): Control {
-  const picker = tokenPicker(kind, tokens, commit, open);
+  const picker =
+    color === undefined
+      ? fontPicker(tokens, commit, open)
+      : colorPicker(color, tokens, commit, open);
   return {
     node: picker.node,
     show(own, inherited) {
       picker.show(own, inherited);
     },
     origin(own) {
-      const known = tokens()[kind === 'color' ? 'colors' : 'fonts'];
+      const known = tokens()[color === undefined ? 'fonts' : 'colors'];
       const name = (own as { name?: unknown } | undefined)?.name;
       return typeof name === 'string' && known.has(name) ? `Theme: ${name}` : undefined;
     },
@@ -292,20 +348,41 @@ export function labelWidthControl(commit: Commit): Control {
   };
 }
 
-/** The names of styles to be based on: the options are drawn again each time they are shown. */
-export function styleNameControl(names: () => readonly StyleName[], commit: Commit): Control {
+/**
+ * The names of styles to be based on: the options are drawn again each time they are shown. With
+ * `open` it has a link to the style it names, as a color has one to the theme (B-553).
+ */
+export function styleNameControl(
+  names: () => readonly StyleName[],
+  commit: Commit,
+  open?: (name: StyleName) => void,
+): Control {
   const select = el('select');
   select.addEventListener('change', () => {
     commit(select.value === '' ? null : select.value);
   });
+  const link = el('button', 'token-link', '\u2192');
+  link.type = 'button';
+  let target: StyleName | undefined;
+  link.addEventListener('click', () => {
+    if (target !== undefined) open?.(target);
+  });
+  const node = el('span', 'control tokens');
+  node.append(select, link);
   return {
-    node: select,
+    node: open === undefined ? select : node,
     show(own, inherited) {
+      const known = names();
       select.replaceChildren(
         option('', inherited === undefined ? '(none)' : inheritedLabel(inherited)),
-        ...names().map((name) => option(name, name)),
+        ...known.map((name) => option(name, name)),
       );
       select.value = typeof own === 'string' ? own : '';
+      const shown = own ?? inherited;
+      target = known.find((name) => name === shown);
+      link.hidden = target === undefined;
+      link.title = target === undefined ? '' : `Show the style ${target}`;
+      link.setAttribute('aria-label', link.title);
     },
   };
 }
@@ -361,6 +438,7 @@ export function borderControl(
   fallback: () => Border | undefined,
   tokens: () => Tokens,
   open: OpenToken,
+  context: ColorContext,
 ): Control {
   let has = false;
   let chosen = '';
@@ -368,7 +446,7 @@ export function borderControl(
   width.type = 'number';
   width.step = 'any';
   width.min = '0';
-  const send = (): void => {
+  const send = (added?: NewColor): void => {
     const typed = numberFrom(width.value);
     if (typed === undefined) return;
     const incomplete = typed === null || chosen === '';
@@ -382,18 +460,20 @@ export function borderControl(
       chosen ||
       (inherited === undefined ? [...tokens().colors.keys()][0] : colorText(inherited.color));
     if (color === undefined) return;
-    commit({ width: typed ?? inherited?.widthPt ?? DEFAULT_BORDER_WIDTH, color });
+    commit({ width: typed ?? inherited?.widthPt ?? DEFAULT_BORDER_WIDTH, color }, added);
   };
-  const picker = tokenPicker(
-    'color',
+  const picker = colorPicker(
+    context,
     tokens,
-    (name) => {
+    (name, added) => {
       chosen = name ?? '';
-      send();
+      send(added);
     },
     open,
   );
-  width.addEventListener('change', send);
+  width.addEventListener('change', () => {
+    send();
+  });
   const node = el('span', 'control');
   node.append(width, el('span', 'unit', 'pt'), picker.node);
   return {

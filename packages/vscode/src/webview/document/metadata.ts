@@ -1,4 +1,5 @@
 import {
+  DEFAULT_PAGE_TEMPLATE_NAME,
   HARDCODED_FIELD_NAMES,
   validateMetadata,
   type DocumentMeta,
@@ -92,7 +93,12 @@ function showValue(value: MetaValue): HTMLElement {
  */
 export function createMetadataPanel(
   root: HTMLElement,
-  host: { readonly apply: (meta: DocumentMeta) => void; readonly openProject: () => void },
+  host: {
+    readonly apply: (meta: DocumentMeta) => void;
+    readonly openProject: () => void;
+    /** Opens the page layout of the document in the style editor (ADR 0207). */
+    readonly editLayout: (layout: string) => void;
+  },
 ): MetadataPanel {
   let input: MetadataInput = {
     meta: { fields: {} },
@@ -299,6 +305,20 @@ export function createMetadataPanel(
     return result;
   }
 
+  /** The layout the document has, and the way to it: the cover and the title block are set there. */
+  function layoutLine(): HTMLElement {
+    const own = baseline['page-template'] ?? input.defaults.pageTemplate;
+    const layout = typeof own === 'string' && own !== '' ? own : DEFAULT_PAGE_TEMPLATE_NAME;
+    const line = el('p', 'metadata-layout');
+    const edit = button('Edit layout', () => {
+      host.editLayout(layout);
+    });
+    edit.title =
+      'Change the cover page, the title and the pages of this layout in the style editor';
+    line.append(`Page layout: ${layout} `, edit);
+    return line;
+  }
+
   function render(): void {
     form.replaceChildren();
     const own = section('Document values');
@@ -413,7 +433,7 @@ export function createMetadataPanel(
         'Drawn from the build, which is not implemented yet (item 29).',
       ),
     );
-    content.replaceChildren(form, system, problems, status, actions);
+    content.replaceChildren(layoutLine(), form, system, problems, status, actions);
     refresh();
   }
 

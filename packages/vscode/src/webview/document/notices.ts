@@ -218,7 +218,7 @@ export function createNotices(
           ? start(note.styleLabel(fix.style))
           : `${MARK_NAMES[fix.mark] ?? fix.mark} is not offered in ${note.styleLabel(fix.style)}, so nothing was changed.`,
         'Declare variant',
-        `Declare ${fix.mark} in the style ${fix.style}, so that it is offered there (ADR 0026)`,
+        `Declare ${fix.mark} in the style ${fix.style}, so that it is offered there`,
         () => {
           declare(command, fix);
         },

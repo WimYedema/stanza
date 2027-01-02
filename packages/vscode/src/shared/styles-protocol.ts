@@ -24,6 +24,8 @@ export type StylesHostMessage =
       readonly mark?: VariantMark;
       readonly text?: string;
     }
+  /** The properties of documents that the project declares, to put in the text of pages (ADR 0206). */
+  | { readonly type: 'properties'; readonly properties: ProjectProperties }
   /**
    * The document editor the style editor was opened from, by its file name, for Back to document
    * (ADR 0107); none when it was opened another way or that editor was closed.
@@ -37,7 +39,13 @@ export type StylesHostMessage =
       readonly uses: readonly UseView[];
     }
   /** The page layout of the document the editor was opened from, and its file name (ADR 0096). */
-  | { readonly type: 'document-layout'; readonly name: string; readonly document: string }
+  | {
+      readonly type: 'document-layout';
+      readonly name: string;
+      readonly document: string;
+      /** Opens the Title part of the layout, as Edit layout of a document asks (ADR 0207). */
+      readonly open?: boolean;
+    }
   /** The file is not the stylesheet of a project, and why. */
   | { readonly type: 'refused'; readonly title: string; readonly reasons: readonly Reason[] }
   /**
@@ -75,6 +83,25 @@ export type StylesHostMessage =
 export type Value =
   string | number | boolean | readonly string[] | { readonly [key: string]: Value };
 
+/** A color to add to the theme: its name there, and its value as `#RRGGBB`. */
+export interface NewColor {
+  readonly name: string;
+  readonly hex: string;
+}
+
+/** A property of every document, to declare in the project: its name there, and its label. */
+export interface NewProperty {
+  readonly name: string;
+  readonly label: string;
+}
+
+/** The properties of documents that the project declares, as the style editor offers them. */
+export interface ProjectProperties {
+  /** Whether the project has a list of properties; without one, any property can be used. */
+  readonly listed: boolean;
+  readonly fields: readonly NewProperty[];
+}
+
 /** How much a style is used: by blocks of its own, in how many documents, and through styles based on it. */
 export interface StyleUseCount {
   readonly blocks: number;
@@ -109,17 +136,43 @@ export type StylesWebviewMessage =
   /** Shows the changes of the stylesheet against its saved version, in VS Code's diff. */
   | { readonly type: 'diff' }
   /** Sets the property at a path of the stylesheet, such as `paragraph-styles`, `body`, `size`. */
-  | { readonly type: 'set'; readonly path: readonly string[]; readonly value: Value }
+  | {
+      readonly type: 'set';
+      readonly path: readonly string[];
+      readonly value: Value;
+      /** A color that the value names, added to the theme in the same change (ADR 0205). */
+      readonly color?: NewColor;
+      /** A property that the value shows, declared in the project with the change (ADR 0206). */
+      readonly property?: NewProperty;
+    }
   | { readonly type: 'unset'; readonly path: readonly string[] }
   /**
    * Writes the value at a path as a block of YAML lines, or removes it for null: the cover or the
    * title block of a page template, written by the panel as a whole (ADR 0091).
    */
-  | { readonly type: 'set-block'; readonly path: readonly string[]; readonly source: string | null }
+  | {
+      readonly type: 'set-block';
+      readonly path: readonly string[];
+      readonly source: string | null;
+      /** A color that the block names, added to the theme in the same change (ADR 0205). */
+      readonly color?: NewColor;
+      /** A property that the block shows, declared in the project with the change (ADR 0206). */
+      readonly property?: NewProperty;
+    }
+  /** Declares a property that the stylesheet shows already (ADR 0206). */
+  | { readonly type: 'declare-property'; readonly property: NewProperty }
   /** Makes a cover preset the cover of a page template, with what it uses (ADR 0100). */
   | { readonly type: 'apply-preset'; readonly template: string; readonly preset: string }
-  /** Writes the title block of a new project into a template without title matter (ADR 0144). */
-  | { readonly type: 'add-title-block'; readonly template: string }
+  /**
+   * Says where the title of a page template shows, on a cover, above the text, both or neither: what
+   * is not there yet is added and what is not asked for is removed, in one edit (ADR 0207).
+   */
+  | {
+      readonly type: 'place-title';
+      readonly template: string;
+      readonly cover: boolean;
+      readonly titleBlock: boolean;
+    }
   /** Adds an empty style, based on another of its kind or on none (ADR 0053). */
   | {
       readonly type: 'add-style';
@@ -184,6 +237,37 @@ function isPath(value: unknown): value is readonly string[] {
   );
 }
 
+const isNewColor = (value: unknown): value is NewColor =>
+  isRecord(value) &&
+  isName(value['name']) &&
+  typeof value['hex'] === 'string' &&
+  /^#[0-9A-F]{6}$/.test(value['hex']);
+
+const isNewProperty = (value: unknown): value is NewProperty =>
+  isRecord(value) &&
+  typeof value['name'] === 'string' &&
+  value['name'].length <= MAX_TEXT_LENGTH &&
+  /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(value['name']) &&
+  typeof value['label'] === 'string' &&
+  value['label'].trim() !== '' &&
+  value['label'].length <= MAX_TEXT_LENGTH;
+
+const propertyOf = ({ name, label }: NewProperty): NewProperty => ({ name, label });
+
+/** A message with its new color and property, or undefined when one is not what it should be. */
+function withAdded<T extends StylesWebviewMessage>(
+  message: T,
+  { color, property }: Record<string, unknown>,
+): (T & { readonly color?: NewColor; readonly property?: NewProperty }) | undefined {
+  if (color !== undefined && !isNewColor(color)) return undefined;
+  if (property !== undefined && !isNewProperty(property)) return undefined;
+  return {
+    ...message,
+    ...(color === undefined ? {} : { color: { name: color.name, hex: color.hex } }),
+    ...(property === undefined ? {} : { property: propertyOf(property) }),
+  };
+}
+
 function isValue(value: unknown, depth = 0): value is Value {
   if (typeof value === 'string') return value.length <= MAX_TEXT_LENGTH;
   if (typeof value === 'number') return Number.isFinite(value);
@@ -218,7 +302,9 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
     }
     case 'set': {
       const { path, value: inner } = value;
-      return isPath(path) && isValue(inner) ? { type: 'set', path, value: inner } : undefined;
+      return isPath(path) && isValue(inner)
+        ? withAdded({ type: 'set', path, value: inner }, value)
+        : undefined;
     }
     case 'unset':
       return isPath(value['path']) ? { type: 'unset', path: value['path'] } : undefined;
@@ -227,7 +313,13 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
       if (!isPath(path)) return undefined;
       if (source === null) return { type: 'set-block', path, source };
       return typeof source === 'string' && source.length <= MAX_BLOCK_LENGTH
-        ? { type: 'set-block', path, source }
+        ? withAdded({ type: 'set-block', path, source }, value)
+        : undefined;
+    }
+    case 'declare-property': {
+      const { property } = value;
+      return isNewProperty(property)
+        ? { type: 'declare-property', property: propertyOf(property) }
         : undefined;
     }
     case 'apply-preset': {
@@ -236,9 +328,11 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
         ? { type: 'apply-preset', template, preset }
         : undefined;
     }
-    case 'add-title-block': {
-      const { template } = value;
-      return isName(template) ? { type: 'add-title-block', template } : undefined;
+    case 'place-title': {
+      const { template, cover, titleBlock } = value;
+      return isName(template) && typeof cover === 'boolean' && typeof titleBlock === 'boolean'
+        ? { type: 'place-title', template, cover, titleBlock }
+        : undefined;
     }
     case 'add-style': {
       const { kind, name, basedOn } = value;
@@ -341,10 +435,18 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
       if (!isStyleKind(kind) || !isName(name) || !Array.isArray(uses)) return undefined;
       return uses.every(isUseView) ? { type: 'uses', kind, name, uses } : undefined;
     }
+    case 'properties': {
+      const { properties } = value;
+      if (!isRecord(properties)) return undefined;
+      const { listed, fields } = properties;
+      return typeof listed === 'boolean' && Array.isArray(fields) && fields.every(isNewProperty)
+        ? { type: 'properties', properties: { listed, fields: fields.map(propertyOf) } }
+        : undefined;
+    }
     case 'document-layout': {
-      const { name, document } = value;
+      const { name, document, open } = value;
       return isName(name) && typeof document === 'string'
-        ? { type: 'document-layout', name, document }
+        ? { type: 'document-layout', name, document, ...(open === true ? { open } : {}) }
         : undefined;
     }
     case 'samples': {

@@ -7,21 +7,27 @@ import {
   type Stylesheet,
 } from '@stanza/core';
 import { slotSource } from '@stanza/format';
-import type { StylesWebviewMessage, Value } from '../../shared/styles-protocol.js';
-import type { CoverPreview } from './cover-preview.js';
+import type {
+  NewProperty,
+  ProjectProperties,
+  StylesWebviewMessage,
+  Value,
+} from '../../shared/styles-protocol.js';
+import type { CoverPreview, PageLine } from './cover-preview.js';
 import { createCoverEditor, refuseCover } from './cover.js';
 import { confirmBox } from './entries.js';
 import { checksBox, drawOwnChecks } from './own-checks.js';
 import { measures, parseMeasure } from './measure.js';
 import { createBandGridEditor, type BandGridEditor } from './grid.js';
-import { el, option, simpleRow as row, simpleSection as section } from '../shared/dom.js';
-import type { Entry } from './families.js';
+import { el, option, putCaret, simpleRow as row, simpleSection as section } from '../shared/dom.js';
+import type { Entry, PagePart } from './families.js';
+import { createValueField, type PageValues } from './value-field.js';
 import { numberFrom } from '../shared/style-properties.js';
 
 /**
- * The panel of a page layout, a page template in the stylesheet (ADR 0051, ADR 0096). The Page
- * layout tab lists its two parts: the cover page (ADR 0091) and the body pages, with their size,
- * margins, header, footer and title block. The layout itself is chosen at the top of the panel.
+ * The panel of a page layout, a page template in the stylesheet (ADR 0051). The Page layout tab
+ * lists its two parts (ADR 0207): Title, with the cover and the title block, and Pages, with the
+ * size, the margins, the header and the footer. The layout itself is chosen at the top of the panel.
  * Changes go to the host as edits of the text of the stylesheet.
  */
 
@@ -29,12 +35,6 @@ const SIZES: readonly PageSize[] = ['A4', 'Letter'];
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 const SLOTS = ['left', 'center', 'right'] as const;
 const BANDS = ['header', 'footer'] as const;
-
-/** The text that stands in for a Word field in a slot, where the number is not known. */
-const PLACEHOLDER_LABEL: Partial<Record<(typeof SLOT_TOKENS)[number], string>> = {
-  page: '1',
-  pages: '1',
-};
 
 export interface PagePanelOptions {
   readonly root: HTMLElement;
@@ -55,16 +55,50 @@ export interface PagePanel {
   choose(name: string): void;
   /** A change was refused: says why, and shows the stylesheet as it is. */
   refused(message: string): void;
+  /** The properties that the project declares, for the texts of the pages (ADR 0206). */
+  setProperties(properties: ProjectProperties): void;
   /** The images of the project as data URLs by path, to choose from and to show. */
   setImages(images: ReadonlyMap<string, string>): void;
 }
 
 const titleOf = (key: string): string => key.charAt(0).toUpperCase() + key.slice(1);
 
-export function createPagePanel({ root, send, preview }: PagePanelOptions): PagePanel {
-  const covers = createCoverEditor(send, (name) => {
-    preview?.select('cover', name);
-  });
+export function createPagePanel({ root, send: post, preview }: PagePanelOptions): PagePanel {
+  /** The properties of the project as the host gave them, and with one that was just asked for. */
+  let given: ProjectProperties | undefined;
+  let known: ProjectProperties | undefined;
+  /** The property that the change in hand shows first, which goes along with it (ADR 0206). */
+  let added: NewProperty | undefined;
+  const send = (message: StylesWebviewMessage): void => {
+    post(
+      added !== undefined && (message.type === 'set' || message.type === 'set-block')
+        ? { ...message, property: added }
+        : message,
+    );
+  };
+  const values: PageValues = {
+    properties: () => known,
+    declare: (property) => {
+      status.textContent = '';
+      send({ type: 'declare-property', property });
+    },
+    adding: (property, change) => {
+      known = { listed: true, fields: [...(known?.fields ?? []), property] };
+      added = property;
+      try {
+        change();
+      } finally {
+        added = undefined;
+      }
+    },
+  };
+  const covers = createCoverEditor(
+    send,
+    (name) => {
+      preview?.select('cover', name);
+    },
+    values,
+  );
   const status = el('p', 'status');
   status.setAttribute('role', 'status');
   let imagePaths: readonly string[] = [];
@@ -76,6 +110,7 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
     return {
       send,
       images: () => imagePaths,
+      values,
       listId: 'cover-images',
       refuse: (message) => {
         status.textContent = message;
@@ -95,10 +130,13 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
       if (target === 'cover') covers.selectArea(name);
       else bandGrids[target].selectArea(name);
     },
+    addCover() {
+      covers.addCover();
+    },
+    line: showLine,
   });
   let current:
-    | { readonly name: string; readonly part: 'cover' | 'body'; readonly stylesheet: Stylesheet }
-    | undefined;
+    { readonly name: string; readonly part: PagePart; readonly stylesheet: Stylesheet } | undefined;
   /** The layout chosen in the panel, and that of the document the editor was opened from. */
   let chosen: string | undefined;
   let fromDocument: { readonly name: string; readonly document: string } | undefined;
@@ -123,7 +161,6 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
   layoutBox.append(row('Layout', layout, layoutName), layoutNote);
   let checks: readonly Diagnostic[] = [];
   const ownChecks = checksBox();
-  const coverNote = el('p', 'hint');
   const updates: ((template: PageTemplate, stylesheet: Stylesheet) => void)[] = [];
 
   const commit = (keys: readonly string[], value: Value | null): void => {
@@ -172,34 +209,23 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
       style.value = own ?? '';
     });
 
-    const slotRows = SLOTS.map((slot) => {
-      const input = el('input');
-      input.type = 'text';
-      const write = (): void => {
-        commit([band, slot], input.value === '' ? null : input.value);
-      };
-      input.addEventListener('change', write);
-      const insert = el('select');
-      insert.title = 'Insert a value that the program fills in';
-      insert.append(
-        option('', 'Insert\u2026'),
-        ...SLOT_TOKENS.map((token) => option(token, token)),
-      );
-      insert.addEventListener('change', () => {
-        const token = SLOT_TOKENS.find((candidate) => candidate === insert.value);
-        insert.value = '';
-        if (token === undefined) return;
-        const link = `[${PLACEHOLDER_LABEL[token] ?? ''}](keimeno:${token})`;
-        const start = input.selectionStart ?? input.value.length;
-        const end = input.selectionEnd ?? start;
-        input.value = input.value.slice(0, start) + link + input.value.slice(end);
-        write();
+    const slotRows = SLOTS.map((slot, index) => {
+      const field = createValueField({
+        title: `${titleOf(band)}, ${slot}`,
+        parts: [],
+        tokens: SLOT_TOKENS,
+        values,
+        change: (parts) => {
+          commit([band, slot], parts.length === 0 ? null : slotSource(parts));
+        },
       });
       updates.push((template) => {
-        input.value = slotSource(template[band]?.[slot] ?? []);
+        field.show(template[band]?.[slot] ?? []);
       });
-      const line = row(titleOf(slot), input, insert);
+      const line = row(titleOf(slot), field.node);
       line.classList.add('slot');
+      line.dataset['band'] = band;
+      line.dataset['slot'] = String(index);
       return line;
     });
 
@@ -256,7 +282,7 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
     const hint = el(
       'p',
       'hint',
-      'Values the program fills in are written as links, such as [](keimeno:title). Empty all three slots to leave the line blank.',
+      'Insert puts in a value that the program fills in. Empty all three slots to leave the line blank.',
     );
     updates.push((template) => {
       const isGrid = template[band]?.grid !== undefined;
@@ -284,7 +310,40 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
     section('Margins', ...margins),
     ...bandSections,
   ];
-  root.append(status, layoutBox, ownChecks, coverNote, ...bodySections, covers.element);
+  root.append(status, layoutBox, ownChecks, ...bodySections, covers.element);
+
+  /** The texts of a part of the page, in order: the slots of a line, or the entries. */
+  const linesOf = (target: PageLine['target']): HTMLElement[] => {
+    const slots = [...root.querySelectorAll<HTMLElement>(`[data-band="${target}"]`)];
+    return slots.length > 0 && slots.every((slot) => !slot.hidden)
+      ? slots
+      : [...root.querySelectorAll<HTMLElement>(`[data-lines="${target}"] .cover-entry`)];
+  };
+  const TARGETS = ['cover', 'title-block', 'header', 'footer'] as const;
+
+  /** Goes to the text of a line that was clicked in the preview (ADR 0206). */
+  function showLine({ target, index }: PageLine): void {
+    const line = linesOf(target)[index];
+    if (line === undefined) return;
+    for (let at = line.parentElement; at !== null && at !== root; at = at.parentElement) {
+      if (at instanceof HTMLDetailsElement) at.open = true;
+    }
+    const field =
+      line.querySelector<HTMLElement>('.value-text') ?? line.querySelector<HTMLElement>('input');
+    field?.focus({ preventScroll: true });
+    if (field?.isContentEditable === true) putCaret(field, Number.POSITIVE_INFINITY);
+    // A test document may have no scrolling.
+    if ('scrollIntoView' in line) line.scrollIntoView({ block: 'nearest' });
+  }
+
+  root.addEventListener('focusin', ({ target: field }) => {
+    if (!(field instanceof HTMLElement)) return;
+    const found = TARGETS.flatMap((target) => {
+      const index = linesOf(target).findIndex((line) => line.contains(field));
+      return index < 0 ? [] : [{ target, index }];
+    });
+    preview?.mark(found[0]);
+  });
 
   // While the cursor is in a field that sizes something, the preview shows what (ADR 0096).
   root.addEventListener('focusin', (event) => {
@@ -296,7 +355,10 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
   });
   root.addEventListener('focusout', (event) => {
     const next = event.relatedTarget;
-    if (!(next instanceof Node) || !root.contains(next)) preview?.measure(undefined);
+    if (!(next instanceof Node) || !root.contains(next)) {
+      preview?.measure(undefined);
+      preview?.mark(undefined);
+    }
   });
 
   /** The picker of layouts, or the name of the only one, and what it is used by. */
@@ -314,13 +376,13 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
     ].join(' ');
   }
 
-  function show(part: 'cover' | 'body', stylesheet: Stylesheet): void {
+  function show(part: PagePart, stylesheet: Stylesheet): void {
     const name = layoutOf(stylesheet);
     if (name === undefined) return;
     current = { name, part, stylesheet };
     drawLayouts(stylesheet, name);
-    for (const body of bodySections) body.hidden = part !== 'body';
-    covers.showPart(part);
+    for (const body of bodySections) body.hidden = part !== 'pages';
+    covers.element.hidden = part !== 'title';
     update();
   }
 
@@ -334,9 +396,10 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
     const template = currentTemplate();
     if (current === undefined || template === undefined) return;
     for (const apply of updates) apply(template, current.stylesheet);
-    drawOwnChecks(ownChecks, `page-templates.${current.name}`, checks);
-    coverNote.hidden = current.part !== 'cover';
-    coverNote.textContent = `The cover page is ${template.size}, as the body pages; its margins are its own, or those of the body pages.`;
+    // Title asks where the title shows and says it in its own words, so the check is not repeated.
+    const shown =
+      current.part === 'title' ? checks.filter(({ code }) => code !== 'no-title-matter') : checks;
+    drawOwnChecks(ownChecks, `page-templates.${current.name}`, shown);
     covers.update(current.name, template, current.stylesheet);
     for (const band of BANDS) bandGrids[band].update(current.name, template, current.stylesheet);
     preview?.show(template, current.stylesheet, current.part);
@@ -352,7 +415,7 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
         return false;
       }
       root.hidden = false;
-      show(entry.name === 'cover' ? 'cover' : 'body', stylesheet);
+      show(entry.name === 'title' ? 'title' : 'pages', stylesheet);
       return true;
     },
     setDocumentLayout(name, document) {
@@ -364,7 +427,13 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
       chosen = name;
       if (current !== undefined) show(current.part, current.stylesheet);
     },
+    setProperties(properties) {
+      given = properties;
+      known = properties;
+      if (current !== undefined) update();
+    },
     refused(message) {
+      known = given;
       status.textContent = message;
       update();
       refuseCover(covers, message);

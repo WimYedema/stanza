@@ -139,7 +139,7 @@ export function checkStylesheetLooks(stylesheet: Stylesheet): readonly Diagnosti
       if (body !== undefined && lookAlike(text, body.text)) {
         warn(
           'heading-like-body',
-          `The heading style "${name}" looks like body text, so a heading cannot be told from a paragraph. Give it a larger size, bold, or another font or colour.`,
+          `The heading style "${name}" looks like body text, so a heading cannot be told from a paragraph. Give it a larger size, bold, or another font or color.`,
           `${path}.size`,
         );
       }
@@ -211,7 +211,7 @@ export function checkStylesheetLooks(stylesheet: Stylesheet): readonly Diagnosti
     if (lookAlike(a.text, b.text)) {
       warn(
         'headings-alike',
-        `"${lower}" looks like "${upper}", so the two levels cannot be told apart. Number both levels, or make "${lower}" at least ${String(SIZE_STEP_PT)} pt smaller, or change its weight, style or colour.`,
+        `"${lower}" looks like "${upper}", so the two levels cannot be told apart. Number both levels, or make "${lower}" at least ${String(SIZE_STEP_PT)} pt smaller, or change its weight, style or color.`,
         `paragraph-styles.${lower}.size`,
       );
     }
@@ -229,7 +229,7 @@ export function checkStylesheetLooks(stylesheet: Stylesheet): readonly Diagnosti
     ) {
       warn(
         'header-row-like-rows',
-        `The header row of "${name}" looks like the rows below it. Give it a background, bold, or another colour.`,
+        `The header row of "${name}" looks like the rows below it. Give it a background, bold, or another color.`,
         `table-styles.${name}.header-row`,
       );
     }

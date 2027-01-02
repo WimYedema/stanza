@@ -185,7 +185,7 @@ ${CHROME_CSS}
   #theme .inspector-section > h2, #theme .inspector-section > section { margin: 0 14px 6px; }
   #theme .used-by { margin: 0 14px 6px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px;
     font-size: 12px; }
-  /* The Page layout view: its two parts (ADR 0096). */
+  /* The Page layout view: its two parts (ADR 0207). */
   #panel .mark-row.focused { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
   /* The marks grid and the inspector of a gap (ADR 0107). */
   /* The desk, the same grey as the document editor's (CHROME_CSS), and the bars on it. */
@@ -281,6 +281,76 @@ ${CHROME_CSS}
     padding: 2px 4px; font: 12px var(--vscode-font-family, sans-serif); background: var(--vscode-input-background, #3c3c3c);
     color: var(--vscode-input-foreground, #cccccc); border: 1px solid var(--vscode-input-border, #555555); }
   #theme input[type="color"] { flex: none; width: 32px; padding: 0; }
+  /* The list of colors of a property, and the form for a color (ADR 0205), under the property. */
+  .side-panel .tokens .color-picker { flex: 1 1 110px; min-width: 0; }
+  .color-button { display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 100%; padding: 2px 4px;
+    font: 12px var(--vscode-font-family, sans-serif); text-align: left; cursor: pointer;
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, #555555); }
+  #inspector .color-button:hover:not(:disabled) { background: var(--vscode-input-background, #3c3c3c); border-color: var(--vscode-focusBorder, #007fd4); }
+  .cover-editor .color-picker { flex: 1 1 110px; max-width: 148px; min-width: 110px; }
+  .color-button::after { content: '\\25BE'; margin-left: auto; }
+  .color-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .color-picker .swatch { flex: none; box-sizing: border-box; width: 16px; height: 16px; border-radius: 2px;
+    border: 1px solid var(--vscode-panel-border, #555555); }
+  .color-picker .swatch.none { background: linear-gradient(to top right, transparent 46%, currentColor 46% 54%, transparent 54%); }
+  .color-pop:empty { display: none; }
+  /* It lies over the rows below, as wide as the row or the box its property is in. */
+  .side-panel .row, .cover-row-box, .grid-area { position: relative; }
+  .color-pop { position: absolute; left: 0; right: 0; z-index: 5; margin-top: 2px; box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
+    border: 1px solid var(--vscode-widget-border, #555555); border-radius: 4px;
+    background: var(--vscode-editorWidget-background, #252526); color: var(--vscode-foreground, #cccccc); }
+  .color-list { max-height: 260px; overflow-y: auto; padding: 4px 0; }
+  .color-heading { padding: 6px 8px 2px; font-size: 11px; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .color-option, .color-action { display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 100%;
+    padding: 3px 8px; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; cursor: pointer;
+    font: 12px var(--vscode-font-family, sans-serif); overflow-wrap: anywhere; }
+  .color-option[aria-selected="true"] { font-weight: 600; }
+  .color-option:hover, .color-action:hover, .color-option:focus, .color-action:focus {
+    background: var(--vscode-list-hoverBackground, #2a2d2e); outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
+  .color-actions { padding: 4px 0; border-top: 1px solid var(--vscode-widget-border, #555555); }
+  .color-action { color: var(--vscode-textLink-foreground, #3794ff); }
+  .color-said { display: block; font-size: 11px; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .color-said:empty { display: none; }
+  .color-form { display: flex; flex-direction: column; gap: 6px; padding: 8px; font: 12px var(--vscode-font-family, sans-serif); }
+  .color-form h3 { margin: 0; font-size: 12px; font-weight: 600; }
+  .color-form p { margin: 0; }
+  .color-form .hint { margin: 0; font-size: 11px; color: var(--vscode-descriptionForeground, #a9a9a9); overflow-wrap: anywhere; }
+  .color-form .color-line { display: flex; align-items: center; gap: 6px; }
+  .color-form .color-line > span { flex: 0 0 34px; }
+  .color-form input { box-sizing: border-box; flex: 1 1 0; width: auto; min-width: 0; padding: 2px 4px;
+    font: 12px var(--vscode-font-family, sans-serif); background: var(--vscode-input-background, #3c3c3c);
+    color: var(--vscode-input-foreground, #cccccc); border: 1px solid var(--vscode-input-border, #555555); }
+  .color-form input.color-code { flex: 1 1 64px; }
+  .color-form input[type="color"] { flex: none; width: 32px; height: 24px; padding: 0; }
+  .color-form .color-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+  .color-form .status { padding: 0; background: none; font-size: 11px; color: var(--vscode-errorForeground, #f48771); }
+  .color-form .status:empty { display: none; }
+  .token-list > .color-form { grid-column: span 2; border: 1px solid var(--vscode-focusBorder, #007fd4); border-radius: 4px; }
+  /* A text of a page with the values in it as labels (ADR 0206). */
+  .value-field { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-start; flex: 1 1 100%; min-width: 0; }
+  .side-panel .row:has(.value-field) { grid-template-columns: 44px minmax(0, 1fr); align-items: start; }
+  .row:has(.value-field) > .title { padding-top: 3px; }
+  .value-field .color-pop { top: 100%; }
+  .value-text { display: block; flex: 1 1 90px; box-sizing: border-box; min-width: 0; min-height: 22px; padding: 2px 4px;
+    font: 12px/1.45 var(--vscode-font-family, sans-serif); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text;
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, #555555); }
+  .value-text:focus { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
+  /* Inline, since the cursor cannot get past a block in the text. */
+  .value { padding: 0 4px; border-radius: 3px; cursor: pointer; white-space: nowrap;
+    background: var(--vscode-badge-background, #4d4d4d); color: var(--vscode-badge-foreground, #ffffff); }
+  .value.undeclared { background: none; color: inherit; outline: 1px dashed var(--vscode-editorWarning-foreground, #cca700); outline-offset: -1px; }
+  #inspector .value-insert { flex: none; padding: 2px 6px; }
+  .value-notes { flex: 1 0 100%; font-size: 11px; }
+  .value-notes:empty { display: none; }
+  .value-note { display: block; color: var(--vscode-foreground, #cccccc); }
+  #inspector .value-declare { padding: 0; border: 0; background: none; font-size: 11px; text-decoration: underline;
+    color: var(--vscode-textLink-foreground, #3794ff); cursor: pointer; }
+  .color-form .value-line { display: flex; flex-direction: column; gap: 2px; }
+  .color-form .value-line input { flex: none; width: 100%; }
+  .cover-editor .cover-entry:focus-within { border-left-color: var(--vscode-focusBorder, #007fd4); }
+  #cover-preview .line-marked { outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: 2px; }
   .side-panel .unit { font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
   .side-panel .reset { padding: 0; border: 0; background: none; color: var(--vscode-descriptionForeground, #9d9d9d); cursor: pointer; }
   .side-panel button.token-link { flex: none; padding: 0 4px; border: 0; background: none;
@@ -298,6 +368,23 @@ ${CHROME_CSS}
   .side-panel .style-check-code { font-family: var(--vscode-editor-font-family, monospace); }
   #problems .problem-link { margin: 0 6px 0 0; }
   .preview-sheet { margin: 16px auto; background: #ffffff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
+  /* The Title part (ADR 0207): the cover and the first page side by side, each with its name. */
+  .preview-name { display: none; margin: 0; color: #ffffff; font-size: 12px; }
+  .two-pages .preview-name { display: block; }
+  .two-pages #preview-pages { display: flex; justify-content: center; gap: 28px; padding: 16px 28px 0; }
+  .two-pages.stacked #preview-pages { flex-direction: column; align-items: center; }
+  .two-pages .preview-sheet, #preview-no-cover { margin: 6px 0 0; zoom: var(--page-zoom, 1); }
+  #preview-no-cover { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 2px dashed #d0d0d0; color: #ffffff; }
+  #preview-no-cover > * { zoom: calc(1 / var(--page-zoom, 1)); }
+  .two-pages .measure-label { zoom: calc(1 / var(--page-zoom, 1)); }
+  #preview-no-cover[hidden], #preview-cover-column[hidden] { display: none; }
+  #preview-no-cover p { margin: 0 0 12px; font-size: 13px; }
+  .title-places { margin: 0; padding: 10px 14px 6px; border: 0; min-width: 0; }
+  .title-places legend { float: left; width: 100%; margin: 0 0 6px; padding: 0; font-size: 13px; font-weight: 600; }
+  .title-place { clear: both; display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 12px; cursor: pointer; }
+  .side-panel .title-place input { flex: none; width: auto; margin: 0; accent-color: var(--vscode-focusBorder, #007fd4); }
+  .side-panel .title-places .hint, .side-panel .title-places .confirm { margin-left: 0; margin-right: 0; }
   .preview-note { margin: 12pt 0 0; font: italic 11px sans-serif; color: #9d9d9d; }
   #preview-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px;
     align-items: center; padding: 6px 12px; background: var(--vscode-sideBar-background, #252526);
@@ -353,7 +440,7 @@ ${CHROME_CSS}
   .cover-editor .cover-buttons button { padding: 0 6px; }
   .cover-editor .cover-adds { display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
     margin: 4px 0 0 8px; }
-  .cover-editor .cover-table-row { display: grid; grid-template-columns: 1fr 1.4fr auto auto;
+  .cover-editor .cover-table-row { position: relative; display: grid; grid-template-columns: 1fr 1.9fr auto; align-items: start;
     gap: 2px 4px; margin: 2px 8px 2px 0; }
   .cover-editor .cover-margins { margin: 0 0 4px; }
   .cover-editor > section > details > div > button, .cover-editor .cover-row-box > button { margin: 4px 12px; }
@@ -377,12 +464,21 @@ ${CHROME_CSS}
       <div id="parts" class="desk-bar" role="group" aria-label="Parts of the page layout"></div>
       <div id="cover-preview" hidden>
         <div id="preview-bar" hidden></div>
-        <div id="preview-cover" class="preview-sheet" hidden></div>
-        <div id="preview-first" class="preview-sheet" hidden>
-          <div id="preview-header" hidden></div>
-          <div id="preview-title"></div>
-          <p class="preview-note">The text of the document follows here.</p>
-          <div id="preview-footer" hidden></div>
+        <div id="preview-pages">
+          <div id="preview-cover-column">
+            <p class="preview-name">Cover page</p>
+            <div id="preview-cover" class="preview-sheet" hidden></div>
+            <div id="preview-no-cover" hidden></div>
+          </div>
+          <div>
+            <p class="preview-name">First page</p>
+            <div id="preview-first" class="preview-sheet" hidden>
+              <div id="preview-header" hidden></div>
+              <div id="preview-title"></div>
+              <p class="preview-note">The text of the document follows here.</p>
+              <div id="preview-footer" hidden></div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

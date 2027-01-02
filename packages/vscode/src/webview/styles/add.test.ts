@@ -102,7 +102,7 @@ describe('the form for a new style', () => {
   it('refuses a name that is not kebab-case, and one that is taken, without asking the host', () => {
     name().value = 'Not Kebab';
     add();
-    expect(status()).toContain('kebab-case');
+    expect(status()).toContain('small letters, digits and hyphens');
     name().value = 'note';
     add();
     expect(status()).toBe('There is a paragraph style note already.');

@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseStylesheet } from '@stanza/format';
 import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { entriesOf, type Entry } from './families.js';
+import { putCaret } from '../shared/dom.js';
+import type { CoverPreview, GridHandlers } from './cover-preview.js';
 import { createPagePanel, type PagePanel } from './pages.js';
 
 const stylesheet = parseStylesheet(`keimeno-format: 1
@@ -39,7 +41,7 @@ beforeEach(() => {
   document.body.append(root);
   send.mockClear();
   panel = createPagePanel({ root, send });
-  panel.show(entry('page-part', 'body'), stylesheet);
+  panel.show(entry('page-part', 'pages'), stylesheet);
 });
 afterEach(() => {
   document.body.replaceChildren();
@@ -68,25 +70,40 @@ const change = (field: HTMLInputElement | HTMLSelectElement, value: string): voi
   field.value = value;
   field.dispatchEvent(new Event('change'));
 };
+const textOf = (group: string, title: string): HTMLElement => {
+  const found = rowOf(group, title).querySelector<HTMLElement>('.value-text');
+  if (found === null) throw new Error('No text.');
+  return found;
+};
+/** Types a whole text in the place of what is there, and leaves it with Enter. */
+const type = (field: HTMLElement, value: string): void => {
+  field.textContent = value;
+  field.dispatchEvent(new Event('input'));
+  field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+};
+const press = (within: HTMLElement, label: string): void => {
+  const found = [...within.querySelectorAll('button')].find((b) => b.textContent === label);
+  if (found === undefined) throw new Error(`No button ${label}.`);
+  found.click();
+};
 const status = (): string => root.querySelector('.status')?.textContent ?? '';
 
 describe('the page panel', () => {
-  it('shows only for a part of the page layout, and only what that part has (ADR 0096)', () => {
+  it('shows only for a part of the page layout, and only what that part has (ADR 0207)', () => {
     expect(panel.show(entry('paragraph-style', 'body'), stylesheet)).toBe(false);
     expect(root.hidden).toBe(true);
-    expect(panel.show(entry('page-part', 'cover'), stylesheet)).toBe(true);
+    expect(panel.show(entry('page-part', 'title'), stylesheet)).toBe(true);
     expect(root.hidden).toBe(false);
     const shown = (title: string): boolean =>
       [...root.querySelectorAll('summary')].some(
         (summary) => summary.textContent === title && summary.closest('[hidden]') === null,
       );
-    expect(shown('Cover')).toBe(true);
+    const question = root.querySelector('.title-places');
+    expect(question?.closest('[hidden]')).toBeNull();
     expect(shown('Header')).toBe(false);
-    expect(shown('Title block')).toBe(false);
-    panel.show(entry('page-part', 'body'), stylesheet);
-    expect(shown('Cover')).toBe(false);
+    panel.show(entry('page-part', 'pages'), stylesheet);
+    expect(question?.closest('[hidden]')).not.toBeNull();
     expect(shown('Header')).toBe(true);
-    expect(shown('Title block')).toBe(true);
   });
 
   it('starts on the default layout, offers the others, and starts on that of a document', () => {
@@ -115,7 +132,7 @@ describe('the page panel', () => {
         path: 'page-templates.plain',
       },
     ] as const;
-    panel.show(entry('page-part', 'body'), stylesheet, checks);
+    panel.show(entry('page-part', 'pages'), stylesheet, checks);
     const box = root.querySelector<HTMLElement>('.style-checks');
     expect(box?.hidden).toBe(true);
     const layout = root.querySelector<HTMLSelectElement>('.layout-box select');
@@ -123,6 +140,12 @@ describe('the page panel', () => {
     change(layout, 'plain');
     expect(box?.hidden).toBe(false);
     expect(box?.textContent).toContain('Shows no title.');
+    // The Title part asks where the title shows, and says it there in its own words (ADR 0207).
+    panel.show(entry('page-part', 'title'), stylesheet, checks);
+    expect(box?.hidden).toBe(true);
+    expect(root.querySelector('.title-places')?.textContent).toContain(
+      'Readers do not see the title on a page',
+    );
   });
 
   it('shows the size, the margins and the slots of the template', () => {
@@ -130,14 +153,14 @@ describe('the page panel', () => {
     expect(inputOf('Margins', 'Top').value).toBe('54');
     expect(inputOf('Margins', 'Left').value).toBe('72');
     expect(selectOf('Header', 'Style').value).toBe('header-footer');
-    expect(inputOf('Header', 'Left').value).toBe('[](keimeno:title)');
-    expect(inputOf('Header', 'Center').value).toBe('');
-    expect(inputOf('Header', 'Right').value).toBe('Page [1](keimeno:page) of [1](keimeno:pages)');
+    expect(textOf('Header', 'Left').textContent).toBe('Title');
+    expect(textOf('Header', 'Center').textContent).toBe('');
+    expect(textOf('Header', 'Right').textContent).toBe('Page Page number of Number of pages');
     const layout = root.querySelector<HTMLSelectElement>('.layout-box select');
     if (layout === null) throw new Error('No layout.');
     change(layout, 'plain');
     expect(selectOf('Page', 'Size').value).toBe('Letter');
-    expect(inputOf('Header', 'Left').value).toBe('');
+    expect(textOf('Header', 'Left').textContent).toBe('');
     expect(selectOf('Header', 'Style').value).toBe('');
   });
 
@@ -165,13 +188,13 @@ describe('the page panel', () => {
   });
 
   it('sets a slot as text, and takes it off when it is emptied', () => {
-    change(inputOf('Footer', 'Center'), 'Confidential');
+    type(textOf('Footer', 'Center'), 'Confidential');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: ['page-templates', 'page', 'footer', 'center'],
       value: 'Confidential',
     });
-    change(inputOf('Header', 'Left'), '');
+    type(textOf('Header', 'Left'), '');
     expect(send).toHaveBeenLastCalledWith({
       type: 'unset',
       path: ['page-templates', 'page', 'header', 'left'],
@@ -193,21 +216,74 @@ describe('the page panel', () => {
   });
 
   it('inserts a value at the cursor of a slot', () => {
-    const slot = inputOf('Footer', 'Right');
-    slot.value = 'Page  of';
-    slot.setSelectionRange(5, 5);
-    change(selectOf('Footer', 'Right'), 'page');
+    const slot = textOf('Footer', 'Right');
+    slot.textContent = 'Page  of';
+    slot.focus();
+    putCaret(slot, 5);
+    press(rowOf('Footer', 'Right'), 'Insert');
+    press(rowOf('Footer', 'Right'), 'Page number');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: ['page-templates', 'page', 'footer', 'right'],
       value: 'Page [1](keimeno:page) of',
     });
-    change(selectOf('Footer', 'Left'), 'title');
+    press(rowOf('Footer', 'Left'), 'Insert');
+    press(rowOf('Footer', 'Left'), 'Title');
     expect(send).toHaveBeenLastCalledWith({
       type: 'set',
       path: ['page-templates', 'page', 'footer', 'left'],
       value: '[](keimeno:title)',
     });
+  });
+
+  it('declares a new property with the text that shows it, and one that is not declared (ADR 0206)', () => {
+    panel.setProperties({ listed: true, fields: [{ name: 'client', label: 'Client' }] });
+    const line = rowOf('Footer', 'Left');
+    press(line, 'Insert');
+    press(line, 'New property…');
+    const name = line.querySelector('input');
+    if (name === null) throw new Error('No name.');
+    name.value = 'Cost center';
+    press(line, 'Add and insert');
+    expect(send).toHaveBeenLastCalledWith({
+      type: 'set',
+      path: ['page-templates', 'page', 'footer', 'left'],
+      value: '[](keimeno:field:cost-center)',
+      property: { name: 'cost-center', label: 'Cost center' },
+    });
+    expect(line.textContent).not.toContain('does not declare');
+    // A refusal takes the property back.
+    panel.refused('No.');
+    type(textOf('Footer', 'Left'), '[](keimeno:field:cost-center)');
+    expect(send.mock.lastCall?.[0]).not.toHaveProperty('property');
+    press(line, 'Declare it');
+    expect(send).toHaveBeenLastCalledWith({
+      type: 'declare-property',
+      property: { name: 'cost-center', label: 'Cost center' },
+    });
+  });
+
+  it('goes to the text of a line that is clicked in the preview, and marks it there', () => {
+    let handlers: GridHandlers | undefined;
+    const mark = vi.fn();
+    const preview: CoverPreview = {
+      show: vi.fn(),
+      setImages: vi.fn(),
+      setEditing: (next) => {
+        handlers = next;
+      },
+      select: vi.fn(),
+      mark,
+      measure: vi.fn(),
+    };
+    root.replaceChildren();
+    panel = createPagePanel({ root, send, preview });
+    panel.show(entry('page-part', 'pages'), stylesheet);
+    handlers?.line?.({ target: 'header', index: 2 });
+    expect(document.activeElement).toBe(textOf('Header', 'Right'));
+    expect(mark).toHaveBeenLastCalledWith({ target: 'header', index: 2 });
+    inputOf('Margins', 'Top').focus();
+    expect(mark).toHaveBeenLastCalledWith(undefined);
   });
 
   it('shows the reason a change was refused, and the stylesheet as it is', () => {
@@ -249,7 +325,7 @@ page-templates:
           content: []
 `).stylesheet;
     const part = entriesOf(withGrid).find(
-      (each) => each.kind === 'page-part' && each.name === 'body',
+      (each) => each.kind === 'page-part' && each.name === 'pages',
     );
     if (part === undefined) throw new Error('No part.');
     panel.show(part, withGrid);
@@ -282,10 +358,11 @@ page-templates:
         setImages: () => undefined,
         setEditing: () => undefined,
         select: () => undefined,
+        mark: vi.fn(),
         measure: (measure) => measured.push(measure),
       },
     });
-    panel.show(entry('page-part', 'body'), stylesheet);
+    panel.show(entry('page-part', 'pages'), stylesheet);
     const left = inputOf('Margins', 'Left');
     left.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     expect(measured.at(-1)).toEqual({ target: 'body', what: 'margin', side: 'left' });

@@ -396,6 +396,7 @@ Asked by the product owner on 01-01-2027.
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 What the study found that needs no new design:
 
@@ -412,6 +413,7 @@ From a study of the style editor on 01-01-2027, asked by the product owner.
 - size: M
 - depends-on: B-552
 - release: 0.9.0
+- done: 2027-01-02
 
 A new color for a note, a cell or a cover can only be made in the Theme view, with a name in kebab-case and a hex code. The list of colors has no swatches, and holds 25 names in a new project. Design: ADR 0205 and the sketch of B-552.
 
@@ -423,6 +425,7 @@ From a study of the style editor on 01-01-2027, asked by the product owner.
 - size: M
 - depends-on: B-552
 - release: 0.9.0
+- done: 2027-01-02
 
 A cover, a title block, a header and a footer show their values as `[](keimeno:title)`, cut off by the field, and a property of the project is inserted as `field:name`, to be corrected by hand. Design: ADR 0206 and the sketch of B-552.
 
@@ -434,6 +437,7 @@ From a study of the style editor on 01-01-2027, asked by the product owner.
 - size: M
 - depends-on: B-552
 - release: 0.9.0
+- done: 2027-01-02
 
 The cover is under Cover page and the title block is the last group under Body pages. A layout without a cover shows an empty desk, and a cover preset leaves the title block, so the title is there twice. Design: ADR 0207 and the sketch of B-552. Before B-526 and B-527, which change the same panel.
 

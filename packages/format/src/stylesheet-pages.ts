@@ -3,7 +3,6 @@ import {
   COVER_ALIGNMENTS,
   PAGE_SIZE_NAMES,
   RESERVED_TABLE_STYLE,
-  SLOT_TOKENS,
   isAreaName,
   type Cover,
   type CoverAlignment,
@@ -34,41 +33,15 @@ import {
   type Mutable,
   type Report,
 } from './yaml-decode.js';
+import { slotParts } from './slot-source.js';
 
 const MARGIN_SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
-/** A token is written as a link whose target is `keimeno:` and the token name (ADR 0017). */
-const SLOT_LINK = /\[([^\]]*)\]\(keimeno:([^)\s]*)\)/g;
-
-/** A custom metadata field is written `field:<name>`, with a kebab-case name. */
-const FIELD_TOKEN = /^field:([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/;
-
-/** Splits the text of a slot into literal text and tokens. An unknown token stays literal text. */
-function readSlotText(text: string, path: string, report: Report): SlotPart[] {
-  const parts: SlotPart[] = [];
-  let from = 0;
-  const literalUpTo = (end: number): void => {
-    if (end > from) parts.push({ kind: 'text', text: text.slice(from, end) });
-  };
-  for (const match of text.matchAll(SLOT_LINK)) {
-    const [whole, label = '', name = ''] = match;
-    const token = SLOT_TOKENS.find((candidate) => candidate === name);
-    const field = FIELD_TOKEN.exec(name)?.[1];
-    if (token === undefined && field === undefined) {
-      report('unknown-slot-token', `Unknown token "${name}".`, path);
-      continue;
-    }
-    literalUpTo(match.index);
-    parts.push(
-      token !== undefined
-        ? { kind: 'token', token, label }
-        : { kind: 'field', name: field ?? '', label },
-    );
-    from = match.index + whole.length;
-  }
-  literalUpTo(text.length);
-  return parts;
-}
+/** The parts of the text of a slot. An unknown token is reported, and stays literal text. */
+const readSlotText = (text: string, path: string, report: Report): SlotPart[] =>
+  slotParts(text, (name) => {
+    report('unknown-slot-token', `Unknown token "${name}".`, path);
+  });
 
 function readCoverEntry(value: unknown, path: string, report: Report): CoverEntry | undefined {
   const map = asMap(value, path, report);

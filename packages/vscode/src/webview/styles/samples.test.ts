@@ -192,6 +192,11 @@ describe('the samples of the Styles view (ADR 0107)', () => {
     expect(groups()).toHaveLength(10);
   });
 
+  it('offers no new style for notes, whose kinds a document cannot choose (B-553)', () => {
+    expect(root.querySelector('[data-group="notes"] .new-style')).toBeNull();
+    expect(root.querySelector('[data-group="cells"] .new-style')).not.toBeNull();
+  });
+
   it('opens the form for a new style in the group, based on its first style', () => {
     root.querySelector<HTMLButtonElement>('[data-group="lists"] .new-style')?.click();
     const form = root.querySelector('[data-group="lists"] form.add-style');

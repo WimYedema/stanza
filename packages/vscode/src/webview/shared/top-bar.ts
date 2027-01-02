@@ -21,7 +21,7 @@ export const VIEWS: readonly { readonly id: ViewId; readonly title: string }[] =
 /** What Find looks for in each view; a view without one has no Find. */
 const FIND_LABEL: Partial<Record<ViewId, string>> = {
   styles: 'Find a style',
-  theme: 'Find a token',
+  theme: 'Find a color or font',
 };
 
 type Fold = 'find' | 'diff' | 'views';

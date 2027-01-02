@@ -58,11 +58,12 @@ export interface Entry {
 /** What a person reads for an entry: its label, or else its name. */
 export const displayName = (entry: Entry): string => entry.label ?? entry.name;
 
-/** The parts of a page layout, as the Page layout tab lists them. */
+/** The parts of a page layout, as the Page layout tab lists them (ADR 0207). */
 export const PAGE_PARTS = [
-  ['cover', 'Cover page'],
-  ['body', 'Body pages'],
+  ['title', 'Title'],
+  ['pages', 'Pages'],
 ] as const;
+export type PagePart = (typeof PAGE_PARTS)[number][0];
 
 const HEADING = /^heading-[1-6]$/;
 const LIST = /^list-(bulleted|numbered)$/;

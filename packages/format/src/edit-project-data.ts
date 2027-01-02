@@ -40,6 +40,8 @@ export type DataPart =
   | { readonly part: 'section'; readonly documentType: string; readonly index: number }
   | { readonly part: 'data-set'; readonly set: string }
   | { readonly part: 'check'; readonly code: string }
+  /** A property of every document, in `metadata-fields` (ADR 0206). */
+  | { readonly part: 'metadata-field'; readonly field: string }
   /** The set that holds the project's terms, `terms` (ADR 0158); its value is the set's name. */
   | { readonly part: 'terms' };
 
@@ -234,7 +236,13 @@ function flowText(value: DataValue): string {
 function blockAt(path: Path): boolean {
   const [top, , below] = path;
   if (path.length === 1) {
-    return top === 'record-types' || top === 'document-types' || top === 'data' || top === 'checks';
+    return (
+      top === 'record-types' ||
+      top === 'document-types' ||
+      top === 'data' ||
+      top === 'checks' ||
+      top === 'metadata-fields'
+    );
   }
   if (top === 'record-types') return path.length === 2 || (path.length === 3 && below === 'fields');
   if (top === 'document-types') {
@@ -536,6 +544,8 @@ const describePart = (part: DataPart): string => {
       return `the set "${part.set}"`;
     case 'check':
       return `the level of ${part.code}`;
+    case 'metadata-field':
+      return `the document property "${part.field}"`;
     case 'terms':
       return 'the set of terms';
   }
@@ -583,6 +593,8 @@ function placeOf(root: Root, part: DataPart): { parent: Path; segment: Segment }
       return { parent: ['data'], segment: part.set };
     case 'check':
       return { parent: ['checks'], segment: part.code };
+    case 'metadata-field':
+      return { parent: ['metadata-fields'], segment: part.field };
     case 'terms':
       return { parent: [], segment: 'terms' };
   }
@@ -594,6 +606,7 @@ const NAMED: ReadonlySet<DataPart['part']> = new Set([
   'choice-value',
   'document-type',
   'data-set',
+  'metadata-field',
 ]);
 
 function plan(text: string, root: Root, part: DataPart, change: DataChange): Edit[] {

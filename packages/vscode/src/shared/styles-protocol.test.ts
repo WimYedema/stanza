@@ -39,6 +39,45 @@ describe('parseStylesWebviewMessage', () => {
     }
   });
 
+  it('takes a new property with a change or alone, and refuses a wrong name (ADR 0206)', () => {
+    const property = { name: 'cost-center', label: 'Cost center' };
+    for (const message of [
+      { type: 'set', path: ['a'], value: 'x', property },
+      { type: 'set-block', path: ['a'], source: '[]', property },
+      { type: 'declare-property', property },
+    ]) {
+      expect(parseStylesWebviewMessage(message)).toEqual(message);
+      for (const wrong of [null, { name: 'Cost center', label: 'x' }, { name: 'x', label: ' ' }]) {
+        expect(parseStylesWebviewMessage({ ...message, property: wrong })).toBeUndefined();
+      }
+    }
+    const properties = { type: 'properties', properties: { listed: true, fields: [property] } };
+    expect(parseStylesHostMessage(properties)).toEqual(properties);
+    expect(
+      parseStylesHostMessage({ type: 'properties', properties: { fields: [property] } }),
+    ).toBeUndefined();
+  });
+
+  it('takes a new color with a change, and refuses one that is not a color (ADR 0205)', () => {
+    const path = ['a'];
+    const color = { name: 'sand', hex: '#F4E9D8' };
+    for (const message of [
+      { type: 'set', path, value: 'sand', color },
+      { type: 'set-block', path, source: '[]', color },
+    ]) {
+      expect(parseStylesWebviewMessage(message)).toEqual(message);
+      for (const wrong of [
+        null,
+        'sand',
+        { name: 'sand' },
+        { name: '', hex: '#F4E9D8' },
+        { name: 'sand', hex: 'F4E9D8' },
+      ]) {
+        expect(parseStylesWebviewMessage({ ...message, color: wrong })).toBeUndefined();
+      }
+    }
+  });
+
   it.each([
     { type: 'set', path: [], value: 1 },
     { type: 'set', path: 'body', value: 1 },
@@ -196,12 +235,11 @@ describe('parseStylesHostMessage', () => {
       parseStylesWebviewMessage({ type: 'apply-preset', template: 'page', preset: 'band' }),
     ).toEqual({ type: 'apply-preset', template: 'page', preset: 'band' });
     expect(parseStylesWebviewMessage({ type: 'apply-preset', template: 'page' })).toBeUndefined();
-    expect(parseStylesWebviewMessage({ type: 'add-title-block', template: 'page' })).toEqual({
-      type: 'add-title-block',
-      template: 'page',
-    });
-    expect(parseStylesWebviewMessage({ type: 'add-title-block' })).toBeUndefined();
+    const place = { type: 'place-title', template: 'page', cover: true, titleBlock: false };
+    expect(parseStylesWebviewMessage(place)).toEqual(place);
+    expect(parseStylesWebviewMessage({ ...place, cover: 'yes' })).toBeUndefined();
     expect(parseStylesHostMessage(layout)).toEqual(layout);
+    expect(parseStylesHostMessage({ ...layout, open: true })).toEqual({ ...layout, open: true });
   });
 
   it.each([

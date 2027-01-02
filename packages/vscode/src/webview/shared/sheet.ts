@@ -314,6 +314,13 @@ function imageElement(
   return paragraph;
 }
 
+/** The entries of the stylesheet that the drawn paragraphs, tables and images are of. */
+const drawnEntries = new WeakMap<Element, CoverEntry>();
+
+/** The entry of the stylesheet that an element draws, for the style editor (ADR 0206). */
+export const entryOfElement = (element: Element): CoverEntry | undefined =>
+  drawnEntries.get(element);
+
 function itemElements(
   items: readonly CoverItem[],
   stylesheet: Stylesheet,
@@ -325,7 +332,10 @@ function itemElements(
       item.kind === 'image'
         ? imageElement(item, images)
         : blockElement(item.block, stylesheet, item.entry, fields);
-    return element === undefined ? [] : [element];
+    if (element === undefined) return [];
+    const entry = item.kind === 'image' ? item.image : item.entry;
+    if (entry !== undefined) drawnEntries.set(element, entry);
+    return [element];
   });
 }
 

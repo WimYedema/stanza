@@ -2,12 +2,11 @@ import {
   SLOT_TOKENS,
   type CoverEntry,
   type CoverRowHeight,
-  type SlotPart,
   type StyleName,
   type Stylesheet,
 } from '@stanza/core';
-import { slotSource } from '@stanza/format';
 import { el, option, simpleRow as row } from '../shared/dom.js';
+import { createValueField, type PageValues } from './value-field.js';
 import { numberFrom } from '../shared/style-properties.js';
 
 /**
@@ -15,20 +14,10 @@ import { numberFrom } from '../shared/style-properties.js';
  * their buttons, for a cover of rows, a grid area (ADR 0096) or a title block.
  */
 
-/** The text that stands in for a Word field, as in the slots of ADR 0051. */
-export const PLACEHOLDER_LABEL: Partial<Record<(typeof SLOT_TOKENS)[number], string>> = {
-  page: '1',
-  pages: '1',
-};
-
 /** The tokens that can be put on a cover; the others depend on pagination (ADR 0019). */
 export const COVER_TOKENS = SLOT_TOKENS.filter(
   (token) => !['page', 'pages', 'section'].includes(token),
 );
-
-/** Slot text as the person writes it, kept whole. */
-export const asText = (source: string): SlotPart[] =>
-  source === '' ? [] : [{ kind: 'text', text: source }];
 
 /** `100` is points, `2fr` is a share, and nothing is a row that grows; undefined for anything else. */
 export function parseHeight(text: string): CoverRowHeight | undefined {
@@ -114,46 +103,12 @@ export function styleSelect(
   return select;
 }
 
-/** A text of a slot, with the list that inserts a value at the cursor (ADR 0051). */
-export function slotInput(
-  parts: readonly SlotPart[],
-  change: (parts: SlotPart[]) => void,
-  tokens: readonly (typeof SLOT_TOKENS)[number][] = COVER_TOKENS,
-): HTMLElement[] {
-  const input = el('input');
-  input.type = 'text';
-  input.value = slotSource(parts);
-  input.addEventListener('change', () => {
-    change(asText(input.value));
-  });
-  const insert = el('select');
-  insert.title = 'Insert a value that the program fills in';
-  insert.append(
-    option('', 'Insert…'),
-    ...tokens.map((token) => option(token, token)),
-    option('field:', 'field:…'),
-  );
-  insert.addEventListener('change', () => {
-    const chosen = insert.value;
-    insert.value = '';
-    if (chosen === '') return;
-    const token = tokens.find((candidate) => candidate === chosen);
-    const link =
-      token === undefined
-        ? '[](keimeno:field:name)'
-        : `[${PLACEHOLDER_LABEL[token] ?? ''}](keimeno:${token})`;
-    const start = input.selectionStart ?? input.value.length;
-    const end = input.selectionEnd ?? start;
-    input.value = input.value.slice(0, start) + link + input.value.slice(end);
-    change(asText(input.value));
-  });
-  return [input, insert];
-}
-
 export interface EntriesContext {
   readonly stylesheet: Stylesheet;
   /** The values that can be inserted; a header or footer can also show the page fields. */
   readonly tokens?: readonly (typeof SLOT_TOKENS)[number][];
+  /** What the texts know of the properties of the project (ADR 0206). */
+  readonly values: PageValues;
   readonly images: readonly string[];
   readonly listId: string;
 }
@@ -184,13 +139,15 @@ export function entryBox(
         ),
         row(
           'Text',
-          ...slotInput(
-            entry.text,
-            (text) => {
+          createValueField({
+            title: 'Text',
+            parts: entry.text,
+            tokens: context.tokens ?? COVER_TOKENS,
+            values: context.values,
+            change: (text) => {
               change({ ...entry, text });
             },
-            context.tokens,
-          ),
+          }).node,
         ),
       );
       break;
@@ -252,13 +209,15 @@ export function entryBox(
         const line = el('div', 'cover-table-row');
         line.append(
           label,
-          ...slotInput(
-            tableRow.value,
-            (value) => {
+          createValueField({
+            title: `Value of ${tableRow.label}`,
+            parts: tableRow.value,
+            tokens: context.tokens ?? COVER_TOKENS,
+            values: context.values,
+            change: (value) => {
               change({ ...entry, rows: replaced(entry.rows, index, { ...tableRow, value }) });
             },
-            context.tokens,
-          ),
+          }).node,
           button('✕', 'Remove the row', () => {
             change({ ...entry, rows: removed(entry.rows, index) });
           }),
