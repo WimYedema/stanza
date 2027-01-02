@@ -6,6 +6,7 @@ import {
   type LoadedProject,
   type ProjectConfiguration,
 } from '@stanza/project';
+import { projectFilesPattern } from './watch-files.js';
 import { groupByFile, type DiagnosticEntry } from './diagnostics.js';
 import { storageOf, uriInProject } from './project-files.js';
 
@@ -72,9 +73,7 @@ export class ProjectDiagnostics implements vscode.Disposable {
   private state(root: vscode.Uri): ProjectState {
     const known = this.projects.get(root.toString());
     if (known !== undefined) return known;
-    const watcher = vscode.workspace.createFileSystemWatcher(
-      new vscode.RelativePattern(root, '**/*.{yaml,yml,stanza.md,csv,json,png,jpg,jpeg,svg}'),
-    );
+    const watcher = vscode.workspace.createFileSystemWatcher(projectFilesPattern(root));
     const invalidate = (): void => {
       this.invalidate(root);
     };
