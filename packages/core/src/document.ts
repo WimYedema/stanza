@@ -31,7 +31,11 @@ export interface BuildValues {
 
 export interface Document {
   readonly meta: DocumentMeta;
+  /** The author comments about the document (ADR 0192): those above its first block. */
+  readonly comments?: readonly string[];
   readonly blocks: readonly Block[];
+  /** The author comments after the last block (ADR 0192). */
+  readonly endComments?: readonly string[];
 }
 
 /** A check that is not a problem on this block, and why (ADR 0110). An empty reason is reported. */
@@ -47,6 +51,12 @@ interface BlockBase {
   readonly style?: StyleName;
   /** Checks suppressed on the block, from `suppress="code: reason"` in its annotation. */
   readonly suppress?: readonly BlockSuppression[];
+  /**
+   * The author comments right above the block (ADR 0192): plain text for the next author, in no
+   * output. Only a block at the top level has them, and the first one never does, as a comment
+   * above it is about the document.
+   */
+  readonly comments?: readonly string[];
 }
 
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;

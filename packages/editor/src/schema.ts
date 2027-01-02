@@ -56,6 +56,42 @@ const suppress: Attributes[string] = {
 };
 
 /**
+ * The author comments of a block (ADR 0192). They belong to the block, so they do not survive a
+ * split, and they travel in the HTML of the clipboard, so that they are copied with it.
+ */
+export const COMMENTS_ATTRIBUTE = 'data-stanza-comments';
+
+const comments: Attributes[string] = {
+  default: null,
+  rendered: true,
+  keepOnSplit: false,
+  parseHTML: (element) => commentsFromHtml(element.getAttribute(COMMENTS_ATTRIBUTE)),
+  renderHTML: (attributes) => {
+    const value = readComments(attributes['comments']);
+    return value === undefined || value.length === 0
+      ? {}
+      : { [COMMENTS_ATTRIBUTE]: JSON.stringify(value) };
+  },
+};
+
+/** The author comments of a block as the clipboard holds them; null when it holds anything else. */
+export function commentsFromHtml(text: string | null): readonly string[] | null {
+  if (text === null) return null;
+  try {
+    return readComments(JSON.parse(text)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** A value read as author comments; undefined when it is not a list of texts. */
+export function readComments(value: unknown): readonly string[] | undefined {
+  return Array.isArray(value) && value.every((each) => typeof each === 'string')
+    ? value
+    : undefined;
+}
+
+/**
  * The name of a style. It travels in the HTML of the clipboard as `data-stanza-style`, never as the
  * HTML `style` attribute. A pasted name is only kept if the stylesheet declares it (ADR 0023).
  */
@@ -132,6 +168,8 @@ const Doc = Node.create({
   name: 'doc',
   topNode: true,
   content: '(block | captionAbove captionable | captionable captionBelow)*',
+  // The author comments about the document and those after the last block (ADR 0192).
+  addAttributes: () => ({ comments: plain(), endComments: plain() }),
 });
 
 const Text = Node.create({ name: 'text', group: 'inline' });
@@ -140,7 +178,7 @@ const Paragraph = Node.create({
   name: 'paragraph',
   group: 'block listItemBlock cellBlock',
   content: 'inline*',
-  addAttributes: () => ({ id, style, suppress }),
+  addAttributes: () => ({ id, style, suppress, comments }),
   parseHTML: () => [{ tag: 'p' }],
   renderHTML: ({ HTMLAttributes }) => ['p', HTMLAttributes, 0],
 });
@@ -154,6 +192,7 @@ const Heading = Node.create({
     id,
     style,
     suppress,
+    comments,
     records,
     level: {
       default: 1,
@@ -171,7 +210,7 @@ const BulletList = Node.create({
   name: 'bulletList',
   group: 'block listItemBlock cellBlock',
   content: 'listItem+',
-  addAttributes: () => ({ id, style, suppress }),
+  addAttributes: () => ({ id, style, suppress, comments }),
   parseHTML: () => [{ tag: 'ul' }],
   renderHTML: ({ HTMLAttributes }) => [
     'ul',
@@ -184,7 +223,7 @@ const OrderedList = Node.create({
   name: 'orderedList',
   group: 'block listItemBlock cellBlock',
   content: 'listItem+',
-  addAttributes: () => ({ id, style, suppress }),
+  addAttributes: () => ({ id, style, suppress, comments }),
   parseHTML: () => [{ tag: 'ol' }],
   renderHTML: ({ HTMLAttributes }) => [
     'ol',
@@ -208,7 +247,7 @@ const CodeBlock = Node.create({
   marks: '',
   code: true,
   defining: true,
-  addAttributes: () => ({ id, style, suppress, language: plain() }),
+  addAttributes: () => ({ id, style, suppress, comments, language: plain() }),
   parseHTML: () => [{ tag: 'pre', preserveWhitespace: 'full' }],
   renderHTML: ({ HTMLAttributes }) => ['pre', HTMLAttributes, 0],
 });
@@ -229,7 +268,7 @@ const Break = Node.create({
   atom: true,
   selectable: true,
   draggable: false,
-  addAttributes: () => ({ id, style, suppress }),
+  addAttributes: () => ({ id, style, suppress, comments }),
   parseHTML: () => [{ tag: 'hr' }, { tag: `div[${BREAK_ATTRIBUTE}]` }],
   // The inner element is the editor's own line, drawn whatever the style draws.
   renderHTML: ({ HTMLAttributes }) => [
@@ -260,6 +299,7 @@ const StanzaBlock = Node.create({
     id,
     style,
     suppress,
+    comments,
     kind: fromHtml(KIND_ATTRIBUTE),
     text: fromHtml(TEXT_ATTRIBUTE),
     // The rows of a view as written in the file (ADR 0120), kept as they are until it is saved.
@@ -301,6 +341,7 @@ const Figure = Node.create({
     id,
     style,
     suppress,
+    comments,
     src: fromHtml(SRC_ATTRIBUTE),
     mermaid: {
       default: null,
@@ -396,7 +437,7 @@ const RecordFields = Node.create({
   name: RECORD_FIELDS_NODE,
   group: 'block',
   content: 'recordLine+',
-  addAttributes: () => ({ id, style, suppress }),
+  addAttributes: () => ({ id, style, suppress, comments }),
   parseHTML: () => [{ tag: `ul[${FIELD_ATTRIBUTE}]`, priority: 60 }],
   renderHTML: ({ HTMLAttributes }) => [
     'ul',
@@ -562,6 +603,7 @@ const NoteNode = Node.create({
     id,
     style,
     suppress,
+    comments,
     kind: { default: 'note', rendered: false },
   }),
   parseHTML: () => [{ tag: 'aside.stanza-note' }],
@@ -595,6 +637,7 @@ const TableNode = Table.configure({ resizable: false }).extend({
     id,
     style,
     suppress,
+    comments,
     widths: plain(),
     align: plain(),
     fill: plain(),

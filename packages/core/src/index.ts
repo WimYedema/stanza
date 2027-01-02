@@ -53,6 +53,14 @@ export type {
 } from './document.js';
 export { NOTE_KINDS, SCRIPT_MARKS, inlineText, isDiagram, isScriptMark } from './document.js';
 export { documentInlines, hasNumberReference } from './inlines.js';
+export {
+  commentText,
+  commentsIn,
+  documentWithoutComments,
+  hasComments,
+  withComments,
+  withoutComments,
+} from './author-comments.js';
 export { normalizeDocument, normalizeInlines, tidyBreaks } from './normalize.js';
 export {
   SOURCE_PART_NAMESPACE,

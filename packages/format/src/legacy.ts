@@ -24,6 +24,9 @@ export interface LegacyRewrite {
 
 const FORMAT_LINE = new RegExp(`^${OLD}-format(\\s*:)`);
 const ANNOTATION = new RegExp(`^(\\s*<!--\\s*)${OLD}:(.*-->\\s*)$`);
+/** A comment that is an annotation of an old file, and not an author comment (ADR 0192). */
+export const isLegacyAnnotation = (text: string): boolean => new RegExp(`^${OLD}:`).test(text);
+
 const OLD_FENCE = new RegExp(`^${OLD}-`);
 const FENCE = /^(\s{0,3})(`{3,}|~{3,})(.*)$/;
 /** A link destination that names a document file, with an optional fragment and title. */

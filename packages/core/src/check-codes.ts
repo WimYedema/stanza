@@ -37,6 +37,7 @@ const CODES = {
   'format-version-unsupported': reading(),
   'newer-format': reading(),
   'format-version-figure': reading('warning'),
+  'format-version-comments': reading('warning'),
   'format-version-records': reading('warning'),
   'legacy-format': reading(),
   'unknown-property': reading(),

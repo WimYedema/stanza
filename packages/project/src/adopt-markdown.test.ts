@@ -101,7 +101,7 @@ describe('adoptMarkdownDocument', () => {
     });
     if (!result.ok) throw new Error(result.message);
     expect(describeImport(result.report)).toEqual([
-      'warning: Raw HTML blocks, comments included, were left out. Where: line 5.',
+      'warning: Raw HTML blocks were left out. Where: line 5.',
       'info: Block quotes were written as ordinary blocks. Where: line 3.',
     ]);
   });

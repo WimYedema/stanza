@@ -19,7 +19,7 @@ export interface BlockIdsOptions extends IdSource {
 const ATTEMPTS = 20;
 
 /** What belongs to a block with its ID, and not to the rest of it after a split. */
-const OF_THE_ORIGINAL = ['suppress', 'records'] as const;
+const OF_THE_ORIGINAL = ['suppress', 'records', 'comments'] as const;
 
 interface Block {
   readonly node: EditorNode;
@@ -101,6 +101,19 @@ export const BlockIds = Extension.create<BlockIdsOptions>({
                 }
               }
               cleared.add(block.pos);
+            }
+          }
+
+          // A block without an ID, split in its middle, leaves its author comments on both parts.
+          // They are the same list there, so a copy, which has its own, keeps them.
+          const commented = new Map<unknown, Block>();
+          for (const block of blocks) {
+            const comments: unknown = block.node.attrs['comments'] ?? null;
+            if (comments === null) continue;
+            const first = commented.get(comments);
+            if (first === undefined) commented.set(comments, block);
+            else if (block.touched || first.touched) {
+              tr.setNodeAttribute(block.pos, 'comments', null);
             }
           }
 

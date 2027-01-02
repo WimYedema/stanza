@@ -82,7 +82,8 @@ export function acceptNoteSuggestion(view: EditorView, index: number): boolean {
   }
   if (paragraph?.type.name !== 'paragraph') return false;
   const content = paragraph.content.cut(MARKER.length);
-  const made = note.create({ kind }, paragraph.type.create(null, content));
+  const comments: unknown = paragraph.attrs['comments'];
+  const made = note.create({ kind, comments }, paragraph.type.create(null, content));
   const tr = state.tr.replaceWith(from, from + paragraph.nodeSize, made);
   tr.setSelection(TextSelection.create(tr.doc, from + 2));
   view.dispatch(tr.scrollIntoView());

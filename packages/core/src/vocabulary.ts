@@ -9,16 +9,17 @@ import type { Block, ListItemBlock, Mark } from './document.js';
 
 type BlockType = (Block | ListItemBlock)['type'];
 
-/** The attributes of each kind of block. Every block can have an `id`, a `style` and suppressions. */
+/** The attributes of each kind of block. Every block can have an `id`, a `style`, suppressions and author comments. */
 export const BLOCK_ATTRIBUTES = {
-  heading: ['id', 'style', 'suppress', 'level', 'records'],
-  paragraph: ['id', 'style', 'suppress'],
-  figure: ['id', 'style', 'suppress', 'src', 'mermaid', 'alt', 'decorative', 'size'],
-  list: ['id', 'style', 'suppress', 'kind'],
+  heading: ['id', 'style', 'suppress', 'comments', 'level', 'records'],
+  paragraph: ['id', 'style', 'suppress', 'comments'],
+  figure: ['id', 'style', 'suppress', 'comments', 'src', 'mermaid', 'alt', 'decorative', 'size'],
+  list: ['id', 'style', 'suppress', 'comments', 'kind'],
   table: [
     'id',
     'style',
     'suppress',
+    'comments',
     'widths',
     'align',
     'fill',
@@ -28,10 +29,10 @@ export const BLOCK_ATTRIBUTES = {
     'set',
     'form',
   ],
-  code: ['id', 'style', 'suppress', 'language'],
-  stanza: ['id', 'style', 'suppress', 'kind', 'text', 'written'],
-  break: ['id', 'style', 'suppress'],
-  note: ['id', 'style', 'suppress', 'kind'],
+  code: ['id', 'style', 'suppress', 'comments', 'language'],
+  stanza: ['id', 'style', 'suppress', 'comments', 'kind', 'text', 'written'],
+  break: ['id', 'style', 'suppress', 'comments'],
+  note: ['id', 'style', 'suppress', 'comments', 'kind'],
 } as const satisfies Record<BlockType, readonly string[]>;
 
 /**

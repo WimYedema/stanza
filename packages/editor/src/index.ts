@@ -96,5 +96,11 @@ export { OWN_KEY_CLASS, ROW_KEY_CLASS, ownKeyColumnOf } from './own-keys.js';
 export { ALIGN_CLASS, ColumnAlignment, alignClasses, columnAlignCss } from './column-align.js';
 export type { DocumentHint } from './hints.js';
 export { NOTE_LABELS } from './schema.js';
+export type {
+  AuthorComment,
+  AuthorCommentBox,
+  CommentPlace,
+  CommentSubject,
+} from './author-comments.js';
 export type { NoteAt, NoteSuggestions } from './notes.js';
 export type { PropertyReader, ReferenceAt, ReferenceShows } from './property-refs.js';

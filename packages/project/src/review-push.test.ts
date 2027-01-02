@@ -180,6 +180,16 @@ describe('reviewRoundStatus (ADR 0088)', () => {
     });
   });
 
+  it('sends no author comment, and does not take one for a change (ADR 0192)', async () => {
+    const commented = `${SOURCE}\n<!-- Ask legal before this goes out. -->\n`;
+    const files = { ...project(), [REVIEWED]: commented };
+    const pushed = await push(files, REVIEWED);
+    if (!pushed.ok) throw new Error(pushed.message);
+    const plain = await push(project(), REVIEWED);
+    expect(plain.ok && plain.bytes).toEqual(pushed.bytes);
+    expect(await status(project(), pushed.bytes, commented)).toEqual({ kind: 'current' });
+  });
+
   it('says how many comments came back that were not pulled, before anything else', async () => {
     expect(await status(project(), fixture(REVIEWED_FILE), 'changed')).toEqual({
       kind: 'unpulled',

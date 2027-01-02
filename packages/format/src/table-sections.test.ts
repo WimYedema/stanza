@@ -279,6 +279,23 @@ describe('sections as a table', () => {
     );
   });
 
+  it('keeps the author comments, on the heading and on the table (ADR 0192)', () => {
+    const there = turn(RISKS.replace('<!-- keimeno: #bb', '<!-- Ask Ann. -->\n<!-- keimeno: #bb'), {
+      title: 'name',
+      body: 'measure',
+    });
+    if ('refused' in there) throw new Error(there.refused);
+    // The heading is the first block here, so its comment is about the document.
+    expect(there.document.comments).toEqual(['Ask Ann.']);
+    const text = body(there).replace(
+      '<!-- keimeno: #gg00000002',
+      '<!-- Row two. -->\n<!-- keimeno: #gg00000002',
+    );
+    const made = back(text);
+    if ('refused' in made) throw new Error(made.refused);
+    expect(made.document.blocks.map((block) => block.comments)).toEqual([undefined, ['Row two.']]);
+  });
+
   it('keeps the bookmark of each heading as the key of its row', () => {
     const made = back(`<!-- keimeno: #aa00000000 records="idea" title="name" -->
 # Ideas

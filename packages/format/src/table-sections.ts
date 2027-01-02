@@ -31,6 +31,9 @@ import {
   type RecordType,
   type Table,
   type TableCell,
+  commentsIn,
+  withComments,
+  withoutComments,
 } from '@stanza/core';
 import { parseDocument } from './parse.js';
 import { sectionRecords, withoutHeadingKey } from './record-sections.js';
@@ -404,7 +407,13 @@ export function tableAsSections(
   }
   const after = reread({
     ...document,
-    blocks: [...place.before, { ...place.heading, records }, ...sections, ...place.after],
+    blocks: [
+      ...place.before,
+      // The heading has the author comments of the table now.
+      withComments({ ...place.heading, records }, table.comments ?? []),
+      ...sections,
+      ...place.after,
+    ],
   });
 
   // Read as the project will: the same records, or the row in the way.
@@ -559,7 +568,7 @@ export function sectionsAsTable(
       ...(keyed === undefined ? [] : [textCell(key)]),
       plainCell((bare ?? section.heading).content),
       ...properties.map(value),
-      ...(withBody ? [{ blocks: section.body.filter(isCellBlock) }] : []),
+      ...(withBody ? [{ blocks: section.body.filter(isCellBlock).map(withoutComments) }] : []),
       ...(keyed === undefined ? [textCell(key)] : []),
     ]);
   }
@@ -577,6 +586,8 @@ export function sectionsAsTable(
     ].map(textCell),
     rows,
   };
+  // A row has no author comments, so those of the sections are on their table.
+  const comments = document.blocks.slice(first.index, area.last).flatMap(commentsIn);
   const plain = (block: Block): Block =>
     block.type === 'heading' && block.id === id
       ? (Object.fromEntries(
@@ -587,7 +598,7 @@ export function sectionsAsTable(
     ...document,
     blocks: [
       ...document.blocks.slice(0, first.index).map(plain),
-      made,
+      withComments(made, comments),
       ...document.blocks.slice(area.last),
     ],
   });

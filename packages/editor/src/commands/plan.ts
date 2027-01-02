@@ -68,6 +68,12 @@ export const isRefusal = (plan: Plan): plan is Refusal => 'ok' in plan;
 /** The ID of a block, which a change of kind keeps. */
 export const idOf = (node: EditorNode): unknown => node.attrs['id'];
 
+/** What a block keeps when it becomes another kind: its ID and its author comments (ADR 0192). */
+export const keptOf = (node: EditorNode): { readonly id: unknown; readonly comments: unknown } => ({
+  id: idOf(node),
+  comments: node.attrs['comments'],
+});
+
 /** Runs a command of ProseMirror against a state and returns what it would do. */
 export function fromCommand(
   state: EditorState,

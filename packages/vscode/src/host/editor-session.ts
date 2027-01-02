@@ -52,6 +52,7 @@ import { normalized, reviewText, type Review } from './review.js';
 import { ReviewRoundView } from './review-round-view.js';
 import { dismissedHints, hintsSeen, keepDismissedHints, keepHintsSeen } from './hint-dismissals.js';
 import { foldedSections, keepFoldedSections } from './folded-sections.js';
+import { authorCommentsHidden, keepAuthorCommentsShown } from './author-comments.js';
 import { keepKeysShown, keysShown } from './show-keys.js';
 import { ReviewThreads } from './review-threads.js';
 import { SentValues } from './sent-values.js';
@@ -266,6 +267,20 @@ export class EditorSession {
     return true;
   }
 
+  /** Asks the webview for a new author comment on the block at its cursor (ADR 0192). */
+  addAuthorComment(): boolean {
+    if (this.shown !== 'editor') return false;
+    this.enqueue(() => this.post({ type: 'add-author-comment' }));
+    return true;
+  }
+
+  /** Asks the webview to show or hide the author comments (ADR 0192). */
+  toggleAuthorComments(): boolean {
+    if (this.shown !== 'editor') return false;
+    this.enqueue(() => this.post({ type: 'toggle-author-comments' }));
+    return true;
+  }
+
   /** Asks the webview to apply a style by name to its selection (ADR 0168). */
   applyStyle(family: StyleFamilyView, style: string): void {
     this.enqueue(() => this.post({ type: 'apply-style', family, style }));
@@ -382,6 +397,9 @@ export class EditorSession {
         return;
       case 'show-keys':
         await keepKeysShown(this.context.workspaceState, message.shown);
+        return;
+      case 'show-author-comments':
+        await keepAuthorCommentsShown(this.context.workspaceState, message.shown);
         return;
       case 'folded-sections':
         await keepFoldedSections(this.context.workspaceState, message.kinds);
@@ -1127,6 +1145,7 @@ export class EditorSession {
       ...(dismissed.length > 0 ? { dismissedHints: dismissed } : {}),
       ...(others.length > 0 ? { otherHeadings: others } : {}),
       ...(keysShown(this.context.workspaceState) ? { showKeys: true } : {}),
+      ...(authorCommentsHidden(this.context.workspaceState) ? { hideAuthorComments: true } : {}),
       ...(folded.length > 0 ? { foldedSections: folded } : {}),
       ...(newKinds.length > 0 ? { newHints: { version, kinds: [...newKinds] } } : {}),
     });

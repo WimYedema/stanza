@@ -761,6 +761,9 @@ describe('the data of views (ADR 0111)', () => {
       shown: true,
     });
     expect(parseWebviewMessage({ type: 'show-keys', shown: 'yes' })).toBeUndefined();
+    const comments = { type: 'show-author-comments', shown: false };
+    expect(parseWebviewMessage(comments)).toEqual(comments);
+    expect(parseWebviewMessage({ type: 'show-author-comments' })).toBeUndefined();
     const init = {
       type: 'init',
       documentText: '',
@@ -771,6 +774,9 @@ describe('the data of views (ADR 0111)', () => {
     };
     expect(parseHostMessage({ ...init, showKeys: true })).toEqual({ ...init, showKeys: true });
     expect(parseHostMessage({ ...init, showKeys: false })).toBeUndefined();
+    const hidden = { ...init, hideAuthorComments: true };
+    expect(parseHostMessage(hidden)).toEqual(hidden);
+    expect(parseHostMessage({ ...init, hideAuthorComments: false })).toBeUndefined();
   });
 
   it('makes a table data of a type that exists, with the name of its set (ADR 0145)', () => {
@@ -950,6 +956,9 @@ describe('the data of views (ADR 0111)', () => {
     expect(parseHostMessage(places)).toEqual(places);
     expect(parseHostMessage({ ...places, places: [{ kind: 'other', path: 'a' }] })).toBeUndefined();
     expect(parseHostMessage({ type: 'toggle-view-lock' })).toEqual({ type: 'toggle-view-lock' });
+    for (const type of ['add-author-comment', 'toggle-author-comments']) {
+      expect(parseHostMessage({ type })).toEqual({ type });
+    }
   });
 
   it('opens a record only inside the project', () => {

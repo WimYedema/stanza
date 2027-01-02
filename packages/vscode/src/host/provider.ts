@@ -61,6 +61,16 @@ export class StanzaEditorProvider
     return this.active?.toggleViewLock() ?? false;
   }
 
+  /** Asks the document editor in front for a new author comment (ADR 0192). */
+  addAuthorCommentInActive(): boolean {
+    return this.active?.addAuthorComment() ?? false;
+  }
+
+  /** Asks the document editor in front to show or hide the author comments. */
+  toggleAuthorCommentsInActive(): boolean {
+    return this.active?.toggleAuthorComments() ?? false;
+  }
+
   stylesShown(): StylesShownView | undefined {
     return this.active?.stylesShown;
   }

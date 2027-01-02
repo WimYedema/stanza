@@ -3,7 +3,7 @@ import MarkdownIt from 'markdown-it';
 import { parseDocument as parseYaml } from 'yaml';
 import { splitFrontMatter } from './front-matter.js';
 import { LEGACY_FORMAT_KEYS } from './legacy.js';
-import { parseMarkdownBlocks } from './parse.js';
+import { parseMarkdownBody } from './parse.js';
 
 export interface AdoptDiagnostic {
   /** `warning` is content that is gone; `info` is content kept in another form. */
@@ -36,7 +36,7 @@ const CODES: Readonly<Record<string, { severity: 'info' | 'warning'; message: st
   },
   'html-unsupported': {
     severity: 'warning',
-    message: 'Raw HTML blocks, comments included, were left out.',
+    message: 'Raw HTML blocks were left out.',
   },
   'inline-html-unsupported': {
     severity: 'warning',
@@ -171,7 +171,7 @@ export function adoptMarkdown(source: string): AdoptResult {
 
   const diagnostics: Diagnostic[] = [];
   const env: { references?: Record<string, unknown> } = {};
-  const blocks = parseMarkdownBlocks(
+  const content = parseMarkdownBody(
     lines.slice(lineCount).join('\n'),
     markdown,
     env,
@@ -184,5 +184,5 @@ export function adoptMarkdown(source: string): AdoptResult {
   const definitions = Object.keys(env.references ?? {}).map((label) => label.toLowerCase());
   if (definitions.length > 0) collect.add('reference-links', definitions.length, definitions);
 
-  return { ok: true, document: { meta, blocks }, report: collect.report() };
+  return { ok: true, document: { meta, ...content }, report: collect.report() };
 }

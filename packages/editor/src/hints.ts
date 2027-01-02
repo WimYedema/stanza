@@ -714,7 +714,13 @@ export function useHint(
   state.doc.nodesBetween(current.from, current.to, (node, pos) => {
     tr.removeMark(pos + 1, pos + node.nodeSize - 1, strong);
     const id: unknown = node.attrs['id'];
-    tr.setNodeMarkup(pos, heading, { id: typeof id === 'string' ? id : null, level, style: null });
+    const comments: unknown = node.attrs['comments'];
+    tr.setNodeMarkup(pos, heading, {
+      id: typeof id === 'string' ? id : null,
+      comments,
+      level,
+      style: null,
+    });
     return false;
   });
   return tr;

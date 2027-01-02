@@ -1,6 +1,7 @@
 import {
   CAPTION_STYLE,
   MERMAID_LANGUAGE,
+  hasComments,
   hasNumberReference,
   holdsTerms,
   isDiagram,
@@ -18,12 +19,15 @@ import {
   type TableCell,
   hasPropertyReference,
   propertyAtom,
+  withoutComments,
 } from '@stanza/core';
 import { formatAnnotation } from './annotation.js';
+import { formatComment } from './author-comment.js';
 import {
   DOCUMENT_FORMAT_VERSION,
   FIGURE_FORMAT_VERSION,
   FORMAT_VERSION,
+  RECORDS_FORMAT_VERSION,
   serializeFrontMatter,
 } from './front-matter.js';
 import { parseInlineText } from './parse.js';
@@ -36,23 +40,27 @@ export function serializeDocument(document: Document): string {
   const lines = serializeFrontMatter(normalized.meta, documentFormatVersion(normalized));
   // The tables of a terms document are always a `keimeno-table` (ADR 0159).
   const tables: TableForm = holdsTerms(normalized.meta) ? 'blocks' : 'content';
-  const body = serializeBlocks(normalized.blocks, () => true, tables);
-  if (body.length > 0) lines.push('', ...body);
+  const comments = (texts: readonly string[] = []): string[] => texts.flatMap(formatComment);
+  const body = [
+    comments(normalized.comments),
+    serializeBlocks(normalized.blocks, () => true, tables),
+    comments(normalized.endComments),
+  ];
+  for (const part of body) if (part.length > 0) lines.push('', ...part);
   return `${lines.join('\n')}\n`;
 }
 
 /**
- * Format 3 for a document with records under a heading (ADR 0176) or a reference that shows a
+ * Format 4 for a document with an author comment (ADR 0192), format 3 for one with records under a heading (ADR 0176) or a reference that shows a
  * property (ADR 0178), format 2 for one with a figure
  * or a computed reference (ADR 0102), else format 1.
  */
 export function documentFormatVersion(document: Document): number {
+  if (hasComments(document)) return DOCUMENT_FORMAT_VERSION;
   const records = document.blocks.some(
     (block) => block.type === 'heading' && block.records !== undefined,
   );
-  if (records || hasPropertyReference(document)) {
-    return DOCUMENT_FORMAT_VERSION;
-  }
+  if (records || hasPropertyReference(document)) return RECORDS_FORMAT_VERSION;
   return document.blocks.some((block) => block.type === 'figure') || hasNumberReference(document)
     ? FIGURE_FORMAT_VERSION
     : FORMAT_VERSION;
@@ -125,6 +133,7 @@ function annotationLine(block: Block): string[] {
 
 function serializeBlock(block: Block, alternateMarker: boolean, tables: TableForm): string[] {
   return [
+    ...(block.comments ?? []).flatMap(formatComment),
     ...annotationLine(block),
     ...serializeBlockContent(block, alternateMarker, tables),
     ...writtenLines(block),
@@ -258,7 +267,7 @@ function serializePipeTable(table: Table): string[] {
 
 /** The Markdown of what a cell holds, as a `keimeno-table` writes it without its indentation. */
 export function serializeCellMarkdown(cell: TableCell): string {
-  return serializeBlocks(cell.blocks, itemBlank).join('\n');
+  return serializeBlocks(cell.blocks.map(withoutComments), itemBlank).join('\n');
 }
 
 /** Rows are the items of the outer list and cells the items of the list in each row. */

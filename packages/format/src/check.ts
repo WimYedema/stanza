@@ -8,7 +8,7 @@ import {
   type Stylesheet,
   withStyledRecordHeadings,
 } from '@stanza/core';
-import { DOCUMENT_FORMAT_VERSION } from './front-matter.js';
+import { DOCUMENT_FORMAT_VERSION, RECORDS_FORMAT_VERSION } from './front-matter.js';
 import { parseDocument, type ParseResult } from './parse.js';
 import { documentFormatVersion } from './serialize.js';
 
@@ -20,12 +20,17 @@ function formatVersionCheck(parsed: ParseResult): Diagnostic[] {
   const { formatVersion } = parsed;
   const needed = documentFormatVersion(parsed.document);
   if (formatVersion === undefined || formatVersion >= needed) return [];
-  const figure = needed < DOCUMENT_FORMAT_VERSION;
+  const [code, holds] =
+    needed === DOCUMENT_FORMAT_VERSION
+      ? ['format-version-comments', 'an author comment']
+      : needed === RECORDS_FORMAT_VERSION
+        ? ['format-version-records', 'records under a heading or a reference that shows a property']
+        : ['format-version-figure', 'a figure or a reference with computed text'];
   return [
     {
       severity: 'warning',
-      code: figure ? 'format-version-figure' : 'format-version-records',
-      message: `A document with ${figure ? 'a figure or a reference with computed text' : 'records under a heading or a reference that shows a property'} needs "keimeno-format: ${String(needed)}", or an older Stanza drops them; formatting or saving the document writes it.`,
+      code,
+      message: `A document with ${holds} needs "keimeno-format: ${String(needed)}", or an older Stanza drops them; formatting or saving the document writes it.`,
       line: 1,
     },
   ];
