@@ -649,6 +649,7 @@ describe('the messages of review threads (ADR 0086)', () => {
       folder: 'Review',
       file: 'one.docx',
       link: 'https://example.com/r',
+      protected: true,
     };
     expect(parseHostMessage(placed)).toEqual(placed);
     const list = {

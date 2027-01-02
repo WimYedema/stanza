@@ -451,8 +451,13 @@ From a study of the style editor on 01-01-2027, asked by the product owner.
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 An author can push a document to a SharePoint folder from the Review tab, but Word for the web cannot comment on it until `review-protection: none` is written in `keimeno.yaml` by hand (ADR 0085). Offer the choice where the author pushes, in words that say what it does: reviewers can comment in the browser, and can then also change the text. The project keeps the choice, so that a save and a build follow it too.
+
+With ADR 0210 (B-538) a project without the setting can be commented on in the browser, so the choice only matters for a project that has `review-protection: comments`.
+
+Design: in the Review tab of such a project, before the first time and beside "Next: share the file", a line says that reviewers need Word on their computer, since the project protects its Word files and the browser cannot comment on those. "Allow comments in the browser…" under it asks first: reviewers can then also change the text, which Stanza lists and never applies; it is saved in `keimeno.yaml` and holds for every document; files that were sent before change when they are sent again. The choice the other way is in the form of B-528.
 
 <!-- keimeno: #j3xmx53v4y -->
 ### B-524: Set the column widths of a table in the editor

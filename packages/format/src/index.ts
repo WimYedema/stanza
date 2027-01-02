@@ -85,7 +85,11 @@ export {
   type DocumentListChange,
   type DocumentListEdit,
 } from './edit-document-list.js';
-export { editReviewFolder, type ReviewFolderEdit } from './edit-review-folder.js';
+export {
+  editReviewFolder,
+  editReviewProtection,
+  type SettingEdit,
+} from './edit-project-setting.js';
 export { serializeDocument } from './serialize.js';
 export { slotSource } from './slot-source.js';
 export { coverSource, entriesSource, headerFooterSource } from './cover-source.js';

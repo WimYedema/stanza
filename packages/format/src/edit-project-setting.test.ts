@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editReviewFolder } from './edit-review-folder.js';
+import { editReviewFolder, editReviewProtection } from './edit-project-setting.js';
 import { parseProject } from './project.js';
 
 const LINK = "https://example.sharepoint.com/:f:/s/Team/Abc?e=x'1";
@@ -37,5 +37,15 @@ describe('editReviewFolder (ADR 0211)', () => {
     expect(editReviewFolder(BASE, 'http://example.org').ok).toBe(false);
     expect(editReviewFolder(BASE, 'C:\\Review').ok).toBe(false);
     expect(editReviewFolder('keimeno-format: 1\nunknown: 1\n', LINK).ok).toBe(false);
+  });
+});
+
+describe('editReviewProtection (B-523)', () => {
+  it('changes the setting where it is and keeps its comment', () => {
+    const source = `${BASE}review-protection: comments # desktop only\ntitle: 'T'\n`;
+    expect(editReviewProtection(source, 'none')).toEqual({
+      ok: true,
+      text: source.replace('comments #', 'none #'),
+    });
   });
 });
