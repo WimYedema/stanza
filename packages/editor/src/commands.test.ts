@@ -893,6 +893,23 @@ describe('code blocks and stanza blocks', () => {
     );
   });
 
+  it('refuses a list in a cell, and text with a reference in it, and says why (B-518)', () => {
+    const item = { type: 'listItem', content: [paragraph('Body')] };
+    const cell = { type: 'tableHeader', content: [{ type: 'bulletList', content: [item] }] };
+    const listed = build({ type: 'table', content: [{ type: 'tableRow', content: [cell] }] });
+    expect(run(select(listed, 'Body'), { type: 'toggle-code-block' }).result).toMatchObject({
+      ok: false,
+      message: 'A table cell holds no code blocks.',
+    });
+    const text = paragraph('See ') as { content: object[] };
+    const number = { type: 'numberRef', attrs: { target: 'k7m2q9x4zb', label: 'Figure' } };
+    const referring = build({ ...text, content: [...text.content, number] });
+    expect(run(select(referring, 'See'), { type: 'toggle-code-block' }).result).toMatchObject({
+      ok: false,
+      message: 'Remove the references from the text first: a code block holds only text.',
+    });
+  });
+
   it('puts a stanza block after the block, or in place of an empty paragraph', () => {
     const after = run(select(build(paragraph('One'), paragraph('Two')), 'One'), {
       type: 'insert-stanza-block',

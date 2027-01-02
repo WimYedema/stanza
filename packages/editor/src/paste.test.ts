@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { Editor } from '@tiptap/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Node as EditorNode } from '@tiptap/pm/model';
+import { Fragment, Slice, type Node as EditorNode } from '@tiptap/pm/model';
 import { normalizePastedHtml } from './paste-html.js';
 import { stanzaExtensions } from './editor.js';
 import type { Notice } from './notice.js';
@@ -318,6 +318,38 @@ describe('pasting into the editor', () => {
     expect(kinds).not.toContain('heading');
     expect(cell?.textContent).toContain('Two');
     expect(notices).toEqual([]);
+  });
+
+  it('drops a list with a code block anywhere but in a cell or a note (B-518)', () => {
+    const list = (inner: object): object => ({
+      type: 'bulletList',
+      content: [{ type: 'listItem', content: [inner] }],
+    });
+    const text = { type: 'paragraph', content: [{ type: 'text', text: 'x' }] };
+    const cell = { type: 'tableCell', content: [text] };
+    const current = open({ type: 'table', content: [{ type: 'tableRow', content: [cell] }] });
+    /** Whether the drop of a list at a position is refused. */
+    const refused = (inner: object, pos: number): boolean => {
+      const dragged = current.schema.nodeFromJSON(list(inner));
+      vi.spyOn(current.view, 'posAtCoords').mockReturnValue({ pos, inside: -1 });
+      return (
+        current.view.someProp('handleDrop', (handle) =>
+          handle(
+            current.view,
+            { clientX: 0, clientY: 0 } as DragEvent,
+            new Slice(Fragment.from(dragged), 0, 0),
+            true,
+          ),
+        ) === true
+      );
+    };
+    const coded = { type: 'codeBlock', content: [{ type: 'text', text: 'let x;' }] };
+    expect(refused(coded, 5)).toBe(true);
+    expect(notices.map(({ message }) => message)).toEqual([
+      'A table cell holds paragraphs and lists only, and this list holds more. Nothing was moved.',
+    ]);
+    expect(refused(text, 5)).toBe(false);
+    expect(refused(coded, 0)).toBe(false);
   });
 
   it('makes a paragraph of each line of plain text, and none between them (B-483)', () => {

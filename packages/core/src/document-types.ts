@@ -810,18 +810,30 @@ const fieldText = (value: RawValue | undefined): string =>
       ? value.map((item) => fieldText(item as RawValue)).join('-')
       : String(value);
 
-/** The name of a file from a title (ADR 0044): lower case letters and digits, joined by `-`. */
+/**
+ * The name of a file from a title (ADR 0044): lower case letters and digits, joined by `-`. Letters
+ * are those of any script (ADR 0209). An accent goes only from a Latin letter; in other scripts a
+ * mark can make another letter, as in `й`, or be a vowel.
+ */
 export function titleSlug(title: string): string {
   const slug = title
     .normalize('NFD')
-    .replace(/\p{M}/gu, '')
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    // A mark on what is no letter, as in an emoji, says nothing by itself.
+    .replace(/(?<![\p{L}\p{M}])\p{M}+/gu, '')
+    .normalize('NFC')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 40)
-    .replace(/-+$/, '');
-  return slug === '' ? 'document' : slug;
+    .replace(/[^\p{L}\p{M}\p{Nd}]+/gu, '-')
+    .replace(/^-+|-+$/g, '');
+  const short = Array.from(slug).slice(0, 40).join('').replace(/-+$/, '');
+  return short === '' ? 'document' : short;
 }
+
+/** The names that Windows keeps for devices, whatever follows them after a dot. */
+const DEVICE = /^(?:con|prn|aux|nul|com\d|lpt\d)(?=\.|$)/i;
+
+/** A file name, without its ending, that Windows takes: `con` becomes `con-document` (ADR 0209). */
+export const usableFileName = (name: string): string => name.replace(DEVICE, '$&-document');
 
 /**
  * `file-name-mismatch`: the file of a numbered document, whose key field has a sequence, does not
@@ -885,7 +897,7 @@ export function newDocumentFileName(
   const name = pattern.replace(PLACEHOLDER, (_, field: string) =>
     field === 'title' ? titleSlug(title) : fieldText(values.get(field)),
   );
-  return `${name}${DOCUMENT_SUFFIX}`;
+  return `${usableFileName(name)}${DOCUMENT_SUFFIX}`;
 }
 
 /**
