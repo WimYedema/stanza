@@ -19,7 +19,7 @@ Finished items are in `backlog-done`, in the order they were finished. Item numb
 <!-- keimeno: #7m45jphkp1 -->
 ## Current priorities
 
-The goal of release 0.9.0, set by the product owner on 2027-01-01: ready for a beta test, so that a proper release can follow and Stanza can go public. An item belongs in it when someone new would get stuck, lose work or lose trust without it. Its content is the items with `release: 0.9.0`, settled by the product owner on 2027-01-02. A proposed order: the first run of B-549, a test by someone new, since it may change the rest; what is hard to change later, B-561 first, since it changes every document, then B-490, which adds to the format, and B-562, B-537, B-538 and B-197; the bugs of the stress test, B-515 to B-519, which stop a save or make a file refused; B-539 and B-540, for those who come with a Markdown file, and B-353, for those who come with a Word file; the style editor, B-552 to B-556, where the sketch comes first; B-551, the house style and the logo, and then B-550, the tutorial, which is drawn in it; B-339, the warning for fonts that Word may not have; the gaps in the editor, B-523 to B-528; and B-546, page breaks drawn as separate sheets. Charts (B-185) and PDF (B-159) come after 0.9.
+The goal of release 0.9.0, set by the product owner on 2027-01-01: ready for a beta test, so that a proper release can follow and Stanza can go public. An item belongs in it when someone new would get stuck, lose work or lose trust without it. Its content is the items with `release: 0.9.0`, settled by the product owner on 2027-01-02. A proposed order: the first run of B-549, a test by someone new, since it may change the rest; what is hard to change later, B-561 first, since it changes every document, then B-490, which adds to the format, and B-562, B-537, B-538 and B-197; B-563, the review through SharePoint, which needs B-538; the bugs of the stress test, B-515 to B-519, which stop a save or make a file refused; B-539 and B-540, for those who come with a Markdown file, and B-353, for those who come with a Word file; the style editor, B-552 to B-556, where the sketch comes first; B-551, the house style and the logo, and then B-550, the tutorial, which is drawn in it; B-339, the warning for fonts that Word may not have; the gaps in the editor, B-523 to B-528; and B-546, page breaks drawn as separate sheets. Charts (B-185) and PDF (B-159) come after 0.9.
 
 The focus of release 0.7.0, set by the product owner on 2026-12-16: ease of use, the features an author expects, where they expect them, and data sets that authors use without needing to know it; and a title on every new document, by default and written where it is drawn (B-423, B-425). A proposed content, for the product owner to decide, in this order: B-423, B-424 and B-428; B-411, B-430 and B-412; B-433; B-354 and B-416; B-427, B-204 and the spike B-431; B-29 and B-213; B-125, B-391, B-53, B-418 and B-343; B-308 and B-422. If there is time: B-420, B-209 and B-161. Then what the acceptance test found, B-436 to B-455, all before the release (product owner, 2026-12-20), and B-461, a less crowded Properties tab (product owner, 2026-12-21). What the second run found, B-476 to B-486 and B-489, and B-488 of GitHub issue #112, before the release too (product owner, 2026-12-24). Agreed with the product owner on 2026-12-16: tables as data first; records under one section (B-413, B-414) and references that show a property of their target (B-408, B-409), a new feature of their own, after the release. It would move B-151, B-338, B-339, B-341, B-154, B-185, B-196, B-197 and B-250 to after the release.
 
@@ -312,7 +312,25 @@ Chosen for 0.9 by the product owner on 2026-12-31.
 
 The acceptance tests are done by the product owner, who knows Stanza. Ask one or two people who do not to install it from the Marketplace, write a document of their own and send the Word file to someone, without help. Write down where they stop, what they look for and what they expect, and make items of it. Once early in 0.9, and once more at the end, with the tutorial (B-550).
 
+The test includes a review through SharePoint: send a document for review, let someone comment on it in the browser, and bring the comments back. The run at the end shows whether B-563 is enough.
+
 Proposed on 01-01-2027, for the beta test.
+
+<!-- keimeno: #k8fs6b3042 -->
+### B-563: Review through SharePoint, from start to finish
+
+- size: M
+- depends-on: B-538
+- release: 0.9.0
+
+Once a review is running, the Review tab is easy to follow, but starting one is hard to find. The readme only says "Review in Word". The first push asks for a folder and does not say that it should be one that OneDrive syncs with SharePoint; only the guide does, in one long paragraph. "Push" and "Pull" are words of Git. After a push Stanza says that it wrote the file, and not what to do next. The folder is kept per document and on one computer, so the author chooses it again for each new document, and so does a colleague.
+
+- Names that someone who comes from Word understands, such as "Send for review" and "Get comments", the same in the tab, the commands, the messages and the guide.
+- A short explanation at the first push, and one review folder for the whole project. The design settles where it is kept: the path of a synced folder differs per computer.
+- The next step after sending: share the link, then come back for the comments.
+- A short section in the guide, step by step, and SharePoint named in the readme.
+
+Asked by the product owner on 02-01-2027, from reading the code and the guide, not from a trial in VS Code. Needs a design before it is built. Uploading to SharePoint without a synced folder is B-210.
 
 <!-- keimeno: #1s0jw11489 -->
 ### B-550: A tutorial that is a document you edit
