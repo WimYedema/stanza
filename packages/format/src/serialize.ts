@@ -26,7 +26,7 @@ import {
   FORMAT_VERSION,
   serializeFrontMatter,
 } from './front-matter.js';
-import { parseInlineText } from './parse.js';
+import { normalizeHref, parseInlineText } from './parse.js';
 
 type Context = 'paragraph' | 'heading' | 'cell';
 
@@ -64,28 +64,52 @@ export function documentFormatVersion(document: Document): number {
  */
 type TableForm = 'content' | 'blocks';
 
+/** The bullets that stand before the first block on its line, as in `- - ` before a list in a cell. */
+type Bullets = string;
+
 function serializeBlocks(
   blocks: readonly Block[],
   blankBetween: (previous: Block, next: Block) => boolean,
   tables: TableForm = 'content',
+  bullets: Bullets = '',
 ): string[] {
   const lines: string[] = [];
-  // Adjacent lists of the same kind would merge into one, so every second one uses another marker.
-  let streak = 0;
+  let alternate = false;
   blocks.forEach((block, index) => {
     const previous = blocks[index - 1];
     if (previous !== undefined && blankBetween(previous, block)) lines.push('');
     const adjacent =
       block.type === 'list' && previous?.type === 'list' && previous.kind === block.kind;
-    streak = adjacent ? streak + 1 : 0;
-    lines.push(...serializeBlock(block, streak % 2 === 1, tables));
+    const before = index === 0 && annotationLine(block).length === 0 ? bullets : '';
+    // Adjacent lists of the same kind would merge into one, so every second one uses another marker.
+    alternate = adjacent ? !alternate : endsRule(block, before);
+    lines.push(...serializeBlock(block, alternate, tables, before));
   });
   return lines;
 }
 
-/** Inside a list item a nested list follows its paragraph directly; other blocks are separated. */
+const startsEmpty = (list: List): boolean => list.items[0]?.blocks.length === 0;
+
+/** Whether an empty first item would end a line of bullets, `- - -`, which is a break (B-515). */
+function endsRule(block: Block, bullets: Bullets): boolean {
+  return (
+    block.type === 'list' &&
+    block.kind === 'bulleted' &&
+    startsEmpty(block) &&
+    /^-{2,}$/.test(bullets)
+  );
+}
+
+/**
+ * Inside a list item a nested list follows its paragraph directly; other blocks are separated. So
+ * is a list whose first item is empty: a `-` under text makes a heading of it, and a `1.` is text.
+ */
 function itemBlank(previous: Block, next: Block): boolean {
-  return !(previous.type === 'paragraph' && next.type === 'list');
+  return !(
+    previous.type === 'paragraph' &&
+    next.type === 'list' &&
+    !(startsEmpty(next) && annotationLine(next).length === 0)
+  );
 }
 
 function annotationLine(block: Block): string[] {
@@ -123,10 +147,15 @@ function annotationLine(block: Block): string[] {
   return line === undefined ? [] : [line];
 }
 
-function serializeBlock(block: Block, alternateMarker: boolean, tables: TableForm): string[] {
+function serializeBlock(
+  block: Block,
+  alternateMarker: boolean,
+  tables: TableForm,
+  bullets: Bullets,
+): string[] {
   return [
     ...annotationLine(block),
-    ...serializeBlockContent(block, alternateMarker, tables),
+    ...serializeBlockContent(block, alternateMarker, tables, bullets),
     ...writtenLines(block),
     ...captionLines(block),
   ];
@@ -164,6 +193,7 @@ function serializeBlockContent(
   block: Block,
   alternateMarker: boolean,
   tables: TableForm = 'content',
+  bullets: Bullets = '',
 ): string[] {
   switch (block.type) {
     case 'heading':
@@ -173,7 +203,7 @@ function serializeBlockContent(
     case 'figure':
       return isDiagram(block) ? fence(block.mermaid, MERMAID_LANGUAGE) : [serializeFigure(block)];
     case 'list':
-      return serializeList(block, alternateMarker);
+      return serializeList(block, alternateMarker, bullets);
     case 'table':
       return serializeTable(block, tables);
     case 'code':
@@ -194,6 +224,14 @@ function serializeBlockContent(
  */
 function serializeNote(note: Note): string[] {
   const content = serializeBlocks(note.blocks, itemBlank);
+  const [first] = note.blocks;
+  // The first line stands directly under the kind, where an empty item is no list, and a line of
+  // `=` makes a heading of the kind.
+  if (first?.type === 'list' && itemBlank({ type: 'paragraph', content: [] }, first)) {
+    content.unshift('');
+  } else if (/^=+$/.test(content[0] ?? '')) {
+    content[0] = `\\${content[0] ?? ''}`;
+  }
   return [
     `> [!${note.kind.toUpperCase()}]`,
     ...content.map((line) => (line === '' ? '>' : `> ${line}`)),
@@ -202,10 +240,10 @@ function serializeNote(note: Note): string[] {
 
 /** `![alt](src)`: the alt text is plain text, so every character that Markdown reads is escaped. */
 function serializeFigure(figure: ImageFigure): string {
-  return `![${escapeText(figure.alt, 'paragraph', false, true)}](${destination(figure.src)})`;
+  return `![${escapeText(figure.alt, 'paragraph', false, true)}](${destination(normalizeHref(figure.src))})`;
 }
 
-function serializeList(list: List, alternateMarker: boolean): string[] {
+function serializeList(list: List, alternateMarker: boolean, bullets: Bullets): string[] {
   const loose = list.items.some((item) =>
     item.blocks.some((block, index) => {
       const previous = item.blocks[index - 1];
@@ -218,7 +256,8 @@ function serializeList(list: List, alternateMarker: boolean): string[] {
   const lines: string[] = [];
   list.items.forEach((item, index) => {
     if (index > 0 && loose) lines.push('');
-    const content = serializeBlocks(item.blocks, itemBlank);
+    const before = `${index === 0 ? bullets : ''}${marker}`;
+    const content = serializeBlocks(item.blocks, itemBlank, 'content', before);
     if (content.length === 0) {
       lines.push(marker);
       return;
@@ -268,7 +307,8 @@ function serializeStanzaTable(table: Table): string[] {
     if (row.length === 0) lines.push('-');
     row.forEach((cell, index) => {
       const marker = index === 0 ? '- -' : '  -';
-      const content = serializeBlocks(cell.blocks, itemBlank);
+      const before = index === 0 ? '--' : '-';
+      const content = serializeBlocks(cell.blocks, itemBlank, 'content', before);
       if (content.length === 0) lines.push(marker);
       content.forEach((line, lineIndex) => {
         if (lineIndex === 0) lines.push(`${marker} ${line}`);
@@ -293,10 +333,22 @@ function sameMark(a: Mark, b: Mark): boolean {
   return true;
 }
 
+/** A normalized address as the destination of a link, where `&amp;` would be read as `&`. */
 function destination(href: string): string {
-  if (href !== '' && !/[\s()<>]/.test(href)) return href;
-  return `<${href.replace(/[\\<>]/g, '\\$&')}>`;
+  const text = href.replace(/&/g, (char, at: number) =>
+    ENTITY.test(href.slice(at)) ? `\\${char}` : char,
+  );
+  return href !== '' && !/[()]/.test(href) ? text : `<${text}>`;
 }
+
+/** The links of a text with their addresses as the next read gives them (B-517). */
+const withNormalHrefs = (runs: readonly Inline[]): readonly Inline[] =>
+  runs.map((run) => ({
+    ...run,
+    marks: run.marks.map((mark) =>
+      mark.type === 'link' ? { ...mark, href: normalizeHref(mark.href) } : mark,
+    ),
+  }));
 
 function opener(mark: Mark, html: boolean): string {
   switch (mark.type) {
@@ -357,7 +409,7 @@ function sameRuns(a: readonly Inline[], b: readonly Inline[]): boolean {
  * When the result would not read back as the same runs, the block uses `<strong>` and `<em>`.
  */
 export function serializeInlines(runs: readonly Inline[], context: Context): string {
-  const normalized = normalizeInlines(runs);
+  const normalized = normalizeInlines(withNormalHrefs(runs));
   const candidate = renderInlines(normalized, context, false);
   const emphasised = normalized.some((run) =>
     run.marks.some((mark) => mark.type === 'strong' || mark.type === 'emphasis'),
@@ -386,6 +438,8 @@ function renderInlines(runs: readonly Inline[], context: Context, html: boolean)
       if (mark !== undefined) out += closer(mark, html);
     }
     for (const mark of outer.slice(common)) {
+      // `![` would start an image (B-516).
+      if (mark.type === 'link' && out.endsWith('!')) out = `${out.slice(0, -1)}\\!`;
       out += opener(mark, html);
       stack.push(mark);
     }

@@ -289,11 +289,21 @@ export function planCodeBlock(state: EditorState, language: string | undefined):
     const $pos = state.doc.resolve(pos);
     // A note holds paragraphs and lists only (ADR 0157, B-442).
     if (inNote($pos)) return refuse('not-applicable', 'A note holds no code blocks.');
+    // Nor does a list in a cell, whose items could hold one elsewhere (ADR 0048, B-518).
+    if (cellPlace($pos) !== undefined) {
+      return refuse('not-applicable', 'A table cell holds no code blocks.');
+    }
     if (
       node.type !== paragraph ||
       !$pos.parent.canReplaceWith($pos.index(), $pos.index() + 1, code)
     ) {
       return refuse('not-applicable', 'Only a paragraph can become a code block.');
+    }
+    if (node.children.some((child) => !child.isText)) {
+      return refuse(
+        'not-applicable',
+        'Remove the references from the text first: a code block holds only text.',
+      );
     }
     const marked = Array.from({ length: node.childCount }, (_, index) => node.child(index)).some(
       (child) => child.marks.length > 0,

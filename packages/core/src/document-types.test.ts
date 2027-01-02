@@ -12,6 +12,7 @@ import {
   nextDocumentKey,
   recordSections,
   titleSlug,
+  usableFileName,
   validateDocumentTypes,
   type DocumentType,
 } from './document-types.js';
@@ -444,5 +445,37 @@ describe('the documents of a type', () => {
       'cafe-notes.k.md',
     );
     expect(titleSlug('  ')).toBe('document');
+  });
+
+  it.each([
+    ['Годовой отчёт 2026', 'годовой-отчёт-2026'],
+    ['Τὸ Κείμενο', 'τὸ-κείμενο'],
+    ['日本語の報告', '日本語の報告'],
+    ['हिन्दी', 'हिन्दी'],
+    ['Straße & Ærø, Café', 'straße-ærø-cafe'],
+    ['❤️ Notes 1️⃣', 'notes-1'],
+    ['🚀 !', 'document'],
+    ['𠮷'.repeat(50), '𠮷'.repeat(40)],
+  ])('makes the file name of %s in its own letters (B-519)', (title, slug) => {
+    expect(titleSlug(title)).toBe(slug.normalize('NFC'));
+  });
+
+  it('gives no file a name that Windows keeps for a device (B-519)', () => {
+    expect(['con', 'nul', 'com1', 'LPT9', 'aux.notes'].map(usableFileName)).toEqual([
+      'con-document',
+      'nul-document',
+      'com1-document',
+      'LPT9-document',
+      'aux-document.notes',
+    ]);
+    expect(['console', 'com10', '0001-con', 'com'].map(usableFileName)).toEqual([
+      'console',
+      'com10',
+      '0001-con',
+      'com',
+    ]);
+    expect(newDocumentFileName({ name: 'note', sections: [] }, 'CON', new Map())).toBe(
+      'con-document.k.md',
+    );
   });
 });

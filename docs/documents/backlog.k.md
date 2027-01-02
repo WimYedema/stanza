@@ -168,6 +168,7 @@ Found on 27-12-2026 in VS Code (code-server), while the pictures of the readme w
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 An empty item of a list in a cell is saved in a way that is refused when the document is opened: "The body of a keimeno-table must be one bullet list of rows".
 
@@ -178,6 +179,7 @@ Found on 27-12-2026 by a stress test of 0.8.0.
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 `Stop!` followed at once by a link is written as `Stop![see](address)`, which is the Markdown of an image. The file is then refused. The `!` has to be escaped.
 
@@ -188,6 +190,7 @@ Found on 27-12-2026 by a stress test of 0.8.0.
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 An address with `"`, `|`, `<` or a backquote is saved as typed, and as `%22` and so on by the next format, so the document is offered "Format and open". One that ends in a backslash breaks its link.
 
@@ -198,6 +201,7 @@ Found on 27-12-2026 by a stress test of 0.8.0.
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 A code block can still come into a cell, through a list with one in it. The page then says that a table cell holds no code blocks, and does not save. Code block can also fail without a message on a paragraph that holds more than text.
 
@@ -208,6 +212,7 @@ Found on 27-12-2026 by a stress test of 0.8.0.
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 A document titled "CON" gets the file `con.k.md`, a name that Windows keeps for itself; not checked on Windows. Titles without Latin letters or digits all give `document.k.md`, so the second one is refused.
 

@@ -438,6 +438,12 @@ function computedTarget(image: Token): string | undefined {
   return src.startsWith(STANZA_ATOM) ? src : undefined;
 }
 
+/**
+ * The address of a link or an image as reading it from a file gives it: `"`, `|`, `\\` and the like
+ * are percent-encoded (B-517).
+ */
+export const normalizeHref = (href: string): string => markdown.normalizeLink(href);
+
 /** The alt text of an image as plain text, as Markdown renders it. */
 function altText(image: Token): string {
   const text = (tokens: readonly Token[]): string =>
