@@ -23,8 +23,69 @@ describe('adoptMarkdown', () => {
       '# Notes\n\nA *first* paragraph.\n\n- one\n- two\n\n| a | b |\n| - | - |\n| 1 | 2 |\n',
     );
     expect(document.blocks.map((b) => b.type)).toEqual(['heading', 'paragraph', 'list', 'table']);
-    expect(document.meta).toEqual({ fields: {} });
-    expect(report.diagnostics).toEqual([]);
+    expect(document.meta).toEqual({ title: 'Notes', fields: {} });
+    expect(report.diagnostics.map((d) => d.code)).toEqual(['title-from-heading']);
+  });
+
+  describe('the title (ADR 0219)', () => {
+    /** The title, the levels and texts of the headings, and the codes of the report. */
+    const titled = (source: string, titleShown: boolean) => {
+      const result = adoptMarkdown(source, { titleShown });
+      if (!result.ok) throw new Error(result.message);
+      const { document, report } = result;
+      return [
+        document.meta.title,
+        document.blocks.flatMap((block) =>
+          block.type === 'heading' ? [`${String(block.level)} ${textOf(block)}`] : [],
+        ),
+        report.diagnostics.map((d) => d.code),
+      ];
+    };
+    const PLAN = '# Project *plan*\n\nText\n\n## Goal\n\n### Why\n';
+
+    it('is the first heading, which stays where the page does not show the title', () => {
+      expect(titled(PLAN, false)).toEqual([
+        'Project plan',
+        ['1 Project plan', '2 Goal', '3 Why'],
+        ['title-from-heading'],
+      ]);
+    });
+
+    it('leaves the text where the page shows it, and the headings under it go up', () => {
+      expect(titled(PLAN, true)).toEqual([
+        'Project plan',
+        ['1 Goal', '2 Why'],
+        ['title-from-heading', 'title-heading-left-out', 'headings-moved-up'],
+      ]);
+    });
+
+    it('does not move the headings when there are more at level 1', () => {
+      expect(titled('# Plan\n\n## Goal\n\n# Costs\n', true)).toEqual([
+        'Plan',
+        ['2 Goal', '1 Costs'],
+        ['title-from-heading', 'title-heading-left-out'],
+      ]);
+    });
+
+    it('comes from the front matter first, and another heading then stays', () => {
+      const front = (title: string): string => `---\ntitle: ${title}\n---\n\n${PLAN}`;
+      expect(titled(front('Project plan'), true)).toEqual([
+        'Project plan',
+        ['1 Goal', '2 Why'],
+        ['title-heading-left-out', 'headings-moved-up'],
+      ]);
+      expect(titled(front('Other'), true)).toEqual([
+        'Other',
+        ['1 Project plan', '2 Goal', '3 Why'],
+        [],
+      ]);
+    });
+
+    it('is not a heading after text, at a lower level or without text', () => {
+      for (const source of ['Text\n\n# Plan\n', '## Plan\n', '#\n\nText\n']) {
+        expect(titled(source, true)[0]).toBeUndefined();
+      }
+    });
   });
 
   it('writes a document that the dialect reads back without a finding', () => {
@@ -83,8 +144,6 @@ describe('adoptMarkdown', () => {
     it('names content that is gone as a warning, and content kept in another form as info', () => {
       const { report } = adopted(
         [
-          '# T',
-          '',
           '> quoted',
           '',
           '---',

@@ -1,10 +1,8 @@
 import {
-  hasTitleMatter,
   newDocumentFileName,
   nextDocumentKey,
   nodeIdFromRandomBytes,
   recordField,
-  resolvePageTemplate,
   type Block,
   type Document,
   type HeadingLevel,
@@ -17,6 +15,7 @@ import { DOCUMENT_SUFFIX } from './files.js';
 import { loadProject, loadProjectConfiguration, type LoadedProject } from './load.js';
 import { firstDocument, names, slugOf, type NewProjectOptions } from './new-project.js';
 import type { ProjectStorage } from './storage.js';
+import { loadOrderedProject, showsTitle } from './store-document.js';
 import { applyDocumentListPlan, planDocumentAppend } from './document-list.js';
 
 export interface NewDocumentOptions extends NewProjectOptions {
@@ -170,14 +169,8 @@ export async function addDocument(
   return { ok: true, document: path, ...(key !== undefined ? { key } : {}) };
 }
 
-/**
- * Whether a new document's page template shows its title (ADR 0144): the template the project's
- * defaults choose, else `page`. False when the project cannot be read, so the title is a heading.
- */
+/** Whether the page of a new document shows its title; false when the project cannot be read. */
 async function titleShown(storage: ProjectStorage): Promise<boolean> {
-  const loaded = await loadProject(storage);
-  if (loaded.settings === undefined || loaded.stylesheet === undefined) return false;
-  const name = loaded.settings.defaults.pageTemplate;
-  const template = resolvePageTemplate(loaded.stylesheet, name);
-  return template !== undefined && hasTitleMatter(template);
+  const project = await loadOrderedProject(storage);
+  return project !== undefined && showsTitle(project);
 }

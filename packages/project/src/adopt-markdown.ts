@@ -1,7 +1,12 @@
 import { adoptMarkdown, type AdoptReport } from '@stanza/format';
 import type { ProjectDiagnostic } from './diagnostics.js';
 import type { ProjectStorage } from './storage.js';
-import { NO_PROJECT_MESSAGE, loadOrderedProject, storeNewDocument } from './store-document.js';
+import {
+  NO_PROJECT_MESSAGE,
+  loadOrderedProject,
+  showsTitle,
+  storeNewDocument,
+} from './store-document.js';
 
 export interface AdoptMarkdownOptions {
   /** The name of the Markdown file without its extension, from which the file name is made. */
@@ -30,7 +35,8 @@ export type AdoptMarkdownResult =
 /**
  * Adopts an ordinary Markdown file as one new document of a project (ADR 0060). The project must
  * be in order. The original is unchanged, and a taken name gets a number. An explicit project
- * document list gets the new path appended.
+ * document list gets the new path appended. The title comes from the front matter, else from the
+ * first heading, else from the name of the file (ADR 0219).
  */
 export async function adoptMarkdownDocument(
   storage: ProjectStorage,
@@ -41,7 +47,7 @@ export async function adoptMarkdownDocument(
   if (project === undefined) {
     return { ok: false, reason: 'no-project', message: NO_PROJECT_MESSAGE };
   }
-  const adopted = adoptMarkdown(source);
+  const adopted = adoptMarkdown(source, { titleShown: showsTitle(project) });
   if (!adopted.ok) return adopted;
 
   const name = options.name.trim().replace(/\s+/g, ' ');

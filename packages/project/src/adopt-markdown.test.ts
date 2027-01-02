@@ -35,12 +35,15 @@ describe('adoptMarkdownDocument', () => {
     expect(result).toMatchObject({ ok: true, document: 'documents/team-notes.k.md' });
     if (!result.ok) throw new Error(result.message);
     const written = storage.texts.get('documents/team-notes.k.md') ?? '';
-    expect(written).toContain('title: "Team Notes"');
-    expect(written).toMatch(/<!-- keimeno: #[0-9a-z]{10} -->\n# Notes/);
+    expect(written).toContain('title: "Notes"');
+    // The page of a new project shows the title, so the heading is not in the text (ADR 0219).
+    expect(written).not.toContain('# Notes');
     expect(written).toContain('Some *text* and a [link](https://example.com).');
-    expect(result.assigned).toBe(2);
+    expect(result.assigned).toBe(1);
     expect(result.report.diagnostics.map((d) => d.code)).toEqual([
       'blockquote-unsupported',
+      'title-from-heading',
+      'title-heading-left-out',
       'reference-links',
     ]);
   });
@@ -59,11 +62,25 @@ describe('adoptMarkdownDocument', () => {
     expect(again.diagnostics).toEqual([]);
   });
 
-  it('takes the title from the front matter, else from the name of the file', async () => {
+  it('takes the title from the front matter, else the first heading, else the name of the file', async () => {
     const storage = await project();
     const options = { name: 'whatever', randomBytes: counting(20) };
     await adoptMarkdownDocument(storage, '---\ntitle: Real title\n---\n\nText\n', options);
     expect(storage.texts.get('documents/whatever.k.md')).toContain('title: "Real title"');
+    await adoptMarkdownDocument(storage, 'Text\n', { ...options, name: 'Plan' });
+    expect(storage.texts.get('documents/plan.k.md')).toContain('title: "Plan"');
+  });
+
+  it('keeps the heading where the page template shows no title', async () => {
+    const files = await projectFiles();
+    const sheet = files['styles/default.yaml'] ?? '';
+    const plain = sheet.replace(/^ {4}title-block:\n(?: {6}.*\n)+/gm, '');
+    expect(plain).not.toBe(sheet);
+    const storage = memoryStorage({ ...files, 'styles/default.yaml': plain });
+    await adoptMarkdownDocument(storage, SOURCE, { name: 'a', randomBytes: counting(20) });
+    const written = storage.texts.get('documents/a.k.md') ?? '';
+    expect(written).toContain('title: "Notes"');
+    expect(written).toContain('# Notes');
   });
 
   it('never writes over a document, and numbers the name instead', async () => {
@@ -95,14 +112,14 @@ describe('adoptMarkdownDocument', () => {
 
   it('is described in lines like the Word import', async () => {
     const storage = await project();
-    const result = await adoptMarkdownDocument(storage, '# T\n\n> q\n\n<div>x</div>\n', {
+    const result = await adoptMarkdownDocument(storage, '> q\n\n<div>x</div>\n', {
       name: 'a',
       randomBytes: counting(20),
     });
     if (!result.ok) throw new Error(result.message);
     expect(describeImport(result.report)).toEqual([
-      'warning: Raw HTML blocks were left out. Where: line 5.',
-      'info: Block quotes were written as ordinary blocks. Where: line 3.',
+      'warning: Raw HTML blocks were left out. Where: line 3.',
+      'info: Block quotes were written as ordinary blocks. Where: line 1.',
     ]);
   });
 });
