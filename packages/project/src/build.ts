@@ -1,5 +1,6 @@
 import { referredRows, tableRows } from './row-references.js';
 import {
+  DEFAULT_REVIEW_PROTECTION,
   applyDefaults,
   isSafeRelativePath,
   type ReviewProtection,
@@ -43,7 +44,7 @@ export interface BuildOptions {
   readonly information?: BuildInformation;
   /**
    * The protection of the packages for this build, in place of the project's `review-protection`
-   * (ADR 0085), such as `none` for a copy that goes to SharePoint.
+   * (ADR 0085), such as `comments` for a copy that reviewers open in Word on the desktop.
    */
   readonly protection?: ReviewProtection;
 }
@@ -172,7 +173,7 @@ export async function buildProject(
       otherTargets: targetsFor(path),
       referredRows: withGlossaryRows(rows, glossary),
       ...(source !== undefined ? { source } : {}),
-      protection: options.protection ?? settings.reviewProtection ?? 'comments',
+      protection: options.protection ?? settings.reviewProtection ?? DEFAULT_REVIEW_PROTECTION,
       ...(settings.linkSchemes !== undefined ? { linkSchemes: settings.linkSchemes } : {}),
       // An error that the check levels or the baseline accept does not stop it (ADR 0110, B-392).
       stops: (found) =>

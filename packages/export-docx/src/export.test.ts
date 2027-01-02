@@ -11,7 +11,7 @@ import {
   type Text,
 } from '@stanza/core';
 import { parseDocument, parseStylesheet } from '@stanza/format';
-import { exportDocx, type ExportResult } from './export.js';
+import { exportDocx, type ExportOptions, type ExportResult } from './export.js';
 
 const STYLESHEET_TEXT = readFileSync(
   new URL('../../../fixtures/example-project/styles/default.yaml', import.meta.url),
@@ -29,8 +29,13 @@ function read(body: string, front = '') {
   return parsed.document;
 }
 
-async function build(body: string, sheet = stylesheet, front = '') {
-  const result = await exportDocx(read(body, front), sheet, { timestamp: TIMESTAMP });
+async function build(
+  body: string,
+  sheet = stylesheet,
+  front = '',
+  more: Partial<ExportOptions> = {},
+) {
+  const result = await exportDocx(read(body, front), sheet, { timestamp: TIMESTAMP, ...more });
   if (result.bytes === undefined) {
     throw new Error(`No package: ${JSON.stringify(result.diagnostics)}`);
   }
@@ -410,8 +415,8 @@ describe('exportDocx', () => {
     expect(coreXml).not.toMatch(/<cp:lastModifiedBy>[^<]/);
   });
 
-  it('protects the document so that a reviewer can only add comments, with no password', async () => {
-    const { settingsXml } = await build('Text.\n');
+  it('protects the document when asked, so that a reviewer can only add comments, with no password', async () => {
+    const { settingsXml } = await build('Text.\n', stylesheet, '', { protection: 'comments' });
     const protection = '<w:documentProtection w:edit="comments" w:enforcement="1"/>';
     expect(settingsXml.split(protection)).toHaveLength(2);
     // In the schema it comes after the background shape and before the default tab stop.
@@ -421,20 +426,16 @@ describe('exportDocx', () => {
     expect(settingsXml).not.toMatch(/w:(hash|salt|cryptProviderType|algorithmName|spinCount)/i);
   });
 
-  it('leaves the document open when asked, so that Word for the web can comment (ADR 0085)', async () => {
-    const result = await exportDocx(read('Text.\n'), stylesheet, {
-      timestamp: TIMESTAMP,
-      protection: 'none',
-    });
-    const settings = strFromU8(
-      unzipSync(result.bytes ?? new Uint8Array())['word/settings.xml'] ?? new Uint8Array(),
-    );
-    expect(settings).toContain('<w:defaultTabStop');
-    expect(settings).not.toContain('documentProtection');
+  it('leaves the document open by default, so that Word for the web can comment (ADR 0210)', async () => {
+    const { settingsXml } = await build('Text.\n');
+    expect(settingsXml).toContain('<w:defaultTabStop');
+    expect(settingsXml).not.toContain('documentProtection');
   });
 
   it('protects a document with a cover page in the same way', async () => {
-    const { settingsXml } = await build('Text.\n', stylesheet, 'page-template: "page-letter"\n');
+    const { settingsXml } = await build('Text.\n', stylesheet, 'page-template: "page-letter"\n', {
+      protection: 'comments',
+    });
     expect(settingsXml).toContain('<w:documentProtection w:edit="comments" w:enforcement="1"/>');
   });
 

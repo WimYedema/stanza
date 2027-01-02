@@ -80,8 +80,9 @@ Options for build:
   --out <dir>          Output directory, relative to the project (default: build).
   --date <date>        The date written into the files, as YYYY-MM-DD or with a time and
                        zone. The default is 1980-01-01, so that output is always the same.
-  --protection <kind>  comments (reviewers can only comment) or none (Word for the web can
-                       comment), in place of review-protection in the project file.
+  --protection <kind>  none (reviewers can comment in Word for the web too, and change the
+                       text) or comments (they can only comment, in Word on the desktop), in
+                       place of review-protection in the project file (default: none).
   --doc-version <text> The version the documents show, in place of the one in their front
                        matter and the one from Git: the tag of the commit, or the last tag and
                        "draft". The date they show is --date, else the date of the commit.

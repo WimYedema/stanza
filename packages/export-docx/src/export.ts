@@ -7,6 +7,7 @@ import {
   numberCaptions,
   numberTargets,
   numberHeadings,
+  DEFAULT_REVIEW_PROTECTION,
   readTocOptions,
   resolvePageTemplate,
   validateDocument,
@@ -61,8 +62,8 @@ export interface ExportOptions {
    */
   readonly source?: SourceStamp;
   /**
-   * How the package is protected (ADR 0085): `comments`, the default, lets a reviewer only comment
-   * (ADR 0030); `none` leaves it open, so that Word for the web can comment on it at all.
+   * How the package is protected (ADR 0085): `none`, the default (ADR 0210), leaves it open, so that
+   * Word for the web can comment on it; `comments` lets a reviewer only comment (ADR 0030).
    */
   readonly protection?: ReviewProtection;
   /**
@@ -276,7 +277,7 @@ export async function exportDocx(
       timestamp: options.timestamp,
       pageBreaks: pageBreakStyles(stylesheet),
       textWidthTwips: page.textWidthTwips,
-      protection: options.protection ?? 'comments',
+      protection: options.protection ?? DEFAULT_REVIEW_PROTECTION,
       ...(stamp !== undefined ? { source: stamp } : {}),
       ...(cover?.rows === true ? { coverRows: true } : {}),
     }),
