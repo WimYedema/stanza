@@ -731,6 +731,9 @@ function sendMetadata(meta: DocumentMeta, from: 'panel' | 'fields'): string | un
   return undefined;
 }
 const metadata = createMetadataPanel(metadataPanel, {
+  editLayout: (layout) => {
+    send({ type: 'edit-layout', layout });
+  },
   apply: (meta) => {
     const refused = sendMetadata(meta, 'panel');
     if (refused !== undefined) metadata.complete({ ok: false, message: refused });

@@ -436,6 +436,7 @@ From a study of the style editor on 01-01-2027, asked by the product owner.
 - size: M
 - depends-on: B-552
 - release: 0.9.0
+- done: 2027-01-02
 
 The cover is under Cover page and the title block is the last group under Body pages. A layout without a cover shows an empty desk, and a cover preset leaves the title block, so the title is there twice. Design: ADR 0207 and the sketch of B-552. Before B-526 and B-527, which change the same panel.
 

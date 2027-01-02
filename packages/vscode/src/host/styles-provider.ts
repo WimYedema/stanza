@@ -19,8 +19,8 @@ import {
   type ColorValue,
 } from '@stanza/core';
 import {
-  addTitleBlock,
   applyCoverPreset,
+  placeTitle,
   paragraphStyleValue,
   parseStylesheet,
   setBlock,
@@ -97,6 +97,8 @@ export interface DocumentLayout {
   readonly document: string;
   /** The document, relative to the project root, whose text the samples show first (ADR 0107). */
   readonly path?: string;
+  /** Shows the layout, in place of only starting on it once its view is opened (ADR 0207). */
+  readonly open?: boolean;
 }
 
 /**
@@ -494,7 +496,12 @@ class StylesSession {
     const layout = layouts.get(key);
     if (layout !== undefined) {
       layouts.delete(key);
-      await this.post({ type: 'document-layout', name: layout.name, document: layout.document });
+      await this.post({
+        type: 'document-layout',
+        name: layout.name,
+        document: layout.document,
+        ...(layout.open === true ? { open: true } : {}),
+      });
       if (layout.path !== undefined && layout.path !== this.origin) {
         this.origin = layout.path;
         await this.sendSamples();
@@ -700,8 +707,8 @@ class StylesSession {
           await this.edit(applyCoverPreset(this.text(), message.template, message.preset));
         }
         return;
-      case 'add-title-block':
-        if (this.accepted) await this.edit(addTitleBlock(this.text(), message.template));
+      case 'place-title':
+        if (this.accepted) await this.edit(placeTitle(this.text(), message.template, message));
         return;
       case 'add-style':
         if (this.accepted) await this.addStyle(message.kind, message.name, message.basedOn);

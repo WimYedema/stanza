@@ -15,13 +15,13 @@ import { checksBox, drawOwnChecks } from './own-checks.js';
 import { measures, parseMeasure } from './measure.js';
 import { createBandGridEditor, type BandGridEditor } from './grid.js';
 import { el, option, simpleRow as row, simpleSection as section } from '../shared/dom.js';
-import type { Entry } from './families.js';
+import type { Entry, PagePart } from './families.js';
 import { numberFrom } from '../shared/style-properties.js';
 
 /**
- * The panel of a page layout, a page template in the stylesheet (ADR 0051, ADR 0096). The Page
- * layout tab lists its two parts: the cover page (ADR 0091) and the body pages, with their size,
- * margins, header, footer and title block. The layout itself is chosen at the top of the panel.
+ * The panel of a page layout, a page template in the stylesheet (ADR 0051). The Page layout tab
+ * lists its two parts (ADR 0207): Title, with the cover and the title block, and Pages, with the
+ * size, the margins, the header and the footer. The layout itself is chosen at the top of the panel.
  * Changes go to the host as edits of the text of the stylesheet.
  */
 
@@ -95,10 +95,12 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
       if (target === 'cover') covers.selectArea(name);
       else bandGrids[target].selectArea(name);
     },
+    addCover() {
+      covers.addCover();
+    },
   });
   let current:
-    | { readonly name: string; readonly part: 'cover' | 'body'; readonly stylesheet: Stylesheet }
-    | undefined;
+    { readonly name: string; readonly part: PagePart; readonly stylesheet: Stylesheet } | undefined;
   /** The layout chosen in the panel, and that of the document the editor was opened from. */
   let chosen: string | undefined;
   let fromDocument: { readonly name: string; readonly document: string } | undefined;
@@ -123,7 +125,6 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
   layoutBox.append(row('Layout', layout, layoutName), layoutNote);
   let checks: readonly Diagnostic[] = [];
   const ownChecks = checksBox();
-  const coverNote = el('p', 'hint');
   const updates: ((template: PageTemplate, stylesheet: Stylesheet) => void)[] = [];
 
   const commit = (keys: readonly string[], value: Value | null): void => {
@@ -284,7 +285,7 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
     section('Margins', ...margins),
     ...bandSections,
   ];
-  root.append(status, layoutBox, ownChecks, coverNote, ...bodySections, covers.element);
+  root.append(status, layoutBox, ownChecks, ...bodySections, covers.element);
 
   // While the cursor is in a field that sizes something, the preview shows what (ADR 0096).
   root.addEventListener('focusin', (event) => {
@@ -314,13 +315,13 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
     ].join(' ');
   }
 
-  function show(part: 'cover' | 'body', stylesheet: Stylesheet): void {
+  function show(part: PagePart, stylesheet: Stylesheet): void {
     const name = layoutOf(stylesheet);
     if (name === undefined) return;
     current = { name, part, stylesheet };
     drawLayouts(stylesheet, name);
-    for (const body of bodySections) body.hidden = part !== 'body';
-    covers.showPart(part);
+    for (const body of bodySections) body.hidden = part !== 'pages';
+    covers.element.hidden = part !== 'title';
     update();
   }
 
@@ -334,9 +335,10 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
     const template = currentTemplate();
     if (current === undefined || template === undefined) return;
     for (const apply of updates) apply(template, current.stylesheet);
-    drawOwnChecks(ownChecks, `page-templates.${current.name}`, checks);
-    coverNote.hidden = current.part !== 'cover';
-    coverNote.textContent = `The cover page is ${template.size}, as the body pages; its margins are its own, or those of the body pages.`;
+    // Title asks where the title shows and says it in its own words, so the check is not repeated.
+    const shown =
+      current.part === 'title' ? checks.filter(({ code }) => code !== 'no-title-matter') : checks;
+    drawOwnChecks(ownChecks, `page-templates.${current.name}`, shown);
     covers.update(current.name, template, current.stylesheet);
     for (const band of BANDS) bandGrids[band].update(current.name, template, current.stylesheet);
     preview?.show(template, current.stylesheet, current.part);
@@ -352,7 +354,7 @@ export function createPagePanel({ root, send, preview }: PagePanelOptions): Page
         return false;
       }
       root.hidden = false;
-      show(entry.name === 'cover' ? 'cover' : 'body', stylesheet);
+      show(entry.name === 'title' ? 'title' : 'pages', stylesheet);
       return true;
     },
     setDocumentLayout(name, document) {

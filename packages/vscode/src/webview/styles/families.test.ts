@@ -45,8 +45,8 @@ describe('entriesOf', () => {
   it('lists the other families as the file declares them', () => {
     expect(names('tables')).toEqual(['table', 'table-grid', 'glossary']);
     expect(names('characters')).toEqual(['marker', 'muted']);
-    // The layouts are chosen in the panel; the list has the two parts of one (ADR 0096).
-    expect(names('pages')).toEqual(['cover', 'body']);
+    // The layouts are chosen in the panel; the list has the two parts of one (ADR 0207).
+    expect(names('pages')).toEqual(['title', 'pages']);
     expect(names('theme')).toEqual([
       'brand',
       'heading',
@@ -88,7 +88,7 @@ describe('describeEntry', () => {
   });
 
   it('gives only the name of a part of the page layout, and the value of a token', () => {
-    expect(describeEntry(entry('page-part', 'cover'), stylesheet)).toEqual([['Name', 'cover']]);
+    expect(describeEntry(entry('page-part', 'title'), stylesheet)).toEqual([['Name', 'title']]);
     expect(describeEntry(entry('color', 'brand'), stylesheet)).toContainEqual(['Value', '#2E75B6']);
     expect(describeEntry(entry('font', 'mono'), stylesheet)).toContainEqual([
       'Families',

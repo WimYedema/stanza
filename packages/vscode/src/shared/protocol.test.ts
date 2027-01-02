@@ -453,6 +453,16 @@ describe('the sections message (ADR 0125)', () => {
   });
 });
 
+describe('edit-layout (ADR 0207)', () => {
+  it('takes the name of a layout, and nothing else', () => {
+    const message = { type: 'edit-layout', layout: 'page-cover' };
+    expect(parseWebviewMessage(message)).toEqual(message);
+    for (const layout of [undefined, '', 5, 'x'.repeat(201)]) {
+      expect(parseWebviewMessage({ type: 'edit-layout', layout })).toBeUndefined();
+    }
+  });
+});
+
 describe('edit-styles', () => {
   it('takes a request with a style, and one without', () => {
     expect(parseWebviewMessage({ type: 'edit-styles' })).toEqual({ type: 'edit-styles' });

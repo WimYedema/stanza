@@ -60,7 +60,14 @@ interface Box {
   readonly height: number;
 }
 
-/** The box of a part of a sheet, relative to the sheet. */
+/** How large a sheet is drawn: the preview makes pages smaller to fit two side by side (ADR 0207). */
+function zoomOf(sheet: HTMLElement): number {
+  const declared = (parseFloat(sheet.style.width) * 96) / 72;
+  const drawn = sheet.getBoundingClientRect().width;
+  return declared > 0 && drawn > 0 ? drawn / declared : 1;
+}
+
+/** The box of a part of a sheet, relative to the sheet and in its own pixels. */
 function boxIn(sheet: HTMLElement, elements: readonly Element[]): Box | undefined {
   if (elements.length === 0) return undefined;
   const origin = sheet.getBoundingClientRect();
@@ -69,7 +76,13 @@ function boxIn(sheet: HTMLElement, elements: readonly Element[]): Box | undefine
   const top = Math.min(...rects.map((rect) => rect.top)) - origin.top;
   const right = Math.max(...rects.map((rect) => rect.right)) - origin.left;
   const bottom = Math.max(...rects.map((rect) => rect.bottom)) - origin.top;
-  return { left, top, width: right - left, height: bottom - top };
+  const zoom = zoomOf(sheet);
+  return {
+    left: left / zoom,
+    top: top / zoom,
+    width: (right - left) / zoom,
+    height: (bottom - top) / zoom,
+  };
 }
 
 /** The cells of a column or row of the grid in `root`, or the areas of a cover of rows. */

@@ -39,7 +39,7 @@ beforeEach(() => {
   document.body.append(root);
   send.mockClear();
   panel = createPagePanel({ root, send });
-  panel.show(entry('page-part', 'body'), stylesheet);
+  panel.show(entry('page-part', 'pages'), stylesheet);
 });
 afterEach(() => {
   document.body.replaceChildren();
@@ -71,22 +71,21 @@ const change = (field: HTMLInputElement | HTMLSelectElement, value: string): voi
 const status = (): string => root.querySelector('.status')?.textContent ?? '';
 
 describe('the page panel', () => {
-  it('shows only for a part of the page layout, and only what that part has (ADR 0096)', () => {
+  it('shows only for a part of the page layout, and only what that part has (ADR 0207)', () => {
     expect(panel.show(entry('paragraph-style', 'body'), stylesheet)).toBe(false);
     expect(root.hidden).toBe(true);
-    expect(panel.show(entry('page-part', 'cover'), stylesheet)).toBe(true);
+    expect(panel.show(entry('page-part', 'title'), stylesheet)).toBe(true);
     expect(root.hidden).toBe(false);
     const shown = (title: string): boolean =>
       [...root.querySelectorAll('summary')].some(
         (summary) => summary.textContent === title && summary.closest('[hidden]') === null,
       );
-    expect(shown('Cover')).toBe(true);
+    const question = root.querySelector('.title-places');
+    expect(question?.closest('[hidden]')).toBeNull();
     expect(shown('Header')).toBe(false);
-    expect(shown('Title block')).toBe(false);
-    panel.show(entry('page-part', 'body'), stylesheet);
-    expect(shown('Cover')).toBe(false);
+    panel.show(entry('page-part', 'pages'), stylesheet);
+    expect(question?.closest('[hidden]')).not.toBeNull();
     expect(shown('Header')).toBe(true);
-    expect(shown('Title block')).toBe(true);
   });
 
   it('starts on the default layout, offers the others, and starts on that of a document', () => {
@@ -115,7 +114,7 @@ describe('the page panel', () => {
         path: 'page-templates.plain',
       },
     ] as const;
-    panel.show(entry('page-part', 'body'), stylesheet, checks);
+    panel.show(entry('page-part', 'pages'), stylesheet, checks);
     const box = root.querySelector<HTMLElement>('.style-checks');
     expect(box?.hidden).toBe(true);
     const layout = root.querySelector<HTMLSelectElement>('.layout-box select');
@@ -123,6 +122,12 @@ describe('the page panel', () => {
     change(layout, 'plain');
     expect(box?.hidden).toBe(false);
     expect(box?.textContent).toContain('Shows no title.');
+    // The Title part asks where the title shows, and says it there in its own words (ADR 0207).
+    panel.show(entry('page-part', 'title'), stylesheet, checks);
+    expect(box?.hidden).toBe(true);
+    expect(root.querySelector('.title-places')?.textContent).toContain(
+      'Readers do not see the title on a page',
+    );
   });
 
   it('shows the size, the margins and the slots of the template', () => {
@@ -249,7 +254,7 @@ page-templates:
           content: []
 `).stylesheet;
     const part = entriesOf(withGrid).find(
-      (each) => each.kind === 'page-part' && each.name === 'body',
+      (each) => each.kind === 'page-part' && each.name === 'pages',
     );
     if (part === undefined) throw new Error('No part.');
     panel.show(part, withGrid);
@@ -285,7 +290,7 @@ page-templates:
         measure: (measure) => measured.push(measure),
       },
     });
-    panel.show(entry('page-part', 'body'), stylesheet);
+    panel.show(entry('page-part', 'pages'), stylesheet);
     const left = inputOf('Margins', 'Left');
     left.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     expect(measured.at(-1)).toEqual({ target: 'body', what: 'margin', side: 'left' });

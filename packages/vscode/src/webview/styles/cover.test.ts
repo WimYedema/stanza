@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PageTemplate, StyleName, Stylesheet } from '@stanza/core';
-import { addTitleBlock, parseStylesheet, setBlock } from '@stanza/format';
+import { parseStylesheet, placeTitle, setBlock } from '@stanza/format';
 import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { createCoverEditor, heightText, parseHeight, type CoverEditor } from './cover.js';
 
@@ -23,6 +23,9 @@ table-styles:
 page-templates:
   page:
     size: A4
+`;
+
+const LIST = `${BASE}    cover: []
 `;
 
 const ROWS = `${BASE}    cover:
@@ -107,11 +110,23 @@ const change = (field: HTMLInputElement | HTMLSelectElement, value: string): voi
   field.value = value;
   field.dispatchEvent(new Event('change'));
 };
-const kindOf = (section: number): HTMLSelectElement => {
-  const select = editor.element.querySelectorAll('section')[section]?.querySelector('select');
-  if (select === null || select === undefined) throw new Error('No kind.');
+/** The kind of the cover, under More. */
+const kind = (): HTMLSelectElement => {
+  const select = editor.element.querySelector<HTMLSelectElement>('.cover-more select');
+  if (select === null) throw new Error('No kind.');
   return select;
 };
+/** The answers to where the title shows, and the one that is chosen (ADR 0207). */
+const place = (answer: string): HTMLInputElement => {
+  const label = [...editor.element.querySelectorAll('.title-place')].find(
+    (each) => each.textContent === answer,
+  );
+  const radio = label?.querySelector('input');
+  if (radio === null || radio === undefined) throw new Error(`No answer ${answer}.`);
+  return radio;
+};
+const chosen = (): string | undefined =>
+  editor.element.querySelector('.title-place:has(input:checked)')?.textContent;
 
 beforeEach(() => {
   sent.length = 0;
@@ -138,8 +153,9 @@ describe('parseHeight and heightText', () => {
 });
 
 describe('the cover editor', () => {
-  it('makes a cover of rows from nothing, and adds an entry to a row', () => {
-    change(kindOf(0), 'rows');
+  it('makes rows of a list, and adds an entry to a row', () => {
+    show(LIST);
+    change(kind(), 'rows');
     expect(sent.at(-1)).toEqual({
       type: 'set-block',
       path: ['page-templates', 'page', 'cover'],
@@ -161,8 +177,7 @@ describe('the cover editor', () => {
   });
 
   it('writes text with values as links, which the stylesheet reads as tokens', () => {
-    change(kindOf(0), 'list');
-    applyLast();
+    show(LIST);
     buttonOf('Add a paragraph').click();
     applyLast();
     const input = editor.element.querySelector<HTMLInputElement>('.cover-entry input');
@@ -215,15 +230,15 @@ describe('the cover editor', () => {
     applyLast();
     // Rows become a list only when the person says so, since the heights go (ADR 0096).
     const count = sent.length;
-    change(kindOf(0), 'list');
+    change(kind(), 'list');
     expect(sent).toHaveLength(count);
-    expect(kindOf(0).value).toBe('rows');
+    expect(kind().value).toBe('rows');
     expect(editor.element.querySelector('.confirm')?.textContent).toContain(
       'not the heights, alignment and backgrounds of the 2 rows',
     );
     buttonOf('Cancel').click();
     expect(editor.element.querySelector('.confirm')).toBeNull();
-    change(kindOf(0), 'list');
+    change(kind(), 'list');
     buttonOf('Change').click();
     applyLast();
     cover = templateOf(stylesheetOf(text)).cover;
@@ -231,13 +246,6 @@ describe('the cover editor', () => {
       'paragraph',
       'image',
     ]);
-    change(kindOf(0), 'none');
-    expect(editor.element.querySelector('.confirm')?.textContent).toContain(
-      'removes the cover with its 2 entries',
-    );
-    buttonOf('Change').click();
-    applyLast();
-    expect(templateOf(stylesheetOf(text)).cover).toBeUndefined();
   });
 
   it('sets and clears the margins of the cover, and the width of an image', () => {
@@ -267,8 +275,7 @@ describe('the cover editor', () => {
     expect(
       [...editor.element.querySelectorAll('datalist option')].map((o) => o.textContent),
     ).toEqual(['assets/a.png', 'assets/b.jpg']);
-    change(kindOf(1), 'entries');
-    applyLast();
+    show(`${BASE}    title-block: []\n`);
     buttonOf('Add an image').click();
     applyLast();
     buttonOf('Add a table of labels and values').click();
@@ -329,13 +336,13 @@ describe('the cover editor', () => {
   it('turns rows into a grid of one column, and that grid back into the same rows (ADR 0096)', () => {
     show(ROWS);
     const rows = templateOf(stylesheetOf(text)).cover;
-    change(kindOf(0), 'grid');
+    change(kind(), 'grid');
     applyLast();
     const grid = templateOf(stylesheetOf(text)).cover;
     expect(grid?.kind === 'grid' && grid.areas).toEqual([['row-1'], ['row-2'], ['row-3']]);
     expect(grid?.kind === 'grid' && grid.margins).toEqual({ topPt: 36 });
     expect(editor.element.querySelectorAll('.grid-area')).toHaveLength(3);
-    change(kindOf(0), 'rows');
+    change(kind(), 'rows');
     applyLast();
     expect(templateOf(stylesheetOf(text)).cover).toEqual(rows);
   });
@@ -343,11 +350,11 @@ describe('the cover editor', () => {
   it('refuses to make rows of a grid of two columns, and makes a list of its entries', () => {
     show(GRID);
     const count = sent.length;
-    change(kindOf(0), 'rows');
+    change(kind(), 'rows');
     expect(sent).toHaveLength(count);
-    expect(kindOf(0).value).toBe('grid');
+    expect(kind().value).toBe('grid');
     expect(editor.element.querySelector('.status')?.textContent).toContain('one column');
-    change(kindOf(0), 'list');
+    change(kind(), 'list');
     buttonOf('Change').click();
     applyLast();
     const cover = templateOf(stylesheetOf(text)).cover;
@@ -438,10 +445,11 @@ describe('the cover editor', () => {
       if (found === undefined) throw new Error('No presets.');
       return found;
     };
+    show(ROWS);
     change(presetChoice(), 'band');
+    buttonOf('Replace').click();
     expect(sent.at(-1)).toEqual({ type: 'apply-preset', template: 'page', preset: 'band' });
     expect(editor.element.textContent).toContain('It shows the fields subtitle, date');
-    show(ROWS);
     const count = sent.length;
     change(presetChoice(), 'classic');
     expect(sent).toHaveLength(count);
@@ -452,19 +460,46 @@ describe('the cover editor', () => {
     expect(sent.at(-1)).toEqual({ type: 'apply-preset', template: 'page', preset: 'classic' });
   });
 
-  it('offers Add title block on a template with no title matter, and not otherwise (ADR 0144)', () => {
-    buttonOf('Add title block').click();
-    expect(sent.at(-1)).toEqual({ type: 'add-title-block', template: 'page' });
-    expect(editor.element.textContent).toContain(
-      'Documents on this template show their title nowhere on the page.',
-    );
-    // What the host writes, as it writes it.
-    const added = addTitleBlock(text, 'page');
+  it('asks where the title shows, and adds what an answer needs at once (ADR 0207)', () => {
+    expect(chosen()).toBe('Nowhere');
+    expect(editor.element.textContent).toContain('Readers do not see the title on a page');
+    place('At the top of the first page').click();
+    const block = { type: 'place-title', template: 'page', cover: false, titleBlock: true };
+    expect(sent).toEqual([block]);
+    const added = placeTitle(text, 'page', { cover: false, titleBlock: true });
     if (!added.ok) throw new Error(added.message);
     show(added.text);
-    expect(() => buttonOf('Add title block')).toThrow();
+    expect(chosen()).toBe('At the top of the first page');
+    editor.addCover();
+    expect(sent.at(-1)).toEqual({ ...block, cover: true });
+  });
+
+  it('asks before an answer removes what was made, and goes back with Cancel (ADR 0207)', () => {
     show(ROWS);
-    expect(() => buttonOf('Add title block')).toThrow();
+    expect(chosen()).toBe('On a cover page');
+    place('At the top of the first page').click();
+    expect(sent).toEqual([]);
+    expect(editor.element.querySelector('.confirm')?.textContent).toContain(
+      'This removes the cover page with its 2 entries.',
+    );
+    buttonOf('Cancel').click();
+    expect(chosen()).toBe('On a cover page');
+    expect(editor.element.querySelector('.confirm')).toBeNull();
+    // Going on to an answer that removes nothing needs no question.
+    place('Nowhere').click();
+    place('On both').click();
+    expect(editor.element.querySelector('.confirm')).toBeNull();
+    expect(sent).toEqual([
+      { type: 'place-title', template: 'page', cover: true, titleBlock: true },
+    ]);
+    place('Nowhere').click();
+    buttonOf('Remove').click();
+    expect(sent.at(-1)).toEqual({
+      type: 'place-title',
+      template: 'page',
+      cover: false,
+      titleBlock: false,
+    });
   });
 
   it('draws the stylesheet again after a refusal', () => {
@@ -485,7 +520,7 @@ describe('the cover editor', () => {
     applyLast();
     let cover = templateOf(stylesheetOf(text)).cover;
     expect(cover?.kind === 'rows' && cover.backgroundImage).toBe('assets/cover.png');
-    change(kindOf(0), 'grid');
+    change(kind(), 'grid');
     applyLast();
     cover = templateOf(stylesheetOf(text)).cover;
     expect(cover?.kind === 'grid' && cover.backgroundImage).toBe('assets/cover.png');

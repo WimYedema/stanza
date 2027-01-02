@@ -12,7 +12,7 @@ import {
   type PageTemplate,
   type Stylesheet,
 } from '@stanza/core';
-import { COVER_PRESETS, coverSource, entriesSource } from '@stanza/format';
+import { COVER_PRESETS, coverSource, entriesSource, type TitlePlaces } from '@stanza/format';
 import type { NewColor, StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import {
   el,
@@ -42,7 +42,8 @@ import { numberFrom } from '../shared/style-properties.js';
 export { heightText, parseHeight } from './entries.js';
 
 /**
- * The cover and the title block of a page template in the Pages panel (ADR 0091). The panel keeps
+ * Where the title of a page template shows, and with it the cover and the title block (ADR 0207).
+ * The panel asks where first, and has the settings of each place under it (ADR 0091). It keeps
  * a model of both, draws it, and after every change writes the whole cover or title block back to
  * the host as YAML, which it applies as one edit. Text that the panel edits is kept as it is written
  * in the stylesheet, as one text part, so that `slotSource` writes it unchanged and the stylesheet
@@ -52,7 +53,15 @@ export { heightText, parseHeight } from './entries.js';
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 const SIDE_KEYS = { top: 'topPt', right: 'rightPt', bottom: 'bottomPt', left: 'leftPt' } as const;
 
-type Kind = 'none' | 'list' | 'rows' | 'grid';
+/** Where the title shows, as the question puts it: a cover, a title block, both or neither. */
+const PLACES = [
+  { cover: true, titleBlock: false, text: 'On a cover page' },
+  { cover: false, titleBlock: true, text: 'At the top of the first page' },
+  { cover: true, titleBlock: true, text: 'On both' },
+  { cover: false, titleBlock: false, text: 'Nowhere' },
+] as const;
+type Place = (typeof PLACES)[number];
+let questions = 0;
 
 export interface CoverEditor {
   readonly element: HTMLElement;
@@ -66,8 +75,35 @@ export interface CoverEditor {
   cells(range: CellRange, action: CellAction): void;
   /** Marks an area of a grid cover, which the preview selected. */
   selectArea(name: string | undefined): void;
-  /** Shows the cover for the cover page, or the title block for the body pages (ADR 0096). */
-  showPart(part: 'cover' | 'body'): void;
+  /** Adds a cover page to a layout that has none, as the preview offers (ADR 0207). */
+  addCover(): void;
+}
+
+const counted = (count: number, one: string, many: string): string =>
+  `${String(count)} ${count === 1 ? one : many}`;
+
+/** What another answer to where the title shows removes, or nothing when it removes nothing made. */
+export function placeLoss(
+  template: {
+    readonly cover?: Cover | undefined;
+    readonly titleBlock?: readonly CoverEntry[] | undefined;
+  },
+  to: TitlePlaces,
+): string | undefined {
+  const { cover, titleBlock } = template;
+  const gone: string[] = [];
+  if (!to.cover && cover !== undefined) {
+    const entries = coverEntries(cover).length;
+    if (cover.kind !== 'list' || entries > 0) {
+      gone.push(`the cover page with its ${counted(entries, 'entry', 'entries')}`);
+    }
+  }
+  if (!to.titleBlock && titleBlock !== undefined && titleBlock.length > 0) {
+    gone.push(
+      `the title at the top of the first page with its ${counted(titleBlock.length, 'entry', 'entries')}`,
+    );
+  }
+  return gone.length === 0 ? undefined : `This removes ${gone.join(', and ')}.`;
 }
 
 /**
@@ -76,13 +112,6 @@ export interface CoverEditor {
  */
 export function coverLoss(cover: Cover | undefined, to: string): string | undefined {
   if (cover === undefined || cover.kind === to) return undefined;
-  const entries = coverEntries(cover).length;
-  const counted = (count: number, one: string, many: string): string =>
-    `${String(count)} ${count === 1 ? one : many}`;
-  if (to === 'none') {
-    if (cover.kind === 'list' && entries === 0) return undefined;
-    return `No cover removes the cover with its ${counted(entries, 'entry', 'entries')}.`;
-  }
   if (to === 'list' && cover.kind === 'rows') {
     return `A list keeps the entries, but not the heights, alignment and backgrounds of the ${counted(cover.rows.length, 'row', 'rows')}, nor the margins of the cover.`;
   }
@@ -105,21 +134,41 @@ export function createCoverEditor(
   const titleRoot = el('div');
   const list = el('datalist');
   list.id = 'cover-images';
-  const coverSection = section(
-    'Cover',
-    el(
-      'p',
-      'hint',
-      'A list from the top, rows from top to bottom, or a grid of areas. Heights are points, shares such as 2fr, or empty to grow with the content. Values the program fills in are links, such as [](keimeno:title).',
-    ),
-    coverRoot,
+  const valuesHint = (): HTMLElement =>
+    el('p', 'hint', 'Values the program fills in are links, such as [](keimeno:title).');
+  const coverSection = section('Cover page', coverRoot);
+  const titleSection = section('Top of the first page', valuesHint(), titleRoot);
+
+  // Where the title shows (ADR 0207): read from what the layout has, and nothing else is stored.
+  const question = el('fieldset', 'title-places');
+  questions += 1;
+  const groupName = `title-place-${String(questions)}`;
+  const placeSlot = el('div');
+  const nowhere = el(
+    'p',
+    'hint',
+    'Readers do not see the title on a page, unless the header or footer shows it.',
   );
-  const titleSection = section(
-    'Title block',
-    el('p', 'hint', 'Written at the top of the first page of the body, before its text.'),
-    titleRoot,
+  const radios = PLACES.map((place) => {
+    const radio = el('input');
+    radio.type = 'radio';
+    radio.name = groupName;
+    radio.addEventListener('change', () => {
+      if (radio.checked) askPlace(place);
+    });
+    return { place, radio };
+  });
+  question.append(
+    el('legend', undefined, 'Where does the title show?'),
+    ...radios.map(({ place, radio }) => {
+      const label = el('label', 'title-place');
+      label.append(radio, place.text);
+      return label;
+    }),
+    placeSlot,
+    nowhere,
   );
-  element.append(status, list, coverSection, titleSection);
+  element.append(status, list, question, coverSection, titleSection);
 
   let images: readonly string[] = [];
   /** The area of a grid cover that is selected in the panel and the preview. */
@@ -137,6 +186,54 @@ export function createCoverEditor(
         titleBlock: readonly CoverEntry[] | undefined;
       }
     | undefined;
+  /** Whether the settings of the cover that a preset gives are open. */
+  let moreOpen = false;
+
+  /** The answer as the layout has it now. */
+  const isPlace = (place: Place): boolean =>
+    place.cover === (current?.cover !== undefined) &&
+    place.titleBlock === (current?.titleBlock !== undefined);
+
+  function drawQuestion(): void {
+    placeSlot.replaceChildren();
+    for (const { place, radio } of radios) radio.checked = isPlace(place);
+    nowhere.hidden = current?.cover !== undefined || current?.titleBlock !== undefined;
+    coverSection.hidden = current?.cover === undefined;
+    titleSection.hidden = current?.titleBlock === undefined;
+  }
+
+  /** Puts the title where an answer says, after a question when that removes what was made. */
+  function askPlace({ cover, titleBlock }: TitlePlaces): void {
+    if (current === undefined) return;
+    status.textContent = '';
+    placeSlot.replaceChildren();
+    const template = current.name;
+    const write = (): void => {
+      presetNote = undefined;
+      send({ type: 'place-title', template, cover, titleBlock });
+    };
+    const loss = placeLoss(current, { cover, titleBlock });
+    if (loss === undefined) {
+      write();
+      return;
+    }
+    // The answer stays chosen while it is asked, so that the arrow keys go on to the next one.
+    placeSlot.replaceChildren(
+      confirmBox(
+        loss,
+        'Remove',
+        () => {
+          placeSlot.replaceChildren();
+          write();
+        },
+        () => {
+          drawQuestion();
+          radios.find(({ radio }) => radio.checked)?.radio.focus();
+        },
+      ),
+    );
+  }
+
   /** What is drawn, so that the text the host sends back after an edit does not draw it again. */
   let drawnKey: string | undefined;
   let drawnFor: string | undefined;
@@ -159,7 +256,7 @@ export function createCoverEditor(
     listId: list.id,
   });
 
-  function writeCover(cover: Cover | undefined, redraw: boolean, color?: NewColor): void {
+  function writeCover(cover: Cover, redraw: boolean, color?: NewColor): void {
     if (current === undefined) return;
     status.textContent = '';
     current.cover = cover;
@@ -168,7 +265,7 @@ export function createCoverEditor(
     send({
       type: 'set-block',
       path: ['page-templates', current.name, 'cover'],
-      source: cover === undefined ? null : coverSource(cover),
+      source: coverSource(cover),
       ...(color === undefined ? {} : { color }),
     });
     // Every field holds the model it was drawn with, so the panel is drawn again after a change.
@@ -176,7 +273,7 @@ export function createCoverEditor(
     else redrawKeepingFocus(element, draw);
   }
 
-  function writeTitleBlock(entries: readonly CoverEntry[] | undefined, redraw: boolean): void {
+  function writeTitleBlock(entries: readonly CoverEntry[], redraw: boolean): void {
     if (current === undefined) return;
     status.textContent = '';
     current.titleBlock = entries;
@@ -184,7 +281,7 @@ export function createCoverEditor(
     send({
       type: 'set-block',
       path: ['page-templates', current.name, 'title-block'],
-      source: entries === undefined ? null : entriesSource(entries),
+      source: entriesSource(entries),
     });
     if (redraw) draw();
     else redrawKeepingFocus(element, draw);
@@ -238,7 +335,7 @@ export function createCoverEditor(
     });
     const box = el('div', 'cover-margins');
     box.append(
-      el('p', 'hint', 'Margins of the cover; empty takes the margin of the page.'),
+      el('p', 'hint', 'Margins of the cover page; empty takes the margin of the other pages.'),
       ...margins,
       row('Background image', background),
       el(
@@ -332,36 +429,40 @@ export function createCoverEditor(
         true,
       );
     });
-    return [marginBox(cover), ...rowBoxes, addRow];
+    return [...rowBoxes, addRow];
   }
 
   function draw(): void {
     if (current === undefined) return;
+    drawQuestion();
+    drawTitleBlock();
     const cover = current.cover;
-    const kind: Kind = cover === undefined ? 'none' : cover.kind;
+    if (cover === undefined) {
+      coverRoot.replaceChildren();
+      return;
+    }
+    const kind = cover.kind;
     const select = el('select');
     select.append(
-      option('none', 'No cover'),
       option('list', 'A list from the top'),
       option('rows', 'Rows'),
       option('grid', 'A grid of areas'),
     );
     select.value = kind;
     const changeKind = (to: string): void => {
-      const entries = cover === undefined ? [] : coverEntries(cover);
-      const laid = cover?.kind === 'rows' || cover?.kind === 'grid' ? cover : undefined;
+      const entries = coverEntries(cover);
+      const laid = cover.kind === 'rows' || cover.kind === 'grid' ? cover : undefined;
       // The margins and the background image stay with rows and grids (ADR 0097).
       const withMargins = {
         ...(laid?.margins !== undefined ? { margins: laid.margins } : {}),
         ...(laid?.backgroundImage !== undefined ? { backgroundImage: laid.backgroundImage } : {}),
       };
-      if (to === 'none') writeCover(undefined, true);
-      else if (to === 'list') writeCover({ kind: 'list', entries }, true);
+      if (to === 'list') writeCover({ kind: 'list', entries }, true);
       else if (to === 'grid') {
         // Rows keep their places as a grid of one column; anything else becomes one area.
-        const grid = cover?.kind === 'rows' ? coverGrid(cover) : entriesGrid(entries);
+        const grid = cover.kind === 'rows' ? coverGrid(cover) : entriesGrid(entries);
         writeCover({ ...grid, ...withMargins }, true);
-      } else if (cover?.kind === 'grid') {
+      } else if (cover.kind === 'grid') {
         const rows = gridRows(cover);
         if (rows === undefined) {
           select.value = 'grid';
@@ -406,18 +507,37 @@ export function createCoverEditor(
         ),
       );
     });
-    const parts: HTMLElement[] = [row('Kind', select), confirmSlot, ...presetParts(cover)];
-    if (cover?.kind === 'list') {
+    // A preset sets these, so they are out of the way until they are asked for (ADR 0207).
+    const more = el('details', 'subgroup cover-more');
+    more.open = moreOpen;
+    more.addEventListener('toggle', () => {
+      moreOpen = more.open;
+    });
+    more.append(
+      el('summary', undefined, 'More'),
+      row('Kind', select),
+      confirmSlot,
+      el(
+        'p',
+        'hint',
+        `A list from the top, rows from top to bottom, or a grid of areas. The cover page is ${current.template.size}, as the other pages.`,
+      ),
+      ...(cover.kind === 'list' ? [] : [marginBox(cover)]),
+    );
+    const sizes = (): HTMLElement =>
+      el('p', 'hint', 'Heights are points, shares such as 2fr, or empty to grow with the content.');
+    const parts: HTMLElement[] = [...presetParts(), valuesHint()];
+    if (cover.kind === 'list') {
       parts.push(
         entriesBox(cover.entries, context(), (entries) => {
           writeCover({ kind: 'list', entries }, !sameShape(cover.entries, entries));
         }),
       );
-    } else if (cover?.kind === 'rows') {
-      parts.push(...drawRows(cover));
-    } else if (cover?.kind === 'grid') {
+    } else if (cover.kind === 'rows') {
+      parts.push(sizes(), ...drawRows(cover));
+    } else {
       parts.push(
-        marginBox(cover),
+        sizes(),
         ...gridPanel(cover, {
           target: 'cover',
           entries: context(),
@@ -438,15 +558,14 @@ export function createCoverEditor(
         }),
       );
     }
-    coverRoot.replaceChildren(...parts);
-    drawTitleBlock();
+    coverRoot.replaceChildren(...parts, more);
   }
 
   /**
    * The choice of a preset to start the cover from (ADR 0100). The host writes it, with the styles
-   * and colors it uses that the stylesheet lacks; a cover there is is replaced after a question.
+   * and colors it uses that the stylesheet lacks; the cover there is is replaced after a question.
    */
-  function presetParts(cover: Cover | undefined): HTMLElement[] {
+  function presetParts(): HTMLElement[] {
     const choice = el('select');
     choice.title = 'Start the cover from a preset, which you then change';
     choice.append(
@@ -475,10 +594,6 @@ export function createCoverEditor(
       choice.value = '';
       const preset = COVER_PRESETS.find((candidate) => candidate.id === id);
       if (preset === undefined) return;
-      if (cover === undefined) {
-        apply(id);
-        return;
-      }
       slot.replaceChildren(
         confirmBox(
           `"${preset.label}" replaces the cover. ${preset.description} Styles and colors of the same names that the stylesheet has are kept; the others are added.`,
@@ -499,32 +614,7 @@ export function createCoverEditor(
   function drawTitleBlock(): void {
     if (current === undefined) return;
     const titleBlock = current.titleBlock;
-    const toggle = el('select');
-    toggle.append(option('none', 'No title block'), option('entries', 'A title block'));
-    toggle.value = titleBlock === undefined ? 'none' : 'entries';
-    toggle.addEventListener('change', () => {
-      writeTitleBlock(toggle.value === 'none' ? undefined : (titleBlock ?? []), true);
-    });
-    // A template with no title matter shows the title nowhere (ADR 0144): offer the title block of
-    // a new project, with the styles it uses.
-    const add =
-      titleBlock === undefined && current.cover === undefined
-        ? [
-            el(
-              'p',
-              'hint',
-              'Documents on this template show their title nowhere on the page. Add title block writes the title and the authors at the top of the first page.',
-            ),
-            button('Add title block', 'Write a title block with the title and the authors', () => {
-              if (current === undefined) return;
-              status.textContent = '';
-              send({ type: 'add-title-block', template: current.name });
-            }),
-          ]
-        : [];
     titleRoot.replaceChildren(
-      row('Kind', toggle),
-      ...add,
       ...(titleBlock === undefined
         ? []
         : [
@@ -572,9 +662,8 @@ export function createCoverEditor(
       writeCover(edit.grid, true);
       selected(selectedArea);
     },
-    showPart(part) {
-      coverSection.hidden = part !== 'cover';
-      titleSection.hidden = part !== 'body';
+    addCover() {
+      askPlace({ cover: true, titleBlock: current?.titleBlock !== undefined });
     },
     selectArea(name) {
       selectedArea = name;

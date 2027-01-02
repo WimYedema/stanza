@@ -51,6 +51,13 @@ function originOf(value: unknown): vscode.Uri | undefined {
   return typeof from === 'string' ? vscode.Uri.parse(from) : undefined;
 }
 
+/** The page layout to show, when the command was given for one (ADR 0207). */
+function askedLayout(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { layout } = value as { layout?: unknown };
+  return typeof layout === 'string' && layout !== '' ? layout : undefined;
+}
+
 /**
  * The page layout a Stanza document uses (ADR 0096): its own `page-template`, else the default of
  * the project, else the default layout. Nothing for a file that is not a Stanza document.
@@ -106,8 +113,13 @@ export function registerEditStyles(
     const selection = selectionOf(style);
     if (selection !== undefined) requestStyleSelection(found.uri, selection);
     requestOrigin(found.uri, origin);
+    const asked = askedLayout(style);
     const layout = await layoutOf(from);
-    if (layout !== undefined) requestDocumentLayout(found.uri, layout);
+    if (asked !== undefined) {
+      // The layout as the document editor has it, which may not be saved yet.
+      const document = from.path.slice(from.path.lastIndexOf('/') + 1);
+      requestDocumentLayout(found.uri, { document, ...layout, name: asked, open: true });
+    } else if (layout !== undefined) requestDocumentLayout(found.uri, layout);
     await vscode.commands.executeCommand(
       'vscode.openWith',
       found.uri,

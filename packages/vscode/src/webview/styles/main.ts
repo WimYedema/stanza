@@ -23,7 +23,7 @@ import { el } from '../shared/dom.js';
 import { showRefused } from '../shared/views.js';
 import { createAddForm } from './add.js';
 import { createCoverPreview } from './cover-preview.js';
-import { PAGE_PARTS, paragraphFamily, type Entry } from './families.js';
+import { PAGE_PARTS, paragraphFamily, type Entry, type PagePart } from './families.js';
 import { createPagePanel } from './pages.js';
 import { createPanel } from './panel.js';
 import { createSamples } from './samples.js';
@@ -245,7 +245,7 @@ const theme = createThemePanel({
         samples.select(place.kind, place.style, true);
         return;
       case 'page-layout':
-        part = place.area === 'cover' ? 'cover' : 'body';
+        part = place.area === 'cover' ? 'title' : 'pages';
         pages.choose(place.template);
         showView('layout');
         if (latest !== undefined) drawParts(latest);
@@ -264,6 +264,8 @@ const pages = createPagePanel({
   preview: createCoverPreview({
     root: element('cover-preview'),
     cover: element('preview-cover'),
+    noCover: element('preview-no-cover'),
+    coverColumn: element('preview-cover-column'),
     first: element('preview-first'),
     titleBlock: element('preview-title'),
     header: element('preview-header'),
@@ -324,8 +326,8 @@ const tokens = createTokensView(
   send,
 );
 
-/** The part of the page layout shown: the cover page or the body pages (ADR 0096). */
-let part: 'cover' | 'body' = 'cover';
+/** The part of the page layout shown: where the title is, or the pages (ADR 0207). */
+let part: PagePart = 'title';
 const parts = element('parts');
 
 function drawParts(sheet: Stylesheet): void {
@@ -497,8 +499,8 @@ function showLooks(): void {
       });
     } else if (section === 'page-templates' && name !== undefined) {
       link.addEventListener('click', () => {
-        // The title block, which a template without title matter can add, is in the body pages.
-        part = 'body';
+        // The check of a template is that its title shows nowhere, which the Title part asks.
+        part = 'title';
         pages.choose(name);
         showView('layout');
         if (latest !== undefined) drawParts(latest);
@@ -606,6 +608,11 @@ function handle(message: StylesHostMessage): void {
       return;
     case 'document-layout':
       pages.setDocumentLayout(message.name, message.document);
+      if (message.open === true) {
+        part = 'title';
+        showView('layout');
+        if (latest !== undefined) drawParts(latest);
+      }
       return;
     case 'images':
       pages.setImages(new Map(Object.entries(message.images)));
