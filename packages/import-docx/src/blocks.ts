@@ -88,6 +88,7 @@ export function convertBody(body: XmlElement, ctx: ImportContext): Block[] {
         return;
       }
       closeGap(false);
+      ctx.references?.place();
       if (extras.length === 0 && !inToc) ctx.report.add('empty-paragraph', ctx.place());
       for (const extra of extras) writer.push(extra);
       return;
@@ -103,10 +104,13 @@ export function convertBody(body: XmlElement, ctx: ImportContext): Block[] {
       if (numbering !== undefined || TYPED_NUMBER.test(text))
         ctx.report.add('heading-number', ctx.place());
       lastHeading = heading;
-      writer.push({ type: 'heading', level: heading, content });
+      const block: Block = { type: 'heading', level: heading, content };
+      ctx.references?.place(block);
+      writer.push(block);
       for (const extra of extras) writer.push(extra);
     } else if (numbering !== undefined) {
       ctx.report.useStyle(word, 'list item');
+      ctx.references?.place();
       let kind = ctx.numbering.kindOf(numbering.numId, numbering.level);
       if (kind === undefined) {
         ctx.report.add('unknown-numbering', ctx.place());
@@ -118,7 +122,9 @@ export function convertBody(body: XmlElement, ctx: ImportContext): Block[] {
       ]);
     } else {
       ctx.report.useStyle(word, 'body');
-      for (const part of contents) writer.push({ type: 'paragraph', content: part });
+      const blocks = contents.map((part): Paragraph => ({ type: 'paragraph', content: part }));
+      ctx.references?.place(blocks[0]);
+      for (const block of blocks) writer.push(block);
       for (const extra of extras) writer.push(extra);
     }
   };
@@ -177,6 +183,7 @@ export function convertBody(body: XmlElement, ctx: ImportContext): Block[] {
           flushCarried();
           closeGap(false);
           for (const block of importTable(node, ctx)) writer.push(block);
+          ctx.references?.place();
           break;
         case 'sdt': {
           const inner = childOf(node, 'sdtContent');
@@ -192,7 +199,7 @@ export function convertBody(body: XmlElement, ctx: ImportContext): Block[] {
           section(node, false);
           break;
         case 'bookmarkStart':
-          ctx.report.add('bookmark');
+          ctx.references?.bookmark(node.attrs['name']);
           break;
         default:
           break;
