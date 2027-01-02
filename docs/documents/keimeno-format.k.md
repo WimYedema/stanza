@@ -677,6 +677,7 @@ link-schemes:
 | `documents` | The documents in order: paths, and groups with a title, `group`, and their `items` |
 | `link-schemes` | Names of address schemes, each with a web address in which `{id}` stands for the rest of the link |
 | `review-protection` | What a reviewer can do in an exported file: `comments` or `none` |
+| `review-folder` | The address in the browser of the folder where documents go for review, starting with `https://` |
 | `record-types` | The record types, by name |
 | `data` | The sets of data, by name |
 | `document-types` | The document types, by name |
