@@ -411,6 +411,15 @@ describe('adding, renaming and removing a layout (ADR 0217)', () => {
     expect(tools().querySelector('form')).toBeNull();
   });
 
+  it('asks the host for a Word template, and shows the layout that it made (B-527)', () => {
+    press(tools(), 'Import from Word…');
+    expect(send).toHaveBeenCalledWith({ type: 'import-cover' });
+    panel.setDocumentLayout('report');
+    panel.show(entry('page-part', 'pages'), withLayouts(['page', 'report']));
+    expect(picker()).toBe('report');
+    expect(root.querySelector('.layout-box')?.textContent).not.toContain('uses it.');
+  });
+
   it('refuses a name that is taken, and one without a letter or digit', () => {
     press(tools(), 'New…');
     submit('plain');

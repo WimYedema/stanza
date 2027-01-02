@@ -481,6 +481,7 @@ The style editor changes the page templates that a stylesheet has, but cannot ad
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
 `stanza import cover` (ADR 0094) has no command in VS Code. Offer it in the Command Palette and in the style editor, where covers are made: pick the `.dotx` or `.docx`, name the new layout, see what could not be carried over, and open the layout that was made.
 

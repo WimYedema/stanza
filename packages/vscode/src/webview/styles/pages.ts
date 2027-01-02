@@ -52,7 +52,7 @@ export interface PagePanel {
    */
   show(entry: Entry | undefined, stylesheet: Stylesheet, checks?: readonly Diagnostic[]): boolean;
   /** The layout of the document the style editor was opened from, which it starts on. */
-  setDocumentLayout(name: string, document: string): void;
+  setDocumentLayout(name: string, document?: string): void;
   /** Chooses a layout to show, such as one a token is used in (ADR 0107). */
   choose(name: string): void;
   /** A change was refused: says why, and shows the stylesheet as it is. */
@@ -446,8 +446,11 @@ export function createPagePanel({ root, send: post, preview }: PagePanelOptions)
       return true;
     },
     setDocumentLayout(name, document) {
-      fromDocument = { name, document };
-      chosen = undefined;
+      if (document === undefined) chosen = name;
+      else {
+        fromDocument = { name, document };
+        chosen = undefined;
+      }
       if (current !== undefined) show(current.part, current.stylesheet);
     },
     choose(name) {

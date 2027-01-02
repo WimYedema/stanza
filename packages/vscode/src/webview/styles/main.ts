@@ -24,6 +24,7 @@ import { showRefused } from '../shared/views.js';
 import { createAddForm } from './add.js';
 import { createCoverPreview } from './cover-preview.js';
 import { PAGE_PARTS, paragraphFamily, type Entry, type PagePart } from './families.js';
+import { importButton } from './layout-tools.js';
 import { createPagePanel } from './pages.js';
 import { createPanel } from './panel.js';
 import { createSamples } from './samples.js';
@@ -420,6 +421,14 @@ function inspect(): void {
         : inGrid
           ? 'Select a cell to see the mark in that style.'
           : 'Select a style to see and change it.';
+  if (view === 'layout') {
+    empty.append(
+      el('br'),
+      importButton(() => {
+        send({ type: 'import-cover' });
+      }),
+    );
+  }
 }
 
 function showView(view: ViewId): void {
