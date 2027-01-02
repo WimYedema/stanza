@@ -48,7 +48,7 @@ const token = (key: string): HTMLButtonElement => {
 describe('the tokens of the Theme view (ADR 0107)', () => {
   it('lists the colours and the fonts, each with its value', () => {
     expect([...root.querySelectorAll('h2')].map((h) => h.textContent)).toEqual([
-      'Colours · 2',
+      'Colors · 2',
       'Fonts · 1',
     ]);
     expect(token('color:harbour').textContent).toBe('harbour#2F4F6F1 style');
@@ -112,7 +112,7 @@ describe('how much each token is used, and new tokens (ADR 0107)', () => {
     const groups = [...root.querySelectorAll<HTMLElement>('.token-group')];
     expect(
       groups.map((group) => group.querySelector('.token-list')?.lastElementChild?.textContent),
-    ).toEqual(['+ New colour', '+ New font']);
+    ).toEqual(['+ New color', '+ New font']);
     open('font');
     expect(form().closest<HTMLElement>('.token-group')?.dataset['kind']).toBe('font');
     expect(fields()[1]?.placeholder).toBe('Calibri, Arial');
@@ -140,9 +140,9 @@ describe('how much each token is used, and new tokens (ADR 0107)', () => {
   it('refuses a name that is not kebab-case, one that is taken, and a missing value', () => {
     open('color');
     fill('Not Kebab', '#000000');
-    expect(status()).toContain('kebab-case');
+    expect(status()).toContain('small letters, digits and hyphens');
     fill('ink', '#000000');
-    expect(status()).toBe('There is a color token ink already.');
+    expect(status()).toBe('There is a color ink already.');
     fill('accent', '');
     expect(status()).toBe('A color is written as #RRGGBB.');
     open('font');

@@ -503,7 +503,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
             () => {
               host.declareVariant(style, mark);
             },
-            `Declare ${mark} in the style ${style}, so that it is offered here (ADR 0026)`,
+            `Declare ${mark} in the style ${style}, so that it is offered here`,
           ),
         );
       }
@@ -1589,7 +1589,7 @@ export function describeBreak(sheet: Stylesheet, name: StyleName): string {
   const style = resolveBreakStyle(sheet, name);
   const line = `an empty line of ${style?.paragraphStyle ?? BODY_STYLE}`;
   if (style?.text !== undefined)
-    return `Separates two parts with ${style.text}, centred in ${line}.`;
+    return `Separates two parts with ${style.text}, centered in ${line}.`;
   if (style?.rule !== undefined) return `Separates two parts with a rule across ${line}.`;
   return `Separates two parts with ${line}, and draws nothing in it.`;
 }

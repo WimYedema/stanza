@@ -71,7 +71,7 @@ export function createAddForm({ send, added }: AddFormOptions): AddForm {
   status.setAttribute('role', 'status');
   const name = el('input');
   name.type = 'text';
-  name.placeholder = 'name-in-kebab-case';
+  name.placeholder = 'a-name-like-this';
   name.setAttribute('aria-label', 'Name of the new style');
   const base = el('select');
   base.setAttribute('aria-label', 'Based on');
@@ -105,7 +105,8 @@ export function createAddForm({ send, added }: AddFormOptions): AddForm {
     const { kind, stylesheet } = current;
     const chosen = name.value.trim();
     if (!isStyleName(chosen)) {
-      status.textContent = 'A style name is in kebab-case, such as note or warning-note.';
+      status.textContent =
+        'Write a name in small letters, digits and hyphens, such as note or warning-note.';
       return;
     }
     if (stylesOf(stylesheet, kind).has(chosen)) {

@@ -290,7 +290,7 @@ describe('the cover editor', () => {
     );
     const background = [
       ...editor.element.querySelectorAll<HTMLSelectElement>('.cover-row-box select'),
-    ].find((select) => select.title.startsWith('A color token'));
+    ].find((select) => select.title.startsWith('A color of the theme'));
     if (background === undefined) throw new Error('No background.');
     expect([...background.options].map((o) => o.value)).toEqual(['', 'band']);
     change(background, 'band');
@@ -426,7 +426,7 @@ describe('the cover editor', () => {
     change(presetChoice(), 'classic');
     expect(sent).toHaveLength(count);
     expect(editor.element.querySelector('.confirm')?.textContent).toContain(
-      '"Classic, centred" replaces the cover.',
+      '"Classic, centered" replaces the cover.',
     );
     buttonOf('Replace').click();
     expect(sent.at(-1)).toEqual({ type: 'apply-preset', template: 'page', preset: 'classic' });

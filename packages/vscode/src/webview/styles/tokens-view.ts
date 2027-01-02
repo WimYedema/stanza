@@ -35,7 +35,7 @@ export interface TokensView {
 const HEX = /^#[0-9a-f]{6}$/i;
 const KEYS: Record<TokenKind, 'colors' | 'fonts'> = { color: 'colors', font: 'fonts' };
 const KINDS: readonly (readonly [TokenKind, string, string])[] = [
-  ['color', 'Colours', 'New colour'],
+  ['color', 'Colors', 'New color'],
   ['font', 'Fonts', 'New font'],
 ];
 
@@ -88,7 +88,7 @@ export function createTokensView(
   const form = el('form', 'new-token');
   const name = el('input');
   name.type = 'text';
-  name.placeholder = 'name-in-kebab-case';
+  name.placeholder = 'a-name-like-this';
   name.setAttribute('aria-label', 'Name');
   const value = el('input');
   value.type = 'text';
@@ -119,11 +119,12 @@ export function createTokensView(
   function submit(kind: TokenKind): void {
     const token = name.value.trim();
     if (!isStyleName(token)) {
-      status.textContent = 'A token name is in kebab-case, such as brand or body-text.';
+      status.textContent =
+        'Write a name in small letters, digits and hyphens, such as brand or body-text.';
       return;
     }
     if (stylesheet?.tokens[KEYS[kind]].has(token) === true) {
-      status.textContent = `There is a ${kind} token ${token} already.`;
+      status.textContent = `There is a ${kind} ${token} already.`;
       return;
     }
     let written: string | readonly string[];

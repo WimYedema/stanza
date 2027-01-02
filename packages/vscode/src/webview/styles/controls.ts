@@ -148,7 +148,7 @@ function tokenPicker(
   link.addEventListener('click', () => {
     if (target !== undefined) open(kind, target);
   });
-  const warning = el('span', 'warning', 'Not a token of the theme. Pick one.');
+  const warning = el('span', 'warning', `Not a ${kind} of the theme. Pick one.`);
   const node = el('span', 'control tokens');
   node.append(select, sample, link, warning);
   select.addEventListener('change', () => {
@@ -178,7 +178,7 @@ function tokenPicker(
       const shown = own === undefined ? inherited : chosen;
       target = shown !== undefined && !custom && known.includes(shown) ? shown : undefined;
       link.hidden = target === undefined;
-      link.title = target === undefined ? '' : `Show the token ${target} in the Theme tab`;
+      link.title = target === undefined ? '' : `Show ${target} in the Theme tab`;
       link.setAttribute('aria-label', link.title);
       if (kind === 'color') {
         sample.style.background = shown === undefined ? '' : (tokens().colors.get(shown) ?? '');
@@ -292,20 +292,41 @@ export function labelWidthControl(commit: Commit): Control {
   };
 }
 
-/** The names of styles to be based on: the options are drawn again each time they are shown. */
-export function styleNameControl(names: () => readonly StyleName[], commit: Commit): Control {
+/**
+ * The names of styles to be based on: the options are drawn again each time they are shown. With
+ * `open` it has a link to the style it names, as a color has one to the theme (B-553).
+ */
+export function styleNameControl(
+  names: () => readonly StyleName[],
+  commit: Commit,
+  open?: (name: StyleName) => void,
+): Control {
   const select = el('select');
   select.addEventListener('change', () => {
     commit(select.value === '' ? null : select.value);
   });
+  const link = el('button', 'token-link', '\u2192');
+  link.type = 'button';
+  let target: StyleName | undefined;
+  link.addEventListener('click', () => {
+    if (target !== undefined) open?.(target);
+  });
+  const node = el('span', 'control tokens');
+  node.append(select, link);
   return {
-    node: select,
+    node: open === undefined ? select : node,
     show(own, inherited) {
+      const known = names();
       select.replaceChildren(
         option('', inherited === undefined ? '(none)' : inheritedLabel(inherited)),
-        ...names().map((name) => option(name, name)),
+        ...known.map((name) => option(name, name)),
       );
       select.value = typeof own === 'string' ? own : '';
+      const shown = own ?? inherited;
+      target = known.find((name) => name === shown);
+      link.hidden = target === undefined;
+      link.title = target === undefined ? '' : `Show the style ${target}`;
+      link.setAttribute('aria-label', link.title);
     },
   };
 }

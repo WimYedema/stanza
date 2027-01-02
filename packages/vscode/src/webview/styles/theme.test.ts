@@ -126,7 +126,7 @@ describe('the theme panel', () => {
     root.replaceChildren();
     panel = createThemePanel({ root, send, selectKind });
     panel.show(entry('brand', 'color'), 'theme', stylesheet);
-    expect(root.querySelector('.breadcrumb')?.textContent).toBe('Theme › Colours › brand');
+    expect(root.querySelector('.breadcrumb')?.textContent).toBe('Theme › Colors › brand');
     const crumbs = root.querySelectorAll<HTMLButtonElement>('.breadcrumb .crumb');
     crumbs[1]?.click();
     expect(selectKind).toHaveBeenLastCalledWith('color');

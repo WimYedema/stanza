@@ -65,7 +65,7 @@ describe('the top bar of the style editor (ADR 0107)', () => {
     bar.setView('layout');
     expect(shown()).not.toContain('find');
     bar.setView('theme');
-    expect(find().getAttribute('aria-label')).toBe('Find a token');
+    expect(find().getAttribute('aria-label')).toBe('Find a color or font');
     bar.setView('uses');
     expect(shown()).not.toContain('find');
   });
