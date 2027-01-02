@@ -2,6 +2,7 @@
 keimeno-format: 1
 title: "Word cross-references become references"
 type: "adr"
+decided: "2027-01-02"
 items:
   - "B-353"
 number: "0220"
@@ -11,7 +12,7 @@ packages:
 refines:
   - "0043"
   - "0045"
-status: "Proposed"
+status: "Accepted"
 summary: "The Word import makes a cross-reference to a heading or to the caption of a table a reference, and puts the caption in the table."
 topic: "Word import"
 ---
