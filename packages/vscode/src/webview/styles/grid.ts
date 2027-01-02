@@ -22,7 +22,7 @@ import {
   type Stylesheet,
 } from '@stanza/core';
 import { headerFooterSource } from '@stanza/format';
-import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
+import type { NewColor, StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { el, option, redrawKeepingFocus, simpleRow as row } from '../shared/dom.js';
 import {
   button,
@@ -32,6 +32,7 @@ import {
   without,
   type EntriesContext,
 } from './entries.js';
+import { backgroundPicker, withNewColor } from './background.js';
 import { measures } from './measure.js';
 import { numberFrom } from '../shared/style-properties.js';
 
@@ -79,11 +80,17 @@ const widthText = (width: CoverColumnWidth): string =>
 export interface GridContext {
   /** What the grid is of, for the arrows that show a column or row in the preview. */
   readonly target: GridTarget;
+  /** The page template the grid is in. */
+  readonly template: string;
+  readonly send: (message: StylesWebviewMessage) => void;
   readonly entries: EntriesContext;
   /** The area that is selected, in the panel and in the preview. */
   readonly selected: string | undefined;
-  /** Writes a changed grid; `redraw` when the panel must be drawn again. */
-  write(grid: CoverGrid, redraw: boolean): void;
+  /**
+   * Writes a changed grid; `redraw` when the panel must be drawn again. A color that it names and
+   * the theme lacks goes along (ADR 0205).
+   */
+  write(grid: CoverGrid, redraw: boolean, color?: NewColor): void;
   /** Says why a change cannot be made. */
   refuse(message: string): void;
   select(name: string | undefined): void;
@@ -213,23 +220,21 @@ export function gridPanel(grid: CoverGrid, context: GridContext): HTMLElement[] 
       const chosen = COVER_ALIGNMENTS.find((value) => value === valign.value) ?? 'top';
       context.write(setArea(grid, name, { ...area, valign: chosen }), false);
     });
-    const background = el('select');
-    const tokens = [...context.entries.stylesheet.tokens.colors.keys()];
-    background.append(option('', '(none)'), ...tokens.map((token) => option(token, token)));
-    background.value = area.background?.kind === 'token' ? area.background.name : '';
-    background.title = 'A color of the theme that fills the area';
-    background.addEventListener('change', () => {
-      const rest = without(area, 'background');
-      context.write(
-        setArea(
-          grid,
-          name,
-          background.value === ''
-            ? rest
-            : { ...rest, background: { kind: 'token', name: background.value } },
-        ),
-        false,
-      );
+    const background = backgroundPicker({
+      stylesheet: () => context.entries.stylesheet,
+      template: context.template,
+      area: context.target,
+      suggestion: `${name} background`,
+      value: area.background,
+      send: context.send,
+      set: (value, color) => {
+        const rest = without(area, 'background');
+        context.write(
+          setArea(grid, name, value === undefined ? rest : { ...rest, background: value }),
+          false,
+          color,
+        );
+      },
     });
     const head = el('div', 'cover-head');
     head.append(label);
@@ -306,6 +311,8 @@ export function createBandGridEditor(
     | {
         name: string;
         spec: HeaderFooter | undefined;
+        /** The stylesheet as the host sent it, and with a color that was just asked for. */
+        given: Stylesheet;
         stylesheet: Stylesheet;
         template: PageTemplate;
       }
@@ -313,18 +320,24 @@ export function createBandGridEditor(
   let selected: string | undefined;
   let drawnKey: string | undefined;
 
-  const keyOf = (spec: HeaderFooter | undefined): string =>
-    spec === undefined ? '' : headerFooterSource(spec);
+  // The list of colors shows the theme, so a change of a color draws the panel again.
+  const keyOf = (spec: HeaderFooter | undefined, stylesheet: Stylesheet): string =>
+    JSON.stringify([
+      spec === undefined ? '' : headerFooterSource(spec),
+      [...stylesheet.tokens.colors],
+    ]);
 
-  function write(spec: HeaderFooter, redraw: boolean): void {
+  function write(spec: HeaderFooter, redraw: boolean, color?: NewColor): void {
     if (current === undefined) return;
     current.spec = spec;
-    drawnKey = keyOf(spec);
+    if (color !== undefined) current.stylesheet = withNewColor(current.stylesheet, color);
+    drawnKey = keyOf(spec, current.stylesheet);
     options.send({
       type: 'set-block',
       path: ['page-templates', current.name, band],
       // Empty slots without a style or distance are no header or footer at all.
       source: headerFooterSource(spec) === '' ? null : headerFooterSource(spec),
+      ...(color === undefined ? {} : { color }),
     });
     // Every field holds the model it was drawn with, so the panel is drawn again after a change.
     if (redraw) draw();
@@ -339,8 +352,8 @@ export function createBandGridEditor(
     right: [],
   });
 
-  const writeGrid = (grid: CoverGrid, redraw: boolean): void => {
-    write({ ...base(), grid }, redraw);
+  const writeGrid = (grid: CoverGrid, redraw: boolean, color?: NewColor): void => {
+    write({ ...base(), grid }, redraw, color);
   };
 
   function select(name: string | undefined): void {
@@ -359,6 +372,8 @@ export function createBandGridEditor(
     element.replaceChildren(
       ...gridPanel(grid, {
         target: band,
+        template: current.name,
+        send: options.send,
         entries: {
           stylesheet: current.stylesheet,
           images: options.images(),
@@ -377,12 +392,14 @@ export function createBandGridEditor(
     element,
     update(name, template, stylesheet) {
       const spec = template[band];
-      const key = keyOf(spec);
-      const same = current?.name === name && key === drawnKey;
-      current = { name, spec, stylesheet, template };
+      const key = keyOf(spec, stylesheet);
+      const sameLayout = current?.name === name;
+      const same = sameLayout && key === drawnKey;
+      current = { name, spec, given: stylesheet, stylesheet, template };
       if (same) return;
       drawnKey = key;
-      draw();
+      if (sameLayout) redrawKeepingFocus(element, draw);
+      else draw();
     },
     setKind(kind) {
       if (current === undefined) return;
@@ -412,7 +429,8 @@ export function createBandGridEditor(
       drawnKey = undefined;
       if (current !== undefined) {
         current.spec = current.template[band];
-        drawnKey = keyOf(current.spec);
+        current.stylesheet = current.given;
+        drawnKey = keyOf(current.spec, current.given);
         draw();
       }
     },

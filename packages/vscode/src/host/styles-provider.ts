@@ -43,6 +43,7 @@ import {
 } from '@stanza/project';
 import {
   parseStylesWebviewMessage,
+  type NewColor,
   type StyleKind,
   type StyleUseCount,
   type StylesHostMessage,
@@ -231,6 +232,28 @@ export function withBuiltInWritten(text: string, path: readonly string[]): strin
   if (builtIn === undefined) return text;
   const written = setProperty(text, ['paragraph-styles', name], paragraphStyleValue(builtIn));
   return written.ok ? written.text : text;
+}
+
+/**
+ * A change after the new color that it names is in the theme, as one edit, so that Undo takes both
+ * back (ADR 0205). A color of that name that is there already is not given another value.
+ */
+export function withColorAdded(
+  text: string,
+  color: NewColor | undefined,
+  change: (text: string) => StylesheetEdit,
+): StylesheetEdit {
+  if (color === undefined) return change(text);
+  const { colors } = parseStylesheet(text).stylesheet.tokens;
+  if (colors.has(color.name)) {
+    return {
+      ok: false,
+      code: 'invalid-value',
+      message: `There is a color ${color.name} in the theme already.`,
+    };
+  }
+  const added = setProperty(text, ['tokens', 'colors', color.name], color.hex);
+  return added.ok ? change(added.text) : added;
 }
 
 const layouts = new Map<string, DocumentLayout>();
@@ -649,8 +672,11 @@ class StylesSession {
         return;
       case 'set':
         if (this.accepted) {
-          const text = withBuiltInWritten(this.text(), message.path);
-          await this.edit(setProperty(text, message.path, message.value));
+          await this.edit(
+            withColorAdded(withBuiltInWritten(this.text(), message.path), message.color, (text) =>
+              setProperty(text, message.path, message.value),
+            ),
+          );
         }
         return;
       case 'unset':
@@ -662,7 +688,11 @@ class StylesSession {
         return;
       case 'set-block':
         if (this.accepted) {
-          await this.edit(setBlock(this.text(), message.path, message.source ?? undefined));
+          await this.edit(
+            withColorAdded(this.text(), message.color, (text) =>
+              setBlock(text, message.path, message.source ?? undefined),
+            ),
+          );
         }
         return;
       case 'apply-preset':
