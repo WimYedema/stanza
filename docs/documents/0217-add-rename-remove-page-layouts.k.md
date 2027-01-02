@@ -2,6 +2,7 @@
 keimeno-format: 1
 title: "Page layouts are added, renamed and removed in the style editor"
 type: "adr"
+decided: "2027-01-02"
 items:
   - "B-526"
 number: "0217"
@@ -13,7 +14,7 @@ refines:
   - "0051"
   - "0053"
   - "0207"
-status: "Proposed"
+status: "Accepted"
 summary: "New, Rename and Remove under the picker of layouts; a new name also goes to the documents and the project default that name the layout."
 topic: "VS Code extension"
 ---
