@@ -153,12 +153,8 @@ describe('the Stanza tree', () => {
     ]);
   });
 
-  it('says that there is no project when the workspace has none', async () => {
-    const tree = show({});
-    expect(await listing(tree)).toEqual([
-      expect.objectContaining({ label: 'No Stanza project in the workspace' }),
-    ]);
-    expect(await tree.getChildren(only(await tree.getChildren()))).toEqual([]);
+  it('is empty when the workspace has no project, so that VS Code shows the ways to start', async () => {
+    expect(await show({}).getChildren()).toEqual([]);
   });
 
   it('marks a project that has errors, and shows no documents for it', async () => {

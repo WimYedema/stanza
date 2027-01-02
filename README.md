@@ -51,6 +51,10 @@ code --install-extension ienfald.stanza-docs --pre-release
 
 ## Getting started
 
+New to Stanza? Run **Stanza: Open Tutorial** from the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS). It is a document that you change yourself, in about fifteen minutes, in a folder of its own.
+
+To start with your own document:
+
 1. Open a folder.
 2. Run **Stanza: New Document** from the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS) and give a title. In a folder without a Stanza project, this makes one first.
 3. Write. Save to get the Word file, in the `build/` folder of the project.

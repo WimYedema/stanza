@@ -6,6 +6,7 @@
 
 **Push** and **Pull** are now called **Send for review** and **Get comments**. On the command line, `stanza review push` and `stanza review pull` are now `stanza review send` and `stanza review get`; the old words are refused with the new ones in the message.
 
+- **A tutorial.** **Stanza: Open Tutorial** opens a document that you change yourself, in six small steps: correct a word, add a row, refer to a table, make a heading, change the look and get the Word file. A bar counts the steps, and each finished one gets a tick. A second part gets a comment from Word. The Welcome page of VS Code and the Stanza view of a folder without a project lead to it too.
 - **Review through SharePoint.** A project has one review folder, which Stanza asks for once. The Review tab explains what to choose, and says what to do after sending. With the SharePoint link of the folder in the project, colleagues see which folder to choose. The guide has the whole review in five steps.
 - **Documents in review.** The Review tab lists every document of the project that is in the review folder, and gets the comments of all of them with one button. `stanza review get <folder>` does the same on the command line.
 - **Only new comments are counted.** The status in the Review tab no longer counts comments that came in before.

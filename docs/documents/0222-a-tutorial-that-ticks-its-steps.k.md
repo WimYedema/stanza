@@ -2,6 +2,7 @@
 keimeno-format: 1
 title: "A tutorial that ticks its steps"
 type: "adr"
+decided: "2027-01-02"
 items:
   - "B-550"
 number: "0222"
@@ -9,7 +10,7 @@ packages:
   - "vscode"
 refines:
   - "0196"
-status: "Proposed"
+status: "Accepted"
 summary: "The tutorial is a small project that Stanza writes in a folder of its own; the editor reads from the document which steps are done, and writes nothing about it."
 topic: "VS Code extension"
 ---

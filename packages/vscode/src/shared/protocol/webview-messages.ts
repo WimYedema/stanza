@@ -214,6 +214,11 @@ export type WebviewMessage =
   | { readonly type: 'open-review-folder' }
   /** The other actions of the Review tab (ADR 0211). */
   | { readonly type: 'review-action'; readonly action: ReviewAction }
+  /** What a button of the bar of the tutorial asks for (ADR 0222). */
+  | {
+      readonly type: 'tutorial-action';
+      readonly action: 'start-again' | 'new-project' | 'feedback';
+    }
   /** Open a document of the list of those in review, or take one whose file is gone off it. */
   | {
       readonly type: 'review-document';
@@ -348,6 +353,12 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
     case 'review-action': {
       const action = value['action'];
       return isReviewAction(action) ? { type: 'review-action', action } : undefined;
+    }
+    case 'tutorial-action': {
+      const action = value['action'];
+      return action === 'start-again' || action === 'new-project' || action === 'feedback'
+        ? { type: 'tutorial-action', action }
+        : undefined;
     }
     case 'review-document': {
       const { path, action } = value;

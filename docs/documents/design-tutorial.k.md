@@ -6,9 +6,9 @@ title: "Design: the tutorial"
 <!-- keimeno: #2dcds79c72 -->
 # Design: the tutorial
 
-For backlog item B-550, proposed by the UX designer on 2027-01-02, with ADR 0222. Not agreed yet. It uses the house style of B-551 and is made for the editor as the open pull requests leave it: the style editor of B-553 to B-556 and the review of B-563.
+For backlog item B-550, proposed by the UX designer on 2027-01-02, with ADR 0222, and agreed by the product owner on the same day, with the ticks. It uses the house style of B-551 and is made for the editor as the open pull requests leave it: the style editor of B-553 to B-556 and the review of B-563.
 
-A draft of the tutorial was written and its steps were done by a script in the webviews of the editor, outside VS Code. Steps 1 to 4 and the choice of a color were tried in this way. Opening the folder, saving, Back to document and Open in Word were not.
+What was decided while building it is in the last section.
 
 <!-- keimeno: #8jrtmbrj76 -->
 ## Who and when
@@ -36,7 +36,7 @@ In a folder of its own, `Stanza tutorial` in the Documents folder, so it is apar
 
 Its buttons are "Open the tutorial" and "Choose another folder…". The folder opens in a window of its own, unless the window is empty, as ADR 0196 has it for a new project.
 
-When the tutorial is there already, the question is "You have the tutorial already, with 4 of 6 steps done.", with "Go on" and "Start again". When `Stanza tutorial` holds something else, the new folder is `Stanza tutorial 2`.
+When the tutorial is there already, the question is "You have the tutorial already.", with "Go on" and "Start again". When `Stanza tutorial` holds something else, the new folder is `Stanza tutorial 2`.
 
 <!-- keimeno: #rzmf48dytp -->
 ## The page
@@ -87,7 +87,7 @@ The last section, "Where to go from here", leads to a document of one's own, to 
 <!-- keimeno: #0jp0qn2bkw -->
 ## Starting again
 
-"Start again…" asks: "Put the tutorial back as it was? The document and the stylesheet are replaced; the ones you have now go to the recycle bin." Its buttons are "Start again" and "Cancel". Other files that the reader made in the folder stay.
+"Start again…" asks: "Put the tutorial back as it was? The document and the stylesheet are replaced; the ones you have now go to the recycle bin." Its buttons are "Start again" and "Cancel". Other files that the reader made in the folder stay. It is about the part in front: in "Get comments from Word" the comments that came in go too, and the file in the review folder stays.
 
 <!-- keimeno: #cdy54gqne3 -->
 ## The later parts
@@ -115,7 +115,7 @@ The bar is a toolbar reached with Tab, and its text is a status: "Step 2 done. 2
 
 - The document is valid in the normal form, and has no warnings and no hints, as it is delivered and with all steps done. The draft failed on this: a table of three columns gets the hint "Set column types…" as soon as it has a third row, so the table has two.
 - Each step is done in the editor by the test, as the text says. Only its own tick comes, and Undo takes it away.
-- Every name in bold is the name of a button, a list entry, a tab, a command or a key that is there. The names come from the bars as they are drawn and from `package.json`, so renaming a button fails the test. The draft failed on this too: it said that Enter adds a row, which is so only in a table of data.
+- Every name in bold is the name of a button, a list entry, a tab, a command or a key that is there. The names come from the labels in the source of the editors, from `package.json` and from the stylesheet, so renaming a button fails the test. The draft failed on this too: it said that Enter adds a row, which is so only in a table of data.
 - The Word file builds.
 
 <!-- keimeno: #r2bqskpsnw -->
@@ -135,7 +135,9 @@ The bar is a toolbar reached with Tab, and its text is a status: "Step 2 done. 2
 - Running without trust in the folder. Stanza does not say that it can, so VS Code turns it off there.
 
 <!-- keimeno: #rbtrpd652a -->
-## To look at when building
+## Decided when building
 
-- Whether VS Code opens the walkthrough by itself after the installation, and what it looks like to someone who works in a window with a folder open.
-- The Documents folder on a computer where OneDrive has taken it over, and where there is none.
+- **A document of one's own gets its own folder.** In the tutorial, "Start a document of your own" runs New Project. New Document would put the document in the project of the tutorial.
+- **The Documents folder** is `Documents` in the home folder. Where OneDrive or the system has it under another name, the tutorial comes in the home folder itself. The question says where.
+- **What was there before "Start again"** goes to the recycle bin as one folder, `Stanza tutorial (before starting again)`. Where there is no recycle bin, that folder stays beside the tutorial, and a message says so.
+- **The pictures in the walkthrough** are of the tutorial and of the readme.

@@ -1,0 +1,241 @@
+keimeno-format: 1
+
+# The look of the tutorial: the house style of Stanza, with fonts that come with Word.
+
+tokens:
+  colors:
+    ink-blue: '#1E2B50'
+    orange: '#B54512'
+    light-orange: '#FF9A62'
+    text: '#1A2033'
+    muted: '#56607A'
+    rule: '#C3CADB'
+    tint: '#EDF0F7'
+    orange-tint: '#FBEFE8'
+  fonts:
+    title: ['Georgia', 'Cambria', 'Gelasio']
+    body: ['Calibri', 'Carlito', 'Arial']
+    mono: ['Consolas', 'Courier New']
+
+paragraph-styles:
+  body:
+    font: body
+    size: 11
+    color: text
+    space-after: 7
+    line-spacing: { multiple: 1.1 }
+    variants:
+      strong: { bold: true }
+      emphasis: { italic: true }
+      code: { font: mono, size: 9.5 }
+      link: { color: orange, underline: true }
+
+  heading-1:
+    based-on: body
+    font: title
+    size: 20
+    bold: true
+    color: ink-blue
+    numbered: true
+    space-before: 24
+    space-after: 8
+    line-spacing: { multiple: 1 }
+    keep-with-next: true
+    variants:
+      strong: false
+      emphasis: { italic: true }
+
+  heading-plain:
+    label: 'Heading without a number'
+    based-on: heading-1
+    numbered: false
+
+  heading-2:
+    based-on: heading-1
+    size: 15
+    space-before: 18
+    space-after: 6
+
+  heading-3:
+    based-on: heading-2
+    size: 12
+    space-before: 14
+    space-after: 4
+
+  heading-4:
+    based-on: heading-3
+    font: body
+    size: 11
+    numbered: false
+
+  heading-5:
+    based-on: heading-4
+    color: muted
+
+  heading-6:
+    based-on: heading-5
+    bold: false
+    italic: true
+    variants:
+      emphasis: { italic: false }
+
+  practice:
+    label: 'Yours to change'
+    based-on: body
+    background: orange-tint
+
+  title:
+    based-on: body
+    font: title
+    size: 26
+    bold: true
+    color: ink-blue
+    space-after: 4
+    line-spacing: { multiple: 1 }
+
+  code:
+    based-on: body
+    font: mono
+    size: 9.5
+    keep-together: true
+    background: tint
+    line-spacing: { multiple: 1.1 }
+    variants:
+      strong: false
+      emphasis: false
+      code: false
+      link: false
+
+  list-bulleted:
+    based-on: body
+    space-after: 3
+    indent-left: 24
+    first-line-indent: -14
+
+  list-numbered:
+    based-on: list-bulleted
+
+  caption:
+    based-on: body
+    size: 9.5
+    color: muted
+    space-before: 6
+    space-after: 4
+
+  note-text:
+    based-on: body
+    space-after: 2
+
+  table-cell:
+    based-on: body
+    size: 10
+    space-after: 0
+    line-spacing: { multiple: 1 }
+
+  header-footer:
+    based-on: body
+    size: 9
+    color: muted
+    space-after: 0
+    line-spacing: { multiple: 1 }
+
+  header-mark:
+    based-on: header-footer
+    alignment: right
+
+  toc-1:
+    based-on: body
+    space-after: 3
+
+  toc-2:
+    based-on: toc-1
+    indent-left: 18
+
+  toc-3:
+    based-on: toc-1
+    indent-left: 36
+
+character-styles:
+  note-label:
+    bold: true
+    color: ink-blue
+
+  warning-label:
+    bold: true
+    color: orange
+
+note-styles:
+  note:
+    label: 'Note'
+    border: { width: 0.5, color: tint }
+    background: tint
+    padding: 9
+    space-after: 9
+    label-style: note-label
+    paragraph-style: note-text
+  tip:
+    label: 'You see'
+    based-on: note
+  important:
+    label: 'Important'
+    based-on: note
+    border: { width: 1, color: ink-blue }
+  warning:
+    label: 'Warning'
+    based-on: note
+    border: { width: 0.5, color: orange }
+    background: orange-tint
+    label-style: warning-label
+  caution:
+    label: 'Caution'
+    based-on: warning
+
+table-styles:
+  table:
+    label: 'Plain table'
+    cell-style: table-cell
+    border:
+      inside-horizontal: { width: 0.5, color: rule }
+    header-row:
+      bold: true
+      background: tint
+      repeat: true
+    cell-padding: 5
+    space-after: 10
+
+page-templates:
+  page:
+    size: A4
+    margins: { top: 84, right: 72, bottom: 72, left: 72 }
+    header:
+      distance: 34
+      style: header-footer
+      columns: [1fr, 40]
+      areas:
+        - title mark
+      area:
+        title:
+          valign: center
+          content:
+            - { text: '[](keimeno:title)' }
+        mark:
+          valign: center
+          content:
+            - { image: assets/mark-header.png, width: 14, style: header-mark }
+    footer:
+      style: header-footer
+      left: 'Learn Stanza'
+      right: 'Page [1](keimeno:page) of [1](keimeno:pages)'
+    title-block:
+      - { style: title, text: '[Untitled](keimeno:title)' }
+
+table-of-contents:
+  page-numbers: true
+
+diagrams:
+  colors:
+    fill: tint
+    fill-alt: orange-tint
+    border: ink-blue
+    line: ink-blue
+    text: text

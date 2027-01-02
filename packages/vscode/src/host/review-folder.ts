@@ -129,6 +129,13 @@ export async function rememberSent(
   await state.update(sentKey(root), sent ? [...others, path] : others);
 }
 
+/** Forgets where the documents of a project are sent, as when the tutorial starts again (ADR 0222). */
+export async function forgetReviewFolders(state: vscode.Memento, root: vscode.Uri): Promise<void> {
+  const own = `stanza.pushFolder:${root.toString()}/`;
+  const keys = state.keys().filter((key) => key.startsWith(own));
+  for (const key of [projectKey(root), sentKey(root), ...keys]) await state.update(key, undefined);
+}
+
 /**
  * The Word files of the review folder of the project, and the file of each document that is sent
  * elsewhere. Of such a folder only that file is read, since the rest of it is not for review.

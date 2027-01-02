@@ -358,6 +358,7 @@ Design: `design-review-through-sharepoint`, together with B-563.
 - size: M
 - depends-on: B-551
 - release: 0.9.0
+- done: 2027-01-02
 
 A document that introduces Stanza gently by having the reader change that document, as the acceptance tests do: each step says what to do, and the reader does it right there. For example: correct a word, make a line a heading and see it get a number, refer to a table with `@`, add a row, change a color in the stylesheet, save and look at the Word file.
 
@@ -370,7 +371,7 @@ Design first (`ux-designer`):
 
 Asked by the product owner on 01-01-2027.
 
-Design: `design-tutorial`, with ADR 0222, proposed on 02-01-2027.
+Design: `design-tutorial`, with ADR 0222, agreed on 02-01-2027.
 
 <!-- keimeno: #g1qnh63g17 -->
 ### B-551: A house style and a logo for Stanza
