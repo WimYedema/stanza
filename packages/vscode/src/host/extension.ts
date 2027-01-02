@@ -13,6 +13,7 @@ import { registerAdoptMarkdown } from './adopt-markdown-command.js';
 import { registerAddAgentInstructions } from './add-agent-instructions-command.js';
 import { registerGoToHeading } from './go-to-heading-command.js';
 import { registerGoToLine } from './go-to-line-command.js';
+import { registerImportCover } from './import-cover-command.js';
 import { registerImportWord } from './import-word-command.js';
 import { registerPullReview } from './review-pull-command.js';
 import { registerGetAllComments } from './review-round.js';
@@ -104,6 +105,7 @@ export function activate(context: vscode.ExtensionContext): void {
     registerMigrateProject(),
     registerNewDocument(context.globalState),
     ...registerDocumentListCommands(diagnostics),
+    registerImportCover(log),
     registerImportWord(log, context.globalState),
     registerPullReview(log, context.workspaceState),
     registerGetAllComments(log, context.workspaceState),

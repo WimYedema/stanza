@@ -460,6 +460,65 @@ function planBlock(text: string, root: YAMLMap, path: readonly string[], block: 
   return text.slice(start, end) === next ? [] : [{ from: start, to: end, insert: next }];
 }
 
+/** The pair at a path of a stylesheet, and the mapping it is in. */
+function pairAt(root: YAMLMap, path: readonly string[]): { map: YAMLMap; pair: Pair } {
+  let map = root;
+  for (const key of path.slice(0, -1)) {
+    const inner = findPair(map, key)?.value;
+    if (!isMap(inner)) throw new Refusal('invalid-path', `There is no "${key}" to change.`);
+    map = inner;
+  }
+  const key = path.at(-1) ?? '';
+  const pair = findPair(map, key);
+  if (pair === undefined) {
+    throw new Refusal('invalid-path', `There is no "${key}" to change.`);
+  }
+  return { map, pair };
+}
+
+/** Where the key of a pair is, when `name` is a name that the mapping has free. */
+function freeKey(map: YAMLMap, pair: Pair, name: string): Range {
+  if (!KEY.test(name)) throw new Refusal('invalid-value', `"${name}" is not a property name.`);
+  if (findPair(map, name) !== undefined) {
+    throw new Refusal('invalid-value', `There is a "${name}" already.`);
+  }
+  const where = rangeOf(pair.key);
+  if (where === undefined) throw layout();
+  return where;
+}
+
+/**
+ * Gives the part of a stylesheet at a path another name, such as a page template (ADR 0217). Only
+ * its key changes. What refers to it by name is for the caller to change.
+ */
+export function renamePart(source: string, path: readonly string[], name: string): StylesheetEdit {
+  return edit(source, path, (_text, root) => {
+    const { map, pair } = pairAt(root, path);
+    const [from, to] = freeKey(map, pair, name);
+    return [{ from, to, insert: name }];
+  });
+}
+
+/**
+ * Writes a copy of the part of a stylesheet at a path right after it, under another name, with the
+ * comments that are in it (ADR 0217).
+ */
+export function copyPart(source: string, path: readonly string[], name: string): StylesheetEdit {
+  return edit(source, path, (text, root) => {
+    const { map, pair } = pairAt(root, path);
+    const [from, to] = freeKey(map, pair, name);
+    const start = lineStart(text, from);
+    if (map.flow === true || text.slice(start, from).trim() !== '') throw layout();
+    const end = lineEnd(text, pairEnd(pair));
+    const copy = `${text.slice(start, from)}${name}${text.slice(to, end)}`;
+    // Parts with a blank line between them keep it.
+    const apart = /\n[ \t]*\n[ \t]*(#[^\n]*\n[ \t]*)*$/.test(text.slice(0, from));
+    const next = map.items[map.items.indexOf(pair) + 1];
+    const gap = (next === undefined ? apart : /^\s*?\n[ \t]*\n/.test(text.slice(end))) ? '\n' : '';
+    return [{ from: end, to: end, insert: `\n${gap}${copy}` }];
+  });
+}
+
 /**
  * Writes the value of a property as a block of lines, such as the cover of a page template that the
  * style editor wrote (ADR 0091): the lines of the property are replaced, with any comments inside

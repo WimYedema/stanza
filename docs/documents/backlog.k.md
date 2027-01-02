@@ -491,6 +491,7 @@ Table of contents always inserts one with `depth: 2`, and the Properties tab onl
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
 The style editor changes the page templates that a stylesheet has, but cannot add one, so a second layout starts in the YAML. Add a layout, as a copy of another; rename one, with the documents and the project default that name it; and remove one that nothing uses, or say what uses it.
 
@@ -499,6 +500,7 @@ The style editor changes the page templates that a stylesheet has, but cannot ad
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
 `stanza import cover` (ADR 0094) has no command in VS Code. Offer it in the Command Palette and in the style editor, where covers are made: pick the `.dotx` or `.docx`, name the new layout, see what could not be carried over, and open the layout that was made.
 
@@ -798,6 +800,7 @@ Stylesheet checks: readability. Contrast between text and background below the u
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 Stylesheet checks: fonts that a Word reader may not have. Readers open the DOCX in Word, which substitutes a font it does not have and changes the layout. A table in the source lists the fonts that ship with Word on Windows and macOS; a font outside it is a warning. The check fetches nothing. Only the first font of a token reaches the DOCX (`export-docx/src/docx-props.ts`); the others serve the preview. So the check is of the first font, and a warning says that the fallbacks are not used by Word. Proposed 2026-12-09 after a look at research on how people use word processors.
 

@@ -56,6 +56,8 @@ interface FakeDocument {
   getText(): string;
   /** Changed and not saved; the documents of the fake that are not files are never dirty. */
   readonly isDirty?: boolean;
+  /** Writes the text to the file, for the document that the editor is of. */
+  save?(): Promise<boolean>;
 }
 
 /** A file other than the document, once it has been opened: its text and whether it is saved. */
@@ -236,6 +238,11 @@ export function reset(
     get isDirty() {
       const saved = world.files.get(documentPath);
       return saved !== undefined && saved !== world.text;
+    },
+    save: () => {
+      world.files.set(documentPath, world.text);
+      world.saved.push(documentPath);
+      return Promise.resolve(true);
     },
   };
   return { uri };

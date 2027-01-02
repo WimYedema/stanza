@@ -58,7 +58,7 @@ function open(
 /** What the host sent, apart from the samples, the count of changes and the uses, which have tests of their own. */
 const posted = (): StylesHostMessage[] =>
   (world.posted as StylesHostMessage[]).filter(
-    (message) => !['samples', 'changes', 'usage', 'properties'].includes(message.type),
+    (message) => !['samples', 'changes', 'usage', 'properties', 'layouts'].includes(message.type),
   );
 const sentOf = <T extends StylesHostMessage['type']>(type: T) =>
   (world.posted as StylesHostMessage[]).filter(
@@ -887,5 +887,100 @@ describe('the Styles view (ADR 0107)', () => {
       text: '* * *',
       label: 'Scene',
     });
+  });
+});
+
+describe('page layouts (ADR 0217)', () => {
+  const SHEET_TEXT = `keimeno-format: 1
+paragraph-styles:
+${['body', 'heading-1', 'heading-2', 'heading-3', 'heading-4', 'heading-5', 'heading-6', 'code', 'list-bulleted', 'list-numbered'].map((name) => `  ${name}: { size: 11 }\n`).join('')}table-styles:
+  table: {}
+page-templates:
+  page:
+    size: A4
+  plain:
+    size: Letter
+`;
+  const A = '---\ntitle: "A"\npage-template: "page"\n---\n\n# A\n';
+  const B = '---\ntitle: "B"\n---\n\n# B\n';
+  const fileOf = (name: string): string => world.files.get(`/w/p/${name}`) ?? '';
+
+  async function ready(extra: Record<string, string> = {}): Promise<void> {
+    panel = open(
+      SHEET,
+      SHEET_TEXT,
+      project({ [SHEET]: SHEET_TEXT, '/w/p/a.k.md': A, '/w/p/b.k.md': B, ...extra }),
+    );
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(sentOf('layouts')).toHaveLength(1);
+    });
+  }
+  const refusal = (): string | undefined => sentOf('edit-refused').at(-1)?.message;
+
+  it('sends which documents use which layout', async () => {
+    await ready();
+    expect(sentOf('layouts')[0]?.layouts).toEqual({
+      fallback: 'page',
+      used: { page: 2 },
+      named: { page: 1 },
+      stays: {
+        page: 'These documents use the layout page: a.k.md, b.k.md. Give them another layout first.',
+      },
+    });
+  });
+
+  it('adds a copy of a layout', async () => {
+    await ready();
+    fromWebview({ type: 'add-layout', name: 'letter', from: 'page' });
+    await settled(() => {
+      expect(world.text).toContain('  page:\n    size: A4\n  letter:\n    size: A4\n  plain:\n');
+    });
+    fromWebview({ type: 'add-layout', name: 'plain', from: 'page' });
+    await settled(() => {
+      expect(refusal()).toBe('There is a layout plain already.');
+    });
+  });
+
+  it('renames a layout with what names it, and follows Undo and Redo', async () => {
+    await ready();
+    fromWebview({ type: 'rename-layout', name: 'page', to: 'letter' });
+    await settled(() => {
+      expect(fileOf('a.k.md')).toBe(A.replace('"page"', '"letter"'));
+    });
+    const renamed = world.text;
+    expect(renamed).toBe(SHEET_TEXT.replace('  page:', '  letter:'));
+    // Document B names no layout: the default keeps its look.
+    expect(fileOf('b.k.md')).toBe(B);
+    expect(fileOf('keimeno.yaml')).toMatch(/defaults:\n {2}page-template: '?"?letter/);
+    await settled(() => {
+      expect(sentOf('layouts').at(-1)?.layouts).toMatchObject({
+        fallback: 'letter',
+        used: { letter: 2 },
+      });
+    });
+    changeDocument(SHEET_TEXT, 1);
+    await settled(() => {
+      expect(fileOf('a.k.md')).toBe(A);
+      expect(fileOf('keimeno.yaml')).toBe(PROJECT);
+    });
+    changeDocument(renamed, 2);
+    await settled(() => {
+      expect(fileOf('a.k.md')).toContain('"letter"');
+      expect(fileOf('keimeno.yaml')).toContain('letter');
+    });
+  });
+
+  it('removes a layout that nothing uses, and says what keeps another', async () => {
+    await ready();
+    fromWebview({ type: 'remove-layout', name: 'page' });
+    await settled(() => {
+      expect(refusal()).toMatch(/^These documents use the layout page: a\.k\.md, b\.k\.md\./);
+    });
+    fromWebview({ type: 'remove-layout', name: 'plain' });
+    await settled(() => {
+      expect(world.text).not.toContain('plain');
+    });
+    expect(world.text).toContain('  page:\n    size: A4\n');
   });
 });

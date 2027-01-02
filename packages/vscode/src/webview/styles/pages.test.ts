@@ -374,3 +374,86 @@ page-templates:
     expect(measured.at(-1)).toBeUndefined();
   });
 });
+
+describe('adding, renaming and removing a layout (ADR 0217)', () => {
+  const tools = (): HTMLElement => {
+    const found = root.querySelector<HTMLElement>('.layout-tools');
+    if (found === null) throw new Error('No tools.');
+    return found;
+  };
+  const submit = (name: string): void => {
+    const input = tools().querySelector('input');
+    const form = tools().querySelector('form');
+    if (input === null || form === null) throw new Error('No form.');
+    input.value = name;
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
+  };
+  const said = (): string => tools().querySelector('.status')?.textContent ?? '';
+  const picker = (): string =>
+    root.querySelector<HTMLSelectElement>('.layout-box select')?.value ?? '';
+  const withLayouts = (names: readonly string[]) =>
+    parseStylesheet(
+      `keimeno-format: 1\nparagraph-styles:\n  body: {}\npage-templates:\n${names.map((name) => `  ${name}: {}\n`).join('')}`,
+    ).stylesheet;
+  const layouts = {
+    fallback: 'page',
+    used: { page: 3 },
+    named: { page: 2 },
+    stays: { page: 'These documents use it.' },
+  };
+
+  it('adds a copy of the layout shown, and shows it once it is there', () => {
+    press(tools(), 'New…');
+    submit('Board report');
+    expect(send).toHaveBeenCalledWith({ type: 'add-layout', name: 'board-report', from: 'page' });
+    panel.show(entry('page-part', 'pages'), withLayouts(['page', 'board-report', 'plain']));
+    expect(picker()).toBe('board-report');
+    expect(tools().querySelector('form')).toBeNull();
+  });
+
+  it('asks the host for a Word template, and shows the layout that it made (B-527)', () => {
+    press(tools(), 'Import from Word…');
+    expect(send).toHaveBeenCalledWith({ type: 'import-cover' });
+    panel.setDocumentLayout('report');
+    panel.show(entry('page-part', 'pages'), withLayouts(['page', 'report']));
+    expect(picker()).toBe('report');
+    expect(root.querySelector('.layout-box')?.textContent).not.toContain('uses it.');
+  });
+
+  it('refuses a name that is taken, and one without a letter or digit', () => {
+    press(tools(), 'New…');
+    submit('plain');
+    expect(said()).toBe('There is a layout plain already.');
+    submit('!');
+    expect(said()).toBe('Write a name, such as letter or report.');
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('says what changes with a new name, and why the host refused it', () => {
+    panel.setLayouts(layouts);
+    press(tools(), 'Rename…');
+    expect(tools().querySelector('.hint')?.textContent).toBe(
+      '2 documents and the default in keimeno.yaml change with it. All files that change are saved.',
+    );
+    submit('letter');
+    expect(send).toHaveBeenCalledWith({ type: 'rename-layout', name: 'page', to: 'letter' });
+    panel.refused('a.k.md has changes that are not saved.');
+    expect(said()).toBe('a.k.md has changes that are not saved.');
+    submit('letter');
+    panel.show(entry('page-part', 'pages'), withLayouts(['letter', 'plain']));
+    expect(picker()).toBe('letter');
+  });
+
+  it('says why a layout stays, and asks before it removes one', () => {
+    panel.setLayouts(layouts);
+    press(tools(), 'Remove…');
+    expect(tools().querySelector('.hint')?.textContent).toBe('These documents use it.');
+    panel.choose('plain');
+    expect(tools().querySelector('.hint')).toBeNull();
+    expect(root.querySelector('.layout-box')?.textContent).toContain('No document uses it yet.');
+    press(tools(), 'Remove…');
+    expect(send).not.toHaveBeenCalled();
+    press(tools(), 'Remove');
+    expect(send).toHaveBeenCalledWith({ type: 'remove-layout', name: 'plain' });
+  });
+});

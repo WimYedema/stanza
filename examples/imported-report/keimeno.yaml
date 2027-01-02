@@ -12,3 +12,6 @@ metadata-fields:
   document-number:
     type: string
     label: 'Document number'
+# The made-up template has a made-up font, Example Sans, which the import keeps.
+checks:
+  font-not-with-word: off

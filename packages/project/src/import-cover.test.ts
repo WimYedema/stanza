@@ -2,7 +2,7 @@ import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { parseStylesheet } from '@stanza/format';
 import { buildProject } from './build.js';
-import { importCover } from './import-cover.js';
+import { coverTemplateName, importCover } from './import-cover.js';
 import { exampleProject, memoryStorage } from './memory-storage.testing.js';
 
 const options = { outDir: 'build', timestamp: new Date('2026-03-04T05:06:07Z') };
@@ -90,5 +90,15 @@ describe('importCover (ADR 0094)', () => {
     const imported = await importCover(storage, new Uint8Array([1, 2, 3]), { fileName: 'bad' });
     expect(imported.ok).toBe(false);
     expect(storage.texts.size).toBe(0);
+  });
+});
+
+describe('the name of an imported layout (B-527)', () => {
+  it('comes from the file name, and is one that is free', () => {
+    expect(coverTemplateName('Board Report')).toBe('board-report');
+    expect(coverTemplateName('Résumé 2026')).toBe('resume-2026');
+    expect(coverTemplateName('2026 report')).toBe('layout-2026-report');
+    expect(coverTemplateName('报告')).toBe('imported');
+    expect(coverTemplateName('a', new Set(['a', 'a-2']))).toBe('a-3');
   });
 });

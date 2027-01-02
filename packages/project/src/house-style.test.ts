@@ -14,6 +14,9 @@ metadata-fields:
   subtitle: { type: string, label: 'Subtitle' }
   version: { type: string, label: 'Version' }
   audience: { type: string, label: 'For' }
+# The fonts of the house style are free ones that do not come with Word; its stylesheet says so.
+checks:
+  font-not-with-word: off
 `;
 
 const DOCUMENT = `---

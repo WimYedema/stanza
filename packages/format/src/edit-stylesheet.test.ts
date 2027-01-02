@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { setProperty, unsetProperty, type YamlValue } from './edit-stylesheet.js';
+import {
+  copyPart,
+  renamePart,
+  setProperty,
+  unsetProperty,
+  type YamlValue,
+} from './edit-stylesheet.js';
 
 const OTHERS = [
   'heading-1',
@@ -309,5 +315,51 @@ describe('unsetProperty', () => {
   it('refuses a removal that would leave an invalid stylesheet', () => {
     const result = unsetProperty(sheet('  body: {}\n'), BODY);
     expect(result).toMatchObject({ ok: false, code: 'invalid-result' });
+  });
+});
+
+describe('a part with another name, and a copy (ADR 0217)', () => {
+  const WITH = `${sheet('  body: {}')}
+page-templates:
+  # For letters
+  page:
+    size: A4 # the paper
+
+    header:
+      left: '[](keimeno:title)'
+
+  plain: {}
+`;
+
+  it('gives a page template another name, and changes nothing else', () => {
+    const result = renamePart(WITH, ['page-templates', 'page'], 'letter');
+    expect(result).toEqual({ ok: true, text: WITH.replace('  page:\n', '  letter:\n') });
+  });
+
+  it('copies a page template with its comments, after it', () => {
+    const result = copyPart(WITH, ['page-templates', 'page'], 'report');
+    const part = `    size: A4 # the paper
+
+    header:
+      left: '[](keimeno:title)'
+`;
+    expect(result).toEqual({
+      ok: true,
+      text: WITH.replace(`  page:\n${part}\n`, `  page:\n${part}\n  report:\n${part}\n`),
+    });
+  });
+
+  it('copies the last one, also one without a line end', () => {
+    const result = copyPart(WITH.trimEnd(), ['page-templates', 'plain'], 'bare');
+    expect(result).toEqual({ ok: true, text: `${WITH.trimEnd()}\n\n  bare: {}` });
+  });
+
+  it('refuses a name that is taken, and a template that is not there', () => {
+    expect(renamePart(WITH, ['page-templates', 'page'], 'plain')).toMatchObject({
+      ok: false,
+      message: 'There is a "plain" already.',
+    });
+    expect(copyPart(WITH, ['page-templates', 'page'], 'plain')).toMatchObject({ ok: false });
+    expect(renamePart(WITH, ['page-templates', 'other'], 'new')).toMatchObject({ ok: false });
   });
 });

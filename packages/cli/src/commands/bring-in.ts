@@ -52,7 +52,8 @@ export async function importCoverCommand(
     ...(values.name !== undefined ? { name: values.name } : {}),
   });
   if (!imported.ok) {
-    io.stderr(`stanza: ${imported.message}\n`);
+    const how = imported.nameTaken === true ? ' --name sets it.' : '';
+    io.stderr(`stanza: ${imported.message}${how}\n`);
     return 2;
   }
   io.stdout(`Imported the cover of ${file} as the page template "${imported.template}".\n`);

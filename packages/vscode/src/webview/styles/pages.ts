@@ -8,6 +8,7 @@ import {
 } from '@stanza/core';
 import { slotSource } from '@stanza/format';
 import type {
+  LayoutsView,
   NewProperty,
   ProjectProperties,
   StylesWebviewMessage,
@@ -21,6 +22,7 @@ import { measures, parseMeasure } from './measure.js';
 import { createBandGridEditor, type BandGridEditor } from './grid.js';
 import { el, option, putCaret, simpleRow as row, simpleSection as section } from '../shared/dom.js';
 import type { Entry, PagePart } from './families.js';
+import { createLayoutTools } from './layout-tools.js';
 import { createValueField, type PageValues } from './value-field.js';
 import { numberFrom } from '../shared/style-properties.js';
 
@@ -50,13 +52,15 @@ export interface PagePanel {
    */
   show(entry: Entry | undefined, stylesheet: Stylesheet, checks?: readonly Diagnostic[]): boolean;
   /** The layout of the document the style editor was opened from, which it starts on. */
-  setDocumentLayout(name: string, document: string): void;
+  setDocumentLayout(name: string, document?: string): void;
   /** Chooses a layout to show, such as one a token is used in (ADR 0107). */
   choose(name: string): void;
   /** A change was refused: says why, and shows the stylesheet as it is. */
   refused(message: string): void;
   /** The properties that the project declares, for the texts of the pages (ADR 0206). */
   setProperties(properties: ProjectProperties): void;
+  /** Which documents use which layout (ADR 0217). */
+  setLayouts(layouts: LayoutsView): void;
   /** The images of the project as data URLs by path, to choose from and to show. */
   setImages(images: ReadonlyMap<string, string>): void;
 }
@@ -139,6 +143,8 @@ export function createPagePanel({ root, send: post, preview }: PagePanelOptions)
     { readonly name: string; readonly part: PagePart; readonly stylesheet: Stylesheet } | undefined;
   /** The layout chosen in the panel, and that of the document the editor was opened from. */
   let chosen: string | undefined;
+  /** Which documents use which layout, once the host has read the project (ADR 0217). */
+  let layouts: LayoutsView | undefined;
   let fromDocument: { readonly name: string; readonly document: string } | undefined;
 
   /** The layout to show: the one chosen, or the document's, or the default, or the first. */
@@ -158,7 +164,14 @@ export function createPagePanel({ root, send: post, preview }: PagePanelOptions)
   const layoutName = el('span', 'layout-name');
   const layoutNote = el('p', 'hint');
   const layoutBox = el('div', 'layout-box');
-  layoutBox.append(row('Layout', layout, layoutName), layoutNote);
+  const tools = createLayoutTools({
+    send: post,
+    made: (name) => {
+      chosen = name;
+      if (current !== undefined) show(current.part, current.stylesheet);
+    },
+  });
+  layoutBox.append(row('Layout', layout, layoutName), layoutNote, tools.element);
   let checks: readonly Diagnostic[] = [];
   const ownChecks = checksBox();
   const updates: ((template: PageTemplate, stylesheet: Stylesheet) => void)[] = [];
@@ -365,14 +378,25 @@ export function createPagePanel({ root, send: post, preview }: PagePanelOptions)
   function drawLayouts(stylesheet: Stylesheet, name: string): void {
     const names = [...stylesheet.pageTemplates.keys()] as string[];
     const label = (each: string): string =>
-      each === DEFAULT_PAGE_TEMPLATE_NAME ? `${each} (default)` : each;
+      each === (layouts?.fallback ?? DEFAULT_PAGE_TEMPLATE_NAME) ? `${each} (default)` : each;
     layout.replaceChildren(...names.map((each) => option(each, label(each))));
     layout.value = name;
     layout.hidden = names.length < 2;
     layoutName.textContent = names.length < 2 ? label(name) : '';
+    const count = layouts?.used[name] ?? 0;
     layoutNote.textContent = [
       'These settings shape every document that uses this layout.',
-      ...(fromDocument?.name === name ? [`${fromDocument.document} uses it.`] : []),
+      ...(layouts !== undefined && count === 0
+        ? ['No document uses it yet.']
+        : fromDocument?.name === name
+          ? [
+              count > 1
+                ? `${String(count)} documents use it, also ${fromDocument.document}.`
+                : `${fromDocument.document} uses it.`,
+            ]
+          : count > 0
+            ? [count === 1 ? '1 document uses it.' : `${String(count)} documents use it.`]
+            : []),
     ].join(' ');
   }
 
@@ -381,6 +405,9 @@ export function createPagePanel({ root, send: post, preview }: PagePanelOptions)
     if (name === undefined) return;
     current = { name, part, stylesheet };
     drawLayouts(stylesheet, name);
+    tools.update(stylesheet, name);
+    // A new layout that was just made is shown at once, by the call that chose it.
+    if (current.name !== name) return;
     for (const body of bodySections) body.hidden = part !== 'pages';
     covers.element.hidden = part !== 'title';
     update();
@@ -419,8 +446,11 @@ export function createPagePanel({ root, send: post, preview }: PagePanelOptions)
       return true;
     },
     setDocumentLayout(name, document) {
-      fromDocument = { name, document };
-      chosen = undefined;
+      if (document === undefined) chosen = name;
+      else {
+        fromDocument = { name, document };
+        chosen = undefined;
+      }
       if (current !== undefined) show(current.part, current.stylesheet);
     },
     choose(name) {
@@ -432,9 +462,14 @@ export function createPagePanel({ root, send: post, preview }: PagePanelOptions)
       known = properties;
       if (current !== undefined) update();
     },
+    setLayouts(view) {
+      layouts = view;
+      tools.setLayouts(view);
+      if (current !== undefined) drawLayouts(current.stylesheet, current.name);
+    },
     refused(message) {
       known = given;
-      status.textContent = message;
+      status.textContent = tools.refused(message) ? '' : message;
       update();
       refuseCover(covers, message);
       for (const band of BANDS) bandGrids[band].reset();

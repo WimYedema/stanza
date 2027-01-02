@@ -240,6 +240,8 @@ const CODES = {
   'header-row-like-rows': check('warning'),
   'list-levels-alike': check('warning'),
   'code-not-monospace': check('warning'),
+  // The first font of a token is not one that comes with Word (B-339).
+  'font-not-with-word': check('warning'),
   'heading-space-reversed': check('warning'),
   'heading-not-kept': check('warning'),
   'page-break-before-style': check('warning'),

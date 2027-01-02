@@ -8,6 +8,8 @@ export { assignMissingIdsInText, type AssignIdsInTextResult } from './assign-ids
 export { formatAnnotation, parseAnnotation, type Annotation } from './annotation.js';
 export { DEFAULT_VARIANTS, declareVariant, type DeclareVariantResult } from './declare-variant.js';
 export {
+  copyPart,
+  renamePart,
   setBlock,
   setProperty,
   unsetProperty,
@@ -39,6 +41,7 @@ export {
   FORMAT_VERSION,
   PROJECT_FORMAT_VERSION,
   STYLESHEET_FORMAT_VERSION,
+  renameFrontMatterValue,
 } from './front-matter.js';
 export { NEWER_FORMAT_CODE, newerFormatIn, newerFormatMessage } from './newer-format.js';
 export {

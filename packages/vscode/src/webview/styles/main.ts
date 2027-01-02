@@ -24,6 +24,7 @@ import { showRefused } from '../shared/views.js';
 import { createAddForm } from './add.js';
 import { createCoverPreview } from './cover-preview.js';
 import { PAGE_PARTS, paragraphFamily, type Entry, type PagePart } from './families.js';
+import { importButton } from './layout-tools.js';
 import { createPagePanel } from './pages.js';
 import { createPanel } from './panel.js';
 import { createSamples } from './samples.js';
@@ -399,7 +400,7 @@ function inspect(): void {
       : undefined,
   );
   const token = view === 'theme' ? tokens.selected() : undefined;
-  const shownTheme = theme.show(token, view === 'theme' ? 'theme' : 'paragraphs', latest);
+  const shownTheme = theme.show(token, view === 'theme' ? 'theme' : 'paragraphs', latest, looks);
   const layoutEntry: Entry | undefined =
     view === 'layout' && latest.pageTemplates.size > 0
       ? {
@@ -420,6 +421,14 @@ function inspect(): void {
         : inGrid
           ? 'Select a cell to see the mark in that style.'
           : 'Select a style to see and change it.';
+  if (view === 'layout') {
+    empty.append(
+      el('br'),
+      importButton(() => {
+        send({ type: 'import-cover' });
+      }),
+    );
+  }
 }
 
 function showView(view: ViewId): void {
@@ -477,7 +486,7 @@ function refuse(title: string, reasons: readonly Reason[]): void {
 
 /**
  * The warnings of the stylesheet on the problems line, each a link to its style (B-383) or its
- * page template (B-480); the inspector of either shows its own.
+ * page template (B-480) or its font (B-339); the inspector of each shows its own.
  */
 function showLooks(): void {
   problems.hidden = looks.length === 0;
@@ -486,9 +495,13 @@ function showLooks(): void {
     return;
   }
   const links = looks.map((diagnostic) => {
-    const [section, name] = (diagnostic.path ?? '').split('.');
+    const [section, name, token] = (diagnostic.path ?? '').split('.');
     const kind = section?.replace(/s$/, '');
-    const link = el('button', 'problem-link', `${name ?? ''}: ${diagnostic.message}`);
+    const link = el(
+      'button',
+      'problem-link',
+      `${token !== undefined && section === 'tokens' ? token : (name ?? '')}: ${diagnostic.message}`,
+    );
     link.type = 'button';
     link.title = diagnostic.code;
     if (isStyleKind(kind) && name !== undefined) {
@@ -504,6 +517,11 @@ function showLooks(): void {
         pages.choose(name);
         showView('layout');
         if (latest !== undefined) drawParts(latest);
+      });
+    } else if (section === 'tokens' && name === 'fonts' && token !== undefined) {
+      link.addEventListener('click', () => {
+        showView('theme');
+        tokens.select('font', token);
       });
     } else link.disabled = true;
     return link;
@@ -616,6 +634,9 @@ function handle(message: StylesHostMessage): void {
       return;
     case 'properties':
       pages.setProperties(message.properties);
+      return;
+    case 'layouts':
+      pages.setLayouts(message.layouts);
       return;
     case 'images':
       pages.setImages(new Map(Object.entries(message.images)));
