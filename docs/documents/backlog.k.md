@@ -254,6 +254,7 @@ Design: an author opens a folder with a project of an older version, and its doc
 - size: L
 - depends-on: B-561
 - release: 0.9.0
+- done: 2027-01-02
 
 The one description of the format (ADR 0208), itself a Keimeno document, for someone who writes a file by hand or a tool that reads it. It covers the files of a project, the front matter, the blocks, annotations and IDs, references, data and views, the stylesheet, the canonical form and the format numbers. It takes over what is now in ADR 0001 and those that refine it, and in the instructions for coding agents.
 

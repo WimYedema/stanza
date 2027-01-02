@@ -1,6 +1,6 @@
 # @stanza/format
 
-Text adapter: the Markdown dialect and the YAML files, to and from `core` types. Depends on `markdown-it` and `yaml`.
+Text adapter: the Keimeno format, which is a Markdown dialect and YAML files, to and from `core` types. The format is described in `docs/documents/keimeno-format.k.md`, whose examples and keys `packages/project/src/format-description.test.ts` checks: a new key, fence or mark goes into it too. Depends on `markdown-it` and `yaml`.
 
 - Documents: `parse.ts` (to the model, with diagnostics; `blockStartLines` gives the line of each block), `adopt.ts` (an ordinary Markdown file as a document, with a report), `serialize.ts` (canonical form), `annotation.ts` (`{...}` attributes), `front-matter.ts`, `check.ts` (is a text canonical), `assign-ids.ts` (IDs in text).
 - Project and stylesheet files: `project.ts`, `stylesheet.ts` (styles, tokens), `stylesheet-pages.ts` (page templates, header/footer slots, cover), `yaml-decode.ts`.
