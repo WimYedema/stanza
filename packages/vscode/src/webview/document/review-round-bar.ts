@@ -209,6 +209,24 @@ export function createReviewRoundBar(send: (message: WebviewMessage) => void): R
       label !== 'Open in SharePoint',
     );
 
+  /** That the browser cannot comment on a protected file, and the way out (B-523). */
+  const desktopOnly = (place: ReviewPlaceView): HTMLElement[] =>
+    place.protected === true
+      ? [
+          text(
+            'Reviewers need Word on their computer: this project protects its Word files, and the browser cannot comment on those. ',
+            action(
+              'Allow comments in the browser…',
+              'Says first what it changes',
+              () => {
+                ask('allow-browser');
+              },
+              true,
+            ),
+          ),
+        ]
+      : [];
+
   /** What to do next, where that is not plain from the buttons. */
   function nextStep({ status: at, place }: NonNullable<typeof last>): HTMLElement[] {
     const help = action(
@@ -232,11 +250,14 @@ export function createReviewRoundBar(send: (message: WebviewMessage) => void): R
     }
     if (place.folder === undefined) {
       const comes = text(
-        'Reviewers comment in Word, on their computer or in the browser. Their comments come back here, beside your text.',
+        place.protected === true
+          ? 'Reviewers comment in Word. Their comments come back here, beside your text.'
+          : 'Reviewers comment in Word, on their computer or in the browser. Their comments come back here, beside your text.',
       );
       return place.link === undefined
         ? [
             comes,
+            ...desktopOnly(place),
             text(
               'Stanza puts the Word file in a review folder, the same one for every document of this project. Choose a folder that OneDrive syncs with SharePoint, or any other folder you share.',
             ),
@@ -244,6 +265,7 @@ export function createReviewRoundBar(send: (message: WebviewMessage) => void): R
           ]
         : [
             comes,
+            ...desktopOnly(place),
             text(
               'This project is reviewed in ',
               openLink('a SharePoint folder'),
@@ -271,6 +293,7 @@ export function createReviewRoundBar(send: (message: WebviewMessage) => void): R
             )
           : openLink('Open in SharePoint'),
       ),
+      ...desktopOnly(place),
     ];
   }
   const render = (): void => {

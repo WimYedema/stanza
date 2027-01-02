@@ -17,6 +17,8 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ ...change, before: 'x'.repeat(MAX_TEXT_LENGTH + 1) }),
     ).toBeUndefined();
     expect(parseWebviewMessage({ type: 'open-project' })).toEqual({ type: 'open-project' });
+    const project = { type: 'open-project', setting: 'authors' };
+    expect(parseWebviewMessage(project)).toEqual(project);
     expect(parseWebviewMessage({ type: 'pick-figure-image', purpose: 'replace' })).toEqual({
       type: 'pick-figure-image',
       purpose: 'replace',
@@ -659,6 +661,7 @@ describe('the messages of review threads (ADR 0086)', () => {
       folder: 'Review',
       file: 'one.docx',
       link: 'https://example.com/r',
+      protected: true,
     };
     expect(parseHostMessage(placed)).toEqual(placed);
     const list = {

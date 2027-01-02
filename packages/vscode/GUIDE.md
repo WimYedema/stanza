@@ -33,6 +33,7 @@ When a colleague uses something that your version of Stanza does not know yet, t
 | Stanza: Get Comments of All Documents |                     |
 | Stanza: Edit Styles                |                        |
 | Stanza: Open Data Editor           |                        |
+| Stanza: Project Settings           |                        |
 | Stanza: Export DOCX                | top bar                |
 | Stanza: Format                     |                        |
 | Stanza: Assign IDs                 |                        |
@@ -79,13 +80,25 @@ Use the **Link** button with `jira://PROJ-123`. The Markdown keeps `[ticket](jir
 
 Scheme names are lowercase and may not be built-in schemes. Templates must be HTTP(S), without credentials, with exactly one `{id}` after the host. Unknown schemes and missing IDs appear in Problems and block export. Pasted links with an unsupported destination keep their text and lose the link, with a notice.
 
+## Project settings
+
+**Stanza: Project Settings** shows the settings of the project in a form. It is also in the menu of a project in the Stanza view, and it is the view **Project** of the data editor.
+
+- **Project**: the title and the stylesheet.
+- **For every document**: the authors, the classification and the page layout that a document has when it has none of its own.
+- **Review**: the SharePoint link of the review folder, and whether reviewers can comment in the browser.
+- **Properties of every document**: what can be filled in for each document, such as a department, and whether it is required.
+- **Link shortcuts**: short links to another system, such as `jira://PROJ-123`.
+
+A text is written when you leave its field, and a choice at once. Empty a field to remove the setting. Another stylesheet, a property and a link shortcut are first shown in the inspector with what the change does: the documents that would no longer fit are listed, and nothing is written until you choose **Keep the change**. A property that gets another name or is removed stays as it was in the documents. Ctrl+S saves the project file.
+
 ## Document properties
 
 Click the grey desk around the page, the cover, the title block, a header or a footer to show the properties of the document in the inspector's **Properties** tab. **Document: ›** at the top of that tab, and the first level of the path bar under the top bar, do the same. The properties are part of the editor, not of the printed document.
 
 Edit title, authors, classification, page template and custom properties. The panel shows which values are set in the document, which are inherited from `keimeno.yaml` (with **Override** and **Use project default**), and which known fields are not set yet. Showing defaults never writes them.
 
-Custom properties are plain text (also multiline) or lists of text. Values are never reinterpreted: `0012` and `true` stay text. **Open project metadata definition** opens `keimeno.yaml`.
+Custom properties are plain text (also multiline) or lists of text. Values are never reinterpreted: `0012` and `true` stay text. **Project settings…** opens the settings of the project, and **Change for the project…** beside a value that the project gives opens them at that value.
 
 **Apply** makes one undoable edit; **Cancel** discards the draft. Save as usual to keep the change. If the document changes on disk while you have a draft, you are asked to reload or cancel rather than overwrite the newer version.
 
@@ -131,4 +144,4 @@ On the command line, `stanza review send <document> <folder>` sends a document, 
 
 The inspector's **Review** tab shows the comments of every review of a document. The open ones are numbered in the order of the text, with the same numbers on markers in the right margin of the page. Click a marker to open its thread in the tab and highlight the passage; put the cursor in a highlighted passage to select its thread. **Resolve** and **Reopen** change only the status line in the review document and save it; when the review document has unsaved changes of its own, Stanza asks first. **Open review** goes to the thread in the review document. A comment whose text was rewritten or whose block is gone is listed under **Text gone**: select the passage it is about and use **Reattach to selection**, which writes the new place into the review document. Changes that reviewers made in Word are listed, never applied, and resolved comments are folded under a count.
 
-Exported documents are open: reviewers can comment in Word on the desktop and in Word for the web, and can change the text. **Get comments** lists the changes they make to the text and never applies them. If all your reviewers use Word on the desktop and should only comment, set `review-protection: comments` in `keimeno.yaml` (or build with `stanza build --protection comments`). Word for the web cannot comment on a document that is protected in this way.
+Exported documents are open: reviewers can comment in Word on the desktop and in Word for the web, and can change the text. **Get comments** lists the changes they make to the text and never applies them. If all your reviewers use Word on the desktop and should only comment, set `review-protection: comments` in `keimeno.yaml` (or build with `stanza build --protection comments`). Word for the web cannot comment on a document that is protected in this way; the **Review** tab says so when you send one, and **Allow comments in the browser…** there takes the protection away.

@@ -5,6 +5,7 @@ import { FakeUri, fromWebview, world } from './vscode-fake.testing.js';
 import {
   CANONICAL,
   DOCUMENT,
+  PROJECT,
   files,
   open,
   settled,
@@ -137,5 +138,27 @@ describe('the review round (ADR 0088)', () => {
     await settled(() => {
       expect(lists().at(-1)?.documents).toEqual([]);
     });
+  });
+
+  it('takes the protection away when the author allows comments in the browser', async () => {
+    const project = `${PROJECT}review-protection: comments # desktop\n`;
+    open(CANONICAL, '\n', files({ '/w/p/keimeno.yaml': project }));
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(rounds().at(-1)?.protected).toBe(true);
+    });
+    const text = (): string | undefined => world.files.get('/w/p/keimeno.yaml');
+    world.warningChoice = undefined;
+    fromWebview({ type: 'review-action', action: 'allow-browser' });
+    await settled(() => {
+      expect(world.warnings).toEqual(['Allow comments in the browser?']);
+    });
+    expect(text()).toBe(project);
+    world.warningChoice = 'Allow';
+    fromWebview({ type: 'review-action', action: 'allow-browser' });
+    await settled(() => {
+      expect(text()).toBe(project.replace('comments #', 'none #'));
+    });
+    expect(world.errors).toEqual([]);
   });
 });

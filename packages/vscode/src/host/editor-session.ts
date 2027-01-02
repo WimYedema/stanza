@@ -38,7 +38,7 @@ import { recordsViews } from './records-views.js';
 import { declareVariantInProject, parseFix, type StylesheetSaves } from './declare-variant.js';
 import { FIX_REFERENCE_PATH_COMMAND } from './quick-fix.js';
 import { EDIT_STYLES_COMMAND } from './edit-styles-command.js';
-import { OPEN_DATA_EDITOR_COMMAND } from './open-data-command.js';
+import { OPEN_DATA_EDITOR_COMMAND, PROJECT_SETTINGS_COMMAND } from './open-data-command.js';
 import { EXPORT_DOCX_COMMAND } from './export-docx-command.js';
 import type { ZoomShown } from './zoom-status.js';
 import { lineEdit } from './line-diff.js';
@@ -351,10 +351,11 @@ export class EditorSession {
         if (this.root === undefined) {
           await vscode.window.showErrorMessage('Stanza: the metadata project was not found.');
         } else {
-          await vscode.commands.executeCommand(
-            'vscode.open',
-            vscode.Uri.joinPath(this.root, 'keimeno.yaml'),
-          );
+          // The data editor offers Back to document (ADR 0215).
+          await vscode.commands.executeCommand(PROJECT_SETTINGS_COMMAND, {
+            ...(message.setting !== undefined ? { setting: message.setting } : {}),
+            from: this.document.uri.toString(),
+          });
         }
         return;
       case 'format': {

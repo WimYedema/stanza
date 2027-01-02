@@ -21,6 +21,7 @@ import {
   shownOrder,
   type TypesActions,
 } from './types-view.js';
+import { EMPTY_PROJECT } from './project-view.testing.js';
 
 const NOTE: DocumentTypeView = {
   name: 'note',
@@ -75,6 +76,7 @@ const MODEL: DataModel = {
   documentTypes: [NOTE, { ...NOTE, name: 'memo', sections: [], documents: 0 }],
   documentTypeNames: ['note', 'memo'],
   cellStyles: [],
+  project: EMPTY_PROJECT,
   problemCount: { shown: 0, accepted: 0 },
 };
 

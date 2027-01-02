@@ -34,12 +34,14 @@ import {
   type SectionChange,
   type SourcePlace,
 } from '../shared/data-protocol.js';
+import type { ProjectChange } from '../shared/project-settings.js';
 import { buildDataHtml } from './data-html.js';
 import { dataChangeCount, dataModel, placedViews, recordSets } from './data-model.js';
 import { moveInDocument } from './record-moves.js';
 import { fieldEffect, fieldSteps } from './field-change.js';
 import { lineEdit } from './line-diff.js';
 import { sectionEffect, sectionSteps } from './section-change.js';
+import { projectEffect, projectSteps, reasonAtField, stylesheetsOf } from './project-settings.js';
 import { changedFiles, readProjectFiles } from './record-setup.js';
 import { findRoot, storageOf, uriInProject } from './project-files.js';
 import { normalized } from './review.js';
@@ -97,11 +99,14 @@ function request<T>(map: Map<string, T>, uri: vscode.Uri, value: T): void {
  * file that has no changes of its own.
  */
 export async function saveActiveDataEditor(): Promise<void> {
-  await vscode.commands.executeCommand('workbench.action.files.save');
   const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-  if (input instanceof vscode.TabInputCustom && input.viewType === DataEditorProvider.viewType) {
-    await sessions.get(input.uri.toString())?.saveDataFiles();
-  }
+  const session =
+    input instanceof vscode.TabInputCustom && input.viewType === DataEditorProvider.viewType
+      ? sessions.get(input.uri.toString())
+      : undefined;
+  await session?.settled();
+  await vscode.commands.executeCommand('workbench.action.files.save');
+  await session?.saveDataFiles();
 }
 
 /** Asks the data editor of a project file to show a set or a record type (ADR 0114). */
@@ -238,6 +243,16 @@ class DataSession {
     return vscode.workspace.textDocuments.flatMap((document) => {
       const file = this.changedFiles.get(document.uri.toString());
       return file !== undefined && document.isDirty ? [{ document, file }] : [];
+    });
+  }
+
+  /** Waits for the changes that the page sent before now, such as that of the field being left. */
+  settled(): Promise<void> {
+    return new Promise((resolve) => {
+      this.enqueue(() => {
+        resolve();
+        return Promise.resolve();
+      });
     });
   }
 
@@ -395,7 +410,8 @@ class DataSession {
       });
       return;
     }
-    await this.post({ type: 'model', model: dataModel(project, project.settings) });
+    const stylesheets = await stylesheetsOf(this.storage(root), project.settings.stylesheet);
+    await this.post({ type: 'model', model: dataModel(project, project.settings, stylesheets) });
   }
 
   private async sendChanges(): Promise<void> {
@@ -553,6 +569,15 @@ class DataSession {
       case 'change-section':
         if (this.accepted) await this.changeSection(message);
         return;
+      case 'preview-project':
+        if (this.accepted) await this.previewProject(message.request, message.change);
+        return;
+      case 'change-project':
+        if (this.accepted) await this.changeProject(message.change);
+        return;
+      case 'edit-styles':
+        await vscode.commands.executeCommand('stanza.editStyles');
+        return;
       case undefined:
         return;
     }
@@ -709,6 +734,40 @@ class DataSession {
     await this.editSteps(sectionSteps(type, change.index, change.change));
   }
 
+  /**
+   * Tells the page what a change of the project would do to the documents, before it is kept (ADR
+   * 0215): the project is loaded again with the change, and its problems are compared.
+   */
+  private async previewProject(request: number, change: ProjectChange): Promise<void> {
+    const root = await findRoot(this.document.uri);
+    if (root === undefined) return;
+    const edit = editProjectFiles(await this.files(), projectSteps(change));
+    const storage = this.storage(root);
+    const effect = edit.ok
+      ? projectEffect(
+          await loadProject(storage),
+          await loadProject({
+            ...storage,
+            readText: (path) =>
+              path === PROJECT_FILE ? Promise.resolve(edit.project) : storage.readText(path),
+          }),
+        )
+      : { breaks: [], fits: [], refused: reasonAtField(edit.message) };
+    await this.post({ type: 'project-effect', request, effect });
+  }
+
+  /** Writes a change of the project; a setting that is refused says so at its field. */
+  private async changeProject(change: ProjectChange): Promise<void> {
+    const refused = await this.editSteps(projectSteps(change), change.kind !== 'setting');
+    if (refused !== undefined && change.kind === 'setting') {
+      await this.post({
+        type: 'setting-refused',
+        setting: change.setting,
+        message: reasonAtField(refused),
+      });
+    }
+  }
+
   private recordType(name: string) {
     return this.project?.settings?.recordTypes?.find((each) => each.name === name);
   }
@@ -829,21 +888,20 @@ class DataSession {
   /**
    * Makes the steps in the files they are about (ADR 0151): the project file in this editor, and a
    * type file of its own through VS Code, where it waits to be saved with the project file, as a
-   * data file does. Only the lines that differ change. A refusal is told to the page.
+   * data file does. Only the lines that differ change. A refusal is given back, and told to the page
+   * unless the caller does that.
    */
-  private async editSteps(steps: readonly DataStep[]): Promise<void> {
+  private async editSteps(steps: readonly DataStep[], tell = true): Promise<string | undefined> {
+    const refused = async (message: string): Promise<string> => {
+      if (tell) await this.post({ type: 'edit-refused', message });
+      return message;
+    };
     const root = await findRoot(this.document.uri);
-    if (root === undefined) return;
+    if (root === undefined) return undefined;
     const files = await this.files();
     const result = editProjectFiles(files, steps);
-    if (!result.ok) {
-      await this.post({ type: 'edit-refused', message: result.message });
-      return;
-    }
-    if (result.created.size > 0) {
-      await this.post({ type: 'edit-refused', message: 'The data editor makes no record types.' });
-      return;
-    }
+    if (!result.ok) return refused(result.message);
+    if (result.created.size > 0) return refused('The data editor makes no record types.');
     for (const file of changedFiles(files, result)) {
       const uri = file.path === PROJECT_FILE ? this.document.uri : uriInProject(root, file.path);
       const change = lineEdit(file.before ?? '', file.after);
@@ -865,12 +923,9 @@ class DataSession {
         change.text,
       );
       if (!(await vscode.workspace.applyEdit(workspaceEdit))) {
-        await this.post({
-          type: 'edit-refused',
-          message: `The edit of ${file.path} was not applied.`,
-        });
-        return;
+        return refused(`The edit of ${file.path} was not applied.`);
       }
     }
+    return undefined;
   }
 }

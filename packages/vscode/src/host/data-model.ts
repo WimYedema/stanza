@@ -7,7 +7,6 @@ import {
   fieldCounts,
   headingKeyField,
   inlineText,
-  metadataRecordType,
   newDocumentFileName,
   nextDocumentKey,
   nextInSequence,
@@ -37,6 +36,7 @@ import {
   type LoadedProject,
   type SetProblem,
 } from '@stanza/project';
+import { projectView } from './project-settings.js';
 import type {
   BlockUse,
   CellStyleView,
@@ -396,7 +396,12 @@ export function cellStyleViews(stylesheet: Stylesheet | undefined): CellStyleVie
   });
 }
 
-export function dataModel(project: LoadedProject, settings: ProjectSettings): DataModel {
+export function dataModel(
+  project: LoadedProject,
+  settings: ProjectSettings,
+  /** The stylesheets that the project can use (ADR 0215). */
+  stylesheets: readonly string[] = [settings.stylesheet],
+): DataModel {
   const placed = placedViews(project);
   const views = viewUses(placed);
 
@@ -587,9 +592,7 @@ export function dataModel(project: LoadedProject, settings: ProjectSettings): Da
     documentTypes,
     documentTypeNames: documentTypes.map((type) => type.name),
     cellStyles: cellStyleViews(project.stylesheet),
-    ...(settings.fields !== undefined && settings.fields.size > 0
-      ? { everyDocument: typeView(metadataRecordType(settings.fields)) }
-      : {}),
+    project: projectView(project, settings, stylesheets),
     problemCount: {
       shown: problems.filter((problem) => problem.state === 'shown').length,
       accepted: problems.filter((problem) => problem.state === 'accepted').length,
@@ -731,21 +734,34 @@ export function dataChangeCount(saved: string, current: string): number {
   const differ = (a: ReadonlyMap<string, string>, b: ReadonlyMap<string, string>): number =>
     [...new Set([...a.keys(), ...b.keys()])].filter((key) => a.get(key) !== b.get(key)).length;
   const checks = (settings: ProjectSettings) => new Map<string, string>(settings.checks ?? []);
-  const rest = (settings: ProjectSettings) =>
-    JSON.stringify({
-      ...settings,
-      recordTypes: undefined,
-      documentTypes: undefined,
-      data: undefined,
-      checks: undefined,
-      fields: settings.fields === undefined ? undefined : [...settings.fields],
-    });
+  // Each setting of the view Project (ADR 0215), property and link on its own.
+  const values = (settings: ProjectSettings) =>
+    new Map(
+      Object.entries({
+        ...settings,
+        ...settings.defaults,
+        defaults: undefined,
+        recordTypes: undefined,
+        documentTypes: undefined,
+        data: undefined,
+        checks: undefined,
+        fields: undefined,
+        linkSchemes: undefined,
+      }).flatMap(([name, value]): [string, string][] =>
+        value === undefined ? [] : [[name, JSON.stringify(value)]],
+      ),
+    );
+  const properties = (settings: ProjectSettings) =>
+    new Map([...(settings.fields ?? [])].map(([name, field]) => [name, JSON.stringify(field)]));
+  const links = (settings: ProjectSettings) => new Map(Object.entries(settings.linkSchemes ?? {}));
   const count =
     differ(named(before.recordTypes), named(after.recordTypes)) +
     differ(named(before.documentTypes), named(after.documentTypes)) +
     differ(named(before.data), named(after.data)) +
     differ(checks(before), checks(after)) +
-    (rest(before) === rest(after) ? 0 : 1);
+    differ(values(before), values(after)) +
+    differ(properties(before), properties(after)) +
+    differ(links(before), links(after));
   // A change of comments or layout alone is still a change of the file.
   return Math.max(1, count);
 }

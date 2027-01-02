@@ -109,6 +109,10 @@
         "title": "Stanza: Open Data Editor"
       },
       {
+        "command": "stanza.projectSettings",
+        "title": "Stanza: Project Settings"
+      },
+      {
         "command": "stanza.saveData",
         "title": "Stanza: Save Project File and Data Files"
       },
@@ -361,6 +365,11 @@
           "command": "stanza.initializeDocumentList",
           "when": "view == stanza.outline && viewItem == stanzaProject",
           "group": "stanza@1"
+        },
+        {
+          "command": "stanza.projectSettings",
+          "when": "view == stanza.outline && viewItem == stanzaProject",
+          "group": "stanza@2"
         },
         {
           "command": "stanza.moveDocumentUp",

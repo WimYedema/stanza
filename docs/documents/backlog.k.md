@@ -467,8 +467,13 @@ From a study of the style editor on 01-01-2027, asked by the product owner.
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 An author can push a document to a SharePoint folder from the Review tab, but Word for the web cannot comment on it until `review-protection: none` is written in `keimeno.yaml` by hand (ADR 0085). Offer the choice where the author pushes, in words that say what it does: reviewers can comment in the browser, and can then also change the text. The project keeps the choice, so that a save and a build follow it too.
+
+With ADR 0210 (B-538) a project without the setting can be commented on in the browser, so the choice only matters for a project that has `review-protection: comments`.
+
+Design: in the Review tab of such a project, before the first time and beside "Next: share the file", a line says that reviewers need Word on their computer, since the project protects its Word files and the browser cannot comment on those. "Allow comments in the browser…" under it asks first: reviewers can then also change the text, which Stanza lists and never applies; it is saved in `keimeno.yaml` and holds for every document; files that were sent before change when they are sent again. The choice the other way is in the form of B-528.
 
 <!-- keimeno: #j3xmx53v4y -->
 ### B-524: Set the column widths of a table in the editor
@@ -509,8 +514,11 @@ The style editor changes the page templates that a stylesheet has, but cannot ad
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
 Edit in a form what is now only written in `keimeno.yaml`: the title of the project, its stylesheet, the default authors, classification and page layout, the declared document properties (`metadata-fields`) and the link schemes. A change keeps the comments and the layout of the file and can be undone, as in the data editor. The design says where the form is and how it is found from a document. The setting of B-523 is shown there too.
+
+Design: `design-project-settings`, with ADR 0215, agreed on 02-01-2027.
 
 <!-- keimeno: #nj5fwy2jfy -->
 ### B-529: Set the levels of checks, and suppress a check where it is found

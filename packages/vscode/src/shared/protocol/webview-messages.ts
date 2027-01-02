@@ -4,6 +4,7 @@
  */
 import { BASE64, MAX_NAME_LENGTH, NODE_ID, isRecord } from './checks.js';
 import { parseFieldType, type FieldDraft } from '../data-protocol.js';
+import { parseProjectSetting, type ProjectSettingId } from '../project-settings.js';
 import {
   type ReviewAction,
   type ThreadPlaceView,
@@ -75,7 +76,8 @@ export type WebviewMessage =
   /** Undo or Redo in VS Code, pressed when an edit was still to be sent, which goes before it (B-509). */
   | { readonly type: 'history'; readonly step: 'undo' | 'redo' }
   | { readonly type: 'metadata-change'; readonly before: string; readonly text: string }
-  | { readonly type: 'open-project' }
+  /** Opens the settings of the project (ADR 0215), at one of them. */
+  | { readonly type: 'open-project'; readonly setting?: ProjectSettingId }
   /** Follow an in-project reference to its target. */
   | { readonly type: 'follow-reference'; readonly target: string }
   /** Opens where a record that a view shows is (ADR 0111). */
@@ -288,11 +290,14 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
     case 'ready':
     case 'format':
     case 'open-as-text':
-    case 'open-project':
     case 'review-pull':
     case 'open-review-folder':
     case 'export-docx':
       return { type: value['type'] };
+    case 'open-project': {
+      const setting = parseProjectSetting(value['setting']);
+      return { type: 'open-project', ...(setting !== undefined ? { setting } : {}) };
+    }
     case 'styles-shown': {
       const styles = parseStylesShown(value['styles']);
       return styles === undefined ? undefined : { type: 'styles-shown', styles };

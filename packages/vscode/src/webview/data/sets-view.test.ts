@@ -12,6 +12,7 @@ import {
   visibleSets,
   type SetsActions,
 } from './sets-view.js';
+import { EMPTY_PROJECT } from './project-view.testing.js';
 
 const RISKS: DataSetView = {
   name: 'risks',
@@ -101,6 +102,7 @@ const MODEL: DataModel = {
   documentTypes: [],
   documentTypeNames: ['adr'],
   cellStyles: [],
+  project: EMPTY_PROJECT,
   problemCount: { shown: 1, accepted: 1 },
 };
 

@@ -9,6 +9,7 @@ import type {
 import { fieldProblem } from '../shared/field-control.js';
 import { keysOf, recordForm } from './record-form.js';
 import { recordInspector, recordTable, type SetsActions } from './sets-view.js';
+import { EMPTY_PROJECT } from './project-view.testing.js';
 
 const field = (name: string, type: FieldView['type'], required = false): FieldView => ({
   name,
@@ -99,6 +100,7 @@ const MODEL: DataModel = {
   documentTypes: [],
   documentTypeNames: [],
   cellStyles: [],
+  project: EMPTY_PROJECT,
   problemCount: { shown: 0, accepted: 0 },
 };
 

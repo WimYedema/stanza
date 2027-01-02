@@ -16,6 +16,7 @@ import {
 } from './review-round.js';
 import {
   addReviewLink,
+  allowBrowserComments,
   chooseProjectFolder,
   fileIn,
   folderOf,
@@ -149,6 +150,7 @@ export class ReviewRoundView implements vscode.Disposable {
         ? { file: file.path.split('/').pop() ?? '' }
         : {}),
       ...(link !== undefined ? { link } : {}),
+      ...(project.settings?.reviewProtection === 'comments' ? { protected: true } : {}),
     };
     if (this.host.isDisposed()) return;
     this.fileWatch = this.watch(this.fileWatch, file, () => {
@@ -215,6 +217,9 @@ export class ReviewRoundView implements vscode.Disposable {
         await addReviewLink(root, this.loaded?.settings?.reviewFolder);
         // The project file was written, so what was loaded before is old.
         this.loaded = undefined;
+        return;
+      case 'allow-browser':
+        if (await allowBrowserComments(root)) this.loaded = undefined;
         return;
       case 'open-link': {
         const link = this.loaded?.settings?.reviewFolder;
