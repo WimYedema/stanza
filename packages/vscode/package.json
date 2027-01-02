@@ -2,7 +2,7 @@
   "name": "stanza-docs",
   "displayName": "Stanza Docs",
   "description": "Write structured documents on a styled page in VS Code, keep them as Markdown in Git, and share them as Word files.",
-  "version": "0.8.90",
+  "version": "0.8.91",
   "private": true,
   "publisher": "ienfald",
   "preview": true,

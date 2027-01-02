@@ -222,6 +222,15 @@ describe('adoptMarkdown', () => {
     ]);
   });
 
+  it('keeps the author comments when the title heading goes', () => {
+    const source = '<!-- a -->\n\n# T\n\n<!-- b -->\n\n## Part\n\n<!-- c -->\n\nText\n';
+    const result = adoptMarkdown(source, { titleShown: true });
+    if (!result.ok) throw new Error(result.message);
+    expect(result.document.comments).toEqual(['a', 'b']);
+    expect(result.document.blocks.map((block) => block.comments)).toEqual([undefined, ['c']]);
+    expect(result.document.blocks[0]).toMatchObject({ type: 'heading', level: 1 });
+  });
+
   it('does not change how the dialect reader treats reference links', () => {
     const parsed = parseDocument(
       '---\nkeimeno-format: 1\n---\n\nSee [docs].\n\n[docs]: https://example.com\n',
