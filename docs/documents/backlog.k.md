@@ -472,6 +472,7 @@ Table of contents always inserts one with `depth: 2`, and the Properties tab onl
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
 The style editor changes the page templates that a stylesheet has, but cannot add one, so a second layout starts in the YAML. Add a layout, as a copy of another; rename one, with the documents and the project default that name it; and remove one that nothing uses, or say what uses it.
 

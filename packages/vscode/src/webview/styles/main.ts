@@ -617,6 +617,9 @@ function handle(message: StylesHostMessage): void {
     case 'properties':
       pages.setProperties(message.properties);
       return;
+    case 'layouts':
+      pages.setLayouts(message.layouts);
+      return;
     case 'images':
       pages.setImages(new Map(Object.entries(message.images)));
       if (message.dropped !== undefined)

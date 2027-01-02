@@ -22,6 +22,8 @@ import {
   type ColorValue,
 } from '@stanza/core';
 import {
+  copyPart,
+  renamePart,
   applyCoverPreset,
   placeTitle,
   paragraphStyleValue,
@@ -33,6 +35,8 @@ import {
   type StylesheetEdit,
 } from '@stanza/format';
 import {
+  layoutRemovalBlocker,
+  layoutUses,
   loadProject,
   projectImages,
   styleSamples,
@@ -46,6 +50,7 @@ import {
 } from '@stanza/project';
 import {
   parseStylesWebviewMessage,
+  type LayoutsView,
   type NewColor,
   type NewProperty,
   type ProjectProperties,
@@ -63,6 +68,7 @@ import { normalized } from './review.js';
 import { removalBlockers } from './style-removal.js';
 import { buildStylesHtml } from './styles-html.js';
 import { locateStylesheet } from './styles-project.js';
+import { LayoutRename, planLayoutRename } from './page-layouts.js';
 import { FollowedEdit } from './undone-files.js';
 import { WorkQueue } from './work-queue.js';
 import { watchFiles } from './watch-files.js';
@@ -418,10 +424,14 @@ class StylesSession {
   private originUri: vscode.Uri | undefined;
   /** The style whose uses the Uses in project view shows, sent again when documents change. */
   private usesShown: { readonly kind: StyleKind; readonly name: string } | undefined;
+  /** Whether the project is to be read again, after a file of it was saved. */
+  private samplesWait = false;
+  /** Which documents use which layout, as last sent to the page, as JSON. */
+  private sentLayouts: string | undefined;
   /** The properties of the project last sent to the page, as JSON. */
   private sentProperties: string | undefined;
   /** The edits that the project file was written with, to follow Undo (ADR 0206). */
-  private readonly filed: FollowedEdit[] = [];
+  private readonly filed: (FollowedEdit | LayoutRename)[] = [];
   /** The text of the stylesheet before its last change, once an edit is followed. */
   private latest = '';
   /** The levels of the checks last sent to the page, as JSON; it starts with none. */
@@ -470,7 +480,13 @@ class StylesSession {
           this.enqueue(() => this.sendChanges());
         } else if (saved.uri.path.endsWith('.k.md') || saved.uri.path.endsWith('/keimeno.yaml')) {
           // The project file holds the levels of the checks, which sendSamples sends (B-383).
-          this.enqueue(() => this.sendSamples());
+          // Files that are saved together, as with the new name of a layout, are read once.
+          if (this.samplesWait) return;
+          this.samplesWait = true;
+          this.enqueue(() => {
+            this.samplesWait = false;
+            return this.sendSamples();
+          });
         }
       }),
     );
@@ -600,6 +616,27 @@ class StylesSession {
     if (JSON.stringify(properties) !== this.sentProperties) {
       this.sentProperties = JSON.stringify(properties);
       await this.post({ type: 'properties', properties });
+    }
+    if (loaded.settings !== undefined && loaded.stylesheet !== undefined) {
+      const layouts = loaded.stylesheet.pageTemplates;
+      const uses = layoutUses(loaded.settings, loaded.documents);
+      const counts = (of: ReadonlyMap<string, readonly string[]>): Record<string, number> =>
+        Object.fromEntries([...of].map(([name, paths]) => [name, paths.length]));
+      const view: LayoutsView = {
+        fallback: uses.fallback,
+        used: counts(uses.used),
+        named: counts(uses.named),
+        stays: Object.fromEntries(
+          [...layouts.keys()].flatMap((name) => {
+            const reason = layoutRemovalBlocker(uses, name, layouts);
+            return reason === undefined ? [] : [[name, reason]];
+          }),
+        ),
+      };
+      if (JSON.stringify(view) !== this.sentLayouts) {
+        this.sentLayouts = JSON.stringify(view);
+        await this.post({ type: 'layouts', layouts: view });
+      }
     }
     const samples = styleSamples(loaded.documents, current.sheet, this.origin);
     await this.post({
@@ -754,6 +791,15 @@ class StylesSession {
           );
         }
         return;
+      case 'add-layout':
+        if (this.accepted) await this.addLayout(message.name, message.from);
+        return;
+      case 'rename-layout':
+        if (this.accepted) await this.renameLayout(message.name, message.to);
+        return;
+      case 'remove-layout':
+        if (this.accepted) await this.removeLayout(message.name);
+        return;
       case 'declare-property':
         if (this.accepted) await this.declareProperty(message.property);
         return;
@@ -827,6 +873,8 @@ class StylesSession {
     for (const edit of this.filed) {
       const followed = await edit.follow(text, was);
       if (followed === undefined) continue;
+      // The files of a layout are saved with its name, so the stylesheet that has it is too.
+      if ('save' in followed) await this.document.save();
       await this.sendSamples();
       if (followed.reason !== undefined) {
         void vscode.window.showWarningMessage(`Stanza: ${followed.reason}`);
@@ -872,6 +920,87 @@ class StylesSession {
       const value = basedOn === undefined ? {} : { 'based-on': basedOn };
       await this.edit(setProperty(current.text, [`${kind}s`, name], value));
     }
+  }
+
+  /** Why a layout cannot have a name, or undefined when it can. */
+  private nameProblem(name: string): string | undefined {
+    if (!isStyleName(name)) {
+      return 'Write a name in small letters, digits and hyphens, such as letter or report-cover.';
+    }
+    const current = this.current();
+    if (typeof current === 'string') return current;
+    return current.sheet.pageTemplates.has(name) ? `There is a layout ${name} already.` : undefined;
+  }
+
+  /** Adds a page layout as a copy of another (ADR 0217). */
+  private async addLayout(name: string, from: string): Promise<void> {
+    const problem = this.nameProblem(name);
+    if (problem !== undefined) await this.refuse(problem);
+    else await this.edit(copyPart(this.text(), ['page-templates', from], name));
+  }
+
+  /** Renames a page layout, with the documents and the project default that name it (ADR 0217). */
+  private async renameLayout(name: string, to: string): Promise<void> {
+    const root = await findRoot(this.document.uri);
+    const problem =
+      root === undefined ? 'The project of the stylesheet was not found.' : this.nameProblem(to);
+    if (root === undefined || problem !== undefined) {
+      await this.refuse(problem ?? '');
+      return;
+    }
+    const before = this.text();
+    const renamed = renamePart(before, ['page-templates', name], to);
+    if (!renamed.ok) {
+      await this.refuse(renamed.message);
+      return;
+    }
+    const plan = await planLayoutRename(root, name, to);
+    if ('refused' in plan) {
+      await this.refuse(plan.refused);
+      return;
+    }
+    if (this.text() !== before) {
+      await this.refuse('The stylesheet changed in the meantime. Try it again.');
+      return;
+    }
+    if (!(await this.edit(renamed))) return;
+    if (plan.files.length > 0) {
+      const { files } = plan;
+      const followed = new LayoutRename({
+        root,
+        from: name,
+        to,
+        files,
+        before,
+        after: renamed.text,
+      });
+      const reason = await followed.make();
+      // The documents are saved with the new name, so the stylesheet that has it is too.
+      await this.document.save();
+      this.latest = this.text();
+      this.filed.push(followed);
+      if (reason !== undefined) void vscode.window.showWarningMessage(`Stanza: ${reason}`);
+    }
+    await this.sendSamples();
+  }
+
+  /** Removes a page layout that no document uses and that is not the default (ADR 0217). */
+  private async removeLayout(name: string): Promise<void> {
+    const root = await findRoot(this.document.uri);
+    const loaded = root === undefined ? undefined : await loadProject(storageOf(root));
+    if (loaded?.settings === undefined || loaded.stylesheet === undefined) {
+      await this.refuse(
+        'The project has errors, so the documents that use the layout cannot be known.',
+      );
+      return;
+    }
+    const blocker = layoutRemovalBlocker(
+      layoutUses(loaded.settings, loaded.documents),
+      name,
+      loaded.stylesheet.pageTemplates,
+    );
+    if (blocker !== undefined) await this.refuse(blocker);
+    else await this.edit(unsetProperty(this.text(), ['page-templates', name]));
   }
 
   /** The uses of a style in the documents of the project, or why they cannot be known. */
@@ -928,21 +1057,21 @@ class StylesSession {
    * Applies a change that was worked out on the text as it is now: only the lines that differ, so
    * that the cursor, the history and Git stay sensible. A change that was refused is told to the page.
    */
-  private async edit(result: StylesheetEdit, property?: NewProperty): Promise<void> {
+  private async edit(result: StylesheetEdit, property?: NewProperty): Promise<boolean> {
     if (!result.ok) {
       await this.post({ type: 'edit-refused', message: result.message });
-      return;
+      return false;
     }
     const change = lineEdit(this.text(), result.text);
-    if (change === undefined) return;
+    if (change === undefined) return true;
     const before = this.text();
     const declared = property === undefined ? undefined : await this.declareProperty(property);
-    if (property !== undefined && declared === undefined) return;
+    if (property !== undefined && declared === undefined) return false;
     if (this.text() !== before) {
       // Typed in the text editor in the meantime.
       if (declared !== undefined) await restoreProjectFiles(declared.root, declared.files);
       await this.refuse('The stylesheet changed in the meantime. Try it again.');
-      return;
+      return false;
     }
     const workspaceEdit = new vscode.WorkspaceEdit();
     workspaceEdit.replace(
@@ -961,11 +1090,12 @@ class StylesSession {
         message: 'The edit of the stylesheet was not applied.',
       });
       if (declared !== undefined) await restoreProjectFiles(declared.root, declared.files);
-      return;
+      return false;
     }
     if (property !== undefined && declared !== undefined) {
       this.follow(before, declared.root, declared.files, property.name);
     }
+    return true;
   }
 
   /** The editor takes only the stylesheet that the project file names. */
@@ -986,6 +1116,7 @@ class StylesSession {
     // A page that starts again, such as after the tab was hidden, knows neither.
     this.sentLevels = '{}';
     this.sentProperties = undefined;
+    this.sentLayouts = undefined;
     await this.post({ type: 'init', text: this.text() });
     this.accepted = true;
     await this.sendSelection();

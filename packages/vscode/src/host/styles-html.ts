@@ -424,6 +424,12 @@ ${CHROME_CSS}
   .side-panel .confirm button { margin-right: 6px; }
   .layout-box { padding: 4px 0 8px; border-bottom: 1px solid var(--vscode-panel-border, #3c3c3c); }
   .layout-box .layout-name { font-weight: 600; }
+  .layout-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 12px 0; }
+  .layout-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 12px 0; }
+  .layout-form label { flex: 1 0 100%; display: flex; gap: 6px; align-items: center; }
+  .layout-form label input, .layout-form label select { flex: 1; min-width: 0; }
+  .layout-form .hint, .layout-form .status { flex: 1 0 100%; margin: 0; }
+  .layout-form .status:empty { display: none; }
   #preview-header .slots, #preview-footer .slots { display: grid;
     grid-template-columns: 1fr auto 1fr; }
   #preview-header .slot-center, #preview-footer .slot-center { text-align: center; }

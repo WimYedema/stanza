@@ -42,6 +42,8 @@ export type DataPart =
   | { readonly part: 'check'; readonly code: string }
   /** A property of every document, in `metadata-fields` (ADR 0206). */
   | { readonly part: 'metadata-field'; readonly field: string }
+  /** A default of the project, in `defaults`, such as the page template (ADR 0217). */
+  | { readonly part: 'default'; readonly name: 'page-template' }
   /** The set that holds the project's terms, `terms` (ADR 0158); its value is the set's name. */
   | { readonly part: 'terms' };
 
@@ -241,7 +243,8 @@ function blockAt(path: Path): boolean {
       top === 'document-types' ||
       top === 'data' ||
       top === 'checks' ||
-      top === 'metadata-fields'
+      top === 'metadata-fields' ||
+      top === 'defaults'
     );
   }
   if (top === 'record-types') return path.length === 2 || (path.length === 3 && below === 'fields');
@@ -546,6 +549,8 @@ const describePart = (part: DataPart): string => {
       return `the level of ${part.code}`;
     case 'metadata-field':
       return `the document property "${part.field}"`;
+    case 'default':
+      return `the default of ${part.name}`;
     case 'terms':
       return 'the set of terms';
   }
@@ -595,6 +600,8 @@ function placeOf(root: Root, part: DataPart): { parent: Path; segment: Segment }
       return { parent: ['checks'], segment: part.code };
     case 'metadata-field':
       return { parent: ['metadata-fields'], segment: part.field };
+    case 'default':
+      return { parent: ['defaults'], segment: part.name };
     case 'terms':
       return { parent: [], segment: 'terms' };
   }
