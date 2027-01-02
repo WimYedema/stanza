@@ -3,10 +3,12 @@
  */
 import {
   isNodeId,
+  isScriptMark,
   parseRowTarget,
   parseReferenceLink,
   resolveLink,
   type LinkSchemes,
+  type ScriptMarkName,
   type StyleName,
   type Stylesheet,
 } from '@stanza/core';
@@ -32,9 +34,12 @@ export function isAllowedHref(href: string, schemes: LinkSchemes = {}): boolean 
   return /^[a-z][a-z0-9+.-]*:/i.test(text) && resolveLink(text, schemes).ok;
 }
 
+/** The marks that a key or a button puts on the selection and takes off it. */
+export type ToggledMark = 'strong' | 'emphasis' | 'code' | ScriptMarkName;
+
 export function planToggleMark(
   state: EditorState,
-  mark: 'strong' | 'emphasis' | 'code',
+  mark: ToggledMark,
   stylesheet: Stylesheet,
 ): Plan {
   const type = state.schema.marks[mark];
@@ -52,6 +57,7 @@ export function planToggleMark(
     const style = textStyle(state.doc, first.pos, first.node, stylesheet, records);
     if (
       selection.empty &&
+      !isScriptMark(mark) &&
       style !== undefined &&
       !markAllowedAt(state.doc, first.pos, first.node, mark, selection.from, stylesheet, records)
     ) {

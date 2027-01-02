@@ -43,6 +43,8 @@ export const MARK_ATTRIBUTES = {
   style: ['name'],
   strong: [],
   emphasis: [],
+  subscript: [],
+  superscript: [],
   code: [],
 } as const satisfies Record<Mark['type'], readonly string[]>;
 

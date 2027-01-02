@@ -8,6 +8,8 @@ import {
   type StyleName,
   type Stylesheet,
   type VariantMark,
+  SCRIPT_MARKS,
+  type ScriptMarkName,
 } from '@stanza/core';
 import type { Mark } from '@tiptap/pm/model';
 import { NodeSelection, type EditorState } from '@tiptap/pm/state';
@@ -75,6 +77,8 @@ export interface EditorContext {
   /** The paragraph style that decides which marks the block takes, or undefined if it takes none. */
   readonly textStyle: StyleName | undefined;
   readonly marks: Readonly<Record<VariantMark, MarkState>>;
+  /** Subscript or superscript, when the text at the selection is that (ADR 0213). */
+  readonly script?: ScriptMarkName;
   /**
    * Where the selection is in a block whose style has lead-ins (ADR 0189): at its start or in the
    * lead-in, where bold is the lead-in, or after it. Undefined in a style without them.
@@ -199,6 +203,10 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
       ];
     }),
   ) as Record<VariantMark, MarkState>;
+  const script = SCRIPT_MARKS.find((name) => {
+    const type = state.schema.marks[name];
+    return type !== undefined && markActive(state, type);
+  });
   const leadEnd =
     first === undefined
       ? undefined
@@ -242,6 +250,7 @@ export function editorContext(state: EditorState, stylesheet: Stylesheet): Edito
         ? undefined
         : textStyle(state.doc, first.pos, first.node, stylesheet, records),
     marks,
+    ...(script !== undefined ? { script } : {}),
     leadIn:
       first === undefined || leadEnd === undefined
         ? undefined

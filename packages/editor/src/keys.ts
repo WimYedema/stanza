@@ -83,6 +83,8 @@ export const StanzaKeys = Extension.create<StanzaKeysOptions>({
       'Mod-b': () => run({ type: 'toggle-mark', mark: 'strong' }),
       'Mod-i': () => run({ type: 'toggle-mark', mark: 'emphasis' }),
       'Mod-e': () => run({ type: 'toggle-mark', mark: 'code' }),
+      'Mod-Shift-,': () => run({ type: 'toggle-mark', mark: 'subscript' }),
+      'Mod-Shift-.': () => run({ type: 'toggle-mark', mark: 'superscript' }),
       Enter: () => {
         const item = editor.state.schema.nodes['listItem'];
         if (item === undefined || !inListItem()) {

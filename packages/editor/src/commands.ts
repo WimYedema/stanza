@@ -38,6 +38,7 @@ import {
   planReference,
   planRemoveLink,
   planToggleMark,
+  type ToggledMark,
 } from './commands/marks.js';
 import {
   planBreak,
@@ -73,7 +74,7 @@ export { selectedFigure } from './commands/figures.js';
  */
 
 export type EditorCommand =
-  | { readonly type: 'toggle-mark'; readonly mark: 'strong' | 'emphasis' | 'code' }
+  | { readonly type: 'toggle-mark'; readonly mark: ToggledMark }
   /**
    * The selected text, or the whole link at the cursor, goes to an address (ADR 0075). With nothing
    * selected and no link at the cursor, `text` is inserted as the link (ADR 0201).

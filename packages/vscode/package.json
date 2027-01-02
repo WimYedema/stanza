@@ -333,6 +333,18 @@
         "key": "ctrl+e",
         "mac": "cmd+e",
         "when": "activeCustomEditorId == stanza.editor && focusedCustomEditorIsEditable"
+      },
+      {
+        "command": "stanza.markKey",
+        "key": "ctrl+shift+,",
+        "mac": "cmd+shift+,",
+        "when": "activeCustomEditorId == stanza.editor && focusedCustomEditorIsEditable"
+      },
+      {
+        "command": "stanza.markKey",
+        "key": "ctrl+shift+.",
+        "mac": "cmd+shift+.",
+        "when": "activeCustomEditorId == stanza.editor && focusedCustomEditorIsEditable"
       }
     ],
     "menus": {

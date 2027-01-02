@@ -1,5 +1,8 @@
-import type { HeadingLevel } from '@stanza/core';
+import { isScriptMark, type HeadingLevel, type ScriptMarkName } from '@stanza/core';
 import { childOf, elementsOf, type XmlElement } from './xml.js';
+
+/** Where a run stands against the line: `baseline` sets back what a style gives. */
+export type Script = ScriptMarkName | 'baseline';
 
 /** What the import reads of a Word style. The look of a style is never read (ADR 0043). */
 interface StyleInfo {
@@ -11,6 +14,7 @@ interface StyleInfo {
   readonly bold: boolean | undefined;
   readonly italic: boolean | undefined;
   readonly monospace: boolean | undefined;
+  readonly script: Script | undefined;
   readonly numId: string | undefined;
   readonly level: number;
 }
@@ -56,6 +60,12 @@ export function isMonospace(properties: XmlElement | undefined): boolean | undef
   return names.length === 0 ? undefined : names.some((name) => MONOSPACE_FONTS.has(name));
 }
 
+/** Subscript or superscript, as `<w:vertAlign w:val="superscript"/>` gives it. */
+export function scriptOf(properties: XmlElement | undefined): Script | undefined {
+  const value = childOf(properties, 'vertAlign')?.attrs['val'];
+  return value === 'baseline' || (value !== undefined && isScriptMark(value)) ? value : undefined;
+}
+
 function readStyle(element: XmlElement): StyleInfo | undefined {
   const id = element.attrs['styleId'];
   if (id === undefined) return undefined;
@@ -70,6 +80,7 @@ function readStyle(element: XmlElement): StyleInfo | undefined {
     bold: toggleOf(run, 'b'),
     italic: toggleOf(run, 'i'),
     monospace: isMonospace(run),
+    script: scriptOf(run),
     numId: childOf(numbering, 'numId')?.attrs['val'],
     level: Number(childOf(numbering, 'ilvl')?.attrs['val'] ?? '0') || 0,
   };
@@ -81,6 +92,7 @@ export interface ParagraphNumbering {
 }
 
 export interface RunStyle {
+  readonly script: Script | undefined;
   readonly bold: boolean | undefined;
   readonly italic: boolean | undefined;
   readonly monospace: boolean | undefined;
@@ -156,6 +168,7 @@ export class DocxStyles {
       bold: first((style) => style.bold),
       italic: first((style) => style.italic),
       monospace,
+      script: first((style) => style.script),
     };
   }
 
@@ -168,6 +181,7 @@ export class DocxStyles {
       bold: undefined,
       italic: undefined,
       monospace: undefined,
+      script: undefined,
       numId: undefined,
       level: 0,
     };

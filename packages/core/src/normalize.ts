@@ -9,6 +9,7 @@ import type {
   Table,
   TableCell,
 } from './document.js';
+import { isScriptMark } from './document.js';
 import { MARK_TYPES } from './vocabulary.js';
 
 const MARK_ORDER = Object.fromEntries(MARK_TYPES.map((type, index) => [type, index])) as Record<
@@ -34,7 +35,15 @@ function markKey(mark: Mark): string {
 
 function normalizeMarks(marks: readonly Mark[]): readonly Mark[] {
   const unique = new Map<string, Mark>();
-  for (const mark of marks) unique.set(markKey(mark), mark);
+  let script = false;
+  for (const mark of marks) {
+    // Text is at most one of subscript and superscript: the first one holds (ADR 0213).
+    if (isScriptMark(mark.type)) {
+      if (script) continue;
+      script = true;
+    }
+    unique.set(markKey(mark), mark);
+  }
   return [...unique.values()].sort(
     (a, b) => MARK_ORDER[a.type] - MARK_ORDER[b.type] || compareStrings(markKey(a), markKey(b)),
   );

@@ -1,4 +1,10 @@
-import { LABEL_SHARE, type LabelColumn, type StyleName, type VariantMark } from '@stanza/core';
+import {
+  LABEL_SHARE,
+  type LabelColumn,
+  type ScriptMarkName,
+  type StyleName,
+  type VariantMark,
+} from '@stanza/core';
 
 /**
  * The class names that tie the generated CSS to the DOM of the editor (ADR 0021). The compiler
@@ -101,4 +107,4 @@ export const RECORD_LABEL_CLASS = 'stanza-record-label';
 export const LEAD_IN_CLASS = 'stanza-lead-in';
 
 /** A run with a mark. Marks are nested in the canonical mark order. */
-export const markClass = (mark: VariantMark): string => `stanza-m-${mark}`;
+export const markClass = (mark: VariantMark | ScriptMarkName): string => `stanza-m-${mark}`;

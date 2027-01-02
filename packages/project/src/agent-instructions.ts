@@ -47,7 +47,7 @@ Fix problems introduced by the edits. Record and report unrelated pre-existing f
 
 Examples illustrate syntax, not IDs to copy or styles to invent. Only use styles and mark variants declared in the active stylesheet.
 
-- Inline marks: \`*emphasis*\`, \`**strong**\`, and backtick code. Underscore emphasis is also read, but the formatter writes asterisks. Strikethrough is unsupported.
+- Inline marks: \`*emphasis*\`, \`**strong**\`, and backtick code. Underscore emphasis is also read, but the formatter writes asterisks. Subscript and superscript are \`<sub>\` and \`<sup>\`, as in \`H<sub>2</sub>O\` and \`m<sup>2</sup>\`; they need no declaration in the stylesheet. Strikethrough is unsupported.
 - A link inside a character style: \`<span class="marker">[label](#k7m2q9x4zb)</span>\`.
 - An annotation attaches to the next whole block: put \`<!-- keimeno: .list-bulleted -->\` immediately before a list, not before each item. For a table nested in a list item, indent its annotation and table to the item's content column.
 - Plain cells use a pipe table, with a header and separator row. Put table ID, style, optional \`widths="30 70"\` and optional \`align="- right"\` (left, center, right, or - for the style, per column) in its preceding annotation, not inside cells or as markers in the separator row.
