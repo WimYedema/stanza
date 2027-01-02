@@ -87,7 +87,13 @@ export { parseStylesheet, type StylesheetParseResult } from './stylesheet.js';
 export { paragraphStyleValue, stylesheetChangeCount } from './style-value.js';
 export { moveValuesToTokens, type UseTokensResult } from './use-tokens.js';
 export { COVER_PRESETS, applyCoverPreset, type CoverPreset } from './cover-presets.js';
-export { TITLE_BLOCK, TITLE_BLOCK_STYLES, addTitleBlock } from './title-block.js';
+export {
+  FIRST_COVER,
+  TITLE_BLOCK,
+  TITLE_BLOCK_STYLES,
+  placeTitle,
+  type TitlePlaces,
+} from './title-block.js';
 export { parseBaseline, serializeBaseline, type BaselineParseResult } from './baseline.js';
 export { readDocumentTypes } from './document-type-settings.js';
 export { readViewBlock, writeViewBlock } from './view-block.js';

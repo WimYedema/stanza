@@ -37,7 +37,13 @@ export type StylesHostMessage =
       readonly uses: readonly UseView[];
     }
   /** The page layout of the document the editor was opened from, and its file name (ADR 0096). */
-  | { readonly type: 'document-layout'; readonly name: string; readonly document: string }
+  | {
+      readonly type: 'document-layout';
+      readonly name: string;
+      readonly document: string;
+      /** Opens the Title part of the layout, as Edit layout of a document asks (ADR 0207). */
+      readonly open?: boolean;
+    }
   /** The file is not the stylesheet of a project, and why. */
   | { readonly type: 'refused'; readonly title: string; readonly reasons: readonly Reason[] }
   /**
@@ -136,8 +142,16 @@ export type StylesWebviewMessage =
     }
   /** Makes a cover preset the cover of a page template, with what it uses (ADR 0100). */
   | { readonly type: 'apply-preset'; readonly template: string; readonly preset: string }
-  /** Writes the title block of a new project into a template without title matter (ADR 0144). */
-  | { readonly type: 'add-title-block'; readonly template: string }
+  /**
+   * Says where the title of a page template shows, on a cover, above the text, both or neither: what
+   * is not there yet is added and what is not asked for is removed, in one edit (ADR 0207).
+   */
+  | {
+      readonly type: 'place-title';
+      readonly template: string;
+      readonly cover: boolean;
+      readonly titleBlock: boolean;
+    }
   /** Adds an empty style, based on another of its kind or on none (ADR 0053). */
   | {
       readonly type: 'add-style';
@@ -273,9 +287,11 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
         ? { type: 'apply-preset', template, preset }
         : undefined;
     }
-    case 'add-title-block': {
-      const { template } = value;
-      return isName(template) ? { type: 'add-title-block', template } : undefined;
+    case 'place-title': {
+      const { template, cover, titleBlock } = value;
+      return isName(template) && typeof cover === 'boolean' && typeof titleBlock === 'boolean'
+        ? { type: 'place-title', template, cover, titleBlock }
+        : undefined;
     }
     case 'add-style': {
       const { kind, name, basedOn } = value;
@@ -379,9 +395,9 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
       return uses.every(isUseView) ? { type: 'uses', kind, name, uses } : undefined;
     }
     case 'document-layout': {
-      const { name, document } = value;
+      const { name, document, open } = value;
       return isName(name) && typeof document === 'string'
-        ? { type: 'document-layout', name, document }
+        ? { type: 'document-layout', name, document, ...(open === true ? { open } : {}) }
         : undefined;
     }
     case 'samples': {

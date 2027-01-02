@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import type { StylesHostMessage } from '../shared/styles-protocol.js';
 import {
   StylesEditorProvider,
+  requestDocumentLayout,
   requestOrigin,
   requestStyleSelection,
   useCounts,
@@ -476,6 +477,19 @@ describe('selecting a style on request', () => {
       expect(posted()).toHaveLength(3);
     });
     expect(posted()[2]).toMatchObject({ type: 'init' });
+  });
+
+  it('opens the layout of a document that asked for it (ADR 0207)', async () => {
+    requestDocumentLayout(uri(), { name: 'page', document: 'one.k.md', open: true });
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(posted()[1]).toEqual({
+        type: 'document-layout',
+        name: 'page',
+        document: 'one.k.md',
+        open: true,
+      });
+    });
   });
 
   it('selects the cell of a mark in the marks grid when a mark is given (ADR 0107)', async () => {

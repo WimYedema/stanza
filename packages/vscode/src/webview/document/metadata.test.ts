@@ -13,9 +13,10 @@ function open(meta: DocumentMeta = { fields: {} }) {
   document.body.append(root);
   const apply = vi.fn<(meta: DocumentMeta) => void>();
   const openProject = vi.fn();
-  const panel = createMetadataPanel(root, { apply, openProject });
+  const editLayout = vi.fn<(layout: string) => void>();
+  const panel = createMetadataPanel(root, { apply, openProject, editLayout });
   panel.update({ meta, editable: true, templates: ['page', 'letter'] });
-  return { root, apply, openProject, panel };
+  return { root, apply, openProject, editLayout, panel };
 }
 function button(root: ParentNode, text: string): HTMLButtonElement {
   const found = [...root.querySelectorAll('button')].find(
@@ -45,6 +46,18 @@ function select(root: ParentNode, label: string, value: string): void {
 }
 
 describe('document properties', () => {
+  it('leads to the layout of the document, its own, that of the project, or the default (ADR 0207)', () => {
+    const { root, editLayout, panel } = open({ fields: { 'page-template': 'letter' } });
+    button(root, 'Edit layout').click();
+    expect(editLayout).toHaveBeenLastCalledWith('letter');
+    panel.update({ meta: { fields: {} } }, true);
+    button(root, 'Edit layout').click();
+    expect(editLayout).toHaveBeenLastCalledWith('page');
+    panel.update({ defaults: { pageTemplate: 'page-cover' } }, true);
+    button(root, 'Edit layout').click();
+    expect(editLayout).toHaveBeenLastCalledWith('page-cover');
+  });
+
   it('keeps icon-only actions named and operable for properties and ordered list items', () => {
     const { root, apply } = open({ title: 'Title', fields: { tags: ['first', 'second'] } });
     const addAuthors = button(property(root, 'authors'), 'Add Authors');

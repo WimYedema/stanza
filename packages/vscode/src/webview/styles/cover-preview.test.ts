@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StyleName } from '@stanza/core';
 import { parseStylesheet } from '@stanza/format';
 import { createCoverPreview, sampleMeta, type CoverPreview } from './cover-preview.js';
@@ -102,6 +102,43 @@ describe('the cover preview', () => {
   });
 });
 
+describe('the preview of the Title part (ADR 0207)', () => {
+  it('shows the cover beside the first page, and offers a cover where there is none', () => {
+    const noCover = document.createElement('div');
+    const addCover = vi.fn();
+    preview = createCoverPreview({ ...elements, noCover });
+    preview.setEditing({ cells: vi.fn(), select: vi.fn(), addCover });
+    preview.show(template('page'), stylesheet, 'title');
+    expect([elements.cover.hidden, elements.first.hidden, noCover.hidden]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    preview.show(template('bare'), stylesheet, 'title');
+    expect([elements.cover.hidden, elements.first.hidden, noCover.hidden]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    noCover.querySelector('button')?.click();
+    expect(addCover).toHaveBeenCalledOnce();
+  });
+
+  it('makes two pages fit in the width, and puts them one under the other in a narrow one', () => {
+    const width = vi.spyOn(elements.root, 'clientWidth', 'get');
+    width.mockReturnValue(900);
+    preview.show(template('page'), stylesheet, 'title');
+    expect(elements.root.style.getPropertyValue('--page-zoom')).toBe('0.5');
+    expect(elements.root.classList.contains('stacked')).toBe(false);
+    width.mockReturnValue(500);
+    preview.show(template('page'), stylesheet, 'title');
+    expect(elements.root.classList.contains('stacked')).toBe(true);
+    preview.show(template('page'), stylesheet, 'pages');
+    expect(elements.root.style.getPropertyValue('--page-zoom')).toBe('');
+    width.mockRestore();
+  });
+});
+
 describe('the preview of grids while they are edited (ADR 0096)', () => {
   const grids = parseStylesheet(
     [
@@ -143,11 +180,12 @@ describe('the preview of grids while they are edited (ADR 0096)', () => {
     preview.setEditing({
       cells: (target, range, action) => done.push([target, range, action]),
       select: (target, name) => done.push([target, name]),
+      addCover: () => done.push('add'),
     });
     const page = grids.pageTemplates.get('page' as StyleName);
-    preview.show(page, grids, 'cover');
+    preview.show(page, grids, 'title');
     expect(elements.cover.hidden).toBe(false);
-    expect(elements.first.hidden).toBe(true);
+    expect(elements.first.hidden).toBe(false);
     expect(bar.textContent).toContain('Drag across cells');
     expect(elements.cover.querySelectorAll('.grid-cell')).toHaveLength(4);
     expect(
@@ -157,8 +195,8 @@ describe('the preview of grids while they are edited (ADR 0096)', () => {
     expect(elements.cover.querySelector('.grid-frame.selected')?.getAttribute('data-area')).toBe(
       'title',
     );
-    // The body pages: a whole page, with the header grid at its distance, and no cover.
-    preview.show(page, grids, 'body');
+    // The Pages part: a whole page, with the header grid at its distance, and no cover.
+    preview.show(page, grids, 'pages');
     expect(elements.cover.hidden).toBe(true);
     expect(elements.first.hidden).toBe(false);
     expect(header.style.top).toBe('20pt');

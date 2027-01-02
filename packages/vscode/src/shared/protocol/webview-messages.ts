@@ -188,6 +188,8 @@ export type WebviewMessage =
       /** The text of the block the person came from, which the style's sample shows (ADR 0107). */
       readonly text?: string;
     }
+  /** Opens the style editor where the title of a page layout is set (ADR 0207). */
+  | { readonly type: 'edit-layout'; readonly layout: string }
   | { readonly type: 'open-as-text' }
   /** Writes the DOCX of the document now, as the top bar's Export DOCX asks (item 271). */
   | { readonly type: 'export-docx' }
@@ -484,6 +486,12 @@ export function parseWebviewMessage(value: unknown): WebviewMessage | undefined 
         target.length > 0 &&
         target.length <= MAX_NAME_LENGTH * 10
         ? { type: 'follow-reference', target }
+        : undefined;
+    }
+    case 'edit-layout': {
+      const { layout } = value;
+      return typeof layout === 'string' && layout !== '' && layout.length <= MAX_NAME_LENGTH
+        ? { type: 'edit-layout', layout }
         : undefined;
     }
     case 'edit-styles': {

@@ -70,6 +70,16 @@ describe('the page of the style editor', () => {
       expect(byId('gap').hidden).toBe(false);
       expect(byId('panel').hidden).toBe(true);
     }
+
+    // Edit layout of a document opens its layout where the title is set (ADR 0207).
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: 'document-layout', name: 'page', document: 'one.k.md', open: true },
+      }),
+    );
+    expect(byId('layout-view').hidden).toBe(false);
+    expect(byId('parts').querySelector('[aria-pressed="true"]')?.textContent).toBe('Title');
+    expect(byId('pages').querySelector('.title-places')?.closest('[hidden]')).toBeNull();
   });
 
   it('shows the checks of how the stylesheet looks, and the levels of the project (B-383)', async () => {

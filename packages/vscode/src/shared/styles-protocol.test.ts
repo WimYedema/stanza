@@ -216,12 +216,11 @@ describe('parseStylesHostMessage', () => {
       parseStylesWebviewMessage({ type: 'apply-preset', template: 'page', preset: 'band' }),
     ).toEqual({ type: 'apply-preset', template: 'page', preset: 'band' });
     expect(parseStylesWebviewMessage({ type: 'apply-preset', template: 'page' })).toBeUndefined();
-    expect(parseStylesWebviewMessage({ type: 'add-title-block', template: 'page' })).toEqual({
-      type: 'add-title-block',
-      template: 'page',
-    });
-    expect(parseStylesWebviewMessage({ type: 'add-title-block' })).toBeUndefined();
+    const place = { type: 'place-title', template: 'page', cover: true, titleBlock: false };
+    expect(parseStylesWebviewMessage(place)).toEqual(place);
+    expect(parseStylesWebviewMessage({ ...place, cover: 'yes' })).toBeUndefined();
     expect(parseStylesHostMessage(layout)).toEqual(layout);
+    expect(parseStylesHostMessage({ ...layout, open: true })).toEqual({ ...layout, open: true });
   });
 
   it.each([

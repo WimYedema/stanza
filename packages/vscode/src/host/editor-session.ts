@@ -374,6 +374,12 @@ export class EditorSession {
           from: this.document.uri.toString(),
         });
         return;
+      case 'edit-layout':
+        await vscode.commands.executeCommand(EDIT_STYLES_COMMAND, {
+          layout: message.layout,
+          from: this.document.uri.toString(),
+        });
+        return;
       case 'dismissed-hints':
         await keepDismissedHints(this.context.workspaceState, this.document.uri, message.keys);
         return;

@@ -185,7 +185,7 @@ ${CHROME_CSS}
   #theme .inspector-section > h2, #theme .inspector-section > section { margin: 0 14px 6px; }
   #theme .used-by { margin: 0 14px 6px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px;
     font-size: 12px; }
-  /* The Page layout view: its two parts (ADR 0096). */
+  /* The Page layout view: its two parts (ADR 0207). */
   #panel .mark-row.focused { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
   /* The marks grid and the inspector of a gap (ADR 0107). */
   /* The desk, the same grey as the document editor's (CHROME_CSS), and the bars on it. */
@@ -344,6 +344,23 @@ ${CHROME_CSS}
   .side-panel .style-check-code { font-family: var(--vscode-editor-font-family, monospace); }
   #problems .problem-link { margin: 0 6px 0 0; }
   .preview-sheet { margin: 16px auto; background: #ffffff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
+  /* The Title part (ADR 0207): the cover and the first page side by side, each with its name. */
+  .preview-name { display: none; margin: 0; color: #ffffff; font-size: 12px; }
+  .two-pages .preview-name { display: block; }
+  .two-pages #preview-pages { display: flex; justify-content: center; gap: 28px; padding: 16px 28px 0; }
+  .two-pages.stacked #preview-pages { flex-direction: column; align-items: center; }
+  .two-pages .preview-sheet, #preview-no-cover { margin: 6px 0 0; zoom: var(--page-zoom, 1); }
+  #preview-no-cover { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border: 2px dashed #d0d0d0; color: #ffffff; }
+  #preview-no-cover > * { zoom: calc(1 / var(--page-zoom, 1)); }
+  .two-pages .measure-label { zoom: calc(1 / var(--page-zoom, 1)); }
+  #preview-no-cover[hidden], #preview-cover-column[hidden] { display: none; }
+  #preview-no-cover p { margin: 0 0 12px; font-size: 13px; }
+  .title-places { margin: 0; padding: 10px 14px 6px; border: 0; min-width: 0; }
+  .title-places legend { float: left; width: 100%; margin: 0 0 6px; padding: 0; font-size: 13px; font-weight: 600; }
+  .title-place { clear: both; display: flex; align-items: center; gap: 6px; padding: 2px 0; font-size: 12px; cursor: pointer; }
+  .side-panel .title-place input { flex: none; width: auto; margin: 0; accent-color: var(--vscode-focusBorder, #007fd4); }
+  .side-panel .title-places .hint, .side-panel .title-places .confirm { margin-left: 0; margin-right: 0; }
   .preview-note { margin: 12pt 0 0; font: italic 11px sans-serif; color: #9d9d9d; }
   #preview-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px;
     align-items: center; padding: 6px 12px; background: var(--vscode-sideBar-background, #252526);
@@ -423,12 +440,21 @@ ${CHROME_CSS}
       <div id="parts" class="desk-bar" role="group" aria-label="Parts of the page layout"></div>
       <div id="cover-preview" hidden>
         <div id="preview-bar" hidden></div>
-        <div id="preview-cover" class="preview-sheet" hidden></div>
-        <div id="preview-first" class="preview-sheet" hidden>
-          <div id="preview-header" hidden></div>
-          <div id="preview-title"></div>
-          <p class="preview-note">The text of the document follows here.</p>
-          <div id="preview-footer" hidden></div>
+        <div id="preview-pages">
+          <div id="preview-cover-column">
+            <p class="preview-name">Cover page</p>
+            <div id="preview-cover" class="preview-sheet" hidden></div>
+            <div id="preview-no-cover" hidden></div>
+          </div>
+          <div>
+            <p class="preview-name">First page</p>
+            <div id="preview-first" class="preview-sheet" hidden>
+              <div id="preview-header" hidden></div>
+              <div id="preview-title"></div>
+              <p class="preview-note">The text of the document follows here.</p>
+              <div id="preview-footer" hidden></div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
