@@ -2,6 +2,7 @@
 keimeno-format: 1
 title: "Column widths set on the table"
 type: "adr"
+decided: "2027-01-02"
 items:
   - "B-524"
 number: "0221"
@@ -12,7 +13,7 @@ refines:
   - "0012"
   - "0048"
   - "0167"
-status: "Proposed"
+status: "Accepted"
 summary: "The editor draws the `widths` of a table; dragging the border between two columns sets them, and the Properties tab has the percentages and the way back to automatic widths."
 topic: "Editor"
 ---
