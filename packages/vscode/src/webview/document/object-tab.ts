@@ -21,7 +21,9 @@ import {
   noteStyleName,
 } from '@stanza/core';
 import {
+  mostFor,
   termOfLink,
+  withWidth,
   type CommandResult,
   type EditorCommand,
   type EditorContext,
@@ -265,8 +267,8 @@ export function firstKeys(
       return ['problems', 'view', 'reference'];
     case 'table':
       return typed
-        ? ['problems', 'row', 'style', 'reference']
-        : ['problems', 'style', 'columns', 'reference'];
+        ? ['problems', 'row', 'style', 'widths', 'reference']
+        : ['problems', 'style', 'columns', 'widths', 'reference'];
     default:
       return typed
         ? ['problems', 'note', 'row', 'shows', 'style', 'properties', 'link', 'marks', 'reference']
@@ -288,6 +290,7 @@ export function firstKeys(
 const MORE_ORDER: readonly string[] = [
   'marks-in',
   'for-sections',
+  'widths',
   'record-form',
   'form',
   'caption',
@@ -1239,6 +1242,88 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
     );
   }
 
+  /**
+   * The widths of the columns of a table (ADR 0221): a number for each, and the way back to columns
+   * that fit their text.
+   */
+  function widthsSection(editor: StanzaEditor, level: PathLevel): HTMLElement | undefined {
+    const pos = level.pos;
+    if (level.kind !== 'table' || pos === undefined) return undefined;
+    const columns = editor.getColumnWidths(pos);
+    if (columns === undefined) return undefined;
+    const set = (widths: readonly number[] | null): void => {
+      const command: EditorCommand = { type: 'set-column-widths', at: pos, widths };
+      host.answered(command, editor.run(command));
+      // A change of the document ends the choice in the path bar; the table stays shown here.
+      if (level.chosen) editor.choosePathLevel(level);
+      draw();
+    };
+    const actions = el('div', 'inspector-actions');
+    const { widths } = columns;
+    if (widths === undefined) {
+      actions.append(
+        button(
+          'Set widths',
+          () => {
+            set(editor.getColumnWidths(pos)?.drawn ?? columns.drawn);
+          },
+          'Keep the widths that the columns have now, and change them here',
+        ),
+      );
+      return section(
+        'Column widths',
+        el(
+          'p',
+          'muted',
+          'The columns fit their text. Drag the border between two columns to change that.',
+        ),
+        actions,
+      );
+    }
+    const hint = el('p', 'inspector-hint');
+    hint.setAttribute('role', 'status');
+    const fields = columns.headers.map((header, column) => {
+      const name = header === '' ? `Column ${String(column + 1)}` : header;
+      const input = el('input');
+      input.type = 'number';
+      input.min = '1';
+      input.step = 'any';
+      input.value = String(widths[column] ?? '');
+      input.setAttribute('aria-label', `Width of ${name} in percent`);
+      input.addEventListener('change', () => {
+        const next =
+          input.value === '' ? undefined : withWidth(widths, column, Number(input.value));
+        if (next !== undefined) {
+          // After Tab has put the focus on the next field, which the tab keeps when it is drawn.
+          setTimeout(() => {
+            if (JSON.stringify(next) !== JSON.stringify(widths)) set(next);
+            // As Tab selects what is in a field, which drawing it again undoes.
+            const active = root.ownerDocument.activeElement;
+            if (active instanceof HTMLInputElement && active.closest('.inspector-width') !== null) {
+              active.select();
+            }
+          }, 0);
+          return;
+        }
+        hint.textContent = `${name} can be 1 to ${String(mostFor(widths, column))} percent.`;
+        input.value = String(widths[column] ?? '');
+      });
+      const field = el('label', 'inspector-width');
+      field.append(el('span', 'term', name), input, '%');
+      return field;
+    });
+    actions.append(
+      button(
+        'Automatic widths',
+        () => {
+          set(null);
+        },
+        'Let the columns fit their text again',
+      ),
+    );
+    return section('Column widths', ...fields, hint, actions);
+  }
+
   /** The tables of records, forms and views of the document, with their problems (item 310). */
   function documentData(editor: StanzaEditor): HTMLElement | undefined {
     const problems = new Map<string, number>();
@@ -1518,6 +1603,13 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       href === undefined
         ? undefined
         : describeLink(href, documentOf(editor), host.stylesheet(), host.recordTypes());
+    // The widths on the page change with every letter, so they do not draw the tab again.
+    const tablePos = path
+      .slice(0, path.indexOf(level) + 1)
+      .reverse()
+      .find((each) => each.kind === 'table')?.pos;
+    const widthsNow = tablePos === undefined ? undefined : editor.getColumnWidths(tablePos);
+    const columns = [widthsNow?.headers, widthsNow?.widths];
     const key = JSON.stringify([
       href,
       linkTarget,
@@ -1535,6 +1627,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
       places,
       moreOpen,
       wanted,
+      columns,
     ]);
     if (key === drawn) return;
     drawn = key;
@@ -1567,6 +1660,7 @@ export function createObjectTab(root: HTMLElement, host: ObjectTabHost): ObjectT
         properties: record ?? newPropertyPart(level, offer),
         'for-sections': forSectionsPart(editor, level, offer),
         'record-form': recordFormPart(table ?? level),
+        widths: widthsSection(editor, table ?? level),
         columns: tableSetUpPart(editor, table ?? level),
         caption: captionSection(editor, level),
         reference: referenceSection(editor, level),

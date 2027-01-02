@@ -452,8 +452,9 @@ An author can push a document to a SharePoint folder from the Review tab, but Wo
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
-The `widths` of a table are only set in its annotation. The editor keeps them when columns are added, moved or removed, but has no way to set them. Give the columns their widths on the table itself, with the exact numbers and a way back to automatic widths in the Properties tab. Widths stay shares of the table, as in the file.
+The `widths` of a table are only set in its annotation. The editor keeps them when columns are added, moved or removed, but has no way to set them. Give the columns their widths on the table itself, with the exact numbers and a way back to automatic widths in the Properties tab. Widths stay shares of the table, as in the file. Design: ADR 0221.
 
 <!-- keimeno: #x1zmsr47ge -->
 ### B-525: Choose the depth of a table of contents

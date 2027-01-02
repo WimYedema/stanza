@@ -193,9 +193,12 @@ export const CHROME_CSS = `
   #inspector .inspector-view-values { margin: 0 0 6px; padding: 0; border: 0; }
   #inspector .inspector-view-values legend { padding: 0; color: var(--vscode-descriptionForeground, #a9a9a9); }
   #inspector .inspector-view-values .inspector-check { display: inline-block; margin: 0 10px 2px 0; }
-  #inspector input[type="text"], #inspector select { box-sizing: border-box; width: 100%; padding: 3px 6px;
+  #inspector input[type="text"], #inspector input[type="number"], #inspector select { box-sizing: border-box; width: 100%; padding: 3px 6px;
     background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #ffffff);
     border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 3px; font: inherit; }
+  #inspector .inspector-width { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; }
+  #inspector .inspector-width .term { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #inspector .inspector-width input[type="number"] { flex: none; width: 72px; }
   #inspector .inspector-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
   #inspector .inspector-links button { border: 0; padding: 2px 0; background: transparent; text-align: left; cursor: pointer;
     color: var(--vscode-textLink-foreground, #3794ff); }

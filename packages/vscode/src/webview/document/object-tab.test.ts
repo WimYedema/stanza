@@ -632,6 +632,58 @@ describe('the Properties tab (ADR 0105)', () => {
     });
   });
 
+  describe('the widths of the columns (ADR 0221)', () => {
+    const inputs = (): HTMLInputElement[] => [
+      ...root.querySelectorAll<HTMLInputElement>('.inspector-width input'),
+    ];
+    const written = (): unknown => {
+      const pos = level('table').pos;
+      return pos === undefined ? undefined : editor.getColumnWidths(pos)?.widths;
+    };
+    const give = async (column: number, value: string): Promise<void> => {
+      const input = inputs()[column];
+      if (input === undefined) throw new Error('No such column.');
+      input.value = value;
+      input.dispatchEvent(new Event('change'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    beforeEach(() => {
+      // In the table, then the table itself in the path.
+      at(2, 1);
+      editor.choosePathLevel(level('table'));
+      tab.refresh();
+    });
+
+    it('are first for the table, and under More for a cell', () => {
+      expect(first()).toContain('Column widths');
+      at(2, 1);
+      expect(first()).not.toContain('Column widths');
+      expect(more()).toContain('Column widths');
+    });
+
+    it('are set from automatic, changed by number and taken away again', async () => {
+      expect(inputs()).toHaveLength(0);
+      button('Set widths').click();
+      expect(written()).toEqual([50, 50]);
+      // The table is still what the tab shows.
+      expect(first()).toContain('Column widths');
+      await give(0, '30');
+      expect(written()).toEqual([30, 70]);
+      expect(inputs().map((each) => each.value)).toEqual(['30', '70']);
+      button('Automatic widths').click();
+      expect(written()).toBeUndefined();
+      expect(button('Set widths')).toBeDefined();
+    });
+
+    it('say what a column can be when the number leaves no room', async () => {
+      button('Set widths').click();
+      await give(0, '100');
+      expect(written()).toEqual([50, 50]);
+      expect(root.textContent).toContain('A can be 1 to 99 percent.');
+      expect(inputs()[0]?.value).toBe('50');
+    });
+  });
+
   it('has a way up to the document at the top, which shows its properties (item 257)', () => {
     properties.textContent = 'The properties';
     at(1, 2);

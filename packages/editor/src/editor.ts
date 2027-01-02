@@ -155,6 +155,13 @@ import { StanzaKeys } from './keys.js';
 import { BREAK_CSS, Breaks } from './breaks.js';
 import type { Notice } from './notice.js';
 import { StanzaPaste, pasteLines } from './paste.js';
+import {
+  AT_COLUMN_BORDER_CLASS,
+  COLUMN_BORDER_CLASS,
+  ColumnWidthsView,
+  columnWidthsAt,
+  type ColumnWidths,
+} from './column-widths.js';
 import { TableShape } from './table-shape.js';
 import { ReferenceTrigger } from './reference-trigger.js';
 import { TypingShortcuts } from './typing-shortcuts.js';
@@ -456,6 +463,20 @@ export const EDITOR_CHROME_CSS = `.${SCOPE_CLASS} {
 .${ROW_LANDING_CLASS} {
   position: fixed;
   height: 3px;
+  background: #0060df;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* The border between two columns, while the pointer is at it or drags it (ADR 0221). */
+.${SCOPE_CLASS}.${AT_COLUMN_BORDER_CLASS},
+.${SCOPE_CLASS}.${AT_COLUMN_BORDER_CLASS} * {
+  cursor: col-resize;
+}
+
+.${COLUMN_BORDER_CLASS} {
+  position: fixed;
+  width: 2px;
   background: #0060df;
   pointer-events: none;
   z-index: 4;
@@ -838,6 +859,8 @@ export interface StanzaEditor {
    * level marked (ADR 0105).
    */
   getSelectionPath(): readonly PathLevel[];
+  /** The columns of the table at a position and their widths (ADR 0221), if it has two or more. */
+  getColumnWidths(pos: number): ColumnWidths | undefined;
   /** Chooses a level of the path: it is outlined on the page, and the selection stays. */
   choosePathLevel(level: PathLevel): void;
   /**
@@ -1113,6 +1136,10 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
         editable: () => editable,
         recordTypes: () => recordTypes,
         answered: (answer) => options.onRowMove?.(answer),
+      }),
+      ColumnWidthsView.configure({
+        editable: () => editable,
+        recordTypes: () => recordTypes,
       }),
       ColumnAlignment.configure({ recordTypes: () => recordTypes }),
       NumberFields.configure({
@@ -1499,7 +1526,9 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
               editor.view.dispatch(tr);
             },
             // A row of a table of records gets its key (B-393).
-            command.type === 'add-row' || command.type === 'move-column'
+            command.type === 'add-row' ||
+              command.type === 'move-column' ||
+              command.type === 'set-column-widths'
               ? { ...command, recordTypes }
               : command,
             stylesheet,
@@ -1519,6 +1548,7 @@ export function createStanzaEditor(options: StanzaEditorOptions): StanzaEditor {
           ? { ...level, source: drawnSource(node, stylesheet, viewDrawer) }
           : level;
       }),
+    getColumnWidths: (pos) => columnWidthsAt(editor.view, pos, recordTypes),
     textAt: (pos) => {
       const { doc } = editor.state;
       if (pos < 0 || pos >= doc.content.size) return '';
