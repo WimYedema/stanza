@@ -2,6 +2,7 @@
 keimeno-format: 1
 title: "One review folder for a project"
 type: "adr"
+decided: "2027-01-02"
 items:
   - "B-563"
   - "B-564"
@@ -14,7 +15,7 @@ packages:
   - "vscode"
 refines:
   - "0088"
-status: "Proposed"
+status: "Accepted"
 summary: "A project has one review folder: its SharePoint link is in the project file, its place on the computer is not. The documents out for review are found by the stamps of the files in it, and the words are send and get comments."
 topic: "Word import"
 ---

@@ -299,7 +299,7 @@ export const ReviewHighlights = Extension.create({
 
 /**
  * A new place for a thread whose text is gone (ADR 0105, item 254): the selected passage, as the
- * place sentence of `review pull` (ADR 0084) gives it, so that the review document keeps its form.
+ * place sentence of `review get` (ADR 0084) gives it, so that the review document keeps its form.
  */
 export interface ReattachPlace {
   /** The ID of the block the thread is on. */
@@ -314,7 +314,7 @@ export interface ReattachPlace {
   readonly quote: string;
 }
 
-/** The quote of a passage as `review pull` writes it (ADR 0084). */
+/** The quote of a passage as `review get` writes it (ADR 0084). */
 export function quoteOfPassage(text: string): string {
   const flat = normal(text);
   return flat.length <= 200 ? flat : `${flat.slice(0, 100)}…${flat.slice(-100)}`;

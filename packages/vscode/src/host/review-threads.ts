@@ -110,7 +110,7 @@ export class ReviewThreads {
 
   /**
    * Puts a thread whose text is gone on the passage selected in the editor (item 254): writes the
-   * sentence of its place again, in the form `review pull` writes, in the buffer of the review
+   * sentence of its place again, in the form `review get` writes, in the buffer of the review
    * document. The webview hears when it is done, whatever happened.
    */
   async reattach(key: string, place: ThreadPlaceView): Promise<void> {

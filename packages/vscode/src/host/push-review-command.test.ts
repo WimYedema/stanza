@@ -87,15 +87,20 @@ beforeEach(() => {
   state = memento();
 });
 
-describe('Stanza: Push for Review (ADR 0088)', () => {
+describe('Stanza: Send for Review (ADRs 0088, 0211)', () => {
   it('writes the document to the folder, remembers it, and replaces the file next time', async () => {
     await run();
     expect(world.errors).toEqual([]);
     expect(world.binary.get(PUSHED)?.length).toBeGreaterThan(0);
-    expect([...state.values.values()]).toEqual([`file://${FOLDER}`]);
-    expect(world.infos.at(-1)).toMatch(/^Stanza: wrote .*one\.docx for review\.$/);
+    expect(Object.fromEntries(state.values)).toEqual({
+      'stanza.reviewFolder:file:///w/p': `file://${FOLDER}`,
+      'stanza.sentDocuments:file:///w/p': ['documents/one.k.md'],
+    });
+    // The folder is asked for once.
+    world.dialogFolder = undefined;
+    world.infos.length = 0;
     await run();
-    expect(world.infos.at(-1)).toMatch(/^Stanza: replaced .*one\.docx for review\.$/);
+    expect(world.infos).toEqual(['Stanza: sent one.docx to the review folder.']);
   });
 
   it('asks before replacing a file that was saved in Word and not pulled', async () => {
@@ -136,11 +141,11 @@ describe('Stanza: Push for Review (ADR 0088)', () => {
     world.warningChoice = undefined;
     await run();
     expect(world.warnings.at(-1)).toMatch(
-      /had 1 comment\. The new file is a clean copy of the document, so they are no longer in it; .* Push anyway\?$/,
+      /had 1 comment\. The new file is a clean copy of the document, so they are no longer in it; .* Send it anyway\?$/,
     );
     expect(world.binary.get(PUSHED)).toBe(withComment);
 
-    world.warningChoice = "Push, Don't Ask Again";
+    world.warningChoice = "Send, Don't Ask Again";
     await run();
     expect(world.binary.get(PUSHED)).not.toBe(withComment);
     expect(state.values.get('stanza.pushCleanCopyKnown')).toBe(true);
@@ -152,7 +157,7 @@ describe('Stanza: Push for Review (ADR 0088)', () => {
     expect(world.binary.get(PUSHED)).not.toBe(withComment);
   });
 
-  it('pushes nothing when the folder is not chosen', async () => {
+  it('sends nothing when the folder is not chosen', async () => {
     world.dialogFolder = undefined;
     await run();
     expect(world.binary.has(PUSHED)).toBe(false);

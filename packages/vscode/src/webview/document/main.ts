@@ -85,6 +85,7 @@ import { revealBlock } from './reveal.js';
 import { createReviewTab } from './review-tab.js';
 import { createHintsTab } from './hints-tab.js';
 import { createProblemsTab } from './problems-tab.js';
+import { createReviewDocuments } from './review-documents.js';
 import { createReviewRoundBar } from './review-round-bar.js';
 import { createSheet, templateOf } from '../shared/sheet.js';
 import { createPathBar, isPathBarKey } from './path-bar.js';
@@ -739,8 +740,10 @@ const metadata = createMetadataPanel(metadataPanel, {
     send({ type: 'open-project' });
   },
 });
-/** Push and Pull, and where the review round stands (ADR 0088), at the top of the Review tab. */
+/** The review buttons, and where the round stands (ADR 0088), at the top of the Review tab. */
 const reviewRound = createReviewRoundBar(send);
+/** The documents of the project in review (ADR 0211), at the end of the Review tab. */
+const reviewDocuments = createReviewDocuments(send);
 /** The path of the selection under the top bar (ADR 0105). */
 const pathBar = createPathBar(element('path'), () => editor);
 /**
@@ -1223,6 +1226,7 @@ element('desk').addEventListener('touchcancel', touchEnds);
 const reviewTab = createReviewTab({
   panel: reviewPanel,
   round: reviewRound.element,
+  documents: reviewDocuments.element,
   page: element('page'),
   markers: element('markers'),
   bar: element('top'),
@@ -1873,15 +1877,21 @@ function handle(message: HostMessage): void {
       return;
     case 'review-threads':
       reviewTab.setThreads(message.threads);
+      reviewRound.setReviewed(message.threads.length > 0);
       return;
     case 'thread-status-done':
       reviewTab.done(message.key);
       return;
     case 'review-round':
-      reviewRound.show(message.status, message.folder);
+      reviewRound.show(message.status, message);
+      reviewDocuments.setAvailable(message.folder !== undefined);
+      return;
+    case 'review-documents':
+      reviewDocuments.show(message);
       return;
     case 'review-done':
       reviewRound.done();
+      reviewDocuments.done();
       return;
     case 'declared':
       declared(message.ok, message.message);

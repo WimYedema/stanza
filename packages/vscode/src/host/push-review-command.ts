@@ -6,9 +6,8 @@ import { pushDocument } from './review-round.js';
 export const PUSH_REVIEW_COMMAND = 'stanza.pushReview';
 
 /**
- * "Stanza: Push for Review" builds the document of the editor and writes it to its review folder
- * (ADR 0088). The folder is asked for, with the remembered one first, and remembered per document.
- * The review buttons of the editor push to the remembered folder without asking.
+ * "Stanza: Send for Review" builds the document of the editor and writes it to the review folder of
+ * the project (ADRs 0088, 0211), which is asked for the first time only.
  */
 export function registerPushReview(state: vscode.Memento): vscode.Disposable {
   return vscode.commands.registerCommand(PUSH_REVIEW_COMMAND, async (target?: vscode.Uri) => {
@@ -17,6 +16,6 @@ export function registerPushReview(state: vscode.Memento): vscode.Disposable {
       void vscode.window.showErrorMessage('Stanza: open a Stanza document (.k.md) first.');
       return;
     }
-    await pushDocument(state, document, 'choose');
+    await pushDocument(state, document, 'remembered');
   });
 }

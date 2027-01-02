@@ -2,12 +2,12 @@ import type { PlacedThread, StanzaEditor, ThreadBox, ThreadPlace } from '@stanza
 import type { ReviewThreadView, WebviewMessage } from '../../shared/protocol.js';
 
 /**
- * The Review tab of the inspector (ADR 0105, item 254): the round's status with Push and Pull at
+ * The Review tab of the inspector (ADR 0105, item 254): the round's status with its buttons at
  * the top, then the threads of the document's reviews (ADR 0086). The open threads come in the
  * order of the text, numbered as their markers in the right margin of the page; the selected one
  * is open, with Resolve and Open review. Threads whose text is gone follow, with Reattach to
  * selection; then the changes made in Word, which are listed and never applied; then the resolved
- * threads, folded under a count.
+ * threads, folded under a count; and last the documents of the project in review (ADR 0211).
  *
  * A marker opens the tab at its thread and highlights the passage; selecting a commented passage
  * selects its thread.
@@ -192,8 +192,10 @@ export function renderThread(
 export interface ReviewTabParts {
   /** The panel of the tab in the inspector. */
   readonly panel: HTMLElement;
-  /** Where the round stands, with Push and Pull (ADR 0088), at the top of the tab. */
+  /** Where the round stands, with its buttons (ADR 0088), at the top of the tab. */
   readonly round: HTMLElement;
+  /** The documents of the project in review (ADR 0211), at the end of the tab. */
+  readonly documents: HTMLElement;
   readonly page: HTMLElement;
   /** The markers, in the page. */
   readonly markers: HTMLElement;
@@ -241,7 +243,7 @@ export function createReviewTab(parts: ReviewTabParts): ReviewTab {
   let frame: number | undefined;
 
   const list = make('div', 'review-threads');
-  parts.panel.replaceChildren(parts.round, list);
+  parts.panel.replaceChildren(parts.round, list, parts.documents);
 
   const threadOf = (key: string): ReviewThreadView | undefined =>
     threads.find((thread) => thread.key === key);
@@ -377,13 +379,7 @@ export function createReviewTab(parts: ReviewTabParts): ReviewTab {
     const resolved = by('resolved');
     const shown: HTMLElement[] = [];
     if (threads.length === 0) {
-      shown.push(
-        make(
-          'p',
-          'muted',
-          'No review comments. Push the document for review, and Pull when a reviewer has saved the file.',
-        ),
-      );
+      shown.push(make('p', 'muted', 'No comments of reviewers yet.'));
     }
     if (onPage.length > 0) shown.push(section(`Open ${String(onPage.length)}`, onPage));
     else if (threads.length > 0) shown.push(section('Open', [], 'No open comments on the text.'));

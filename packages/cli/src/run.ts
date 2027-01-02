@@ -7,7 +7,7 @@ import { nodeRemove, nodeStorage } from './node-storage.js';
 import { cliVersion, docxVersion } from './versions.js';
 import { usageError, USAGE } from './commands/common.js';
 import { recordsCommand } from './commands/records.js';
-import { reviewCommand, reviewPush } from './commands/review.js';
+import { reviewCommand, reviewSend } from './commands/review.js';
 import { newDocumentCommand } from './commands/new-document.js';
 import { bringInCommand, importCoverCommand } from './commands/bring-in.js';
 import { diagrams } from './commands/diagrams.js';
@@ -121,11 +121,18 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       '--filter, --sort, --fields, --json, --into and --text-file apply to records only.',
     );
   }
-  const pushing = command === 'review' && positionals[1] === 'push';
-  if (!pushing && (values.new === true || values.force === true)) {
-    return usage('--new and --force apply to review push only.');
+  if (command === 'review') {
+    // The words of before ADR 0211; they would otherwise read as the name of a file.
+    const now = { push: 'send', pull: 'get' }[positionals[1] ?? ''];
+    if (now !== undefined) {
+      return usage(`review ${positionals[1] ?? ''} is now called review ${now}.`);
+    }
   }
-  if (pushing) return reviewPush(io, positionals.slice(2), values);
+  const sending = command === 'review' && positionals[1] === 'send';
+  if (!sending && (values.new === true || values.force === true)) {
+    return usage('--new and --force apply to review send only.');
+  }
+  if (sending) return reviewSend(io, positionals.slice(2), values);
   if (command === 'new') return newDocumentCommand(io, positionals.slice(1), values);
   if (values.type !== undefined) return usage('--type applies to new document only.');
   if (command === 'review') return reviewCommand(io, positionals.slice(1), values);

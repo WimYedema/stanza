@@ -24,8 +24,9 @@ When you open such a project, Stanza offers to migrate it. You can also run **St
 | Stanza: New Document               |                        |
 | Stanza: Import Word Document       |                        |
 | Stanza: Adopt Markdown File        |                        |
-| Stanza: Push for Review            |                        |
-| Stanza: Pull Review Comments       |                        |
+| Stanza: Send for Review            |                        |
+| Stanza: Get Review Comments        |                        |
+| Stanza: Get Comments of All Documents |                     |
 | Stanza: Edit Styles                |                        |
 | Stanza: Open Data Editor           |                        |
 | Stanza: Export DOCX                | top bar                |
@@ -98,10 +99,32 @@ Problems offers quick fixes to add an unlisted document or, after you confirm, t
 
 A large project opens in two steps: the document is shown read-only at once, and becomes editable when the project-wide checks are done. Opening a document never reformats or rewrites it. The **Stanza** output channel reports how long both steps took from the moment the document was opened, and how long Stanza took to start; the timings stay on your machine.
 
+## Review through SharePoint
+
+Reviewers comment on your document in Word, on their computer or in the browser, and their comments come back beside your text.
+
+1. **Get the SharePoint folder on your computer.** In SharePoint or Teams, open the folder where the reviewed files should be and choose **Add shortcut to OneDrive**. With the OneDrive app running, the folder appears in your OneDrive in the File Explorer or the Finder. If that button is not there, **Sync** does the same. Any other folder that you share with your reviewers works too.
+2. **Send the document.** Open it in the Stanza editor, go to the **Review** tab and choose **Send for review…**. The first time, Stanza asks for the review folder: choose the folder of step 1. It is used for every document of the project, and Stanza does not ask again.
+3. **Share the file.** Open the folder in SharePoint and share the Word file with your reviewers as you share any other file. **Add SharePoint link…** keeps the link of the folder in the project: you can then open the folder from Stanza, and a colleague who works on the project sees which folder to choose. The link is saved as `review-folder` in `keimeno.yaml`, where everyone who can read the project can read it.
+4. **Get the comments.** When a reviewer has saved the file and OneDrive has brought it to your computer, the **Review** tab says so, such as "● 3 new comments". Choose **Get comments**. The comments are numbered in the margin of the page and listed in the tab.
+5. **Send the next version.** Change your text, resolve the comments you have dealt with, and choose **Send for review** again. The file keeps its place and its link, so there is nothing to share again. The new file starts without the old comments; Stanza tells you so first.
+
+With several documents in review, open **Documents in review** at the end of the tab, and get the comments of all of them with one button.
+
 ## Reviewing in Word
 
-Use **Push** at the top of the inspector's **Review** tab, or **Stanza: Push for Review**, to build a document and write it to a review folder, such as one that OneDrive syncs with SharePoint (or `stanza review push <document> <folder>`). The next push replaces the file there, so its link and history stay, unless reviewers saved it since and you have not pulled that version yet; then you choose to replace it anyway or to write a new file beside it. A push writes a clean copy: comments in the file it replaces are not carried over, and Stanza tells you how many before it does so; they stay in the review document. **Pull** next to it brings the comments back from that same file, and the status beside the buttons says which of the two is due, such as "● 3 new comments" when reviewers have saved the file. You can also send the DOCX from `build/` yourself; reviewers comment in Word as usual. Every DOCX records which document and Git revision it was built from, and carries its own source, so the comments can be traced back. Run **Stanza: Pull Review Comments** with the commented file: it writes a review document in `reviews/`, with one heading per comment thread, linked to the commented text, and with replies, resolved state and reactions. Changes that reviewers made to the text are listed, never applied. Only display names are written, never email addresses. Review documents are checked like other documents and are not built.
+The buttons are at the top of the inspector's **Review** tab. [Review through SharePoint](#review-through-sharepoint) goes through a whole review step by step; this section has the details.
+
+**Send for review** makes the Word file of a document and puts it in the review folder of the project. The next time it replaces the file there, so its link and history in SharePoint stay. If reviewers saved the file since and you have not got those comments yet, you choose to replace it anyway or to write a new file beside it. The new file is a clean copy: comments in the file it replaces are not carried over, and Stanza tells you how many before it does so; they stay in the review document. The **▾** beside the button has the other ways: a new file, another folder for this document only, and another review folder for the project. Two documents with the same file name get the name of their folder in front, such as `chapters-intro.docx`.
+
+**Get comments** brings the comments back from that same file, and the status beside the buttons says which of the two is due, such as "● 3 new comments" when reviewers have saved the file. Comments go into a review document in `reviews/`, with one heading per comment thread, linked to the commented text, and with replies, resolved state and reactions. Changes that reviewers made to the text are listed, never applied. Only display names are written, never email addresses. Review documents are checked like other documents and are not built.
+
+**Documents in review**, under the comments, lists every document of the project that has a file in the review folder, also those that a colleague sent, and where each stands. **Get comments of all documents** there, or **Stanza: Get Comments of All Documents**, goes through all of them. A file that cannot be read does not stop the others.
+
+You can also send the DOCX from `build/` yourself, and run **Stanza: Get Review Comments** with the file that comes back. Every DOCX records which document and Git revision it was built from, and carries its own source, so the comments can be traced back.
+
+On the command line, `stanza review send <document> <folder>` sends a document, `stanza review get <file.docx>` gets the comments of one file, and `stanza review get <folder>` those of every document in a folder.
 
 The inspector's **Review** tab shows the comments of every review of a document. The open ones are numbered in the order of the text, with the same numbers on markers in the right margin of the page. Click a marker to open its thread in the tab and highlight the passage; put the cursor in a highlighted passage to select its thread. **Resolve** and **Reopen** change only the status line in the review document and save it; when the review document has unsaved changes of its own, Stanza asks first. **Open review** goes to the thread in the review document. A comment whose text was rewritten or whose block is gone is listed under **Text gone**: select the passage it is about and use **Reattach to selection**, which writes the new place into the review document. Changes that reviewers made in Word are listed, never applied, and resolved comments are folded under a count.
 
-Exported documents are open: reviewers can comment in Word on the desktop and in Word for the web, and can change the text. The pull lists the changes they make to the text and never applies them. If all your reviewers use Word on the desktop and should only comment, set `review-protection: comments` in `keimeno.yaml` (or build with `stanza build --protection comments`). Word for the web cannot comment on a document that is protected in this way.
+Exported documents are open: reviewers can comment in Word on the desktop and in Word for the web, and can change the text. **Get comments** lists the changes they make to the text and never applies them. If all your reviewers use Word on the desktop and should only comment, set `review-protection: comments` in `keimeno.yaml` (or build with `stanza build --protection comments`). Word for the web cannot comment on a document that is protected in this way.

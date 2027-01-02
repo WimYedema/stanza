@@ -108,6 +108,7 @@ const CODES = {
   'missing-document': reading(),
   'reserved-field-name': reading(),
   'invalid-review-protection': reading(),
+  'invalid-review-folder': reading(),
   'invalid-link-scheme': reading(),
   'unknown-page-template': reading(),
   'invalid-record-type': reading(),

@@ -313,6 +313,29 @@ ${CHROME_CSS}
   #inspector .problems .problem-link, #inspector .problems .problem-text { flex-basis: calc(100% - 1em - 8px); }
   #inspector .problems .problem-code { color: var(--vscode-descriptionForeground, #a9a9a9); font-size: 11px; }
   #editor .reference-hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+  /* What to do next in a review, and the documents in review (ADR 0211). */
+  #inspector .review-notes { margin: 0 0 14px; }
+  #inspector .review-notes:empty { display: none; }
+  #inspector .review-notes p { margin: 0 0 8px; overflow-wrap: anywhere; }
+  #inspector button.review-link { display: inline; padding: 0; border: 0; background: transparent; text-align: left;
+    color: var(--vscode-textLink-foreground, #3794ff); font: inherit; overflow-wrap: anywhere; cursor: pointer; }
+  #inspector button.review-link:hover { text-decoration: underline; }
+  #inspector .review-next { padding: 8px 10px; border-left: 3px solid var(--vscode-textLink-foreground, #3794ff);
+    background: var(--vscode-textBlockQuote-background, rgba(127, 127, 127, 0.1)); }
+  #inspector .review-next h2 { margin: 0 0 4px; font: 600 13px var(--vscode-font-family, sans-serif); letter-spacing: 0; text-transform: none;
+    color: inherit; }
+  #inspector .review-next-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  #inspector .review-documents summary { cursor: pointer; margin: 0 0 6px; font: 600 11px var(--vscode-font-family, sans-serif);
+    letter-spacing: 0.06em; text-transform: uppercase; }
+  #inspector .review-documents > button.due { background: var(--vscode-button-background, #0e639c); color: var(--vscode-button-foreground, #ffffff); }
+  #inspector .review-documents .review-found { margin: 8px 0; font-weight: 600; }
+  #inspector .review-documents .review-found:empty { display: none; }
+  #inspector .review-documents ul { margin: 8px 0; padding: 0; list-style: none; }
+  #inspector .review-documents li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 4px 0;
+    border-top: 1px solid var(--vscode-panel-border, #454545); }
+  #inspector .review-documents .review-state { margin-left: auto; }
+  #inspector .review-documents .review-state.new { font-weight: 600; }
+  #inspector .review-documents .review-state.problem { color: var(--vscode-editorWarning-foreground, #cca700); }
   /* The text a review comment is about (ADR 0086). */
   #editor .stanza-review-highlight { background: rgba(255, 196, 0, 0.28); border-bottom: 2px solid rgba(214, 150, 0, 0.9); cursor: help; }
   #editor .stanza-review-highlight-selected { background: rgba(255, 196, 0, 0.55); }

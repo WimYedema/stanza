@@ -55,6 +55,102 @@ export type ReviewRoundView =
   | { readonly kind: 'changed' }
   | { readonly kind: 'current' };
 
+/** Where the file of a document is, beside how the round stands (ADR 0211). */
+export interface ReviewPlaceView {
+  /** The review folder on this computer, as the person reads it; absent when none was chosen. */
+  readonly folder?: string;
+  /** The folder was chosen and is not there any more. */
+  readonly missing?: true;
+  /** The name of the file of the document, when it is in the folder. */
+  readonly file?: string;
+  /** The address of the review folder in SharePoint, from the project file. */
+  readonly link?: string;
+}
+
+export function parseReviewPlace(value: Record<string, unknown>): ReviewPlaceView | undefined {
+  const { folder, missing, file, link } = value;
+  const text = (part: unknown): part is string | undefined => part === undefined || isString(part);
+  if (!text(folder) || !text(file) || !text(link)) return undefined;
+  if (missing !== undefined && missing !== true) return undefined;
+  return {
+    ...(folder !== undefined ? { folder } : {}),
+    ...(missing === true ? { missing } : {}),
+    ...(file !== undefined ? { file } : {}),
+    ...(link !== undefined ? { link } : {}),
+  };
+}
+
+/** What is known of a document in review, or what getting its comments found (ADR 0211). */
+export type InReviewState =
+  | ReviewRoundView
+  /** It was sent from this computer, and its file is not there any more. */
+  | { readonly kind: 'gone' }
+  | { readonly kind: 'unreadable'; readonly message: string }
+  | { readonly kind: 'got'; readonly comments: number; readonly changes: number }
+  | { readonly kind: 'nothing-new' };
+
+/** A line of the list "Documents in review". */
+export interface InReviewView {
+  /** The document in the project; absent for a file that could not be read. */
+  readonly path?: string;
+  readonly title: string;
+  /** The name of the file. */
+  readonly file?: string;
+  readonly state: InReviewState;
+}
+
+function parseInReviewState(value: unknown): InReviewState | undefined {
+  if (!isRecord(value)) return undefined;
+  const count = (part: unknown): part is number =>
+    typeof part === 'number' && Number.isInteger(part) && part >= 0;
+  const { kind, message, comments, changes } = value;
+  switch (kind) {
+    case 'gone':
+    case 'nothing-new':
+      return { kind };
+    case 'unreadable':
+      return isString(message) ? { kind, message } : undefined;
+    case 'got':
+      return count(comments) && count(changes) ? { kind, comments, changes } : undefined;
+    default:
+      return parseReviewRound(value);
+  }
+}
+
+export function parseInReview(value: unknown): InReviewView | undefined {
+  if (!isRecord(value)) return undefined;
+  const { path, title, file } = value;
+  const state = parseInReviewState(value['state']);
+  if (state === undefined || !isString(title)) return undefined;
+  if (path !== undefined && !isString(path)) return undefined;
+  if (file !== undefined && !isString(file)) return undefined;
+  return {
+    ...(path !== undefined ? { path } : {}),
+    title,
+    ...(file !== undefined ? { file } : {}),
+    state,
+  };
+}
+
+/** What the Review tab asks for with one click and nothing more to say (ADR 0211). */
+export const REVIEW_ACTIONS = [
+  /** Choose another review folder for the project. */
+  'change-folder',
+  /** Write the address of the folder in SharePoint into the project file. */
+  'add-link',
+  'open-link',
+  /** Open the guide at "Review through SharePoint". */
+  'help',
+  /** List the documents in review, and keep the list up to date. */
+  'list',
+  /** Get the comments of every document in review. */
+  'get-all',
+] as const;
+export type ReviewAction = (typeof REVIEW_ACTIONS)[number];
+
+export const isReviewAction = (value: unknown): value is ReviewAction =>
+  (REVIEW_ACTIONS as readonly unknown[]).includes(value);
+
 export function parseReviewRound(value: unknown): ReviewRoundView | undefined {
   if (!isRecord(value)) return undefined;
   switch (value['kind']) {

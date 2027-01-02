@@ -22,7 +22,7 @@ const SOURCE = migrateLegacyDocument(OLD_SOURCE).text;
 const REVIEWED = 'documents/0002-host-and-dependencies.k.md';
 
 let counter = 0;
-/** A review document as `review pull` writes it for a fixture (ADR 0084). */
+/** A review document as `review get` writes it for a fixture (ADR 0084). */
 async function pulled(name: string): Promise<{ path: string; text: string }> {
   const storage = memoryStorage({
     'keimeno.yaml': "keimeno-format: 1\ntitle: 'Review test'\nstylesheet: 'styles/default.yaml'\n",
@@ -41,7 +41,7 @@ async function pulled(name: string): Promise<{ path: string; text: string }> {
 }
 
 describe('reviewThreads (ADR 0086)', () => {
-  it('reads back every thread that review pull wrote, with its anchor and hints', async () => {
+  it('reads back every thread that review get wrote, with its anchor and hints', async () => {
     const { path, text } = await pulled('web-replies-resolved-reaction.docx');
     const threads = reviewThreads(path, parseDocument(text).document);
     expect(threads.map((t) => [t.title, t.anchor, t.status])).toEqual([
@@ -160,7 +160,7 @@ describe('threadPlaceEdit (item 254)', () => {
       .join('\n');
   const href = `../${REVIEWED}`;
 
-  it('writes a new place in the form of review pull, which reads back the same', async () => {
+  it('writes a new place in the form of review get, which reads back the same', async () => {
     const { path, text } = await pulled('web-replies-resolved-reaction.docx');
     const [first] = reviewThreads(path, parseDocument(text).document);
     if (first?.headingId === undefined) throw new Error('no ID');
@@ -204,7 +204,7 @@ describe('threadPlaceEdit (item 254)', () => {
     }
   });
 
-  it('reads as review pull writes a table and a heading', () => {
+  it('reads as review get writes a table and a heading', () => {
     const plain = (place: NewThreadPlace): string =>
       placeSentence(place, href)
         .map((inline) => (inline.type === 'text' ? inline.text : ''))
@@ -270,7 +270,7 @@ describe('latestThreads (ADR 0086)', () => {
   it('shows a Word comment pulled twice once, from the later pull of the same file', async () => {
     const first = await pulled('web-replies-resolved-reaction.docx');
     const second = await pulled('web-replies-resolved-reaction.docx');
-    // In one project the second pull gets a number, as with `review pull` run twice.
+    // In one project the second pull gets a number, as with `review get` run twice.
     const secondPath = second.path.replace(/\.k\.md$/, '-2.k.md');
     const all = [
       ...reviewThreads(first.path, parseDocument(first.text).document),
