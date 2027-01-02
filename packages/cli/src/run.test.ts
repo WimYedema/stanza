@@ -780,12 +780,12 @@ describe('stanza adopt', () => {
     const result = await stanza('adopt', 'Meeting notes.md', 'plain');
     expect(result.code).toBe(0);
     expect(result.out).toContain(
-      'Adopted Meeting notes.md as documents/meeting-notes.k.md (1 ID assigned).',
+      'Adopted Meeting notes.md as documents/meeting-notes.k.md (0 IDs assigned).',
     );
     expect(result.out).toContain('warning: Raw HTML blocks, comments included, were left out.');
     expect(result.out).toContain('info: Block quotes were written as ordinary blocks.');
     const text = readFileSync(documentsOf('meeting-notes.k.md'), 'utf8');
-    expect(text).toContain('# Meeting notes');
+    expect(text).toContain('title: "Meeting notes"');
     expect(text).toContain('Some *text*.');
     expect(readFileSync(join(work, 'Meeting notes.md'), 'utf8')).toBe(MARKDOWN);
     expect((await stanza('validate', 'plain')).out).toBe(
