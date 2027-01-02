@@ -96,10 +96,10 @@ describe('the header and footer grid (ADR 0096)', () => {
     expect(editor.element.hidden).toBe(false);
     expect(editor.element.querySelectorAll('.grid-area')).toHaveLength(3);
     // The page fields can be inserted in a header.
-    const insert = [...editor.element.querySelectorAll('select')].find(
-      (select) => select.title === 'Insert a value that the program fills in',
-    );
-    expect([...(insert?.options ?? [])].map((option) => option.value)).toContain('page');
+    editor.element.querySelector<HTMLButtonElement>('.value-insert')?.click();
+    expect(
+      [...editor.element.querySelectorAll('.color-option')].map((option) => option.textContent),
+    ).toContain('Page number');
     editor.cells({ row: 0, column: 1, rowSpan: 1, columnSpan: 2 }, { kind: 'add', name: 'right' });
     header = apply().header;
     expect(header?.grid?.areas).toEqual([['left', 'right', 'right']]);

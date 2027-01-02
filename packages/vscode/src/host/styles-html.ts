@@ -327,6 +327,30 @@ ${CHROME_CSS}
   .color-form .status { padding: 0; background: none; font-size: 11px; color: var(--vscode-errorForeground, #f48771); }
   .color-form .status:empty { display: none; }
   .token-list > .color-form { grid-column: span 2; border: 1px solid var(--vscode-focusBorder, #007fd4); border-radius: 4px; }
+  /* A text of a page with the values in it as labels (ADR 0206). */
+  .value-field { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-start; flex: 1 1 100%; min-width: 0; }
+  .side-panel .row:has(.value-field) { grid-template-columns: 44px minmax(0, 1fr); align-items: start; }
+  .row:has(.value-field) > .title { padding-top: 3px; }
+  .value-field .color-pop { top: 100%; }
+  .value-text { display: block; flex: 1 1 90px; box-sizing: border-box; min-width: 0; min-height: 22px; padding: 2px 4px;
+    font: 12px/1.45 var(--vscode-font-family, sans-serif); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text;
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, #555555); }
+  .value-text:focus { outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
+  /* Inline, since the cursor cannot get past a block in the text. */
+  .value { padding: 0 4px; border-radius: 3px; cursor: pointer; white-space: nowrap;
+    background: var(--vscode-badge-background, #4d4d4d); color: var(--vscode-badge-foreground, #ffffff); }
+  .value.undeclared { background: none; color: inherit; outline: 1px dashed var(--vscode-editorWarning-foreground, #cca700); outline-offset: -1px; }
+  #inspector .value-insert { flex: none; padding: 2px 6px; }
+  .value-notes { flex: 1 0 100%; font-size: 11px; }
+  .value-notes:empty { display: none; }
+  .value-note { display: block; color: var(--vscode-foreground, #cccccc); }
+  #inspector .value-declare { padding: 0; border: 0; background: none; font-size: 11px; text-decoration: underline;
+    color: var(--vscode-textLink-foreground, #3794ff); cursor: pointer; }
+  .color-form .value-line { display: flex; flex-direction: column; gap: 2px; }
+  .color-form .value-line input { flex: none; width: 100%; }
+  .cover-editor .cover-entry:focus-within { border-left-color: var(--vscode-focusBorder, #007fd4); }
+  #cover-preview .line-marked { outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: 2px; }
   .side-panel .unit { font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
   .side-panel .reset { padding: 0; border: 0; background: none; color: var(--vscode-descriptionForeground, #9d9d9d); cursor: pointer; }
   .side-panel button.token-link { flex: none; padding: 0 4px; border: 0; background: none;
@@ -416,7 +440,7 @@ ${CHROME_CSS}
   .cover-editor .cover-buttons button { padding: 0 6px; }
   .cover-editor .cover-adds { display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
     margin: 4px 0 0 8px; }
-  .cover-editor .cover-table-row { display: grid; grid-template-columns: 1fr 1.4fr auto auto;
+  .cover-editor .cover-table-row { position: relative; display: grid; grid-template-columns: 1fr 1.9fr auto; align-items: start;
     gap: 2px 4px; margin: 2px 8px 2px 0; }
   .cover-editor .cover-margins { margin: 0 0 4px; }
   .cover-editor > section > details > div > button, .cover-editor .cover-row-box > button { margin: 4px 12px; }

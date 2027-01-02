@@ -24,6 +24,8 @@ export type StylesHostMessage =
       readonly mark?: VariantMark;
       readonly text?: string;
     }
+  /** The properties of documents that the project declares, to put in the text of pages (ADR 0206). */
+  | { readonly type: 'properties'; readonly properties: ProjectProperties }
   /**
    * The document editor the style editor was opened from, by its file name, for Back to document
    * (ADR 0107); none when it was opened another way or that editor was closed.
@@ -87,6 +89,19 @@ export interface NewColor {
   readonly hex: string;
 }
 
+/** A property of every document, to declare in the project: its name there, and its label. */
+export interface NewProperty {
+  readonly name: string;
+  readonly label: string;
+}
+
+/** The properties of documents that the project declares, as the style editor offers them. */
+export interface ProjectProperties {
+  /** Whether the project has a list of properties; without one, any property can be used. */
+  readonly listed: boolean;
+  readonly fields: readonly NewProperty[];
+}
+
 /** How much a style is used: by blocks of its own, in how many documents, and through styles based on it. */
 export interface StyleUseCount {
   readonly blocks: number;
@@ -127,6 +142,8 @@ export type StylesWebviewMessage =
       readonly value: Value;
       /** A color that the value names, added to the theme in the same change (ADR 0205). */
       readonly color?: NewColor;
+      /** A property that the value shows, declared in the project with the change (ADR 0206). */
+      readonly property?: NewProperty;
     }
   | { readonly type: 'unset'; readonly path: readonly string[] }
   /**
@@ -139,7 +156,11 @@ export type StylesWebviewMessage =
       readonly source: string | null;
       /** A color that the block names, added to the theme in the same change (ADR 0205). */
       readonly color?: NewColor;
+      /** A property that the block shows, declared in the project with the change (ADR 0206). */
+      readonly property?: NewProperty;
     }
+  /** Declares a property that the stylesheet shows already (ADR 0206). */
+  | { readonly type: 'declare-property'; readonly property: NewProperty }
   /** Makes a cover preset the cover of a page template, with what it uses (ADR 0100). */
   | { readonly type: 'apply-preset'; readonly template: string; readonly preset: string }
   /**
@@ -222,15 +243,29 @@ const isNewColor = (value: unknown): value is NewColor =>
   typeof value['hex'] === 'string' &&
   /^#[0-9A-F]{6}$/.test(value['hex']);
 
-/** A message with its new color, or undefined when what should be one is not. */
-function withColor<T extends StylesWebviewMessage>(
+const isNewProperty = (value: unknown): value is NewProperty =>
+  isRecord(value) &&
+  typeof value['name'] === 'string' &&
+  value['name'].length <= MAX_TEXT_LENGTH &&
+  /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(value['name']) &&
+  typeof value['label'] === 'string' &&
+  value['label'].trim() !== '' &&
+  value['label'].length <= MAX_TEXT_LENGTH;
+
+const propertyOf = ({ name, label }: NewProperty): NewProperty => ({ name, label });
+
+/** A message with its new color and property, or undefined when one is not what it should be. */
+function withAdded<T extends StylesWebviewMessage>(
   message: T,
-  color: unknown,
-): (T & { readonly color?: NewColor }) | undefined {
-  if (color === undefined) return message;
-  return isNewColor(color)
-    ? { ...message, color: { name: color.name, hex: color.hex } }
-    : undefined;
+  { color, property }: Record<string, unknown>,
+): (T & { readonly color?: NewColor; readonly property?: NewProperty }) | undefined {
+  if (color !== undefined && !isNewColor(color)) return undefined;
+  if (property !== undefined && !isNewProperty(property)) return undefined;
+  return {
+    ...message,
+    ...(color === undefined ? {} : { color: { name: color.name, hex: color.hex } }),
+    ...(property === undefined ? {} : { property: propertyOf(property) }),
+  };
 }
 
 function isValue(value: unknown, depth = 0): value is Value {
@@ -266,19 +301,25 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
       return isDocumentPath(file) && isCount(block) ? { type: 'open-use', file, block } : undefined;
     }
     case 'set': {
-      const { path, value: inner, color } = value;
+      const { path, value: inner } = value;
       return isPath(path) && isValue(inner)
-        ? withColor({ type: 'set', path, value: inner }, color)
+        ? withAdded({ type: 'set', path, value: inner }, value)
         : undefined;
     }
     case 'unset':
       return isPath(value['path']) ? { type: 'unset', path: value['path'] } : undefined;
     case 'set-block': {
-      const { path, source, color } = value;
+      const { path, source } = value;
       if (!isPath(path)) return undefined;
       if (source === null) return { type: 'set-block', path, source };
       return typeof source === 'string' && source.length <= MAX_BLOCK_LENGTH
-        ? withColor({ type: 'set-block', path, source }, color)
+        ? withAdded({ type: 'set-block', path, source }, value)
+        : undefined;
+    }
+    case 'declare-property': {
+      const { property } = value;
+      return isNewProperty(property)
+        ? { type: 'declare-property', property: propertyOf(property) }
         : undefined;
     }
     case 'apply-preset': {
@@ -393,6 +434,14 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
       const { kind, name, uses } = value;
       if (!isStyleKind(kind) || !isName(name) || !Array.isArray(uses)) return undefined;
       return uses.every(isUseView) ? { type: 'uses', kind, name, uses } : undefined;
+    }
+    case 'properties': {
+      const { properties } = value;
+      if (!isRecord(properties)) return undefined;
+      const { listed, fields } = properties;
+      return typeof listed === 'boolean' && Array.isArray(fields) && fields.every(isNewProperty)
+        ? { type: 'properties', properties: { listed, fields: fields.map(propertyOf) } }
+        : undefined;
     }
     case 'document-layout': {
       const { name, document, open } = value;

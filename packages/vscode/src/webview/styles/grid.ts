@@ -34,6 +34,7 @@ import {
 } from './entries.js';
 import { backgroundPicker, withNewColor } from './background.js';
 import { measures } from './measure.js';
+import { NO_VALUES, type PageValues } from './value-field.js';
 import { numberFrom } from '../shared/style-properties.js';
 
 /**
@@ -302,11 +303,14 @@ export function createBandGridEditor(
     readonly images: () => readonly string[];
     readonly listId: string;
     readonly refuse: (message: string) => void;
+    readonly values?: PageValues;
     /** The area that is selected, for the preview. */
     readonly selected: (name: string | undefined) => void;
   },
 ): BandGridEditor {
   const element = el('div', 'cover-editor band-grid');
+  const { values = NO_VALUES } = options;
+  element.dataset['lines'] = band;
   let current:
     | {
         name: string;
@@ -325,6 +329,7 @@ export function createBandGridEditor(
     JSON.stringify([
       spec === undefined ? '' : headerFooterSource(spec),
       [...stylesheet.tokens.colors],
+      values.properties() ?? null,
     ]);
 
   function write(spec: HeaderFooter, redraw: boolean, color?: NewColor): void {
@@ -376,6 +381,7 @@ export function createBandGridEditor(
         send: options.send,
         entries: {
           stylesheet: current.stylesheet,
+          values,
           images: options.images(),
           listId: options.listId,
           tokens: SLOT_TOKENS,

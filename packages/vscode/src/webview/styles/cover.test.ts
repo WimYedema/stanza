@@ -180,9 +180,12 @@ describe('the cover editor', () => {
     show(LIST);
     buttonOf('Add a paragraph').click();
     applyLast();
-    const input = editor.element.querySelector<HTMLInputElement>('.cover-entry input');
-    if (input === null) throw new Error('No text.');
-    change(input, 'By [](keimeno:authors)');
+    const field = editor.element.querySelector<HTMLElement>('.cover-entry .value-text');
+    if (field === null) throw new Error('No text.');
+    field.textContent = 'By [](keimeno:authors)';
+    field.dispatchEvent(new Event('input'));
+    expect(field.textContent).toBe('By Authors');
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     applyLast();
     const cover = templateOf(stylesheetOf(text)).cover;
     expect(cover?.kind === 'list' && cover.entries[0]).toEqual({
@@ -449,7 +452,9 @@ describe('the cover editor', () => {
     change(presetChoice(), 'band');
     buttonOf('Replace').click();
     expect(sent.at(-1)).toEqual({ type: 'apply-preset', template: 'page', preset: 'band' });
-    expect(editor.element.textContent).toContain('It shows the fields subtitle, date');
+    expect(editor.element.textContent).toContain(
+      'A property that the project does not declare yet is marked below',
+    );
     const count = sent.length;
     change(presetChoice(), 'classic');
     expect(sent).toHaveLength(count);

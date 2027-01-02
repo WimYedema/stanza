@@ -81,7 +81,7 @@ export {
   type DocumentListEdit,
 } from './edit-document-list.js';
 export { serializeDocument } from './serialize.js';
-export { slotSource } from './slot-source.js';
+export { slotParts, slotSource } from './slot-source.js';
 export { coverSource, entriesSource, headerFooterSource } from './cover-source.js';
 export { parseStylesheet, type StylesheetParseResult } from './stylesheet.js';
 export { paragraphStyleValue, stylesheetChangeCount } from './style-value.js';

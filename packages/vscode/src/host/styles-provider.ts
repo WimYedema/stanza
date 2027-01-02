@@ -9,9 +9,12 @@ import {
   noteStylesOfKinds,
   BUILT_IN_NOTE_STYLE,
   DEFAULT_NOTE_STYLE,
+  HARDCODED_FIELD_NAMES,
+  defaultLabel,
   isStyleName,
   withBuiltInStyles,
   type CheckLevel,
+  type ProjectSettings,
   type StyleFamily,
   type StyleName,
   type Stylesheet,
@@ -44,6 +47,8 @@ import {
 import {
   parseStylesWebviewMessage,
   type NewColor,
+  type NewProperty,
+  type ProjectProperties,
   type StyleKind,
   type StyleUseCount,
   type StylesHostMessage,
@@ -53,10 +58,12 @@ import {
 import { imageDataUrls } from './cover-images.js';
 import { lineEdit } from './line-diff.js';
 import { findRoot, storageOf } from './project-files.js';
+import { restoreProjectFiles, writeProjectFilesKept, type WrittenFile } from './record-setup.js';
 import { normalized } from './review.js';
 import { removalBlockers } from './style-removal.js';
 import { buildStylesHtml } from './styles-html.js';
 import { locateStylesheet } from './styles-project.js';
+import { FollowedEdit } from './undone-files.js';
 import { WorkQueue } from './work-queue.js';
 import { watchFiles } from './watch-files.js';
 
@@ -258,6 +265,27 @@ export function withColorAdded(
   return added.ok ? change(added.text) : added;
 }
 
+/**
+ * The properties of documents that a project declares: those of every document, and those of the
+ * record types of its document types, each by its label (ADR 0206).
+ */
+export function projectProperties(settings: ProjectSettings | undefined): ProjectProperties {
+  const fields = new Map<string, string>();
+  for (const [name, { label }] of settings?.fields ?? []) {
+    fields.set(name, label ?? defaultLabel(name).replaceAll('-', ' '));
+  }
+  for (const { record } of settings?.documentTypes ?? []) {
+    const type = settings?.recordTypes?.find((each) => each.name === record);
+    for (const { name, label } of type?.fields ?? []) {
+      if (!fields.has(name) && !HARDCODED_FIELD_NAMES.includes(name)) fields.set(name, label);
+    }
+  }
+  return {
+    listed: settings?.fields !== undefined,
+    fields: [...fields].map(([name, label]) => ({ name, label })),
+  };
+}
+
 const layouts = new Map<string, DocumentLayout>();
 const origins = new Map<string, { readonly uri: vscode.Uri | undefined }>();
 
@@ -390,6 +418,12 @@ class StylesSession {
   private originUri: vscode.Uri | undefined;
   /** The style whose uses the Uses in project view shows, sent again when documents change. */
   private usesShown: { readonly kind: StyleKind; readonly name: string } | undefined;
+  /** The properties of the project last sent to the page, as JSON. */
+  private sentProperties: string | undefined;
+  /** The edits that the project file was written with, to follow Undo (ADR 0206). */
+  private readonly filed: FollowedEdit[] = [];
+  /** The text of the stylesheet before its last change, once an edit is followed. */
+  private latest = '';
   /** The levels of the checks last sent to the page, as JSON; it starts with none. */
   private sentLevels = '{}';
 
@@ -419,6 +453,17 @@ class StylesSession {
         if (event.document.uri.toString() !== this.document.uri.toString()) return;
         this.enqueue(() => this.post({ type: 'text', text: this.text() }));
         this.enqueue(() => this.sendChanges());
+        if (this.filed.length > 0) {
+          const was = this.latest;
+          const text = this.text();
+          this.latest = text;
+          if (
+            event.reason === vscode.TextDocumentChangeReason.Undo ||
+            event.reason === vscode.TextDocumentChangeReason.Redo
+          ) {
+            this.enqueue(() => this.followUndo(text, was));
+          }
+        }
       }),
       vscode.workspace.onDidSaveTextDocument((saved) => {
         if (saved.uri.toString() === this.document.uri.toString()) {
@@ -550,6 +595,11 @@ class StylesSession {
     if (JSON.stringify(levels) !== this.sentLevels) {
       this.sentLevels = JSON.stringify(levels);
       await this.post({ type: 'check-levels', levels });
+    }
+    const properties = projectProperties(loaded.settings);
+    if (JSON.stringify(properties) !== this.sentProperties) {
+      this.sentProperties = JSON.stringify(properties);
+      await this.post({ type: 'properties', properties });
     }
     const samples = styleSamples(loaded.documents, current.sheet, this.origin);
     await this.post({
@@ -683,6 +733,7 @@ class StylesSession {
             withColorAdded(withBuiltInWritten(this.text(), message.path), message.color, (text) =>
               setProperty(text, message.path, message.value),
             ),
+            message.property,
           );
         }
         return;
@@ -699,8 +750,12 @@ class StylesSession {
             withColorAdded(this.text(), message.color, (text) =>
               setBlock(text, message.path, message.source ?? undefined),
             ),
+            message.property,
           );
         }
+        return;
+      case 'declare-property':
+        if (this.accepted) await this.declareProperty(message.property);
         return;
       case 'apply-preset':
         if (this.accepted) {
@@ -718,6 +773,64 @@ class StylesSession {
         return;
       case undefined:
         return;
+    }
+  }
+
+  /** Declares a property in the project file, and gives what was written, or says why it was not. */
+  private async declareProperty({
+    name,
+    label,
+  }: NewProperty): Promise<{ root: vscode.Uri; files: readonly WrittenFile[] } | undefined> {
+    const root = await findRoot(this.document.uri);
+    if (root === undefined) {
+      await this.refuse('The stylesheet is in no project, so there is no place for the property.');
+      return undefined;
+    }
+    const written = await writeProjectFilesKept(root, () => [
+      {
+        part: { part: 'metadata-field', field: name },
+        change: { kind: 'add', value: { type: 'string', label } },
+      },
+    ]);
+    if ('refused' in written) {
+      await this.refuse(written.refused);
+      return undefined;
+    }
+    await this.sendSamples();
+    return { root, files: written.files };
+  }
+
+  /** Keeps an edit that the project file was written with, so that Undo takes both back. */
+  private follow(before: string, root: vscode.Uri, files: readonly WrittenFile[], name: string) {
+    const shows = (text: string): boolean => text.includes(`(keimeno:field:${name})`);
+    this.latest = this.text();
+    this.filed.push(
+      new FollowedEdit({
+        root,
+        files,
+        undoes: (text) => text === before,
+        needs: async (text) => {
+          if (!shows(text)) return false;
+          const { settings } = await loadProject(storageOf(root));
+          return settings !== undefined && settings.fields?.has(name) !== true;
+        },
+        // A document that has a value for the property by now keeps it.
+        used: async () => {
+          const { documents } = await loadProject(storageOf(root));
+          return documents.some(({ document }) => name in document.meta.fields);
+        },
+      }),
+    );
+  }
+
+  private async followUndo(text: string, was: string): Promise<void> {
+    for (const edit of this.filed) {
+      const followed = await edit.follow(text, was);
+      if (followed === undefined) continue;
+      await this.sendSamples();
+      if (followed.reason !== undefined) {
+        void vscode.window.showWarningMessage(`Stanza: ${followed.reason}`);
+      }
     }
   }
 
@@ -815,13 +928,22 @@ class StylesSession {
    * Applies a change that was worked out on the text as it is now: only the lines that differ, so
    * that the cursor, the history and Git stay sensible. A change that was refused is told to the page.
    */
-  private async edit(result: StylesheetEdit): Promise<void> {
+  private async edit(result: StylesheetEdit, property?: NewProperty): Promise<void> {
     if (!result.ok) {
       await this.post({ type: 'edit-refused', message: result.message });
       return;
     }
     const change = lineEdit(this.text(), result.text);
     if (change === undefined) return;
+    const before = this.text();
+    const declared = property === undefined ? undefined : await this.declareProperty(property);
+    if (property !== undefined && declared === undefined) return;
+    if (this.text() !== before) {
+      // Typed in the text editor in the meantime.
+      if (declared !== undefined) await restoreProjectFiles(declared.root, declared.files);
+      await this.refuse('The stylesheet changed in the meantime. Try it again.');
+      return;
+    }
     const workspaceEdit = new vscode.WorkspaceEdit();
     workspaceEdit.replace(
       this.document.uri,
@@ -838,6 +960,11 @@ class StylesSession {
         type: 'edit-refused',
         message: 'The edit of the stylesheet was not applied.',
       });
+      if (declared !== undefined) await restoreProjectFiles(declared.root, declared.files);
+      return;
+    }
+    if (property !== undefined && declared !== undefined) {
+      this.follow(before, declared.root, declared.files, property.name);
     }
   }
 
@@ -856,6 +983,9 @@ class StylesSession {
       });
       return;
     }
+    // A page that starts again, such as after the tab was hidden, knows neither.
+    this.sentLevels = '{}';
+    this.sentProperties = undefined;
     await this.post({ type: 'init', text: this.text() });
     this.accepted = true;
     await this.sendSelection();

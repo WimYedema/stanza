@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import type { StylesHostMessage } from '../shared/styles-protocol.js';
 import {
   StylesEditorProvider,
+  projectProperties,
   requestDocumentLayout,
   requestOrigin,
   requestStyleSelection,
@@ -11,7 +12,7 @@ import {
   type OpenDocument,
 } from './styles-provider.js';
 import type { StyleUse } from '@stanza/project';
-import type { StyleName } from '@stanza/core';
+import type { ProjectSettings, StyleName } from '@stanza/core';
 import { parseStylesheet } from '@stanza/format';
 import {
   changeDocument,
@@ -57,8 +58,7 @@ function open(
 /** What the host sent, apart from the samples, the count of changes and the uses, which have tests of their own. */
 const posted = (): StylesHostMessage[] =>
   (world.posted as StylesHostMessage[]).filter(
-    (message) =>
-      message.type !== 'samples' && message.type !== 'changes' && message.type !== 'usage',
+    (message) => !['samples', 'changes', 'usage', 'properties'].includes(message.type),
   );
 const sentOf = <T extends StylesHostMessage['type']>(type: T) =>
   (world.posted as StylesHostMessage[]).filter(
@@ -293,6 +293,83 @@ describe('changes from the page', () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(world.edits).toEqual([]);
     expect(posted()).toHaveLength(1);
+  });
+});
+
+describe('properties of the project (ADR 0206)', () => {
+  const property = { name: 'client', label: 'Our client' };
+  const PATH = ['paragraph-styles', 'body', 'label'];
+  const yaml = (): string => world.files.get('/w/p/keimeno.yaml') ?? '';
+  const set = { type: 'set', path: PATH, value: 'For [](keimeno:field:client)', property };
+
+  const SHEET_TEXT = `keimeno-format: 1
+paragraph-styles:
+${['body', 'heading-1', 'heading-2', 'heading-3', 'heading-4', 'heading-5', 'heading-6', 'code', 'list-bulleted', 'list-numbered'].map((name) => `  ${name}: { size: 11 }\n`).join('')}table-styles:
+  table: {}
+`;
+
+  async function ready(): Promise<void> {
+    panel = open(SHEET, SHEET_TEXT, project({ [SHEET]: SHEET_TEXT }));
+    fromWebview({ type: 'ready' });
+    await settled(() => {
+      expect(sentOf('properties')).toHaveLength(1);
+    });
+  }
+
+  it('sends the properties that the project declares, with those of its document types', () => {
+    const types = [{ name: 'note', fields: [{ name: 'owner', label: 'Owner' }] }];
+    const settings = {
+      fields: new Map([['cost-center', {}]]),
+      recordTypes: types,
+      documentTypes: [{ name: 'note', record: 'note' }],
+    } as unknown as ProjectSettings;
+    expect(projectProperties(settings)).toEqual({
+      listed: true,
+      fields: [
+        { name: 'cost-center', label: 'Cost center' },
+        { name: 'owner', label: 'Owner' },
+      ],
+    });
+    expect(projectProperties(undefined)).toEqual({ listed: false, fields: [] });
+  });
+
+  it('declares a property with the change that shows it, and follows Undo and Redo', async () => {
+    await ready();
+    expect(sentOf('properties')[0]?.properties).toEqual({ listed: false, fields: [] });
+    fromWebview(set);
+    await settled(() => {
+      expect(world.text).toContain('keimeno:field:client');
+    });
+    const changed = world.text;
+    expect(yaml()).toContain("  client: { type: string, label: 'Our client' }");
+    expect(sentOf('properties').at(-1)?.properties).toEqual({ listed: true, fields: [property] });
+    changeDocument(SHEET_TEXT, 1);
+    await settled(() => {
+      expect(yaml()).toBe(PROJECT);
+    });
+    changeDocument(changed, 2);
+    await settled(() => {
+      expect(yaml()).toContain('client:');
+    });
+  });
+
+  it('changes neither file when the property cannot be declared', async () => {
+    await ready();
+    fromWebview({ ...set, property: { name: 'title', label: 'Title' } });
+    await settled(() => {
+      expect(sentOf('edit-refused')).toHaveLength(1);
+    });
+    expect(world.text).toBe(SHEET_TEXT);
+    expect(yaml()).toBe(PROJECT);
+  });
+
+  it('declares a property that the stylesheet shows already', async () => {
+    await ready();
+    fromWebview({ type: 'declare-property', property });
+    await settled(() => {
+      expect(yaml()).toContain('client:');
+    });
+    expect(world.text).toBe(SHEET_TEXT);
   });
 });
 

@@ -240,4 +240,30 @@ describe('the background image of the cover (ADR 0097)', () => {
     expect(elements.cover.style.backgroundImage).toContain('data:image/png;base64,iVA=');
     expect(elements.cover.style.backgroundSize).toBe('100% 100%');
   });
+
+  it('says which line was clicked, and marks the one that is edited (ADR 0206)', () => {
+    const line = vi.fn();
+    preview.setEditing({ cells: vi.fn(), select: vi.fn(), addCover: vi.fn(), line });
+    preview.show(template('page'), stylesheet);
+    const click = (target: Element | null, by = 0): void => {
+      target?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      target?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: by }));
+    };
+    const [image, authors] = elements.titleBlock.querySelectorAll('p');
+    click(authors ?? null, 30);
+    expect(line).not.toHaveBeenCalled();
+    click(authors ?? null);
+    expect(line).toHaveBeenLastCalledWith({ target: 'title-block', index: 1 });
+    click(image?.firstElementChild ?? null);
+    expect(line).toHaveBeenLastCalledWith({ target: 'title-block', index: 0 });
+    click(elements.cover.querySelector('p'));
+    expect(line).toHaveBeenLastCalledWith({ target: 'cover', index: 0 });
+    preview.mark({ target: 'title-block', index: 1 });
+    expect(authors?.classList.contains('line-marked')).toBe(true);
+    // A change draws the page again, with the mark.
+    preview.show(template('page'), stylesheet);
+    expect(elements.root.querySelectorAll('.line-marked')).toHaveLength(1);
+    preview.mark(undefined);
+    expect(elements.root.querySelectorAll('.line-marked')).toHaveLength(0);
+  });
 });

@@ -37,6 +37,7 @@ import {
 import { backgroundPicker, withNewColor } from './background.js';
 import { applyCells, gridPanel, markArea, type CellAction } from './grid.js';
 import { measures } from './measure.js';
+import { NO_VALUES, type PageValues } from './value-field.js';
 import { numberFrom } from '../shared/style-properties.js';
 
 export { heightText, parseHeight } from './entries.js';
@@ -45,9 +46,7 @@ export { heightText, parseHeight } from './entries.js';
  * Where the title of a page template shows, and with it the cover and the title block (ADR 0207).
  * The panel asks where first, and has the settings of each place under it (ADR 0091). It keeps
  * a model of both, draws it, and after every change writes the whole cover or title block back to
- * the host as YAML, which it applies as one edit. Text that the panel edits is kept as it is written
- * in the stylesheet, as one text part, so that `slotSource` writes it unchanged and the stylesheet
- * reads its tokens.
+ * the host as YAML, which it applies as one edit.
  */
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
@@ -126,18 +125,20 @@ export function createCoverEditor(
   send: (message: StylesWebviewMessage) => void,
   /** Tells the preview which area of a grid cover is selected. */
   selected: (name: string | undefined) => void = () => undefined,
+  values: PageValues = NO_VALUES,
 ): CoverEditor {
   const element = el('div', 'cover-editor');
   const status = el('p', 'status');
   status.setAttribute('role', 'status');
   const coverRoot = el('div');
   const titleRoot = el('div');
+  // The preview finds the texts by these (ADR 0206).
+  coverRoot.dataset['lines'] = 'cover';
+  titleRoot.dataset['lines'] = 'title-block';
   const list = el('datalist');
   list.id = 'cover-images';
-  const valuesHint = (): HTMLElement =>
-    el('p', 'hint', 'Values the program fills in are links, such as [](keimeno:title).');
   const coverSection = section('Cover page', coverRoot);
-  const titleSection = section('Top of the first page', valuesHint(), titleRoot);
+  const titleSection = section('Top of the first page', titleRoot);
 
   // Where the title shows (ADR 0207): read from what the layout has, and nothing else is stored.
   const question = el('fieldset', 'title-places');
@@ -246,12 +247,14 @@ export function createCoverEditor(
     JSON.stringify([
       // The list of colors shows the theme, so a change of a color draws the panel again.
       [...stylesheet.tokens.colors],
+      values.properties() ?? null,
       cover === undefined ? null : coverSource(cover),
       titleBlock === undefined ? null : entriesSource(titleBlock),
     ]);
 
   const context = (): EntriesContext => ({
     stylesheet: current?.stylesheet ?? ({} as Stylesheet),
+    values,
     images,
     listId: list.id,
   });
@@ -526,7 +529,7 @@ export function createCoverEditor(
     );
     const sizes = (): HTMLElement =>
       el('p', 'hint', 'Heights are points, shares such as 2fr, or empty to grow with the content.');
-    const parts: HTMLElement[] = [...presetParts(), valuesHint()];
+    const parts: HTMLElement[] = [...presetParts()];
     if (cover.kind === 'list') {
       parts.push(
         entriesBox(cover.entries, context(), (entries) => {
@@ -585,7 +588,7 @@ export function createCoverEditor(
       presetNote =
         preset === undefined || preset.fields.length === 0
           ? undefined
-          : `${preset.description} It shows the fields ${preset.fields.join(', ')}: declare them in the project file (metadata-fields) to fill them.`;
+          : `${preset.description} A property that the project does not declare yet is marked below, with Declare it.`;
       about.hidden = presetNote === undefined;
       about.textContent = presetNote ?? '';
     };
