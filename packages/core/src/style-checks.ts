@@ -8,6 +8,7 @@ import {
   resolveTableStyle,
   styleLineage,
 } from './style-resolution.js';
+import { comesWithWord } from './word-fonts.js';
 import type { StyleName } from './style-name.js';
 import { LEAD_IN } from './stylesheet.js';
 import type {
@@ -235,6 +236,16 @@ export function checkStylesheetLooks(stylesheet: Stylesheet): readonly Diagnosti
     }
   }
 
+  // A DOCX has only the first font of a token; the others are for the preview (B-339).
+  for (const [name, [first, ...others]] of stylesheet.tokens.fonts) {
+    if (first === undefined || comesWithWord(first)) continue;
+    warn(
+      'font-not-with-word',
+      `"${first}" does not come with Word, so a reader who does not have it sees another font, and pages may break elsewhere. ${others.length === 0 ? '' : 'Word does not use the other fonts of the list. '}Put a font that comes with Word first, such as ${suggestion(name, [first, ...others])}.`,
+      `tokens.fonts.${name}`,
+    );
+  }
+
   // A template whose documents show their title nowhere on the page (ADR 0144).
   for (const [name, template] of stylesheet.pageTemplates) {
     if (hasTitleMatter(template)) continue;
@@ -246,6 +257,13 @@ export function checkStylesheetLooks(stylesheet: Stylesheet): readonly Diagnosti
   }
 
   return diagnostics;
+}
+
+/** A font that comes with Word to name first: the next in the list that does, else a common one. */
+function suggestion(token: string, families: readonly string[]): string {
+  const next = families.find(comesWithWord);
+  if (next !== undefined) return next;
+  return families.some(isMonospace) || isMonospace(token) ? 'Consolas' : 'Calibri or Cambria';
 }
 
 /**

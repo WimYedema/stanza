@@ -120,6 +120,19 @@ describe('the checks of how a stylesheet looks (ADR 0130)', () => {
     ]);
   });
 
+  it('warns of a font that does not come with Word, by the first of each token (B-339)', () => {
+    const message = (families: string): string | undefined =>
+      parseStylesheet(sheet().replace("['Georgia']", families), { looks: true }).diagnostics.find(
+        (d) => d.code === 'font-not-with-word' && d.path === 'tokens.fonts.serif',
+      )?.message;
+    expect(message("['georgia', 'Made Up Sans']")).toBeUndefined();
+    expect(message("['Made Up Sans', 'Other Sans', 'Cambria']")).toBe(
+      '"Made Up Sans" does not come with Word, so a reader who does not have it sees another font, and pages may break elsewhere. Word does not use the other fonts of the list. Put a font that comes with Word first, such as Cambria.',
+    );
+    expect(message("['Made Up Sans']")).toMatch(/elsewhere\. Put a font .* Calibri or Cambria\.$/);
+    expect(message("['Made Up Mono']")).toMatch(/such as Consolas\.$/);
+  });
+
   it('warns of a header row like the rows, and not of a table on a cover', () => {
     const plain = sheet().replace('table: { header-row: { bold: true } }', 'table: {}');
     expect(found(plain)).toEqual(['header-row-like-rows table-styles.table.header-row']);

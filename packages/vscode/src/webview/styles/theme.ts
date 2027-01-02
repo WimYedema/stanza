@@ -1,6 +1,7 @@
 import {
   tokenUses,
   usesOfToken,
+  type Diagnostic,
   type Stylesheet,
   type TokenKind,
   type TokenPlace,
@@ -10,6 +11,7 @@ import type { StylesWebviewMessage, Value } from '../../shared/styles-protocol.j
 import type { Entry, Family } from './families.js';
 import { el, simpleRow as row } from '../shared/dom.js';
 import { titleOf } from '../shared/style-properties.js';
+import { checksBox, drawOwnChecks } from './own-checks.js';
 import { familiesFrom } from './tokens-view.js';
 import { partTitle } from './table-parts.js';
 
@@ -47,7 +49,12 @@ export interface ThemePanel {
    * Shows the selected token, or hides the panel when the Theme view is not the one shown or no
    * token is selected, and says whether it is shown.
    */
-  show(entry: Entry | undefined, family: Family, stylesheet: Stylesheet): boolean;
+  show(
+    entry: Entry | undefined,
+    family: Family,
+    stylesheet: Stylesheet,
+    checks?: readonly Diagnostic[],
+  ): boolean;
   /** A change was refused: says why, and shows the stylesheet as it is. */
   refused(message: string): void;
 }
@@ -103,6 +110,7 @@ export function createThemePanel({
     send({ type: 'set', path: ['tokens', KEYS[kind], name], value });
   };
 
+  const ownChecks = checksBox();
   const crumb = el('nav', 'breadcrumb');
   crumb.setAttribute('aria-label', 'Selection path');
 
@@ -150,7 +158,7 @@ export function createThemePanel({
     'hint',
     'A color or a font is renamed or removed in the text of the stylesheet, since styles refer to it by name.',
   );
-  root.append(status, crumb, section('Value', value), usedBySection, note);
+  root.append(status, crumb, ownChecks, section('Value', value), usedBySection, note);
 
   function drawCrumb(kind: TokenKind, name: string): void {
     const link = (text: string, to: TokenKind | undefined): HTMLButtonElement => {
@@ -215,7 +223,7 @@ export function createThemePanel({
   }
 
   return {
-    show(entry, family, next) {
+    show(entry, family, next, checks = []) {
       selected =
         family === 'theme' && (entry?.kind === 'color' || entry?.kind === 'font')
           ? { kind: entry.kind, name: entry.name }
@@ -229,6 +237,7 @@ export function createThemePanel({
       fontRow.hidden = selected.kind !== 'font';
       root.hidden = false;
       refresh();
+      drawOwnChecks(ownChecks, `tokens.${KEYS[selected.kind]}.${selected.name}`, checks);
       return true;
     },
     refused(message) {
