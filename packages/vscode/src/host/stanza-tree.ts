@@ -42,8 +42,7 @@ type Node =
       readonly uri: vscode.Uri;
       readonly path: string;
       readonly heading: HeadingNode;
-    }
-  | { readonly kind: 'none' };
+    };
 
 /** The node of an entry of the outline: a document, or a group with its entries below it. */
 function nodeOf(root: vscode.Uri, item: OutlineItem, alone: boolean, trail: string): Node {
@@ -92,8 +91,6 @@ export class StanzaTree implements vscode.TreeDataProvider<Node>, vscode.Disposa
           path: node.path,
           heading,
         }));
-      case 'none':
-        return [];
     }
   }
 
@@ -149,20 +146,15 @@ export class StanzaTree implements vscode.TreeDataProvider<Node>, vscode.Disposa
         };
         return item;
       }
-      case 'none': {
-        const item = new vscode.TreeItem('No Stanza project in the workspace');
-        item.description = 'a folder with a keimeno.yaml file';
-        return item;
-      }
     }
   }
 
+  /** The projects; for none, VS Code shows the ways to start that package.json has (ADR 0222). */
   private async projects(): Promise<Node[]> {
     const found = await vscode.workspace.findFiles('**/keimeno.yaml', '**/node_modules/**', 20);
     const roots = found
       .map((file) => vscode.Uri.joinPath(file, '..'))
       .sort((a, b) => a.path.localeCompare(b.path));
-    if (roots.length === 0) return [{ kind: 'none' }];
     return Promise.all(
       roots.map(async (root): Promise<Node> => {
         const loaded = await this.diagnostics.load(root);

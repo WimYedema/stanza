@@ -4,5 +4,9 @@
 !CHANGELOG.md
 !LICENSE
 !media/icon.png
+!media/tutorial/**
+!media/readme/tutorial.png
+!media/readme/editor.png
+!media/readme/markdown-and-word.png
 !dist/extension.cjs
 !dist/*.js

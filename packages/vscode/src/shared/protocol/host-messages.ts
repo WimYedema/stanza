@@ -227,6 +227,8 @@ export type HostMessage =
   | { readonly type: 'thread-status-done'; readonly key: string }
   /** Where the review round of the document stands (ADR 0088), sent again when that changes. */
   | ({ readonly type: 'review-round'; readonly status: ReviewRoundView } & ReviewPlaceView)
+  /** Whether the Word file of this part of the tutorial was opened (ADR 0222), sent after `init`. */
+  | { readonly type: 'tutorial'; readonly wordFile: boolean }
   /** The documents of the project that are in review (ADR 0211), once the Review tab asked. */
   | {
       readonly type: 'review-documents';
@@ -533,6 +535,10 @@ export function parseHostMessage(value: unknown): HostMessage | undefined {
       return status === undefined || place === undefined
         ? undefined
         : { type: 'review-round', status, ...place };
+    }
+    case 'tutorial': {
+      const wordFile = value['wordFile'];
+      return typeof wordFile === 'boolean' ? { type: 'tutorial', wordFile } : undefined;
     }
     case 'review-documents': {
       const { documents: list, foreign, summary } = value;

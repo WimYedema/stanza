@@ -20,6 +20,7 @@ When you open such a project, Stanza offers to migrate it. You can also run **St
 
 | Command                            | Shortcut in the editor |
 | ---------------------------------- | ---------------------- |
+| Stanza: Open Tutorial              |                        |
 | Stanza: New Project                |                        |
 | Stanza: New Document               |                        |
 | Stanza: Import Word Document       |                        |
