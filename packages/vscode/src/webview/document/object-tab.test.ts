@@ -55,6 +55,7 @@ const properties = document.createElement('section');
 const host = {
   answered: vi.fn(),
   declareVariant: vi.fn(),
+  addContentsStyles: vi.fn(),
   editStyle: vi.fn(),
   replaceImage: vi.fn(),
   editDiagram: vi.fn(),
@@ -556,10 +557,79 @@ describe('the Properties tab (ADR 0105)', () => {
     // The table of contents is the second block, right after the heading.
     at(1);
     expect(editor.getSelectionPath().at(-1)?.source).toBeDefined();
-    expect(headings()[0]).toBe('Source');
+    expect(headings().slice(0, 2)).toEqual(['Contents', 'Source']);
     expect(root.querySelector('.drawn-value')?.textContent).toMatch(
       /^A table of contents, drawn from the headings down to level 1\./,
     );
+  });
+
+  describe('the levels of a table of contents (B-525)', () => {
+    const contents = (body: string): void => {
+      editor.setDocument(
+        parseDocument(
+          TEXT.replace('# Design\n', `# Design\n\n\`\`\`keimeno-toc\n${body}\n\`\`\`\n`),
+        ).document,
+      );
+      at(1);
+    };
+    const choice = (): HTMLSelectElement => {
+      const found = root.querySelector('select');
+      if (found === null) throw new Error('No choice of levels.');
+      return found;
+    };
+    const choose = (depth: number): void => {
+      choice().value = String(depth);
+      choice().dispatchEvent(new Event('change'));
+      tab.refresh();
+    };
+    const depthNow = (): number | undefined => editor.getSelectionPath().at(-1)?.contentsDepth;
+
+    it('are chosen from 1 to 6, and written as the depth', () => {
+      contents('depth: 2');
+      expect([...choice().options].map((each) => each.text)).toEqual([
+        'Heading 1',
+        'Heading 1 to 2',
+        'Heading 1 to 3',
+        'Heading 1 to 4',
+        'Heading 1 to 5',
+        'Heading 1 to 6',
+      ]);
+      expect(choice().value).toBe('2');
+      choose(3);
+      const command = { type: 'set-contents-depth', depth: 3 };
+      expect(host.answered).toHaveBeenCalledWith(command, { ok: true });
+      expect(depthNow()).toBe(3);
+      expect(choice().value).toBe('3');
+    });
+
+    it('change nothing when the stylesheet has no style for one, and offer to add it', () => {
+      contents('depth: 2');
+      choose(5);
+      expect(depthNow()).toBe(2);
+      expect(root.textContent).toContain(
+        'The stylesheet has no style for levels 4 and 5 of a table of contents, so nothing was changed.',
+      );
+      button('Add the styles').click();
+      expect(host.addContentsStyles).toHaveBeenCalledWith(5, {
+        type: 'set-contents-depth',
+        depth: 5,
+      });
+      // Back to the levels it has.
+      choose(2);
+      expect(root.textContent).not.toContain('has no style');
+    });
+
+    it('offer the style that a depth written by hand lacks', () => {
+      contents('depth: 4');
+      expect(root.textContent).toContain('no style for level 4 of a table of contents.');
+      button('Add the style').click();
+      expect(host.addContentsStyles).toHaveBeenCalledWith(4, undefined);
+    });
+
+    it('are not offered for a list of figures', () => {
+      contents('of: figures');
+      expect(headings()).not.toContain('Contents');
+    });
   });
 
   it('has a way up to the document at the top, which shows its properties (item 257)', () => {

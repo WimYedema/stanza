@@ -166,6 +166,7 @@ export {
   MAX_TOC_DEPTH,
   TOC_STANZA_KIND,
   collectTocEntries,
+  levelsWithoutTocStyle,
   readTocOptions,
   tocStyleName,
   type TocEntry,

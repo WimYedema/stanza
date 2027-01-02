@@ -231,7 +231,7 @@ export type HostMessage =
   /** A push or pull that the review buttons asked for is over, whether it was made or not. */
   | { readonly type: 'review-done' }
   /**
-   * The answer to `declare-variant`. On success the stylesheet message with the change came before
+   * The answer to `declare-variant` and `add-contents-styles`. On success the stylesheet message with the change came before
    * it, so the command that was refused can be tried again.
    */
   | { readonly type: 'declared'; readonly ok: boolean; readonly message: string }

@@ -790,6 +790,18 @@ describe('allowing a mark in a style', () => {
     expect(world.open.get(SHEET)?.text).toBe(ALLOWED);
   });
 
+  it('adds the styles of a table of contents, and then answers (B-525)', async () => {
+    await started();
+    fromWebview({ type: 'add-contents-styles', depth: 2 });
+    await settled(() => {
+      expect(posted()).toHaveLength(3);
+    });
+    expect(posted()[1]).toMatchObject({ type: 'stylesheet' });
+    expect(posted()[2]).toEqual({ type: 'declared', ok: true, message: '' });
+    expect(world.open.get(SHEET)?.text).toContain('toc-2');
+    expect(world.open.get(SHEET)?.isDirty).toBe(true);
+  });
+
   it('does not save the stylesheet until the document is saved', async () => {
     await started();
     fromWebview({ type: 'declare-variant', style: 'body', mark: 'strong' });
