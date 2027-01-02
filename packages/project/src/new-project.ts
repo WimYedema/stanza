@@ -37,7 +37,7 @@ export type NewProjectResult =
 
 const STYLESHEET_PATH = 'styles/default.yaml';
 
-/** A file name from a title: lower case letters and digits, joined by hyphens (ADR 0209). */
+/** A file name from a title: lower case letters and digits, joined by hyphens (ADR 0212). */
 export const slugOf = (title: string): string => usableFileName(titleSlug(title));
 
 const yamlSingleQuoted = (text: string): string => `'${text.replaceAll("'", "''")}'`;

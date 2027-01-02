@@ -812,7 +812,7 @@ const fieldText = (value: RawValue | undefined): string =>
 
 /**
  * The name of a file from a title (ADR 0044): lower case letters and digits, joined by `-`. Letters
- * are those of any script (ADR 0209). An accent goes only from a Latin letter; in other scripts a
+ * are those of any script (ADR 0212). An accent goes only from a Latin letter; in other scripts a
  * mark can make another letter, as in `й`, or be a vowel.
  */
 export function titleSlug(title: string): string {
@@ -832,7 +832,7 @@ export function titleSlug(title: string): string {
 /** The names that Windows keeps for devices, whatever follows them after a dot. */
 const DEVICE = /^(?:con|prn|aux|nul|com\d|lpt\d)(?=\.|$)/i;
 
-/** A file name, without its ending, that Windows takes: `con` becomes `con-document` (ADR 0209). */
+/** A file name, without its ending, that Windows takes: `con` becomes `con-document` (ADR 0212). */
 export const usableFileName = (name: string): string => name.replace(DEVICE, '$&-document');
 
 /**
