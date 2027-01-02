@@ -75,6 +75,12 @@ export type StylesHostMessage =
 export type Value =
   string | number | boolean | readonly string[] | { readonly [key: string]: Value };
 
+/** A color to add to the theme: its name there, and its value as `#RRGGBB`. */
+export interface NewColor {
+  readonly name: string;
+  readonly hex: string;
+}
+
 /** How much a style is used: by blocks of its own, in how many documents, and through styles based on it. */
 export interface StyleUseCount {
   readonly blocks: number;
@@ -109,13 +115,25 @@ export type StylesWebviewMessage =
   /** Shows the changes of the stylesheet against its saved version, in VS Code's diff. */
   | { readonly type: 'diff' }
   /** Sets the property at a path of the stylesheet, such as `paragraph-styles`, `body`, `size`. */
-  | { readonly type: 'set'; readonly path: readonly string[]; readonly value: Value }
+  | {
+      readonly type: 'set';
+      readonly path: readonly string[];
+      readonly value: Value;
+      /** A color that the value names, added to the theme in the same change (ADR 0205). */
+      readonly color?: NewColor;
+    }
   | { readonly type: 'unset'; readonly path: readonly string[] }
   /**
    * Writes the value at a path as a block of YAML lines, or removes it for null: the cover or the
    * title block of a page template, written by the panel as a whole (ADR 0091).
    */
-  | { readonly type: 'set-block'; readonly path: readonly string[]; readonly source: string | null }
+  | {
+      readonly type: 'set-block';
+      readonly path: readonly string[];
+      readonly source: string | null;
+      /** A color that the block names, added to the theme in the same change (ADR 0205). */
+      readonly color?: NewColor;
+    }
   /** Makes a cover preset the cover of a page template, with what it uses (ADR 0100). */
   | { readonly type: 'apply-preset'; readonly template: string; readonly preset: string }
   /** Writes the title block of a new project into a template without title matter (ADR 0144). */
@@ -184,6 +202,23 @@ function isPath(value: unknown): value is readonly string[] {
   );
 }
 
+const isNewColor = (value: unknown): value is NewColor =>
+  isRecord(value) &&
+  isName(value['name']) &&
+  typeof value['hex'] === 'string' &&
+  /^#[0-9A-F]{6}$/.test(value['hex']);
+
+/** A message with its new color, or undefined when what should be one is not. */
+function withColor<T extends StylesWebviewMessage>(
+  message: T,
+  color: unknown,
+): (T & { readonly color?: NewColor }) | undefined {
+  if (color === undefined) return message;
+  return isNewColor(color)
+    ? { ...message, color: { name: color.name, hex: color.hex } }
+    : undefined;
+}
+
 function isValue(value: unknown, depth = 0): value is Value {
   if (typeof value === 'string') return value.length <= MAX_TEXT_LENGTH;
   if (typeof value === 'number') return Number.isFinite(value);
@@ -217,17 +252,19 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
       return isDocumentPath(file) && isCount(block) ? { type: 'open-use', file, block } : undefined;
     }
     case 'set': {
-      const { path, value: inner } = value;
-      return isPath(path) && isValue(inner) ? { type: 'set', path, value: inner } : undefined;
+      const { path, value: inner, color } = value;
+      return isPath(path) && isValue(inner)
+        ? withColor({ type: 'set', path, value: inner }, color)
+        : undefined;
     }
     case 'unset':
       return isPath(value['path']) ? { type: 'unset', path: value['path'] } : undefined;
     case 'set-block': {
-      const { path, source } = value;
+      const { path, source, color } = value;
       if (!isPath(path)) return undefined;
       if (source === null) return { type: 'set-block', path, source };
       return typeof source === 'string' && source.length <= MAX_BLOCK_LENGTH
-        ? { type: 'set-block', path, source }
+        ? withColor({ type: 'set-block', path, source }, color)
         : undefined;
     }
     case 'apply-preset': {

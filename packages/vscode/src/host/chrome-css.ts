@@ -21,19 +21,19 @@ export const CHROME_CSS = `
    * The buttons of the inspector, the bars and the notes, in the theme's colours. Through :where the
    * rule weighs no more than an element, so a button with a look of its own, such as a link, keeps it.
    */
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button {
+  :where(#inspector, .color-form, .new-token, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button {
     padding: 2px 10px; border: 1px solid var(--vscode-button-border, transparent); border-radius: 2px;
     background: var(--vscode-button-secondaryBackground, #313131); color: var(--vscode-button-secondaryForeground, #cccccc);
     font: 12px var(--vscode-font-family, sans-serif); cursor: pointer; }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button:hover:not(:disabled, [aria-disabled="true"]) {
+  :where(#inspector, .color-form, .new-token, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button:hover:not(:disabled, [aria-disabled="true"]) {
     background: var(--vscode-button-secondaryHoverBackground, #3c3c3c); }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button:focus-visible {
+  :where(#inspector, .color-form, .new-token, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button:focus-visible {
     outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button:is(:disabled, [aria-disabled="true"]) {
+  :where(#inspector, .color-form, .new-token, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button:is(:disabled, [aria-disabled="true"]) {
     color: var(--vscode-disabledForeground, rgba(204, 204, 204, 0.5)); cursor: default; }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button.primary {
+  :where(#inspector, .color-form, .new-token, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button.primary {
     background: var(--vscode-button-background, #0078d4); color: var(--vscode-button-foreground, #ffffff); }
-  :where(#inspector, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button.primary:hover:not(:disabled) {
+  :where(#inspector, .color-form, .new-token, .message-bar, .desk-bar, .variant-note, .sets-view, .types-view, .filter-panel, .stanza-view-by-hand, .stanza-view-bar, .stanza-view-locked) button.primary:hover:not(:disabled) {
     background: var(--vscode-button-hoverBackground, #026ec1); }
   /* The filter of a column, at its heading: in the Data Editor, and of a view on the page (B-465). */
   .filter-panel { position: fixed; font: 13px var(--vscode-font-family, sans-serif); z-index: 5; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;

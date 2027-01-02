@@ -39,6 +39,26 @@ describe('parseStylesWebviewMessage', () => {
     }
   });
 
+  it('takes a new color with a change, and refuses one that is not a color (ADR 0205)', () => {
+    const path = ['a'];
+    const color = { name: 'sand', hex: '#F4E9D8' };
+    for (const message of [
+      { type: 'set', path, value: 'sand', color },
+      { type: 'set-block', path, source: '[]', color },
+    ]) {
+      expect(parseStylesWebviewMessage(message)).toEqual(message);
+      for (const wrong of [
+        null,
+        'sand',
+        { name: 'sand' },
+        { name: '', hex: '#F4E9D8' },
+        { name: 'sand', hex: 'F4E9D8' },
+      ]) {
+        expect(parseStylesWebviewMessage({ ...message, color: wrong })).toBeUndefined();
+      }
+    }
+  });
+
   it.each([
     { type: 'set', path: [], value: 1 },
     { type: 'set', path: 'body', value: 1 },

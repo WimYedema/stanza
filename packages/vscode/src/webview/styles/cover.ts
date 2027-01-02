@@ -13,7 +13,7 @@ import {
   type Stylesheet,
 } from '@stanza/core';
 import { COVER_PRESETS, coverSource, entriesSource } from '@stanza/format';
-import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
+import type { NewColor, StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import {
   el,
   option,
@@ -34,6 +34,7 @@ import {
   without,
   type EntriesContext,
 } from './entries.js';
+import { backgroundPicker, withNewColor } from './background.js';
 import { applyCells, gridPanel, markArea, type CellAction } from './grid.js';
 import { measures } from './measure.js';
 import { numberFrom } from '../shared/style-properties.js';
@@ -129,16 +130,25 @@ export function createCoverEditor(
     | {
         readonly name: string;
         readonly template: PageTemplate;
-        readonly stylesheet: Stylesheet;
+        /** The stylesheet as the host sent it, and with a color that was just asked for. */
+        readonly given: Stylesheet;
+        stylesheet: Stylesheet;
         cover: Cover | undefined;
         titleBlock: readonly CoverEntry[] | undefined;
       }
     | undefined;
   /** What is drawn, so that the text the host sends back after an edit does not draw it again. */
   let drawnKey: string | undefined;
+  let drawnFor: string | undefined;
 
-  const keyOf = (cover: Cover | undefined, titleBlock: readonly CoverEntry[] | undefined) =>
+  const keyOf = (
+    cover: Cover | undefined,
+    titleBlock: readonly CoverEntry[] | undefined,
+    stylesheet: Stylesheet,
+  ) =>
     JSON.stringify([
+      // The list of colors shows the theme, so a change of a color draws the panel again.
+      [...stylesheet.tokens.colors],
       cover === undefined ? null : coverSource(cover),
       titleBlock === undefined ? null : entriesSource(titleBlock),
     ]);
@@ -149,15 +159,17 @@ export function createCoverEditor(
     listId: list.id,
   });
 
-  function writeCover(cover: Cover | undefined, redraw: boolean): void {
+  function writeCover(cover: Cover | undefined, redraw: boolean, color?: NewColor): void {
     if (current === undefined) return;
     status.textContent = '';
     current.cover = cover;
-    drawnKey = keyOf(current.cover, current.titleBlock);
+    if (color !== undefined) current.stylesheet = withNewColor(current.stylesheet, color);
+    drawnKey = keyOf(current.cover, current.titleBlock, current.stylesheet);
     send({
       type: 'set-block',
       path: ['page-templates', current.name, 'cover'],
       source: cover === undefined ? null : coverSource(cover),
+      ...(color === undefined ? {} : { color }),
     });
     // Every field holds the model it was drawn with, so the panel is drawn again after a change.
     if (redraw) draw();
@@ -168,7 +180,7 @@ export function createCoverEditor(
     if (current === undefined) return;
     status.textContent = '';
     current.titleBlock = entries;
-    drawnKey = keyOf(current.cover, current.titleBlock);
+    drawnKey = keyOf(current.cover, current.titleBlock, current.stylesheet);
     send({
       type: 'set-block',
       path: ['page-templates', current.name, 'title-block'],
@@ -239,8 +251,8 @@ export function createCoverEditor(
   }
 
   function drawRows(cover: Cover & { kind: 'rows' }): HTMLElement[] {
-    const setRows = (rows: readonly CoverLayoutRow[], redraw: boolean): void => {
-      writeCover({ ...cover, rows }, redraw);
+    const setRows = (rows: readonly CoverLayoutRow[], redraw: boolean, color?: NewColor): void => {
+      writeCover({ ...cover, rows }, redraw, color);
     };
     const rowBoxes = cover.rows.map((layoutRow, index) => {
       const box = el('div', 'cover-row-box');
@@ -272,23 +284,25 @@ export function createCoverEditor(
         const chosen = COVER_ALIGNMENTS.find((value) => value === valign.value) ?? 'top';
         setRows(replaced(cover.rows, index, { ...layoutRow, valign: chosen }), false);
       });
-      const background = el('select');
-      const tokens = [...(current?.stylesheet.tokens.colors.keys() ?? [])];
-      background.append(option('', '(none)'), ...tokens.map((name) => option(name, name)));
-      background.value = layoutRow.background?.kind === 'token' ? layoutRow.background.name : '';
-      background.title = 'A color of the theme that fills the row';
-      background.addEventListener('change', () => {
-        const rest = without(layoutRow, 'background');
-        setRows(
-          replaced(
-            cover.rows,
-            index,
-            background.value === ''
-              ? rest
-              : { ...rest, background: { kind: 'token', name: background.value } },
-          ),
-          false,
-        );
+      const background = backgroundPicker({
+        stylesheet: () => current?.stylesheet,
+        template: current?.name ?? '',
+        area: 'cover',
+        suggestion: `Cover row ${String(index + 1)} background`,
+        value: layoutRow.background,
+        send,
+        set: (value, color) => {
+          const rest = without(layoutRow, 'background');
+          setRows(
+            replaced(
+              cover.rows,
+              index,
+              value === undefined ? rest : { ...rest, background: value },
+            ),
+            false,
+            color,
+          );
+        },
       });
       box.append(
         head,
@@ -408,8 +422,10 @@ export function createCoverEditor(
           target: 'cover',
           entries: context(),
           selected: selectedArea,
-          write: (grid, redraw) => {
-            writeCover(grid, redraw);
+          template: current.name,
+          send,
+          write: (grid, redraw, color) => {
+            writeCover(grid, redraw, color);
           },
           refuse: (message) => {
             status.textContent = message;
@@ -522,18 +538,23 @@ export function createCoverEditor(
   return {
     element,
     update(name, template, stylesheet) {
-      const key = keyOf(template.cover, template.titleBlock);
+      const key = keyOf(template.cover, template.titleBlock, stylesheet);
       const same = current?.name === name && key === drawnKey;
       current = {
         name,
         template,
+        given: stylesheet,
         stylesheet,
         cover: template.cover,
         titleBlock: template.titleBlock,
       };
       if (same) return;
+      // A change of a color, such as from this panel, keeps the cursor where it is.
+      const redrawn = drawnFor === name;
       drawnKey = key;
-      draw();
+      drawnFor = name;
+      if (redrawn) redrawKeepingFocus(element, draw);
+      else draw();
     },
     setImages(paths) {
       images = paths;
@@ -562,7 +583,8 @@ export function createCoverEditor(
     reset() {
       drawnKey = undefined;
       if (current !== undefined) {
-        drawnKey = keyOf(current.template.cover, current.template.titleBlock);
+        current.stylesheet = current.given;
+        drawnKey = keyOf(current.template.cover, current.template.titleBlock, current.given);
         current.cover = current.template.cover;
         current.titleBlock = current.template.titleBlock;
         draw();

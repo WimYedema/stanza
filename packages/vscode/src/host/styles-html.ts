@@ -281,6 +281,52 @@ ${CHROME_CSS}
     padding: 2px 4px; font: 12px var(--vscode-font-family, sans-serif); background: var(--vscode-input-background, #3c3c3c);
     color: var(--vscode-input-foreground, #cccccc); border: 1px solid var(--vscode-input-border, #555555); }
   #theme input[type="color"] { flex: none; width: 32px; padding: 0; }
+  /* The list of colors of a property, and the form for a color (ADR 0205), under the property. */
+  .side-panel .tokens .color-picker { flex: 1 1 110px; min-width: 0; }
+  .color-button { display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 100%; padding: 2px 4px;
+    font: 12px var(--vscode-font-family, sans-serif); text-align: left; cursor: pointer;
+    background: var(--vscode-input-background, #3c3c3c); color: var(--vscode-input-foreground, #cccccc);
+    border: 1px solid var(--vscode-input-border, #555555); }
+  #inspector .color-button:hover:not(:disabled) { background: var(--vscode-input-background, #3c3c3c); border-color: var(--vscode-focusBorder, #007fd4); }
+  .cover-editor .color-picker { flex: 1 1 110px; max-width: 148px; min-width: 110px; }
+  .color-button::after { content: '\\25BE'; margin-left: auto; }
+  .color-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .color-picker .swatch { flex: none; box-sizing: border-box; width: 16px; height: 16px; border-radius: 2px;
+    border: 1px solid var(--vscode-panel-border, #555555); }
+  .color-picker .swatch.none { background: linear-gradient(to top right, transparent 46%, currentColor 46% 54%, transparent 54%); }
+  .color-pop:empty { display: none; }
+  /* It lies over the rows below, as wide as the row or the box its property is in. */
+  .side-panel .row, .cover-row-box, .grid-area { position: relative; }
+  .color-pop { position: absolute; left: 0; right: 0; z-index: 5; margin-top: 2px; box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
+    border: 1px solid var(--vscode-widget-border, #555555); border-radius: 4px;
+    background: var(--vscode-editorWidget-background, #252526); color: var(--vscode-foreground, #cccccc); }
+  .color-list { max-height: 260px; overflow-y: auto; padding: 4px 0; }
+  .color-heading { padding: 6px 8px 2px; font-size: 11px; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .color-option, .color-action { display: flex; align-items: center; gap: 6px; box-sizing: border-box; width: 100%;
+    padding: 3px 8px; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; cursor: pointer;
+    font: 12px var(--vscode-font-family, sans-serif); overflow-wrap: anywhere; }
+  .color-option[aria-selected="true"] { font-weight: 600; }
+  .color-option:hover, .color-action:hover, .color-option:focus, .color-action:focus {
+    background: var(--vscode-list-hoverBackground, #2a2d2e); outline: 1px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
+  .color-actions { padding: 4px 0; border-top: 1px solid var(--vscode-widget-border, #555555); }
+  .color-action { color: var(--vscode-textLink-foreground, #3794ff); }
+  .color-said { display: block; font-size: 11px; color: var(--vscode-descriptionForeground, #a9a9a9); }
+  .color-said:empty { display: none; }
+  .color-form { display: flex; flex-direction: column; gap: 6px; padding: 8px; font: 12px var(--vscode-font-family, sans-serif); }
+  .color-form h3 { margin: 0; font-size: 12px; font-weight: 600; }
+  .color-form p { margin: 0; }
+  .color-form .hint { margin: 0; font-size: 11px; color: var(--vscode-descriptionForeground, #a9a9a9); overflow-wrap: anywhere; }
+  .color-form .color-line { display: flex; align-items: center; gap: 6px; }
+  .color-form .color-line > span { flex: 0 0 34px; }
+  .color-form input { box-sizing: border-box; flex: 1 1 0; width: auto; min-width: 0; padding: 2px 4px;
+    font: 12px var(--vscode-font-family, sans-serif); background: var(--vscode-input-background, #3c3c3c);
+    color: var(--vscode-input-foreground, #cccccc); border: 1px solid var(--vscode-input-border, #555555); }
+  .color-form input.color-code { flex: 1 1 64px; }
+  .color-form input[type="color"] { flex: none; width: 32px; height: 24px; padding: 0; }
+  .color-form .color-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+  .color-form .status { padding: 0; background: none; font-size: 11px; color: var(--vscode-errorForeground, #f48771); }
+  .color-form .status:empty { display: none; }
+  .token-list > .color-form { grid-column: span 2; border: 1px solid var(--vscode-focusBorder, #007fd4); border-radius: 4px; }
   .side-panel .unit { font-size: 11px; color: var(--vscode-descriptionForeground, #9d9d9d); }
   .side-panel .reset { padding: 0; border: 0; background: none; color: var(--vscode-descriptionForeground, #9d9d9d); cursor: pointer; }
   .side-panel button.token-link { flex: none; padding: 0 4px; border: 0; background: none;

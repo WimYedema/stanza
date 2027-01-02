@@ -21,7 +21,9 @@ import {
   type StyleFamily,
   type StyleName,
   type Stylesheet,
+  type TableTokenPart,
   type TextProps,
+  type TokenPlace,
   type Tokens,
   type VariantMark,
 } from '@stanza/core';
@@ -44,6 +46,7 @@ import {
   styleNameControl,
   textControl,
   tokenControl,
+  type ColorContext,
   type Commit,
   type Control,
   type Row,
@@ -319,6 +322,17 @@ export function specsOf(kind: StyleKind, family: Family): readonly Spec[] {
   ];
 }
 
+/** Where the theme says that a property of a style uses a color (ADR 0107), by its path. */
+export function placeOf(kind: StyleKind, style: StyleName, path: readonly string[]): TokenPlace {
+  if (kind === 'table-style') {
+    const part = path[0] === 'border' ? 'borders' : (path[0] as TableTokenPart);
+    return { kind, style, part };
+  }
+  return kind === 'paragraph-style' && path[0] === 'variants'
+    ? { kind, style, mark: path[1] as VariantMark }
+    : { kind, style };
+}
+
 /** A value in a few words after its name: "bold", "not italic", "size 11 pt". */
 function wordsOf(key: string, type: PropertyType, value: unknown): string {
   if (type.kind === 'boolean') return value === true ? key : `not ${key}`;
@@ -461,9 +475,13 @@ export function createPanel({
   ];
   const change =
     (at: string[]): Commit =>
-    (value) => {
+    (value, added) => {
       status.textContent = '';
-      send(value === null ? { type: 'unset', path: at } : { type: 'set', path: at, value });
+      send(
+        value === null
+          ? { type: 'unset', path: at }
+          : { type: 'set', path: at, value, ...(added === undefined ? {} : { color: added }) },
+      );
     };
   const named = (): ReadonlyMap<StyleName, { basedOn?: StyleName; label?: string }> => {
     if (current === undefined) return new Map();
@@ -478,7 +496,30 @@ export function createPanel({
   const displayName = (): string => style()?.label ?? current?.name ?? '';
   const tokens = (): Tokens => current?.stylesheet.tokens ?? NO_TOKENS;
 
-  function controlOf(type: PropertyType, commit: Commit, state: () => PropertyState): Control {
+  /** What the list of colors of a property needs: where it is, and a name for a new color. */
+  const colorContext = (spec: Spec): ColorContext => ({
+    title: spec.title,
+    stylesheet: () => current?.stylesheet,
+    where: () => {
+      if (current === undefined) return undefined;
+      const group =
+        current.kind === 'table-style' || spec.path[0] === 'variants'
+          ? spec.path.slice(-2, -1).map((key) => key.replaceAll('-', ' '))
+          : [];
+      const words = [displayName(), ...group, spec.title.toLowerCase()];
+      return {
+        place: placeOf(current.kind, current.name, spec.path),
+        property: spec.path.at(-1) ?? '',
+        suggestion: words.join(' '),
+      };
+    },
+    change: ({ name, hex }) => {
+      change(['tokens', 'colors', name])(hex);
+    },
+  });
+
+  function controlOf(spec: Spec, commit: Commit, state: () => PropertyState): Control {
+    const { type } = spec;
     switch (type.kind) {
       case 'number':
         return numberControl(type, commit);
@@ -487,9 +528,9 @@ export function createPanel({
       case 'choice':
         return choiceControl(type.values, commit);
       case 'color':
-        return tokenControl('color', tokens, commit, openToken);
+        return tokenControl(tokens, commit, openToken, colorContext(spec));
       case 'font':
-        return tokenControl('font', tokens, commit, openToken);
+        return tokenControl(tokens, commit, openToken);
       case 'label-width':
         return labelWidthControl(commit);
       case 'line-spacing':
@@ -500,6 +541,7 @@ export function createPanel({
           () => state().inherited?.value as Border | undefined,
           tokens,
           openToken,
+          colorContext(spec),
         );
       case 'style-name':
         return styleNameControl(
@@ -530,8 +572,8 @@ export function createPanel({
     const commit: Commit =
       excludes === undefined
         ? setValue
-        : (value) => {
-            setValue(value);
+        : (value, added) => {
+            setValue(value, added);
             const own = style();
             if (value !== null && own !== undefined && excludes.read(own as never) !== undefined) {
               change(stylePath(...excludes.path))(null);
@@ -543,7 +585,7 @@ export function createPanel({
         : propertyState(named() as ReadonlyMap<StyleName, never>, current.name, spec.read);
     const edit = row(
       spec.title,
-      controlOf(spec.type, commit, state),
+      controlOf(spec, commit, state),
       state,
       (value) => textOf(spec.type, value),
       () => {
@@ -587,7 +629,7 @@ export function createPanel({
     update();
     built
       .find((each) => each.id === id)
-      ?.edit.node.querySelector<HTMLElement>('input, select')
+      ?.edit.node.querySelector<HTMLElement>('input, select, button')
       ?.focus();
   }
 
@@ -774,7 +816,7 @@ export function createPanel({
         const variantCommit = change(stylePath(...spec.path));
         const inner = row(
           spec.title,
-          controlOf(spec.type, variantCommit, own),
+          controlOf(spec, variantCommit, own),
           own,
           (value) => textOf(spec.type, value),
           () => {

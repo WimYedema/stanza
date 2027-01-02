@@ -167,6 +167,30 @@ describe('changes from the page', () => {
     });
   });
 
+  it('adds a new color and uses it in one edit, and refuses a name that is taken (ADR 0205)', async () => {
+    await ready();
+    const message = {
+      type: 'set',
+      path: ['paragraph-styles', 'body', 'color'],
+      value: 'sand',
+      color: { name: 'sand', hex: '#F4E9D8' },
+    };
+    fromWebview(message);
+    await settled(() => {
+      expect(world.text).toContain('    color: sand\n');
+    });
+    expect(world.text).toMatch(/tokens:\n {2}colors:\n {4}sand: ['"]#F4E9D8['"]\n/);
+    expect(world.edits).toHaveLength(1);
+    fromWebview({ ...message, color: { name: 'sand', hex: '#000000' } });
+    await settled(() => {
+      expect(posted().at(-1)).toMatchObject({
+        type: 'edit-refused',
+        message: 'There is a color sand in the theme already.',
+      });
+    });
+    expect(world.edits).toHaveLength(1);
+  });
+
   it('writes a block, such as a cover that the panel wrote, in place of the lines it had (ADR 0091)', async () => {
     const before =
       'keimeno-format: 1\nparagraph-styles:\n  body: {}\npage-templates:\n  page:\n    size: A4\n';

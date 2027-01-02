@@ -1,5 +1,4 @@
 import {
-  isStyleName,
   stylesUsingToken,
   tokenUses,
   usesOfToken,
@@ -9,6 +8,7 @@ import {
 } from '@stanza/core';
 import type { StylesWebviewMessage } from '../../shared/styles-protocol.js';
 import { el } from '../shared/dom.js';
+import { createColorForm, freeName, nameFrom, type ColorForm } from './color-form.js';
 import { entriesOf, type Entry } from './families.js';
 
 /**
@@ -32,7 +32,6 @@ export interface TokensView {
   refused(message: string): void;
 }
 
-const HEX = /^#[0-9a-f]{6}$/i;
 const KEYS: Record<TokenKind, 'colors' | 'fonts'> = { color: 'colors', font: 'fonts' };
 const KINDS: readonly (readonly [TokenKind, string, string])[] = [
   ['color', 'Colors', 'New color'],
@@ -79,20 +78,22 @@ export function createTokensView(
   let selectedKey: string | undefined;
   /** The kind whose form for a new token is open, and the token it asked for. */
   let adding: TokenKind | undefined;
+  /** The form for a new color, the one a property opens too (ADR 0205); fonts have their own. */
+  let colorForm: ColorForm | undefined;
   let wanted: { readonly kind: TokenKind; readonly name: string } | undefined;
   const keyOf = (entry: { readonly kind: string; readonly name: string }): string =>
     `${entry.kind}:${entry.name}`;
   const selected = (): Entry | undefined => tokens.find((entry) => keyOf(entry) === selectedKey);
 
-  // The form for a new token, moved into the group whose button opened it.
+  // The form for a new font.
   const form = el('form', 'new-token');
   const name = el('input');
   name.type = 'text';
-  name.placeholder = 'a-name-like-this';
+  name.placeholder = 'Body text';
   name.setAttribute('aria-label', 'Name');
   const value = el('input');
   value.type = 'text';
-  value.setAttribute('aria-label', 'Value');
+  value.setAttribute('aria-label', 'Families');
   const add = el('button', undefined, 'Add');
   add.type = 'submit';
   const cancel = el('button', undefined, 'Cancel');
@@ -100,9 +101,10 @@ export function createTokensView(
   const status = el('p', 'status');
   status.setAttribute('role', 'status');
   form.append(name, value, add, cancel, status);
+  value.placeholder = 'Calibri, Arial';
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (adding !== undefined) submit(adding);
+    submitFont();
   });
   cancel.addEventListener('click', () => {
     close();
@@ -111,41 +113,51 @@ export function createTokensView(
 
   function close(): void {
     adding = undefined;
+    colorForm = undefined;
     name.value = '';
     value.value = '';
     status.textContent = '';
   }
 
-  function submit(kind: TokenKind): void {
-    const token = name.value.trim();
-    if (!isStyleName(token)) {
-      status.textContent =
-        'Write a name in small letters, digits and hyphens, such as brand or body-text.';
-      return;
-    }
-    if (stylesheet?.tokens[KEYS[kind]].has(token) === true) {
-      status.textContent = `There is a ${kind} ${token} already.`;
-      return;
-    }
-    let written: string | readonly string[];
-    if (kind === 'color') {
-      if (!HEX.test(value.value.trim())) {
-        status.textContent = 'A color is written as #RRGGBB.';
-        return;
-      }
-      written = value.value.trim().toUpperCase();
-    } else {
-      const typed = familiesFrom(value.value);
-      if (typed === undefined) {
-        status.textContent = 'A font needs at least one family.';
-        return;
-      }
-      written = typed;
-    }
-    status.textContent = '';
+  function ask(kind: TokenKind, token: string, written: string | readonly string[]): void {
     wanted = { kind, name: token };
     send({ type: 'set', path: ['tokens', KEYS[kind], token], value: written });
   }
+
+  function submitFont(): void {
+    const typed = nameFrom(name.value);
+    if (typed === undefined) {
+      status.textContent = 'Give the font a name, such as Body text.';
+      return;
+    }
+    const families = familiesFrom(value.value);
+    if (families === undefined) {
+      status.textContent = 'A font needs at least one family.';
+      return;
+    }
+    status.textContent = '';
+    ask('font', freeName(typed, stylesheet?.tokens.fonts ?? new Map()), families);
+  }
+
+  const newColorForm = (): ColorForm =>
+    createColorForm({
+      title: 'New color',
+      hex: '',
+      name: '',
+      taken: stylesheet?.tokens.colors ?? new Map(),
+      actions: [
+        {
+          text: 'Add',
+          run: (hex, token) => {
+            ask('color', token, hex);
+          },
+        },
+      ],
+      cancel: () => {
+        close();
+        draw();
+      },
+    });
 
   function tokenButton(entry: Entry): HTMLElement {
     const button = el('button', 'token');
@@ -178,25 +190,25 @@ export function createTokensView(
   }
 
   function newButton(kind: TokenKind, title: string): HTMLElement {
-    if (adding === kind) {
-      value.placeholder = kind === 'color' ? '#RRGGBB' : 'Calibri, Arial';
-      return form;
-    }
+    if (adding === kind) return colorForm?.element ?? form;
     const button = el('button', 'new-token-button', `+ ${title}`);
     button.type = 'button';
     button.dataset['newToken'] = kind;
     button.addEventListener('click', () => {
       close();
       adding = kind;
+      if (kind === 'color') colorForm = newColorForm();
       draw();
-      name.focus();
+      if (colorForm === undefined) name.focus();
+      else colorForm.focus();
     });
     return button;
   }
 
   function draw(): void {
     // The form is moved, not made again: what has the focus in it keeps it.
-    const focused = form.contains(document.activeElement) ? document.activeElement : null;
+    const open = colorForm?.element ?? form;
+    const focused = open.contains(document.activeElement) ? document.activeElement : null;
     const wantedText = find.trim().toLowerCase();
     const sections = KINDS.map(([kind, title, newTitle]) => {
       const shown = tokens.filter(
@@ -211,7 +223,7 @@ export function createTokensView(
       return section;
     });
     root.replaceChildren(...sections);
-    if (focused instanceof HTMLElement && form.isConnected) focused.focus();
+    if (focused instanceof HTMLElement && open.isConnected) focused.focus();
   }
 
   function select(kind: TokenKind, tokenName: string): void {
@@ -260,7 +272,8 @@ export function createTokensView(
     },
     refused(message) {
       wanted = undefined;
-      if (adding !== undefined) status.textContent = message;
+      if (colorForm !== undefined) colorForm.refused(message);
+      else if (adding !== undefined) status.textContent = message;
     },
   };
 }

@@ -413,6 +413,7 @@ From a study of the style editor on 01-01-2027, asked by the product owner.
 - size: M
 - depends-on: B-552
 - release: 0.9.0
+- done: 2027-01-02
 
 A new color for a note, a cell or a cover can only be made in the Theme view, with a name in kebab-case and a hex code. The list of colors has no swatches, and holds 25 names in a new project. Design: ADR 0205 and the sketch of B-552.
 

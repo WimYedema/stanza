@@ -288,22 +288,42 @@ describe('the cover editor', () => {
         "keimeno-format: 1\ntokens:\n  colors:\n    band: '#17607F'\n",
       ),
     );
-    const background = [
-      ...editor.element.querySelectorAll<HTMLSelectElement>('.cover-row-box select'),
-    ].find((select) => select.title.startsWith('A color of the theme'));
-    if (background === undefined) throw new Error('No background.');
-    expect([...background.options].map((o) => o.value)).toEqual(['', 'band']);
-    change(background, 'band');
+    const pick = (name: string | undefined): void => {
+      editor.element.querySelector<HTMLButtonElement>('.cover-row-box .color-button')?.click();
+      const options = [
+        ...editor.element.querySelectorAll<HTMLButtonElement>('.cover-row-box .color-option'),
+      ];
+      expect(options.map((option) => option.dataset['color'])).toEqual([undefined, 'band']);
+      options.find((option) => option.dataset['color'] === name)?.click();
+    };
+    pick('band');
     applyLast();
     let cover = templateOf(stylesheetOf(text)).cover;
     expect(cover?.kind === 'rows' && cover.rows[0]?.background).toEqual({
       kind: 'token',
       name: 'band',
     });
-    change(background, '');
+    pick(undefined);
     applyLast();
     cover = templateOf(stylesheetOf(text)).cover;
     expect(cover?.kind === 'rows' && cover.rows[0]?.background).toBeUndefined();
+  });
+
+  it('adds a new color for the background of a row in the same change (ADR 0205)', () => {
+    show(ROWS);
+    editor.element.querySelector<HTMLButtonElement>('.cover-row-box .color-button')?.click();
+    editor.element.querySelector<HTMLButtonElement>('.color-action')?.click();
+    const code = editor.element.querySelector<HTMLInputElement>('.color-code');
+    const form = editor.element.querySelector<HTMLFormElement>('.color-form');
+    if (code === null || form === null) throw new Error('No form.');
+    code.value = '#17607F';
+    const count = sent.length;
+    form.requestSubmit();
+    expect(sent).toHaveLength(count + 1);
+    const message = sent.at(-1);
+    if (message?.type !== 'set-block') throw new Error('Nothing was sent.');
+    expect(message.color?.hex).toBe('#17607F');
+    expect(message.source).toContain(`background: ${message.color?.name ?? '?'}`);
   });
 
   it('turns rows into a grid of one column, and that grid back into the same rows (ADR 0096)', () => {
