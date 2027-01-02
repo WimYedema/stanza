@@ -276,7 +276,7 @@ export function createCoverEditor(
       const tokens = [...(current?.stylesheet.tokens.colors.keys() ?? [])];
       background.append(option('', '(none)'), ...tokens.map((name) => option(name, name)));
       background.value = layoutRow.background?.kind === 'token' ? layoutRow.background.name : '';
-      background.title = 'A color token that fills the row (ADR 0093)';
+      background.title = 'A color of the theme that fills the row';
       background.addEventListener('change', () => {
         const rest = without(layoutRow, 'background');
         setRows(

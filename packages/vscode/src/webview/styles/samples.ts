@@ -355,7 +355,6 @@ export function createSamples(options: SamplesOptions): Samples {
     if (kind === 'character-style' || kind === 'break-style' || kind === 'cell-style') {
       return undefined;
     }
-    if (kind === 'note-style') return 'note';
     const first = all.find(
       (sample) => sample.group === group && sample.kind === kind && !sample.builtIn,
     );
@@ -400,7 +399,10 @@ export function createSamples(options: SamplesOptions): Samples {
         draw();
         addForm.element.querySelector('input')?.focus();
       });
-      head.append(toggle, add);
+      head.append(toggle);
+      // A document offers the five built-in kinds of note, so a new style could not be chosen
+      // there (B-553); kinds of one's own are B-559.
+      if (kind !== 'note-style') head.append(add);
       section.append(head);
       if (addingGroup === id && addForm.openFor() === kind) section.append(addForm.element);
       if (open) {

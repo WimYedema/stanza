@@ -148,7 +148,10 @@ export function setCells(grid: CoverGrid, range: CellRange, name: string): GridE
 export function renameArea(grid: CoverGrid, from: string, to: string): GridEdit {
   if (from === to) return { ok: true, grid };
   if (to === EMPTY_AREA || !isAreaName(to)) {
-    return { ok: false, message: `"${to}" cannot name an area: use kebab-case, such as logo.` };
+    return {
+      ok: false,
+      message: `"${to}" cannot name an area: use small letters, digits and hyphens, such as logo.`,
+    };
   }
   if (areaOrder(grid).includes(to)) {
     return { ok: false, message: `There is an area "${to}" already.` };

@@ -840,7 +840,7 @@ describe('changes from the page', () => {
       return found;
     };
     expect(link('Font').hidden).toBe(false);
-    expect(link('Font').title).toBe('Show the token body in the Theme tab');
+    expect(link('Font').title).toBe('Show body in the Theme tab');
     link('Font').click();
     expect(openToken).toHaveBeenLastCalledWith('font', 'body');
     panel.show(entry('table-grid'), stylesheet, { part: 'banded-rows' });
@@ -1142,5 +1142,22 @@ describe('a cell style (ADR 0181)', () => {
     expect(root.querySelector('.uses')?.textContent).toBe(
       'Values that have it: risk › status: high.',
     );
+  });
+
+  it('links the text style to the character style that has the text color (B-553)', () => {
+    const { stylesheet: cells } = parseStylesheet(
+      `keimeno-format: 1\nparagraph-styles:\n  body: {}\ncharacter-styles:\n  strong-text: { bold: true }\ncell-styles:\n  alarm: { text: strong-text }\n`,
+    );
+    const selectStyle = vi.fn();
+    root.replaceChildren();
+    panel = createPanel({ root, send, openToken, selectStyle });
+    panel.show(
+      { family: 'cells', kind: 'cell-style', name: 'alarm', label: undefined, basedOn: undefined },
+      cells,
+    );
+    const link = rowOf('Text style').querySelector<HTMLButtonElement>('.token-link');
+    expect(link?.title).toBe('Show the style strong-text');
+    link?.click();
+    expect(selectStyle).toHaveBeenCalledWith('character-style', 'strong-text');
   });
 });

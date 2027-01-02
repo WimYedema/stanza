@@ -396,6 +396,7 @@ Asked by the product owner on 01-01-2027.
 
 - size: S
 - release: 0.9.0
+- done: 2027-01-02
 
 What the study found that needs no new design:
 

@@ -63,9 +63,9 @@ const light = (name: string, base: string): readonly [string, string] => [
 export const COVER_PRESETS: readonly CoverPreset[] = [
   {
     id: 'classic',
-    label: 'Classic, centred',
+    label: 'Classic, centered',
     description:
-      'The title a third of the way down, the authors in the middle, the date at the bottom; all centred.',
+      'The title a third of the way down, the authors in the middle, the date at the bottom; all centered.',
     fields: ['subtitle', 'date'],
     colors: COLORS,
     paragraphStyles: [

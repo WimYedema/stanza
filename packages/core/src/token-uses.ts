@@ -157,7 +157,8 @@ export function stylesUsingToken(uses: readonly TokenUse[], kind: TokenKind, nam
       place.kind === 'character-style' ||
       place.kind === 'table-style' ||
       place.kind === 'break-style' ||
-      place.kind === 'note-style'
+      place.kind === 'note-style' ||
+      place.kind === 'cell-style'
     ) {
       styles.add(`${place.kind}:${place.style}`);
     }

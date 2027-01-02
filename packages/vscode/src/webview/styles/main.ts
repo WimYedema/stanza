@@ -414,7 +414,7 @@ function inspect(): void {
     view === 'layout'
       ? 'This project has no page layout of its own.'
       : view === 'theme'
-        ? 'Select a token to see its value and where it is used.'
+        ? 'Select a color or a font to see its value and where it is used.'
         : inGrid
           ? 'Select a cell to see the mark in that style.'
           : 'Select a style to see and change it.';

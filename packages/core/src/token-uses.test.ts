@@ -116,6 +116,11 @@ describe('tokenUses (ADR 0107)', () => {
     expect(stylesUsingToken(found, 'color', 'rule')).toBe(3);
   });
 
+  it('counts a cell style, so that its color is not shown as unused (B-553)', () => {
+    const withCells = { ...stylesheet, cellStyles: new Map([[n('alarm'), { background: rule }]]) };
+    expect(stylesUsingToken(tokenUses(withCells), 'color', 'rule')).toBe(3);
+  });
+
   it('finds the colours of diagrams', () => {
     const withDiagrams = { ...stylesheet, diagrams: { colors: { line: rule } } };
     expect(usesOfToken(tokenUses(withDiagrams), 'color', 'rule').at(-1)).toEqual({

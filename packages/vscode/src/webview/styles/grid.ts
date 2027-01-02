@@ -195,7 +195,7 @@ export function gridPanel(grid: CoverGrid, context: GridContext): HTMLElement[] 
     const label = el('input', 'grid-area-name');
     label.type = 'text';
     label.value = name;
-    label.title = 'The name of the area, in kebab-case';
+    label.title = 'The name of the area, in small letters, digits and hyphens';
     label.addEventListener('change', () => {
       const renamed = renameArea(grid, name, label.value.trim());
       if (!renamed.ok) {
@@ -217,7 +217,7 @@ export function gridPanel(grid: CoverGrid, context: GridContext): HTMLElement[] 
     const tokens = [...context.entries.stylesheet.tokens.colors.keys()];
     background.append(option('', '(none)'), ...tokens.map((token) => option(token, token)));
     background.value = area.background?.kind === 'token' ? area.background.name : '';
-    background.title = 'A color token that fills the area (ADR 0093)';
+    background.title = 'A color of the theme that fills the area';
     background.addEventListener('change', () => {
       const rest = without(area, 'background');
       context.write(

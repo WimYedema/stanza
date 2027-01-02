@@ -502,11 +502,18 @@ export function createPanel({
           openToken,
         );
       case 'style-name':
-        return styleNameControl(() => {
-          const sheet = current?.stylesheet;
-          const styles = type.of === 'character' ? sheet?.characterStyles : sheet?.paragraphStyles;
-          return [...(styles?.keys() ?? [])];
-        }, commit);
+        return styleNameControl(
+          () => {
+            const sheet = current?.stylesheet;
+            const styles =
+              type.of === 'character' ? sheet?.characterStyles : sheet?.paragraphStyles;
+            return [...(styles?.keys() ?? [])];
+          },
+          commit,
+          (name) => {
+            selectStyle?.(type.of === 'character' ? 'character-style' : 'paragraph-style', name);
+          },
+        );
       default:
         return textControl(commit, String, (text) => text.trim() || null);
     }

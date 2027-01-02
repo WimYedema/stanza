@@ -449,7 +449,7 @@ export class GridBuilder {
     });
     this.rows.push({ heightPt: block.heightPt, cells, boundaries });
     this.converted.push(
-      'A line of a header or footer with tabs as columns, left, centre and right.',
+      'A line of a header or footer with tabs as columns, left, center and right.',
     );
   }
 

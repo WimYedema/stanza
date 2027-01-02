@@ -363,7 +363,7 @@ table-styles:
   it('refuses a name that is not kebab-case, one that is taken, and a base that is not there', async () => {
     await ready();
     fromWebview({ type: 'add-style', kind: 'paragraph-style', name: 'Not Kebab' });
-    expect(await refusal()).toContain('kebab-case');
+    expect(await refusal()).toContain('small letters, digits and hyphens');
     fromWebview({ type: 'add-style', kind: 'paragraph-style', name: 'note' });
     await settled(() => {
       expect(posted()).toHaveLength(3);

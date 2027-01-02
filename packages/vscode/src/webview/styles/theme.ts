@@ -31,7 +31,7 @@ const section = (title: string, ...parts: HTMLElement[]): HTMLElement => {
 };
 
 const KEYS: Record<TokenKind, 'colors' | 'fonts'> = { color: 'colors', font: 'fonts' };
-const KIND_TITLE: Record<TokenKind, string> = { color: 'Colours', font: 'Fonts' };
+const KIND_TITLE: Record<TokenKind, string> = { color: 'Colors', font: 'Fonts' };
 
 export interface ThemePanelOptions {
   readonly root: HTMLElement;
@@ -148,7 +148,7 @@ export function createThemePanel({
   const note = el(
     'p',
     'hint',
-    'A token is renamed or removed in the text of the stylesheet, since styles refer to it by name.',
+    'A color or a font is renamed or removed in the text of the stylesheet, since styles refer to it by name.',
   );
   root.append(status, crumb, section('Value', value), usedBySection, note);
 

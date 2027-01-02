@@ -711,7 +711,9 @@ class StylesSession {
     const family = FAMILY[kind];
     const styles = stylesOf(current.sheet, kind);
     if (!isStyleName(name)) {
-      await this.refuse('A style name is in kebab-case, such as note or warning-note.');
+      await this.refuse(
+        'Write a name in small letters, digits and hyphens, such as note or warning-note.',
+      );
     } else if (styles.has(name)) {
       await this.refuse(`There is a ${family} style "${name}" already.`);
     } else if (basedOn !== undefined && !(isStyleName(basedOn) && styles.has(basedOn))) {
