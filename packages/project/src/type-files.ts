@@ -4,7 +4,12 @@
  * their files.
  */
 import type { Diagnostic, RecordType } from '@stanza/core';
-import { parseProject, parseRecordTypeFile, type ProjectParseResult } from '@stanza/format';
+import {
+  newerFormatIn,
+  parseProject,
+  parseRecordTypeFile,
+  type ProjectParseResult,
+} from '@stanza/format';
 import type { ProjectDiagnostic } from './diagnostics.js';
 import { PROJECT_FILE } from './files.js';
 import type { ProjectStorage } from './storage.js';
@@ -105,6 +110,11 @@ export async function parseProjectWithTypes(
 ): Promise<ProjectWithTypes> {
   const typeFiles = await readTypeFiles(storage);
   const project = parseProject(text, { types: typeFiles.types });
+  // The number of the project file counts for its types too (ADR 0209).
+  const newer = newerFormatIn(project.diagnostics);
+  if (newer !== undefined) {
+    return { project, typeFiles, diagnostics: [{ ...newer, file: PROJECT_FILE }] };
+  }
   const twice = new Set(
     project.diagnostics
       .filter((diagnostic) => diagnostic.code === 'duplicate-record-type')

@@ -141,6 +141,22 @@ describe('starting', () => {
     expect(posted()[0]).toMatchObject({ type: 'refused', title: 'The project has errors' });
     expect(JSON.stringify(posted()[0])).toContain('keimeno.yaml');
   });
+
+  it('does not open a stylesheet or a project of a newer Stanza, and says to update (ADR 0209)', async () => {
+    const newer = (text: string): string => text.replace('keimeno-format: 1', 'keimeno-format: 9');
+    for (const [sheet, config, title] of [
+      [newer(STYLESHEET), PROJECT, 'This stylesheet needs a newer Stanza'],
+      [STYLESHEET, newer(PROJECT), 'This project needs a newer Stanza'],
+    ] as const) {
+      open(SHEET, sheet, project({ [SHEET]: sheet, '/w/p/keimeno.yaml': config }));
+      fromWebview({ type: 'ready' });
+      await settled(() => {
+        expect(posted()).toHaveLength(1);
+      });
+      expect(posted()[0]).toMatchObject({ type: 'refused', title });
+      expect(JSON.stringify(posted()[0])).toContain('Update Stanza');
+    }
+  });
 });
 
 describe('changes from the page', () => {

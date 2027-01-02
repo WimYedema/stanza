@@ -35,6 +35,7 @@ const CODES = {
   'front-matter-missing': reading(),
   'format-version-missing': reading(),
   'format-version-unsupported': reading(),
+  'newer-format': reading(),
   'format-version-figure': reading('warning'),
   'format-version-records': reading('warning'),
   'legacy-format': reading(),

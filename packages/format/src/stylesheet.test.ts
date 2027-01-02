@@ -218,10 +218,7 @@ describe('parseStylesheet', () => {
       'format-version-missing',
       'keimeno-format',
     ]);
-    expect(problems('keimeno-format: 2\n')).toContainEqual([
-      'format-version-unsupported',
-      'keimeno-format',
-    ]);
+    expect(problems('keimeno-format: 2\nlater: x\n')).toEqual([['newer-format', 'keimeno-format']]);
   });
 
   it('reports unknown properties at every level', () => {

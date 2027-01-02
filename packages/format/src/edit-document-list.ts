@@ -9,6 +9,7 @@ import {
   type YAMLSeq,
 } from 'yaml';
 import { findPair } from './edit-stylesheet.js';
+import { newerFormatIn } from './newer-format.js';
 import { parseProject, type ProjectParseOptions } from './project.js';
 
 export type DocumentListChange =
@@ -63,6 +64,8 @@ export function editDocumentList(
   options: ProjectParseOptions = {},
 ): DocumentListEdit {
   const parsed = parseProject(source, options);
+  const newer = newerFormatIn(parsed.diagnostics);
+  if (newer !== undefined) return refused(newer.message);
   if (parsed.diagnostics.some((d) => d.severity === 'error')) {
     return refused('Fix the errors in keimeno.yaml before editing its document list.');
   }

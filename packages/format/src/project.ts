@@ -26,12 +26,14 @@ import {
   readBoolean,
   readFormatVersion,
   reportLegacyFormat,
+  reportNewerFormat,
   readString,
   readYamlRoot,
   type Data,
   type Mutable,
   type Report,
 } from './yaml-decode.js';
+import { PROJECT_FORMAT_VERSION } from './front-matter.js';
 import { readCatalogue, readRecordTypes } from './data-settings.js';
 import { readDocumentTypes } from './document-type-settings.js';
 
@@ -243,7 +245,7 @@ export function parseProject(
 
   const data = readYamlRoot(source, diagnostics);
   if (data === undefined) return { settings: EMPTY, diagnostics, formatVersion: undefined };
-  if (reportLegacyFormat(data, report)) {
+  if (reportLegacyFormat(data, report) || reportNewerFormat(data, PROJECT_FORMAT_VERSION, report)) {
     return { settings: EMPTY, diagnostics, formatVersion: undefined };
   }
 

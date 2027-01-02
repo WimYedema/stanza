@@ -214,6 +214,13 @@ describe('setProperty', () => {
 
     it('a text that is not YAML', () => {
       expect(refused('paragraph-styles: [', BODY, {}).code).toBe('invalid-stylesheet');
+      // One of a newer Stanza is not written (ADR 0209).
+      const newer = refused(
+        source.replace('keimeno-format: 1', 'keimeno-format: 2'),
+        [...BODY, 'size'],
+        12,
+      );
+      expect(newer.message).toContain('newer version of Stanza');
     });
 
     it('layouts it cannot edit without guessing', () => {

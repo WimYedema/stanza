@@ -14,6 +14,7 @@ import {
   type DataStep,
   type DataValue,
 } from './edit-project-data.js';
+import { newerFormatIn } from './newer-format.js';
 import { parseProject } from './project.js';
 
 /** The text of `keimeno.yaml` and of the files of `types/`, by the name of their type. */
@@ -65,7 +66,11 @@ export function editProjectFiles(
   files: ProjectFiles,
   steps: readonly DataStep[],
 ): ProjectFilesEdit {
-  const own = new Set((parseProject(files.project).settings.recordTypes ?? []).map((t) => t.name));
+  const current = parseProject(files.project);
+  // The number of `keimeno.yaml` counts for the types in files of their own too (ADR 0209).
+  const newer = newerFormatIn(current.diagnostics);
+  if (newer !== undefined) return { ok: false, code: 'invalid-project', message: newer.message };
+  const own = new Set((current.settings.recordTypes ?? []).map((t) => t.name));
   const texts = new Map(files.types);
   const changed = new Map<string, DataStep[]>();
   const created = new Set<string>();

@@ -50,9 +50,10 @@ describe('addDocument', () => {
 
   it('preflights invalid configuration before writing, and reports a failed list write explicitly', async () => {
     const invalid = memoryStorage({ 'keimeno.yaml': 'bad: [' });
-    await expect(addDocument(invalid, { title: 'Notes', randomBytes: bytes(11) })).rejects.toThrow(
-      'Fix the errors',
-    );
+    expect(await addDocument(invalid, { title: 'Notes', randomBytes: bytes(11) })).toEqual({
+      ok: false,
+      reason: 'project',
+    });
     expect(invalid.texts.size).toBe(0);
     const created = await project();
     const storage = memoryStorage({
