@@ -93,6 +93,7 @@ export const world = {
   open: new Map<string, FakeFile>(),
   saved: [] as string[],
   saveListeners: [] as Listener<FakeDocument>[],
+  willSaveListeners: [] as Listener<{ document: FakeDocument; reason: number }>[],
   /** The workspace folder that the document is in. */
   workspace: '/w/p',
   /** The folders that are open in the window. */
@@ -146,7 +147,8 @@ export const world = {
   inputOptions: undefined as { value?: string; validateInput?(v: string): unknown } | undefined,
   /** The information messages shown, and the button that is pressed on them. */
   infos: [] as string[],
-  infoChoice: undefined as string | undefined,
+  /** More than one: the button that is pressed on each message, in order. */
+  infoChoice: undefined as string | string[] | undefined,
   /** The lists shown in quick picks, and which entry is picked (undefined: the pick is cancelled). */
   quickPicks: [] as unknown[][],
   quickPickIndex: 0 as number | undefined,
@@ -161,6 +163,9 @@ export const world = {
   outsideWorkspace: false,
   /** The files whose content is bytes, such as a DOCX, by absolute path. */
   binary: new Map<string, Uint8Array>(),
+  /** What was deleted into the recycle bin, and whether there is none. */
+  trashed: [] as string[],
+  noTrash: false,
   /** Set in a remote window. */
   remoteName: undefined as string | undefined,
   /** The files handed to the system to open, and whether that works. */
@@ -195,6 +200,7 @@ export function reset(
   world.open = new Map();
   world.saved = [];
   world.saveListeners = [];
+  world.willSaveListeners = [];
   world.diagnostics = new Map();
   world.changeListeners = [];
   world.openListeners = [];
@@ -226,6 +232,8 @@ export function reset(
   world.remoteName = undefined;
   world.binary = new Map();
   world.opened = [];
+  world.trashed = [];
+  world.noTrash = false;
   world.failOpen = false;
   world.zoomItem = { text: '', shown: false };
   world.panelActive = true;
@@ -272,7 +280,7 @@ function fire(document: FakeDocument | undefined = world.document, reason?: numb
  * The person saves the document, which VS Code tells the extension about; or, given its path,
  * another file of the project, such as `keimeno.yaml`, whose text is then the file's.
  */
-export function saveDocument(path?: string): void {
+export function saveDocument(path?: string, reason = 1): void {
   const document: FakeDocument | undefined =
     path === undefined
       ? world.document
@@ -283,6 +291,7 @@ export function saveDocument(path?: string): void {
           isDirty: false,
         };
   if (document === undefined) return;
+  for (const listener of [...world.willSaveListeners]) listener({ document, reason });
   for (const listener of [...world.saveListeners]) listener(document);
 }
 
@@ -376,6 +385,7 @@ export function createFakeVscode(): Record<string, unknown> {
     TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
     UIKind: { Desktop: 1, Web: 2 },
     StatusBarAlignment: { Left: 1, Right: 2 },
+    TextDocumentSaveReason: { Manual: 1, AfterDelay: 2, FocusOut: 3 },
     TextDocumentChangeReason: { Undo: 1, Redo: 2 },
     env: {
       get remoteName() {
@@ -450,7 +460,15 @@ export function createFakeVscode(): Record<string, unknown> {
           world.directories.push(uri.path);
           return Promise.resolve();
         },
-        delete: (uri: FakeUri) => {
+        delete: (uri: FakeUri, options?: { useTrash?: boolean }) => {
+          if (options?.useTrash === true) {
+            if (world.noTrash) return Promise.reject(new Error('No recycle bin'));
+            world.trashed.push(uri.path);
+          }
+          // A folder goes with what is in it.
+          const inside = [...world.files.keys()].filter((path) => path.startsWith(`${uri.path}/`));
+          for (const path of inside) world.files.delete(path);
+          if (inside.length > 0) return Promise.resolve();
           if (!world.files.delete(uri.path)) return Promise.reject(new Error(`No ${uri.path}`));
           world.binary.delete(uri.path);
           world.open.delete(uri.path);
@@ -503,6 +521,8 @@ export function createFakeVscode(): Record<string, unknown> {
         world.open.set(uri.path, file);
         return Promise.resolve(file);
       },
+      onWillSaveTextDocument: (listener: Listener<{ document: FakeDocument; reason: number }>) =>
+        listen(world.willSaveListeners, listener),
       onDidSaveTextDocument: (listener: Listener<FakeDocument>) =>
         listen(world.saveListeners, listener),
       onDidChangeTextDocument: (listener: Listener<FakeChange>) =>
@@ -614,7 +634,8 @@ export function createFakeVscode(): Record<string, unknown> {
       },
       showInformationMessage: (message: string) => {
         world.infos.push(message);
-        return Promise.resolve(world.infoChoice);
+        const { infoChoice } = world;
+        return Promise.resolve(Array.isArray(infoChoice) ? infoChoice.shift() : infoChoice);
       },
       showWarningMessage: (message: string) => {
         world.warnings.push(message);

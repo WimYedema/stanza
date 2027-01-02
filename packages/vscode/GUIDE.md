@@ -24,6 +24,7 @@ When a colleague uses something that your version of Stanza does not know yet, t
 
 | Command                            | Shortcut in the editor |
 | ---------------------------------- | ---------------------- |
+| Stanza: Open Tutorial              |                        |
 | Stanza: New Project                |                        |
 | Stanza: New Document               |                        |
 | Stanza: Import Word Document       |                        |

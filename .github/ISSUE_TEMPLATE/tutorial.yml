@@ -1,0 +1,39 @@
+name: The tutorial
+description: Something in the tutorial was unclear or did not work
+title: 'Tutorial: '
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thank you for telling us. What you write here is public, so leave out names and texts of
+        your own work.
+  - type: dropdown
+    id: step
+    attributes:
+      label: Which step?
+      options:
+        - Opening the tutorial
+        - Correct a word
+        - Add a row to a table
+        - Refer to the table
+        - Make a line a heading
+        - Change the look
+        - Get the Word file
+        - Get comments from Word
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Stanza

@@ -31,6 +31,8 @@ import { openWaitingDocument } from './open-new-document.js';
 import { offerMigrationOnStart, registerMigrateProject } from './migrate-project-command.js';
 import { registerNewProject } from './new-project-command.js';
 import { registerOpenInWord } from './open-in-word-command.js';
+import { registerOpenTutorial } from './open-tutorial-command.js';
+import { followWordFile } from './tutorial.js';
 import { registerPaletteCommands } from './palette-commands.js';
 import { registerPushReview } from './push-review-command.js';
 import { registerStanzaTree } from './stanza-tree.js';
@@ -54,13 +56,18 @@ export function activate(context: vscode.ExtensionContext): void {
   const saves = new StylesheetSaves(log);
   const exporter = new ExportOnSave(diagnostics, log);
   const editors = new StanzaEditorProvider(context, diagnostics, log, saves, record);
+  const wordFile = followWordFile(context.globalState, (uri) => {
+    editors.tutorialChanged(uri);
+  });
   context.subscriptions.push(
     diagnostics,
     log,
     saves,
     exporter,
     editors,
-    registerOpenInWord(exporter),
+    registerOpenInWord(exporter, wordFile.opened),
+    wordFile,
+    registerOpenTutorial(context),
     registerExportDocx(exporter),
     ...registerPaletteCommands(diagnostics, log),
     registerPushReview(context.workspaceState),

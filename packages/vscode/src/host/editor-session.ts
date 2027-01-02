@@ -55,6 +55,8 @@ import { findRoot, storageOf, uriInProject } from './project-files.js';
 import type { ProjectDiagnostics } from './project-diagnostics.js';
 import { changeRecordForm, recordFormView } from './record-form.js';
 import { normalized, reviewText, type Review } from './review.js';
+import { tutorialAction } from './open-tutorial-command.js';
+import { isFirstPart, wordFileOpened } from './tutorial.js';
 import { ReviewRoundView } from './review-round-view.js';
 import { dismissedHints, hintsSeen, keepDismissedHints, keepHintsSeen } from './hint-dismissals.js';
 import { foldedSections, keepFoldedSections } from './folded-sections.js';
@@ -539,9 +541,31 @@ export class EditorSession {
         // come meanwhile go on.
         void this.round.act(message);
         return;
+      case 'tutorial-action':
+        // Outside the queue too, as it asks first, and what it replaces comes back as an edit.
+        void this.tutorialAction(message.action);
+        return;
       case undefined:
         return;
     }
+  }
+
+  private async tutorialAction(
+    action: Extract<WebviewMessage, { type: 'tutorial-action' }>['action'],
+  ): Promise<void> {
+    const where = this.where();
+    if (where === undefined) return;
+    await tutorialAction(this.context, action, where.root, where.own);
+    await this.postTutorial();
+    this.scheduleRefresh();
+  }
+
+  /** Tells the first part of the tutorial whether its Word file was opened (ADR 0222). */
+  async postTutorial(): Promise<void> {
+    const { uri } = this.document;
+    if (this.disposed || !isFirstPart(uri)) return;
+    const wordFile = wordFileOpened(this.context.globalState, uri);
+    await this.post({ type: 'tutorial', wordFile });
   }
 
   /** Stores the pictures of a diagram that the editor drew, and shows them (ADR 0104). */
@@ -1227,6 +1251,7 @@ export class EditorSession {
     await this.postDiagnostics(loaded, own, true);
     await this.threads.post(loaded, own, true);
     await this.round.post(loaded, true);
+    await this.postTutorial();
     if (this.revealing !== undefined) {
       await this.post({ type: 'reveal', ...this.revealing });
       this.revealing = undefined;

@@ -61,6 +61,7 @@ import { OutgoingText } from './outgoing-text.js';
 import { chosenStyle, editStylesMessage } from './style-at-cursor.js';
 import { inlineDiagnostics } from './inline-diagnostics.js';
 import { createChangesBar } from './changes.js';
+import { createTutorialBar } from './tutorial-bar.js';
 import { createNotices } from './notices.js';
 import { createMetadataPanel } from './metadata.js';
 import { createTitleMatterFields, withProperty, type PropertyKey } from './title-matter.js';
@@ -1265,6 +1266,29 @@ const authorComments = createAuthorComments({
   },
 });
 
+/** The bar and the ticks of the tutorial (ADR 0222), which are there for its documents only. */
+const tutorial = createTutorialBar({
+  bar: element('tutorial'),
+  page: element('page'),
+  ticks: element('ticks'),
+  heard: (text) => {
+    element('heard').textContent = text;
+  },
+  editor: () => editor,
+  zoom: () => zoom.factor(),
+  goTo: (block) => {
+    if (editor !== undefined) revealBlock(editor, editor.editorBlock(block), element('top'));
+  },
+  undo: () => {
+    outgoing.flush();
+    send({ type: 'history', step: 'undo' });
+  },
+  act: (action) => {
+    outgoing.flush();
+    send({ type: 'tutorial-action', action });
+  },
+});
+
 const reasonOf = (diagnostic: Diagnostic): Reason => ({
   message: `${diagnostic.message}${diagnostic.path === undefined ? '' : ` [${diagnostic.path}]`}`,
   ...(diagnostic.line !== undefined ? { line: diagnostic.line } : {}),
@@ -1282,6 +1306,7 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   ready = false;
   editor?.destroy();
   editor = undefined;
+  tutorial.start();
   pathBar.refresh();
   showThreads();
   authorComments.close();
@@ -1315,6 +1340,7 @@ function onChange(result: ReturnType<StanzaEditor['getDocument']>): void {
     return;
   }
   if (!outgoing.change(serializeDocument(result.document))) return;
+  tutorial.refresh();
   pages.update({ document: result.document });
   // A hint can move typed title matter into the properties (ADR 0143): the tab shows them.
   if (result.document.meta !== shownMeta) {
@@ -1556,6 +1582,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       reviewTab.schedule();
       reviewTab.followSelection();
       authorComments.schedule();
+      tutorial.schedule();
       showChanges();
     },
     ...(nonce !== undefined ? { styleNonce: nonce } : {}),
@@ -1574,6 +1601,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
     document: parsed.document,
   });
   step('pages');
+  tutorial.start();
   editor.setDiagnostics(inline);
   showThreads();
   authorComments.setShown(message.hideAuthorComments !== true);
@@ -1631,6 +1659,7 @@ function externalText(message: Extract<HostMessage, { type: 'external-text' }>):
   outgoing.text = serializeDocument(parsed.document);
   if (typing) outgoing.change(serializeDocument(document));
   pages.update({ document });
+  tutorial.refresh();
   metadata.update({ meta: document.meta }, true);
   refreshProperties();
   if (project.setDocumentType(document.meta.type)) refreshRecords();
@@ -1716,6 +1745,7 @@ function stylesheetChanged(message: Extract<HostMessage, { type: 'stylesheet' }>
     refreshProperties();
     sendStyles(sheet.stylesheet);
     pages.update({ stylesheet: sheet.stylesheet });
+    tutorial.refresh();
     objectTab.refresh();
     problemsTab.refresh();
     metadata.update({ templates: templateNames(sheet.stylesheet) });
@@ -1915,6 +1945,7 @@ function handle(message: HostMessage): void {
       return;
     case 'review-threads':
       reviewTab.setThreads(message.threads);
+      tutorial.review({ threads: message.threads });
       reviewRound.setReviewed(message.threads.length > 0);
       authorComments.schedule();
       return;
@@ -1924,6 +1955,10 @@ function handle(message: HostMessage): void {
     case 'review-round':
       reviewRound.show(message.status, message);
       reviewDocuments.setAvailable(message.folder !== undefined);
+      tutorial.review({ round: message.status });
+      return;
+    case 'tutorial':
+      tutorial.wordFile(message.wordFile);
       return;
     case 'review-documents':
       reviewDocuments.show(message);

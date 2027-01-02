@@ -95,6 +95,57 @@
         }
       ]
     },
+    "viewsWelcome": [
+      {
+        "view": "stanza.outline",
+        "contents": "There is no Stanza project in this folder yet.\n[Open the tutorial](command:stanza.openTutorial)\n[New Document](command:stanza.newDocument)\n[Import Word Document](command:stanza.importWord)"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "start",
+        "title": "Get started with Stanza",
+        "description": "Write on the page, and share the document as a Word file.",
+        "steps": [
+          {
+            "id": "tutorial",
+            "title": "Learn it in fifteen minutes",
+            "description": "The tutorial is a document that you change yourself, step by step. It comes in a folder of its own, apart from your files.\n[Open the tutorial](command:stanza.openTutorial)",
+            "media": {
+              "image": "media/readme/tutorial.png",
+              "altText": "The tutorial in the editor: a page with the first steps, a tick beside the finished one and a bar that counts them"
+            },
+            "completionEvents": [
+              "onCommand:stanza.openTutorial"
+            ]
+          },
+          {
+            "id": "document",
+            "title": "Start a document of your own",
+            "description": "Choose a folder and give a title. Stanza makes the document and a stylesheet for its look.\n[Start a document of your own](command:stanza.newDocument)",
+            "media": {
+              "image": "media/readme/editor.png",
+              "altText": "The Stanza editor: a page with numbered headings, a note, a flowchart and a table, and an inspector on the right"
+            },
+            "completionEvents": [
+              "onCommand:stanza.newDocument"
+            ]
+          },
+          {
+            "id": "word",
+            "title": "Bring in a Word document",
+            "description": "Stanza takes over the text, headings, tables and pictures, and lists what it could not. Your Word file is not changed.\n[Bring in a Word document](command:stanza.importWord)",
+            "media": {
+              "image": "media/readme/markdown-and-word.png",
+              "altText": "The same document twice: on the left its Markdown file, on the right a page of its Word file"
+            },
+            "completionEvents": [
+              "onCommand:stanza.importWord"
+            ]
+          }
+        ]
+      }
+    ],
     "commands": [
       {
         "command": "stanza.measureResponsiveness",
@@ -115,6 +166,10 @@
       {
         "command": "stanza.saveData",
         "title": "Stanza: Save Project File and Data Files"
+      },
+      {
+        "command": "stanza.openTutorial",
+        "title": "Stanza: Open Tutorial"
       },
       {
         "command": "stanza.newProject",

@@ -89,6 +89,11 @@ export class StanzaEditorProvider
     this.sessions.get(uri.toString())?.makeReference();
   }
 
+  /** Tells the tutorial, if it is open, that its Word file was opened (ADR 0222). */
+  tutorialChanged(uri: vscode.Uri): void {
+    void this.sessions.get(uri.toString())?.postTutorial();
+  }
+
   /** Pastes text as it is in the editor of a document, if it has one open (B-543). */
   pasteText(uri: vscode.Uri, text: string): void {
     this.sessions.get(uri.toString())?.pasteText(text);

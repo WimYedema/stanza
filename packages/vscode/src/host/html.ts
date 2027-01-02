@@ -369,7 +369,7 @@ ${CHROME_CSS}
   #inspector .review-thread .hint:empty { display: none; }
   #inspector .review-resolved summary { cursor: pointer; margin: 0 0 6px; font: 600 11px var(--vscode-font-family, sans-serif);
     letter-spacing: 0.06em; text-transform: uppercase; color: var(--vscode-descriptionForeground, #a9a9a9); }
-  #markers { position: absolute; top: 0; right: 0; bottom: 0; width: 0; z-index: 3; }
+  #markers { position: absolute; top: 0; right: 0; bottom: 0; width: 0; z-index: 1; }
   .review-marker { position: absolute; right: 6px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 10px;
     background: #d69600; color: #1f1f1f; font: 600 11px/20px sans-serif; cursor: pointer; }
   .review-marker.selected { background: #ffc400; outline: 2px solid var(--stanza-page-selection); }
@@ -383,6 +383,10 @@ ${CHROME_CSS}
   #author-comments.icons .author-comment span { display: none; }
   .author-comment:hover { background: #e3ebf5; }
   .author-comment:focus-visible { outline: 2px solid var(--stanza-page-selection); }
+  /* The ticks beside the finished steps of the tutorial (ADR 0222). */
+  #ticks { position: absolute; top: 0; left: 0; bottom: 0; width: 0; z-index: 1; }
+  .tutorial-tick { position: absolute; width: 22px; height: 22px; border-radius: 11px; background: #2e7d4f;
+    color: #ffffff; font: 700 14px/22px sans-serif; text-align: center; }
   #editor.reference-mode .reference-hover { cursor: pointer; text-decoration: underline; }
   #editor.reference-opening, #editor.reference-opening a { cursor: progress; }
   .sheet { box-sizing: border-box; position: relative; margin: 12px auto; background: #ffffff; }
@@ -401,6 +405,7 @@ ${CHROME_CSS}
     <div id="toolbar" role="toolbar" aria-label="Document editor"></div>
     <nav id="path"></nav>
     <div id="changes" class="message-bar" hidden></div>
+    <div id="tutorial" class="message-bar" role="toolbar" aria-label="Tutorial" hidden></div>
   </div>
   <div id="notices" class="message-bar" role="status"></div>
   <div id="variant-note" class="variant-note" hidden></div>
@@ -425,6 +430,7 @@ ${CHROME_CSS}
         <div id="footer" class="band" hidden></div>
         <div id="markers" hidden></div>
         <div id="author-comments" hidden></div>
+        <div id="ticks" hidden></div>
       </div>
     </div>
   </div>

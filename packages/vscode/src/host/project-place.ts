@@ -11,21 +11,24 @@ export interface ProjectPlace {
 }
 
 /** Asks for a folder with the dialog of the system. */
-export async function pickFolder(): Promise<vscode.Uri | undefined> {
+export async function pickFolder(
+  openLabel = 'Create the project here',
+  title = 'Choose a folder for the new project',
+): Promise<vscode.Uri | undefined> {
   const open = vscode.workspace.workspaceFolders?.[0];
   const picked = await vscode.window.showOpenDialog({
     canSelectFolders: true,
     canSelectFiles: false,
     canSelectMany: false,
-    openLabel: 'Create the project here',
-    title: 'Choose a folder for the new project',
+    openLabel,
+    title,
     ...(open !== undefined ? { defaultUri: open.uri } : {}),
   });
   return picked?.[0];
 }
 
 /** The names in a folder; none for a folder that cannot be listed. */
-async function namesIn(folder: vscode.Uri): Promise<readonly string[]> {
+export async function namesIn(folder: vscode.Uri): Promise<readonly string[]> {
   try {
     return (await storageOf(folder).list('')).map((entry) => entry.name);
   } catch {
