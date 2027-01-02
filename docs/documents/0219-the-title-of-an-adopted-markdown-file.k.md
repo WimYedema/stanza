@@ -2,6 +2,7 @@
 keimeno-format: 1
 title: "The title of an adopted Markdown file"
 type: "adr"
+decided: "2027-01-02"
 items:
   - "B-540"
 number: "0219"
@@ -10,7 +11,7 @@ packages:
   - "project"
 refines:
   - "0060"
-status: "Proposed"
+status: "Accepted"
 summary: "An adopted Markdown file takes its title from its first heading, which leaves the text where the page shows the title already."
 topic: "Project and CLI"
 ---
