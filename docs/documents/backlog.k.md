@@ -370,6 +370,8 @@ Design first (`ux-designer`):
 
 Asked by the product owner on 01-01-2027.
 
+Design: `design-tutorial`, with ADR 0222, proposed on 02-01-2027.
+
 <!-- keimeno: #g1qnh63g17 -->
 ### B-551: A house style and a logo for Stanza
 
