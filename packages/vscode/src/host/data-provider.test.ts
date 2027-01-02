@@ -124,6 +124,66 @@ describe('records in the data editor', () => {
   });
 });
 
+describe('the settings of the project (ADR 0215)', () => {
+  const text = (): string => world.document?.getText() ?? '';
+
+  it('writes a setting, and says at its field why another is refused', async () => {
+    fromWebview({
+      type: 'change-project',
+      change: { kind: 'setting', setting: 'classification', value: 'Public' },
+    });
+    await vi.waitFor(() => {
+      expect(model().project.classification).toBe('Public');
+    });
+    expect(text()).toBe(PROJECT.replace("'Internal'", 'Public'));
+    fromWebview({
+      type: 'change-project',
+      change: { kind: 'setting', setting: 'review-folder', value: 'C:/x' },
+    });
+    await vi.waitFor(() => {
+      expect(posted('setting-refused')[0]?.setting).toBe('review-folder');
+      expect(posted('setting-refused')[0]?.message).toMatch(/^"review-folder" must be/);
+    });
+    expect(posted('edit-refused')).toEqual([]);
+  });
+
+  it('names the documents that a required property breaks, before it is kept', async () => {
+    world.files.set(
+      '/w/p/documents/note.k.md',
+      '---\nkeimeno-format: 1\n---\n\n<!-- keimeno: #aaaaaaaaaa -->\n# Note\n',
+    );
+    const draft = { name: 'unit', label: 'Unit', type: 'string', required: true };
+    const change = { kind: 'property', draft };
+    fromWebview({ type: 'preview-project', request: 1, change });
+    await vi.waitFor(() => {
+      expect(posted('project-effect')).toHaveLength(1);
+    });
+    const { breaks, refused } = posted('project-effect')[0]?.effect ?? {};
+    expect(refused).toBeUndefined();
+    expect(breaks).toMatchObject([{ path: 'documents/note.k.md' }]);
+    expect(breaks?.[0]?.problems.join()).toMatch(/unit/i);
+    expect(text()).toBe(PROJECT);
+    fromWebview({ type: 'change-project', change });
+    await vi.waitFor(() => {
+      expect(model().project.properties).toMatchObject([{ name: 'unit', required: true }]);
+    });
+  });
+
+  it('refuses a stylesheet that is not there, and a name that does not fit', async () => {
+    const draft = { name: 'Bad Name', label: '', type: 'string', required: false };
+    fromWebview({ type: 'preview-project', request: 1, change: { kind: 'property', draft } });
+    fromWebview({
+      type: 'preview-project',
+      request: 2,
+      change: { kind: 'setting', setting: 'stylesheet', value: 'styles/none.yaml' },
+    });
+    await vi.waitFor(() => {
+      expect(posted('project-effect')).toHaveLength(2);
+    });
+    for (const { effect } of posted('project-effect')) expect(effect.refused).toBeDefined();
+  });
+});
+
 describe('moving the records of a document (ADR 0185)', () => {
   const PATH = '/w/p/documents/backlog.k.md';
   const FRONT = '---\nkeimeno-format: 1\ntype: "backlog"\n---\n\n';

@@ -600,11 +600,11 @@ describe('document properties', () => {
     await settled(() => {
       expect(world.posted).toContainEqual({ type: 'metadata-fields' });
     });
-    fromWebview({ type: 'open-project' });
+    fromWebview({ type: 'open-project', setting: 'authors' });
     await settled(() => {
-      expect(world.commands).toContain('vscode.open');
+      expect(world.commands).toContain('stanza.projectSettings');
     });
-    expect(world.commandArgs.at(-1)).toEqual([new FakeUri('/w/p/keimeno.yaml')]);
+    expect(world.commandArgs.at(-1)).toMatchObject([{ setting: 'authors' }]);
     expect(world.edits).toEqual([]);
     expect(world.files.get('/w/p/keimeno.yaml')).toBe(PROJECT);
   });

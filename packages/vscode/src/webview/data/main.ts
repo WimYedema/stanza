@@ -25,6 +25,7 @@ import { el } from '../shared/dom.js';
 import { createInspector, parseInspectorState, type InspectorState } from '../shared/inspector.js';
 import { keepFocus } from '../shared/keep-focus.js';
 import { showRefused } from '../shared/views.js';
+import { createProjectPage } from './project-page.js';
 import { createTopBar } from '../shared/top-bar.js';
 import {
   arrangementText,
@@ -46,7 +47,7 @@ import {
 } from './types-view.js';
 
 /**
- * The webview of the data editor (ADR 0114): a top bar with three views, the view in the centre,
+ * The webview of the data editor (ADR 0114): a top bar with four views, the view in the centre,
  * and the inspector on the right, as in the style editor. The host sends what the project holds;
  * the page sends back what the person asked for, and the host edits `keimeno.yaml` as text.
  */
@@ -142,6 +143,7 @@ const topBar = createTopBar<DataViewId>(element('toolbar'), {
     { id: 'sets', title: 'Data sets' },
     { id: 'record-types', title: 'Record types' },
     { id: 'document-types', title: 'Document types' },
+    { id: 'project', title: 'Project' },
   ],
   findLabels: {
     sets: 'Find a set, type or field',
@@ -178,6 +180,10 @@ const topBar = createTopBar<DataViewId>(element('toolbar'), {
   onBack: () => {
     send({ type: 'back-to-document' });
   },
+});
+
+const projectPage = createProjectPage(centre, side, send, () => {
+  inspector.show('inspect');
 });
 
 /** Shows a message over the page for a while. */
@@ -635,7 +641,7 @@ function drawRecordTypes(current: DataModel): void {
     withList(recordTypesView(current, find, type?.name, field?.name, typesActions), 'Record types'),
   );
   if (inTable) centre.querySelector<HTMLElement>('tr[aria-selected="true"]')?.focus();
-  if (type === undefined || field === undefined || type.name === 'metadata-fields') {
+  if (type === undefined || field === undefined) {
     side.replaceChildren(el('p', 'inspector-empty', 'Select a field to edit it here.'));
     return;
   }
@@ -664,7 +670,8 @@ function draw(): void {
   if (model === undefined) return;
   if (kept.view === 'sets') drawSets(model);
   else if (kept.view === 'record-types') drawRecordTypes(model);
-  else drawDocumentTypes(model);
+  else if (kept.view === 'document-types') drawDocumentTypes(model);
+  else projectPage.draw(model.project);
 }
 
 /** What waits to be kept, in words; undefined when nothing does. */
@@ -675,6 +682,7 @@ function waiting(): string | undefined {
   }
   if (kept.view === 'document-types')
     return sectionDraft === undefined ? undefined : 'The change of the section';
+  if (kept.view === 'project') return projectPage.waiting();
   if (fieldDraft === undefined) return undefined;
   const { recordType, field } = fieldDraft;
   const type = model?.recordTypes.find((each) => each.name === recordType);
@@ -684,6 +692,7 @@ function waiting(): string | undefined {
 // A save writes what was kept. A change that still waits says so, or it would seem saved (B-544).
 document.addEventListener('keydown', (event) => {
   if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return;
+  if (kept.view === 'project') projectPage.commit();
   const what = waiting();
   if (what !== undefined) tell(`${what} is not kept yet. Choose Keep the change or Cancel.`);
 });
@@ -717,6 +726,7 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
         if (type?.sections[index] === undefined) sectionDraft = undefined;
         previewSection();
       }
+      projectPage.changed(model.project);
       draw();
       return;
     case 'refused':
@@ -738,6 +748,7 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
       if (message.selection.recordType !== undefined) {
         selectField(message.selection.recordType, undefined);
       }
+      projectPage.focus(message.selection.setting);
       draw();
       return;
     case 'origin':
@@ -771,6 +782,12 @@ window.addEventListener('message', (event: MessageEvent<DataHostMessage>) => {
         sectionEffect = message.effect;
         draw();
       }
+      return;
+    case 'project-effect':
+      projectPage.effect(message);
+      return;
+    case 'setting-refused':
+      projectPage.refused(message);
       return;
     case 'edit-refused':
       moving = false;

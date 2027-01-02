@@ -6,7 +6,7 @@ title: "Design: the project settings in a form"
 <!-- keimeno: #mfz01try53 -->
 # Design: the project settings in a form
 
-For backlog item B-528, proposed by the UX designer on 2027-01-02, with ADR 0215. Not agreed yet. It builds on ADR 0114 (the data editor), ADR 0080 (the properties of a document) and ADR 0211 (the review folder). It comes from reading the code, not from a trial.
+For backlog item B-528, proposed by the UX designer with ADR 0215, and agreed by the product owner on 2027-01-02. It builds on ADR 0114 (the data editor), ADR 0080 (the properties of a document) and ADR 0211 (the review folder). It comes from reading the code, not from a trial.
 
 <!-- keimeno: #9j13sfjed5 -->
 ## Who and when
@@ -45,7 +45,7 @@ The view has five parts, one under the other. A value is edited where it stands;
 | Link shortcuts | A row for each: its name and its address |
 
 - **Page layout** is a list of the page layouts of the stylesheet, and "The default of the stylesheet".
-- **Stylesheet** is a list of the stylesheets in the project. A choice is checked before it is kept: "3 documents use styles that this stylesheet does not have: note, lead-in."
+- **Stylesheet** is a list of the stylesheets in the project. A choice is checked before it is kept: the inspector lists the documents that would get a problem.
 - **Reviewers** is a choice of two: "can comment in Word and in the browser, and can also change the text" and "can only comment, in Word on their computer".
 - **A property or a link shortcut** is selected in its row and edited in the inspector, as a field of a record type is. A property has a name, a label, a type (Text or Multiple values) and "Required". "+ New property" and "+ New link shortcut" stand under the rows.
 
@@ -55,8 +55,8 @@ The view has five parts, one under the other. A value is edited where it stands;
 - **Nothing set:** the field is empty and says in grey what then happens, such as "None" or "The default of the stylesheet". An empty part says what it is for: "Add a property that every document can have, such as a department."
 - **Emptied:** the line leaves `keimeno.yaml`. The form never writes an empty value, and never writes a default that was only shown.
 - **A wrong value** stays in the field, with the reason under it, and is not written.
-- **A change that documents do not fit** is shown first, as for record types: "12 documents have no Department. They cannot be exported until they have one." with "Keep the change" and "Cancel". This goes for a property made required, one removed, and one with another type.
-- **A property gets another name:** the line says that the 12 documents which have it keep the old name, and lists them. Nothing is renamed in documents, as with the fields of a record type.
+- **A change that documents do not fit** is shown first, as for record types: "4 documents would no longer fit", with each document and its problem, and "Keep the change" and "Cancel". This goes for a property made required, one removed, and one with another type.
+- **A property gets another name:** the documents that have it keep the old name, and are listed as above. Nothing is renamed in documents, as with the fields of a record type.
 - **`keimeno.yaml` has an error:** the editor says where and offers the text, as now.
 - **The file changes outside,** by Git or a colleague: the form shows the new values. A field that is being edited keeps what was typed, and says that the value changed.
 
@@ -108,6 +108,6 @@ Each part is a group with its heading as name, and each field has its label. Tab
 - New types for a property, such as a date (wanted later than 0.9).
 
 <!-- keimeno: #rfhg1sqnxx -->
-## To decide
+## Decided
 
-Whether the settings are a view of the data editor, or a page of their own. A page of its own is easier to name and could open beside the document, but would be a fourth editor to keep, and `keimeno.yaml` would then be edited in two places.
+The settings are a view of the data editor, and not a page of their own. A page of its own is easier to name and could open beside the document, but would be a fourth editor to keep, and `keimeno.yaml` would then be edited in two places.

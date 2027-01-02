@@ -172,7 +172,7 @@ describe('dataModel', () => {
     expect(owner?.documentTypes).toEqual([]);
   });
 
-  it('gives the forms of a type, and metadata-fields as the type of every document', async () => {
+  it('gives the forms of a type, and the settings of the project (ADR 0215)', async () => {
     const project = (await readFile(join(EXAMPLE, 'keimeno.yaml'), 'utf8')).replace(
       'record-types:',
       'metadata-fields:\n  department: { type: string }\n\nrecord-types:',
@@ -187,8 +187,16 @@ describe('dataModel', () => {
     expect(result.recordTypes.find((type) => type.name === 'owner')?.forms).toEqual([
       { document: 'documents/register.k.md', nodeId: 'fm1abcdefg' },
     ]);
-    expect(result.everyDocument?.name).toBe('metadata-fields');
-    expect(result.everyDocument?.fields.map((field) => field.name)).toEqual(['department']);
+    expect(result.project).toMatchObject({
+      title: 'Risk register',
+      stylesheet: 'styles/register.yaml',
+      authors: ['Project Office'],
+      classification: 'Internal',
+      commentsOnly: false,
+      properties: [{ name: 'department', label: 'Department', type: 'string', documents: 0 }],
+      links: [],
+      documents: 1,
+    });
   });
 
   it('gives the problems of a set with their record, place and way out', async () => {
@@ -285,6 +293,19 @@ data:
         `${BASE.replace('risks.csv', 'r.csv')}checks:\n  missing-section: warning\n`,
       ),
     ).toBe(2);
+    // Each setting of the project, each property and each link shortcut counts (ADR 0215).
+    expect(
+      dataChangeCount(
+        BASE,
+        `${BASE.replace('house', 'other')}title: T
+defaults: { authors: [Ann], classification: Internal }
+metadata-fields:
+  a: { type: string }
+  b: { type: list }
+link-schemes: { jira: 'https://example.com/{id}' }
+`,
+      ),
+    ).toBe(7);
   });
 
   it('counts a change of a comment as one', () => {

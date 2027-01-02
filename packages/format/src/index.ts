@@ -26,6 +26,7 @@ export {
   type DataPart,
   type DataStep,
   type DataValue,
+  type ProjectSettingKey,
   type TypeFileContext,
 } from './edit-project-data.js';
 export {
@@ -85,11 +86,6 @@ export {
   type DocumentListChange,
   type DocumentListEdit,
 } from './edit-document-list.js';
-export {
-  editReviewFolder,
-  editReviewProtection,
-  type SettingEdit,
-} from './edit-project-setting.js';
 export { serializeDocument } from './serialize.js';
 export { slotSource } from './slot-source.js';
 export { coverSource, entriesSource, headerFooterSource } from './cover-source.js';

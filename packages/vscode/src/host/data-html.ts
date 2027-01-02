@@ -177,6 +177,22 @@ ${CHROME_CSS}
   .side form.add-value { flex-direction: row; }
   .side form.add-value input { flex: 1; min-width: 0; }
   .side .records-broken { margin: 4px 0 0 12px; gap: 2px; }
+  /* The settings of the project (ADR 0215): a label beside each value, and the rows below. */
+  .project-view { max-width: 60em; }
+  .project-part { margin: 0 0 24px; }
+  .project-part > h2 { margin: 8px 0; font-size: 14px; font-weight: 600; }
+  .project-part > p { margin: 0 0 8px; }
+  .project-part .records { margin: 0 0 8px; }
+  .project-row { display: grid; grid-template-columns: minmax(90px, 130px) minmax(0, 1fr); gap: 2px 12px; margin: 0 0 10px; }
+  .project-row > :first-child { padding-top: 4px; }
+  .project-value { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  .project-value p { flex-basis: 100%; margin: 0; overflow-wrap: anywhere; }
+  .project-value input:not([type="radio"]), .project-value textarea, .project-value select { box-sizing: border-box; min-height: 26px;
+    max-width: 100%; padding: 3px 6px; font: inherit; background: var(--vscode-input-background, #3c3c3c);
+    color: var(--vscode-input-foreground, #cccccc); border: 1px solid var(--vscode-input-border, #3c3c3c); border-radius: 2px; }
+  .project-value input:not([type="radio"]), .project-value textarea { width: 100%; resize: vertical; }
+  .project-value [aria-invalid="true"] { border-color: var(--vscode-inputValidation-errorBorder, #be1100) !important; }
+  .project-value label.check { display: flex; flex-basis: 100%; align-items: baseline; gap: 6px; }
   .error { color: var(--vscode-errorForeground, #f48771); }
   #refused { padding: 24px; }
 </style>

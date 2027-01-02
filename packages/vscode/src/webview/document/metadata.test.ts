@@ -154,7 +154,7 @@ describe('document properties', () => {
     edit(root, 'constructor', 'true');
     expect(root.textContent).toContain('not declared by the project');
     expect(button(property(root, 'constructor'), 'Remove constructor property')).toBeDefined();
-    button(root, 'Open project metadata definition').click();
+    button(root, 'Project settings…').click();
     expect(openProject).toHaveBeenCalledOnce();
     button(root, 'Apply').click();
     expect(apply).toHaveBeenCalledWith({ fields: { tags: [], constructor: 'true' } });

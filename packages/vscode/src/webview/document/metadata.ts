@@ -61,6 +61,10 @@ function metaOf(values: Values): DocumentMeta {
   };
 }
 
+/** The properties that a document takes from the project when it has none of its own. */
+const INHERITED = ['authors', 'classification', 'page-template'] as const;
+export type InheritedField = (typeof INHERITED)[number];
+
 function button(text: string, action: () => void): HTMLButtonElement {
   const result = el('button', undefined, text);
   result.type = 'button';
@@ -92,7 +96,11 @@ function showValue(value: MetaValue): HTMLElement {
  */
 export function createMetadataPanel(
   root: HTMLElement,
-  host: { readonly apply: (meta: DocumentMeta) => void; readonly openProject: () => void },
+  host: {
+    readonly apply: (meta: DocumentMeta) => void;
+    /** Opens the settings of the project (ADR 0215), at the one that a value comes from. */
+    readonly openProject: (setting?: InheritedField) => void;
+  },
 ): MetadataPanel {
   let input: MetadataInput = {
     meta: { fields: {} },
@@ -179,6 +187,15 @@ export function createMetadataPanel(
         ? { 'page-template': input.defaults.pageTemplate }
         : {}),
     };
+  }
+
+  function changeForProject(name: InheritedField): HTMLElement {
+    const change = button('Change for the project…', () => {
+      host.openProject(name);
+    });
+    change.className = 'metadata-project';
+    change.setAttribute('aria-label', `Change ${labelOf(name)} for the project…`);
+    return change;
   }
 
   const labelOf = (name: string): string =>
@@ -321,8 +338,9 @@ export function createMetadataPanel(
       own.append(el('p', undefined, 'No explicit document values.'));
     const inheritedValues = section('Inherited values');
     inheritedValues.append(el('small', 'metadata-origin', 'From keimeno.yaml defaults'));
-    for (const [name, value] of Object.entries(defaults)) {
-      if (Object.hasOwn(draft, name)) continue;
+    for (const name of INHERITED) {
+      const value = defaults[name];
+      if (value === undefined || Object.hasOwn(draft, name)) continue;
       const property = row(name);
       const shown = el('div', 'metadata-value');
       shown.title = 'From keimeno.yaml defaults';
@@ -333,6 +351,7 @@ export function createMetadataPanel(
           set(name, value);
           render();
         }),
+        changeForProject(name),
       );
       inheritedValues.append(property);
     }
@@ -395,7 +414,11 @@ export function createMetadataPanel(
           : 'Undeclared properties warn. Adding a value does not change the project declarations.',
       ),
     );
-    custom.append(button('Open project metadata definition', host.openProject));
+    custom.append(
+      button('Project settings…', () => {
+        host.openProject();
+      }),
+    );
     const system = el('section');
     // Generated values are drawn content (ADR 0115): in the wash, among the others.
     const drawn = (text: string, title: string): HTMLElement => {

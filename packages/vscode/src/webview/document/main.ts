@@ -736,8 +736,8 @@ const metadata = createMetadataPanel(metadataPanel, {
     const refused = sendMetadata(meta, 'panel');
     if (refused !== undefined) metadata.complete({ ok: false, message: refused });
   },
-  openProject: () => {
-    send({ type: 'open-project' });
+  openProject: (setting) => {
+    send({ type: 'open-project', ...(setting !== undefined ? { setting } : {}) });
   },
 });
 /** The review buttons, and where the round stands (ADR 0088), at the top of the Review tab. */

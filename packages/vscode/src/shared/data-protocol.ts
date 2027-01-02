@@ -4,9 +4,22 @@
  * the person asked for. Every message from the webview is checked here before the host acts on it.
  */
 
-export type DataViewId = 'sets' | 'record-types' | 'document-types';
+import {
+  parseProjectChange,
+  parseProjectSetting,
+  type ProjectChange,
+  type ProjectSettingId,
+  type ProjectView,
+} from './project-settings.js';
 
-export const DATA_VIEWS: readonly DataViewId[] = ['sets', 'record-types', 'document-types'];
+export type DataViewId = 'sets' | 'record-types' | 'document-types' | 'project';
+
+export const DATA_VIEWS: readonly DataViewId[] = [
+  'sets',
+  'record-types',
+  'document-types',
+  'project',
+];
 
 /** Where a record or a problem is written: a document at a block, or a line of a data file. */
 export interface SourcePlace {
@@ -350,8 +363,8 @@ export interface DataModel {
   readonly documentTypeNames: readonly string[];
   /** The cell styles of the stylesheet, which the values of a choice can have. */
   readonly cellStyles: readonly CellStyleView[];
-  /** `metadata-fields`, the fields of every document, as a record type. */
-  readonly everyDocument?: RecordTypeView;
+  /** The settings of the project (ADR 0215). */
+  readonly project: ProjectView;
   /** The problems of the catalogue that are shown, and those the baseline accepts. */
   readonly problemCount: { readonly shown: number; readonly accepted: number };
 }
@@ -361,6 +374,8 @@ export interface DataSelection {
   readonly view: DataViewId;
   readonly set?: string;
   readonly recordType?: string;
+  /** In the view Project, the setting whose field gets the focus. */
+  readonly setting?: ProjectSettingId;
 }
 
 export type DataHostMessage =
@@ -381,6 +396,17 @@ export type DataHostMessage =
       readonly type: 'section-effect';
       readonly request: number;
       readonly effect: SectionEffectView;
+    }
+  | {
+      readonly type: 'project-effect';
+      readonly request: number;
+      readonly effect: SectionEffectView;
+    }
+  /** A value of a setting that was not written, and why. */
+  | {
+      readonly type: 'setting-refused';
+      readonly setting: ProjectSettingId;
+      readonly message: string;
     };
 
 /** A new entry of the catalogue (ADR 0108): a file or a table with a type, or documents. */
@@ -461,7 +487,12 @@ export type DataWebviewMessage =
       readonly change: SectionChange;
     }
   /** Adds an optional section with this heading at the end of the type's sections. */
-  | { readonly type: 'add-section'; readonly documentType: string; readonly heading: string };
+  | { readonly type: 'add-section'; readonly documentType: string; readonly heading: string }
+  /** What a change of the project does to its documents (ADR 0215). */
+  | { readonly type: 'preview-project'; readonly request: number; readonly change: ProjectChange }
+  | { readonly type: 'change-project'; readonly change: ProjectChange }
+  /** Opens the style editor of the project. */
+  | { readonly type: 'edit-styles' };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -646,6 +677,7 @@ export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | unde
     case 'open-as-text':
     case 'diff':
     case 'back-to-document':
+    case 'edit-styles':
       return { type: raw['type'] };
     case 'open-source': {
       const source = parseSourcePlace(raw['source']);
@@ -743,6 +775,16 @@ export function parseDataWebviewMessage(raw: unknown): DataWebviewMessage | unde
         ? undefined
         : { type: 'add-section', documentType, heading };
     }
+    case 'preview-project':
+    case 'change-project': {
+      const change = parseProjectChange(raw['change']);
+      const { type, request } = raw;
+      if (change === undefined) return undefined;
+      if (type === 'change-project') return { type, change };
+      return typeof request === 'number' && Number.isInteger(request)
+        ? { type: 'preview-project', request, change }
+        : undefined;
+    }
     default:
       return undefined;
   }
@@ -755,5 +797,9 @@ export function parseDataSelection(value: unknown): DataSelection | undefined {
   const recordType = text(value['recordType']);
   if (set !== undefined) return { view: 'sets', set };
   if (recordType !== undefined) return { view: 'record-types', recordType };
+  if (value['view'] === 'project') {
+    const setting = parseProjectSetting(value['setting']);
+    return { view: 'project', ...(setting !== undefined ? { setting } : {}) };
+  }
   return undefined;
 }

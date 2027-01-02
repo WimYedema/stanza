@@ -168,14 +168,16 @@ function breaksSection(type: DocumentTypeView, section: SectionView, actions: Se
 /** What the change does to the documents of the type. */
 export function sectionEffectSection(
   effect: SectionEffectView | undefined,
-  actions: SectionActions,
+  actions: Pick<SectionActions, 'open'>,
+  /** What is said when no document gets or loses a problem. */
+  nothing = 'No document changes.',
 ): HTMLElement[] {
   const parts: HTMLElement[] = [el('h2', undefined, 'What this change does')];
   if (effect === undefined) {
     parts.push(el('p', 'muted', 'Working out what it does…'));
     return parts;
   }
-  if (effect.refused !== undefined) parts.push(el('p', 'error', effect.refused));
+  if (effect.refused !== undefined) return [...parts, el('p', 'error', effect.refused)];
   const list = el('ul', 'effect');
   if (effect.breaks.length > 0) {
     const item = el('li');
@@ -223,7 +225,7 @@ export function sectionEffectSection(
     list.append(item);
   }
   if (list.childElementCount === 0) {
-    parts.push(el('p', 'muted', 'No document changes.'));
+    parts.push(el('p', 'muted', nothing));
   } else {
     parts.push(
       list,
