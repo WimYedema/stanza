@@ -9,7 +9,7 @@ import {
   type NodeId,
 } from '@stanza/core';
 import { exportDocx } from '@stanza/export-docx';
-import { migrateLegacyDocument, parseDocument } from '@stanza/format';
+import { migrateLegacyDocument, parseDocument, sentSource } from '@stanza/format';
 import {
   readBodyText,
   readReview,
@@ -328,7 +328,7 @@ async function reviewedSource(
   if (found === undefined) {
     return { text: undefined, why: `commit ${stamp.commit.slice(0, 7)} is not in the repository` };
   }
-  if (stamp.contentHash !== undefined && contentHash(found) !== stamp.contentHash) {
+  if (stamp.contentHash !== undefined && contentHash(sentSource(found)) !== stamp.contentHash) {
     return { text: undefined, why: 'the source at its commit does not match the file' };
   }
   return { text: found, from: `from Git at ${stamp.commit.slice(0, 7)}` };

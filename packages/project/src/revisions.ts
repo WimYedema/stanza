@@ -1,4 +1,5 @@
 import type { SourceRevision, SourceStamp } from '@stanza/core';
+import { sentSource } from '@stanza/format';
 import type { ProjectStorage } from './storage.js';
 
 /**
@@ -11,8 +12,8 @@ export type SourceRevisions = (
 ) => Promise<ReadonlyMap<string, SourceRevision>>;
 
 /**
- * The stamps of documents for the exporter: the text of each as stored, and its revision when the
- * host knows it. A host that fails to tell gives no revisions rather than no build.
+ * The stamps of documents for the exporter: the text of each as stored, without its author comments
+ * (ADR 0192), and its revision when the host knows it. A host that fails to tell gives no revisions rather than no build.
  */
 export async function sourceStamps(
   storage: ProjectStorage,
@@ -29,7 +30,7 @@ export async function sourceStamps(
   }
   const stamps = new Map<string, SourceStamp>();
   for (const path of paths) {
-    const text = await storage.readText(path);
+    const text = sentSource(await storage.readText(path));
     const revision = known.get(path);
     stamps.set(path, { path, text, ...(revision !== undefined ? { revision } : {}) });
   }

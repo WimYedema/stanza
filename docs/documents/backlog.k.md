@@ -1083,6 +1083,7 @@ Built-in TODO support, after advanced tables and typed records (the theme "Data:
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
 Authoring comments, distinct from review comments: coding-style explanatory notes about the source, comparable in purpose to `//` comments, displayed beside their content in the left/right page margin or a side gutter. These are not Word review exchanges or conversation threads. ADR and dialect decision first: syntax that round-trips without content loss, document-level versus immutable-ID block anchors, margin-side presentation, visibility controls, deleted-target diagnostics and exclusion from normal publication output. Keep notes in the Git-tracked source; do not treat literal `//` text or arbitrary HTML as new syntax without that decision. Low priority, requested by the product owner.
 
@@ -1091,6 +1092,8 @@ Authoring comments, distinct from review comments: coding-style explanatory note
 26-12-2026: Decided in ADR 0192, accepted by the product owner.
 
 01-01-2027: To be built in 0.9, for the product owner's own use. It changes what the files hold, so it comes before the first full release.
+
+Design: An author leaves a note while writing, and the next one meets it while reading, so both happen on the page and not in the inspector (principle 5). "Stanza: Add Author Comment", in the context menu of the editor and the Command Palette, opens a card under the cursor with a field of four lines. The card is titled "Author comment", "Author comment on the document" above the first block, or "Author comment at the end of the document", and says: "Only in the file: not in the Word document and not in what you send for review. Ctrl+Enter saves, Escape does not." It has Save, and Remove for one that is there. A click elsewhere on the page saves too, since a text of several lines is easily lost; an empty text writes nothing, or removes the comment. In the right margin each comment has an icon and its first words on two lines, blue, left of the numbered review markers; the whole text is its tooltip and its name for a screen reader, "Author comment: …". With less than some 70 pixels of room it is the icon alone. Comments on one height stand under each other. One on the document stands at the top of the page, and one at the end under the last block. Those of a collapsed section are not drawn. A marker is a button, reached with Tab and opened with Enter; the focus goes back to the text when the card closes. In a document that is read only the card can be read and has no buttons. "Stanza: Show or Hide Author Comments" keeps the choice for the person, and says "Author comments are hidden. They stay in the file."; adding one shows them again. When a change from outside takes away the comment that is open, the card closes and the status line says so. No principle is bent.
 
 <!-- keimeno: #65m2vetjs6 -->
 ### B-244: Report to VS Code that a file opened at startup goes to the text

@@ -76,6 +76,7 @@ import { chooseDocumentAroundText } from './around-text.js';
 import { createDiagrams } from './diagrams.js';
 import { createNoteList } from './note-list.js';
 import { createNumberList } from './number-list.js';
+import { createAuthorComments } from './author-comments.js';
 import { createTermPrompt } from './term-prompt.js';
 import { createHintMenu, reachedText } from './hint-menu.js';
 import { rowKeysOf, sameRowKeys } from './row-keys.js';
@@ -1241,6 +1242,27 @@ const reviewTab = createReviewTab({
   },
 });
 
+const authorComments = createAuthorComments({
+  markers: element('author-comments'),
+  card: element('author-comment'),
+  page: element('page'),
+  text: element('editor'),
+  editor: () => editor,
+  editable: () => ready && !metadataPending,
+  zoom: () => zoom.factor(),
+  saveKey: mac ? 'Cmd+Enter' : 'Ctrl+Enter',
+  hasReviewMarkers: () => !element('markers').hidden,
+  keepShown: (shown) => {
+    send({ type: 'show-author-comments', shown });
+  },
+  say: (text) => {
+    say(text);
+  },
+  flush: () => {
+    outgoing.flush();
+  },
+});
+
 const reasonOf = (diagnostic: Diagnostic): Reason => ({
   message: `${diagnostic.message}${diagnostic.path === undefined ? '' : ` [${diagnostic.path}]`}`,
   ...(diagnostic.line !== undefined ? { line: diagnostic.line } : {}),
@@ -1260,6 +1282,8 @@ function refuse(title: string, reasons: readonly Reason[], canFormat: boolean): 
   editor = undefined;
   pathBar.refresh();
   showThreads();
+  authorComments.close();
+  authorComments.layout();
   references.close();
   hintMenu.close();
   figures.close();
@@ -1529,6 +1553,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
       problemsTab.schedule();
       reviewTab.schedule();
       reviewTab.followSelection();
+      authorComments.schedule();
       showChanges();
     },
     ...(nonce !== undefined ? { styleNonce: nonce } : {}),
@@ -1549,6 +1574,7 @@ function start(message: Extract<HostMessage, { type: 'init' }>): void {
   step('pages');
   editor.setDiagnostics(inline);
   showThreads();
+  authorComments.setShown(message.hideAuthorComments !== true);
   toolbar.refresh();
   pathBar.refresh();
   objectTab.refresh();
@@ -1599,6 +1625,7 @@ function externalText(message: Extract<HostMessage, { type: 'external-text' }>):
   removedFromOutside += change.removed;
   showChanges();
   showThreads();
+  authorComments.replaced();
   outgoing.text = serializeDocument(parsed.document);
   if (typing) outgoing.change(serializeDocument(document));
   pages.update({ document });
@@ -1866,6 +1893,12 @@ function handle(message: HostMessage): void {
       if (!unlocked.toggle(level?.id)) say('Select a table that is drawn from data to unlock it.');
       return;
     }
+    case 'add-author-comment':
+      authorComments.add();
+      return;
+    case 'toggle-author-comments':
+      authorComments.toggle();
+      return;
     case 'term-added':
       termAdded(message.term, message.href);
       return;
@@ -1881,6 +1914,7 @@ function handle(message: HostMessage): void {
     case 'review-threads':
       reviewTab.setThreads(message.threads);
       reviewRound.setReviewed(message.threads.length > 0);
+      authorComments.schedule();
       return;
     case 'thread-status-done':
       reviewTab.done(message.key);

@@ -33,7 +33,7 @@ import {
   type Refusal,
   done,
   fromCommand,
-  idOf,
+  keptOf,
   listDepth,
   refuse,
   withoutPlugins,
@@ -93,7 +93,7 @@ export function planHeading(state: EditorState, level: HeadingLevel): Plan {
     // Style names belong to a kind of block, so the new block has the default style. A heading that
     // makes the headings below it records says so at its new level too (ADR 0176).
     const records = headingRecords(node) ?? null;
-    tr.setNodeMarkup(pos, found.type, { id: idOf(node), level, style: null, records });
+    tr.setNodeMarkup(pos, found.type, { ...keptOf(node), level, style: null, records });
   }
   return done(tr);
 }
@@ -183,7 +183,7 @@ export function planParagraph(state: EditorState): Plan {
   const tr = state.tr;
   for (const { node, pos } of found.blocks) {
     if (node.type.name !== 'paragraph') {
-      tr.setNodeMarkup(pos, found.type, { id: idOf(node), style: null });
+      tr.setNodeMarkup(pos, found.type, { ...keptOf(node), style: null });
     } else if (node.attrs['style'] !== null) {
       // The paragraph of the default style, like Normal in Word.
       tr.setNodeAttribute(pos, 'style', null);
@@ -281,7 +281,7 @@ export function planCodeBlock(state: EditorState, language: string | undefined):
   const tr = state.tr;
   if (blocks.every(({ node }) => node.type === code)) {
     for (const { node, pos } of blocks)
-      tr.setNodeMarkup(pos, paragraph, { id: idOf(node), style: null });
+      tr.setNodeMarkup(pos, paragraph, { ...keptOf(node), style: null });
     return done(tr);
   }
   for (const { node, pos } of blocks) {
@@ -314,7 +314,7 @@ export function planCodeBlock(state: EditorState, language: string | undefined):
         'Remove the marks of the text first: a code block takes none.',
       );
     }
-    tr.setNodeMarkup(pos, code, { id: idOf(node), style: null, language: language ?? null });
+    tr.setNodeMarkup(pos, code, { ...keptOf(node), style: null, language: language ?? null });
   }
   return done(tr);
 }

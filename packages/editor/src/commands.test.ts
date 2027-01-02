@@ -494,6 +494,7 @@ describe('headings and styles', () => {
       records: null,
       style: null,
       suppress: null,
+      comments: null,
     });
     expect(outcome.next.doc.firstChild?.type.name).toBe('heading');
     const back = run(
@@ -573,6 +574,7 @@ describe('headings and styles', () => {
       id: 'k7m2q9x4zb',
       style: null,
       suppress: null,
+      comments: null,
     });
   });
 

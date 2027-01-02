@@ -44,6 +44,7 @@ Each document, `keimeno.yaml` and the stylesheet says which version of the forma
 | A document | 1 | Always, unless a line below applies |
 | A document | 2 | It has a figure, a diagram or a reference that shows a number |
 | A document | 3 | It has records under a heading, or a reference that shows a property |
+| A document | 4 | It has an author comment |
 | `keimeno.yaml` | 1 | Always; the files in `types/` have no number and count with it |
 | The stylesheet | 1 | Always |
 
@@ -168,14 +169,50 @@ Wrong, reported as `annotation-unknown-key`:
 This paragraph wants to be red.
 ```
 
-A comment that does not start with `keimeno:` is not part of the format.
+<!-- keimeno: #1nk170kes3 -->
+### Author comments
+
+Any other comment on lines of its own is an author comment: a note for the next author of the document, that no reader of an output sees. It is in no Word document, and not in the source that goes with one.
+
+```markdown
+---
+keimeno-format: 4
+title: "Replacing a valve"
+---
+
+<!-- The workshop reads this on a phone. Keep the steps short. -->
+
+Close the supply before you start.
+
+<!-- Legal asked for these words. -->
+<!--
+The pressure is that of the new pumps.
+The old ones had 25 bar.
+-->
+<!-- keimeno: .intro -->
+The pressure is at most 35 bar.
+
+<!-- Next year: the spare parts. -->
+```
+
+It belongs to the block after it, with no blank line between them in canonical form, and above the annotation of that block when it has one. It moves, is copied and is deleted with its block. One above the first block is about the document, and one after the last block is at the end of it; a blank line sets these apart.
+
+Its text is plain, on one line with the marks of the comment or on lines of its own between them. It cannot have `-->` in it, which is written `-- >`. A comment cannot start with `keimeno:`, which makes an annotation, or with `stanza:` or `phrase:`, which made one before the format had this name.
+
+It stands only between the blocks of a document. Other HTML is not part of the format.
 
 Wrong, reported as `html-unsupported`:
 
 ```markdown
-<!-- to do: more about valves -->
+- Close the supply.
 
-Text.
+  <!-- Which supply? -->
+```
+
+Wrong, reported as `html-unsupported`:
+
+```markdown
+<div>Text.</div>
 ```
 
 <!-- keimeno: #7q72868sc8 -->
@@ -1070,7 +1107,7 @@ page-templates:
 Each document has one canonical form, and a tool that writes documents writes that. So two versions of a file differ only where the content does, and a file that is read and written again stays the same. A reader takes more than the canonical form: `*` for a bullet, `_text_` for emphasis, a heading with a line under it, or marks for alignment in the separator row of a table.
 
 - The front matter comes first, as described above, and then a blank line. The file ends with one line feed.
-- There is one blank line between blocks, and none between an annotation and its block.
+- There is one blank line between blocks, and none between an annotation or an author comment and its block.
 - A paragraph, an item or a cell is on one line, however long.
 - A heading is written with `#`. A bullet is `-` and each numbered item is `1.`. When two lists of one kind follow each other, the second has `*` or `1)`, so that they stay two lists.
 - In an item, a list follows its paragraph without a blank line; other blocks have one between them. Items have a blank line between them only when an item has one inside it.

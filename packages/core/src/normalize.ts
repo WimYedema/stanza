@@ -9,6 +9,7 @@ import type {
   Table,
   TableCell,
 } from './document.js';
+import { commentText, commentsIn, placeComments, withoutComments } from './author-comments.js';
 import { isScriptMark } from './document.js';
 import { MARK_TYPES } from './vocabulary.js';
 
@@ -225,6 +226,7 @@ function normalizeBlock(block: Block): Block {
       ...(block.id !== undefined ? { id: block.id } : {}),
       mermaid: block.text,
       alt: '',
+      ...(block.comments !== undefined ? { comments: block.comments } : {}),
     };
   }
   if (block.type === 'note') {
@@ -240,13 +242,44 @@ function normalizeBlock(block: Block): Block {
 
 /**
  * Normalizes the inline content of every block and drops paragraphs left empty, which Markdown
- * cannot express. Metadata is left as it is.
+ * cannot express. Author comments go where the file has them (ADR 0192). Metadata is left as it is.
  */
 export function normalizeDocument(document: Document): Document {
+  const placed = placeComments(
+    { ...document, blocks: document.blocks.map(normalizeCommented) },
+    isEmptyParagraph,
+  );
   return {
-    ...document,
-    blocks: document.blocks.map(normalizeBlock).filter((block) => !isEmptyParagraph(block)),
+    ...placed,
+    ...(placed.comments !== undefined ? { comments: placed.comments.map(commentText) } : {}),
+    ...(placed.endComments !== undefined
+      ? { endComments: placed.endComments.map(commentText) }
+      : {}),
   };
+}
+
+/** A block in normal form, with the author comments of what is inside it, such as an item's. */
+function normalizeCommented(block: Block): Block {
+  const comments = commentsIn(block).map(commentText);
+  if (comments.length === 0) return normalizeBlock(block);
+  return { ...withoutNestedComments(normalizeBlock(withoutComments(block))), comments };
+}
+
+/** A block in normal form without author comments on the blocks inside it. */
+function withoutNestedComments(block: Block): Block {
+  const bare = <T extends ListItemBlock>(each: T): T =>
+    withoutNestedComments(withoutComments(each)) as T;
+  const cell = ({ blocks }: TableCell): TableCell => ({ blocks: blocks.map(bare) });
+  switch (block.type) {
+    case 'list':
+      return { ...block, items: block.items.map(({ blocks }) => ({ blocks: blocks.map(bare) })) };
+    case 'note':
+      return { ...block, blocks: block.blocks.map(bare) };
+    case 'table':
+      return { ...block, header: block.header.map(cell), rows: block.rows.map((r) => r.map(cell)) };
+    default:
+      return block;
+  }
 }
 
 /**
@@ -255,19 +288,29 @@ export function normalizeDocument(document: Document): Document {
  * break at the end is where the next part starts; the checks report what this removes.
  */
 export function tidyBreaks(document: Document): Document {
-  return { ...document, blocks: tidyBlockBreaks(document.blocks) };
+  const kept = new Set(keptBreaks(document.blocks));
+  const placed = placeComments(document, (_block, index) => !kept.has(index));
+  return { ...placed, blocks: placed.blocks.map(tidyNestedBreaks) };
 }
 
 function tidyBlockBreaks<T extends Block>(blocks: readonly T[]): T[] {
-  const kept: T[] = [];
-  for (const block of blocks.map(tidyNestedBreaks)) {
-    const previous = kept[kept.length - 1];
-    if (block.type === 'break' && (previous === undefined || previous.type === 'break')) continue;
+  const kept = new Set(keptBreaks(blocks));
+  return blocks.filter((_block, index) => kept.has(index)).map(tidyNestedBreaks);
+}
+
+/** The places of the blocks that stay: those of the breaks that separate nothing are left out. */
+function keptBreaks(blocks: readonly Block[]): number[] {
+  const kept: number[] = [];
+  blocks.forEach((block, index) => {
+    const last = kept[kept.length - 1];
+    const previous = last === undefined ? undefined : blocks[last];
+    if (block.type === 'break' && (previous === undefined || previous.type === 'break')) return;
     if (block.type === 'heading' && previous?.type === 'break') kept.pop();
-    if (block.type === 'break' && previous?.type === 'heading') continue;
-    kept.push(block);
-  }
-  if (kept[kept.length - 1]?.type === 'break') kept.pop();
+    if (block.type === 'break' && previous?.type === 'heading') return;
+    kept.push(index);
+  });
+  const last = kept[kept.length - 1];
+  if (last !== undefined && blocks[last]?.type === 'break') kept.pop();
   return kept;
 }
 

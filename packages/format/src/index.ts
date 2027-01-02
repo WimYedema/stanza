@@ -53,6 +53,7 @@ export {
   migrateLegacyYaml,
   type LegacyRewrite,
 } from './legacy.js';
+export { sentSource } from './sent-source.js';
 export { blockStartLines, parseCellMarkdown, parseDocument, type ParseResult } from './parse.js';
 export {
   isReviewFolderLink,

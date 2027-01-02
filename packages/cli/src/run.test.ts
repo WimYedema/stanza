@@ -782,7 +782,7 @@ describe('stanza adopt', () => {
     expect(result.out).toContain(
       'Adopted Meeting notes.md as documents/meeting-notes.k.md (1 ID assigned).',
     );
-    expect(result.out).toContain('warning: Raw HTML blocks, comments included, were left out.');
+    expect(result.out).toContain('warning: Raw HTML blocks were left out.');
     expect(result.out).toContain('info: Block quotes were written as ordinary blocks.');
     const text = readFileSync(documentsOf('meeting-notes.k.md'), 'utf8');
     expect(text).toContain('# Meeting notes');

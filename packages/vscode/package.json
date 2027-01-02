@@ -242,6 +242,14 @@
         "title": "Stanza: Unlock or Lock Table"
       },
       {
+        "command": "stanza.addAuthorComment",
+        "title": "Stanza: Add Author Comment"
+      },
+      {
+        "command": "stanza.toggleAuthorComments",
+        "title": "Stanza: Show or Hide Author Comments"
+      },
+      {
         "command": "stanza.applyStyle",
         "title": "Stanza: Apply Style…"
       },
@@ -413,6 +421,14 @@
           "when": "activeCustomEditorId == stanza.editor"
         },
         {
+          "command": "stanza.addAuthorComment",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
+          "command": "stanza.toggleAuthorComments",
+          "when": "activeCustomEditorId == stanza.editor"
+        },
+        {
           "command": "stanza.applyStyle",
           "when": "activeCustomEditorId == stanza.editor"
         },
@@ -467,6 +483,11 @@
           "command": "stanza.defineTerm",
           "when": "webviewId == 'stanza.editor' && webviewSection == 'editor'",
           "group": "stanza@2"
+        },
+        {
+          "command": "stanza.addAuthorComment",
+          "when": "webviewId == 'stanza.editor' && webviewSection == 'editor'",
+          "group": "stanza@3"
         }
       ],
       "editor/title": [

@@ -32,6 +32,8 @@ import {
   type RecordType,
   type Table,
   type TableCell,
+  commentsIn,
+  withComments,
 } from '@stanza/core';
 import { parseRichText } from './parse.js';
 import { completeRecordTable } from './record-tables.js';
@@ -141,7 +143,7 @@ function withSectionValues(
   const before =
     split === undefined ? { title: text.trim() } : { key: split.key, title: split.title };
   let { key, title }: { key?: string; title: string } = before;
-  let body = parts.body;
+  let { body, heading } = parts;
   const fields = parts.fields.map((item) => ({
     item,
     name: nameOf(item),
@@ -154,7 +156,11 @@ function withSectionValues(
       }
       const read = parseRichText(typeof value === 'string' ? value : value.join('\n\n'));
       if (!read.ok) return no(`${name}: ${read.message}`);
-      body = read.blocks;
+      // The author comments on the text stay with the text, or with the heading when it is gone.
+      const comments = parts.body.flatMap(commentsIn);
+      const [first, ...rest] = read.blocks;
+      body = first === undefined ? [] : [withComments(first, comments), ...rest];
+      if (first === undefined) heading = withComments(heading, comments);
       continue;
     }
     const line = lineOf(value);
@@ -187,7 +193,7 @@ function withSectionValues(
   return {
     ok: true,
     parts: {
-      heading: newHeading(parts.heading, before, { ...(key !== undefined ? { key } : {}), title }),
+      heading: newHeading(heading, before, { ...(key !== undefined ? { key } : {}), title }),
       fields: fields.map((each) => each.item),
       body,
     },
@@ -205,7 +211,9 @@ function blocksOf(parts: SectionParts, list?: List): Block[] {
     parts.fields.length === 0
       ? []
       : [{ ...(list ?? { type: 'list', kind: 'bulleted' }), items: parts.fields }];
-  return [parts.heading, ...fields, ...parts.body];
+  const heading =
+    fields.length === 0 ? withComments(parts.heading, list?.comments ?? []) : parts.heading;
+  return [heading, ...fields, ...parts.body];
 }
 
 const replaceBlocks = (

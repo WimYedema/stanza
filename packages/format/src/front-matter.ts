@@ -8,11 +8,15 @@ export const FORMAT_VERSION = 1;
 /** The format of a document with a figure or a computed reference (ADR 0081, ADR 0102). */
 export const FIGURE_FORMAT_VERSION = 2;
 
+/** The format of a document with records under a heading or a property reference (ADR 0176, 0178). */
+export const RECORDS_FORMAT_VERSION = 3;
+
 /**
- * The newest document format, for records under a heading (ADR 0176). A document is written in it only when it holds
- * something that an older format cannot, so that an older Stanza refuses it instead of dropping that.
+ * The newest document format, for author comments (ADR 0192). A document is written in it only when
+ * it holds something that an older format cannot, so that an older Stanza refuses it instead of
+ * dropping that.
  */
-export const DOCUMENT_FORMAT_VERSION = 3;
+export const DOCUMENT_FORMAT_VERSION = 4;
 
 /**
  * The newest format of `keimeno.yaml`, which counts for the record types in `types/` too, and that of

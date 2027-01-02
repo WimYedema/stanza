@@ -43,6 +43,7 @@ import { activationLine, clockNow, timingFile } from './startup-times.js';
 import { registerZoomCommands } from './zoom-status.js';
 import { registerStyleCommands } from './style-commands.js';
 import { registerShowProperties } from './show-properties-command.js';
+import { registerAuthorComments } from './author-comments.js';
 import { registerUnlockTable } from './unlock-table-command.js';
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -101,6 +102,7 @@ export function activate(context: vscode.ExtensionContext): void {
     ...registerStyleCommands(editors),
     registerShowProperties(() => editors.showPropertiesInActive()),
     registerUnlockTable(() => editors.toggleViewLockInActive()),
+    ...registerAuthorComments(editors),
     registerNewProject(context.globalState),
     registerMigrateProject(),
     registerNewDocument(context.globalState),
