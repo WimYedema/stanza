@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { slotSource } from './slot-source.js';
+import { slotParts, slotSource } from './slot-source.js';
 import { parseStylesheet } from './stylesheet.js';
 
 describe('slotSource', () => {
@@ -16,6 +16,20 @@ describe('slotSource', () => {
       const parts = sheet.pageTemplates.get('page' as never)?.header?.left ?? [];
       expect(slotSource(parts)).toBe(text);
     }
+  });
+
+  it('reads a text into its parts, and leaves a link that is no value as text', () => {
+    const unknown: string[] = [];
+    const text = 'By [A](keimeno:authors) [x](keimeno:nobody) [](keimeno:field:client)';
+    const parts = slotParts(text, (name) => unknown.push(name));
+    expect(parts).toEqual([
+      { kind: 'text', text: 'By ' },
+      { kind: 'token', token: 'authors', label: 'A' },
+      { kind: 'text', text: ' [x](keimeno:nobody) ' },
+      { kind: 'field', name: 'client', label: '' },
+    ]);
+    expect(unknown).toEqual(['nobody']);
+    expect(slotSource(parts)).toBe(text);
   });
 
   it('writes nothing for an empty slot', () => {

@@ -8,6 +8,7 @@ import {
 import type { NewColor } from '../../shared/styles-protocol.js';
 import { el } from '../shared/dom.js';
 import { createColorForm, freeName, nameFrom, type ColorForm } from './color-form.js';
+import { listKeys } from './list-keys.js';
 import { placeText } from './theme.js';
 
 /**
@@ -315,29 +316,9 @@ export function createColorPicker(options: ColorPickerOptions): ColorPicker {
   });
   pop.addEventListener('keydown', (event) => {
     if (mode !== 'list') return;
-    const all = entries();
-    const at = all.findIndex((entry) => entry === document.activeElement);
-    const go = (index: number): void => {
-      event.preventDefault();
-      all[(index + all.length) % all.length]?.focus();
-    };
-    if (event.key === 'ArrowDown') go(at + 1);
-    else if (event.key === 'ArrowUp') go(at - 1);
-    else if (event.key === 'Home') go(0);
-    else if (event.key === 'End') go(all.length - 1);
-    else if (event.key === 'Tab') close(true);
-    else if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
+    listKeys(event, entries(), () => {
       close(true);
-    } else if (/^[a-z0-9]$/i.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      // A letter goes to the next color that starts with it, as in a list of the browser.
-      const letter = event.key.toLowerCase();
-      const next = [...all.slice(at + 1), ...all.slice(0, at + 1)].find(
-        (entry) => entry.dataset['color']?.startsWith(letter) === true,
-      );
-      if (next !== undefined) go(all.indexOf(next));
-    }
+    });
   });
 
   return {

@@ -614,6 +614,9 @@ function handle(message: StylesHostMessage): void {
         if (latest !== undefined) drawParts(latest);
       }
       return;
+    case 'properties':
+      pages.setProperties(message.properties);
+      return;
     case 'images':
       pages.setImages(new Map(Object.entries(message.images)));
       if (message.dropped !== undefined)

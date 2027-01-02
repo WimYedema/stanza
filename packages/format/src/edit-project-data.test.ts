@@ -788,3 +788,36 @@ describe('the set of terms (ADR 0158)', () => {
     expect(typed.ok ? '' : typed.code).toBe('invalid-result');
   });
 });
+
+describe('a property of every document (ADR 0206)', () => {
+  const value = { type: 'string', label: 'Our client' };
+  const add = (source: string, field: string): string =>
+    edit(source, { part: 'metadata-field', field }, { kind: 'add', value });
+
+  it('is added to a project without properties, and after those there are', () => {
+    const first = add(PROJECT, 'client');
+    expect(first.startsWith(PROJECT)).toBe(true);
+    expect(parseProject(first).settings.fields?.get('client')?.label).toBe('Our client');
+    const second = add(first, 'cost-center');
+    expect(second.startsWith(first)).toBe(true);
+    expect([...(parseProject(second).settings.fields?.keys() ?? [])]).toEqual([
+      'client',
+      'cost-center',
+    ]);
+  });
+
+  it('is refused when it is there, or when the format uses the name', () => {
+    const first = add(PROJECT, 'client');
+    for (const [source, field, code] of [
+      [first, 'client', 'exists'],
+      [PROJECT, 'title', 'invalid-result'],
+    ] as const) {
+      const result = editProjectData(
+        source,
+        { part: 'metadata-field', field },
+        { kind: 'add', value },
+      );
+      expect(result.ok ? '' : result.code).toBe(code);
+    }
+  });
+});

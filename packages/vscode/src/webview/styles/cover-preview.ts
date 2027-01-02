@@ -11,7 +11,7 @@ import {
   type Stylesheet,
 } from '@stanza/core';
 import { SCOPE_CLASS } from '@stanza/css';
-import { drawBand, drawCover, drawTitleBlock } from '../shared/sheet.js';
+import { drawBand, drawCover, drawTitleBlock, entryOfElement } from '../shared/sheet.js';
 import { GRID_HINT, attachOverlay } from './grid-overlay.js';
 import { drawMeasure, type Measure } from './measure.js';
 import type { CellAction, GridTarget } from './grid.js';
@@ -94,7 +94,19 @@ export function sampleMeta(template: PageTemplate): DocumentMeta {
   };
 }
 
+/** A line of text on a page: an entry by its place in the panel, or a slot of a header or footer. */
+export interface PageLine {
+  readonly target: 'cover' | 'title-block' | 'header' | 'footer';
+  readonly index: number;
+}
+
+const SLOT_CLASSES = ['slot-left', 'slot-center', 'slot-right'];
+/** A press that moves further than this is a drag, not a click. */
+const DRAG_PX = 4;
+
 export interface GridHandlers {
+  /** A line was clicked, to find it in the panel. */
+  line?(line: PageLine): void;
   cells(target: GridTarget, range: CellRange, action: CellAction): void;
   select(target: GridTarget, name: string | undefined): void;
   /** Adds a cover page to a layout without one. */
@@ -112,6 +124,8 @@ export interface CoverPreview {
   setEditing(handlers: GridHandlers): void;
   /** Marks the selected area of a grid. */
   select(target: GridTarget, name: string | undefined): void;
+  /** Marks the line whose text is edited in the panel, or none. */
+  mark(line: PageLine | undefined): void;
   /** Shows with an arrow what the field with the cursor sizes, or nothing. */
   measure(measure: Measure | undefined): void;
 }
@@ -124,6 +138,85 @@ export function createCoverPreview(elements: CoverPreviewElements): CoverPreview
     { template: PageTemplate | undefined; stylesheet: Stylesheet; part?: PagePart } | undefined;
   let handlers: GridHandlers | undefined;
   let measured: Measure | undefined;
+  let marked: PageLine | undefined;
+
+  /** The entries of a part of the page in the order of the panel. */
+  function entriesOf(target: PageLine['target']): readonly CoverEntry[] {
+    const template = last?.template;
+    if (template === undefined) return [];
+    if (target === 'title-block') return template.titleBlock ?? [];
+    if (target === 'cover') {
+      const { cover } = template;
+      return cover === undefined
+        ? []
+        : cover.kind === 'grid'
+          ? gridEntries(cover)
+          : coverEntries(cover);
+    }
+    const grid = template[target]?.grid;
+    return grid === undefined ? [] : gridEntries(grid);
+  }
+  const lineRoots = (): readonly (readonly [PageLine['target'], HTMLElement | undefined])[] => [
+    ['cover', elements.cover],
+    ['title-block', elements.titleBlock],
+    ['header', elements.header],
+    ['footer', elements.footer],
+  ];
+
+  function lineOf(element: Element): PageLine | undefined {
+    for (const [target, root] of lineRoots()) {
+      if (root?.contains(element) !== true) continue;
+      for (let at: Element | null = element; at !== null && at !== root; at = at.parentElement) {
+        const entry = entryOfElement(at);
+        const classes = at.classList;
+        const index =
+          entry === undefined
+            ? SLOT_CLASSES.findIndex((name) => classes.contains(name))
+            : entriesOf(target).indexOf(entry);
+        if (index >= 0) return { target, index };
+      }
+    }
+    return undefined;
+  }
+
+  function drawMark(): void {
+    for (const old of elements.root.querySelectorAll('.line-marked')) {
+      old.classList.remove('line-marked');
+    }
+    if (marked === undefined) return;
+    const { target, index } = marked;
+    const root = lineRoots().find(([name]) => name === target)?.[1];
+    const entry = entriesOf(target)[index];
+    const found =
+      root?.querySelector('.slots') != null
+        ? root.querySelector(`.${SLOT_CLASSES[index] ?? ''}`)
+        : [...(root?.querySelectorAll('*') ?? [])].find(
+            (each) => entry !== undefined && entryOfElement(each) === entry,
+          );
+    found?.classList.add('line-marked');
+  }
+
+  let pressed: { readonly x: number; readonly y: number } | undefined;
+  elements.root.addEventListener(
+    'mousedown',
+    ({ clientX, clientY }) => {
+      pressed = { x: clientX, y: clientY };
+    },
+    true,
+  );
+  elements.root.addEventListener('click', ({ clientX, clientY, target }) => {
+    const moved = pressed === undefined ? 0 : Math.hypot(clientX - pressed.x, clientY - pressed.y);
+    if (moved > DRAG_PX || !(target instanceof Element)) return;
+    // The cells of a grid lie over its lines while it is edited.
+    const under =
+      'elementsFromPoint' in document ? document.elementsFromPoint(clientX, clientY) : [];
+    for (const element of [target, ...under]) {
+      const line = lineOf(element);
+      if (line === undefined) continue;
+      handlers?.line?.(line);
+      return;
+    }
+  });
   const sheets = () => ({
     cover: elements.cover,
     body: elements.first,
@@ -284,6 +377,7 @@ export function createCoverPreview(elements: CoverPreviewElements): CoverPreview
     fit();
     showHint();
     drawMeasure(sheets(), measured);
+    drawMark();
   }
 
   return {
@@ -298,6 +392,10 @@ export function createCoverPreview(elements: CoverPreviewElements): CoverPreview
     setEditing(next) {
       handlers = next;
       draw();
+    },
+    mark(next) {
+      marked = next;
+      drawMark();
     },
     measure(next) {
       measured = next;

@@ -425,6 +425,7 @@ From a study of the style editor on 01-01-2027, asked by the product owner.
 - size: M
 - depends-on: B-552
 - release: 0.9.0
+- done: 2027-01-02
 
 A cover, a title block, a header and a footer show their values as `[](keimeno:title)`, cut off by the field, and a property of the project is inserted as `field:name`, to be corrected by hand. Design: ADR 0206 and the sketch of B-552.
 

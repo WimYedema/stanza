@@ -16,9 +16,10 @@ export function hexFrom(text: string): string | undefined {
 
 /**
  * The name in the stylesheet of what a person typed: "Warning background" is
- * `warning-background`. Undefined for a text with no letter or digit in it.
+ * `warning-background`. Undefined for a text with no letter or digit in it. A name that starts with a
+ * digit gets `prefix` before it.
  */
-export function nameFrom(text: string): string | undefined {
+export function nameFrom(text: string, prefix = 'color'): string | undefined {
   const words = text
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
@@ -26,7 +27,7 @@ export function nameFrom(text: string): string | undefined {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
   if (words === '') return undefined;
-  return /^[a-z]/.test(words) ? words : `color-${words}`;
+  return /^[a-z]/.test(words) ? words : `${prefix}-${words}`;
 }
 
 /** The name, or the first of `name-2`, `name-3` that is not taken. */
