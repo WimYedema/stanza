@@ -46,6 +46,8 @@ export type StylesHostMessage =
       /** Opens the Title part of the layout, as Edit layout of a document asks (ADR 0207). */
       readonly open?: boolean;
     }
+  /** Which documents of the project use which page layout (ADR 0217). */
+  | { readonly type: 'layouts'; readonly layouts: LayoutsView }
   /** The file is not the stylesheet of a project, and why. */
   | { readonly type: 'refused'; readonly title: string; readonly reasons: readonly Reason[] }
   /**
@@ -87,6 +89,18 @@ export type Value =
 export interface NewColor {
   readonly name: string;
   readonly hex: string;
+}
+
+/** Which documents use which page layout, by the name of the layout (ADR 0217). */
+export interface LayoutsView {
+  /** The layout of a document that names none. */
+  readonly fallback: string;
+  /** How many documents use a layout, also as the default. */
+  readonly used: Readonly<Record<string, number>>;
+  /** How many documents name a layout themselves. */
+  readonly named: Readonly<Record<string, number>>;
+  /** Why a layout cannot be removed, for those that cannot. */
+  readonly stays: Readonly<Record<string, string>>;
 }
 
 /** A property of every document, to declare in the project: its name there, and its label. */
@@ -159,6 +173,12 @@ export type StylesWebviewMessage =
       /** A property that the block shows, declared in the project with the change (ADR 0206). */
       readonly property?: NewProperty;
     }
+  /** Adds a page layout as a copy of another (ADR 0217). */
+  | { readonly type: 'add-layout'; readonly name: string; readonly from: string }
+  /** Gives a page layout another name, also in the documents and the project file that name it. */
+  | { readonly type: 'rename-layout'; readonly name: string; readonly to: string }
+  /** Removes a page layout that nothing uses. */
+  | { readonly type: 'remove-layout'; readonly name: string }
   /** Declares a property that the stylesheet shows already (ADR 0206). */
   | { readonly type: 'declare-property'; readonly property: NewProperty }
   /** Makes a cover preset the cover of a page template, with what it uses (ADR 0100). */
@@ -243,6 +263,12 @@ const isNewColor = (value: unknown): value is NewColor =>
   typeof value['hex'] === 'string' &&
   /^#[0-9A-F]{6}$/.test(value['hex']);
 
+const isCounts = (value: unknown): value is Readonly<Record<string, number>> =>
+  isRecord(value) && Object.values(value).every((count) => typeof count === 'number');
+
+const isTexts = (value: unknown): value is Readonly<Record<string, string>> =>
+  isRecord(value) && Object.values(value).every((text) => typeof text === 'string');
+
 const isNewProperty = (value: unknown): value is NewProperty =>
   isRecord(value) &&
   typeof value['name'] === 'string' &&
@@ -315,6 +341,18 @@ export function parseStylesWebviewMessage(value: unknown): StylesWebviewMessage 
       return typeof source === 'string' && source.length <= MAX_BLOCK_LENGTH
         ? withAdded({ type: 'set-block', path, source }, value)
         : undefined;
+    }
+    case 'add-layout': {
+      const { name, from } = value;
+      return isName(name) && isName(from) ? { type: 'add-layout', name, from } : undefined;
+    }
+    case 'rename-layout': {
+      const { name, to } = value;
+      return isName(name) && isName(to) ? { type: 'rename-layout', name, to } : undefined;
+    }
+    case 'remove-layout': {
+      const { name } = value;
+      return isName(name) ? { type: 'remove-layout', name } : undefined;
     }
     case 'declare-property': {
       const { property } = value;
@@ -441,6 +479,14 @@ export function parseStylesHostMessage(value: unknown): StylesHostMessage | unde
       const { listed, fields } = properties;
       return typeof listed === 'boolean' && Array.isArray(fields) && fields.every(isNewProperty)
         ? { type: 'properties', properties: { listed, fields: fields.map(propertyOf) } }
+        : undefined;
+    }
+    case 'layouts': {
+      const { layouts } = value;
+      if (!isRecord(layouts) || typeof layouts['fallback'] !== 'string') return undefined;
+      const { fallback, used, named, stays } = layouts;
+      return isCounts(used) && isCounts(named) && isTexts(stays)
+        ? { type: 'layouts', layouts: { fallback, used, named, stays } }
         : undefined;
     }
     case 'document-layout': {

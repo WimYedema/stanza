@@ -159,3 +159,28 @@ export function serializeFrontMatter(meta: DocumentMeta, version = FORMAT_VERSIO
   lines.push('---');
   return lines;
 }
+
+/**
+ * The text of a document with another value for a field of its front matter, such as the page
+ * template that it names (ADR 0217), or undefined when the field does not have the value `from` on
+ * one line. Nothing else changes, also not a comment after the value.
+ */
+export function renameFrontMatterValue(
+  text: string,
+  key: string,
+  from: string,
+  to: string,
+): string | undefined {
+  const lines = text.split('\n');
+  const { lineCount } = splitFrontMatter(lines);
+  const at = lines.findIndex((line, index) => index < lineCount && line.startsWith(`${key}:`));
+  const line = lines[at];
+  if (line === undefined) return undefined;
+  const found =
+    /^([^:]+:[ \t]*)(?:"([^"]*)"|'([^']*)'|([^"'#\s][^#]*?))([ \t]*(?:[ \t]#.*)?)$/.exec(line);
+  if (found === null) return undefined;
+  const [, start = '', double, single, plain, end = ''] = found;
+  if ((double ?? single ?? plain) !== from) return undefined;
+  lines[at] = `${start}${quote(to)}${end}`;
+  return lines.join('\n');
+}

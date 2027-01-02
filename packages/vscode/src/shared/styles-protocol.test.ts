@@ -58,6 +58,25 @@ describe('parseStylesWebviewMessage', () => {
     ).toBeUndefined();
   });
 
+  it('takes the changes of a layout, and which documents use which (ADR 0217)', () => {
+    for (const message of [
+      { type: 'add-layout', name: 'letter', from: 'page' },
+      { type: 'rename-layout', name: 'page', to: 'letter' },
+      { type: 'remove-layout', name: 'page' },
+    ]) {
+      expect(parseStylesWebviewMessage(message)).toEqual(message);
+      expect(parseStylesWebviewMessage({ ...message, name: '' })).toBeUndefined();
+    }
+    const layouts = { fallback: 'page', used: { page: 2 }, named: {}, stays: { page: 'Used.' } };
+    expect(parseStylesHostMessage({ type: 'layouts', layouts })).toEqual({
+      type: 'layouts',
+      layouts,
+    });
+    expect(
+      parseStylesHostMessage({ type: 'layouts', layouts: { ...layouts, used: { page: '2' } } }),
+    ).toBeUndefined();
+  });
+
   it('takes a new color with a change, and refuses one that is not a color (ADR 0205)', () => {
     const path = ['a'];
     const color = { name: 'sand', hex: '#F4E9D8' };

@@ -114,6 +114,7 @@ export {
   writeDocumentViews,
   type ViewData,
 } from './views.js';
+export { layoutRemovalBlocker, layoutUses, pathList, type LayoutUses } from './page-layouts.js';
 export { styleUsage, type StyleUse, type StyleUsage, type UseKind } from './style-usage.js';
 export {
   SAMPLE_LENGTH,
