@@ -75,18 +75,35 @@ function safeLink(address: string, ctx: ImportContext): string | undefined {
   return undefined;
 }
 
-/** The address that the instruction of a `HYPERLINK` field leads to. */
-function fieldLink(instruction: string, ctx: ImportContext): string | undefined {
+/** A link to a bookmark of the document, which is resolved when every block is known (ADR 0220). */
+function bookmarkLink(bookmark: string | undefined, ctx: ImportContext): string | undefined {
+  if (bookmark !== undefined && ctx.references !== undefined) {
+    return ctx.references.link(bookmark, ctx.place());
+  }
+  ctx.report.add('internal-link', ctx.place());
+  return undefined;
+}
+
+/** The address that the instruction of a `HYPERLINK` field leads to, or what another field shows. */
+function fieldLink(
+  instruction: string,
+  outer: string | undefined,
+  ctx: ImportContext,
+): string | undefined {
   const match = /^\s*HYPERLINK\s+([\s\S]*)$/i.exec(instruction);
-  if (match === null) return undefined;
+  // A field in the text of a link leaves it that link.
+  if (match === null) {
+    return outer === undefined ? ctx.references?.field(instruction, ctx.place()) : undefined;
+  }
   const rest = match[1] ?? '';
   const withoutAnchor = rest.replace(/\\l\s+"[^"]*"/gi, '');
   const address =
     /"([^"]*)"/.exec(withoutAnchor)?.[1] ??
     /^\s*(?:\\\S+\s+)*([^\s\\"]\S*)/.exec(withoutAnchor)?.[1];
   if (address === undefined || address.trim() === '') {
-    if (withoutAnchor !== rest) ctx.report.add('internal-link', ctx.place());
-    return undefined;
+    return withoutAnchor === rest
+      ? undefined
+      : bookmarkLink(/\\l\s+"([^"]*)"/i.exec(rest)?.[1], ctx);
   }
   return safeLink(address, ctx);
 }
@@ -95,10 +112,9 @@ function hyperlinkOf(element: XmlElement, ctx: ImportContext): string | undefine
   const id = element.attrs['id'];
   const relationship = id === undefined ? undefined : ctx.relationships.get(id);
   if (relationship?.external === true) return safeLink(relationship.target, ctx);
-  if (element.attrs['anchor'] !== undefined || relationship !== undefined) {
-    ctx.report.add('internal-link', ctx.place());
-  }
-  return undefined;
+  return element.attrs['anchor'] === undefined && relationship === undefined
+    ? undefined
+    : bookmarkLink(element.attrs['anchor'], ctx);
 }
 
 /** The link of the innermost field that shows its text, so that a field's text is linked. */
@@ -137,7 +153,11 @@ function readDrawing(element: XmlElement, ctx: ImportContext, sink: Sink): void 
   }
   for (const frame of frames) {
     ctx.report.add('text-box', ctx.place());
-    readFrame(frame, ctx, sink.extras);
+    const read = (): void => {
+      readFrame(frame, ctx, sink.extras);
+    };
+    if (ctx.references === undefined) read();
+    else ctx.references.apart(read);
   }
 }
 
@@ -261,7 +281,7 @@ function readRun(run: XmlElement, link: string | undefined, ctx: ImportContext, 
           break;
         case 'fldChar':
           flush();
-          readFieldChar(child, ctx);
+          readFieldChar(child, link, ctx);
           break;
         case 'instrText': {
           const field = ctx.fields[ctx.fields.length - 1];
@@ -318,7 +338,7 @@ function tocDepth(instruction: string): number | undefined {
 const plainInstruction = (element: XmlElement): string =>
   element.children.filter((child) => typeof child === 'string').join('');
 
-function readFieldChar(element: XmlElement, ctx: ImportContext): void {
+function readFieldChar(element: XmlElement, link: string | undefined, ctx: ImportContext): void {
   const type = element.attrs['fldCharType'];
   if (type === 'begin') {
     ctx.fields.push({ instruction: '', showing: false, link: undefined, toc: false });
@@ -331,7 +351,7 @@ function readFieldChar(element: XmlElement, ctx: ImportContext): void {
         field.toc = true;
         ctx.pendingToc = { depth: tocDepth(field.instruction) };
       } else if (!inside) {
-        field.link = fieldLink(field.instruction, ctx);
+        field.link = fieldLink(field.instruction, link ?? linkOfFields(ctx), ctx);
       }
     }
   } else if (type === 'end') {
@@ -361,7 +381,7 @@ function walk(
         const instruction = node.attrs['instr'] ?? '';
         if (ctx.tocOpen()) break;
         if (/^\s*TOC\b/i.test(instruction)) ctx.pendingToc = { depth: tocDepth(instruction) };
-        else walk(node, fieldLink(instruction, ctx) ?? link, ctx, sink);
+        else walk(node, fieldLink(instruction, link ?? linkOfFields(ctx), ctx) ?? link, ctx, sink);
         break;
       }
       case 'ins':
@@ -384,7 +404,7 @@ function walk(
         ctx.report.add('placeholder-equation', ctx.place());
         break;
       case 'bookmarkStart':
-        ctx.report.add('bookmark');
+        ctx.references?.bookmark(node.attrs['name']);
         break;
       default:
         if (TRANSPARENT.has(node.name)) walk(node, link, ctx, sink);

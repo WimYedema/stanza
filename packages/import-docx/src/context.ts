@@ -1,5 +1,6 @@
 import type { Relationship } from './docx-package.js';
 import type { DocxNumbering } from './numbering.js';
+import type { WordReferences } from './references.js';
 import type { Reporter } from './report.js';
 import type { DocxStyles } from './styles.js';
 
@@ -33,6 +34,8 @@ export class ImportContext {
     readonly footnotes: ReadonlyMap<string, string>,
     readonly endnotes: ReadonlyMap<string, string>,
     readonly report: Reporter,
+    /** The cross-references of the body; a comment of a review has none to resolve. */
+    readonly references?: WordReferences,
   ) {}
 
   /** Whether the reading is inside a table of contents field, between its parts. */

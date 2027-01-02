@@ -105,6 +105,40 @@ describe('importWordDocument', () => {
     expect(storage.texts.has('documents/my-report.k.md')).toBe(false);
   });
 
+  it('makes a reference to a heading a link to an ID that the project does not have (ADR 0220)', async () => {
+    const storage = await project();
+    const { stylesheet } = await loadProject(storage);
+    if (stylesheet === undefined) throw new Error('No stylesheet.');
+    const id = nodeIdFromRandomBytes(bytes(50)());
+    const exported = await exportDocx(
+      {
+        meta: { title: 'Linked', fields: {} },
+        blocks: [
+          { type: 'heading', level: 1, id, content: [text('Scope')] },
+          {
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'above', marks: [{ type: 'link', href: `#${id}` }] }],
+          },
+        ],
+      },
+      stylesheet,
+      { timestamp: new Date('2026-01-01T00:00:00Z') },
+    );
+    if (exported.bytes === undefined) throw new Error('The export failed.');
+    // The first candidate is the ID of the heading of the first document.
+    const result = await importWordDocument(storage, exported.bytes, {
+      name: 'a',
+      randomBytes: counting(10),
+    });
+    if (!result.ok) throw new Error(result.message);
+    const written = storage.texts.get('documents/a.k.md') ?? '';
+    expect(written).toContain('<!-- keimeno: #123456789b -->');
+    expect(written).toContain('[above](#123456789b)');
+    expect(written).not.toContain('#123456789a');
+    expect(result.assigned).toBe(1);
+    expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+  });
+
   it('does not use an ID that the project has', async () => {
     const storage = await project();
     const word = await wordFile(storage);

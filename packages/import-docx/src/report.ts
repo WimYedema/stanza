@@ -81,7 +81,26 @@ const CODES = {
   },
   'internal-link': {
     severity: 'warning',
-    message: 'A link inside the document was kept as its text.',
+    message:
+      'A link inside the document was kept as its text, because it does not lead to a heading or to the caption of a table.',
+  },
+  'cross-reference': {
+    severity: 'warning',
+    message:
+      'A cross-reference was kept as its text, because it does not lead to a heading or to the caption of a table.',
+  },
+  'reference-number': {
+    severity: 'warning',
+    message:
+      'A cross-reference to a number became a link that keeps the number as text. The number does not change with the document.',
+  },
+  'page-reference': {
+    severity: 'warning',
+    message: 'A reference to a page number was kept as its text, which does not change any more.',
+  },
+  field: {
+    severity: 'info',
+    message: 'A field was kept as the text that it showed, which does not change any more.',
   },
   'unsafe-link': {
     severity: 'warning',
@@ -132,6 +151,7 @@ export class Reporter {
   private readonly styleUses = new Map<string, StyleUse>();
 
   add(code: DiagnosticCode, place?: string, count = 1): void {
+    if (count === 0) return;
     const entry = this.entries.get(code) ?? { count: 0, places: [] };
     entry.count += count;
     if (place !== undefined && entry.places.length < MAX_PLACES && !entry.places.includes(place)) {

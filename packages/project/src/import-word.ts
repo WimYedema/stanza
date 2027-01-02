@@ -1,4 +1,4 @@
-import type { Document } from '@stanza/core';
+import { collectBlockIds, nodeIdFromRandomBytes, type Document, type NodeId } from '@stanza/core';
 import { importDocx, type ImportReport } from '@stanza/import-docx';
 import type { ProjectDiagnostic } from './diagnostics.js';
 import type { ProjectStorage } from './storage.js';
@@ -28,6 +28,9 @@ export type ImportWordResult =
       readonly message: string;
     };
 
+/** How often an ID that the project has is drawn again before a reference stays text. */
+const MAX_ID_ATTEMPTS = 100;
+
 /**
  * Imports a Word document as one new document of a project (ADR 0047). The project must be in
  * order, since the new IDs have to be unique across it. A taken name gets a number; an explicit
@@ -42,7 +45,19 @@ export async function importWordDocument(
   if (project === undefined) {
     return { ok: false, reason: 'no-project', message: NO_PROJECT_MESSAGE };
   }
-  const imported = importDocx(bytes);
+  const used = new Set<string>(
+    project.documents.flatMap(({ document }) => collectBlockIds(document).map((b) => b.id)),
+  );
+  const newId = (): NodeId | undefined => {
+    for (let attempt = 0; attempt < MAX_ID_ATTEMPTS; attempt += 1) {
+      const id = nodeIdFromRandomBytes(options.randomBytes());
+      if (used.has(id)) continue;
+      used.add(id);
+      return id;
+    }
+    return undefined;
+  };
+  const imported = importDocx(bytes, { newId, stylesheet: project.stylesheet });
   if (!imported.ok) return imported;
 
   const name = options.name.trim().replace(/\s+/g, ' ');
@@ -59,7 +74,7 @@ export async function importWordDocument(
   return {
     ok: true,
     document: stored.document,
-    assigned: stored.assigned,
+    assigned: collectBlockIds(imported.document).length + stored.assigned,
     report: imported.report,
     diagnostics: stored.diagnostics,
   };

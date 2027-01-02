@@ -9,6 +9,7 @@ import { convertBody } from './blocks.js';
 import { ImportContext } from './context.js';
 import { readDocx, type ReadFailure } from './docx-package.js';
 import { DocxNumbering } from './numbering.js';
+import { WordReferences, resolveReferences, type ReferenceOptions } from './references.js';
 import { Reporter, type ImportReport } from './report.js';
 import { DocxStyles } from './styles.js';
 import { childOf, elementsOf, plainText, type XmlElement } from './xml.js';
@@ -42,10 +43,11 @@ function titleOf(properties: XmlElement | undefined, blocks: readonly Block[]): 
 
 /**
  * Reads a DOCX once and returns the content of its body as a document of the project, with a
- * report of what could not be carried over (ADR 0043). Nothing of the look comes across, and no
- * IDs are assigned: that is for the host that writes the file.
+ * report of what could not be carried over (ADR 0043). Nothing of the look comes across. Only the
+ * blocks that a cross-reference leads to get an ID, from the host (ADR 0220); the other IDs are for
+ * the host that writes the file. Without `references` every cross-reference stays text.
  */
-export function importDocx(bytes: Uint8Array): ImportResult {
+export function importDocx(bytes: Uint8Array, references?: ReferenceOptions): ImportResult {
   const read = readDocx(bytes);
   if (!read.ok) return read;
   const { parts } = read;
@@ -55,6 +57,7 @@ export function importDocx(bytes: Uint8Array): ImportResult {
   }
   const styles = new DocxStyles(parts.styles);
   const report = new Reporter();
+  const wordReferences = new WordReferences();
   const context = new ImportContext(
     styles,
     new DocxNumbering(parts.numbering, styles),
@@ -62,9 +65,11 @@ export function importDocx(bytes: Uint8Array): ImportResult {
     notesOf(parts.footnotes, 'footnote'),
     notesOf(parts.endnotes, 'endnote'),
     report,
+    wordReferences,
   );
-  const blocks = convertBody(body, context);
-  const title = titleOf(parts.properties, blocks);
+  const converted = convertBody(body, context);
+  const title = titleOf(parts.properties, converted);
+  const blocks = resolveReferences(converted, wordReferences, report, references);
   const meta: DocumentMeta = title === undefined ? { fields: {} } : { title, fields: {} };
   return { ok: true, document: normalizeDocument({ meta, blocks }), report: report.report() };
 }
