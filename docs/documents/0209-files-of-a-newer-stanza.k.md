@@ -2,6 +2,7 @@
 keimeno-format: 1
 title: "Files of a newer Stanza"
 type: "adr"
+decided: "2027-01-02"
 items:
   - "B-537"
 number: "0209"
@@ -14,7 +15,7 @@ refines:
   - "0007"
   - "0176"
   - "0208"
-status: "Proposed"
+status: "Accepted"
 summary: "A file has the lowest format number that covers what is in it; an older Stanza says that a file with a higher number needs an update, says nothing else about it and does not write it."
 topic: "Format and domain"
 ---
