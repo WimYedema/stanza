@@ -219,7 +219,9 @@ Found on 27-12-2026 by a stress test of 0.8.0.
 - size: M
 - release: 0.9.0
 
-The line of B-419 shows where a page starts for certain. The product owner expected the bottom of one sheet and the top of the next with a gap between them, as between the cover and the text, and the page numbers in the footer to follow. Only the breaks that are certain are known in the editor, so a page number after one is known only when the pages before it are (ADR 0058, B-173). Needs a design first.
+The line of B-419 shows where a page starts for certain. The product owner expected the bottom of one sheet and the top of the next with a gap between them, as between the cover and the text, and the page numbers in the footer to follow. Only the breaks that are certain are known in the editor, so a page number after one is known only when the pages before it are (ADR 0058, B-173).
+
+Design: ADR 0223, proposed on 2027-01-02.
 
 Found on 31-12-2026 by the acceptance test of 0.8.0.
 
