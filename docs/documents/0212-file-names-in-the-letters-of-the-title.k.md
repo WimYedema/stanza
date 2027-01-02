@@ -2,6 +2,7 @@
 keimeno-format: 1
 title: "File names in the letters of the title"
 type: "adr"
+decided: "2027-01-02"
 items:
   - "B-519"
 number: "0212"
@@ -11,7 +12,7 @@ packages:
 refines:
   - "0042"
   - "0044"
-status: "Proposed"
+status: "Accepted"
 summary: "The file name of a new document keeps the letters of any script, and never is a name that Windows keeps for itself."
 topic: "Project and CLI"
 ---
