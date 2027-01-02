@@ -34,9 +34,6 @@ export interface TypesActions {
   readonly open: (source: SourcePlace) => void;
 }
 
-/** The name `metadata-fields` is listed under, as a type of every document. */
-export const EVERY_DOCUMENT = 'metadata-fields';
-
 function typeItem(name: string, about: string, selected: boolean, select: () => void): HTMLElement {
   const item = el('button', 'type-item');
   item.type = 'button';
@@ -54,10 +51,7 @@ const matches = (find: string, ...texts: string[]): boolean => {
 };
 
 export function visibleRecordTypes(model: DataModel, find: string): readonly RecordTypeView[] {
-  return [
-    ...model.recordTypes,
-    ...(model.everyDocument === undefined ? [] : [model.everyDocument]),
-  ].filter((type) =>
+  return model.recordTypes.filter((type) =>
     matches(find, type.name, type.label, ...type.fields.flatMap((f) => [f.name, f.label])),
   );
 }
@@ -107,7 +101,6 @@ function fieldRow(
   field: FieldView,
   index: number,
   selected: boolean,
-  editable: boolean,
   actions: TypesActions,
 ): HTMLTableRowElement {
   const row = el('tr');
@@ -121,7 +114,6 @@ function fieldRow(
     el('td', undefined, field.required ? 'yes' : ''),
     el('td', 'count', `${String(field.filled)} of ${String(type.records)}`),
   );
-  if (!editable) return row;
   row.addEventListener('click', () => {
     actions.selectField(type.name, field.name);
   });
@@ -211,7 +203,6 @@ function recordTypeDetail(
   selectedField: string | undefined,
   actions: TypesActions,
 ): HTMLElement {
-  const editable = type.name !== EVERY_DOCUMENT;
   const root = el('section', 'type-detail');
   root.append(el('h2', undefined, `${type.label} (${type.name})`));
   const table = el('table', 'fields');
@@ -224,30 +215,20 @@ function recordTypeDetail(
   thead.append(head);
   const body = el('tbody');
   type.fields.forEach((field, index) => {
-    body.append(fieldRow(type, field, index, field.name === selectedField, editable, actions));
+    body.append(fieldRow(type, field, index, field.name === selectedField, actions));
   });
   table.append(thead, body);
   const wrap = el('div', 'records');
   wrap.append(table);
   root.append(wrap);
-  if (editable) {
-    const add = button('+ New field', 'Add a text field at the end and select it', () => {
-      actions.addField(type.name, newFieldName(type));
-    });
-    add.classList.add('add-field');
-    root.append(
-      add,
-      el('p', 'muted', 'Alt+↑ and Alt+↓, or dragging, move the selected field at once.'),
-    );
-  } else {
-    root.append(
-      el(
-        'p',
-        'muted',
-        'The fields of every document, metadata-fields, are edited in keimeno.yaml.',
-      ),
-    );
-  }
+  const add = button('+ New field', 'Add a text field at the end and select it', () => {
+    actions.addField(type.name, newFieldName(type));
+  });
+  add.classList.add('add-field');
+  root.append(
+    add,
+    el('p', 'muted', 'Alt+↑ and Alt+↓, or dragging, move the selected field at once.'),
+  );
   root.append(el('h2', undefined, 'Used by'), ...usedBy(type, actions));
   return root;
 }
@@ -492,7 +473,6 @@ export function recordTypesView(
   list.setAttribute('aria-label', 'Record types');
   list.append(el('h2', undefined, 'Record types'));
   for (const type of types) {
-    if (type.name === EVERY_DOCUMENT) list.append(el('h2', undefined, 'Every document'));
     list.append(
       typeItem(type.name, `${String(type.fields.length)} fields`, type.name === selected, () => {
         actions.selectRecordType(type.name);

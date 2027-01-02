@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
-import { OPEN_DATA_EDITOR_COMMAND, registerOpenDataEditor } from './open-data-command.js';
+import {
+  OPEN_DATA_EDITOR_COMMAND,
+  PROJECT_SETTINGS_COMMAND,
+  registerOpenDataEditor,
+} from './open-data-command.js';
 import { reset, world } from './vscode-fake.testing.js';
 
 vi.mock('vscode', async () => {
@@ -10,9 +14,11 @@ vi.mock('vscode', async () => {
 
 const DOCUMENT = '/w/p/documents/one.k.md';
 
-async function run(...args: unknown[]): Promise<void> {
+const run = (...args: unknown[]): Promise<void> => runCommand(OPEN_DATA_EDITOR_COMMAND, ...args);
+
+async function runCommand(command: string, ...args: unknown[]): Promise<void> {
   registerOpenDataEditor();
-  const handler = world.commandHandlers.get(OPEN_DATA_EDITOR_COMMAND);
+  const handler = world.commandHandlers.get(command);
   if (handler === undefined) throw new Error('The command is not registered.');
   await (handler as (...given: unknown[]) => Promise<void>)(...args);
 }
@@ -52,5 +58,30 @@ describe('Stanza: Open Data Editor', () => {
     await run();
     expect(world.commands).toEqual([]);
     expect(world.errors.at(-1)).toMatch(/no project here/);
+  });
+});
+
+describe('Stanza: Project Settings (ADR 0215)', () => {
+  const opened = (): unknown =>
+    (world.commandArgs.at(-1)?.[0] as { path: string } | undefined)?.path;
+
+  it('opens the project of a document, of a project in the Stanza view, or of the file in front', async () => {
+    await runCommand(PROJECT_SETTINGS_COMMAND, {
+      setting: 'authors',
+      from: vscode.Uri.file(DOCUMENT).toString(),
+    });
+    await runCommand(PROJECT_SETTINGS_COMMAND, {
+      kind: 'project',
+      root: vscode.Uri.file('/w/p'),
+      title: 'P',
+    });
+    expect(world.commands).toEqual(['vscode.openWith', 'vscode.openWith']);
+    expect(opened()).toBe('/w/p/keimeno.yaml');
+    world.activeTab = {
+      input: new vscode.TabInputCustom(vscode.Uri.file(DOCUMENT), 'stanza.editor'),
+    };
+    await runCommand(PROJECT_SETTINGS_COMMAND);
+    expect(world.commands).toHaveLength(3);
+    expect(opened()).toBe('/w/p/keimeno.yaml');
   });
 });

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildDataHtml } from '../../host/data-html.js';
 import type { DataHostMessage, DataModel, DataWebviewMessage } from '../../shared/data-protocol.js';
+import { EMPTY_PROJECT } from './project-view.testing.js';
 
 const MODEL: DataModel = {
   sets: [
@@ -61,6 +62,7 @@ const MODEL: DataModel = {
   ],
   documentTypeNames: ['note'],
   cellStyles: [],
+  project: EMPTY_PROJECT,
   problemCount: { shown: 0, accepted: 0 },
 };
 

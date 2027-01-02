@@ -5,13 +5,7 @@
  */
 import { posix } from 'node:path';
 import * as vscode from 'vscode';
-import {
-  editReviewFolder,
-  editReviewProtection,
-  isReviewFolderLink,
-  type ProjectParseOptions,
-  type SettingEdit,
-} from '@stanza/format';
+import { editProjectData, isReviewFolderLink, type ProjectSettingKey } from '@stanza/format';
 import {
   PROJECT_FILE,
   isReviewFileName,
@@ -200,9 +194,7 @@ export async function addReviewLink(root: vscode.Uri, current: string | undefine
   });
   const link = answer?.trim();
   if (link === undefined || link === '' || link === current) return;
-  await writeSetting(root, 'the link', (source, options) =>
-    editReviewFolder(source, link, options),
-  );
+  await writeSetting(root, 'the link', 'review-folder', link);
 }
 
 /**
@@ -220,9 +212,7 @@ export async function allowBrowserComments(root: vscode.Uri): Promise<boolean> {
     ALLOW,
   );
   if (choice !== ALLOW) return false;
-  return writeSetting(root, 'the setting', (source, options) =>
-    editReviewProtection(source, 'none', options),
-  );
+  return writeSetting(root, 'the setting', 'review-protection', 'none');
 }
 
 const ALLOW = 'Allow';
@@ -234,13 +224,19 @@ const ALLOW = 'Allow';
 async function writeSetting(
   root: vscode.Uri,
   what: string,
-  editText: (source: string, options: ProjectParseOptions) => SettingEdit,
+  setting: ProjectSettingKey,
+  value: string,
 ): Promise<boolean> {
   const file = await vscode.workspace.openTextDocument(uriInProject(root, PROJECT_FILE));
   const hadChanges = file.isDirty;
   const before = normalized(file.getText());
   const { types } = await readTypeFiles(storageOf(root));
-  const edit = editText(before, { types });
+  const edit = editProjectData(
+    before,
+    { part: 'setting', setting },
+    { kind: 'set', value },
+    { types },
+  );
   if (!edit.ok) {
     void vscode.window.showErrorMessage(`Stanza: ${what} was not written. ${edit.message}`);
     return false;

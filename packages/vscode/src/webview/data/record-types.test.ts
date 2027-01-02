@@ -22,6 +22,7 @@ import {
   visibleRecordTypes,
   type TypesActions,
 } from './types-view.js';
+import { EMPTY_PROJECT } from './project-view.testing.js';
 
 const RISK: RecordTypeView = {
   name: 'risk',
@@ -73,8 +74,8 @@ const MODEL: DataModel = {
   documentTypes: [],
   documentTypeNames: [],
   cellStyles: [],
+  project: EMPTY_PROJECT,
   problemCount: { shown: 0, accepted: 0 },
-  everyDocument: { ...RISK, name: 'metadata-fields', label: 'Metadata' },
 };
 
 const spies = {
@@ -111,16 +112,12 @@ const byText = (text: string): HTMLButtonElement => {
 };
 
 describe('recordTypesView', () => {
-  it('lists the types, metadata-fields under Every document, and finds by field', () => {
+  it('lists the types, and finds by field', () => {
     root.append(recordTypesView(MODEL, '', 'risk', undefined, act));
     expect([...root.querySelectorAll('.type-list h2')].map((h) => h.textContent)).toEqual([
       'Record types',
-      'Every document',
     ]);
-    expect(visibleRecordTypes(MODEL, 'STATUS').map((type) => type.name)).toEqual([
-      'risk',
-      'metadata-fields',
-    ]);
+    expect(visibleRecordTypes(MODEL, 'STATUS').map((type) => type.name)).toEqual(['risk']);
     expect(shownRecordType(MODEL, '', 'nothing')?.name).toBe('risk');
   });
 
@@ -165,14 +162,6 @@ describe('recordTypesView', () => {
     expect(spies.selectRecordType).toHaveBeenCalledWith('action');
     byText('form.k.md').click();
     expect(spies.open).toHaveBeenCalledWith({ path: 'form.k.md', nodeId: 'f1abcdefgh' });
-  });
-
-  it('shows metadata-fields read only', () => {
-    root.append(recordTypesView(MODEL, '', 'metadata-fields', undefined, act));
-    expect(root.querySelector('.add-field')).toBeNull();
-    expect(rows()[0]?.draggable).toBe(false);
-    rows()[0]?.click();
-    expect(spies.selectField).not.toHaveBeenCalled();
   });
 });
 

@@ -2,6 +2,7 @@
 keimeno-format: 1
 title: "The project settings in the data editor"
 type: "adr"
+decided: "2027-01-02"
 items:
   - "B-528"
 number: "0215"
@@ -10,7 +11,7 @@ packages:
   - "vscode"
 refines:
   - "0114"
-status: "Proposed"
+status: "Accepted"
 summary: "The data editor gets a fourth view, Project, that edits the settings of keimeno.yaml; the properties of every document move there from Record types."
 topic: "VS Code extension"
 ---

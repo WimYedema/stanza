@@ -496,10 +496,11 @@ The style editor changes the page templates that a stylesheet has, but cannot ad
 
 - size: M
 - release: 0.9.0
+- done: 2027-01-02
 
 Edit in a form what is now only written in `keimeno.yaml`: the title of the project, its stylesheet, the default authors, classification and page layout, the declared document properties (`metadata-fields`) and the link schemes. A change keeps the comments and the layout of the file and can be undone, as in the data editor. The design says where the form is and how it is found from a document. The setting of B-523 is shown there too.
 
-Design: `design-project-settings`, with ADR 0215, proposed on 02-01-2027 and not agreed yet.
+Design: `design-project-settings`, with ADR 0215, agreed on 02-01-2027.
 
 <!-- keimeno: #nj5fwy2jfy -->
 ### B-529: Set the levels of checks, and suppress a check where it is found

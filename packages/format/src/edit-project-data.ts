@@ -14,9 +14,9 @@ import { parseRecordTypeFile } from './data-settings.js';
 import { parseProject, type ProjectParseOptions } from './project.js';
 
 /**
- * Edits of the text of the data part of `keimeno.yaml` (ADR 0114): record types, their fields and
- * the values of a choice, document types and their sections, the sets of the catalogue and the
- * levels of `checks`, each added, changed, moved and removed. As with the stylesheet (ADR 0035),
+ * Edits of the text of `keimeno.yaml` (ADRs 0114, 0215): record types, their fields and the values
+ * of a choice, document types and their sections, the sets of the catalogue, the levels of `checks`
+ * and the settings of the project, each added, changed, moved and removed. As with the stylesheet (ADR 0035),
  * the text is edited where the part is, using the positions that the `yaml` library gives for the
  * nodes, so the other lines keep their comments, quoting and order. The result is refused if it has
  * an error that the text did not have.
@@ -41,7 +41,29 @@ export type DataPart =
   | { readonly part: 'data-set'; readonly set: string }
   | { readonly part: 'check'; readonly code: string }
   /** The set that holds the project's terms, `terms` (ADR 0158); its value is the set's name. */
-  | { readonly part: 'terms' };
+  | { readonly part: 'terms' }
+  /** A setting with a value of its own (ADR 0215): `set` adds it when it is not there. */
+  | { readonly part: 'setting'; readonly setting: ProjectSettingKey }
+  /** A property of every document, in `metadata-fields`. */
+  | { readonly part: 'metadata-field'; readonly field: string }
+  | { readonly part: 'link-scheme'; readonly scheme: string };
+
+/** The settings of a project that are one value, as `keimeno.yaml` names them. */
+export type ProjectSettingKey =
+  | 'title'
+  | 'stylesheet'
+  | 'authors'
+  | 'classification'
+  | 'page-template'
+  | 'review-folder'
+  | 'review-protection';
+
+/** The settings that are written under `defaults`. */
+const DEFAULTS: ReadonlySet<ProjectSettingKey> = new Set([
+  'authors',
+  'classification',
+  'page-template',
+]);
 
 /**
  * A change of a part. `add` makes it with `value` (a value of a choice needs none; a check's value
@@ -231,10 +253,20 @@ function flowText(value: DataValue): string {
  * top, a record type and its fields, a document type and its list of sections. A field, a
  * section, a set and what is inside them are written on one line.
  */
+const BLOCKS: ReadonlySet<string> = new Set([
+  'record-types',
+  'document-types',
+  'data',
+  'checks',
+  'defaults',
+  'metadata-fields',
+  'link-schemes',
+]);
+
 function blockAt(path: Path): boolean {
   const [top, , below] = path;
   if (path.length === 1) {
-    return top === 'record-types' || top === 'document-types' || top === 'data' || top === 'checks';
+    return typeof top === 'string' && BLOCKS.has(top);
   }
   if (top === 'record-types') return path.length === 2 || (path.length === 3 && below === 'fields');
   if (top === 'document-types') {
@@ -538,6 +570,12 @@ const describePart = (part: DataPart): string => {
       return `the level of ${part.code}`;
     case 'terms':
       return 'the set of terms';
+    case 'setting':
+      return `the setting ${part.setting}`;
+    case 'metadata-field':
+      return `the property "${part.field}"`;
+    case 'link-scheme':
+      return `the link shortcut "${part.scheme}"`;
   }
 };
 
@@ -585,6 +623,12 @@ function placeOf(root: Root, part: DataPart): { parent: Path; segment: Segment }
       return { parent: ['checks'], segment: part.code };
     case 'terms':
       return { parent: [], segment: 'terms' };
+    case 'setting':
+      return { parent: DEFAULTS.has(part.setting) ? ['defaults'] : [], segment: part.setting };
+    case 'metadata-field':
+      return { parent: ['metadata-fields'], segment: part.field };
+    case 'link-scheme':
+      return { parent: ['link-schemes'], segment: part.scheme };
   }
 }
 
@@ -594,6 +638,15 @@ const NAMED: ReadonlySet<DataPart['part']> = new Set([
   'choice-value',
   'document-type',
   'data-set',
+  'metadata-field',
+  'link-scheme',
+]);
+
+/** The parts whose parent goes with the last of them: an empty one would mean something else. */
+const WITH_PARENT: ReadonlySet<DataPart['part']> = new Set([
+  'setting',
+  'metadata-field',
+  'link-scheme',
 ]);
 
 function plan(text: string, root: Root, part: DataPart, change: DataChange): Edit[] {
@@ -621,6 +674,13 @@ function plan(text: string, root: Root, part: DataPart, change: DataChange): Edi
     if (exists) throw new Refusal('exists', `${capital(what)} is there already.`);
     return [planInsert(text, root, parent, segment, change.value, change.at)];
   }
+  if (part.part === 'setting' && !exists) {
+    if (change.kind === 'remove') return [];
+    if (change.kind !== 'set') throw missing();
+    // The title stands at the top, after the format; the others come after what is there.
+    const at = part.setting === 'title' ? 1 : undefined;
+    return [planInsert(text, root, parent, segment, change.value, at)];
+  }
   if (!exists) throw missing();
   switch (change.kind) {
     case 'set':
@@ -629,7 +689,13 @@ function plan(text: string, root: Root, part: DataPart, change: DataChange): Edi
       }
       return [planReplace(text, root, path, change.value)];
     case 'set-property': {
-      if (part.part === 'choice-value' || part.part === 'check' || part.part === 'terms') {
+      if (
+        part.part === 'choice-value' ||
+        part.part === 'check' ||
+        part.part === 'terms' ||
+        part.part === 'setting' ||
+        part.part === 'link-scheme'
+      ) {
         throw new Refusal('invalid-change', `${capital(what)} has no properties.`);
       }
       const at = [...path, change.property];
@@ -664,7 +730,8 @@ function plan(text: string, root: Root, part: DataPart, change: DataChange): Edi
       return moved === undefined ? [] : [moved];
     }
     case 'remove': {
-      const removed = planRemove(text, root, path);
+      const last = WITH_PARENT.has(part.part) && find(root, path)?.parent.items.length === 1;
+      const removed = planRemove(text, root, last && parent.length > 0 ? parent : path);
       return removed === undefined ? [] : [removed];
     }
   }

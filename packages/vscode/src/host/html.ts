@@ -261,6 +261,7 @@ ${CHROME_CSS}
   #inspector .metadata .metadata-label { grid-column: 1; min-width: 0; padding-top: 4px; }
   #inspector .metadata .metadata-value { grid-column: 1; min-width: 0; }
   #inspector .metadata .metadata-property > .metadata-icon { grid-column: 2; grid-row: 1; }
+  #inspector .metadata .metadata-property > .metadata-project { grid-column: 1; justify-self: start; }
   #inspector .metadata .metadata-item { display: flex; align-items: flex-start; gap: 4px; }
   #inspector .metadata .metadata-item textarea { flex: 1; min-width: 0; }
   #inspector .metadata .metadata-value ol { margin: 0; padding-left: 22px; }
