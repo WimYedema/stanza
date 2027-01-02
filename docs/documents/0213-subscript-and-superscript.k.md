@@ -2,6 +2,7 @@
 keimeno-format: 1
 title: "Subscript and superscript"
 type: "adr"
+decided: "2027-01-02"
 items:
   - "B-490"
 number: "0213"
@@ -17,7 +18,7 @@ refines:
   - "0001"
   - "0005"
   - "0167"
-status: "Proposed"
+status: "Accepted"
 summary: "Subscript and superscript are marks of the dialect, written `<sub>` and `<sup>`; no stylesheet declares or changes them."
 topic: "Format and domain"
 ---
